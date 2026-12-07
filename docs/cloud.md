@@ -1,0 +1,12 @@
+# Google sign-in and shared trips
+
+The agenda and activity library work with browser storage immediately. To enable cloud trips, use a Supabase project and credentials for a Google OAuth web client.
+
+1. Apply the SQL files in `supabase/migrations` to the selected project in filename order. The first migration creates trips and editor access. The second stores activities and agenda entries in individually versioned rows. Existing cloud trips upgrade on their next edit.
+2. In Supabase Authentication, enable Google. Register the provider callback URL displayed by Supabase as an authorized redirect URI in the Google client. Enter the Google client ID and secret in Supabase. [Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+3. Under Supabase Authentication URL Configuration, set the deployed site origin and allow the development URL used for sign-in, such as `http://localhost:3000/`.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the project's ignored `.env.local`. See [.env.example](../.env.example). Restart the development server or rebuild the deployment.
+5. Open the account menu and sign in with Google. New trips are saved to the account. To share a device-local trip, choose **Share trip → Save a cloud copy**. The owner can grant editor access by verified Google email. Send the app URL to the invited person. Signing in with that account opens the shared workspace on their next load.
+6. A read-only link shows scheduled plans and excludes private booking details, candidate lists and library-only activities. Creating a new link replaces the previous link; disabling it takes effect on future reads.
+
+Updates to separate records can merge across editors. Concurrent changes to the same record are reported for review. A region move commits the outing and its timed visits together. The warning preference belongs to the signed-in account or the local browser when signed out.

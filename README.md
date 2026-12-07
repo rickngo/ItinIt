@@ -1,0 +1,45 @@
+# ItinIt
+
+ItinIt is a trip planner organized around a horizontal agenda. Scroll across days to compare plans, then read a day from morning to evening. Save a possible stop, put it on a day, move it when plans change and see where you are staying each night. Each trip has its own itinerary and ideas.
+
+The MVP runs locally with a fictional Kyoto trip. The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [contributor guide](AGENTS.md) explains how to carry those priorities into future work.
+
+## Run the planner
+
+Use Node.js 22.12 or later and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [the local app](http://localhost:3000). The starter trip and edits are stored in this browser. Choose **My trips → Create trip** for a separate itinerary. To try the region flow, open Monday afternoon’s Explore Gion block and its possible stops.
+
+Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md).
+
+## Verify changes
+
+```sh
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm test
+```
+
+For tests against an existing server with installed Google Chrome, supply the environment variables `PLAYWRIGHT_CHANNEL=chrome` and `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000`.
+
+## Application stack
+
+Use **React and TypeScript with the Next.js App Router, Supabase Auth and Supabase Postgres**. Next.js handles application requests, invitations and the public itinerary page. Supabase handles Google sign-in and sessions. Postgres stores trips and enforces who can read or change them. [Next.js backend guide](https://nextjs.org/docs/app/guides/backend-for-frontend) · [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Postgres access policies](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+Consider a traveler moving lunch to Saturday. React can show the move immediately. Next.js validates the request, and Postgres checks the traveler’s permissions and saves the change. If a friend has already moved the same lunch, the traveler should see the newer plan and have a chance to retry. This kind of short, shared edit is typical of the planned web app.
+
+## Other stack options
+
+| Option | When it would be a better fit | Trade-off |
+| --- | --- | --- |
+| React or Next.js with a Go API and Supabase | A team already ships faster in Go, or several clients need an independently released API. | The team maintains a second service and the contract between TypeScript and Go. Google sign-in and Postgres can stay the same. [Go HTTP services](https://go.dev/doc/tutorial/web-service-gin) |
+| React with Vite and Supabase | The priority is a statically hosted frontend with the same relational data model. | Public views load in the browser, and invitation and share-link operations need backend functions. [Vite](https://vite.dev/guide/) · [Supabase functions](https://supabase.com/docs/guides/database/functions) |
+| React with Firebase Auth and Firestore | Editing without connectivity becomes a first-release priority. | Firestore offers offline sync. Concurrent edits to one document need care because the last write wins. [Firestore offline behavior](https://firebase.google.com/docs/firestore/manage-data/enable-offline) |
+
+The Next.js and Supabase recommendation fits the current scope of one online web app. The choice of calendar layout and drag-and-drop library can follow the interaction design.

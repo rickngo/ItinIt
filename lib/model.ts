@@ -1,0 +1,521 @@
+import { Temporal } from "@js-temporal/polyfill";
+import { z } from "zod";
+import * as legacy from "./legacy";
+
+export const {
+  newId,
+  formatDate,
+  formatTime,
+  timeMinutes,
+  tripDays,
+  daysBetween,
+  addDays,
+  occupiesNight,
+  itemTitle,
+} = legacy;
+export type Category = legacy.Category;
+export type Item = legacy.Item & {
+  kind?: "activity" | "idea" | "visit" | "stay" | "block";
+  activityId?: string;
+  region?: string;
+  tags?: string[];
+  blockId?: string | null;
+  activityNotes?: string;
+  conflict?: boolean;
+  bookedActivityId?: string;
+  bookingReference?: string;
+};
+const text = z.string();
+const id = text.min(1);
+const date = z.iso.date();
+const zone = text.refine((s) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: s });
+    return true;
+  } catch {
+    return false;
+  }
+}, "Unknown time zone");
+const row = z.object({ id, tripId: id, revision: z.number().int().positive() });
+const named = row.extend({ name: text.trim().min(1) });
+const endpoint = z.object({ instant: z.iso.datetime(), zone });
+const range = z
+  .object({ start: endpoint, end: endpoint, displayDay: date.optional() })
+  .refine(
+    (r) => Date.parse(r.end.instant) > Date.parse(r.start.instant),
+    "End must follow start",
+  );
+const activity = row.extend({
+  name: text.trim().min(1),
+  kind: z.enum(["activity", "food", "transport", "hotel"]),
+  regionId: id.nullable(),
+  categoryIds: z.array(id),
+  address: text.optional(),
+  website: text.optional(),
+  notes: text.optional(),
+});
+const idea = row.extend({
+  activityId: id,
+  order: z.number().int(),
+  placement: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("day"), date }),
+    z.object({ kind: z.literal("region"), blockId: id }),
+  ]),
+});
+const plan = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("activity"), activityId: id }),
+  z.object({
+    kind: z.literal("choice"),
+    label: text.trim().min(1),
+    candidateActivityIds: z.array(id).min(1),
+    primaryActivityId: id.nullable(),
+  }),
+]);
+const booking = z.object({ activityId: id, reference: text.optional() });
+const visit = row.extend({
+  plan,
+  time: range,
+  regionBlockId: id.nullable(),
+  notes: text.optional(),
+  bookings: z.array(booking),
+});
+const block = row.extend({
+  title: text.trim().min(1),
+  regionId: id,
+  time: range,
+});
+const stay = row.extend({
+  activityId: id,
+  checkIn: date,
+  checkOut: date,
+  notes: text.optional(),
+  bookings: z.array(booking),
+});
+const tripSchema = z.object({
+  schemaVersion: z.literal(2),
+  id,
+  title: text.trim().min(1),
+  destination: text,
+  startDate: date,
+  endDate: date,
+  timeZone: zone,
+  activities: z.array(activity),
+  dayIdeas: z.array(idea),
+  visits: z.array(visit),
+  blocks: z.array(block),
+  stays: z.array(stay),
+  regions: z.array(named),
+  categories: z.array(named),
+});
+export type SavedActivity = z.infer<typeof activity>;
+export type DayIdea = z.infer<typeof idea>;
+export type TimedVisit = z.infer<typeof visit>;
+export type RegionBlock = z.infer<typeof block>;
+export type HotelStay = z.infer<typeof stay>;
+export type TimeRange = z.infer<typeof range>;
+export type Trip = z.infer<typeof tripSchema>;
+export const collections = [
+  "activities",
+  "dayIdeas",
+  "visits",
+  "blocks",
+  "stays",
+  "regions",
+  "categories",
+] as const;
+export type Collection = (typeof collections)[number];
+type Metadata = Pick<
+  Trip,
+  "id" | "title" | "destination" | "startDate" | "endDate" | "timeZone"
+>;
+export function emptyTrip({
+  id,
+  title,
+  destination,
+  startDate,
+  endDate,
+  timeZone,
+}: Metadata): Trip {
+  return {
+    id,
+    title,
+    destination,
+    startDate,
+    endDate,
+    timeZone,
+    schemaVersion: 2,
+    activities: [],
+    dayIdeas: [],
+    visits: [],
+    blocks: [],
+    stays: [],
+    regions: [],
+    categories: [],
+  };
+}
+export function newRow(trip: Trip, key = newId()) {
+  return { id: key, tripId: trip.id, revision: 1 };
+}
+export function instantAt(day: string, clock: string, tz: string) {
+  const minutes = timeMinutes(clock);
+  const d = Temporal.PlainDate.from(day).add({
+    days: Math.floor(minutes / 1440),
+  });
+  return d
+    .toZonedDateTime({
+      timeZone: tz,
+      plainTime: { hour: Math.floor(minutes / 60) % 24, minute: minutes % 60 },
+    })
+    .toInstant()
+    .toString();
+}
+export function makeRange(
+  day: string,
+  clock: string,
+  end: string | null,
+  tz: string,
+): TimeRange {
+  const start = instantAt(day, clock, tz);
+  let endInstant = end
+    ? instantAt(day, end, tz)
+    : Temporal.Instant.from(start).add({ hours: 1 }).toString();
+  if (end && Date.parse(endInstant) < Date.parse(start))
+    endInstant = instantAt(addDays(day, 1), end, tz);
+  if (Date.parse(endInstant) <= Date.parse(start))
+    throw Error("End time must follow the start time.");
+  return {
+    start: { instant: start, zone: tz },
+    end: { instant: endInstant, zone: tz },
+    ...(timeMinutes(clock) >= 1440 ? { displayDay: day } : {}),
+  };
+}
+export function clockFields(t: TimeRange) {
+  const start = Temporal.Instant.from(t.start.instant).toZonedDateTimeISO(
+    t.start.zone,
+  );
+  const end = Temporal.Instant.from(t.end.instant).toZonedDateTimeISO(
+    t.start.zone,
+  );
+  const day = t.displayDay ?? start.toPlainDate().toString();
+  const clock = (d: typeof start) =>
+    String(daysBetween(day, d.toPlainDate().toString()) * 24 + d.hour).padStart(
+      2,
+      "0",
+    ) +
+    ":" +
+    String(d.minute).padStart(2, "0");
+  return { date: day, time: clock(start), endTime: clock(end) };
+}
+export function shiftRange(t: TimeRange, ms: number): TimeRange {
+  const start = Temporal.Instant.from(t.start.instant).add({
+    milliseconds: ms,
+  });
+  const end = Temporal.Instant.from(t.end.instant).add({ milliseconds: ms });
+  const delta = daysBetween(
+    Temporal.Instant.from(t.start.instant)
+      .toZonedDateTimeISO(t.start.zone)
+      .toPlainDate()
+      .toString(),
+    start.toZonedDateTimeISO(t.start.zone).toPlainDate().toString(),
+  );
+  return {
+    start: { ...t.start, instant: start.toString() },
+    end: { ...t.end, instant: end.toString() },
+    ...(t.displayDay ? { displayDay: addDays(t.displayDay, delta) } : {}),
+  };
+}
+export function validateTrip(t: Trip) {
+  const parsed = tripSchema.safeParse(t);
+  if (!parsed.success)
+    throw Error(
+      parsed.error.issues
+        .map((i) => i.path.join(".") + " " + i.message)
+        .join(", "),
+    );
+  const seen = new Set<string>();
+  for (const k of collections)
+    for (const r of t[k]) {
+      if (r.tripId !== t.id || seen.has(r.id))
+        throw Error("Invalid or duplicate trip record.");
+      seen.add(r.id);
+    }
+  const ids = (k: Collection) => new Set(t[k].map((r) => r.id));
+  const activities = ids("activities"),
+    regions = ids("regions"),
+    tags = ids("categories"),
+    blocks = ids("blocks");
+  const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
+  if (t.endDate < t.startDate) throw Error("Check the trip dates.");
+  for (const a of t.activities)
+    if (
+      (a.regionId && !regions.has(a.regionId)) ||
+      a.categoryIds.some((i) => !tags.has(i))
+    )
+      throw Error("Unknown region or category.");
+  for (const b of t.blocks)
+    if (!regions.has(b.regionId) || !dayOk(clockFields(b.time).date))
+      throw Error("Check the region block's day and region.");
+  for (const i of t.dayIdeas)
+    if (
+      !activities.has(i.activityId) ||
+      (i.placement.kind === "day"
+        ? !dayOk(i.placement.date)
+        : !blocks.has(i.placement.blockId))
+    )
+      throw Error("Invalid day suggestion.");
+  for (const v of t.visits) {
+    const p = v.plan;
+    const candidates =
+      p.kind === "choice" ? p.candidateActivityIds : [p.activityId];
+    if (
+      candidates.some((i) => !activities.has(i)) ||
+      new Set(candidates).size !== candidates.length ||
+      (p.kind === "choice" &&
+        p.primaryActivityId !== null &&
+        !candidates.includes(p.primaryActivityId)) ||
+      v.bookings.some((b) => !candidates.includes(b.activityId))
+    )
+      throw Error("Check the activities and bookings for this visit.");
+    if (
+      (v.regionBlockId && !blocks.has(v.regionBlockId)) ||
+      !dayOk(clockFields(v.time).date)
+    )
+      throw Error(
+        "This visit falls outside its trip or has an unknown region block.",
+      );
+  }
+  for (const s of t.stays)
+    if (
+      !activities.has(s.activityId) ||
+      !dayOk(s.checkIn) ||
+      s.checkOut <= s.checkIn ||
+      s.checkOut > addDays(t.endDate, 1) ||
+      s.bookings.some((b) => b.activityId !== s.activityId)
+    )
+      throw Error("Check the hotel's stay dates.");
+}
+export function isTrip(value: unknown): value is Trip {
+  try {
+    validateTrip(value as Trip);
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function libraryItem(t: Trip, a: SavedActivity): Item {
+  return {
+    id: a.id,
+    activityId: a.id,
+    kind: "activity",
+    title: a.name,
+    category: a.kind,
+    location: a.address || "",
+    notes: a.notes || "",
+    activityNotes: a.notes || "",
+    url: a.website || "",
+    region: t.regions.find((r) => r.id === a.regionId)?.name || "",
+    tags: t.categories
+      .filter((c) => a.categoryIds.includes(c.id))
+      .map((c) => c.name),
+    date: null,
+    time: null,
+    endTime: null,
+    endDate: null,
+    booked: false,
+  };
+}
+export function agendaItems(t: Trip): Item[] {
+  const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
+  const base = (id: string) => ({ ...saved.get(id)! });
+  const overlaps = (a: TimeRange, b: TimeRange) =>
+    Date.parse(a.start.instant) < Date.parse(b.end.instant) &&
+    Date.parse(b.start.instant) < Date.parse(a.end.instant);
+  const regionItems = t.blocks.map((b): Item => ({
+    id: b.id,
+    kind: "block",
+    conflict:
+      t.blocks.some((o) => o.id !== b.id && overlaps(o.time, b.time)) ||
+      t.visits.some(
+        (v) => v.regionBlockId !== b.id && overlaps(v.time, b.time),
+      ),
+    title: b.title,
+    category: "activity",
+    location: "",
+    region: t.regions.find((r) => r.id === b.regionId)?.name || "",
+    notes: "",
+    url: "",
+    booked: false,
+    endDate: null,
+    ...clockFields(b.time),
+  }));
+  const dayIdeas = [...t.dayIdeas]
+    .sort((a, b) => a.order - b.order)
+    .map((i): Item => {
+      const p = i.placement;
+      return {
+        ...base(i.activityId),
+        id: i.id,
+        kind: "idea",
+        date:
+          p.kind === "day"
+            ? p.date
+            : regionItems.find((b) => b.id === p.blockId)!.date,
+        blockId: p.kind === "region" ? p.blockId : null,
+      };
+    });
+  const visits = t.visits.map((v): Item => {
+    const p = v.plan;
+    const aid =
+      p.kind === "activity"
+        ? p.activityId
+        : p.primaryActivityId || p.candidateActivityIds[0];
+    const other = t.visits.some(
+      (o) => o.id !== v.id && overlaps(o.time, v.time),
+    );
+    const blockConflict = t.blocks.some(
+      (b) => b.id !== v.regionBlockId && overlaps(b.time, v.time),
+    );
+    return {
+      ...base(aid),
+      id: v.id,
+      kind: "visit",
+      ...clockFields(v.time),
+      notes: v.notes || "",
+      booked: !!v.bookings.length,
+      bookingReference: v.bookings[0]?.reference,
+      bookedActivityId: v.bookings[0]?.activityId,
+      blockId: v.regionBlockId,
+      conflict: other || blockConflict,
+      ...(p.kind === "choice"
+        ? {
+            title: p.label,
+            options: p.candidateActivityIds.map((id) => ({
+              id,
+              title: base(id).title,
+            })),
+            primaryOptionId: p.primaryActivityId,
+          }
+        : {}),
+    };
+  });
+  return [
+    ...regionItems,
+    ...dayIdeas,
+    ...visits,
+    ...t.stays.map((s): Item => ({
+      ...base(s.activityId),
+      id: s.id,
+      kind: "stay",
+      date: s.checkIn,
+      endDate: s.checkOut,
+      notes: s.notes || "",
+      bookingReference: s.bookings[0]?.reference,
+      booked: !!s.bookings.length,
+    })),
+  ];
+}
+export function migrateTrip(old: legacy.Trip): Trip {
+  const t = emptyTrip(old);
+  for (const i of old.items) {
+    const source: SavedActivity = {
+      ...newRow(t, "activity-" + i.id),
+      name: i.title,
+      kind: i.category,
+      regionId: null,
+      categoryIds: [],
+      address: i.location,
+      website: i.url,
+      notes: i.date && (i.time || i.category === "hotel") ? "" : i.notes,
+    };
+    // Earlier drafts allowed alternatives and booking flags even on unscheduled ideas.
+    // Preserve those details in the library when there is no timed decision slot.
+    if (!i.date || !i.time || i.category === "hotel") {
+      const options = (i.options || []).filter((o) => o.title.trim());
+      const choices = options.map(
+        (o) => o.title + (o.id === i.primaryOptionId ? " (primary)" : ""),
+      );
+      source.notes = [
+        source.notes,
+        choices.length ? "Alternatives: " + choices.join(", ") : "",
+        i.booked && i.category !== "hotel" ? "Previously marked booked" : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+    }
+    t.activities.push(source);
+    const row = newRow(t, i.id);
+    const bookings = i.booked ? [{ activityId: source.id }] : [];
+    if (i.date && i.category === "hotel")
+      t.stays.push({
+        ...row,
+        activityId: source.id,
+        bookings,
+        notes: i.notes,
+        checkIn: i.date,
+        checkOut: i.endDate || addDays(i.date, 1),
+      });
+    else if (i.date && i.time) {
+      const candidates = (i.options || [])
+        .filter((o) => o.title.trim())
+        .map((o) => ({
+          ...source,
+          id: "candidate-" + i.id + "-" + o.id,
+          name: o.title,
+          address: "",
+          website: "",
+          notes: "",
+        }));
+      t.activities.push(...candidates);
+      const primary =
+        candidates.find(
+          (c) => c.id === "candidate-" + i.id + "-" + i.primaryOptionId,
+        )?.id || null;
+      t.visits.push({
+        ...row,
+        time: makeRange(i.date, i.time, i.endTime, t.timeZone),
+        regionBlockId: null,
+        notes: i.notes,
+        bookings: candidates.length
+          ? i.booked && primary
+            ? [{ activityId: primary }]
+            : []
+          : bookings,
+        plan: candidates.length
+          ? {
+              kind: "choice",
+              label: i.title,
+              candidateActivityIds: candidates.map((c) => c.id),
+              primaryActivityId: primary,
+            }
+          : { kind: "activity", activityId: source.id },
+      });
+    } else if (i.date)
+      t.dayIdeas.push({
+        ...row,
+        activityId: source.id,
+        order: t.dayIdeas.length,
+        placement: { kind: "day", date: i.date },
+      });
+  }
+  validateTrip(t);
+  return t;
+}
+export function decodeTrip(value: unknown): Trip {
+  if (isTrip(value)) return value;
+  if (legacy.isTrip(value)) return migrateTrip(value);
+  throw Error("The saved trip could not be read.");
+}
+export const TRIPS_STORAGE_KEY = "itinit.trips.v2";
+export function readTrips(): Trip[] | null {
+  const raw =
+    localStorage.getItem(TRIPS_STORAGE_KEY) ??
+    localStorage.getItem(legacy.TRIPS_STORAGE_KEY);
+  if (!raw) return null;
+  const data: unknown = JSON.parse(raw);
+  if (!Array.isArray(data)) throw Error("Invalid saved workspace.");
+  return data.map(decodeTrip);
+}
+export function writeTrips(trips: Trip[]) {
+  trips.forEach(validateTrip);
+  localStorage.setItem(TRIPS_STORAGE_KEY, JSON.stringify(trips));
+}
