@@ -63,6 +63,25 @@ test("independent schedule edits merge and a stale edit of the same visit gets r
   expect(() => mergeEdit(base, a, both)).toThrow(/another session/);
 });
 
+test("a date-only visit edit preserves elapsed duration across daylight saving", () => {
+  const trip = migrateTrip({
+    ...old,
+    timeZone: "America/Edmonton",
+    startDate: "2027-03-13",
+    endDate: "2027-03-14",
+    items: [
+      { ...item, date: "2027-03-13", time: "01:00", endTime: "04:00" },
+    ],
+  });
+  const visit = agendaItems(trip)[0];
+  const moved = applyItem(trip, { ...visit, date: "2027-03-14" });
+  expect(clockFields(moved.visits[0].time)).toEqual({
+    date: "2027-03-14",
+    time: "01:00",
+    endTime: "05:00",
+  });
+});
+
 test("upgrades existing v2 trips and preserves path membership through visit edits", () => {
   const trip = migrateTrip(old);
   const { splits: _splits, travelers: _travelers, ...beforeSplits } = trip;

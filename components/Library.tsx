@@ -18,7 +18,7 @@ import { startActivityDrag, endActivityDrag } from "./agendaDrag";
 import { itemIcon, subcategories } from "./itemIcons";
 import { categoryNames } from "./Forms";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
-import type { Category, Trip } from "@/lib/model";
+import { reusableActivities, type Category, type Trip } from "@/lib/model";
 export type LibrarySection = "activity" | "hotel" | "transport";
 const sectionTitles = {
   activity: "Activities",
@@ -35,6 +35,7 @@ const statuses = {
 export default function Library({
   trip,
   onEdit,
+  onUseReusable,
   onAdd,
   disabled,
   full,
@@ -56,6 +57,7 @@ export default function Library({
   interestError?: string;
   trip: Trip;
   onEdit: (id: string) => void;
+  onUseReusable: (id: string) => void;
   onAdd: (kind: Category) => void;
   colors: Palette;
   onColors: () => void;
@@ -78,10 +80,14 @@ export default function Library({
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const noun = section === "transport" ? "transport mode" : section;
+  const sidebar = section === "activity" && !full;
+  const reusable = section === "activity" ? reusableActivities(trip) : [];
+  const reusableIds = new Set(reusable.map((a) => a.id));
   const sectionItems = trip.activities.filter(
     (a) => (a.kind === "food" ? "activity" : a.kind) === section,
   );
-  const library = sectionItems
+  const persistedIds = new Set(sectionItems.map((a) => a.id));
+  const library = [...sectionItems.filter((a) => !reusableIds.has(a.id)), ...reusable]
     .map((a) => {
       const visits = trip.visits.filter((v) =>
         v.plan.kind === "activity"
@@ -118,7 +124,7 @@ export default function Library({
     .filter(
       ({ a, regionName, state, scheduled }) =>
         (!query ||
-          (a.name + " " + regionName + " " + a.address)
+          [a.name, regionName, a.subRegion, a.address].join(" ")
             .toLowerCase()
             .includes(query.toLowerCase())) &&
         (!region || a.regionId === region) &&
@@ -132,8 +138,96 @@ export default function Library({
             : state === status)),
     )
     .sort((x, y) => Number(x.scheduled) - Number(y.scheduled));
+  const templates = library.filter(({ a }) => reusableIds.has(a.id));
+  const planned = sidebar
+    ? library.filter(({ a, state }) => !reusableIds.has(a.id) && state !== "open")
+    : [];
+  const available = sidebar
+    ? library.filter(({ a, state }) => !reusableIds.has(a.id) && state === "open")
+    : library.filter(({ a }) => !reusableIds.has(a.id));
+
+  function renderEntry({ a, scheduled, state, regionName }: (typeof library)[number]) {
+    const isReusable = reusableIds.has(a.id);
+    const showInterest = section === "activity" && (!isReusable || persistedIds.has(a.id));
+    const Icon = itemIcon(a.kind, a.subcategory);
+    const categories = [
+      a.subcategory || categoryNames[a.kind],
+      ...trip.categories
+        .filter((c) => a.categoryIds.includes(c.id))
+        .map((c) => c.name),
+    ].join(" · ");
+    const { Icon: StatusIcon, label } = statuses[state];
+    const people = interestByActivity.get(a.id) ?? [];
+    const editButton = (
+      <button
+        key={a.id}
+        className={"idea-card" + (scheduled ? " planned" : "")}
+        onClick={() => (isReusable ? onUseReusable : onEdit)(a.id)}
+        disabled={disabled}
+        draggable={!disabled}
+        onDragStart={(e) => startActivityDrag(e, a.id, a.suggestedDuration)}
+        onDragEnd={endActivityDrag}
+      >
+        <span
+          className="category-icon library-swatch"
+          role="img"
+          aria-label={a.subcategory || categoryNames[a.kind]}
+          title={a.subcategory || categoryNames[a.kind]}
+          style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
+        >
+          <Icon size={17} />
+        </span>
+        <span className="library-name">
+          <strong>
+            {a.name}
+            {showInterest && (
+              <InterestBadges people={people} viewer={viewer} />
+            )}
+          </strong>
+          <small className="compact-meta">
+            {[regionName, a.subRegion, categories].filter(Boolean).join(" · ")}
+          </small>
+        </span>
+        {full && view === "list" && (
+          <>
+            <span className="column-region">{regionName || "—"}</span>
+          {section === "activity" && (
+            <span className="column-subregion">{a.subRegion || "—"}</span>
+          )}
+            <span className="column-category">{categories}</span>
+          </>
+        )}
+        <span
+          className={"library-status status-" + state}
+          role="img"
+          aria-label={label}
+          title={label}
+        >
+          <StatusIcon
+            size={16}
+            aria-hidden="true"
+            fill={state === "booked" ? "currentColor" : "none"}
+          />
+        </span>
+      </button>
+    );
+    if (!showInterest) return editButton;
+    return (
+      <div className="interest-row" key={a.id}>
+        {editButton}
+        <InterestButton
+          people={people}
+          viewer={viewer}
+          name={a.name}
+          disabled={interestDisabled}
+          onToggle={() => onToggleInterest(a.id)}
+        />
+      </div>
+    );
+  }
+
   return (
-    <section className={"ideas" + (full ? " full" : "")}>
+    <section className={"ideas" + (full ? " full" : "") + (section === "activity" ? " activity-library" : "")}>
       <div className="shelf-heading">
         <span className="shelf-symbol">
           <Bookmark size={18} />
@@ -248,6 +342,9 @@ export default function Library({
           >
             <span className="column-name">Name</span>
             <span className="column-region">Region</span>
+            {full && section === "activity" && (
+              <span className="column-subregion">SubRegion</span>
+            )}
             <span className="column-category">Category</span>
             <span className="column-status">Status</span>
             {section === "activity" && (
@@ -257,80 +354,19 @@ export default function Library({
             )}
           </div>
         )}
-        {library.map(({ a, scheduled, state, regionName }) => {
-          const Icon = itemIcon(a.kind, a.subcategory);
-          const categories = [
-            a.subcategory || categoryNames[a.kind],
-            ...trip.categories
-              .filter((c) => a.categoryIds.includes(c.id))
-              .map((c) => c.name),
-          ].join(" · ");
-          const { Icon: StatusIcon, label } = statuses[state];
-          const people = interestByActivity.get(a.id) ?? [];
-          const editButton = (
-            <button
-              key={a.id}
-              className={"idea-card" + (scheduled ? " planned" : "")}
-              onClick={() => onEdit(a.id)}
-              disabled={disabled}
-              draggable={!disabled}
-              onDragStart={(e) => startActivityDrag(e, a.id)}
-              onDragEnd={endActivityDrag}
-            >
-              <span
-                className="category-icon library-swatch"
-                role="img"
-                aria-label={a.subcategory || categoryNames[a.kind]}
-                title={a.subcategory || categoryNames[a.kind]}
-                style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
-              >
-                <Icon size={17} />
-              </span>
-              <span className="library-name">
-                <strong>
-                  {a.name}
-                  {section === "activity" && (
-                    <InterestBadges people={people} viewer={viewer} />
-                  )}
-                </strong>
-                <small className="compact-meta">
-                  {[regionName, categories].filter(Boolean).join(" · ")}
-                </small>
-              </span>
-              {full && view === "list" && (
-                <>
-                  <span className="column-region">{regionName || "—"}</span>
-                  <span className="column-category">{categories}</span>
-                </>
-              )}
-              <span
-                className={"library-status status-" + state}
-                role="img"
-                aria-label={label}
-                title={label}
-              >
-                <StatusIcon
-                  size={16}
-                  aria-hidden="true"
-                  fill={state === "booked" ? "currentColor" : "none"}
-                />
-              </span>
-            </button>
-          );
-          if (section !== "activity") return editButton;
-          return (
-            <div className="interest-row" key={a.id}>
-              {editButton}
-              <InterestButton
-                people={people}
-                viewer={viewer}
-                name={a.name}
-                disabled={interestDisabled}
-                onToggle={() => onToggleInterest(a.id)}
-              />
-            </div>
-          );
-        })}
+        {planned.length > 0 && (
+          <details className="activity-submenu">
+            <summary>Planned activities <span className="count">{planned.length}</span></summary>
+            <div className="activity-submenu-items">{planned.map(renderEntry)}</div>
+          </details>
+        )}
+        {templates.length > 0 && (
+          <details className="activity-submenu">
+            <summary>Reusable activities</summary>
+            <div className="activity-submenu-items">{templates.map(renderEntry)}</div>
+          </details>
+        )}
+        {available.map(renderEntry)}
         {!library.length && (
           <p className="shelf-caption">
             No matching {sectionTitles[section].toLowerCase()}.

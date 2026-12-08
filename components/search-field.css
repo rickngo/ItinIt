@@ -1,0 +1,32 @@
+.search-field {
+  position: relative;
+}
+
+.search-field-list {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 calc(100% + 0.25rem);
+  max-height: min(13rem, 28dvh);
+  overflow: auto;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid #d4dfd9;
+  border-radius: 0.65rem;
+  background: white;
+  list-style: none;
+  box-shadow: 0 6px 18px #142a221f;
+}
+
+.search-field-list li {
+  padding: 0.45rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.search-field-list [role="option"] {
+  cursor: pointer;
+}
+
+.search-field-list [role="option"]:is(:hover, [aria-selected="true"]) {
+  border-radius: 0.4rem;
+  background: #e7f2ec;
+}

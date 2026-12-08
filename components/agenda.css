@@ -606,17 +606,22 @@ button.ag-event-title {
 .ag-region-header {
   position: relative;
   display: flex;
-  height: 43px;
+  min-height: 43px;
 }
 .ag-region-header .ag-event-title {
   border-radius: 6px;
+  height: auto;
+  overflow: visible;
+}
+.ag-region-header .ag-event-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .ag-region-inset .ag-region-header {
-  flex-wrap: wrap;
-  width: 43%;
+  flex-direction: column;
+  width: 50%;
 }
 .ag-region-inset .ag-region-header .ag-event-title {
-  height: auto;
   padding-bottom: 0;
 }
 .ag-region-inset .ag-region-controls {

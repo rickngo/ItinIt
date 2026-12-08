@@ -21,6 +21,8 @@ export type Item = legacy.Item & {
   libraryOnlyOptions?: NonNullable<legacy.Item["options"]>;
   optionBookings?: { activityId: string; reference?: string }[];
   subcategory?: string;
+  subRegion?: string;
+  suggestedDuration?: number;
   route?: { from: string; to: string };
   region?: string;
   tags?: string[];
@@ -28,6 +30,7 @@ export type Item = legacy.Item & {
   pathId?: string | null;
   activityNotes?: string;
   conflict?: boolean;
+  conflictIds?: string[];
   bookedActivityId?: string;
   bookingReference?: string;
 };
@@ -51,10 +54,14 @@ const range = z
     (r) => Date.parse(r.end.instant) > Date.parse(r.start.instant),
     "End must follow start",
   );
+export const DEFAULT_VISIT_DURATION = 60;
+export const MAX_SUGGESTED_DURATION = 1439;
 const activity = row.extend({
   name: text.trim().min(1),
   kind: z.enum(["activity", "food", "transport", "hotel"]),
   subcategory: text.trim().min(1).optional(),
+  subRegion: text.trim().min(1).optional(),
+  suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
   regionId: id.nullable(),
   categoryIds: z.array(id),
   address: text.optional(),
@@ -187,6 +194,24 @@ export function emptyTrip({
 export function newRow(trip: Trip, key = newId()) {
   return { id: key, tripId: trip.id, revision: 1 };
 }
+export function reusableActivities(trip: Trip): SavedActivity[] {
+  const labels = {
+    break: "Break",
+    "freshen-up": "Freshen Up",
+    "check-in": "Check In",
+    "check-out": "Check Out",
+  };
+  return Object.entries(labels).map(([key, name]) => {
+    const id = `reusable-activity-${key}`;
+    return trip.activities.find((activity) => activity.id === id) ?? {
+      ...newRow(trip, id),
+      name,
+      kind: "activity",
+      regionId: null,
+      categoryIds: [],
+    };
+  });
+}
 export function instantAt(day: string, clock: string, tz: string) {
   const minutes = timeMinutes(clock);
   const d = Temporal.PlainDate.from(day).add({
@@ -205,11 +230,12 @@ export function makeRange(
   clock: string,
   end: string | null,
   tz: string,
+  duration = DEFAULT_VISIT_DURATION,
 ): TimeRange {
   const start = instantAt(day, clock, tz);
   let endInstant = end
     ? instantAt(day, end, tz)
-    : Temporal.Instant.from(start).add({ hours: 1 }).toString();
+    : Temporal.Instant.from(start).add({ minutes: duration }).toString();
   if (end && Date.parse(endInstant) < Date.parse(start))
     endInstant = instantAt(addDays(day, 1), end, tz);
   if (Date.parse(endInstant) <= Date.parse(start))
@@ -409,6 +435,8 @@ export function libraryItem(t: Trip, a: SavedActivity): Item {
     title: a.name,
     category: a.kind,
     subcategory: a.subcategory,
+    subRegion: a.subRegion,
+    suggestedDuration: a.suggestedDuration,
     location: a.address || "",
     notes: a.notes || "",
     activityNotes: a.notes || "",
@@ -477,7 +505,7 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
         ? p.activityId
         : p.primaryActivityId || p.candidateActivityIds[0];
     const path = visitPaths.get(v.id);
-    const other = visibleVisits.some((o) => {
+    const overlappingVisits = visibleVisits.filter((o) => {
       const otherPath = visitPaths.get(o.id);
       return (
         o.id !== v.id &&
@@ -485,8 +513,11 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
         timeOverlaps(o.time, v.time)
       );
     });
-    const blockConflict = t.blocks.some(
+    const overlappingBlocks = t.blocks.filter(
       (b) => b.id !== v.regionBlockId && timeOverlaps(b.time, v.time),
+    );
+    const conflictIds = [...overlappingVisits, ...overlappingBlocks].map(
+      (entry) => entry.id,
     );
     return {
       ...base(aid),
@@ -500,7 +531,8 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       bookingReference: v.bookings[0]?.reference,
       bookedActivityId: v.bookings[0]?.activityId,
       blockId: v.regionBlockId,
-      conflict: other || blockConflict,
+      conflict: conflictIds.length > 0,
+      conflictIds,
       ...(p.kind === "choice"
         ? {
             title: p.label,

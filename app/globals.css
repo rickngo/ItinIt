@@ -241,6 +241,13 @@ button:disabled {
   border-radius: 50%;
 }
 
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 8px;
+}
+
 .share {
   flex: none;
   min-height: 39px;
@@ -436,8 +443,7 @@ button:disabled {
   min-width: 0;
 }
 
-.ideas,
-.legend {
+.ideas {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -547,6 +553,28 @@ button:disabled {
   overflow: visible;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
+.activity-submenu {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+.activity-submenu summary {
+  min-height: 38px;
+  padding: 9px 8px;
+  color: var(--forest);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.activity-submenu summary .count {
+  margin-inline-start: 4px;
+}
+.view-cards .activity-submenu-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 7px;
+  padding-bottom: 7px;
+}
 .ideas > .outline-new {
   width: 100%;
   border-style: dashed;
@@ -610,13 +638,16 @@ button:disabled {
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px 14px;
-  margin-top: 13px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 14px;
+  margin-bottom: 7px;
 }
-.legend h3 {
-  flex: 1 0 100%;
-  margin: 0 0 2px;
-  font-size: 0.8rem;
+.legend-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  padding-block: 4px;
 }
 .legend span {
   display: inline-flex;
@@ -630,6 +661,34 @@ button:disabled {
   height: 11px;
   border: 1px solid currentColor;
   border-radius: 3px;
+}
+.legend-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--forest-deep);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+.legend-settings:hover {
+  background: #e5ede2;
+}
+.overlap-commitments {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+.overlap-commitments span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 .notice {
   display: flex;
@@ -833,8 +892,7 @@ button:disabled {
     grid-template-columns: minmax(0, 1fr) 224px;
     gap: 13px;
   }
-  .ideas,
-  .legend {
+  .ideas {
     padding: 12px;
   }
 }
@@ -893,8 +951,10 @@ button:disabled {
     margin: 5px 0 10px;
     text-wrap: wrap;
   }
-  .hero .share {
+  .hero-actions {
     margin-left: auto;
+  }
+  .hero .share {
     min-height: 36px;
   }
   .herometa {
@@ -1109,13 +1169,16 @@ button:disabled {
 .full .view-list :is(.library-columns, .idea-card) {
   grid-template-columns: 30px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 44px;
 }
+.full.activity-library .view-list :is(.library-columns, .idea-card) {
+  grid-template-columns: 30px minmax(0, 2fr) repeat(3, minmax(0, 1fr)) 44px;
+}
 .full .view-list .library-name {
   display: block;
 }
 .full .view-list .compact-meta {
   display: none;
 }
-.idea-card :is(.column-region, .column-category) {
+.idea-card :is(.column-region, .column-subregion, .column-category) {
   color: var(--muted);
   font-size: 0.78rem;
   overflow-wrap: anywhere;
@@ -1283,6 +1346,9 @@ button:disabled {
   .full .view-list :is(.library-columns, .idea-card) {
     grid-template-columns: 26px minmax(0, 1.45fr) minmax(0, 1fr) 38px;
     gap: 6px;
+  }
+  .full.activity-library .view-list :is(.library-columns, .idea-card) {
+    grid-template-columns: 26px minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) 38px;
   }
   .full .view-list .column-category {
     display: none;

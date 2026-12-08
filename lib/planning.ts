@@ -8,6 +8,7 @@ import {
   makeRange,
   newId,
   newRow,
+  reusableActivities,
   shiftRange,
   validateTrip,
   type Collection,
@@ -16,6 +17,37 @@ import {
   type TimeRange,
   type TimedVisit,
 } from "./model";
+
+const tripDetailKeys = [
+  "title",
+  "destination",
+  "startDate",
+  "endDate",
+  "timeZone",
+] as const;
+const timedCollections = ["blocks", "visits", "splits"] as const;
+type TripDetails = Pick<Trip, (typeof tripDetailKeys)[number]>;
+
+export function updateTripDetails(trip: Trip, details: TripDetails): Trip {
+  const next = structuredClone(trip);
+  for (const key of tripDetailKeys) next[key] = details[key];
+  if (trip.timeZone !== next.timeZone) {
+    for (const collection of timedCollections) {
+      for (const record of next[collection]) {
+        const { date, time, endTime } = clockFields(record.time);
+        const range = makeRange(date, time, endTime, next.timeZone);
+        const local = clockFields(range);
+        if (local.date !== date || local.time !== time || local.endTime !== endTime)
+          throw Error(
+            `A scheduled time on ${date} does not exist in ${next.timeZone}. Adjust that item’s time before changing the trip time zone.`,
+          );
+        record.time = range;
+      }
+    }
+  }
+  validateTrip(next);
+  return next;
+}
 
 const clean = (s?: string) => s?.trim() || "";
 function named(t: Trip, collection: "regions" | "categories", name: string) {
@@ -52,6 +84,15 @@ function moveBlock(t: Trip, id: string, next: TimeRange) {
     if (v.regionBlockId === id && delta) v.time = shiftRange(v.time, delta);
   b.time = next;
 }
+function moveRange(range: TimeRange, day: string, time: string): TimeRange {
+  const target = makeRange(day, time, null, range.start.zone);
+  const shifted = shiftRange(
+    range,
+    Date.parse(target.start.instant) - Date.parse(range.start.instant),
+  );
+  shifted.displayDay = target.displayDay;
+  return shifted;
+}
 export function applyItem(trip: Trip, draft: Item): Trip {
   const t = structuredClone(trip);
   if (draft.kind === "block") {
@@ -75,6 +116,9 @@ export function applyItem(trip: Trip, draft: Item): Trip {
   }
   const original = agendaItems(trip).find((i) => i.id === draft.id);
   let a = t.activities.find((a) => a.id === (draft.activityId ?? draft.id));
+  const reusable = a
+    ? undefined
+    : reusableActivities(t).find((entry) => entry.id === draft.activityId);
   const choice = !!draft.options?.length;
   // Editing a choice changes the slot label. Its candidate places have their own identities.
   const reuseMode =
@@ -88,6 +132,8 @@ export function applyItem(trip: Trip, draft: Item): Trip {
       name: draft.title.trim(),
       kind: draft.category,
       subcategory: draft.subcategory || undefined,
+      subRegion: clean(draft.subRegion) || undefined,
+      suggestedDuration: draft.suggestedDuration,
       address: clean(draft.location),
       website: clean(draft.url),
       notes: clean(draft.activityNotes),
@@ -103,7 +149,7 @@ export function applyItem(trip: Trip, draft: Item): Trip {
     };
     if (a) Object.assign(a, fields);
     else {
-      a = { ...newRow(t), ...fields };
+      a = { ...newRow(t, reusable?.id), ...fields };
       if (!choice) t.activities.push(a);
     }
   }
@@ -192,6 +238,20 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         bookings.push(booking);
     }
   }
+  const existingVisit = trip.visits.find((visit) => visit.id === draft.id);
+  const sameClocks =
+    original?.time === draft.time && original.endTime === draft.endTime;
+  const time = existingVisit && sameClocks
+    ? original.date === draft.date
+      ? existingVisit.time
+      : moveRange(existingVisit.time, draft.date, draft.time)
+    : makeRange(
+        draft.date,
+        draft.time,
+        draft.endTime,
+        t.timeZone,
+        choice ? undefined : source.suggestedDuration,
+      );
   t.visits.push({
     ...row,
     plan,
@@ -199,7 +259,7 @@ export function applyItem(trip: Trip, draft: Item): Trip {
       ? { route: draft.route }
       : {}),
     regionBlockId: draft.blockId || null,
-    time: makeRange(draft.date, draft.time, draft.endTime, t.timeZone),
+    time,
     notes: draft.notes,
     bookings,
   });
@@ -227,13 +287,7 @@ export function moveEntry(
   )
     throw Error("Only timed visits can be placed on a group path.");
   if ((v || b) && time) {
-    const r = (v || b)!.time;
-    const next = makeRange(date, time, null, r.start.zone);
-    const shifted = shiftRange(
-      r,
-      Date.parse(next.start.instant) - Date.parse(r.start.instant),
-    );
-    shifted.displayDay = next.displayDay;
+    const shifted = moveRange((v || b)!.time, date, time);
     if (b) moveBlock(t, id, shifted);
     else if (v) {
       v.time = shifted;
@@ -249,7 +303,8 @@ export function moveEntry(
     s.checkOut = addDays(date, nights);
     return t;
   }
-  const a = t.activities.find((a) => a.id === id);
+  const a = t.activities.find((a) => a.id === id) ??
+    reusableActivities(t).find((a) => a.id === id);
   const item = a ? libraryItem(t, a) : agendaItems(t).find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
   if (
@@ -261,7 +316,7 @@ export function moveEntry(
       "Use the visit editor to change the placement of a booked visit or a visit with notes or alternatives.",
     );
   let endTime: string | null = null;
-  if (pathId && time) {
+  if (pathId && time && item.suggestedDuration === undefined) {
     const split = trip.splits.find((s) => s.paths.some((p) => p.id === pathId));
     const defaultRange = makeRange(date, time, null, trip.timeZone);
     if (
@@ -334,6 +389,21 @@ export class EditConflict extends Error {
 export function mergeEdit(base: Trip, next: Trip, latest: Trip): Trip {
   if (base.id !== next.id || latest.id !== next.id) throw new EditConflict();
   const result = structuredClone(latest);
+  if (base.timeZone !== latest.timeZone) throw new EditConflict();
+  if (
+    base.timeZone !== next.timeZone &&
+    timedCollections.some((key) =>
+      latest[key].some((record) =>
+        !base[key].some((previous) => previous.id === record.id),
+      ),
+    )
+  )
+    throw new EditConflict();
+  for (const key of tripDetailKeys) {
+    if (base[key] === next[key]) continue;
+    if (base[key] !== latest[key]) throw new EditConflict();
+    result[key] = next[key];
+  }
   for (const block of base.blocks) {
     const changed = next.blocks.find((b) => b.id === block.id);
     if (changed && changed.time.start.instant === block.time.start.instant)

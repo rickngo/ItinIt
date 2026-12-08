@@ -27,6 +27,7 @@ import {
   addDays,
   clockFields,
   daysBetween,
+  DEFAULT_VISIT_DURATION,
   formatDate,
   formatTime,
   itemTitle,
@@ -42,6 +43,7 @@ import {
   ACTIVITY_DRAG_TYPE,
   ENTRY_DRAG_TYPE,
   dragGrabOffset,
+  getActivityDuration,
   getActivityGrabOffset,
 } from "./agendaDrag";
 import { itemIcon } from "./itemIcons";
@@ -568,9 +570,12 @@ export default function Agenda({
     const minute = column ? timeAtDrag(event, column) : span.start;
     const source = dragEntryRef.current?.item;
     const visit = source && isTimed(source) ? getSpan(source) : null;
+    const suggestedDuration = event.dataTransfer.types.includes(ACTIVITY_DRAG_TYPE)
+      ? getActivityDuration()
+      : source?.suggestedDuration;
     const duration = visit
       ? visit.end - visit.start
-      : Math.min(60, span.end - span.start);
+      : suggestedDuration ?? Math.min(DEFAULT_VISIT_DURATION, span.end - span.start);
     // Keep the proposed start inside the window when the visit fits.
     return {
       day: span.day,
@@ -858,10 +863,8 @@ export default function Agenda({
       const minute = column ? timeAtDrag(event, column) : start;
       return { day, minute, blockId: item.id };
     };
-    const overlapsHeader = (child: Span) =>
-      ((child.start - start) / 60) * HOUR_HEIGHT < REGION_HEADER_HEIGHT;
     const childPlacement = allocateLanes(children);
-    const hasHeaderOverlap = children.some(overlapsHeader);
+    const hasChildren = children.length > 0;
     const bodyEnd = Math.max(end, ...children.map((child) => child.end));
     const style = placement(
       { ...span, end: bodyEnd },
@@ -888,7 +891,7 @@ export default function Agenda({
       <article
         key={item.id}
         data-ag-entry={item.id}
-        className={`ag-region${expanded ? " ag-expanded" : ""}${hasHeaderOverlap ? " ag-region-inset" : ""}${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
+        className={`ag-region${expanded ? " ag-expanded" : ""}${hasChildren ? " ag-region-inset" : ""}${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
         style={style}
         title={label}
         {...dragProps(item)}
@@ -929,9 +932,7 @@ export default function Agenda({
             )}
           </div>
         </div>
-        {childPlacement.map((child) =>
-          visitCard(child, start, overlapsHeader(child) ? 43 : 0),
-        )}
+        {childPlacement.map((child) => visitCard(child, start, 50))}
         {canResize && resizeHandle(span)}
         {expanded && (
           <div
@@ -1202,13 +1203,14 @@ export default function Agenda({
                 <div
                   key={day}
                   className="ag-strip-cell"
+                  data-ag-overnight={day}
                   onDragOver={(event) =>
                     allowDrop(event, { day, strip: "stay" })
                   }
                   onDrop={(event) => drop(event, { day, strip: "stay" })}
                 >
                   {stays.map((stay) => compactItem(stay, day))}
-                  {!stays.length &&
+                  {!stays.length && day !== trip.endDate &&
                     (canAdd ? (
                       <button
                         className="ag-empty"

@@ -14,7 +14,10 @@ import {
   addDays,
   clockFields,
   daysBetween,
+  DEFAULT_VISIT_DURATION,
   emptyTrip,
+  makeRange,
+  MAX_SUGGESTED_DURATION,
   newId,
   timeMinutes,
   libraryItem,
@@ -23,6 +26,9 @@ import {
   type Trip,
 } from "@/lib/model";
 import { isCalendarDate } from "@/lib/legacy";
+import { updateTripDetails } from "@/lib/planning";
+import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
+import { TimeZoneField } from "./TimeZoneField";
 import { subcategories } from "./itemIcons";
 import Options, {
   OptionReview,
@@ -130,7 +136,7 @@ function clockTime(time: string | null): string {
 }
 
 function defaultEnd(start: string): string {
-  return timeString(Math.min(timeMinutes(start) + 60, 2879));
+  return timeString(Math.min(timeMinutes(start) + DEFAULT_VISIT_DURATION, 2879));
 }
 
 export function blankItem(
@@ -199,11 +205,12 @@ export function ItemForm({
         : "library",
   );
   const [start, setStart] = useState(clockTime(initial.time));
-  const [end, setEnd] = useState(
+  const [savedEnd, setEnd] = useState(
     clockTime(
       initial.endTime || (initial.time ? defaultEnd(initial.time) : null),
     ),
   );
+  const [endEdited, setEndEdited] = useState(false);
   const [late, setLate] = useState(
     Boolean(initial.time && timeMinutes(initial.time) >= 1440),
   );
@@ -238,6 +245,17 @@ export function ItemForm({
   const booked =
     occurrence && (choice ? Boolean(item.bookedActivityId) : item.booked);
   const date = item.date ?? trip.startDate;
+  const duration = item.suggestedDuration;
+  const validDuration =
+    duration === undefined ||
+    (Number.isInteger(duration) && duration >= 1 && duration <= MAX_SUGGESTED_DURATION);
+  const startWithOffset = start ? timeString(timeMinutes(start) + (late ? 1440 : 0)) : "";
+  const automaticRange =
+    timed && ordinaryActivity && !block && !choice && !endEdited &&
+    initial.kind !== "visit" && !initial.pathId && startWithOffset && isCalendarDate(date)
+      ? makeRange(date, startWithOffset, null, trip.timeZone, validDuration ? duration : undefined)
+      : null;
+  const end = automaticRange ? clockTime(clockFields(automaticRange).endTime) : savedEnd;
   const lastCheckout = addDays(trip.endDate, 1);
   const outings = useMemo(
     () =>
@@ -299,6 +317,7 @@ export function ItemForm({
   function changeType(next: PlanType) {
     setType(next);
     if (next !== "activity") {
+      if (automaticRange) setEnd(end);
       setPlacement("timed");
       startTimed();
     }
@@ -306,7 +325,7 @@ export function ItemForm({
 
   function changeStart(next: string) {
     setStart(next);
-    if (next && (!end || (start && end === clockTime(defaultEnd(start))))) {
+    if (next && (!end || (!endEdited && start && end === clockTime(defaultEnd(start))))) {
       setEnd(clockTime(defaultEnd(next)));
     }
   }
@@ -384,6 +403,8 @@ export function ItemForm({
     if (!title)
       return setError(choice ? "Enter a slot label." : "Enter a name.");
     if (block && !region) return setError("Enter a region for this block.");
+    if (!validDuration)
+      return setError(`Enter a suggested duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
     if (url && !isWebUrl(url))
       return setError("Enter a website starting with https:// or http://.");
     if (
@@ -410,7 +431,16 @@ export function ItemForm({
 
     let time: string | null = null;
     let endTime: string | null = null;
-    if (timed) {
+    const sameVisitClocks =
+      initial.kind === "visit" &&
+      initial.time === startWithOffset &&
+      clockTime(initial.endTime) === end;
+    if (automaticRange) {
+      time = startWithOffset;
+    } else if (timed && sameVisitClocks) {
+      time = initial.time;
+      endTime = initial.endTime;
+    } else if (timed) {
       if (!start || !end)
         return setError("Enter both a start and an end time.");
       const startMinutes = timeMinutes(start);
@@ -568,7 +598,7 @@ export function ItemForm({
         ordinaryActivity &&
         item.activityId &&
         renderInterest(item.activityId)}
-      {isNew && initial.category === "activity" && (
+      {isNew && initial.category === "activity" && !initial.activityId && (
         <label>
           Type
           <select
@@ -637,6 +667,19 @@ export function ItemForm({
               <option key={sub}>{sub}</option>
             ))}
           </select>
+        </label>
+      )}
+      {!block && !choice && ordinaryActivity && initial.kind !== "visit" && (
+        <label>
+          Suggested duration (minutes)
+          <input
+            type="number"
+            min={1}
+            max={MAX_SUGGESTED_DURATION}
+            step={1}
+            value={duration ?? ""}
+            onChange={(event) => change("suggestedDuration", event.target.value ? event.target.valueAsNumber : undefined)}
+          />
         </label>
       )}
       {leg && (
@@ -731,7 +774,10 @@ export function ItemForm({
                 type="time"
                 required
                 value={end}
-                onChange={(event) => setEnd(event.target.value)}
+                onChange={(event) => {
+                  setEndEdited(true);
+                  setEnd(event.target.value);
+                }}
               />
             </label>
           </div>
@@ -797,6 +843,15 @@ export function ItemForm({
               onChange={(event) => change("region", event.target.value)}
             />
           </label>
+          {!block && ordinaryActivity && (
+            <label>
+              SubRegion
+              <input
+                value={item.subRegion ?? ""}
+                onChange={(event) => change("subRegion", event.target.value)}
+              />
+            </label>
+          )}
           <datalist id={regionsId}>
             {trip.regions.map((region) => (
               <option key={region.id} value={region.name} />
@@ -1010,23 +1065,25 @@ export function ItemForm({
   );
 }
 
-export function NewTrip({
+export function TripForm({
+  initial,
   onSave,
   busy,
 }: {
+  initial?: Trip;
   onSave: (trip: Trip) => Promise<void>;
   busy: boolean;
 }) {
-  const [title, setTitle] = useState("");
-  const [destination, setDestination] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [destination, setDestination] = useState(initial?.destination ?? "");
+  const [start, setStart] = useState(initial?.startDate ?? "");
+  const [end, setEnd] = useState(initial?.endDate ?? "");
   const [zone, setZone] = useState(
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    () => initial?.timeZone ??
+      (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
   );
   const [error, setError] = useState("");
   const tripId = useRef<string | null>(null);
-  const zonesId = useId();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1036,27 +1093,33 @@ export function NewTrip({
     if (!isCalendarDate(start) || !isCalendarDate(end) || start > end)
       return setError("Choose a start and end date in order.");
     const timeZone = zone.trim();
-    try {
-      Intl.DateTimeFormat("en", { timeZone });
-    } catch {
-      return setError("Choose a valid destination time zone.");
+    if (!isTimeZone(timeZone)) {
+      const listed = timeZoneNames().some(
+        (name) => name.toLowerCase() === timeZone.toLowerCase(),
+      );
+      return setError(
+        listed
+          ? `This browser cannot use ${timeZone}. Choose a different time zone.`
+          : "Choose a valid destination time zone.",
+      );
     }
     setError("");
     try {
-      tripId.current ??= newId();
-      await onSave(
-        emptyTrip({
-          id: tripId.current,
-          title: title.trim(),
-          destination: destination.trim(),
-          startDate: start,
-          endDate: end,
-          timeZone,
-        }),
-      );
+      const details = {
+        title: title.trim(),
+        destination: destination.trim(),
+        startDate: start,
+        endDate: end,
+        timeZone,
+      };
+      if (initial) await onSave(updateTripDetails(initial, details));
+      else {
+        tripId.current ??= newId();
+        await onSave(emptyTrip({ ...details, id: tripId.current }));
+      }
     } catch (failure) {
       setError(
-        message(failure, "Could not create this trip. Please try again."),
+        message(failure, "Could not save this trip. Please try again."),
       );
     }
   }
@@ -1107,21 +1170,17 @@ export function NewTrip({
           />
         </label>
       </div>
-      <label>
-        Destination time zone
-        <input
-          required
-          value={zone}
-          list={zonesId}
-          onChange={(event) => setZone(event.target.value)}
-        />
-      </label>
-      <datalist id={zonesId}>
-        <option value="UTC" />
-        {Intl.supportedValuesOf?.("timeZone").map((timeZone) => (
-          <option key={timeZone} value={timeZone} />
-        ))}
-      </datalist>
+      <TimeZoneField
+        label="Destination time zone"
+        value={zone}
+        onChange={setZone}
+      />
+      {initial && zone !== initial.timeZone && (
+        <p>
+          Scheduled items keep their calendar dates and local times in the new
+          time zone.
+        </p>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -1129,7 +1188,7 @@ export function NewTrip({
       )}
       <footer>
         <button className="primary" disabled={busy}>
-          {busy ? "Creating…" : "Create trip"}
+          {busy ? "Saving…" : initial ? "Save changes" : "Create trip"}
         </button>
       </footer>
     </form>

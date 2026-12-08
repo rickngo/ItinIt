@@ -22,7 +22,13 @@ async function createTrip(page: Page) {
   ).toBeVisible();
 }
 
-async function addVisit(page: Page, name: string, start: string, end: string) {
+async function addVisit(
+  page: Page,
+  name: string,
+  start: string,
+  end: string,
+  overlaps = false,
+) {
   await page
     .getByRole("button", { name: `Add an activity on ${firstDay}` })
     .click();
@@ -32,6 +38,8 @@ async function addVisit(page: Page, name: string, start: string, end: string) {
   await editor.getByLabel("Start time").fill(start);
   await editor.getByLabel("End time").fill(end);
   await editor.getByRole("button", { name: "Add item" }).click();
+  if (overlaps)
+    await page.getByRole("button", { name: "Keep overlap" }).click();
   await expect(editor).toHaveCount(0);
 }
 
@@ -53,7 +61,7 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   await page.goto("/");
   await createTrip(page);
   await addVisit(page, "Tile museum", "10:00", "11:00");
-  await addVisit(page, "Riverside walk", "10:00", "11:00");
+  await addVisit(page, "Riverside walk", "10:00", "11:00", true);
   await addVisit(page, "Lunch together", "11:30", "12:30");
 
   const day = page.locator(`[data-ag-day="${firstDay}"]`);
@@ -213,6 +221,7 @@ test("drags a saved activity into a path and moves the visit to another path", a
     "data-ag-entry",
     visitId!,
   );
+  await page.locator("aside summary").filter({ hasText: "Planned activities" }).click();
   await expect(savedActivity).toBeVisible();
 
   await page.reload();

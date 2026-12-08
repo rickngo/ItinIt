@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Map as MapIcon,
   MapPin,
+  Pencil,
   ChevronDown,
   ChevronRight,
   Plus,
@@ -26,6 +27,7 @@ import {
   UserPlus,
   X,
   LoaderCircle,
+  Palette as PaletteIcon,
 } from "lucide-react";
 import {
   InterestBadges,
@@ -38,7 +40,7 @@ import { ColorEditor, defaults, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection } from "./Library";
 import { Accommodation, Transport } from "./TripLogistics";
 import { applyItem, deleteEntry, moveEntry, mergeEdit } from "@/lib/planning";
-import { Dialog, ItemForm, NewTrip, blankItem, categoryNames } from "./Forms";
+import { Dialog, ItemForm, TripForm, blankItem, categoryNames } from "./Forms";
 import { sampleTrip } from "@/lib/seed";
 import {
   readTrips,
@@ -46,9 +48,12 @@ import {
   addDays,
   tripDays,
   formatDate,
+  formatTime,
+  timeMinutes,
   newId,
   agendaItems,
   libraryItem,
+  reusableActivities,
   collections,
   clockFields,
   validateTrip,
@@ -77,9 +82,19 @@ import {
 type Overlay =
   | { kind: "split"; splitId?: string; base: Trip }
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
+  | { kind: "trip-settings"; base: Trip }
   | { kind: "new" | "trips" | "share" | "account" };
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Please try again.";
+
+function commitmentTime(item: Item) {
+  if (!item.date || !item.time || !item.endTime) return null;
+  const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
+  const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
+  const endDate = startDay === endDay ? "" : formatDate(endDay) + " · ";
+  return `${formatDate(startDay)} · ${formatTime(item.time)} – ${endDate}${formatTime(item.endTime)}`;
+}
+
 export default function Planner() {
   const [local, setLocal] = useState<Trip[]>([sampleTrip]),
     [cloud, setCloud] = useState<CloudTrip[]>([]),
@@ -119,7 +134,7 @@ export default function Planner() {
     view?.key === viewKey && trip.travelers.some((t) => t.id === view.id)
       ? view.id
       : "";
-  const entries = agendaItems(trip);
+  const entries = useMemo(() => agendaItems(trip), [trip]);
   const interest = useActivityInterest(
     trip.id,
     cloudEntry ? account?.id : undefined,
@@ -161,6 +176,11 @@ export default function Planner() {
     resolve: (yes: boolean) => void;
   } | null>(null);
   const [skipWarning, setSkipWarning] = useState(false);
+  const [overlap, setOverlap] = useState<{
+    visit: Item;
+    commitments: Item[];
+    resolve: (decision: "adjust" | "keep" | "cancel") => void;
+  } | null>(null);
   const prefKey = "itinit.region-warning." + (account?.id || "local");
   useEffect(() => {
     let active = true;
@@ -277,8 +297,32 @@ export default function Planner() {
       fresh: true,
       base: trip,
     });
-  async function commitEdit(next: Trip, base: Trip) {
+  async function commitEdit(
+    next: Trip,
+    base: Trip,
+    adjust?: (visit: Item) => void,
+  ) {
     validateTrip(next);
+    const addedVisit = next.visits.find(
+      (visit) => !base.visits.some((original) => original.id === visit.id),
+    );
+    if (addedVisit) {
+      const planned = agendaItems(next);
+      const visit = planned.find((item) => item.id === addedVisit.id);
+      if (visit?.conflictIds?.length) {
+        const conflictIds = new Set(visit.conflictIds);
+        const commitments = planned
+          .filter((item) => conflictIds.has(item.id))
+          .sort((a, b) =>
+            `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`),
+          );
+        const decision = await new Promise<"adjust" | "keep" | "cancel">(
+          (resolve) => setOverlap({ visit, commitments, resolve }),
+        );
+        if (decision === "adjust") adjust?.(visit);
+        if (decision !== "keep") return false;
+      }
+    }
     const moved = base.blocks.find((b) => {
       const after = next.blocks.find((i) => i.id === b.id);
       return after && after.time.start.instant !== b.time.start.instant;
@@ -315,7 +359,19 @@ export default function Planner() {
     pathId?: string,
   ) => {
     try {
-      await commitEdit(moveEntry(trip, id, day, time, blockId, pathId), trip);
+      await commitEdit(
+        moveEntry(trip, id, day, time, blockId, pathId),
+        trip,
+        (visit) => {
+          const fromIdea = trip.dayIdeas.some((idea) => idea.id === id);
+          show({
+            kind: "item",
+            initial: { ...visit, id },
+            fresh: !fromIdea,
+            base: trip,
+          });
+        },
+      );
     } catch (e) {
       setError(message(e));
     }
@@ -390,6 +446,21 @@ export default function Planner() {
         );
       }}
       onEdit={edit}
+      onUseReusable={(id) => {
+        const activity = reusableActivities(trip).find((entry) => entry.id === id);
+        if (!activity) return;
+        show({
+          kind: "item",
+          initial: {
+            ...libraryItem(trip, activity),
+            id: newId(),
+            date: focusDay || trip.startDate,
+            time: "09:00",
+          },
+          fresh: true,
+          base: trip,
+        });
+      }}
     />
   );
   return (
@@ -454,10 +525,19 @@ export default function Planner() {
               </span>
             </div>
           </div>
-          <button className="share" onClick={() => show({ kind: "share" })}>
-            <Share2 size={15} />
-            Share trip
-          </button>
+          <div className="hero-actions">
+            <button
+              className="share"
+              disabled={disabled}
+              onClick={() => show({ kind: "trip-settings", base: trip })}
+            >
+              <Pencil size={15} aria-hidden="true" /> Edit trip
+            </button>
+            <button className="share" onClick={() => show({ kind: "share" })}>
+              <Share2 size={15} />
+              Share trip
+            </button>
+          </div>
         </section>
         <div className="viewbar">
           <nav className="tabs" aria-label="Trip sections">
@@ -600,6 +680,24 @@ export default function Planner() {
             </div>
             <div className="board-layout">
               <div className="calendar-wrap">
+                <section className="legend" aria-label="Itinerary legend">
+                  <div className="legend-categories">
+                    {(Object.keys(categoryNames) as Category[]).map((c) => (
+                      <span key={c}>
+                        <i style={{ background: colors[c] || defaults[c] }} />
+                        {categoryNames[c]}
+                      </span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="legend-settings"
+                    onClick={() => editColors(true)}
+                  >
+                    <PaletteIcon size={16} aria-hidden="true" />
+                    Category colors
+                  </button>
+                </section>
                 <Agenda
                   key={trip.id}
                   trip={trip}
@@ -643,18 +741,7 @@ export default function Planner() {
                   }}
                 />
               </div>
-              <aside>
-                {shelf()}
-                <section className="legend">
-                  <h3>Categories</h3>
-                  {(Object.keys(categoryNames) as Category[]).map((c) => (
-                    <span key={c}>
-                      <i style={{ background: colors[c] || defaults[c] }} />
-                      {categoryNames[c]}
-                    </span>
-                  ))}
-                </section>
-              </aside>
+              <aside>{shelf()}</aside>
             </div>
           </>
         )}
@@ -685,11 +772,13 @@ export default function Planner() {
                   : "Split group"
                 : overlay.kind === "new"
                   ? "Create a trip"
-                  : overlay.kind === "trips"
-                    ? "My trips"
-                    : overlay.kind === "share"
-                      ? "Share trip"
-                      : "Workspace account"
+                  : overlay.kind === "trip-settings"
+                    ? "Edit trip"
+                    : overlay.kind === "trips"
+                      ? "My trips"
+                      : overlay.kind === "share"
+                        ? "Share trip"
+                        : "Workspace account"
           }
           onClose={() => {
             if (!busy) open(null);
@@ -745,12 +834,20 @@ export default function Planner() {
               }
             />
           )}
-          {overlay.kind === "new" && (
-            <NewTrip
+          {(overlay.kind === "new" || overlay.kind === "trip-settings") && (
+            <TripForm
+              initial={
+                overlay.kind === "trip-settings" ? overlay.base : undefined
+              }
               busy={busy}
               onSave={async (t) => {
-                await persist(t, true);
-                setActive(t.id);
+                if (overlay.kind === "trip-settings") {
+                  await persist(t, false, false, overlay.base);
+                  if (focusDay < t.startDate || focusDay > t.endDate) focus("");
+                } else {
+                  await persist(t, true);
+                  setActive(t.id);
+                }
                 open(null);
               }}
             />
@@ -832,6 +929,53 @@ export default function Planner() {
               }}
             />
           )}
+        </Dialog>
+      )}
+      {overlap && (
+        <Dialog
+          title="Overlapping commitments"
+          onClose={() => {
+            overlap.resolve("cancel");
+            setOverlap(null);
+          }}
+        >
+          <div className="form">
+            <p>
+              <strong>{overlap.visit.title}</strong> overlaps{" "}
+              {overlap.commitments.length === 1
+                ? "this commitment."
+                : "these commitments."}
+            </p>
+            <ul className="overlap-commitments">
+              {overlap.commitments.map((item) => (
+                <li key={item.id}>
+                  <strong>{item.title}</strong>
+                  <span>{commitmentTime(item)}</span>
+                </li>
+              ))}
+            </ul>
+            <footer>
+              <button
+                type="button"
+                onClick={() => {
+                  overlap.resolve("adjust");
+                  setOverlap(null);
+                }}
+              >
+                Adjust time
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  overlap.resolve("keep");
+                  setOverlap(null);
+                }}
+              >
+                Keep overlap
+              </button>
+            </footer>
+          </div>
         </Dialog>
       )}
       {warning && (
