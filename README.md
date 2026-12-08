@@ -28,6 +28,10 @@ npm test
 
 For tests against an existing server with installed Google Chrome, supply the environment variables `PLAYWRIGHT_CHANNEL=chrome` and `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000`.
 
+## Releasing changes
+
+Push to `codex/beta` first and review the change on the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/). Vercel deploys `main` to production automatically. Merge the reviewed revision into `main` only after the user explicitly approves its production release. See the [agent release workflow](AGENTS.md#release-workflow).
+
 ## Application stack
 
 Use **React and TypeScript with the Next.js App Router, Supabase Auth and Supabase Postgres**. Next.js handles application requests, invitations and the public itinerary page. Supabase handles Google sign-in and sessions. Postgres stores trips and enforces who can read or change them. [Next.js backend guide](https://nextjs.org/docs/app/guides/backend-for-frontend) · [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Postgres access policies](https://supabase.com/docs/guides/database/postgres/row-level-security)

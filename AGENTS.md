@@ -2,6 +2,12 @@
 
 Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack recommendation. The MVP is implemented in the workspace. Record confirmed decisions in the brief and leave unresolved product choices visible.
 
+## Release workflow
+
+1. Push changes to `origin/codex/beta` first. A general request to commit or push targets this branch.
+2. Verify the change in the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/). Give the user the preview link and commit for review.
+3. Wait for the user's explicit approval to release that revision to production. This applies to pushes or merges into `main`, which Vercel deploys automatically, and to direct production deployments or promotions in Vercel. If the revision changes after review, return to step 2.
+
 ## Product behavior to preserve
 
 - A traveler can save an idea, assign it a day, give it a time and move it again without re-entering its details.
