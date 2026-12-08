@@ -13,6 +13,12 @@ function calendarDay(page: Page, date: string) {
   return page.locator(`[data-ag-day="${date}"]`);
 }
 
+function savedItem(library: Locator, name: RegExp) {
+  return library
+    .getByRole("button", { name })
+    .and(library.locator(".idea-card"));
+}
+
 async function openTrips(page: Page) {
   await page
     .getByRole("banner")
@@ -49,10 +55,14 @@ async function dragToTime(
   await tick.scrollIntoViewIfNeeded();
   await source.hover();
   const sourceBox = (await source.boundingBox())!;
+  const draggedBox = (await source
+    .locator("xpath=ancestor-or-self::*[@draggable='true'][1]")
+    .boundingBox())!;
+  const grabOffset = sourceBox.y + sourceBox.height / 2 - draggedBox.y;
   const targetBox = (await target.boundingBox())!;
   const tickBox = (await tick.boundingBox())!;
   const x = targetBox.x + targetBox.width / 2;
-  const y = tickBox.y + (halfHour ? tickBox.height / 2 : 0) + 4;
+  const y = tickBox.y + (halfHour ? tickBox.height / 2 : 0) + 4 + grabOffset;
   await page.mouse.down();
   await page.mouse.move(
     sourceBox.x + sourceBox.width / 2 + 8,
@@ -61,6 +71,17 @@ async function dragToTime(
   );
   await page.mouse.move(x, y, { steps: 12 });
   await page.mouse.move(x + 1, y);
+  await expect(target.locator(".ag-drop-line")).toHaveText(
+    hourLabel.replace(" ", halfHour ? ":30 " : ":00 "),
+  );
+  const badge = target.locator(".ag-drop-line span");
+  const line = target.locator(".ag-drop-line");
+  const [badgeBox, lineBox] = await Promise.all([
+    badge.boundingBox(),
+    line.boundingBox(),
+  ]);
+  expect(badgeBox!.y + badgeBox!.height).toBeLessThanOrEqual(lineBox!.y + 1);
+  await expect(badge).toHaveCSS("background-color", /rgba\(.+, 0\.\d+\)/);
   await page.mouse.up();
 }
 
@@ -78,15 +99,13 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
   await dialog(page).getByLabel("Location").fill("Rua da Madre de Deus");
   await dialog(page).getByRole("button", { name: "Save activity" }).click();
 
-  const idea = page
-    .locator("aside")
-    .getByRole("button", { name: /Tile museum/ });
+  const idea = savedItem(page.locator("aside"), /Tile museum/);
   await dragToTime(page, idea, firstDay, "1 PM", true);
   const firstVisit = calendarDay(page, firstDay).getByRole("button", {
     name: /Tile museum.*1:30–2:30 PM/,
   });
   await expect(firstVisit).toBeVisible();
-  await expect(idea).toContainText(/planned/i);
+  await expect(idea.getByTitle("Scheduled", { exact: true })).toBeVisible();
 
   await dragToTime(page, idea, secondDay, "10 AM");
   const morningVisit = calendarDay(page, secondDay).getByRole("button", {
@@ -101,11 +120,8 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
   });
   await expect(afternoonVisit).toBeVisible();
 
-  const move = afternoonVisit
-    .locator("..")
-    .getByRole("button", { name: "Move Tile museum", exact: true });
-  await move.focus();
-  await move.press("Enter");
+  await afternoonVisit.focus();
+  await afternoonVisit.press("Enter");
   await expect(dialog(page)).toBeVisible();
   await dialog(page).getByLabel("Day", { exact: true }).fill(thirdDay);
   await dialog(page)
@@ -135,52 +151,236 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
   ).toBeVisible();
 });
 
-test("keeps alternatives undecided until a primary is chosen", async ({
+test("chooses alternatives with a separate backup decision for each", async ({
   page,
 }) => {
   await page.goto("/");
   await createTrip(page, "Lisbon lunch");
-  await page.getByRole("button", { name: "Add activity", exact: true }).click();
-  const editor = dialog(page);
+  const activities = page.getByRole("button", {
+    name: "Activities",
+    exact: true,
+  });
+  const itinerary = page.getByRole("button", {
+    name: "Itinerary",
+    exact: true,
+  });
+  await activities.click();
+  const quickAdd = page.getByLabel("New activity name");
+  for (const name of ["Market hall", "Garden cafe", "Riverside bistro"]) {
+    await quickAdd.fill(name);
+    await quickAdd.press("Enter");
+    await expect(quickAdd).toHaveValue("");
+  }
+  const interested = page.getByRole("button", {
+    name: "Interested in Riverside bistro",
+    exact: true,
+  });
+  await interested.click();
+  await expect(interested).toHaveAttribute("aria-pressed", "true");
+
+  await itinerary.click();
+  const bistro = savedItem(page.locator("aside"), /Riverside bistro/);
+  await dragToTime(page, bistro, thirdDay, "10 AM");
+  const separateVisit = calendarDay(page, thirdDay).getByRole("button", {
+    name: /Riverside bistro.*10:00–11:00 AM/,
+  });
+  await expect(separateVisit).toBeVisible();
+
+  await page
+    .getByRole("button", { name: `Add an activity on ${firstDay}` })
+    .click();
+  const editor = page.getByRole("dialog", {
+    name: /Add itinerary item|Edit item/,
+  });
   await editor.getByLabel("Name", { exact: true }).fill("Group lunch");
   await editor
     .getByRole("combobox", { name: "Type", exact: true })
     .selectOption({ label: "Alternatives" });
   await editor.getByLabel("Start time").fill("12:00");
   await editor.getByLabel("End time").fill("13:00");
-  for (const option of ["Market hall", "Garden cafe"]) {
-    await editor.getByRole("button", { name: "Add a new option" }).click();
+  for (const name of ["Market hall", "Garden cafe", "Riverside bistro"]) {
     await editor
-      .getByLabel(/^Option [1-9]/)
-      .last()
-      .fill(option);
+      .getByLabel("Add a saved activity")
+      .selectOption({ label: name });
   }
-  const primaryChoice = editor.getByRole("combobox", {
-    name: "Primary choice",
-    exact: true,
-  });
-  await expect(primaryChoice.locator("option:checked")).toHaveText("Undecided");
+  const chosen = editor.getByRole("combobox", { name: "Chosen", exact: true });
+  await expect(chosen.locator("option:checked")).toHaveText("Undecided");
+  await editor.getByText("Notes & booking", { exact: true }).click();
+  await editor
+    .getByLabel("Booked alternative")
+    .selectOption({ label: "Riverside bistro" });
+  await editor.getByLabel("Booking reference").fill("BISTRO-123");
   await editor.getByRole("button", { name: "Add item" }).click();
-  const slot = calendarDay(page, firstDay);
-  const lunch = slot.getByRole("button", {
+
+  await page.reload();
+  const originalSlot = calendarDay(page, firstDay).getByRole("button", {
     name: /Group lunch.*12:00–1:00 PM/,
   });
-  await expect(lunch).toBeVisible();
-  await lunch.click();
-  await primaryChoice.selectOption({ label: "Garden cafe" });
+  await expect(originalSlot).toHaveCount(1);
+  await expect(originalSlot).toHaveAccessibleName(/Undecided · 3 options/);
+  await originalSlot.click();
+  await expect(chosen.locator("option:checked")).toHaveText("Undecided");
+  await expect(
+    editor
+      .getByRole("group", { name: "Interest in Riverside bistro" })
+      .getByRole("button", { name: "Interested" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await editor.getByLabel("Day", { exact: true }).fill(secondDay);
+  await editor.getByLabel("Start time").fill("13:00");
+  await editor.getByLabel("End time").fill("14:30");
+  await editor.getByRole("button", { name: "Save changes" }).click();
+
+  const movedSlot = calendarDay(page, secondDay).getByRole("button", {
+    name: /Group lunch.*1:00–2:30 PM/,
+  });
+  await expect(originalSlot).toHaveCount(0);
+  await expect(movedSlot).toHaveCount(1);
+  await movedSlot.click();
+  const review = page.getByRole("dialog", { name: "Review backups" });
+  const keepMarket = review.getByLabel("Backup decision for Market hall");
+  const removeBistro = review.getByLabel(
+    "Backup decision for Riverside bistro",
+  );
+
+  async function reviewChoice() {
+    await chosen.selectOption({ label: "Garden cafe" });
+    await expect(keepMarket.locator("option:checked")).toHaveText(
+      "Keep as backup",
+    );
+    await removeBistro.selectOption({ label: "Remove from this slot" });
+    await expect(review).toContainText(
+      /Booked · BISTRO-123.*remove its booking/,
+    );
+  }
+
+  await reviewChoice();
+  await review.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(review).toHaveCount(0);
+  await expect(chosen.locator("option:checked")).toHaveText("Undecided");
   await editor.getByRole("button", { name: "Save changes" }).click();
   await page.reload();
-  const chosen = slot.getByRole("button", {
-    name: /Garden cafe.*12:00–1:00 PM/,
-  });
-  await expect(chosen).toBeVisible();
-  await chosen.click();
+  await movedSlot.click();
+  await expect(chosen.locator("option:checked")).toHaveText("Undecided");
   await expect(
-    primaryChoice.getByRole("option", { name: "Market hall" }),
+    chosen.getByRole("option", { name: "Riverside bistro" }),
   ).toHaveCount(1);
-  await expect(primaryChoice.locator("option:checked")).toHaveText(
-    "Garden cafe",
+
+  await reviewChoice();
+  await review.getByRole("button", { name: "Confirm choice" }).click();
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await page.reload();
+  const chosenSlot = calendarDay(page, secondDay).getByRole("button", {
+    name: /Garden cafe.*1:00–2:30 PM/,
+  });
+  await expect(chosenSlot).toHaveCount(1);
+  await expect(chosenSlot).toHaveAccessibleName(/Chosen · 1 backup/);
+  await expect(separateVisit).toBeVisible();
+  await chosenSlot.click();
+  await expect(chosen.locator("option:checked")).toHaveText("Garden cafe");
+  await expect(chosen.getByRole("option", { name: "Market hall" })).toHaveCount(
+    1,
   );
+  await expect(
+    chosen.getByRole("option", { name: "Riverside bistro" }),
+  ).toHaveCount(0);
+  await editor.getByText("Notes & booking", { exact: true }).click();
+  await expect(editor.getByLabel("Booking reference")).toHaveCount(0);
+  await editor.getByRole("button", { name: "Close dialog" }).click();
+  await activities.click();
+  await expect(interested).toHaveAttribute("aria-pressed", "true");
+});
+
+test("turns a booked visit into a choice and saves a declined new option in the library", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await createTrip(page, "Lisbon dinners");
+  await page.getByRole("button", { name: "Add activity", exact: true }).click();
+  const editor = page.getByRole("dialog", {
+    name: /Add itinerary item|Edit item/,
+  });
+  await editor.getByLabel("Name", { exact: true }).fill("Alfama kitchen");
+  await editor.getByRole("button", { name: "Timed", exact: true }).click();
+  await editor.getByText("Notes & booking", { exact: true }).click();
+  await editor.getByLabel("Booked", { exact: true }).check();
+  await editor.getByLabel("Booking reference").fill("DINNER-42");
+  await editor.getByRole("button", { name: "Add item" }).click();
+  const visit = calendarDay(page, firstDay).getByRole("button", {
+    name: /^Alfama kitchen,/,
+  });
+  await visit.click();
+  await editor.getByRole("button", { name: "Add alternatives" }).click();
+  await editor.getByLabel("Slot label").fill("Dinner");
+  await editor.getByRole("button", { name: "Add a new option" }).click();
+  await editor.getByLabel("Option 2", { exact: true }).fill("River grill");
+  await editor
+    .getByRole("combobox", { name: "Chosen" })
+    .selectOption({ label: "Alfama kitchen" });
+  const review = page.getByRole("dialog", { name: "Review backups" });
+  await review
+    .getByLabel("Backup decision for River grill")
+    .selectOption("remove");
+  await review.getByRole("button", { name: "Confirm choice" }).click();
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await page.reload();
+  await expect(visit).toHaveAccessibleName(/Chosen.*Booked: Alfama kitchen/);
+  await visit.click();
+  await editor.getByText("Notes & booking", { exact: true }).click();
+  await expect(editor.getByLabel("Booking reference")).toHaveValue("DINNER-42");
+  await expect(
+    editor.getByRole("combobox", { name: "Chosen" }).locator("option"),
+  ).toHaveCount(2);
+  await editor.getByRole("button", { name: "Close dialog" }).click();
+  const river = savedItem(page.locator("aside"), /River grill/);
+  await expect(river.getByTitle("Unscheduled", { exact: true })).toBeVisible();
+});
+
+test("shares an unscheduled activity's interest between its row and popup", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await createTrip(page, "Lisbon interests");
+  const activities = page.getByRole("button", {
+    name: "Activities",
+    exact: true,
+  });
+  await activities.click();
+  const add = page.getByLabel("New activity name");
+  await add.fill("Tile museum");
+  await add.press("Enter");
+  const rowToggle = page.getByRole("button", {
+    name: "Interested in Tile museum",
+    exact: true,
+  });
+  const activity = savedItem(page.locator("section.ideas.full"), /Tile museum/);
+  const editor = dialog(page);
+  const popupToggle = editor.getByRole("button", {
+    name: "Interested",
+    exact: true,
+  });
+  await expect(
+    activity.getByTitle("Unscheduled", { exact: true }),
+  ).toBeVisible();
+  await expect(rowToggle).toHaveAttribute("aria-pressed", "false");
+  await rowToggle.click();
+  await expect(rowToggle).toHaveAttribute("aria-pressed", "true");
+  await activity.click();
+  await expect(popupToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(editor.getByText("You", { exact: true })).toBeVisible();
+  await editor.getByRole("button", { name: "Close dialog" }).click();
+
+  await page.reload();
+  await activities.click();
+  await expect(rowToggle).toHaveAttribute("aria-pressed", "true");
+  await activity.click();
+  await popupToggle.click();
+  await expect(popupToggle).toHaveAttribute("aria-pressed", "false");
+  await editor.getByRole("button", { name: "Close dialog" }).click();
+  await expect(rowToggle).toHaveAttribute("aria-pressed", "false");
+
+  await page.reload();
+  await activities.click();
+  await expect(rowToggle).toHaveAttribute("aria-pressed", "false");
 });
 
 test("keeps an after-midnight visit in the previous evening's agenda", async ({
@@ -221,17 +421,14 @@ test("preserves a newer edit and keeps the competing draft available", async ({
   const other = await context.newPage();
   await other.goto("/");
   for (const tab of [page, other]) {
-    await tab
-      .locator("aside")
-      .getByRole("button", { name: /Viewpoint/ })
-      .click();
+    await savedItem(tab.locator("aside"), /Viewpoint/).click();
   }
   await dialog(page)
     .getByLabel("Name", { exact: true })
     .fill("Sunset viewpoint");
   await dialog(page).getByRole("button", { name: "Save changes" }).click();
   await expect(
-    page.locator("aside").getByRole("button", { name: /Sunset viewpoint/ }),
+    savedItem(page.locator("aside"), /Sunset viewpoint/),
   ).toBeVisible();
 
   await dialog(other)
@@ -246,7 +443,7 @@ test("preserves a newer edit and keeps the competing draft available", async ({
   );
   await other.reload();
   await expect(
-    other.locator("aside").getByRole("button", { name: /Sunset viewpoint/ }),
+    savedItem(other.locator("aside"), /Sunset viewpoint/),
   ).toBeVisible();
 });
 
@@ -363,8 +560,8 @@ test.describe("phone", () => {
       .getByLabel("Name", { exact: true })
       .fill("Alfama Guesthouse");
     await dialog(page)
-      .getByRole("combobox", { name: "Category", exact: true })
-      .selectOption({ label: "Stay" });
+      .getByRole("combobox", { name: "Type", exact: true })
+      .selectOption({ label: "Hotel stay" });
     await dialog(page).getByLabel("Check-in").fill(firstDay);
     await dialog(page).getByLabel("Checkout").fill(thirdDay);
     await dialog(page).getByRole("button", { name: "Add item" }).tap();
@@ -383,5 +580,221 @@ test.describe("phone", () => {
     await nights.first().tap();
     await expect(dialog(page).getByLabel("Check-in")).toHaveValue(secondDay);
     await expect(dialog(page).getByLabel("Checkout")).toHaveValue(fourthDay);
+  });
+});
+
+test("organizes library entries by type and keeps a removed visit available", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await createTrip(page, "Library changes");
+  const library = page.locator("section.ideas.full");
+  const editor = dialog(page);
+  for (const [section, noun, title] of [
+    ["Activities", "activity", "Castle walk"],
+    ["Accommodation", "hotel", "Castle inn"],
+    ["Transport", "transport mode", "Airport train"],
+  ]) {
+    await page.getByRole("button", { name: section, exact: true }).click();
+    await expect(
+      library.getByRole("button", { name: "List view" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    const input = library.getByLabel(`New ${noun} name`);
+    await input.fill(title);
+    await input.press("Enter");
+    await expect(input).toHaveValue("");
+    await expect(savedItem(library, new RegExp(title))).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Activities", exact: true }).click();
+  await expect(
+    library.getByRole("button", { name: /Castle inn|Airport train/ }),
+  ).toHaveCount(0);
+  await library.getByRole("button", { name: "Card view" }).click();
+  await expect(library.getByLabel("New activity name")).toHaveCount(0);
+  const walk = savedItem(library, /Castle walk/);
+  await expect(walk.getByTitle("Unscheduled", { exact: true })).toBeVisible();
+  await walk.click();
+  await editor.getByLabel("Subcategory").selectOption({ label: "Museum" });
+  await editor.getByLabel("Categories", { exact: true }).fill("History");
+  await editor.getByRole("button", { name: "Add to itinerary" }).click();
+  await expect(
+    editor.getByRole("button", { name: "Library", exact: true }),
+  ).toHaveCount(0);
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(walk.getByTitle("Scheduled", { exact: true })).toBeVisible();
+  await expect(
+    walk.getByRole("img", { name: "Museum", exact: true }),
+  ).toBeVisible();
+
+  await library.getByRole("button", { name: "List view" }).click();
+  const category = library.getByLabel("Filter by category");
+  await category.selectOption({ label: "Café" });
+  await library.getByLabel("New activity name").fill("Courtyard cafe");
+  await library.getByLabel("New activity name").press("Enter");
+  await category.selectOption({ label: "Categories" });
+  const cafe = savedItem(library, /Courtyard cafe/);
+  await expect(
+    cafe.getByRole("img", { name: "Café", exact: true }),
+  ).toBeVisible();
+  const cafeStatus = cafe.getByRole("img", {
+    name: "Unscheduled",
+    exact: true,
+  });
+  const walkStatus = walk.getByRole("img", { name: "Scheduled", exact: true });
+  await expect(cafeStatus).toBeVisible();
+  for (const column of ["Name", "Region", "Category", "Status"]) {
+    await expect(
+      library.locator(".library-columns").getByText(column, { exact: true }),
+    ).toBeVisible();
+  }
+  const cafeBounds = await cafeStatus.boundingBox();
+  const walkBounds = await walkStatus.boundingBox();
+  expect(Math.abs(cafeBounds!.x - walkBounds!.x)).toBeLessThan(1);
+
+  await library.getByRole("button", { name: "Colors", exact: true }).click();
+  await editor.getByLabel("History", { exact: true }).fill("#c44267");
+  await editor.getByRole("button", { name: "Save colors" }).click();
+  await page.reload();
+  const visit = calendarDay(page, firstDay).getByRole("button", {
+    name: /Castle walk.*9:00/,
+  });
+  await expect(visit.locator("..")).toHaveCSS(
+    "border-left-color",
+    "rgb(196, 66, 103)",
+  );
+  await visit.click();
+  await editor.getByRole("button", { name: "Remove from itinerary" }).click();
+  await editor.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(visit).toHaveCount(0);
+  await expect(savedItem(page.locator("aside"), /Castle walk/)).toBeVisible();
+});
+
+test("fills nightly accommodation coverage with a saved hotel", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await createTrip(page, "Lisbon hotel coverage");
+  await page
+    .getByRole("button", { name: "Accommodation", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Nightly stays" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Needs accommodation", { exact: true }),
+  ).toHaveCount(3);
+
+  const hotel = page.getByLabel("New hotel name");
+  await hotel.fill("Castle inn");
+  await hotel.press("Enter");
+  const editor = dialog(page);
+  await page.getByRole("button", { name: `Add stay for ${firstDay}` }).click();
+  await editor
+    .getByLabel("Saved accommodation")
+    .selectOption({ label: "Castle inn" });
+  await expect(editor.getByLabel("Check-in")).toHaveValue(firstDay);
+  await editor.getByLabel("Checkout").fill(thirdDay);
+  await editor.getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByText("Planned", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByText("Needs accommodation", { exact: true }),
+  ).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Itinerary", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Castle inn", exact: true })
+    .first()
+    .click();
+  await editor.getByText(/notes.*booking/i).click();
+  await editor.getByLabel("Booked", { exact: true }).check();
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Accommodation", exact: true })
+    .click();
+  await expect(
+    page.getByRole("list").getByText("Booked", { exact: true }),
+  ).toHaveCount(2);
+  await expect(
+    page.getByText("Needs accommodation", { exact: true }),
+  ).toHaveCount(1);
+});
+
+test("reuses a transport mode for independently timed routes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await createTrip(page, "Lisbon by rail");
+  await page.getByRole("button", { name: "Transport", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Transport legs" }),
+  ).toBeVisible();
+  const mode = page.getByLabel("New transport mode name");
+  await mode.fill("Regional train");
+  await mode.press("Enter");
+  const editor = dialog(page);
+  for (const [day, from, to, depart, arrive] of [
+    [firstDay, "Lisbon", "Sintra", "08:30", "09:15"],
+    [secondDay, "Sintra", "Lisbon", "11:00", "11:45"],
+  ]) {
+    await page.getByRole("button", { name: "Add leg", exact: true }).click();
+    await editor
+      .getByLabel("Transport mode", { exact: true })
+      .selectOption({ label: "Regional train" });
+    await editor.getByLabel("Day", { exact: true }).fill(day);
+    await editor.getByLabel("From", { exact: true }).fill(from);
+    await editor.getByLabel("To", { exact: true }).fill(to);
+    await editor.getByLabel("Departure time").fill(depart);
+    await editor.getByLabel("Arrival time").fill(arrive);
+    await editor.getByRole("button", { name: "Add item" }).click();
+  }
+
+  await page.reload();
+  for (const [day, time, from, to] of [
+    [firstDay, /8:30–9:15 AM/, "Lisbon", "Sintra"],
+    [secondDay, /11:00–11:45 AM/, "Sintra", "Lisbon"],
+  ] as const) {
+    const leg = calendarDay(page, day).getByRole("button", {
+      name: /^Regional train,/,
+    });
+    await expect(leg).toHaveAccessibleName(time);
+    await expect(leg).toHaveAccessibleName(new RegExp(from + " → " + to));
+    await leg.click();
+    await expect(editor.getByLabel("From", { exact: true })).toHaveValue(from);
+    await expect(editor.getByLabel("To", { exact: true })).toHaveValue(to);
+    await editor.getByRole("button", { name: "Close dialog" }).click();
+  }
+});
+
+test("dismisses possible stops with Escape and an outside click", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const toggle = page.getByRole("button", {
+    name: /suggestions for Explore Gion/i,
+  });
+  await toggle.click();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await page.getByRole("heading", { name: "Trip agenda" }).click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test.describe("touch dismissal", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  test("closes possible stops from the panel", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", {
+      name: /suggestions for Explore Gion/i,
+    });
+    await toggle.tap();
+    await page.getByRole("button", { name: "Close possible stops" }).tap();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });

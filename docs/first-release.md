@@ -12,13 +12,13 @@ On desktop, keep the date, destination and time easy to find as the traveler scr
 
 A friend recommends a museum. Save it to the trip’s activity list, or put it under Saturday as an untimed possibility. Every timed visit has a start and an end. Dropping the museum onto 13:30 creates a visit from 13:30 to 14:30. The traveler can resize the visit or edit its times. Moving an existing visit preserves its duration.
 
-The activity sidebar can filter by region, category and planning status. Travelers can assign multiple categories, including their own. Show the region when available and give already-planned activities a subtle tint and a text label. Dragging from the sidebar creates another visit, even for an activity already on the agenda. Dragging an existing visit moves that occurrence. The saved activity owns its name, region, address and categories. Each visit owns its times, booking details and visit notes.
+The activity sidebar can filter by region, category and planning status. Travelers can assign multiple categories, including their own. Show the region when available and give already-planned activities a subtle tint and an accessible status flag. Dragging from the sidebar creates another visit, even for an activity already on the agenda. Dragging an existing visit moves that occurrence. Snap its top edge to the grid and show the proposed start time in a translucent badge above the drop line. The saved activity owns its name, region, address and categories. Each visit owns its times, booking details and visit notes.
 
-Meals, hotels and transport can start the same way. A train can carry its departure and arrival details. A hotel stay entered with Friday check-in and Sunday checkout appears on Friday and Saturday nights. Moving or editing that stay once updates both nights. Separate trips have independent dates, ideas and sharing settings.
+Activities, Accommodation and Transport sit alongside Itinerary in the main navigation. Activities include meals. The default list labels its columns and uses distinct icons for subcategories such as museums, gardens and cafés. Each collection offers quick entry in a blank row and an optional card view. Opening a saved item lets the traveler add it to the itinerary. Removing an occurrence leaves the saved item available for another day. Travelers can set colors for built-in types and custom categories for each trip on their device. Save a transport mode once, then select it for any number of legs. Each leg owns its departure and arrival locations and times. Accommodation lists possible hotels and displays each night as booked, planned or needing accommodation. Count nights through the night before the trip’s end date and include the last night when a stay extends beyond it. A hotel stay entered with Friday check-in and Sunday checkout appears on Friday and Saturday nights. Moving or editing that stay once updates both nights. Separate trips have independent dates, ideas and sharing settings.
 
 ## How the planner should feel
 
-A timed region block can hold both possible stops and scheduled visits. For example, “Explore Gion” might run from 13:00 to 16:00 with three possible stops. Open its list to browse those suggestions. A tea ceremony scheduled for 14:00 to 14:45 appears directly on the calendar even when the list is closed. Assigning an activity a region makes it discoverable in the sidebar. Adding it to a particular outing is a separate choice.
+A timed region block can hold both possible stops and scheduled visits. For example, “Explore Gion” might run from 13:00 to 16:00 with three possible stops. Open its list to browse those suggestions. Close it with the close button, Escape, or a tap outside. A tea ceremony scheduled for 14:00 to 14:45 appears directly on the calendar even when the list is closed. Assigning an activity a region makes it discoverable in the sidebar. Adding it to a particular outing is a separate choice.
 
 Moving a region block shifts its timed visits together, including booked visits. Preserve each visit’s duration and position relative to the block. Untimed suggestions follow the block and stay untimed. Before applying a move that shifts visits, show how many visits will move and call out any bookings. The traveler can confirm, cancel, or confirm with “Don’t warn me again.” Remember that choice for the traveler across future region moves and app restarts. A sensible default is to store it on their account when signed in and on the device in local mode. Changing a visit in the itinerary does not change an external reservation.
 
@@ -36,8 +36,29 @@ Support online planning, Google sign-in and multiple separate trips. A trip star
 
 A traveler can create a trip, save a suggestion, put it on a day, move it across days, and add a two-night hotel stay. They can reopen the trip and recognize the updated plan immediately. A friend with a view link can follow that plan on a phone, and an invited editor can help change it. Use this trip from start to finish to judge the MVP.
 
+## Backlog
+
+- [ ] Warn the traveler when they add a timed activity that overlaps another commitment in the same itinerary. Show which commitment conflicts and let the traveler adjust the time or keep the overlap. A visit can overlap its own region block without a warning.
+- [ ] Once an activity is added to the itinerary, move it into a “Planned activities” submenu in the activity sidebar. Keep the submenu collapsed by default and let travelers expand it to find and reuse those activities.
+- [ ] Let travelers enter an optional suggested duration when saving an activity. When they add it to a specific time on the itinerary, use the suggested duration for the new visit or default to one hour if they left it blank. Travelers can still edit the visit’s times, and moving an existing visit preserves its duration.
+- [ ] Skip the missing-accommodation prompt on the trip’s final day. Show an overnight stay on that day if the traveler has explicitly scheduled one.
+- [ ] Keep the parent activity’s name visible and readable on the itinerary when a nested activity is displayed inside it.
+- [ ] Add a palette icon labeled “Category colors” to the itinerary legend so travelers can open the color settings from there. Try placing the legend above the itinerary where there’s room, and check that the layout still works on phones.
+
 ## Options and future group planning
 
-When people are weighing two lunch spots for the same meal, they can reserve a single lunch slot from 12:00 to 13:00 and leave the primary undecided. A group can pick a primary later and keep the other as a backup. A preferred restaurant and a confirmed reservation are different facts. A region’s possible stops are a collection that travelers can visit in any combination.
+### Same-time alternatives
 
-Split paths and personal itineraries are ideas for a later release. If friends visit different places and meet for dinner, a future group view could show the fork and meetup, and each person could follow their own route. Any member of that trip with editor access can choose their path. The everyday planner should be useful to a solo traveler or a group spending the day together from its first release.
+All alternatives in a slot share its start and end time. For a lunch from 12:00 to 13:00, ramen and sushi appear under one calendar entry. Moving or resizing lunch changes the time for both. The group can leave the slot undecided indefinitely. Any trip editor can mark an option as **Chosen** when the group decides.
+
+If an editor chooses ramen, ask “Keep sushi as a backup for this lunch?” Offer **Keep as backup** and **Remove from this slot**. When several alternatives remain, let the editor keep some and remove others in the same prompt. Removing an alternative applies only to that slot. Its saved activity, interest badges and other visits remain available. If an alternative has a booking, show the booking before confirming removal. A reservation belongs to the restaurant where it was made.
+
+### Interest in an activity
+
+Let a traveler mark or clear their interest directly in the Activities list or in the activity popup. Show the same state in both places, including for unscheduled ideas. Interest belongs to the saved activity within the trip. If someone marks a museum before it has a date, their badge follows that museum when an editor schedules it or adds it as an alternative. Scheduling it twice still gives that traveler one badge.
+
+Use a small Interested toggle and compact traveler badges beside the activity name. Keep the planning-status flag in its own column. A list row can show a few initials and an overflow count, with the full names available in the popup. Travelers can express interest in multiple alternatives. Choosing one for the slot is a separate, optional action.
+
+### Split paths in a later release
+
+During a split, the group itinerary can show concurrent paths and the shared activity where everyone meets again. A personal view includes the traveler’s assigned path and the group’s shared events. Any trip editor can add a named traveler, including someone without an account, and assign or reassign any traveler to a path. Someone organizing a family trip can therefore plan for the whole family. Public view links remain read-only.

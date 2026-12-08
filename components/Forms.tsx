@@ -1,15 +1,15 @@
 "use client";
 
 import {
-  useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
-import { Bookmark, CalendarDays, Clock3, Trash2, X } from "lucide-react";
+import { CalendarDays, Clock3, Trash2, X } from "lucide-react";
 import {
   addDays,
   clockFields,
@@ -17,12 +17,18 @@ import {
   emptyTrip,
   newId,
   timeMinutes,
+  libraryItem,
   type Category,
   type Item,
   type Trip,
 } from "@/lib/model";
 import { isCalendarDate } from "@/lib/legacy";
-import Options from "./Options";
+import { subcategories } from "./itemIcons";
+import Options, {
+  OptionReview,
+  optionBooking,
+  type OptionDecision,
+} from "./Options";
 
 export function Dialog({
   title,
@@ -37,7 +43,7 @@ export function Dialog({
   const backdropPressed = useRef(false);
   const heading = useId();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
     element.showModal();
@@ -69,6 +75,7 @@ export function Dialog({
       aria-labelledby={heading}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       onPointerDown={(event) => {
@@ -98,7 +105,7 @@ export function Dialog({
 export const categoryNames: Record<Category, string> = {
   activity: "Activity",
   food: "Food & drink",
-  hotel: "Stay",
+  hotel: "Hotel stay",
   transport: "Transport",
 };
 
@@ -106,7 +113,6 @@ type Placement = "library" | "anytime" | "timed";
 type PlanType = "activity" | "block" | "choice";
 
 const placementOptions = [
-  { value: "library", label: "Library", Icon: Bookmark },
   { value: "anytime", label: "Anytime", Icon: CalendarDays },
   { value: "timed", label: "Timed", Icon: Clock3 },
 ] as const;
@@ -165,6 +171,7 @@ export function ItemForm({
   trip,
   isNew,
   busy,
+  renderInterest,
   onSave,
   onDelete,
 }: {
@@ -172,6 +179,7 @@ export function ItemForm({
   trip: Trip;
   isNew: boolean;
   busy: boolean;
+  renderInterest: (id: string, name?: string) => ReactNode;
   onSave: (item: Item) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
@@ -202,14 +210,31 @@ export function ItemForm({
   const [tags, setTags] = useState(initial.tags?.join(", ") ?? "");
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [optionDecision, setOptionDecision] = useState<OptionDecision | null>(
+    null,
+  );
+  const nameField = useRef<HTMLInputElement>(null);
   const regionsId = useId();
 
   const inPlan = placement !== "library";
   const block = type === "block";
   const choice = type === "choice";
   const stay = type === "activity" && item.category === "hotel";
-  const timed = inPlan && (placement === "timed" || block || choice) && !stay;
+  const leg = type === "activity" && item.category === "transport" && inPlan;
+  const usesSaved = Boolean(
+    initial.date && item.activityId && inPlan && (stay || leg),
+  );
+  const showSavedPicker = Boolean(initial.date && (stay || leg));
+  const savedChoices = trip.activities.filter((a) => a.kind === item.category);
+  const [origin, setOrigin] = useState(initial.route?.from ?? "");
+  const [destination, setDestination] = useState(initial.route?.to ?? "");
+  const timed =
+    inPlan && (placement === "timed" || block || choice || leg) && !stay;
   const occurrence = inPlan && (timed || stay);
+  const ordinaryActivity =
+    item.category === "activity" || item.category === "food";
+  const canAddAlternatives =
+    !choice && !isNew && initial.kind === "visit" && ordinaryActivity && timed;
   const booked =
     occurrence && (choice ? Boolean(item.bookedActivityId) : item.booked);
   const date = item.date ?? trip.startDate;
@@ -278,15 +303,78 @@ export function ItemForm({
     }
   }
 
+  function addAlternatives() {
+    const activityId = item.activityId;
+    const activity = trip.activities.find((entry) => entry.id === activityId);
+    if (!activity) return;
+    setItem({
+      ...item,
+      options: [{ id: activity.id, title: activity.name }],
+      primaryOptionId: null,
+      bookedActivityId: item.booked ? activity.id : undefined,
+    });
+    changeType("choice");
+    nameField.current?.focus();
+  }
+
+  function chooseOption(id: string | null) {
+    if (id && item.options && item.options.length > 1) {
+      setOptionDecision({ kind: "choose", chosenId: id });
+    } else {
+      change("primaryOptionId", id);
+    }
+  }
+
+  function applyOptionDecision(
+    removeIds: string[],
+    chosenId: string | null,
+    keepNewActivities: boolean,
+  ) {
+    const removed = new Set(removeIds);
+    const bookingRemoved = Boolean(
+      item.bookedActivityId && removed.has(item.bookedActivityId),
+    );
+    const libraryOnly = item.libraryOnlyOptions ?? [];
+    const newActivities = keepNewActivities
+      ? (item.options ?? []).filter(
+          (option) =>
+            removed.has(option.id) &&
+            option.title.trim() &&
+            !trip.activities.some((activity) => activity.id === option.id),
+        )
+      : [];
+    setItem({
+      ...item,
+      options: item.options?.filter((option) => !removed.has(option.id)),
+      primaryOptionId: chosenId && !removed.has(chosenId) ? chosenId : null,
+      bookedActivityId: bookingRemoved ? undefined : item.bookedActivityId,
+      bookingReference: bookingRemoved ? undefined : item.bookingReference,
+      optionBookings: item.optionBookings?.filter(
+        (booking) => !removed.has(booking.activityId),
+      ),
+      libraryOnlyOptions: [...libraryOnly, ...newActivities],
+    });
+    setOptionDecision(null);
+  }
+
+  function removeOption(id: string) {
+    if (optionBooking(item, id)) {
+      setOptionDecision({ kind: "remove", optionId: id });
+    } else {
+      applyOptionDecision([id], item.primaryOptionId ?? null, false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || optionDecision) return;
     setError("");
 
     const title = item.title.trim();
     const region = item.region?.trim() ?? "";
     const url = item.url.trim();
-    if (!title) return setError("Enter a name.");
+    if (!title)
+      return setError(choice ? "Enter a slot label." : "Enter a name.");
     if (block && !region) return setError("Enter a region for this block.");
     if (url && !isWebUrl(url))
       return setError("Enter a website starting with https:// or http://.");
@@ -296,6 +384,12 @@ export function ItemForm({
     ) {
       return setError("Choose a day within this trip.");
     }
+    if (
+      leg &&
+      (isNew || initial.kind !== "visit" || origin || destination) &&
+      (!origin.trim() || !destination.trim())
+    )
+      return setError("Enter both the departure and arrival locations.");
     const checkout = stay && inPlan ? (item.endDate ?? addDays(date, 1)) : null;
     if (
       checkout !== null &&
@@ -349,6 +443,10 @@ export function ItemForm({
         ...item,
         title,
         kind,
+        route:
+          leg && origin.trim() && destination.trim()
+            ? { from: origin.trim(), to: destination.trim() }
+            : undefined,
         category: block
           ? "activity"
           : choice && item.category === "hotel"
@@ -376,6 +474,8 @@ export function ItemForm({
           : undefined,
         blockId: selectedBlock?.id ?? null,
         options,
+        libraryOnlyOptions: choice ? item.libraryOnlyOptions : undefined,
+        optionBookings: choice ? item.optionBookings : undefined,
         primaryOptionId: choice ? (item.primaryOptionId ?? null) : undefined,
       });
     } catch (failure) {
@@ -400,43 +500,115 @@ export function ItemForm({
 
   return (
     <form className="form" onSubmit={submit} noValidate aria-busy={busy}>
-      <label>
-        Name
-        <input
-          autoFocus
-          data-autofocus
-          required
-          value={item.title}
-          onChange={(event) => change("title", event.target.value)}
-          placeholder={block ? "Explore Gion" : "Activity, place or stay"}
-        />
-      </label>
-      {isNew && (
+      {showSavedPicker && (
+        <label>
+          {stay ? "Saved accommodation" : "Transport mode"}
+          <select
+            aria-label={stay ? "Saved accommodation" : "Transport mode"}
+            value={item.activityId || ""}
+            onChange={(e) => {
+              const saved = savedChoices.find((a) => a.id === e.target.value);
+              const fields = saved
+                ? libraryItem(trip, saved)
+                : blankItem(null, null, item.category);
+              setTags(fields.tags?.join(", ") || "");
+              setItem((current) => ({
+                ...current,
+                activityId: fields.activityId,
+                title: fields.title,
+                location: fields.location,
+                region: fields.region,
+                url: fields.url,
+                subcategory: fields.subcategory,
+                activityNotes: fields.activityNotes,
+              }));
+            }}
+          >
+            <option value="">
+              {stay ? "Enter a new place" : "Enter a new mode"}
+            </option>
+            {savedChoices.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!usesSaved && (
+        <label>
+          {choice ? "Slot label" : "Name"}
+          <input
+            ref={nameField}
+            autoFocus
+            data-autofocus
+            required
+            value={item.title}
+            onChange={(event) => change("title", event.target.value)}
+            placeholder={
+              choice
+                ? "Group lunch"
+                : block
+                  ? "Explore Gion"
+                  : "Activity, place or stay"
+            }
+          />
+        </label>
+      )}
+      {!choice &&
+        !block &&
+        ordinaryActivity &&
+        item.activityId &&
+        renderInterest(item.activityId)}
+      {isNew && initial.category === "activity" && (
         <label>
           Type
           <select
-            value={type}
-            onChange={(event) => changeType(event.target.value as PlanType)}
+            value={
+              type === "activity" && (stay || item.category === "transport")
+                ? item.category
+                : type
+            }
+            onChange={(event) => {
+              const next = event.target.value;
+              change(
+                "category",
+                next === "hotel" || next === "transport" ? next : "activity",
+              );
+              change("activityId", undefined);
+              change("subcategory", undefined);
+              changeType(
+                next === "hotel" || next === "transport"
+                  ? "activity"
+                  : (next as PlanType),
+              );
+              if (next === "transport" && inPlan) changePlacement("timed");
+            }}
           >
             <option value="activity">Activity</option>
+            <option value="hotel">Hotel stay</option>
+            <option value="transport">Transport leg</option>
             <option value="block">Region block</option>
             <option value="choice">Alternatives</option>
           </select>
         </label>
       )}
-      {!block && (
+      {!block && !stay && item.category !== "transport" && (
         <label>
           Category
           <select
             value={
               choice && item.category === "hotel" ? "activity" : item.category
             }
-            onChange={(event) =>
-              change("category", event.target.value as Category)
-            }
+            onChange={(event) => {
+              change("category", event.target.value as Category);
+              change("subcategory", undefined);
+            }}
           >
             {(Object.keys(categoryNames) as Category[])
-              .filter((category) => !choice || category !== "hotel")
+              .filter(
+                (category) => category === "activity" || category === "food",
+              )
               .map((category) => (
                 <option key={category} value={category}>
                   {categoryNames[category]}
@@ -445,23 +617,62 @@ export function ItemForm({
           </select>
         </label>
       )}
-      {!block && !choice && (
-        <div className="seg" role="group" aria-label="Placement">
-          {placementOptions
-            .filter((option) => option.value !== "timed" || !stay)
-            .map(({ value, label, Icon }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={
-                  placement === value || (stay && inPlan && value === "anytime")
-                }
-                onClick={() => changePlacement(value)}
-              >
-                <Icon size={15} aria-hidden="true" />
-                {stay && value === "anytime" ? "On itinerary" : label}
-              </button>
+      {!block && !choice && !usesSaved && (
+        <label>
+          Subcategory
+          <select
+            value={item.subcategory || ""}
+            onChange={(e) => change("subcategory", e.target.value || undefined)}
+          >
+            <option value="">General</option>
+            {subcategories[item.category].map((sub) => (
+              <option key={sub}>{sub}</option>
             ))}
+          </select>
+        </label>
+      )}
+      {leg && (
+        <div className="fields">
+          <label>
+            From
+            <input
+              placeholder="Departure location"
+              value={origin}
+              onChange={(e) => setOrigin(e.target.value)}
+            />
+          </label>
+          <label>
+            To
+            <input
+              placeholder="Arrival location"
+              value={destination}
+              onChange={(e) => setDestination(e.target.value)}
+            />
+          </label>
+        </div>
+      )}
+      {!inPlan && (
+        <button
+          type="button"
+          className="outline-new"
+          onClick={() => changePlacement(stay ? "anytime" : "timed")}
+        >
+          <CalendarDays size={15} /> Add to itinerary
+        </button>
+      )}
+      {inPlan && !stay && !leg && !block && !choice && (
+        <div className="seg" role="group" aria-label="Placement">
+          {placementOptions.map(({ value, label, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={placement === value}
+              onClick={() => changePlacement(value)}
+            >
+              <Icon size={15} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
         </div>
       )}
       {inPlan && (
@@ -498,7 +709,7 @@ export function ItemForm({
         <>
           <div className="fields">
             <label>
-              Start time
+              {item.category === "transport" ? "Departure time" : "Start time"}
               <input
                 type="time"
                 required
@@ -507,7 +718,7 @@ export function ItemForm({
               />
             </label>
             <label>
-              End time
+              {item.category === "transport" ? "Arrival time" : "End time"}
               <input
                 type="time"
                 required
@@ -542,7 +753,7 @@ export function ItemForm({
           </select>
         </label>
       )}
-      {!choice && (
+      {!choice && !usesSaved && (
         <>
           <label>
             Region
@@ -560,7 +771,7 @@ export function ItemForm({
           </datalist>
         </>
       )}
-      {!block && !choice && (
+      {!block && !choice && !usesSaved && (
         <>
           <label>
             Location
@@ -580,8 +791,36 @@ export function ItemForm({
           </label>
         </>
       )}
+      {stay && inPlan && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={item.booked}
+            onChange={(e) => change("booked", e.target.checked)}
+          />
+          Booked
+        </label>
+      )}
       {choice && (
-        <Options item={item} activities={trip.activities} onChange={setItem} />
+        <Options
+          item={item}
+          activities={trip.activities}
+          onChange={setItem}
+          renderInterest={renderInterest}
+          onChoose={chooseOption}
+          onRemove={removeOption}
+        />
+      )}
+      {canAddAlternatives && item.activityId && (
+        <div>
+          <button
+            type="button"
+            className="outline-new"
+            onClick={addAlternatives}
+          >
+            Add alternatives
+          </button>
+        </div>
       )}
       {!block && (
         <details>
@@ -589,7 +828,7 @@ export function ItemForm({
             {occurrence ? "Notes & booking" : "Notes & website"}
           </summary>
           <div className="extra">
-            {!choice && (
+            {!choice && !usesSaved && (
               <label>
                 Activity notes
                 <textarea
@@ -600,7 +839,7 @@ export function ItemForm({
                 />
               </label>
             )}
-            {!choice && (
+            {!choice && !usesSaved && (
               <label>
                 Website
                 <input
@@ -619,7 +858,7 @@ export function ItemForm({
                 />
               </label>
             )}
-            {occurrence && !choice && (
+            {occurrence && !choice && !stay && (
               <label className="check">
                 <input
                   type="checkbox"
@@ -639,7 +878,13 @@ export function ItemForm({
                     setItem((current) => ({
                       ...current,
                       bookedActivityId,
-                      bookingReference: undefined,
+                      bookingReference: bookedActivityId
+                        ? optionBooking(current, bookedActivityId)?.reference
+                        : undefined,
+                      optionBookings: current.optionBookings?.filter(
+                        (booking) =>
+                          booking.activityId !== current.bookedActivityId,
+                      ),
                     }));
                   }}
                 >
@@ -676,23 +921,58 @@ export function ItemForm({
           <button
             type="button"
             className="danger"
-            disabled={busy}
+            disabled={busy || Boolean(optionDecision)}
             onClick={() => void remove()}
           >
             <Trash2 size={15} aria-hidden="true" />
-            {confirmDelete ? "Confirm delete" : "Delete"}
+            {initial.date
+              ? confirmDelete
+                ? "Confirm removal"
+                : "Remove from itinerary"
+              : confirmDelete
+                ? "Confirm delete"
+                : "Delete from library"}
           </button>
         )}
-        <button className="primary" disabled={busy}>
+        <button className="primary" disabled={busy || Boolean(optionDecision)}>
           {busy
             ? "Saving…"
             : !isNew
               ? "Save changes"
               : inPlan
                 ? "Add item"
-                : "Save activity"}
+                : stay
+                  ? "Save hotel"
+                  : item.category === "transport"
+                    ? "Save transport mode"
+                    : "Save activity"}
         </button>
       </footer>
+      {optionDecision && (
+        <Dialog
+          title={
+            optionDecision.kind === "choose"
+              ? "Review backups"
+              : "Remove alternative"
+          }
+          onClose={() => setOptionDecision(null)}
+        >
+          <OptionReview
+            decision={optionDecision}
+            item={item}
+            onCancel={() => setOptionDecision(null)}
+            onConfirm={(removeIds) =>
+              applyOptionDecision(
+                removeIds,
+                optionDecision.kind === "choose"
+                  ? optionDecision.chosenId
+                  : (item.primaryOptionId ?? null),
+                optionDecision.kind === "choose",
+              )
+            }
+          />
+        </Dialog>
+      )}
     </form>
   );
 }

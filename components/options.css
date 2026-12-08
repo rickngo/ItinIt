@@ -1,0 +1,25 @@
+.option-review ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option-review li {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.form .option-booking {
+  color: #8a3128;
+}
+
+.fields > .popup-interest {
+  grid-column: 1 / -1;
+}

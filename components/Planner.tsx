@@ -1,16 +1,14 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Map,
+  Map as MapIcon,
   MapPin,
   ChevronDown,
   ChevronRight,
   Plus,
   CalendarDays,
   Share2,
-  Bookmark,
   BedDouble,
-  Utensils,
   TrainFront,
   Compass,
   Check,
@@ -21,7 +19,6 @@ import {
   Globe2,
   Layers3,
   Route,
-  GripVertical,
   LogIn,
   Copy,
   Link2,
@@ -30,8 +27,15 @@ import {
   X,
   LoaderCircle,
 } from "lucide-react";
+import {
+  InterestBadges,
+  InterestButton,
+  useActivityInterest,
+} from "./ActivityInterest";
 import Agenda from "./Agenda";
-import Library from "./Library";
+import { ColorEditor, defaults, type Palette } from "./CategoryColors";
+import Library, { type LibrarySection } from "./Library";
+import { Accommodation, Transport } from "./TripLogistics";
 import { applyItem, deleteEntry, moveEntry, mergeEdit } from "@/lib/planning";
 import { Dialog, ItemForm, NewTrip, blankItem, categoryNames } from "./Forms";
 import { sampleTrip } from "@/lib/seed";
@@ -66,13 +70,8 @@ import {
   removeEditor,
   CloudConflictError,
   type CloudTrip,
+  type ActivityInterest,
 } from "@/lib/cloud";
-const icons = {
-  activity: Compass,
-  hotel: BedDouble,
-  food: Utensils,
-  transport: TrainFront,
-};
 type Overlay =
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
   | { kind: "new" | "trips" | "share" | "account" };
@@ -91,7 +90,7 @@ export default function Planner() {
     lock = useRef(false);
   const [overlay, open] = useState<Overlay | null>(null),
     [error, setError] = useState(""),
-    [tab, setTab] = useState<"agenda" | "ideas">("agenda"),
+    [tab, setTab] = useState<"agenda" | LibrarySection>("agenda"),
     [focusDay, focus] = useState("");
   const cloudEntry = cloud.find((c) => c.trip.id === selection);
   const all = [
@@ -104,6 +103,41 @@ export default function Planner() {
     all[0] ||
     sampleTrip;
   const entries = agendaItems(trip);
+  const interest = useActivityInterest(
+    trip.id,
+    cloudEntry ? account?.id : undefined,
+    ready,
+  );
+  const interestByActivity = useMemo(() => {
+    const groups = new Map<string, ActivityInterest[]>();
+    for (const person of interest.rows) {
+      const group = groups.get(person.activityId);
+      if (group) group.push(person);
+      else groups.set(person.activityId, [person]);
+    }
+    return groups;
+  }, [interest.rows]);
+  const colorKey = "itinit.colors." + (account?.id ?? "local") + "." + trip.id;
+  const [palette, setPalette] = useState<{
+    key: string;
+    colors: Palette;
+  } | null>(null);
+  const colors = palette?.key === colorKey ? palette.colors : {};
+  const [editingColors, editColors] = useState(false);
+  useEffect(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem(colorKey) || "{}");
+      const colors = Object.fromEntries(
+        Object.entries(value).filter(
+          ([, color]) =>
+            typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
+        ),
+      ) as Palette;
+      setPalette({ key: colorKey, colors });
+    } catch {
+      setPalette(null);
+    }
+  }, [colorKey]);
   const [warning, setWarning] = useState<{
     count: number;
     booked: number;
@@ -269,6 +303,38 @@ export default function Planner() {
     }
   };
   const disabled = !ready || busy;
+  const toggleInterest = (id: string) => {
+    void interest.toggle(
+      id,
+      cloudEntry?.needsRecordUpgrade ? () => persist(trip) : undefined,
+    );
+  };
+  function renderInterest(activityId: string, name?: string) {
+    const people = interestByActivity.get(activityId) ?? [];
+    return (
+      <div
+        className="popup-interest"
+        role="group"
+        aria-label={name ? "Interest in " + name : "Activity interest"}
+      >
+        <InterestButton
+          people={people}
+          viewer={interest.viewer}
+          disabled={disabled || interest.disabled}
+          onToggle={() => toggleInterest(activityId)}
+        />
+        <InterestBadges people={people} viewer={interest.viewer} />
+        {people.length > 0 && (
+          <span>
+            {people
+              .map((p) => (p.userId === interest.viewer ? "You" : p.name))
+              .join(", ")}
+          </span>
+        )}
+        {interest.error && <span role="alert">{interest.error}</span>}
+      </div>
+    );
+  }
   const days = tripDays(trip);
   const dateLabel =
     formatDate(trip.startDate, { month: "short", day: "numeric" }) +
@@ -278,13 +344,33 @@ export default function Planner() {
       day: "numeric",
       year: "numeric",
     });
-  const shelf = (full = false) => (
+  const shelf = (full = false, section: LibrarySection = "activity") => (
     <Library
-      key={trip.id}
+      key={trip.id + section}
+      section={section}
       trip={trip}
       full={full}
       disabled={disabled}
-      onAdd={() => add(null)}
+      colors={colors}
+      onColors={() => editColors(true)}
+      interestByActivity={interestByActivity}
+      viewer={interest.viewer}
+      onToggleInterest={toggleInterest}
+      interestDisabled={disabled || interest.disabled}
+      interestError={interest.error}
+      onAdd={(kind) => add(null, undefined, kind)}
+      onQuickAdd={async (title, kind, region, tags, subcategory) => {
+        await commitEdit(
+          applyItem(trip, {
+            ...blankItem(null, null, kind),
+            title,
+            subcategory,
+            region,
+            tags,
+          }),
+          trip,
+        );
+      }}
       onEdit={edit}
     />
   );
@@ -294,7 +380,7 @@ export default function Planner() {
         <div className="topinner">
           <a className="wordmark" href="/" aria-label="ItinIt home">
             <span className="brand-icon">
-              <Map size={23} strokeWidth={1.8} />
+              <MapIcon size={23} strokeWidth={1.8} />
             </span>
             ItinIt<span className="brand-period">.</span>
           </a>
@@ -356,22 +442,26 @@ export default function Planner() {
           </button>
         </section>
         <div className="viewbar">
-          <div className="tabs">
-            <button
-              className={tab === "agenda" ? "active" : ""}
-              onClick={() => setTab("agenda")}
-            >
-              <CalendarDays size={16} />
-              Itinerary
-            </button>
-            <button
-              className={tab === "ideas" ? "active" : ""}
-              onClick={() => setTab("ideas")}
-            >
-              <Bookmark size={16} />
-              Activity library <small>{trip.activities.length}</small>
-            </button>
-          </div>
+          <nav className="tabs" aria-label="Trip sections">
+            {(
+              [
+                ["agenda", "Itinerary", CalendarDays],
+                ["activity", "Activities", Compass],
+                ["hotel", "Accommodation", BedDouble],
+                ["transport", "Transport", TrainFront],
+              ] as const
+            ).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                className={tab === key ? "active" : ""}
+                aria-current={tab === key ? "page" : undefined}
+                onClick={() => setTab(key)}
+              >
+                <Icon size={16} />
+                {label}
+              </button>
+            ))}
+          </nav>
           <span className="save-state">
             {busy ? (
               <LoaderCircle size={15} />
@@ -399,8 +489,28 @@ export default function Planner() {
             </button>
           </div>
         )}
-        {tab === "ideas" ? (
-          shelf(true)
+        {tab !== "agenda" ? (
+          <>
+            {tab === "hotel" && (
+              <Accommodation
+                trip={trip}
+                disabled={disabled}
+                onEdit={edit}
+                onAdd={(day) => add(day, undefined, "hotel")}
+              />
+            )}
+            {tab === "transport" && (
+              <Transport
+                entries={entries}
+                disabled={disabled}
+                onEdit={edit}
+                onAdd={() =>
+                  add(focusDay || trip.startDate, "09:00", "transport")
+                }
+              />
+            )}
+            {shelf(true, tab)}
+          </>
         ) : (
           <>
             <div className="board-heading">
@@ -447,6 +557,7 @@ export default function Planner() {
                   key={trip.id}
                   trip={trip}
                   readOnly={disabled}
+                  colors={colors}
                   focusDay={focusDay}
                   onEdit={edit}
                   onAdd={add}
@@ -471,7 +582,7 @@ export default function Planner() {
                   <h3>Categories</h3>
                   {(Object.keys(categoryNames) as Category[]).map((c) => (
                     <span key={c}>
-                      <i className={c} />
+                      <i style={{ background: colors[c] || defaults[c] }} />
                       {categoryNames[c]}
                     </span>
                   ))}
@@ -481,14 +592,25 @@ export default function Planner() {
           </>
         )}
       </main>
+      {editingColors && (
+        <ColorEditor
+          trip={trip}
+          colors={colors}
+          onClose={() => editColors(false)}
+          onSave={(next) => {
+            localStorage.setItem(colorKey, JSON.stringify(next));
+            setPalette({ key: colorKey, colors: next });
+          }}
+        />
+      )}
       {overlay && (
         <Dialog
           title={
             overlay.kind === "item"
               ? overlay.fresh
                 ? overlay.initial.date
-                  ? "Add activity"
-                  : "Save an idea"
+                  ? "Add itinerary item"
+                  : "Add to library"
                 : "Edit item"
               : overlay.kind === "new"
                 ? "Create a trip"
@@ -508,6 +630,7 @@ export default function Planner() {
               trip={trip}
               isNew={overlay.fresh}
               busy={busy}
+              renderInterest={renderInterest}
               onSave={saveItem}
               onDelete={async () => {
                 await persist(

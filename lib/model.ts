@@ -17,6 +17,11 @@ export type Category = legacy.Category;
 export type Item = legacy.Item & {
   kind?: "activity" | "idea" | "visit" | "stay" | "block";
   activityId?: string;
+  /** Named candidates removed from a new draft still belong to the library. */
+  libraryOnlyOptions?: NonNullable<legacy.Item["options"]>;
+  optionBookings?: { activityId: string; reference?: string }[];
+  subcategory?: string;
+  route?: { from: string; to: string };
   region?: string;
   tags?: string[];
   blockId?: string | null;
@@ -48,6 +53,7 @@ const range = z
 const activity = row.extend({
   name: text.trim().min(1),
   kind: z.enum(["activity", "food", "transport", "hotel"]),
+  subcategory: text.trim().min(1).optional(),
   regionId: id.nullable(),
   categoryIds: z.array(id),
   address: text.optional(),
@@ -73,6 +79,9 @@ const plan = z.discriminatedUnion("kind", [
 ]);
 const booking = z.object({ activityId: id, reference: text.optional() });
 const visit = row.extend({
+  route: z
+    .object({ from: text.trim().min(1), to: text.trim().min(1) })
+    .optional(),
   plan,
   time: range,
   regionBlockId: id.nullable(),
@@ -265,6 +274,14 @@ export function validateTrip(t: Trip) {
       throw Error("Invalid day suggestion.");
   for (const v of t.visits) {
     const p = v.plan;
+    if (
+      v.route &&
+      (p.kind !== "activity" ||
+        !t.activities.some(
+          (a) => a.id === p.activityId && a.kind === "transport",
+        ))
+    )
+      throw Error("A route must belong to a transport leg.");
     const candidates =
       p.kind === "choice" ? p.candidateActivityIds : [p.activityId];
     if (
@@ -309,6 +326,7 @@ export function libraryItem(t: Trip, a: SavedActivity): Item {
     kind: "activity",
     title: a.name,
     category: a.kind,
+    subcategory: a.subcategory,
     location: a.address || "",
     notes: a.notes || "",
     activityNotes: a.notes || "",
@@ -380,6 +398,7 @@ export function agendaItems(t: Trip): Item[] {
       id: v.id,
       kind: "visit",
       ...clockFields(v.time),
+      route: v.route,
       notes: v.notes || "",
       booked: !!v.bookings.length,
       bookingReference: v.bookings[0]?.reference,
@@ -389,6 +408,7 @@ export function agendaItems(t: Trip): Item[] {
       ...(p.kind === "choice"
         ? {
             title: p.label,
+            optionBookings: v.bookings,
             options: p.candidateActivityIds.map((id) => ({
               id,
               title: base(id).title,

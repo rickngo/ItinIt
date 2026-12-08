@@ -65,10 +65,17 @@ export function applyItem(trip: Trip, draft: Item): Trip {
   let a = t.activities.find((a) => a.id === (draft.activityId ?? draft.id));
   const choice = !!draft.options?.length;
   // Editing a choice changes the slot label. Its candidate places have their own identities.
-  if (!choice || !a) {
+  const reuseMode =
+    a?.kind === "transport" &&
+    draft.id !== a.id &&
+    draft.category === "transport" &&
+    draft.date &&
+    !choice;
+  if ((!choice || !a) && !reuseMode) {
     const fields = {
       name: draft.title.trim(),
       kind: draft.category,
+      subcategory: draft.subcategory || undefined,
       address: clean(draft.location),
       website: clean(draft.url),
       notes: clean(draft.activityNotes),
@@ -117,7 +124,10 @@ export function applyItem(trip: Trip, draft: Item): Trip {
     });
     return t;
   }
-  const ids = (draft.options || []).map((o) => {
+  for (const o of [
+    ...(draft.options ?? []),
+    ...(draft.libraryOnlyOptions ?? []),
+  ]) {
     if (!o.title.trim()) throw Error("Give each alternative a name.");
     const existing = t.activities.find((a) => a.id === o.id);
     if (!existing)
@@ -128,8 +138,8 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         categoryIds: [],
         regionId: source.regionId,
       });
-    return o.id;
-  });
+  }
+  const ids = (draft.options ?? []).map((o) => o.id);
   const plan: TimedVisit["plan"] = ids.length
     ? {
         kind: "choice",
@@ -142,12 +152,29 @@ export function applyItem(trip: Trip, draft: Item): Trip {
     draft.bookedActivityId ||
     draft.primaryOptionId ||
     (ids.length ? ids[0] : source.id);
-  const bookings = (choice ? Boolean(draft.bookedActivityId) : draft.booked)
+  const bookings: TimedVisit["bookings"] = (
+    choice ? Boolean(draft.bookedActivityId) : draft.booked
+  )
     ? [{ activityId: bookedActivityId, reference: draft.bookingReference }]
     : [];
+  if (choice) {
+    // The booking editor edits the first reservation. Keep other retained candidates’ reservations.
+    for (const booking of draft.optionBookings ??
+      original?.optionBookings?.slice(1) ??
+      []) {
+      if (
+        ids.includes(booking.activityId) &&
+        booking.activityId !== draft.bookedActivityId
+      )
+        bookings.push(booking);
+    }
+  }
   t.visits.push({
     ...row,
     plan,
+    ...(draft.category === "transport" && !choice && draft.route
+      ? { route: draft.route }
+      : {}),
     regionBlockId: draft.blockId || null,
     time: makeRange(draft.date, draft.time, draft.endTime, t.timeZone),
     notes: draft.notes,
@@ -191,7 +218,11 @@ export function moveEntry(
   const a = t.activities.find((a) => a.id === id);
   const item = a ? libraryItem(t, a) : agendaItems(t).find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
-  if (v && !time && (v.bookings.length || v.plan.kind === "choice" || v.notes))
+  if (
+    v &&
+    !time &&
+    (v.bookings.length || v.plan.kind === "choice" || v.notes || v.route)
+  )
     throw Error(
       "Use the visit editor to change the placement of a booked visit or a visit with notes or alternatives.",
     );

@@ -105,6 +105,31 @@ const fixture: Trip = {
 
 export const sampleTrip = migrateTrip(fixture);
 
+const sampleSubcategories: Record<string, string> = {
+  "Morning coffee": "Café",
+  "Kiyomizu-dera": "Heritage",
+  "Lunch at Nishiki Market": "Market",
+  "Walk through Gion": "Sightseeing",
+  "Train to Arashiyama": "Train",
+  "Bamboo grove walk": "Outdoors",
+  "Riverside soba": "Restaurant",
+  "Tenryu-ji gardens": "Garden",
+  "Fushimi Inari hike": "Outdoors",
+  "Tea and wagashi": "Café",
+  "Pottery studio visit": "Workshop",
+  "Philosopher’s Path": "Outdoors",
+  "Picnic by the canal": "Restaurant",
+  "Uji tea houses": "Café",
+  "Train to the airport": "Train",
+  "Hana House": "Guesthouse",
+  "Browse the bookshops": "Shopping",
+  "Evening on the Kamo River": "Outdoors",
+  "Matcha parfait": "Café",
+  "Kyoto Railway Museum": "Museum",
+};
+for (const activity of sampleTrip.activities)
+  activity.subcategory = sampleSubcategories[activity.name];
+
 // Region and category IDs are stable across reloads of the starter workspace.
 const neighbourhoods: Record<string, string[]> = {
   Higashiyama: [

@@ -98,7 +98,6 @@
 
 .ag-pager button,
 .ag-add,
-.ag-move,
 .ag-suggestions-toggle {
   display: inline-flex;
   justify-content: center;
@@ -317,14 +316,23 @@ button.ag-event-title {
 }
 
 .ag-drop-line span {
-  display: block;
-  width: fit-content;
-  margin-left: auto;
-  padding: 2px 5px;
-  background: #4f825f;
-  border-radius: 0 0 0 4px;
-  font-size: 10px;
-  line-height: 1.1;
+  position: absolute;
+  bottom: 3px;
+  right: 5px;
+  padding: 3px 8px;
+  color: white;
+  background: rgb(38 77 51 / 84%);
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: 5px;
+  box-shadow: 0 1px 4px rgb(16 40 24 / 16%);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.ag-drop-line.ag-first-slot span {
+  bottom: auto;
+  top: 2px;
 }
 
 .ag-event,
@@ -365,9 +373,6 @@ button.ag-event-title {
 .ag-chip-title:hover:where(button) {
   background: rgb(26 52 38 / 4%);
 }
-.ag-event-title:has(+ .ag-move) {
-  padding-right: 25px;
-}
 
 .ag-event-meta {
   display: flex;
@@ -403,27 +408,8 @@ button.ag-event-title {
   color: #8a4b12;
 }
 
-.ag-move {
-  width: 22px;
-  height: 22px;
-  color: var(--ag-detail);
-  background: transparent;
-}
-
-.ag-event > .ag-move {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-}
-.ag-chip > .ag-move {
-  margin-right: 3px;
-}
-.ag-move:hover,
 .ag-suggestions-toggle:hover {
   background: rgb(30 72 50 / 10%);
-}
-.ag-move svg {
-  pointer-events: none;
 }
 .ag-resize {
   position: absolute;
@@ -517,6 +503,9 @@ button.ag-event-title {
   display: grid;
   gap: 5px;
   width: min(210px, max(100%, 150px));
+  max-height: min(300px, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   background: #fcfefa;
   border: 1px solid #d3dfd3;
@@ -524,7 +513,22 @@ button.ag-event-title {
   box-shadow: 0 7px 18px rgb(36 56 43 / 18%);
 }
 
-.ag-suggestions > strong {
+.ag-stops-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ag-stops-heading button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: #edf3e9;
+  color: #315c3f;
+}
+.ag-stops-heading strong {
   padding: 2px;
   color: #3f6248;
   font-size: 11px;
@@ -573,13 +577,6 @@ button.ag-event-title {
   }
   .ag-event-name {
     font-size: 14px;
-  }
-  .ag-move {
-    width: 29px;
-    height: 28px;
-  }
-  .ag-event-title:has(+ .ag-move) {
-    padding-right: 32px;
   }
   .ag-suggestions-toggle {
     height: 28px;

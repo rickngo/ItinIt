@@ -15,14 +15,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  Compass,
   MapPin,
   Mountain,
-  Move,
+  X,
   Plus,
-  TrainFront,
   TriangleAlert,
-  Utensils,
 } from "lucide-react";
 import {
   agendaItems,
@@ -37,13 +34,19 @@ import {
   type Item,
   type Trip,
 } from "@/lib/model";
+import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
+import {
+  ACTIVITY_DRAG_TYPE,
+  ENTRY_DRAG_TYPE,
+  dragGrabOffset,
+  getActivityGrabOffset,
+} from "./agendaDrag";
+import { itemIcon } from "./itemIcons";
 import "./agenda.css";
-
-export const ACTIVITY_DRAG_TYPE = "application/x-itinit-activity";
-export const ENTRY_DRAG_TYPE = "application/x-itinit-entry";
 
 export type AgendaProps = {
   trip: Trip;
+  colors?: Palette;
   readOnly?: boolean;
   focusDay?: string;
   onEdit?: (id: string) => void;
@@ -60,12 +63,6 @@ export type AgendaProps = {
 const HOUR_HEIGHT = 68;
 const REGION_HEADER_HEIGHT = 46;
 const MIN_EVENT_HEIGHT = 38;
-const categoryIcons = {
-  activity: Compass,
-  food: Utensils,
-  hotel: BedDouble,
-  transport: TrainFront,
-};
 const categoryNames = {
   activity: "Activity",
   food: "Meal",
@@ -171,6 +168,7 @@ function placement(
 
 export default function Agenda({
   trip,
+  colors = {},
   readOnly = false,
   focusDay,
   onEdit,
@@ -196,7 +194,11 @@ export default function Agenda({
   const canResize = !readOnly && Boolean(onResize);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const dragEntryRef = useRef<{ item: Item; night?: string } | null>(null);
+  const dragEntryRef = useRef<{
+    item: Item;
+    night?: string;
+    grabOffset: number;
+  } | null>(null);
   const resizeRef = useRef<Resize | null>(null);
   const resizedRef = useRef(false);
   const [scrollLimits, setScrollLimits] = useState({
@@ -208,6 +210,39 @@ export default function Agenda({
     null,
   );
   const [openRegion, setOpenRegion] = useState<string | null>(null);
+
+  const dismissOnGridClick = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  function closeStops() {
+    setOpenRegion(null);
+    trigger.current?.focus();
+  }
+  useEffect(() => {
+    if (!openRegion) return;
+    function outside(event: Event) {
+      if (
+        event.target instanceof Node &&
+        !panel.current?.contains(event.target) &&
+        !trigger.current?.contains(event.target)
+      )
+        setOpenRegion(null);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeStops();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [openRegion]);
 
   useEffect(() => {
     const box = scrollRef.current;
@@ -263,7 +298,11 @@ export default function Agenda({
           return;
         }
         event.stopPropagation();
-        dragEntryRef.current = { item, night };
+        dragEntryRef.current = {
+          item,
+          night,
+          grabOffset: dragGrabOffset(event),
+        };
         event.dataTransfer.setData(ENTRY_DRAG_TYPE, item.id);
         event.dataTransfer.setData("text/plain", item.id);
         event.dataTransfer.effectAllowed = "move";
@@ -347,6 +386,13 @@ export default function Agenda({
         ((clientY - element.getBoundingClientRect().top) / HOUR_HEIGHT) * 4,
       ) * 15;
     return Math.max(from * 60, Math.min(until * 60 - 15, elapsed + from * 60));
+  }
+
+  function timeAtDrag(event: DragEvent, column: Element) {
+    const grabOffset = event.dataTransfer.types.includes(ACTIVITY_DRAG_TYPE)
+      ? getActivityGrabOffset()
+      : (dragEntryRef.current?.grabOffset ?? 0);
+    return timeAtY(column, event.clientY - grabOffset);
   }
 
   function resizeTo(start: number, end: number) {
@@ -440,25 +486,15 @@ export default function Agenda({
     );
   }
 
-  function moveButton(item: Item) {
-    const title = itemTitle(item);
-    return (
-      canEdit && (
-        <button
-          type="button"
-          className="ag-move"
-          onClick={() => onEdit?.(item.id)}
-          aria-label={`Move ${title}`}
-          title={`Move ${title}`}
-        >
-          <Move size={13} aria-hidden="true" />
-        </button>
-      )
+  function itemColor(item: Item) {
+    const source = trip.activities.find((a) => a.id === item.activityId);
+    return colorStyle(
+      categoryColor(item.category, source?.categoryIds ?? [], colors),
     );
   }
 
   function compactItem(item: Item, night?: string) {
-    const Icon = categoryIcons[item.category];
+    const Icon = itemIcon(item.category, item.subcategory);
     const title = itemTitle(item);
     const label =
       item.kind === "idea" && item.blockId
@@ -474,6 +510,7 @@ export default function Agenda({
       <div
         key={item.id}
         className={`ag-chip ag-${item.category}`}
+        style={itemColor(item)}
         data-ag-entry={item.id}
         {...dragProps(item, night)}
       >
@@ -481,7 +518,10 @@ export default function Agenda({
           <button
             type="button"
             className="ag-chip-title"
-            onClick={() => onEdit?.(item.id)}
+            onClick={() => {
+              if (item.blockId && openRegion === item.blockId) closeStops();
+              onEdit?.(item.id);
+            }}
             title={`${label} · ${title}`}
           >
             {content}
@@ -489,7 +529,6 @@ export default function Agenda({
         ) : (
           <div className="ag-chip-title">{content}</div>
         )}
-        {moveButton(item)}
       </div>
     );
   }
@@ -497,16 +536,39 @@ export default function Agenda({
   function visitCard(span: Positioned, baseline: number, inset = 0) {
     const { item, start } = span;
     const end = preview?.id === item.id ? preview.end : span.end;
-    const Icon = categoryIcons[item.category];
+    const Icon = itemIcon(item.category, item.subcategory);
     const time = rangeLabel(start, end);
     const title = itemTitle(item);
+    const count = item.options?.length ?? 0;
+    const decision = count
+      ? item.primaryOptionId
+        ? count > 1
+          ? `Chosen · ${count - 1} backup${count === 2 ? "" : "s"}`
+          : "Chosen"
+        : `Undecided · ${count} option${count === 1 ? "" : "s"}`
+      : "";
+    const location =
+      count && !item.primaryOptionId
+        ? ""
+        : item.route
+          ? `${item.route.from} → ${item.route.to}`
+          : item.location;
+    const bookedOptions = item.optionBookings
+      ?.map((b) => item.options?.find((o) => o.id === b.activityId)?.title)
+      .filter(Boolean);
+    const bookingLabel = bookedOptions?.length
+      ? "Booked: " + bookedOptions.join(", ")
+      : item.booked
+        ? "Booked"
+        : "";
     const tall = end - start >= 50;
     const label = [
       title,
       categoryNames[item.category],
       time,
-      item.location,
-      item.booked && "Booked",
+      location,
+      decision,
+      bookingLabel,
       item.conflict && "Time conflict",
     ]
       .filter(Boolean)
@@ -534,15 +596,15 @@ export default function Agenda({
           )}
           {!tall && !item.conflict && (
             <span className="ag-event-type">
-              {categoryNames[item.category]}
+              {decision || (item.route ? title : categoryNames[item.category])}
             </span>
           )}
         </span>
-        <span className="ag-event-name">{title}</span>
+        <span className="ag-event-name">{item.route ? location : title}</span>
         {tall && (
           <span className="ag-event-detail">
-            {categoryNames[item.category]}
-            {item.location && <span> · {item.location}</span>}
+            {decision || (item.route ? title : categoryNames[item.category])}
+            {!item.route && location && <span> · {location}</span>}
           </span>
         )}
       </>
@@ -552,7 +614,7 @@ export default function Agenda({
         key={item.id}
         data-ag-entry={item.id}
         className={`ag-event ag-${item.category}`}
-        style={cardStyle}
+        style={{ ...cardStyle, ...itemColor(item) }}
         title={label}
         {...dragProps(item)}
       >
@@ -571,7 +633,6 @@ export default function Agenda({
             {item.conflict && <span className="ag-sr">Time conflict</span>}
           </div>
         )}
-        {moveButton(item)}
         {canResize && resizeHandle(span)}
       </article>
     );
@@ -598,7 +659,7 @@ export default function Agenda({
       .join(", ");
     const dropInRegion = (event: DragEvent) => {
       const column = event.currentTarget.closest("[data-ag-day]");
-      const minute = column ? timeAtY(column, event.clientY) : start;
+      const minute = column ? timeAtDrag(event, column) : start;
       return { day, minute, blockId: item.id };
     };
     const overlapsHeader = (child: Span) =>
@@ -658,11 +719,11 @@ export default function Agenda({
             </div>
           )}
           <div className="ag-region-controls">
-            {moveButton(item)}
             {showSuggestions && (
               <button
                 type="button"
                 className="ag-suggestions-toggle"
+                ref={expanded ? trigger : undefined}
                 aria-controls={summaryId}
                 aria-expanded={expanded}
                 aria-label={`${expanded ? "Hide" : "Show"} suggestions for ${title}`}
@@ -683,24 +744,29 @@ export default function Agenda({
           <div
             className="ag-suggestions"
             id={summaryId}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setOpenRegion(null);
-                event.currentTarget.parentElement
-                  ?.querySelector<HTMLButtonElement>(".ag-suggestions-toggle")
-                  ?.focus();
-              }
-            }}
+            ref={panel}
             onDragOver={(event) => allowDrop(event, { day, blockId: item.id })}
             onDrop={(event) => drop(event, { day, blockId: item.id })}
           >
-            <strong>Possible stops</strong>
+            <div className="ag-stops-heading">
+              <strong>Possible stops</strong>
+              <button
+                type="button"
+                aria-label="Close possible stops"
+                onClick={closeStops}
+              >
+                <X size={16} />
+              </button>
+            </div>
             {suggestions.map((suggestion) => compactItem(suggestion))}
             {canAdd && (
               <button
                 type="button"
                 className="ag-empty"
-                onClick={() => onAdd?.(day, undefined, undefined, item.id)}
+                onClick={() => {
+                  closeStops();
+                  onAdd?.(day, undefined, undefined, item.id);
+                }}
               >
                 <Plus size={13} aria-hidden="true" /> Add suggestion
               </button>
@@ -884,16 +950,25 @@ export default function Agenda({
                   onDragOver={(event) =>
                     allowDrop(event, {
                       day,
-                      minute: timeAtY(event.currentTarget, event.clientY),
+                      minute: timeAtDrag(event, event.currentTarget),
                     })
                   }
                   onDrop={(event) =>
                     drop(event, {
                       day,
-                      minute: timeAtY(event.currentTarget, event.clientY),
+                      minute: timeAtDrag(event, event.currentTarget),
                     })
                   }
+                  onPointerDownCapture={(event) => {
+                    dismissOnGridClick.current = Boolean(
+                      openRegion && event.target === event.currentTarget,
+                    );
+                  }}
                   onClick={(event) => {
+                    if (dismissOnGridClick.current) {
+                      dismissOnGridClick.current = false;
+                      return;
+                    }
                     if (canAdd && event.target === event.currentTarget)
                       onAdd?.(
                         day,
@@ -902,10 +977,14 @@ export default function Agenda({
                   }}
                 >
                   {dropTarget?.day === day &&
-                    dropTarget.minute !== undefined &&
-                    !dropTarget.blockId && (
+                    dropTarget.minute !== undefined && (
                       <div
-                        className="ag-drop-line"
+                        className={
+                          "ag-drop-line" +
+                          (dropTarget.minute === from * 60
+                            ? " ag-first-slot"
+                            : "")
+                        }
                         style={{
                           top: (dropTarget.minute / 60 - from) * HOUR_HEIGHT,
                         }}

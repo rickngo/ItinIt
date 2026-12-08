@@ -12,6 +12,13 @@ export interface CloudTrip {
   trip: Trip;
   revision: number;
   role: "owner" | "editor";
+  needsRecordUpgrade?: boolean;
+}
+
+export interface ActivityInterest {
+  activityId: string;
+  userId: string;
+  name: string;
 }
 
 export class CloudConflictError extends Error {
@@ -80,11 +87,53 @@ function validCloudTrip(value: unknown): value is CloudTrip {
 
 export async function loadCloudTrips(): Promise<CloudTrip[]> {
   const rows: unknown = await rpc("itinit_load_trips");
-  if (Array.isArray(rows))
-    for (const row of rows) row.trip = decodeTrip(row.trip);
+  if (Array.isArray(rows)) {
+    for (const row of rows) {
+      const needsRecordUpgrade = row.trip?.schemaVersion !== 2;
+      row.trip = decodeTrip(row.trip);
+      if (needsRecordUpgrade) row.needsRecordUpgrade = true;
+    }
+  }
   if (!Array.isArray(rows) || !rows.every(validCloudTrip))
     throw new Error("The shared trip data could not be read.");
   return rows;
+}
+
+function decodeActivityInterests(value: unknown): ActivityInterest[] {
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (row) =>
+        row &&
+        typeof row.activityId === "string" &&
+        typeof row.userId === "string" &&
+        typeof row.name === "string",
+    )
+  )
+    throw new Error("The activity interest data could not be read.");
+  return value;
+}
+
+export async function loadActivityInterests(
+  tripId: string,
+): Promise<ActivityInterest[]> {
+  return decodeActivityInterests(
+    await rpc("itinit_activity_interests", { p_id: tripId }),
+  );
+}
+
+export async function setActivityInterest(
+  tripId: string,
+  activityId: string,
+  interested: boolean,
+): Promise<ActivityInterest[]> {
+  return decodeActivityInterests(
+    await rpc("itinit_set_activity_interest", {
+      p_id: tripId,
+      p_activity_id: activityId,
+      p_interested: interested,
+    }),
+  );
 }
 
 export async function saveCloudTrip(
