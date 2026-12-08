@@ -8,6 +8,10 @@ Give each trip its own itinerary and list of ideas. Days run horizontally, with 
 
 On desktop, keep the date, destination and time easy to find as the traveler scrolls. On a phone, give one day enough space to read comfortably and make neighboring days easy to reach. A traveler opening the plan from home should see a train’s local departure time. An activity after midnight can still belong to the preceding evening.
 
+Enter a timed booking using the date, time and zone on the confirmation. Show its converted placement on the agenda and keep the original confirmation in the visit details when the plan moves. A flight uses a local date and time at each airport. Enter the IATA code to fill its time zone, or choose the zone if the airport is missing.
+
+The agenda starts in the trip’s destination time zone. At each landing it switches to the arrival airport’s clock. Mark the departure and landing on their respective calendar days, label the change of zone, and repeat this for each connection. Ordinary plans keep their entered local date and time as flights change. Bookings retain their confirmed instant. If a flight repeats a local date or hour, an ordinary plan at that time uses the latest applicable landing.
+
 ## Planning and changing a trip
 
 A friend recommends a museum. Save it to the trip’s activity list, or put it under Saturday as an untimed possibility. Every timed visit has a start and an end. Dropping the museum onto 13:30 uses its suggested duration if one was saved. Without a suggested duration, the visit runs from 13:30 to 14:30. The traveler can resize the visit or edit its times. Moving an existing visit preserves its duration.
@@ -45,10 +49,10 @@ A traveler can create a trip, save a suggestion, put it on a day, move it across
 - [x] Keep the parent activity’s name visible and readable on the itinerary when a nested activity is displayed inside it.
 - [x] Add a palette icon labeled “Category colors” to the itinerary legend above the itinerary on desktop and phone.
 - [x] Provide a full, searchable list of IANA time zones in the destination time zone field when creating or editing a trip. The list works without browser-provided suggestions. Editing the trip’s zone preserves the agenda’s existing dates and local clock times.
-- [ ] Let travelers choose a time zone for an individual booking and enter the date and times as shown on the booking. Convert them to the itinerary’s time zone and place the booking on the correct day and time, including when the conversion crosses midnight. Keep the original time zone and local times visible in the booking details.
+- [x] Let travelers choose a time zone for an individual booking and enter the date and times as shown on the booking. Convert them to the itinerary’s time zone and place the booking on the correct day and time, including when the conversion crosses midnight. Keep the original time zone and local times visible in the booking details.
 - [x] Offer reusable activities travelers can add to the itinerary, including **Break**, **Freshen Up**, **Check In**, and **Check Out**, in a section that’s collapsed by default.
 - [x] Add a **SubRegion** column next to **Region** in the Activities list so travelers can record a more specific area within a region.
-- [ ] When a traveler enters a flight, infer the departure and arrival time zones from the airports. Interpret the dates and times as local to each airport, then place both ends of the flight on the itinerary automatically. Show the local date, time and zone at each end, and verify placement for overnight flights and International Date Line crossings. Try switching the itinerary to the arrival airport’s time zone for activities after landing, and check how that reads on days with connections.
+- [x] When a traveler enters a flight, infer the departure and arrival time zones from the airports. Interpret the dates and times as local to each airport, then place both ends of the flight on the itinerary automatically. Show the local date, time and zone at each end, and verify placement for overnight flights and International Date Line crossings. Switch the itinerary to the arrival airport’s time zone at landing and show the change on connection days.
 - [ ] Review how travelers add an activity, hotel, or transport item to its list, including quick entry and the pop-up forms on desktop and phone. Check whether travelers can find where to start, tell which fields are required, and understand whether they’re saving an item to the list or putting it on the itinerary. Use the findings to simplify the flows and make save and cancel actions clear.
 
 ## Options and future group planning

@@ -19,7 +19,13 @@ export type Item = legacy.Item & {
   activityId?: string;
   /** Named candidates removed from a new draft still belong to the library. */
   libraryOnlyOptions?: NonNullable<legacy.Item["options"]>;
-  optionBookings?: { activityId: string; reference?: string }[];
+  optionBookings?: TimedVisit["bookings"];
+  ticketTime?: TimeRange;
+  /** Set only when applying the dates on a confirmation to the agenda. */
+  useTicketTime?: boolean;
+  agendaZone?: string;
+  departure?: TimeRange["start"];
+  landing?: TimeRange["end"];
   subcategory?: string;
   subRegion?: string;
   suggestedDuration?: number;
@@ -85,8 +91,13 @@ const plan = z.discriminatedUnion("kind", [
     primaryActivityId: id.nullable(),
   }),
 ]);
-const booking = z.object({ activityId: id, reference: text.optional() });
+const booking = z.object({
+  activityId: id,
+  reference: text.optional(),
+  ticketTime: range.optional(),
+});
 const visit = row.extend({
+  flightTime: range.optional(),
   route: z
     .object({ from: text.trim().min(1), to: text.trim().min(1) })
     .optional(),
@@ -263,6 +274,86 @@ export function clockFields(t: TimeRange) {
     String(d.minute).padStart(2, "0");
   return { date: day, time: clock(start), endTime: clock(end) };
 }
+export function localEndpoint(endpoint: TimeRange["start"]) {
+  const local = Temporal.Instant.from(endpoint.instant).toZonedDateTimeISO(
+    endpoint.zone,
+  );
+  return {
+    date: local.toPlainDate().toString(),
+    time: local.toPlainTime().toString({ smallestUnit: "minute" }),
+    zone: endpoint.zone,
+  };
+}
+
+export function endpointLabel(endpoint: TimeRange["start"]) {
+  const { date, time, zone } = localEndpoint(endpoint);
+  return `${formatDate(date)} · ${formatTime(time)} · ${zone}`;
+}
+
+export function ticketEndpoint(
+  day: string,
+  time: string,
+  zone: string,
+  later = false,
+) {
+  if (!legacy.isCalendarDate(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+    throw Error("Enter the local date and time at each end.");
+  const local = Temporal.PlainDateTime.from(day + "T" + time);
+  const zoned = local.toZonedDateTime(zone, {
+    disambiguation: later ? "later" : "earlier",
+  });
+  if (!zoned.toPlainDateTime().equals(local))
+    throw Error(
+      `${day} at ${time} does not exist in ${zone} because the clocks change. Check the confirmation.`,
+    );
+  return { instant: zoned.toInstant().toString(), zone };
+}
+
+/** A flight changes the itinerary clock at its scheduled arrival instant. */
+export function flightLandings(trip: Trip, excludeVisit?: string) {
+  const modes = new Set(
+    trip.activities
+      .filter((a) => a.kind === "transport" && a.subcategory === "Flight")
+      .map((a) => a.id),
+  );
+  return trip.visits
+    .filter(
+      (v) =>
+        v.id !== excludeVisit &&
+        v.route &&
+        v.plan.kind === "activity" &&
+        modes.has(v.plan.activityId),
+    )
+    .map((v) => v.time.end)
+    .sort((a, b) => Date.parse(a.instant) - Date.parse(b.instant));
+}
+
+export function zoneAtInstant(
+  initialZone: string,
+  landings: TimeRange["end"][],
+  instant: string,
+) {
+  return (
+    landings.findLast((end) => Date.parse(end.instant) <= Date.parse(instant))
+      ?.zone ?? initialZone
+  );
+}
+
+export function zoneForClock(
+  trip: Trip,
+  date: string,
+  time: string,
+  landings = flightLandings(trip),
+) {
+  // On a repeated local date, the most recent applicable landing owns the clock.
+  for (let i = landings.length - 1; i >= 0; i--) {
+    const end = landings[i];
+    if (Date.parse(instantAt(date, time, end.zone)) >= Date.parse(end.instant))
+      return end.zone;
+  }
+  return trip.timeZone;
+}
+
 export function shiftRange(t: TimeRange, ms: number): TimeRange {
   const start = Temporal.Instant.from(t.start.instant).add({
     milliseconds: ms,
@@ -390,6 +481,19 @@ export function validateTrip(t: Trip) {
         ))
     )
       throw Error("A route must belong to a transport leg.");
+    if (v.flightTime && (!v.route || p.kind !== "activity"))
+      throw Error("Flight times need a transport route.");
+    if (v.flightTime && !dayOk(localEndpoint(v.time.end).date))
+      throw Error(
+        "The landing falls outside the trip dates. Extend the trip to include the arrival day.",
+      );
+    if (
+      v.bookings.some((b) => b.ticketTime) &&
+      localEndpoint(v.time.end).date > addDays(t.endDate, 1)
+    )
+      throw Error(
+        "The booking ends outside this trip. Check the end date or extend the trip.",
+      );
     const candidates =
       p.kind === "choice" ? p.candidateActivityIds : [p.activityId];
     if (
@@ -525,6 +629,13 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       pathId: path?.id,
       kind: "visit",
       ...clockFields(v.time),
+      agendaZone: v.time.start.zone,
+      ticketTime: v.flightTime ?? v.bookings[0]?.ticketTime,
+      departure: base(aid).category === "transport"
+        ? { ...v.time.start, zone: v.flightTime?.start.zone ?? v.time.start.zone }
+        : undefined,
+      landing:
+        v.route && base(aid).subcategory === "Flight" ? v.time.end : undefined,
       route: v.route,
       notes: v.notes || "",
       booked: !!v.bookings.length,

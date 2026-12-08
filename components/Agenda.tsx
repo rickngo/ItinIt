@@ -26,6 +26,10 @@ import {
   agendaItems,
   addDays,
   clockFields,
+  flightLandings,
+  localEndpoint,
+  zoneAtInstant,
+  zoneForClock,
   daysBetween,
   DEFAULT_VISIT_DURATION,
   formatDate,
@@ -87,7 +91,10 @@ const categoryNames = {
 
 type TimedItem = Item & { date: string; time: string };
 type MinuteSpan = { start: number; end: number };
-type Span = MinuteSpan & { item: TimedItem };
+type Span = MinuteSpan & {
+  item: TimedItem;
+  endpoint?: "departure" | "arrival";
+};
 type Positioned<T extends MinuteSpan = Span> = T & {
   lane: number;
   lanes: number;
@@ -222,7 +229,7 @@ function layoutDay(
   travelerId?: string,
 ) {
   const dayItems = spans.filter((span) => span.item.date === day);
-  const visits = new Map(dayItems.map((span) => [span.item.id, span]));
+
   const children = (span: Span) =>
     dayItems.filter(
       (other) =>
@@ -231,9 +238,7 @@ function layoutDay(
         other.start < span.end,
     );
   const nested = new Set(
-    dayItems
-      .filter((span) => span.item.kind === "block")
-      .flatMap((block) => children(block).map((span) => span.item.id)),
+    dayItems.filter((span) => span.item.kind === "block").flatMap(children),
   );
   const assignedVisits = new Set<string>();
   const windows: SplitSpan[] = [];
@@ -247,8 +252,7 @@ function layoutDay(
     const paths = (selected ? [selected] : split.paths).map((path) => {
       const items = path.visitIds.flatMap((id) => {
         assignedVisits.add(id);
-        const visit = visits.get(id);
-        return visit && !unassigned ? [visit] : [];
+        return unassigned ? [] : dayItems.filter((span) => span.item.id === id);
       });
       const positioned = allocateLanes(items);
       return {
@@ -268,7 +272,7 @@ function layoutDay(
   }
   windows.sort((a, b) => a.start - b.start);
   const shared = dayItems.filter(
-    (span) => !nested.has(span.item.id) && !assignedVisits.has(span.item.id),
+    (span) => !nested.has(span) && !assignedVisits.has(span.item.id),
   );
   const visible = allocateLanes<SplitSpan | Span>(
     [...shared, ...windows],
@@ -316,7 +320,22 @@ export default function Agenda({
     () => agendaItems(trip, travelerId),
     [trip, travelerId],
   );
-  const timed = items.filter(isTimed).map(getSpan);
+  const landings = useMemo(() => flightLandings(trip), [trip]);
+  const timed = items.filter(isTimed).flatMap((item): Span[] => {
+    const span = getSpan(item);
+    if (!item.landing) return [span];
+    const arrival = localEndpoint(item.landing);
+    const minute = timeMinutes(arrival.time);
+    return [
+      { ...span, end: span.start, endpoint: "departure" },
+      {
+        item: { ...item, date: arrival.date, time: arrival.time },
+        start: minute,
+        end: minute,
+        endpoint: "arrival",
+      },
+    ];
+  });
   const dayAgenda = days.map((day) =>
     layoutDay(day, timed, trip.splits, travelerId),
   );
@@ -731,7 +750,21 @@ export default function Agenda({
     const { item, start } = span;
     const end = preview?.id === item.id ? preview.end : span.end;
     const Icon = itemIcon(item.category, item.subcategory);
-    const time = rangeLabel(start, end);
+    const landing = span.endpoint === "arrival";
+    const time = span.endpoint ? clockLabel(start) : rangeLabel(start, end);
+    const cardZone = landing ? item.landing?.zone : item.agendaZone;
+    const beforeLanding =
+      landing && item.landing
+        ? zoneAtInstant(
+            trip.timeZone,
+            landings,
+            new Date(Date.parse(item.landing.instant) - 1).toISOString(),
+          )
+        : undefined;
+    const clockChange =
+      beforeLanding && beforeLanding !== cardZone
+        ? `Clock changes from ${beforeLanding} to ${cardZone}`
+        : "";
     const title = itemTitle(item);
     const count = item.options?.length ?? 0;
     const decision = count
@@ -763,6 +796,9 @@ export default function Agenda({
       location,
       decision,
       bookingLabel,
+      span.endpoint,
+      landings.length > 0 && cardZone,
+      clockChange,
       item.conflict && "Time conflict",
     ]
       .filter(Boolean)
@@ -777,7 +813,12 @@ export default function Agenda({
       <>
         <span className="ag-event-meta">
           <Icon size={12} aria-hidden="true" />
-          <span>{time}</span>
+          <span>
+            {time}
+            {landings.length > 0 && cardZone
+              ? " · " + cardZone.split("/").at(-1)?.replaceAll("_", " ")
+              : ""}
+          </span>
           {item.conflict && (
             <>
               <TriangleAlert
@@ -798,7 +839,15 @@ export default function Agenda({
             </span>
           )}
         </span>
-        <span className="ag-event-name">{item.route ? location : title}</span>
+        <span className="ag-event-name">
+          {span.endpoint
+            ? landing
+              ? "Lands at " + item.route?.to
+              : "Departs " + item.route?.from
+            : item.route
+              ? location
+              : title}
+        </span>
         {tall && (
           <span className="ag-event-detail">
             {pathLabel && (
@@ -812,12 +861,12 @@ export default function Agenda({
     );
     return (
       <article
-        key={item.id}
+        key={item.id + (span.endpoint ?? "")}
         data-ag-entry={item.id}
         className={`ag-event ag-${item.category}`}
         style={{ ...cardStyle, ...itemColor(item) }}
         title={label}
-        {...dragProps(item)}
+        {...(!landing ? dragProps(item) : {})}
       >
         {canEdit ? (
           <button
@@ -834,7 +883,7 @@ export default function Agenda({
             {item.conflict && <span className="ag-sr">Time conflict</span>}
           </div>
         )}
-        {canResize && resizeHandle(span)}
+        {canResize && !span.endpoint && resizeHandle(span)}
       </article>
     );
   }
@@ -1185,6 +1234,45 @@ export default function Agenda({
             ))}
           </div>
 
+          {landings.length > 0 && (
+            <div
+              className="ag-row ag-strip"
+              aria-label="Itinerary clock changes"
+            >
+              <div className="ag-gutter ag-label">
+                <Clock3 size={15} />
+                <span>Local clock</span>
+              </div>
+              {days.map((day) => {
+                const changes = landings.filter(
+                  (end) => localEndpoint(end).date === day,
+                );
+                return (
+                  <div className="ag-strip-cell ag-clock-changes" key={day}>
+                    {changes.length
+                      ? changes.map((end, index) => {
+                          const local = localEndpoint(end);
+                          const before = zoneAtInstant(
+                            trip.timeZone,
+                            landings,
+                            new Date(Date.parse(end.instant) - 1).toISOString(),
+                          );
+                          return (
+                            <div key={index}>
+                              <strong>{formatTime(local.time)} landing</strong>
+                              <br />
+                              {before === end.zone
+                                ? end.zone
+                                : before + " → " + end.zone}
+                            </div>
+                          );
+                        })
+                      : zoneForClock(trip, day, "12:00", landings)}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div className="ag-row ag-strip">
             <div className="ag-gutter ag-label">
               <BedDouble size={15} aria-hidden="true" />
@@ -1210,7 +1298,8 @@ export default function Agenda({
                   onDrop={(event) => drop(event, { day, strip: "stay" })}
                 >
                   {stays.map((stay) => compactItem(stay, day))}
-                  {!stays.length && day !== trip.endDate &&
+                  {!stays.length &&
+                    day !== trip.endDate &&
                     (canAdd ? (
                       <button
                         className="ag-empty"

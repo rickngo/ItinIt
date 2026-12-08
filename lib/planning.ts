@@ -4,6 +4,9 @@ import {
   clockFields,
   collections,
   daysBetween,
+  flightLandings,
+  zoneAtInstant,
+  zoneForClock,
   libraryItem,
   makeRange,
   newId,
@@ -31,21 +34,58 @@ type TripDetails = Pick<Trip, (typeof tripDetailKeys)[number]>;
 export function updateTripDetails(trip: Trip, details: TripDetails): Trip {
   const next = structuredClone(trip);
   for (const key of tripDetailKeys) next[key] = details[key];
-  if (trip.timeZone !== next.timeZone) {
-    for (const collection of timedCollections) {
-      for (const record of next[collection]) {
-        const { date, time, endTime } = clockFields(record.time);
-        const range = makeRange(date, time, endTime, next.timeZone);
-        const local = clockFields(range);
-        if (local.date !== date || local.time !== time || local.endTime !== endTime)
-          throw Error(
-            `A scheduled time on ${date} does not exist in ${next.timeZone}. Adjust that item’s time before changing the trip time zone.`,
-          );
-        record.time = range;
-      }
-    }
-  }
+  if (trip.timeZone !== next.timeZone) applyTravelClocks(next);
   validateTrip(next);
+  return next;
+}
+
+function applyTravelClocks(trip: Trip, changedFlights = false) {
+  const landings = flightLandings(trip);
+  for (const record of [...trip.visits, ...trip.blocks, ...trip.splits]) {
+    const previous = record.time;
+    const flight = landings.includes(previous.end);
+    const fixed =
+      flight ||
+      ("bookings" in record &&
+        record.bookings.length > 0 &&
+        (changedFlights ||
+          landings.length > 0 ||
+          record.bookings.some((b) => b.ticketTime)));
+    if (fixed) {
+      const zone = zoneAtInstant(
+        trip.timeZone,
+        landings,
+        previous.start.instant,
+      );
+      if (!flight && "bookings" in record) {
+        for (const booking of record.bookings)
+          booking.ticketTime ??= structuredClone(previous);
+      }
+      record.time = {
+        ...previous,
+        start: { ...previous.start, zone },
+        end: flight ? previous.end : { ...previous.end, zone },
+        displayDay:
+          zone === previous.start.zone ? previous.displayDay : undefined,
+      };
+      continue;
+    }
+    const { date, time, endTime } = clockFields(previous);
+    const zone = zoneForClock(trip, date, time, landings);
+    if (zone === previous.start.zone) continue;
+    const range = makeRange(date, time, endTime, zone);
+    const local = clockFields(range);
+    if (local.date !== date || local.time !== time || local.endTime !== endTime)
+      throw Error(
+        `A scheduled time on ${date} does not exist in ${zone}. Adjust that item before changing the itinerary clock.`,
+      );
+    record.time = range;
+  }
+}
+
+function finishTravelEdit(before: Trip, next: Trip) {
+  if (stable(flightLandings(before)) !== stable(flightLandings(next)))
+    applyTravelClocks(next, true);
   return next;
 }
 
@@ -80,16 +120,31 @@ function moveBlock(t: Trip, id: string, next: TimeRange) {
   const b = t.blocks.find((r) => r.id === id)!;
   const delta =
     Date.parse(next.start.instant) - Date.parse(b.time.start.instant);
-  for (const v of t.visits)
-    if (v.regionBlockId === id && delta) v.time = shiftRange(v.time, delta);
+  const landings = flightLandings(t);
+  for (const v of t.visits) {
+    if (v.regionBlockId !== id || !delta) continue;
+    const shifted = shiftRange(v.time, delta);
+    const zone = zoneAtInstant(t.timeZone, landings, shifted.start.instant);
+    if (zone !== shifted.start.zone) delete shifted.displayDay;
+    shifted.start.zone = zone;
+    if (!landings.includes(v.time.end)) shifted.end.zone = zone;
+    v.time = shifted;
+  }
   b.time = next;
 }
-function moveRange(range: TimeRange, day: string, time: string): TimeRange {
-  const target = makeRange(day, time, null, range.start.zone);
+function moveRange(
+  range: TimeRange,
+  day: string,
+  time: string,
+  zone: string,
+): TimeRange {
+  const target = makeRange(day, time, null, zone);
   const shifted = shiftRange(
     range,
     Date.parse(target.start.instant) - Date.parse(range.start.instant),
   );
+  shifted.start.zone = zone;
+  if (range.start.zone === range.end.zone) shifted.end.zone = zone;
   shifted.displayDay = target.displayDay;
   return shifted;
 }
@@ -98,7 +153,12 @@ export function applyItem(trip: Trip, draft: Item): Trip {
   if (draft.kind === "block") {
     if (!draft.date || !draft.time || !draft.endTime || !clean(draft.region))
       throw Error("Enter the region, date, start and end.");
-    const time = makeRange(draft.date, draft.time, draft.endTime, t.timeZone);
+    const time = makeRange(
+      draft.date,
+      draft.time,
+      draft.endTime,
+      zoneForClock(t, draft.date, draft.time),
+    );
     const regionId = named(t, "regions", draft.region!);
     const block = t.blocks.find((b) => b.id === draft.id);
     if (block) {
@@ -112,7 +172,7 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         regionId,
         time,
       });
-    return t;
+    return finishTravelEdit(trip, t);
   }
   const original = agendaItems(trip).find((i) => i.id === draft.id);
   let a = t.activities.find((a) => a.id === (draft.activityId ?? draft.id));
@@ -167,7 +227,7 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         : null,
     );
   }
-  if (!draft.date) return t;
+  if (!draft.date) return finishTravelEdit(trip, t);
   const row = newRow(t, entryId);
   if (draft.category === "hotel") {
     t.stays.push({
@@ -180,7 +240,7 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         ? [{ activityId: source.id, reference: draft.bookingReference }]
         : [],
     });
-    return t;
+    return finishTravelEdit(trip, t);
   }
   if (!draft.time) {
     t.dayIdeas.push({
@@ -191,7 +251,7 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         ? { kind: "region", blockId: draft.blockId }
         : { kind: "day", date: draft.date },
     });
-    return t;
+    return finishTravelEdit(trip, t);
   }
   for (const o of [
     ...(draft.options ?? []),
@@ -221,10 +281,21 @@ export function applyItem(trip: Trip, draft: Item): Trip {
     draft.bookedActivityId ||
     draft.primaryOptionId ||
     (ids.length ? ids[0] : source.id);
+  const flight =
+    draft.category === "transport" &&
+    source.subcategory === "Flight" &&
+    !!draft.route &&
+    !choice;
   const bookings: TimedVisit["bookings"] = (
     choice ? Boolean(draft.bookedActivityId) : draft.booked
   )
-    ? [{ activityId: bookedActivityId, reference: draft.bookingReference }]
+    ? [
+        {
+          activityId: bookedActivityId,
+          reference: draft.bookingReference,
+          ticketTime: flight ? undefined : draft.ticketTime,
+        },
+      ]
     : [];
   if (choice) {
     // The booking editor edits the first reservation. Keep other retained candidates’ reservations.
@@ -241,19 +312,34 @@ export function applyItem(trip: Trip, draft: Item): Trip {
   const existingVisit = trip.visits.find((visit) => visit.id === draft.id);
   const sameClocks =
     original?.time === draft.time && original.endTime === draft.endTime;
-  const time = existingVisit && sameClocks
-    ? original.date === draft.date
-      ? existingVisit.time
-      : moveRange(existingVisit.time, draft.date, draft.time)
-    : makeRange(
-        draft.date,
-        draft.time,
-        draft.endTime,
-        t.timeZone,
-        choice ? undefined : source.suggestedDuration,
-      );
+  const landings = flightLandings(t);
+  const zone = zoneForClock(t, draft.date, draft.time);
+  const ticket = draft.useTicketTime ? draft.ticketTime : undefined;
+  const ticketZone =
+    ticket && zoneAtInstant(t.timeZone, landings, ticket.start.instant);
+  const time =
+    ticket && ticketZone
+      ? {
+          start: { ...ticket.start, zone: ticketZone },
+          end: { ...ticket.end, zone: flight ? ticket.end.zone : ticketZone },
+        }
+      : existingVisit && sameClocks
+        ? original.date === draft.date
+          ? structuredClone(existingVisit.time)
+          : moveRange(existingVisit.time, draft.date, draft.time, zone)
+        : makeRange(
+            draft.date,
+            draft.time,
+            draft.endTime,
+            zone,
+            choice ? undefined : source.suggestedDuration,
+          );
+  if (flight && draft.ticketTime) time.end.zone = draft.ticketTime.end.zone;
+  if (!flight && bookings.length && !original?.booked)
+    bookings[0].ticketTime ??= structuredClone(time);
   t.visits.push({
     ...row,
+    flightTime: flight ? draft.ticketTime : undefined,
     plan,
     ...(draft.category === "transport" && !choice && draft.route
       ? { route: draft.route }
@@ -263,7 +349,7 @@ export function applyItem(trip: Trip, draft: Item): Trip {
     notes: draft.notes,
     bookings,
   });
-  return t;
+  return finishTravelEdit(trip, t);
 }
 export function moveEntry(
   trip: Trip,
@@ -287,23 +373,31 @@ export function moveEntry(
   )
     throw Error("Only timed visits can be placed on a group path.");
   if ((v || b) && time) {
-    const shifted = moveRange((v || b)!.time, date, time);
+    const landings = flightLandings(t, v?.id);
+    const shifted = moveRange(
+      (v || b)!.time,
+      date,
+      time,
+      zoneForClock(t, date, time, landings),
+    );
+    if (v?.flightTime) shifted.end.zone = v.flightTime.end.zone;
     if (b) moveBlock(t, id, shifted);
     else if (v) {
       v.time = shifted;
       v.regionBlockId = blockId ?? null;
       if (pathId || blockId) setVisitPath(t, id, pathId ?? null);
     }
-    return t;
+    return finishTravelEdit(trip, t);
   }
   if (b) throw Error("Drop a region onto a time on the agenda.");
   if (s) {
     const nights = daysBetween(s.checkIn, s.checkOut);
     s.checkIn = date;
     s.checkOut = addDays(date, nights);
-    return t;
+    return finishTravelEdit(trip, t);
   }
-  const a = t.activities.find((a) => a.id === id) ??
+  const a =
+    t.activities.find((a) => a.id === id) ??
     reusableActivities(t).find((a) => a.id === id);
   const item = a ? libraryItem(t, a) : agendaItems(t).find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
@@ -318,7 +412,12 @@ export function moveEntry(
   let endTime: string | null = null;
   if (pathId && time && item.suggestedDuration === undefined) {
     const split = trip.splits.find((s) => s.paths.some((p) => p.id === pathId));
-    const defaultRange = makeRange(date, time, null, trip.timeZone);
+    const defaultRange = makeRange(
+      date,
+      time,
+      null,
+      zoneForClock(trip, date, time),
+    );
     if (
       split &&
       Date.parse(defaultRange.end.instant) > Date.parse(split.time.end.instant)
@@ -363,7 +462,7 @@ export function deleteEntry(trip: Trip, id: string) {
     removePlacement(t, id);
     setVisitPath(t, id, null);
   }
-  return t;
+  return finishTravelEdit(trip, t);
 }
 function stable(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
@@ -390,11 +489,23 @@ export function mergeEdit(base: Trip, next: Trip, latest: Trip): Trip {
   if (base.id !== next.id || latest.id !== next.id) throw new EditConflict();
   const result = structuredClone(latest);
   if (base.timeZone !== latest.timeZone) throw new EditConflict();
+  const originalLandings = stable(flightLandings(base));
+  const changesClock = originalLandings !== stable(flightLandings(next));
+  const concurrentClock = originalLandings !== stable(flightLandings(latest));
+  if (
+    (changesClock &&
+      timedCollections.some(
+        (key) => stable(base[key]) !== stable(latest[key]),
+      )) ||
+    (concurrentClock &&
+      timedCollections.some((key) => stable(base[key]) !== stable(next[key])))
+  )
+    throw new EditConflict();
   if (
     base.timeZone !== next.timeZone &&
     timedCollections.some((key) =>
-      latest[key].some((record) =>
-        !base[key].some((previous) => previous.id === record.id),
+      latest[key].some(
+        (record) => !base[key].some((previous) => previous.id === record.id),
       ),
     )
   )

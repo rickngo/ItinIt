@@ -616,7 +616,7 @@ export default function Planner() {
                 <h2>Trip agenda</h2>
                 <span className="zone">
                   <Globe2 size={13} />
-                  {trip.timeZone.replaceAll("_", " ")} local time
+                  {entries.some(entry => entry.landing) ? "Local time changes at each landing" : trip.timeZone.replaceAll("_", " ") + " local time"}
                 </span>
               </div>
               <div className="board-actions">

@@ -7,6 +7,7 @@ import {
   formatTime,
   itemTitle,
   makeRange,
+  zoneForClock,
   newId,
   newRow,
   timeMinutes,
@@ -78,7 +79,7 @@ export default function SplitEditor({
     [trip],
   );
   const travelers = [...trip.travelers, ...newTravelers];
-  const time = localRange(date, start, end, late, trip.timeZone);
+  const time = localRange(date, start, end, late, trip);
   const eligibleVisits = trip.visits
     .filter(
       (visit) => time && !visit.regionBlockId && fitsSplit(time, visit.time),
@@ -505,7 +506,7 @@ function localRange(
   start: string,
   end: string,
   late: boolean,
-  timeZone: string,
+  trip: Trip,
 ) {
   if (
     !isCalendarDate(date) ||
@@ -522,7 +523,7 @@ function localRange(
       date,
       late ? afterMidnight(start) : start,
       late ? afterMidnight(end) : end,
-      timeZone,
+      zoneForClock(trip, date, late ? afterMidnight(start) : start),
     );
   } catch {
     return null;

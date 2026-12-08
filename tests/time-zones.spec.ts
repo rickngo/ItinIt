@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { agendaItems } from "../lib/model";
+import { agendaItems, localEndpoint, ticketEndpoint } from "../lib/model";
 import { mergeEdit, moveEntry, updateTripDetails } from "../lib/planning";
 import { sampleTrip } from "../lib/seed";
 
@@ -53,4 +53,109 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
 
   const added = moveEntry(sampleTrip, sampleTrip.activities[0].id, sampleTrip.startDate, "18:00");
   expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, added, sampleTrip))).toThrow(/another session/);
+});
+
+test("converts a booking across midnight and keeps the confirmation when the visit moves", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add activity", exact: true }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Name", { exact: true }).fill("Gallery opening");
+  await form.getByRole("button", { name: "Timed", exact: true }).click();
+  await form.getByLabel("Use dates and times from booking").check();
+  await form.getByLabel("Booking start date").fill("2027-04-04");
+  await form.getByLabel("Booking start time", { exact: true }).fill("18:30");
+  await form.getByLabel("Booking start time zone").fill("Europe/London");
+  await form.getByLabel("Booking end date").fill("2027-04-04");
+  await form.getByLabel("Booking end time", { exact: true }).fill("19:30");
+  await expect(form.getByText(/Apr 5 · 2:30 AM · Asia\/Tokyo/)).toBeVisible();
+  await form.getByRole("button", { name: "Add item" }).click();
+  const card = page
+    .locator('[data-ag-day="2027-04-05"]')
+    .getByRole("button", { name: /^Gallery opening/ });
+  await expect(card).toHaveAccessibleName(/2:30–3:30 AM/);
+  await card.click();
+  await form.getByLabel("Day", { exact: true }).fill("2027-04-06");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await page.reload();
+  await page
+    .locator('[data-ag-day="2027-04-06"]')
+    .getByRole("button", { name: /^Gallery opening/ })
+    .click();
+  await expect(
+    form.getByText("Starts · Apr 4 · 6:30 PM · Europe/London"),
+  ).toBeVisible();
+});
+
+test("places a date-line flight and overnight connection and labels each change of clock", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Transport", exact: true }).click();
+  const form = page.getByRole("dialog");
+  for (const [from, to, day, departure, arrivalDay, arrival] of [
+    ["HND", "LAX", "2027-04-07", "00:30", "2027-04-06", "18:30"],
+    ["LAX", "JFK", "2027-04-06", "22:30", "2027-04-07", "06:45"],
+  ]) {
+    await page.getByRole("button", { name: "Add leg" }).click();
+    if (from === "HND") {
+      await form.getByLabel("Name", { exact: true }).fill("Flight");
+      await form.getByLabel("Subcategory").selectOption("Flight");
+    } else {
+      await form.getByLabel("Transport mode").selectOption({ label: "Flight" });
+    }
+    await form.getByLabel("Departure airport (IATA code)").fill(from);
+    await form.getByLabel("Arrival airport (IATA code)").fill(to);
+    await form.getByLabel("Departure date").fill(day);
+    await form.getByLabel("Departure time", { exact: true }).fill(departure);
+    await form.getByLabel("Arrival date").fill(arrivalDay);
+    await form.getByLabel("Arrival time", { exact: true }).fill(arrival);
+    await form.getByRole("button", { name: "Add item" }).click();
+    const warning = page.getByRole("dialog", {
+      name: "Overlapping commitments",
+    });
+    if (await warning.count())
+      await warning.getByRole("button", { name: "Keep overlap" }).click();
+    await expect(form).toHaveCount(0);
+  }
+  await expect(page.locator(".leg-list li").filter({ hasText: /HND|JFK/ }).locator("strong")).toHaveText(["HND → LAX", "LAX → JFK"]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  const tuesday = page.locator('[data-ag-day="2027-04-06"]');
+  const wednesday = page.locator('[data-ag-day="2027-04-07"]');
+  await expect(tuesday.getByText("Lands at LAX")).toBeVisible();
+  await expect(tuesday.getByText("Departs LAX")).toBeVisible();
+  await expect(wednesday.getByText("Departs HND")).toBeVisible();
+  await expect(wednesday.getByText("Lands at JFK")).toBeVisible();
+  await expect(
+    page.getByText("Asia/Tokyo → America/Los_Angeles"),
+  ).toBeVisible();
+  await expect(
+    page.getByText("America/Los_Angeles → America/New_York"),
+  ).toBeVisible();
+  await expect(
+    wednesday.getByRole("button", { name: /^Fushimi Inari hike/ }),
+  ).toHaveAccessibleName(/8:00–10:00 AM.*America\/New_York/);
+  await expect(
+    tuesday.getByRole("button", { name: /^Pottery studio visit/ }),
+  ).toHaveAccessibleName(/10:00–11:30 PM.*America\/Los_Angeles/);
+  await tuesday.getByText("Lands at LAX").click();
+  await expect(
+    form.getByText("Departs · Apr 7 · 12:30 AM · Asia/Tokyo"),
+  ).toBeVisible();
+  await expect(
+    form.getByText("Arrives · Apr 6 · 6:30 PM · America/Los_Angeles"),
+  ).toBeVisible();
+});
+
+test("handles a westbound date-line crossing and daylight-saving gaps and folds", () => {
+  const departure = ticketEndpoint("2027-04-06", "12:00", "America/Los_Angeles");
+  const arrival = ticketEndpoint("2027-04-07", "15:30", "Asia/Tokyo");
+  expect(Date.parse(arrival.instant) - Date.parse(departure.instant)).toBe(11.5 * 3600000);
+  expect(localEndpoint({ ...departure, zone: arrival.zone })).toMatchObject({ date: "2027-04-07", time: "04:00" });
+  expect(() => ticketEndpoint("2027-03-14", "02:15", "America/New_York")).toThrow(/does not exist/);
+  const first = ticketEndpoint("2027-11-07", "01:30", "America/New_York");
+  const second = ticketEndpoint("2027-11-07", "01:30", "America/New_York", true);
+  expect(Date.parse(second.instant) - Date.parse(first.instant)).toBe(3600000);
 });

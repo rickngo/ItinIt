@@ -737,3 +737,12 @@ button.ag-event-title {
     min-width: 35px;
   }
 }
+
+.ag-clock-changes {
+  display: grid;
+  align-content: center;
+  gap: .3rem;
+  font-size: .76rem;
+  overflow-wrap: anywhere;
+  color: #315b51;
+}

@@ -1436,3 +1436,15 @@ button:disabled {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+.ticket-fields {
+  min-width: 0;
+  margin: 0;
+  padding: .7rem .85rem;
+  border: 1px solid #d4dfd9;
+  border-radius: .65rem;
+  display: grid;
+  gap: .5rem;
+}
+.ticket-fields legend, .ticket-summary strong { font-weight: 600; }
+.ticket-summary { font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }

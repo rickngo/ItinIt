@@ -1,6 +1,7 @@
 import { BedDouble, CircleDashed, Check, Plus } from "lucide-react";
 import {
   formatDate,
+  endpointLabel,
   formatTime,
   tripDays,
   type Trip,
@@ -134,7 +135,7 @@ export function Transport({
     )
     .sort(
       (a, b) =>
-        a.date!.localeCompare(b.date!) || a.time!.localeCompare(b.time!),
+        Date.parse(a.departure!.instant) - Date.parse(b.departure!.instant),
     );
   return (
     <section className="logistics">
@@ -171,18 +172,31 @@ export function Transport({
                     <small>{leg.route ? leg.title : leg.location}</small>
                   </span>
                   <span className="leg-time">
-                    <time>
-                      {formatDate(leg.date!, {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </time>
-                    <small>
-                      {formatTime(leg.time!)} – {formatTime(leg.endTime!)}
-                      {Number(leg.endTime!.slice(0, 2)) >= 24
-                        ? " (+1 day)"
-                        : ""}
-                    </small>
+                    {leg.landing && leg.departure ? (
+                      <>
+                        <small>
+                          Departs · {endpointLabel(leg.departure)}
+                        </small>
+                        <small>
+                          Arrives · {endpointLabel(leg.landing)}
+                        </small>
+                      </>
+                    ) : (
+                      <>
+                        <time>
+                          {formatDate(leg.date!, {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </time>
+                        <small>
+                          {formatTime(leg.time!)} – {formatTime(leg.endTime!)}
+                          {Number(leg.endTime!.slice(0, 2)) >= 24
+                            ? " (+1 day)"
+                            : ""}
+                        </small>
+                      </>
+                    )}
                   </span>
                 </button>
               </li>

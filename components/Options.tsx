@@ -10,7 +10,7 @@ export type OptionDecision =
 
 export function optionBooking(item: Item, id: string) {
   if (item.bookedActivityId === id) {
-    return { activityId: id, reference: item.bookingReference };
+    return { activityId: id, reference: item.bookingReference, ticketTime: item.ticketTime };
   }
   return item.optionBookings?.find((booking) => booking.activityId === id);
 }
