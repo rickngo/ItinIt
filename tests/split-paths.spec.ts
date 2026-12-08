@@ -1,0 +1,225 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const firstDay = "2027-05-05";
+
+async function createTrip(page: Page) {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "My trips" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Create trip" }).click();
+  await dialog.getByLabel("Trip name").fill("Lisbon with friends");
+  await dialog
+    .getByLabel("Destination", { exact: true })
+    .fill("Lisbon, Portugal");
+  await dialog.getByLabel("Start date").fill(firstDay);
+  await dialog.getByLabel("End date").fill("2027-05-06");
+  await dialog.getByLabel("Destination time zone").fill("Europe/Lisbon");
+  await dialog.getByRole("button", { name: "Create trip" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Lisbon with friends" }),
+  ).toBeVisible();
+}
+
+async function addVisit(page: Page, name: string, start: string, end: string) {
+  await page
+    .getByRole("button", { name: `Add an activity on ${firstDay}` })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Add itinerary item" });
+  await editor.getByLabel("Name", { exact: true }).fill(name);
+  await editor.getByRole("button", { name: "Timed", exact: true }).click();
+  await editor.getByLabel("Start time").fill(start);
+  await editor.getByLabel("End time").fill(end);
+  await editor.getByRole("button", { name: "Add item" }).click();
+  await expect(editor).toHaveCount(0);
+}
+
+async function openNewSplit(page: Page) {
+  await page.getByRole("button", { name: "Split group", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Split group" });
+  await editor.getByLabel("Split name").fill("Exploring Lisbon");
+  await editor.getByLabel("Date", { exact: true }).fill(firstDay);
+  await editor.getByLabel("Start time").fill("10:00");
+  await editor.getByLabel("End time").fill("11:00");
+  await editor.getByLabel("Path 1 name").fill("Arts");
+  await editor.getByLabel("Path 2 name").fill("Outdoors");
+  return editor;
+}
+
+test("plans concurrent paths for named travelers and reunites the group", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await createTrip(page);
+  await addVisit(page, "Tile museum", "10:00", "11:00");
+  await addVisit(page, "Riverside walk", "10:00", "11:00");
+  await addVisit(page, "Lunch together", "11:30", "12:30");
+
+  const day = page.locator(`[data-ag-day="${firstDay}"]`);
+  const museum = day.getByRole("button", {
+    name: /Tile museum.*10:00–11:00 AM/,
+  });
+  const walk = day.getByRole("button", {
+    name: /Riverside walk.*10:00–11:00 AM/,
+  });
+  const lunch = day.getByRole("button", {
+    name: /Lunch together.*11:30 AM–12:30 PM/,
+  });
+  await expect(museum).toHaveAccessibleName(/Time conflict/);
+  await expect(walk).toHaveAccessibleName(/Time conflict/);
+
+  const createSplit = await openNewSplit(page);
+  for (const name of ["Maya", "Jonah"]) {
+    await createSplit.getByLabel("Traveler name").fill(name);
+    await createSplit.getByRole("button", { name: "Add traveler" }).click();
+  }
+  await createSplit.getByLabel("Path for Maya").selectOption({ label: "Arts" });
+  await createSplit
+    .getByLabel("Path for Jonah")
+    .selectOption({ label: "Outdoors" });
+  await createSplit
+    .getByLabel("Path for Tile museum")
+    .selectOption({ label: "Arts" });
+  await createSplit.getByRole("button", { name: "Save split" }).click();
+  await expect(createSplit).toHaveCount(0);
+
+  await walk.click();
+  const visitEditor = page.getByRole("dialog", { name: "Edit item" });
+  const groupPath = visitEditor.getByLabel("Group path");
+  await groupPath.selectOption({ label: "Exploring Lisbon · Outdoors" });
+  await visitEditor.getByRole("button", { name: "Save changes" }).click();
+
+  const arts = day.getByRole("group", { name: "Arts", exact: true });
+  const outdoors = day.getByRole("group", { name: "Outdoors", exact: true });
+  await expect(museum.and(arts.getByRole("button"))).toBeVisible();
+  await expect(walk.and(outdoors.getByRole("button"))).toBeVisible();
+  await expect(museum).not.toHaveAccessibleName(/Time conflict/);
+  await expect(walk).not.toHaveAccessibleName(/Time conflict/);
+  await expect(lunch).toBeVisible();
+
+  const itineraryView = page.getByLabel("Itinerary view");
+  const selectedView = itineraryView.locator("option:checked");
+  await expect(selectedView).toHaveText("Whole group");
+  await itineraryView.selectOption({ label: "Maya" });
+  await expect(museum).toBeVisible();
+  await expect(walk).toHaveCount(0);
+  await expect(lunch).toBeVisible();
+  await itineraryView.selectOption({ label: "Jonah" });
+  await expect(museum).toHaveCount(0);
+  await expect(walk).toBeVisible();
+  await expect(lunch).toBeVisible();
+
+  await page.reload();
+  await expect(selectedView).toHaveText("Jonah");
+  await expect(museum).toHaveCount(0);
+  await expect(walk).toBeVisible();
+  await itineraryView.selectOption({ label: "Whole group" });
+  await page
+    .getByRole("button", { name: "Edit Exploring Lisbon", exact: true })
+    .click();
+  const editSplit = page.getByRole("dialog", { name: "Edit group split" });
+  const mayaPath = editSplit.getByLabel("Path for Maya");
+  await expect(mayaPath.locator("option:checked")).toHaveText("Arts");
+  await expect(
+    editSplit.getByLabel("Path for Riverside walk").locator("option:checked"),
+  ).toHaveText("Outdoors");
+  await editSplit.getByLabel("Split name").fill("Lisbon morning");
+  await mayaPath.selectOption({ label: "Outdoors" });
+  await editSplit.getByRole("button", { name: "Save split" }).click();
+  await itineraryView.selectOption({ label: "Maya" });
+  await expect(museum).toHaveCount(0);
+  await expect(walk).toBeVisible();
+  await expect(lunch).toBeVisible();
+
+  await itineraryView.selectOption({ label: "Whole group" });
+  const splitButton = page.getByRole("button", {
+    name: "Edit Lisbon morning",
+    exact: true,
+  });
+  await splitButton.click();
+  await editSplit.getByRole("button", { name: "Delete split" }).click();
+  await page.getByRole("button", { name: "Confirm deletion" }).click();
+  await expect(splitButton).toHaveCount(0);
+  await expect(museum).toHaveAccessibleName(/Time conflict/);
+  await expect(walk).toHaveAccessibleName(/Time conflict/);
+  await expect(lunch).toBeVisible();
+  await itineraryView.selectOption({ label: "Maya" });
+  await expect(museum).toBeVisible();
+  await expect(walk).toBeVisible();
+  await expect(lunch).toBeVisible();
+});
+
+test("drags a saved activity into a path and moves the visit to another path", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, "Native HTML drag and drop requires a pointer.");
+  await page.goto("/");
+  await createTrip(page);
+  const splitEditor = await openNewSplit(page);
+  await splitEditor.getByRole("button", { name: "Save split" }).click();
+  await expect(splitEditor).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Add activity to library" }).click();
+  const activityEditor = page.getByRole("dialog");
+  await activityEditor.getByLabel("Name", { exact: true }).fill("Tile museum");
+  await activityEditor.getByRole("button", { name: "Save activity" }).click();
+
+  const savedActivity = page
+    .locator("aside .idea-card")
+    .and(page.getByRole("button", { name: /Tile museum/ }));
+  const splitWindow = page.getByRole("group", { name: "Exploring Lisbon" });
+  const arts = splitWindow.getByRole("group", { name: "Arts", exact: true });
+  const outdoors = splitWindow.getByRole("group", {
+    name: "Outdoors",
+    exact: true,
+  });
+  const visitName = /Tile museum.*10:00–11:00 AM/;
+  const artsVisit = arts.getByRole("button", { name: visitName });
+  const outdoorsVisit = outdoors.getByRole("button", { name: visitName });
+
+  async function dragIntoPath(source: Locator, path: Locator) {
+    await path.scrollIntoViewIfNeeded();
+    await source.hover();
+    const origin = (await source.boundingBox())!;
+    const lane = (await path.boundingBox())!;
+    const x = lane.x + lane.width / 2;
+    const y = lane.y + lane.height / 2;
+    await page.mouse.down();
+    await page.mouse.move(
+      origin.x + origin.width / 2 + 8,
+      origin.y + origin.height / 2,
+      { steps: 4 },
+    );
+    await page.mouse.move(x, y, { steps: 12 });
+    await page.mouse.move(x + 1, y);
+    await expect(path).toHaveClass(/ag-path-drop/);
+    await page.mouse.up();
+  }
+
+  await dragIntoPath(savedActivity, arts);
+  await expect(artsVisit).toBeVisible();
+  const visitCard = "xpath=ancestor::*[@data-ag-entry][1]";
+  const visitId = await artsVisit
+    .locator(visitCard)
+    .getAttribute("data-ag-entry");
+  expect(visitId).toBeTruthy();
+
+  await dragIntoPath(artsVisit, outdoors);
+  await expect(artsVisit).toHaveCount(0);
+  await expect(outdoorsVisit).toBeVisible();
+  await expect(outdoorsVisit.locator(visitCard)).toHaveAttribute(
+    "data-ag-entry",
+    visitId!,
+  );
+  await expect(savedActivity).toBeVisible();
+
+  await page.reload();
+  await expect(outdoorsVisit).toBeVisible();
+  await expect(artsVisit).toHaveCount(0);
+  await expect(outdoorsVisit.locator(visitCard)).toHaveAttribute(
+    "data-ag-entry",
+    visitId!,
+  );
+});

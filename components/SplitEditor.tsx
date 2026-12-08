@@ -1,0 +1,530 @@
+import { useId, useMemo, useState, type FormEvent } from "react";
+import { Plus, X } from "lucide-react";
+import {
+  agendaItems,
+  clockFields,
+  fitsSplit,
+  formatTime,
+  itemTitle,
+  makeRange,
+  newId,
+  newRow,
+  timeMinutes,
+  timeOverlaps,
+  type Split,
+  type Trip,
+} from "@/lib/model";
+import { isCalendarDate } from "@/lib/legacy";
+import "./split-editor.css";
+
+type Path = Split["paths"][number];
+type Assignment = "travelerIds" | "visitIds";
+type Confirmation =
+  | { kind: "path"; path: Path }
+  | { kind: "time"; next: Trip; releasedIds: string[] }
+  | { kind: "delete" };
+
+function blankPath(): Path {
+  return { id: newId(), name: "", travelerIds: [], visitIds: [] };
+}
+
+function hasAssignments(path: Path) {
+  return path.travelerIds.length > 0 || path.visitIds.length > 0;
+}
+
+function timeLabel(time: string) {
+  return formatTime(time) + (timeMinutes(time) >= 1440 ? " next day" : "");
+}
+
+export default function SplitEditor({
+  trip,
+  initial,
+  day,
+  busy,
+  onSave,
+  onDelete,
+}: {
+  trip: Trip;
+  initial?: Split;
+  day: string;
+  busy: boolean;
+  onSave: (next: Trip) => Promise<void>;
+  onDelete?: () => Promise<void>;
+}) {
+  const initialClock = initial ? clockFields(initial.time) : null;
+  const [row] = useState(() => initial ?? newRow(trip));
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [date, setDate] = useState(initialClock?.date ?? day);
+  const [start, setStart] = useState(
+    initialClock ? formatInputTime(initialClock.time) : "13:00",
+  );
+  const [end, setEnd] = useState(
+    initialClock ? formatInputTime(initialClock.endTime) : "14:00",
+  );
+  const [late, setLate] = useState(
+    Boolean(initialClock && timeMinutes(initialClock.time) >= 1440),
+  );
+  const [paths, setPaths] = useState(
+    () => initial?.paths ?? [blankPath(), blankPath()],
+  );
+  const [newTravelers, setNewTravelers] = useState<Trip["travelers"]>([]);
+  const [travelerName, setTravelerName] = useState("");
+  const [error, setError] = useState("");
+  const [confirm, setConfirm] = useState<Confirmation | null>(null);
+  const idPrefix = useId();
+
+  const visitItems = useMemo(
+    () => new Map(agendaItems(trip).map((item) => [item.id, item])),
+    [trip],
+  );
+  const travelers = [...trip.travelers, ...newTravelers];
+  const time = localRange(date, start, end, late, trip.timeZone);
+  const eligibleVisits = trip.visits
+    .filter(
+      (visit) => time && !visit.regionBlockId && fitsSplit(time, visit.time),
+    )
+    .sort(
+      (a, b) =>
+        Date.parse(a.time.start.instant) - Date.parse(b.time.start.instant),
+    );
+  const eligibleIds = new Set(eligibleVisits.map((visit) => visit.id));
+  const releasedIds = paths.flatMap((path) =>
+    path.visitIds.filter((id) => !eligibleIds.has(id)),
+  );
+
+  function assign(key: Assignment, id: string, pathId: string) {
+    setPaths((current) =>
+      current.map((path) => ({
+        ...path,
+        [key]:
+          path.id === pathId
+            ? [...new Set([...path[key], id])]
+            : path[key].filter((entry) => entry !== id),
+      })),
+    );
+  }
+
+  function addTraveler() {
+    const name = travelerName.trim();
+    if (!name) return;
+    const traveler = { ...newRow(trip), name };
+    setNewTravelers((current) => [...current, traveler]);
+    setTravelerName("");
+    setError("");
+  }
+
+  function removePath(id: string) {
+    setPaths((current) => current.filter((path) => path.id !== id));
+    setConfirm(null);
+  }
+
+  async function save(next: Trip) {
+    setError("");
+    try {
+      await onSave(next);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not save the split.",
+      );
+    }
+  }
+
+  async function deleteSplit() {
+    setError("");
+    try {
+      await onDelete?.();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not delete the split.",
+      );
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const name = title.trim();
+    if (!name) return setError("Enter a name for the split.");
+    if (!isCalendarDate(date) || date < trip.startDate || date > trip.endDate)
+      return setError("Choose a date within the trip.");
+    if (!time)
+      return setError("Choose a start and end time within one itinerary day.");
+    const overlap = trip.splits.find(
+      (split) => split.id !== initial?.id && timeOverlaps(split.time, time),
+    );
+    if (overlap)
+      return setError(
+        `This time overlaps ${overlap.title}. Choose a different time.`,
+      );
+    const names = paths.map((path) => path.name.trim());
+    if (names.some((name) => !name)) return setError("Name each path.");
+    if (new Set(names.map((name) => name.toLowerCase())).size !== names.length)
+      return setError("Use a different name for each path.");
+    if (travelerName.trim())
+      return setError(
+        "Select Add traveler to include the name you entered, or clear the traveler name.",
+      );
+
+    const split: Split = {
+      ...row,
+      title: name,
+      time,
+      paths: paths.map((path, index) => ({
+        ...path,
+        name: names[index],
+        visitIds: path.visitIds.filter((id) => eligibleIds.has(id)),
+      })),
+    };
+    const next = {
+      ...trip,
+      travelers,
+      splits: initial
+        ? trip.splits.map((prior) => (prior.id === split.id ? split : prior))
+        : [...trip.splits, split],
+    };
+    if (releasedIds.length) {
+      setError("");
+      setConfirm({ kind: "time", next, releasedIds });
+      return;
+    }
+    await save(next);
+  }
+
+  function assignment(
+    key: Assignment,
+    id: string,
+    name: string,
+    description?: string,
+  ) {
+    const descriptionId = idPrefix + "-" + key + "-" + id;
+    return (
+      <label className="split-assignment" key={id}>
+        <span>
+          {name}
+          {description && <small id={descriptionId}>{description}</small>}
+        </span>
+        <select
+          aria-label={`Path for ${name}`}
+          aria-describedby={description ? descriptionId : undefined}
+          value={paths.find((path) => path[key].includes(id))?.id ?? ""}
+          onChange={(event) => assign(key, id, event.target.value)}
+        >
+          <option value="">
+            {key === "visitIds" ? "Whole group" : "Unassigned"}
+          </option>
+          {paths.map((path, index) => (
+            <option key={path.id} value={path.id}>
+              {path.name.trim() || `Path ${index + 1}`}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
+  function visitName(id: string) {
+    const item = visitItems.get(id);
+    return item ? itemTitle(item) : "Scheduled visit";
+  }
+
+  if (confirm) {
+    const deleting = confirm.kind === "delete";
+    const removing = confirm.kind === "path";
+    const keepsShared =
+      paths.some(hasAssignments) || initial?.paths.some(hasAssignments);
+    return (
+      <div className="form split-editor" aria-busy={busy}>
+        <h3>
+          {deleting
+            ? "Delete this split?"
+            : removing
+              ? `Remove ${confirm.path.name.trim() || "this path"}?`
+              : "Change the split time?"}
+        </h3>
+        {deleting && keepsShared && (
+          <p>
+            The split’s visits will return to the shared itinerary. Its
+            travelers will stay on the trip.
+          </p>
+        )}
+        {removing && (
+          <p>
+            Visits on this path will return to the shared itinerary. Travelers
+            on this path will become unassigned.
+          </p>
+        )}
+        {confirm.kind === "time" && (
+          <>
+            <p>
+              These visits are outside the new time window and will return to
+              the shared itinerary.
+            </p>
+            <ul className="split-released">
+              {confirm.releasedIds.map((id) => (
+                <li key={id}>{visitName(id)}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <footer>
+          <button
+            type="button"
+            disabled={busy}
+            autoFocus
+            onClick={() => {
+              setError("");
+              setConfirm(null);
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() => {
+              if (confirm.kind === "delete") void deleteSplit();
+              else if (confirm.kind === "path") removePath(confirm.path.id);
+              else void save(confirm.next);
+            }}
+          >
+            {deleting
+              ? "Confirm deletion"
+              : removing
+                ? "Confirm removal"
+                : "Change split time"}
+          </button>
+        </footer>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="form split-editor"
+      onSubmit={submit}
+      noValidate
+      aria-busy={busy}
+    >
+      <fieldset className="split-fields" disabled={busy}>
+        <label>
+          Split name
+          <input
+            data-autofocus
+            required
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </label>
+        <label>
+          Date
+          <input
+            type="date"
+            min={trip.startDate}
+            max={trip.endDate}
+            required
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+          />
+        </label>
+        <div className="fields">
+          <label>
+            Start time
+            <input
+              type="time"
+              required
+              value={start}
+              onChange={(event) => setStart(event.target.value)}
+            />
+          </label>
+          <label>
+            End time
+            <input
+              type="time"
+              required
+              value={end}
+              onChange={(event) => setEnd(event.target.value)}
+            />
+          </label>
+        </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={late}
+            onChange={(event) => setLate(event.target.checked)}
+          />
+          Starts after midnight
+        </label>
+        <section
+          className="split-section"
+          aria-labelledby={idPrefix + "-paths"}
+        >
+          <h3 id={idPrefix + "-paths"}>Paths</h3>
+          {paths.map((path, index) => (
+            <div className="split-inline" key={path.id}>
+              <label>
+                Path {index + 1} name
+                <input
+                  required
+                  value={path.name}
+                  onChange={(event) => {
+                    const name = event.target.value;
+                    setPaths((current) =>
+                      current.map((entry) =>
+                        entry.id === path.id ? { ...entry, name } : entry,
+                      ),
+                    );
+                  }}
+                />
+              </label>
+              {paths.length > 2 && (
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label={`Remove ${path.name.trim() || `path ${index + 1}`}`}
+                  onClick={() => {
+                    setError("");
+                    if (hasAssignments(path))
+                      setConfirm({ kind: "path", path });
+                    else removePath(path.id);
+                  }}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          ))}
+          <button
+            type="button"
+            className="outline-new"
+            onClick={() => {
+              const path = blankPath();
+              setPaths((current) => [...current, path]);
+            }}
+          >
+            <Plus size={15} aria-hidden="true" /> Add path
+          </button>
+        </section>
+        <section
+          className="split-section"
+          aria-labelledby={idPrefix + "-travelers"}
+        >
+          <h3 id={idPrefix + "-travelers"}>Travelers</h3>
+          {travelers.map((person) =>
+            assignment("travelerIds", person.id, person.name),
+          )}
+          <div className="split-inline">
+            <label>
+              Traveler name
+              <input
+                value={travelerName}
+                onChange={(event) => setTravelerName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    addTraveler();
+                  }
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="outline-new"
+              onClick={addTraveler}
+              disabled={!travelerName.trim()}
+            >
+              Add traveler
+            </button>
+          </div>
+        </section>
+        <section
+          className="split-section"
+          aria-labelledby={idPrefix + "-visits"}
+        >
+          <h3 id={idPrefix + "-visits"}>Visits</h3>
+          {eligibleVisits.map((visit) => {
+            const fields = clockFields(visit.time);
+            return assignment(
+              "visitIds",
+              visit.id,
+              visitName(visit.id),
+              `${timeLabel(fields.time)}–${timeLabel(fields.endTime)}`,
+            );
+          })}
+          {eligibleVisits.length === 0 && (
+            <p>No standalone visits fit within these times.</p>
+          )}
+          {time && releasedIds.length > 0 && (
+            <p role="status">
+              Review the visits that fall outside these times when you save.
+            </p>
+          )}
+        </section>
+      </fieldset>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <footer>
+        {onDelete && (
+          <button
+            type="button"
+            className="danger"
+            onClick={() => {
+              setError("");
+              setConfirm({ kind: "delete" });
+            }}
+            disabled={busy}
+          >
+            Delete split
+          </button>
+        )}
+        <button type="submit" className="primary" disabled={busy}>
+          Save split
+        </button>
+      </footer>
+    </form>
+  );
+}
+
+function formatInputTime(clock: string) {
+  if (timeMinutes(clock) < 1440) return clock;
+  return (
+    String(Number(clock.slice(0, 2)) % 24).padStart(2, "0") + clock.slice(2)
+  );
+}
+
+function localRange(
+  date: string,
+  start: string,
+  end: string,
+  late: boolean,
+  timeZone: string,
+) {
+  if (
+    !isCalendarDate(date) ||
+    !start ||
+    !end ||
+    start === end ||
+    (late && end < start)
+  )
+    return null;
+  const afterMidnight = (clock: string) =>
+    String(Number(clock.slice(0, 2)) + 24) + clock.slice(2);
+  try {
+    return makeRange(
+      date,
+      late ? afterMidnight(start) : start,
+      late ? afterMidnight(end) : end,
+      timeZone,
+    );
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,64 @@
+.split-editor .split-fields {
+  min-width: 0;
+  display: grid;
+  gap: 13px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.split-editor .split-section {
+  display: grid;
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.split-editor .split-section > button {
+  justify-self: start;
+}
+
+.split-editor .split-inline,
+.split-editor .split-assignment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.split-editor .split-inline > .icon {
+  width: 40px;
+  height: 40px;
+}
+
+.split-editor .split-assignment {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 43%);
+  align-items: center;
+  min-height: 42px;
+}
+
+.split-editor .split-assignment > span {
+  overflow-wrap: anywhere;
+}
+
+.split-editor .split-assignment small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 450;
+}
+
+.split-editor .split-released {
+  margin: 0;
+  padding-inline-start: 22px;
+}
+
+@media (max-width: 420px) {
+  .split-editor .split-assignment {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 45%);
+  }
+
+  .split-editor .split-assignment > select {
+    min-height: 44px;
+  }
+}

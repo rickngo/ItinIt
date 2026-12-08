@@ -926,6 +926,7 @@ button:disabled {
     gap: 7px 10px;
   }
   .board-actions {
+    flex-wrap: wrap;
     gap: 6px;
   }
   .board-actions :is(.primary, .day-select) {

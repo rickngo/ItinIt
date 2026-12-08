@@ -254,6 +254,14 @@ export function ItemForm({
           (entry) => entry.date === date || entry.id === item.blockId,
         )
       : [];
+  const availableSplits =
+    timed && !block && !item.blockId
+      ? trip.splits.filter(
+          (split) =>
+            clockFields(split.time).date === date ||
+            split.paths.some((path) => path.id === item.pathId),
+        )
+      : [];
 
   function change<K extends keyof Item>(key: K, value: Item[K]) {
     setItem((current) => ({ ...current, [key]: value }));
@@ -737,22 +745,47 @@ export function ItemForm({
           </label>
         </>
       )}
-      {!block && !stay && inPlan && visibleBlocks.length > 0 && (
+      {availableSplits.length > 0 && (
         <label>
-          Region outing
+          Group path
           <select
-            value={item.blockId ?? ""}
-            onChange={(event) => change("blockId", event.target.value || null)}
+            aria-label="Group path"
+            value={item.pathId || ""}
+            onChange={(e) => change("pathId", e.target.value || null)}
           >
-            <option value="">None</option>
-            {visibleBlocks.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.title}
-              </option>
-            ))}
+            <option value="">Whole group</option>
+            {availableSplits.flatMap((split) =>
+              split.paths.map((path) => (
+                <option key={path.id} value={path.id}>
+                  {split.title} · {path.name}
+                </option>
+              )),
+            )}
           </select>
         </label>
       )}
+      {!block &&
+        !stay &&
+        inPlan &&
+        (!timed || !item.pathId) &&
+        visibleBlocks.length > 0 && (
+          <label>
+            Region outing
+            <select
+              value={item.blockId ?? ""}
+              onChange={(event) =>
+                change("blockId", event.target.value || null)
+              }
+            >
+              <option value="">None</option>
+              {visibleBlocks.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       {!choice && !usesSaved && (
         <>
           <label>

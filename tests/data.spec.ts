@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { clockFields, migrateTrip } from "../lib/model";
+import {
+  clockFields,
+  migrateTrip,
+  decodeTrip,
+  validateTrip,
+  agendaItems,
+  makeRange,
+  newRow,
+} from "../lib/model";
 import type { Item, Trip } from "../lib/legacy";
-import { moveEntry, mergeEdit } from "../lib/planning";
+import { moveEntry, mergeEdit, applyItem, deleteEntry } from "../lib/planning";
 
 const item: Item = {
   id: "tea",
@@ -53,4 +61,56 @@ test("independent schedule edits merge and a stale edit of the same visit gets r
     "2027-04-08",
   ]);
   expect(() => mergeEdit(base, a, both)).toThrow(/another session/);
+});
+
+test("upgrades existing v2 trips and preserves path membership through visit edits", () => {
+  const trip = migrateTrip(old);
+  const { splits: _splits, travelers: _travelers, ...beforeSplits } = trip;
+  expect(decodeTrip(beforeSplits)).toEqual(trip);
+  trip.travelers.push({ ...newRow(trip, "guest"), name: "Guest" });
+  trip.splits.push({
+    ...newRow(trip, "afternoon"),
+    title: "Afternoon",
+    time: makeRange(old.startDate, "12:00", "18:00", old.timeZone),
+    paths: [
+      { id: "art", name: "Art", travelerIds: ["guest"], visitIds: ["tea"] },
+      { id: "walk", name: "Walk", travelerIds: [], visitIds: ["museum"] },
+    ],
+  });
+  let next = moveEntry(trip, "tea", old.startDate, "14:00");
+  next = moveEntry(next, "museum", old.startDate, "14:00");
+  validateTrip(next);
+  expect(agendaItems(next).map((i) => i.conflict)).toEqual([false, false]);
+  expect(agendaItems(next, "guest").map((i) => i.id)).toEqual(["tea"]);
+  const reassigned = moveEntry(
+    next,
+    "museum",
+    old.startDate,
+    "14:00",
+    undefined,
+    "art",
+  );
+  validateTrip(reassigned);
+  expect(agendaItems(reassigned, "guest").every((i) => i.conflict)).toBe(true);
+  expect(reassigned.splits[0].paths[1].visitIds).toEqual([]);
+  const repeat = moveEntry(
+    next,
+    trip.activities[0].id,
+    old.startDate,
+    "15:00",
+    undefined,
+    "art",
+  );
+  validateTrip(repeat);
+  expect(repeat.splits[0].paths[0].visitIds).toHaveLength(2);
+  expect(() =>
+    validateTrip(moveEntry(next, "tea", old.endDate, "14:00")),
+  ).toThrow(/split window/);
+  const tea = agendaItems(next).find((i) => i.id === "tea")!;
+  const shared = applyItem(next, { ...tea, pathId: null });
+  validateTrip(shared);
+  expect(agendaItems(shared).every((i) => i.conflict)).toBe(true);
+  const removed = deleteEntry(next, "tea");
+  validateTrip(removed);
+  expect(removed.splits[0].paths[0].visitIds).toEqual([]);
 });

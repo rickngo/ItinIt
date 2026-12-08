@@ -32,6 +32,18 @@ function removePlacement(t: Trip, id: string) {
   t.visits = t.visits.filter((r) => r.id !== id);
   t.stays = t.stays.filter((r) => r.id !== id);
 }
+function setVisitPath(t: Trip, visitId: string, pathId?: string | null) {
+  const paths = t.splits.flatMap((split) => split.paths);
+  if (pathId && !paths.some((path) => path.id === pathId))
+    throw Error("This path is no longer available.");
+  for (const path of paths) {
+    if (path.id === pathId) {
+      if (!path.visitIds.includes(visitId)) path.visitIds.push(visitId);
+    } else if (path.visitIds.includes(visitId)) {
+      path.visitIds = path.visitIds.filter((id) => id !== visitId);
+    }
+  }
+}
 function moveBlock(t: Trip, id: string, next: TimeRange) {
   const b = t.blocks.find((r) => r.id === id)!;
   const delta =
@@ -98,6 +110,17 @@ export function applyItem(trip: Trip, draft: Item): Trip {
   const source = a!;
   const entryId = original?.id ?? newId();
   if (original) removePlacement(t, original.id);
+  if (original?.pathId || draft.pathId) {
+    const selectedPath =
+      draft.pathId === undefined ? original?.pathId : draft.pathId;
+    setVisitPath(
+      t,
+      entryId,
+      draft.date && draft.time && draft.category !== "hotel"
+        ? selectedPath
+        : null,
+    );
+  }
   if (!draft.date) return t;
   const row = newRow(t, entryId);
   if (draft.category === "hotel") {
@@ -188,11 +211,21 @@ export function moveEntry(
   date: string,
   time?: string,
   blockId?: string,
+  pathId?: string,
 ): Trip {
   const t = structuredClone(trip);
   const b = t.blocks.find((b) => b.id === id),
     v = t.visits.find((v) => v.id === id),
     s = t.stays.find((s) => s.id === id);
+  if (
+    pathId &&
+    (!time ||
+      blockId ||
+      b ||
+      s ||
+      t.activities.some((a) => a.id === id && a.kind === "hotel"))
+  )
+    throw Error("Only timed visits can be placed on a group path.");
   if ((v || b) && time) {
     const r = (v || b)!.time;
     const next = makeRange(date, time, null, r.start.zone);
@@ -205,6 +238,7 @@ export function moveEntry(
     else if (v) {
       v.time = shifted;
       v.regionBlockId = blockId ?? null;
+      if (pathId || blockId) setVisitPath(t, id, pathId ?? null);
     }
     return t;
   }
@@ -226,13 +260,24 @@ export function moveEntry(
     throw Error(
       "Use the visit editor to change the placement of a booked visit or a visit with notes or alternatives.",
     );
+  let endTime: string | null = null;
+  if (pathId && time) {
+    const split = trip.splits.find((s) => s.paths.some((p) => p.id === pathId));
+    const defaultRange = makeRange(date, time, null, trip.timeZone);
+    if (
+      split &&
+      Date.parse(defaultRange.end.instant) > Date.parse(split.time.end.instant)
+    )
+      endTime = clockFields(split.time).endTime;
+  }
   return applyItem(trip, {
     ...item,
     date,
     time: time || null,
-    endTime: null,
+    endTime,
     notes: item.kind === "activity" ? "" : item.notes,
     blockId: blockId || null,
+    pathId: pathId ?? item.pathId,
   });
 }
 export function deleteEntry(trip: Trip, id: string) {
@@ -259,7 +304,10 @@ export function deleteEntry(trip: Trip, id: string) {
         "Remove its planned visits and suggestions before deleting this activity.",
       );
     t.activities = t.activities.filter((a) => a.id !== id);
-  } else removePlacement(t, id);
+  } else {
+    removePlacement(t, id);
+    setVisitPath(t, id, null);
+  }
   return t;
 }
 function stable(value: unknown): string {

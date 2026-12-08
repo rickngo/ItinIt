@@ -59,6 +59,10 @@ Let a traveler mark or clear their interest directly in the Activities list or i
 
 Use a small Interested toggle and compact traveler badges beside the activity name. Keep the planning-status flag in its own column. A list row can show a few initials and an overflow count, with the full names available in the popup. Travelers can express interest in multiple alternatives. Choosing one for the slot is a separate, optional action.
 
-### Split paths in a later release
+### Split paths and personal itineraries
 
-During a split, the group itinerary can show concurrent paths and the shared activity where everyone meets again. A personal view includes the traveler’s assigned path and the group’s shared events. Any trip editor can add a named traveler, including someone without an account, and assign or reassign any traveler to a path. Someone organizing a family trip can therefore plan for the whole family. Public view links remain read-only.
+Choose **Split group** on the itinerary to set a day, start and end time, and name two or more paths. Editors can add named travelers, including guests without accounts, and assign or reassign any traveler. Select existing timed visits for each path or add a visit directly in a path on the agenda. A traveler or visit can belong to one path per split. A split may include an empty path while the group is still deciding what to do.
+
+The group view shows concurrent paths during the split. Shared events stay visible. A shared dinner after the split appears once for everyone. Choose a name in **Itinerary view** to see that traveler’s path and the shared itinerary. A traveler who hasn’t picked a path sees the split with the available choices. The selected view is remembered on the device for that trip.
+
+Overlapping visits on separate paths can run at the same time. Visits on one path still conflict with each other and with shared commitments. A path visit fits within its split window. To move it outside that window, change its group path to **Whole group** or extend the split. Region outings and overnight stays are shared. Deleting a split returns its visits to the shared itinerary. Public links show the group’s schedule and path names, and keep traveler names and assignments private.

@@ -16,7 +16,7 @@ Read the [product brief](docs/first-release.md) for the traveler experience and 
 
 Use React and TypeScript. Follow the recommended application and database boundaries in the README. Keep normalization, reference validation and legacy migration in lib/model.ts. Apply edits and resolve concurrent changes through lib/planning.ts. Use the README for development and verification commands.
 
-Test the traveler’s experience through ordinary actions. Create two trips, schedule an idea, move it between days by drag and by keyboard, and edit a multi-night stay. Reopen the trip and check that the plan survived. For changes to collaboration, also check competing edits, an anonymous viewer, an invited editor and a revoked view link. Split paths and personal views belong to later product work.
+Test the traveler’s experience through ordinary actions. Create two trips, schedule an idea, move it between days by drag and by keyboard, and edit a multi-night stay. Reopen the trip and check that the plan survived. For changes to collaboration, also check competing edits, an anonymous viewer, an invited editor and a revoked view link. For split planning changes, verify that parallel paths can overlap, personal views retain shared events, and removing a split keeps its visits on the agenda.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

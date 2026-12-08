@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { cloudConfigured, supabaseKey, supabaseUrl } from "@/lib/cloud";
-import { decodeTrip, isTrip } from "@/lib/model";
+import { decodeTrip, type Trip } from "@/lib/model";
 import { EditConflict, mergeEdit } from "@/lib/planning";
 
 export async function POST(request: Request) {
@@ -16,12 +16,17 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   const input = await request.json().catch(() => null);
-  if (
-    !input ||
-    !isTrip(input.trip) ||
-    (input.revision !== null &&
-      (!isTrip(input.base) || input.base.id !== input.trip.id))
-  ) {
+  let next: Trip;
+  let base: Trip | undefined;
+  try {
+    if (input?.trip?.schemaVersion !== 2) throw Error();
+    next = decodeTrip(input.trip);
+    if (input.revision !== null) {
+      if (input.base?.schemaVersion !== 2) throw Error();
+      base = decodeTrip(input.base);
+      if (base.id !== next.id) throw Error();
+    }
+  } catch {
     return Response.json(
       { error: "Invalid edit. Check the trip and activity references." },
       { status: 400 },
@@ -37,8 +42,8 @@ export async function POST(request: Request) {
   });
   for (let attempt = 0; attempt < 3; attempt++) {
     let revision = null;
-    let trip = input.trip;
-    if (input.revision !== null) {
+    let trip = next;
+    if (base) {
       const { data: rows, error } = await db.rpc("itinit_load_trips");
       if (error)
         return Response.json({ error: error.message }, { status: 403 });
@@ -51,7 +56,7 @@ export async function POST(request: Request) {
           { status: 403 },
         );
       try {
-        trip = mergeEdit(input.base, trip, decodeTrip(latest.trip));
+        trip = mergeEdit(base, trip, decodeTrip(latest.trip));
         revision = latest.revision;
       } catch (e) {
         return Response.json(

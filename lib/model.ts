@@ -25,6 +25,7 @@ export type Item = legacy.Item & {
   region?: string;
   tags?: string[];
   blockId?: string | null;
+  pathId?: string | null;
   activityNotes?: string;
   conflict?: boolean;
   bookedActivityId?: string;
@@ -100,6 +101,21 @@ const stay = row.extend({
   notes: text.optional(),
   bookings: z.array(booking),
 });
+const split = row.extend({
+  title: text.trim().min(1),
+  time: range,
+  paths: z
+    .array(
+      z.object({
+        id,
+        name: text.trim().min(1),
+        travelerIds: z.array(id),
+        visitIds: z.array(id),
+      }),
+    )
+    .min(2, "A split needs at least two paths."),
+});
+export type Split = z.infer<typeof split>;
 const tripSchema = z.object({
   schemaVersion: z.literal(2),
   id,
@@ -115,6 +131,8 @@ const tripSchema = z.object({
   stays: z.array(stay),
   regions: z.array(named),
   categories: z.array(named),
+  travelers: z.array(named),
+  splits: z.array(split),
 });
 export type SavedActivity = z.infer<typeof activity>;
 export type DayIdea = z.infer<typeof idea>;
@@ -131,6 +149,8 @@ export const collections = [
   "stays",
   "regions",
   "categories",
+  "travelers",
+  "splits",
 ] as const;
 export type Collection = (typeof collections)[number];
 type Metadata = Pick<
@@ -160,6 +180,8 @@ export function emptyTrip({
     stays: [],
     regions: [],
     categories: [],
+    travelers: [],
+    splits: [],
   };
 }
 export function newRow(trip: Trip, key = newId()) {
@@ -233,6 +255,65 @@ export function shiftRange(t: TimeRange, ms: number): TimeRange {
     ...(t.displayDay ? { displayDay: addDays(t.displayDay, delta) } : {}),
   };
 }
+export function timeOverlaps(a: TimeRange, b: TimeRange) {
+  return (
+    Date.parse(a.start.instant) < Date.parse(b.end.instant) &&
+    Date.parse(b.start.instant) < Date.parse(a.end.instant)
+  );
+}
+export function fitsSplit(window: TimeRange, time: TimeRange) {
+  return (
+    clockFields(window).date === clockFields(time).date &&
+    Date.parse(window.start.instant) <= Date.parse(time.start.instant) &&
+    Date.parse(time.end.instant) <= Date.parse(window.end.instant)
+  );
+}
+
+function validateSplits(t: Trip, recordIds: Set<string>) {
+  const travelerIds = new Set(t.travelers.map((traveler) => traveler.id));
+  const visits = new Map(t.visits.map((visit) => [visit.id, visit]));
+  const assignedVisits = new Set<string>();
+  for (const [index, split] of t.splits.entries()) {
+    const { date, endTime } = clockFields(split.time);
+    if (date < t.startDate || date > t.endDate || timeMinutes(endTime) >= 2880)
+      throw Error("Choose a split window within the trip.");
+    if (
+      t.splits
+        .slice(0, index)
+        .some((other) => timeOverlaps(other.time, split.time))
+    )
+      throw Error(
+        "Group splits cannot overlap. Edit the existing split to add another path.",
+      );
+    const people = new Set<string>();
+    const names = new Set<string>();
+    for (const path of split.paths) {
+      const name = path.name.trim().toLowerCase();
+      if (names.has(name) || recordIds.has(path.id))
+        throw Error("Give each path a distinct name and identity.");
+      names.add(name);
+      recordIds.add(path.id);
+      for (const id of path.travelerIds) {
+        if (!travelerIds.has(id) || people.has(id))
+          throw Error("Each traveler can follow one path per split.");
+        people.add(id);
+      }
+      for (const id of path.visitIds) {
+        const visit = visits.get(id);
+        if (
+          !visit ||
+          assignedVisits.has(id) ||
+          visit.regionBlockId ||
+          !fitsSplit(split.time, visit.time)
+        )
+          throw Error(
+            "A path visit must fit its split window. Choose Whole group to move it outside the split or into a region outing.",
+          );
+        assignedVisits.add(id);
+      }
+    }
+  }
+}
 export function validateTrip(t: Trip) {
   const parsed = tripSchema.safeParse(t);
   if (!parsed.success)
@@ -248,6 +329,7 @@ export function validateTrip(t: Trip) {
         throw Error("Invalid or duplicate trip record.");
       seen.add(r.id);
     }
+  validateSplits(t, seen);
   const ids = (k: Collection) => new Set(t[k].map((r) => r.id));
   const activities = ids("activities"),
     regions = ids("regions"),
@@ -342,19 +424,26 @@ export function libraryItem(t: Trip, a: SavedActivity): Item {
     booked: false,
   };
 }
-export function agendaItems(t: Trip): Item[] {
+export function agendaItems(t: Trip, travelerId?: string): Item[] {
+  const visitPaths = new Map<string, Split["paths"][number]>();
+  for (const split of t.splits)
+    for (const path of split.paths)
+      for (const id of path.visitIds) visitPaths.set(id, path);
+  const visibleVisits = travelerId
+    ? t.visits.filter((v) => {
+        const path = visitPaths.get(v.id);
+        return !path || path.travelerIds.includes(travelerId);
+      })
+    : t.visits;
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
-  const overlaps = (a: TimeRange, b: TimeRange) =>
-    Date.parse(a.start.instant) < Date.parse(b.end.instant) &&
-    Date.parse(b.start.instant) < Date.parse(a.end.instant);
   const regionItems = t.blocks.map((b): Item => ({
     id: b.id,
     kind: "block",
     conflict:
-      t.blocks.some((o) => o.id !== b.id && overlaps(o.time, b.time)) ||
-      t.visits.some(
-        (v) => v.regionBlockId !== b.id && overlaps(v.time, b.time),
+      t.blocks.some((o) => o.id !== b.id && timeOverlaps(o.time, b.time)) ||
+      visibleVisits.some(
+        (v) => v.regionBlockId !== b.id && timeOverlaps(v.time, b.time),
       ),
     title: b.title,
     category: "activity",
@@ -381,21 +470,28 @@ export function agendaItems(t: Trip): Item[] {
         blockId: p.kind === "region" ? p.blockId : null,
       };
     });
-  const visits = t.visits.map((v): Item => {
+  const visits = visibleVisits.map((v): Item => {
     const p = v.plan;
     const aid =
       p.kind === "activity"
         ? p.activityId
         : p.primaryActivityId || p.candidateActivityIds[0];
-    const other = t.visits.some(
-      (o) => o.id !== v.id && overlaps(o.time, v.time),
-    );
+    const path = visitPaths.get(v.id);
+    const other = visibleVisits.some((o) => {
+      const otherPath = visitPaths.get(o.id);
+      return (
+        o.id !== v.id &&
+        (!path || !otherPath || path.id === otherPath.id) &&
+        timeOverlaps(o.time, v.time)
+      );
+    });
     const blockConflict = t.blocks.some(
-      (b) => b.id !== v.regionBlockId && overlaps(b.time, v.time),
+      (b) => b.id !== v.regionBlockId && timeOverlaps(b.time, v.time),
     );
     return {
       ...base(aid),
       id: v.id,
+      pathId: path?.id,
       kind: "visit",
       ...clockFields(v.time),
       route: v.route,
@@ -521,7 +617,15 @@ export function migrateTrip(old: legacy.Trip): Trip {
   return t;
 }
 export function decodeTrip(value: unknown): Trip {
-  if (isTrip(value)) return value;
+  if (
+    value &&
+    typeof value === "object" &&
+    "schemaVersion" in value &&
+    value.schemaVersion === 2
+  ) {
+    const normalized = { travelers: [], splits: [], ...value };
+    if (isTrip(normalized)) return normalized;
+  }
   if (legacy.isTrip(value)) return migrateTrip(value);
   throw Error("The saved trip could not be read.");
 }

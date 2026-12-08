@@ -32,6 +32,7 @@ import {
   InterestButton,
   useActivityInterest,
 } from "./ActivityInterest";
+import SplitEditor from "./SplitEditor";
 import Agenda from "./Agenda";
 import { ColorEditor, defaults, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection } from "./Library";
@@ -49,6 +50,7 @@ import {
   agendaItems,
   libraryItem,
   collections,
+  clockFields,
   validateTrip,
   type Trip,
   type Item,
@@ -73,6 +75,7 @@ import {
   type ActivityInterest,
 } from "@/lib/cloud";
 type Overlay =
+  | { kind: "split"; splitId?: string; base: Trip }
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
   | { kind: "new" | "trips" | "share" | "account" };
 const message = (e: unknown) =>
@@ -102,6 +105,20 @@ export default function Planner() {
     local.find((t) => t.id === selection) ||
     all[0] ||
     sampleTrip;
+  const viewKey =
+    "itinit.traveler-view." + (account?.id ?? "local") + "." + trip.id;
+  const [view, setView] = useState<{ key: string; id: string } | null>(null);
+  useEffect(() => {
+    try {
+      setView({ key: viewKey, id: localStorage.getItem(viewKey) ?? "" });
+    } catch {
+      setView(null);
+    }
+  }, [viewKey]);
+  const travelerId =
+    view?.key === viewKey && trip.travelers.some((t) => t.id === view.id)
+      ? view.id
+      : "";
   const entries = agendaItems(trip);
   const interest = useActivityInterest(
     trip.id,
@@ -295,9 +312,10 @@ export default function Planner() {
     day: string,
     time?: string,
     blockId?: string,
+    pathId?: string,
   ) => {
     try {
-      await commitEdit(moveEntry(trip, id, day, time, blockId), trip);
+      await commitEdit(moveEntry(trip, id, day, time, blockId, pathId), trip);
     } catch (e) {
       setError(message(e));
     }
@@ -522,6 +540,35 @@ export default function Planner() {
                 </span>
               </div>
               <div className="board-actions">
+                {trip.travelers.length > 0 && (
+                  <label className="day-select">
+                    <select
+                      aria-label="Itinerary view"
+                      value={travelerId}
+                      onChange={(event) => {
+                        const id = event.target.value;
+                        setView({ key: viewKey, id });
+                        try {
+                          localStorage.setItem(viewKey, id);
+                        } catch {}
+                      }}
+                    >
+                      <option value="">Whole group</option>
+                      {trip.travelers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <button
+                  className="outline-new"
+                  disabled={disabled}
+                  onClick={() => show({ kind: "split", base: trip })}
+                >
+                  <Route size={16} /> Split group
+                </button>
                 <label className="day-select">
                   <CalendarDays size={15} />
                   <select
@@ -558,6 +605,26 @@ export default function Planner() {
                   trip={trip}
                   readOnly={disabled}
                   colors={colors}
+                  travelerId={travelerId || undefined}
+                  onEditSplit={(splitId) =>
+                    show({ kind: "split", splitId, base: trip })
+                  }
+                  onAddPathVisit={(date, time, pathId) => {
+                    const split = trip.splits.find((s) =>
+                      s.paths.some((p) => p.id === pathId),
+                    );
+                    if (!split) return;
+                    const initial = blankItem(date, time, "activity");
+                    const { endTime } = clockFields(split.time);
+                    if (initial.endTime && initial.endTime > endTime)
+                      initial.endTime = endTime;
+                    show({
+                      kind: "item",
+                      initial: { ...initial, pathId },
+                      base: trip,
+                      fresh: true,
+                    });
+                  }}
                   focusDay={focusDay}
                   onEdit={edit}
                   onAdd={add}
@@ -612,13 +679,17 @@ export default function Planner() {
                   ? "Add itinerary item"
                   : "Add to library"
                 : "Edit item"
-              : overlay.kind === "new"
-                ? "Create a trip"
-                : overlay.kind === "trips"
-                  ? "My trips"
-                  : overlay.kind === "share"
-                    ? "Share trip"
-                    : "Workspace account"
+              : overlay.kind === "split"
+                ? overlay.splitId
+                  ? "Edit group split"
+                  : "Split group"
+                : overlay.kind === "new"
+                  ? "Create a trip"
+                  : overlay.kind === "trips"
+                    ? "My trips"
+                    : overlay.kind === "share"
+                      ? "Share trip"
+                      : "Workspace account"
           }
           onClose={() => {
             if (!busy) open(null);
@@ -641,6 +712,37 @@ export default function Planner() {
                 );
                 open(null);
               }}
+            />
+          )}
+          {overlay.kind === "split" && (
+            <SplitEditor
+              trip={overlay.base}
+              initial={overlay.base.splits.find(
+                (s) => s.id === overlay.splitId,
+              )}
+              day={focusDay || trip.startDate}
+              busy={busy}
+              onSave={async (next) => {
+                if (await commitEdit(next, overlay.base)) open(null);
+              }}
+              onDelete={
+                overlay.splitId
+                  ? async () => {
+                      if (
+                        await commitEdit(
+                          {
+                            ...overlay.base,
+                            splits: overlay.base.splits.filter(
+                              (s) => s.id !== overlay.splitId,
+                            ),
+                          },
+                          overlay.base,
+                        )
+                      )
+                        open(null);
+                    }
+                  : undefined
+              }
             />
           )}
           {overlay.kind === "new" && (
