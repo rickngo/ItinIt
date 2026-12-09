@@ -38,7 +38,6 @@ import SplitEditor from "./SplitEditor";
 import Agenda from "./Agenda";
 import { ColorEditor, defaults, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection, type LibraryMemory } from "./Library";
-import { modePreset } from "./itemIcons";
 import { Accommodation, Transport } from "./TripLogistics";
 import { applyItem, deleteEntry, moveEntry, mergeEdit } from "@/lib/planning";
 import { Dialog, ItemForm, TripForm, blankItem, categoryNames } from "./Forms";
@@ -475,16 +474,6 @@ export default function Planner() {
       key={trip.id + section}
       section={section}
       memory={libraryMemory}
-      entries={entries}
-      onSchedule={(a) =>
-        show({
-          kind: "picker",
-          initial: { ...libraryItem(trip, a), id: newId(), date: workingDay },
-          base: trip,
-          fresh: true,
-        })
-      }
-      onView={showOnAgenda}
       trip={trip}
       full={full}
       disabled={disabled}
@@ -496,20 +485,6 @@ export default function Planner() {
       interestDisabled={disabled || interest.disabled}
       interestError={interest.error}
       onAdd={(kind) => add(null, undefined, kind)}
-      onQuickAdd={async (title, kind, region, tags, subcategory) => {
-        await commitEdit(
-          applyItem(trip, {
-            ...blankItem(null, null, kind),
-            title,
-            subcategory:
-              subcategory ||
-              (kind === "transport" ? modePreset(title) : undefined),
-            region,
-            tags,
-          }),
-          trip,
-        );
-      }}
       onEdit={edit}
       onUseTransportPreset={(title, subcategory, activityId) => show({
         kind: "item",
@@ -541,6 +516,23 @@ export default function Planner() {
       }}
     />
   );
+  const categoryKey = (
+    <ul className="legend-categories" aria-label="Category key">
+      {Object.entries(categoryNames).map(([id, name]) => (
+        <li key={id}>
+          <i aria-hidden="true" style={{ background: colors[id] || defaults[id as Category] }} />
+          {name}
+        </li>
+      ))}
+      {trip.categories.filter((category) => colors[category.id]).map(({ id, name }) => (
+        <li key={id}>
+          <i aria-hidden="true" style={{ background: colors[id] }} />
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <>
       <header className="topbar">
@@ -658,9 +650,14 @@ export default function Planner() {
               ? "Cloud workspace"
               : "Saved on this device"}
             </span>
-            <button className="legend-settings" onClick={() => show({ kind: "legend" })}>
-              <Layers3 size={16} aria-hidden="true" /> Legend
-            </button>
+            <div className="legend-trigger">
+              <button className="legend-settings" onClick={() => show({ kind: "legend" })}>
+                <Layers3 size={16} aria-hidden="true" /> Legend
+              </button>
+              {overlay?.kind !== "legend" && (
+                <div className="legend-preview" aria-hidden="true">{categoryKey}</div>
+              )}
+            </div>
           </div>
         </div>
         {error && (
@@ -745,33 +742,6 @@ export default function Planner() {
                 >
                   <Route size={16} /> Split group
                 </button>
-                <label className="day-select">
-                  <CalendarDays size={15} />
-                  <select
-                    aria-label="Jump to day"
-                    value={workingDay}
-                    onChange={(e) => jump(e.target.value || trip.startDate)}
-                  >
-                    {days.map((d) => (
-                      <option key={d} value={d}>
-                        {formatDate(d, {
-                          weekday: "short",
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  className="primary"
-                  disabled={disabled}
-                  onClick={() => add(workingDay)}
-                >
-                  <Plus size={17} />
-                  Add activity{" "}
-                  <span>· {formatDate(workingDay, { weekday: "short" })}</span>
-                </button>
               </div>
             </div>
             {savedNotice && (
@@ -844,7 +814,60 @@ export default function Planner() {
           }}
         />
       )}
-      {overlay && (
+      {overlay?.kind === "item" && (
+        <ItemForm
+          initial={overlay.initial}
+          trip={trip}
+          isNew={overlay.fresh}
+          busy={busy}
+          workingDay={workingDay}
+          onCancel={() => open(null)}
+          renderInterest={renderInterest}
+          onSave={saveItem}
+          onDelete={async () => {
+            await persist(
+              deleteEntry(overlay.base, overlay.initial.id),
+              false,
+              false,
+              overlay.base,
+            );
+            open(null);
+          }}
+        />
+      )}
+      {overlay?.kind === "split" && (
+        <SplitEditor
+          onCancel={() => open(null)}
+          trip={overlay.base}
+          initial={overlay.base.splits.find(
+            (s) => s.id === overlay.splitId,
+          )}
+          day={workingDay}
+          busy={busy}
+          onSave={async (next) => {
+            if (await commitEdit(next, overlay.base)) open(null);
+          }}
+          onDelete={
+            overlay.splitId
+              ? async () => {
+                  if (
+                    await commitEdit(
+                      {
+                        ...overlay.base,
+                        splits: overlay.base.splits.filter(
+                          (s) => s.id !== overlay.splitId,
+                        ),
+                      },
+                      overlay.base,
+                    )
+                  )
+                    open(null);
+                }
+              : undefined
+          }
+        />
+      )}
+      {overlay && overlay.kind !== "item" && overlay.kind !== "split" && (
         <Dialog
           title={
             overlay.kind === "picker"
@@ -854,22 +877,6 @@ export default function Planner() {
                   month: "short",
                   day: "numeric",
                 })
-              : overlay.kind === "item"
-              ? overlay.fresh
-                ? overlay.initial.date
-                  ? overlay.initial.category === "transport"
-                    ? "Add transport leg"
-                    : "Add itinerary item"
-                  : overlay.initial.category === "hotel"
-                  ? "Save a hotel"
-                  : overlay.initial.category === "transport"
-                  ? "Save a transport mode"
-                  : "Save an activity"
-                : "Edit item"
-              : overlay.kind === "split"
-              ? overlay.splitId
-                ? "Edit group split"
-                : "Split group"
               : overlay.kind === "new"
               ? "Create a trip"
               : overlay.kind === "trip-settings"
@@ -882,33 +889,16 @@ export default function Planner() {
               ? "Legend"
               : "Workspace account"
           }
+          headerActions={overlay.kind === "legend" && (
+            <button className="outline-new" onClick={() => editColors(true)}>
+              <PaletteIcon size={16} aria-hidden="true" /> Category colors
+            </button>
+          )}
           onClose={() => {
             if (!busy) open(null);
           }}
         >
-          {overlay.kind === "legend" && (
-            <div className="form">
-              <ul className="legend-categories" aria-label="Category key">
-                {Object.entries(categoryNames).map(([id, name]) => (
-                  <li key={id}>
-                    <i aria-hidden="true" style={{ background: colors[id] || defaults[id as Category] }} />
-                    {name}
-                  </li>
-                ))}
-                {trip.categories.filter((category) => colors[category.id]).map(({ id, name }) => (
-                  <li key={id}>
-                    <i aria-hidden="true" style={{ background: colors[id] }} />
-                    {name}
-                  </li>
-                ))}
-              </ul>
-              <footer>
-                <button className="outline-new" onClick={() => editColors(true)}>
-                  <PaletteIcon size={16} aria-hidden="true" /> Category colors
-                </button>
-              </footer>
-            </div>
-          )}
+          {overlay.kind === "legend" && <div className="form">{categoryKey}</div>}
           {overlay.kind === "picker" && (
             <ActivityPicker
               initial={overlay.initial}
@@ -918,58 +908,6 @@ export default function Planner() {
               onSave={saveItem}
               onDetails={(initial) =>
                 show({ ...overlay, kind: "item", initial })
-              }
-            />
-          )}
-          {overlay.kind === "item" && (
-            <ItemForm
-              initial={overlay.initial}
-              trip={trip}
-              isNew={overlay.fresh}
-              busy={busy}
-              workingDay={workingDay}
-              onCancel={() => open(null)}
-              renderInterest={renderInterest}
-              onSave={saveItem}
-              onDelete={async () => {
-                await persist(
-                  deleteEntry(overlay.base, overlay.initial.id),
-                  false,
-                  false,
-                  overlay.base,
-                );
-                open(null);
-              }}
-            />
-          )}
-          {overlay.kind === "split" && (
-            <SplitEditor
-              trip={overlay.base}
-              initial={overlay.base.splits.find(
-                (s) => s.id === overlay.splitId,
-              )}
-              day={workingDay}
-              busy={busy}
-              onSave={async (next) => {
-                if (await commitEdit(next, overlay.base)) open(null);
-              }}
-              onDelete={
-                overlay.splitId
-                  ? async () => {
-                      if (
-                        await commitEdit(
-                          {
-                            ...overlay.base,
-                            splits: overlay.base.splits.filter(
-                              (s) => s.id !== overlay.splitId,
-                            ),
-                          },
-                          overlay.base,
-                        )
-                      )
-                        open(null);
-                    }
-                  : undefined
               }
             />
           )}

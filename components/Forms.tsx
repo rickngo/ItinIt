@@ -41,6 +41,7 @@ import {
   ticketInput,
   TicketSummary,
 } from "./TicketTimes";
+import { RequiredLabel } from "./RequiredLabel";
 import { TimeZoneField } from "./TimeZoneField";
 import { modePreset, subcategories, transportPresets } from "./itemIcons";
 import Options, {
@@ -52,10 +53,12 @@ import Options, {
 export function Dialog({
   title,
   children,
+  headerActions,
   onClose,
 }: {
   title: string;
   children: ReactNode;
+  headerActions?: ReactNode;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -107,17 +110,43 @@ export function Dialog({
     >
       <header>
         <h2 id={heading}>{title}</h2>
-        <button
-          type="button"
-          className="icon"
-          aria-label="Close dialog"
-          onClick={onClose}
-        >
-          <X size={19} />
-        </button>
+        <div className="dialog-header-actions">
+          {headerActions}
+          <button
+            type="button"
+            className="icon"
+            aria-label="Close dialog"
+            onClick={onClose}
+          >
+            <X size={19} />
+          </button>
+        </div>
       </header>
       {children}
     </dialog>
+  );
+}
+
+export function DeleteDialogAction({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="icon dialog-delete"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Trash2 size={17} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -231,7 +260,6 @@ export function ItemForm({
   const [late, setLate] = useState(
     Boolean(initial.time && timeMinutes(initial.time) >= 1440),
   );
-  const [tags, setTags] = useState(initial.tags?.join(", ") ?? "");
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [optionDecision, setOptionDecision] = useState<OptionDecision | null>(
@@ -628,14 +656,6 @@ export function ItemForm({
         endDate: checkout,
         location: item.location.trim(),
         region,
-        tags: [
-          ...new Set(
-            tags
-              .split(",")
-              .map((tag) => tag.trim())
-              .filter(Boolean),
-          ),
-        ],
         url,
         booked,
         bookedActivityId: choice && booked ? item.bookedActivityId : undefined,
@@ -654,10 +674,6 @@ export function ItemForm({
   }
 
   async function remove() {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
     setError("");
     try {
       await onDelete();
@@ -669,6 +685,16 @@ export function ItemForm({
   }
 
   const compactLibrary = !inPlan && isNew;
+  const deleteLabel = initial.date ? "Remove from itinerary" : "Delete from library";
+  const dialogTitle = !isNew
+    ? "Edit item"
+    : initial.date
+      ? initial.category === "transport" ? "Add transport leg" : "Add itinerary item"
+      : initial.category === "hotel"
+        ? "Save a hotel"
+        : initial.category === "transport"
+          ? "Save a transport mode"
+          : "Save an activity";
   const presetMode = leg && modeSelection.startsWith("preset:");
   const classification = (
     <>
@@ -749,7 +775,7 @@ export function ItemForm({
       {!choice && !usesSaved && item.category !== "transport" && (
         <>
           <label>
-            Region
+            {block ? <RequiredLabel>Region</RequiredLabel> : "Region"}
             <input
               required={block}
               list={regionsId}
@@ -759,7 +785,7 @@ export function ItemForm({
           </label>
           {!block && ordinaryActivity && (
             <label>
-              SubRegion
+              Subregion
               <input
                 value={item.subRegion ?? ""}
                 onChange={(event) => change("subRegion", event.target.value)}
@@ -773,32 +799,20 @@ export function ItemForm({
           </datalist>
         </>
       )}
-      {!block && !choice && !usesSaved && !presetMode && (
-        <>
-          {item.category !== "transport" && (
-            <label>
-              Location
-              <input
-                value={item.location}
-                onChange={(event) => change("location", event.target.value)}
-                placeholder="Place or address"
-              />
-            </label>
-          )}
-          <label>
-            Categories{" "}
-            <input
-              value={tags}
-              onChange={(event) => setTags(event.target.value)}
-              placeholder="Separate categories with commas"
-            />
-          </label>
-        </>
+      {!block && !choice && !usesSaved && item.category !== "transport" && (
+        <label>
+          Location
+          <input
+            value={item.location}
+            onChange={(event) => change("location", event.target.value)}
+            placeholder="Place or address"
+          />
+        </label>
       )}
     </>
   );
 
-  return (
+  const editor = (
     <form className="form" onSubmit={submit} noValidate aria-busy={busy}>
       {showSavedPicker && (
         <label>
@@ -814,7 +828,6 @@ export function ItemForm({
               const fields = saved
                 ? libraryItem(trip, saved)
                 : blankItem(null, null, item.category);
-              setTags(fields.tags?.join(", ") || "");
               if (leg) setModeSelection(selection);
               setItem((current) => ({
                 ...current,
@@ -825,6 +838,7 @@ export function ItemForm({
                 url: fields.url,
                 subcategory: preset?.[1] || fields.subcategory,
                 activityNotes: fields.activityNotes,
+                tags: fields.tags,
               }));
             }}
           >
@@ -857,8 +871,7 @@ export function ItemForm({
       )}
       {!usesSaved && !presetMode && (
         <label>
-          {choice ? "Slot label" : "Name"}
-          {!inPlan && <small aria-hidden="true"> (required)</small>}
+          <RequiredLabel>{choice ? "Slot label" : "Name"}</RequiredLabel>
           <input
             ref={nameField}
             aria-label={choice ? "Slot label" : "Name"}
@@ -932,7 +945,7 @@ export function ItemForm({
       {leg && (
         <div className="fields">
           <label>
-            {flight ? "Departure airport (IATA code)" : "From"}
+            <RequiredLabel>{flight ? "Departure airport (IATA code)" : "From"}</RequiredLabel>
             <input
               required
               placeholder={
@@ -954,7 +967,7 @@ export function ItemForm({
             />
           </label>
           <label>
-            {flight ? "Arrival airport (IATA code)" : "To"}
+            <RequiredLabel>{flight ? "Arrival airport (IATA code)" : "To"}</RequiredLabel>
             <input
               required
               placeholder={flight ? "IATA code, e.g. HND" : "Arrival location"}
@@ -974,15 +987,6 @@ export function ItemForm({
             />
           </label>
         </div>
-      )}
-      {!inPlan && !isNew && (
-        <button
-          type="button"
-          className="outline-new"
-          onClick={() => changePlacement(stay ? "anytime" : "timed")}
-        >
-          <CalendarDays size={15} /> Add to itinerary
-        </button>
       )}
       {inPlan && !stay && !leg && !block && !choice && (
         <div className="seg" role="group" aria-label="Placement">
@@ -1091,7 +1095,7 @@ export function ItemForm({
       {inPlan && !enteringTicket && (
         <div className={stay ? "fields" : undefined}>
           <label>
-            {stay ? "Check-in" : "Day"}
+            <RequiredLabel>{stay ? "Check-in" : "Day"}</RequiredLabel>
             <input
               type="date"
               required
@@ -1103,7 +1107,7 @@ export function ItemForm({
           </label>
           {stay && (
             <label>
-              Checkout
+              <RequiredLabel>Checkout</RequiredLabel>
               <input
                 type="date"
                 required
@@ -1125,7 +1129,7 @@ export function ItemForm({
           )}
           <div className="fields">
             <label>
-              {item.category === "transport" ? "Departure time" : "Start time"}
+              <RequiredLabel>{item.category === "transport" ? "Departure time" : "Start time"}</RequiredLabel>
               <input
                 type="time"
                 required
@@ -1134,7 +1138,7 @@ export function ItemForm({
               />
             </label>
             <label>
-              {item.category === "transport" ? "Arrival time" : "End time"}
+              <RequiredLabel>{item.category === "transport" ? "Arrival time" : "End time"}</RequiredLabel>
               <input
                 type="time"
                 required
@@ -1335,21 +1339,14 @@ export function ItemForm({
         </p>
       )}
       <footer>
-        {!isNew && (
+        {!inPlan && !isNew && (
           <button
             type="button"
-            className="danger"
-            disabled={busy || Boolean(optionDecision)}
-            onClick={() => void remove()}
+            className="outline-new footer-leading"
+            disabled={busy}
+            onClick={() => changePlacement(stay ? "anytime" : "timed")}
           >
-            <Trash2 size={15} aria-hidden="true" />
-            {initial.date
-              ? confirmDelete
-                ? "Confirm removal"
-                : "Remove from itinerary"
-              : confirmDelete
-              ? "Confirm delete"
-              : "Delete from library"}
+            <CalendarDays size={15} aria-hidden="true" /> Add to itinerary
           </button>
         )}
         {!initial.date && inPlan && !block && !choice && (
@@ -1416,6 +1413,55 @@ export function ItemForm({
       )}
     </form>
   );
+
+  const close = () => {
+    if (!busy) onCancel();
+  };
+
+  return (
+    <Dialog
+      title={dialogTitle}
+      onClose={close}
+      headerActions={!isNew && (
+        <DeleteDialogAction
+          label={deleteLabel}
+          disabled={busy || Boolean(optionDecision)}
+          onClick={() => {
+            setError("");
+            setConfirmDelete(true);
+          }}
+        />
+      )}
+    >
+      {editor}
+      {confirmDelete && (
+        <Dialog
+          title={deleteLabel}
+          onClose={() => {
+            if (!busy) setConfirmDelete(false);
+          }}
+        >
+          <div className="form" aria-busy={busy}>
+            <p>{initial.date ? "Remove" : "Delete"} “{initial.title}”?</p>
+            {error && <p className="error" role="alert">{error}</p>}
+            <footer>
+              <button
+                type="button"
+                data-autofocus
+                disabled={busy}
+                onClick={() => setConfirmDelete(false)}
+              >
+                Cancel
+              </button>
+              <button type="button" className="danger confirm-delete" disabled={busy} onClick={() => void remove()}>
+                {initial.date ? "Confirm removal" : "Confirm delete"}
+              </button>
+            </footer>
+          </div>
+        </Dialog>
+      )}
+    </Dialog>
+  );
 }
 
 export function TripForm({
@@ -1480,7 +1526,7 @@ export function TripForm({
   return (
     <form className="form" onSubmit={submit} noValidate aria-busy={busy}>
       <label>
-        Trip name
+        <RequiredLabel>Trip name</RequiredLabel>
         <input
           autoFocus
           data-autofocus
@@ -1491,7 +1537,7 @@ export function TripForm({
         />
       </label>
       <label>
-        Destination
+        <RequiredLabel>Destination</RequiredLabel>
         <input
           required
           value={destination}
@@ -1501,7 +1547,7 @@ export function TripForm({
       </label>
       <div className="fields">
         <label>
-          Start date
+          <RequiredLabel>Start date</RequiredLabel>
           <input
             type="date"
             required
@@ -1513,7 +1559,7 @@ export function TripForm({
           />
         </label>
         <label>
-          End date
+          <RequiredLabel>End date</RequiredLabel>
           <input
             type="date"
             required

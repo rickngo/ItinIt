@@ -1,5 +1,7 @@
+import { RequiredLabel } from "./RequiredLabel";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
+import { DeleteDialogAction, Dialog } from "./Forms";
 import {
   agendaItems,
   clockFields,
@@ -43,6 +45,7 @@ export default function SplitEditor({
   day,
   busy,
   onSave,
+  onCancel,
   onDelete,
 }: {
   trip: Trip;
@@ -50,6 +53,7 @@ export default function SplitEditor({
   day: string;
   busy: boolean;
   onSave: (next: Trip) => Promise<void>;
+  onCancel: () => void;
   onDelete?: () => Promise<void>;
 }) {
   const initialClock = initial ? clockFields(initial.time) : null;
@@ -228,84 +232,91 @@ export default function SplitEditor({
     return item ? itemTitle(item) : "Scheduled visit";
   }
 
+  const titleText = initial ? "Edit group split" : "Split group";
+  function close() {
+    if (!busy) onCancel();
+  }
+
   if (confirm) {
     const deleting = confirm.kind === "delete";
     const removing = confirm.kind === "path";
     const keepsShared =
       paths.some(hasAssignments) || initial?.paths.some(hasAssignments);
     return (
-      <div className="form split-editor" aria-busy={busy}>
-        <h3>
-          {deleting
-            ? "Delete this split?"
-            : removing
-              ? `Remove ${confirm.path.name.trim() || "this path"}?`
-              : "Change the split time?"}
-        </h3>
-        {deleting && keepsShared && (
-          <p>
-            The split’s visits will return to the shared itinerary. Its
-            travelers will stay on the trip.
-          </p>
-        )}
-        {removing && (
-          <p>
-            Visits on this path will return to the shared itinerary. Travelers
-            on this path will become unassigned.
-          </p>
-        )}
-        {confirm.kind === "time" && (
-          <>
-            <p>
-              These visits are outside the new time window and will return to
-              the shared itinerary.
-            </p>
-            <ul className="split-released">
-              {confirm.releasedIds.map((id) => (
-                <li key={id}>{visitName(id)}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <footer>
-          <button
-            type="button"
-            disabled={busy}
-            autoFocus
-            onClick={() => {
-              setError("");
-              setConfirm(null);
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="primary"
-            disabled={busy}
-            onClick={() => {
-              if (confirm.kind === "delete") void deleteSplit();
-              else if (confirm.kind === "path") removePath(confirm.path.id);
-              else void save(confirm.next);
-            }}
-          >
+      <Dialog title={titleText} onClose={close}>
+        <div className="form split-editor" aria-busy={busy}>
+          <h3>
             {deleting
-              ? "Confirm deletion"
+              ? "Delete this split?"
               : removing
-                ? "Confirm removal"
-                : "Change split time"}
-          </button>
-        </footer>
-      </div>
+                ? `Remove ${confirm.path.name.trim() || "this path"}?`
+                : "Change the split time?"}
+          </h3>
+          {deleting && keepsShared && (
+            <p>
+              The split’s visits will return to the shared itinerary. Its
+              travelers will stay on the trip.
+            </p>
+          )}
+          {removing && (
+            <p>
+              Visits on this path will return to the shared itinerary. Travelers
+              on this path will become unassigned.
+            </p>
+          )}
+          {confirm.kind === "time" && (
+            <>
+              <p>
+                These visits are outside the new time window and will return to
+                the shared itinerary.
+              </p>
+              <ul className="split-released">
+                {confirm.releasedIds.map((id) => (
+                  <li key={id}>{visitName(id)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <footer>
+            <button
+              type="button"
+              disabled={busy}
+              autoFocus
+              onClick={() => {
+                setError("");
+                setConfirm(null);
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                if (confirm.kind === "delete") void deleteSplit();
+                else if (confirm.kind === "path") removePath(confirm.path.id);
+                else void save(confirm.next);
+              }}
+            >
+              {deleting
+                ? "Confirm deletion"
+                : removing
+                  ? "Confirm removal"
+                  : "Change split time"}
+            </button>
+          </footer>
+        </div>
+      </Dialog>
     );
   }
 
-  return (
+  const editor = (
     <form
       className="form split-editor"
       onSubmit={submit}
@@ -314,7 +325,7 @@ export default function SplitEditor({
     >
       <fieldset className="split-fields" disabled={busy}>
         <label>
-          Split name
+          <RequiredLabel>Split name</RequiredLabel>
           <input
             data-autofocus
             required
@@ -323,7 +334,7 @@ export default function SplitEditor({
           />
         </label>
         <label>
-          Date
+          <RequiredLabel>Date</RequiredLabel>
           <input
             type="date"
             min={trip.startDate}
@@ -335,7 +346,7 @@ export default function SplitEditor({
         </label>
         <div className="fields">
           <label>
-            Start time
+            <RequiredLabel>Start time</RequiredLabel>
             <input
               type="time"
               required
@@ -344,7 +355,7 @@ export default function SplitEditor({
             />
           </label>
           <label>
-            End time
+            <RequiredLabel>End time</RequiredLabel>
             <input
               type="time"
               required
@@ -369,7 +380,7 @@ export default function SplitEditor({
           {paths.map((path, index) => (
             <div className="split-inline" key={path.id}>
               <label>
-                Path {index + 1} name
+                <RequiredLabel>Path {index + 1} name</RequiredLabel>
                 <input
                   required
                   value={path.name}
@@ -473,24 +484,30 @@ export default function SplitEditor({
         </p>
       )}
       <footer>
-        {onDelete && (
-          <button
-            type="button"
-            className="danger"
-            onClick={() => {
-              setError("");
-              setConfirm({ kind: "delete" });
-            }}
-            disabled={busy}
-          >
-            Delete split
-          </button>
-        )}
         <button type="submit" className="primary" disabled={busy}>
           Save split
         </button>
       </footer>
     </form>
+  );
+
+  return (
+    <Dialog
+      title={titleText}
+      onClose={close}
+      headerActions={onDelete && (
+        <DeleteDialogAction
+          label="Delete split"
+          disabled={busy}
+          onClick={() => {
+            setError("");
+            setConfirm({ kind: "delete" });
+          }}
+        />
+      )}
+    >
+      {editor}
+    </Dialog>
   );
 }
 

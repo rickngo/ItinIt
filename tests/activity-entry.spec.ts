@@ -14,19 +14,28 @@ for (const phone of [false, true]) {
       });
       test("saves list entries by name and makes optional details and cancel clear", async ({ page }) => {
         await page.goto("/");
-        for (const [tab, noun, quickName, detailName, title, saveLabel] of [
-          ["Activities", "activity", "Print fair", "Museum tour", "Save an activity", "Save activity"],
-          ["Accommodation", "hotel", "River lodge", "City inn", "Save a hotel", "Save hotel"],
-          ["Transport", "transport mode", "Minibus", "City shuttle", "Save a transport mode", "Save transport mode"],
+        for (const [tab, noun, detailName, title, saveLabel] of [
+          ["Activities", "activity", "Museum tour", "Save an activity", "Save activity"],
+          ["Accommodation", "hotel", "City inn", "Save a hotel", "Save hotel"],
+          ["Transport", "transport mode", "City shuttle", "Save a transport mode", "Save transport mode"],
         ]) {
           await page.getByRole("navigation", { name: "Trip sections" })
             .getByRole("button", { name: tab, exact: true }).click();
           const library = page.locator(".ideas.full");
-          const quick = library.getByLabel(`New ${noun} name`);
-          await quick.fill(quickName);
-          await library.getByRole("button", { name: `Save new ${noun}` }).click();
-          await expect(library.getByText(quickName, { exact: true })).toBeVisible();
-          await library.getByRole("button", { name: `Add ${noun} with details` }).click();
+          const header = library.locator(".shelf-heading");
+          const add = header.getByRole("button", { name: `New ${noun}` });
+          await expect(add).toHaveText("New");
+          await expect(add).toHaveClass(/\bprimary\b/);
+          await expect(header.getByRole("group", { name: "Library layout" })).toBeVisible();
+          await expect(library.getByLabel("Filter by planning status")).toHaveCount(0);
+          await expect(library.locator(".column-status, .library-quick-add")).toHaveCount(0);
+          const filters = library.locator(".library-filters");
+          const controls = await filters.locator("select, input").evaluateAll(
+            (elements) => elements.map((element) => (element.closest(".search-input") ?? element).getBoundingClientRect().top),
+          );
+          expect(controls).toHaveLength(noun === "transport mode" ? 1 : 3);
+          expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(1);
+          await add.click();
           const dialog = page.getByRole("dialog", { name: title });
           const name = dialog.getByRole("textbox", { name: "Name", exact: true });
           await expect(name).toHaveAttribute("required", "");
@@ -40,17 +49,35 @@ for (const phone of [false, true]) {
           await name.fill(detailName);
           await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
           await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
-          await library.getByRole("button", { name: `Add ${noun} with details` }).click();
+          await add.click();
           await name.fill(detailName);
           await dialog.getByRole("button", { name: saveLabel, exact: true }).click();
           await expect(library.getByText(detailName, { exact: true })).toBeVisible();
+          await library.locator(".idea-card").filter({ hasText: detailName }).click();
+          const edit = page.getByRole("dialog", { name: "Edit item" });
+          const nameMark = edit.locator("label").filter({
+            has: page.getByRole("textbox", { name: "Name", exact: true }),
+          }).locator(".required-mark");
+          expect(await nameMark.evaluate((mark) => getComputedStyle(mark, "::after").content)).toBe('"*"');
+          await expect(edit.getByLabel("Categories", { exact: true })).toHaveCount(0);
+          await expect(edit.locator("footer").getByRole("button", { name: "Add to itinerary" })).toBeVisible();
+          const trash = edit.locator("header").getByRole("button", { name: "Delete from library" });
+          await expect(trash).toHaveText("");
+          await trash.click();
+          const confirm = page.getByRole("dialog", { name: "Delete from library" });
+          await confirm.getByRole("button", { name: "Cancel" }).click();
+          await expect(edit).toBeVisible();
+          await trash.click();
+          await confirm.getByRole("button", { name: "Confirm delete" }).click();
+          await expect(edit).toHaveCount(0);
+          await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
         }
         await page.getByRole("button", { name: "Itinerary", exact: true }).click();
         const agenda = page.getByRole("region", { name: /daily agenda/ });
-        await expect(agenda.getByRole("button", { name: /Print fair|City inn|City shuttle/ })).toHaveCount(0);
+        await expect(agenda.getByRole("button", { name: /Museum tour|City inn|City shuttle/ })).toHaveCount(0);
       });
 
-      test("keeps the day and draft, schedules a saved idea once and moves its visit", async ({
+      test("keeps the day and search, schedules a saved idea and moves its visit", async ({
         page,
       }) => {
         await page.goto("/");
@@ -60,22 +87,16 @@ for (const phone of [false, true]) {
             .getByRole("button", { name, exact: true })
             .click();
         const dialog = page.getByRole("dialog");
-        const jump = page.getByLabel("Jump to day");
-        if (phone) {
-          await page.getByRole("button", { name: "Next day" }).click();
-          await expect(jump).toHaveValue("2027-04-06");
-        }
-        await jump.selectOption("2027-04-08");
+        await page.getByRole("button", { name: "Next day" }).click();
+        await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.9 });
         await tab("Activities");
-        const draft = page.getByLabel("New activity name");
         await page.getByLabel("Search activities").fill("studio");
-        await draft.fill("Textile studio");
         await tab("Transport");
         await page
           .getByRole("button", { name: "Add leg", exact: true })
           .click();
         await expect(dialog.getByLabel("Departure date")).toHaveValue(
-          "2027-04-08",
+          "2027-04-06",
         );
         await dialog
           .getByLabel("Transport mode")
@@ -90,40 +111,35 @@ for (const phone of [false, true]) {
         await page
           .getByRole("button", { name: "Add stay", exact: true })
           .click();
-        await expect(dialog.getByLabel("Check-in")).toHaveValue("2027-04-08");
+        await expect(dialog.getByLabel("Check-in")).toHaveValue("2027-04-06");
         await dialog
           .getByRole("button", { name: "Cancel", exact: true })
           .click();
         await tab("Activities");
-        await expect(draft).toHaveValue("Textile studio");
         await expect(page.getByLabel("Search activities")).toHaveValue(
           "studio",
         );
-        await draft.press("Enter");
+        await page.getByRole("button", { name: "New activity" }).click();
+        await dialog.getByLabel("Name", { exact: true }).fill("Textile studio");
+        await dialog.getByRole("button", { name: "Save activity" }).click();
         const row = page
           .locator(".library-entry")
           .filter({ has: page.getByText("Textile studio", { exact: true }) });
         await expect(row).toHaveCount(1);
-        await row.getByRole("button", { name: "Schedule activity" }).click();
-        await expect(dialog).toHaveAccessibleName(/Add to Thursday/);
-        await expect(dialog.getByLabel("Set a time")).not.toBeChecked();
-        await dialog.getByLabel("Set a time").check();
+        await row.locator(".idea-card").click();
+        await dialog.getByRole("button", { name: "Add to itinerary" }).click();
+        await expect(dialog.getByLabel("Day", { exact: true })).toHaveValue("2027-04-06");
         await dialog.getByLabel("Start time").fill("16:30");
         await expect(dialog.getByLabel("End time")).toHaveValue("17:30");
-        await dialog.getByRole("button", { name: "Add to Thursday" }).click();
-        await expect(
-          page
-            .locator('[data-ag-day="2027-04-08"]')
-            .getByRole("button", { name: /^Textile studio,/ }),
-        ).toBeInViewport();
-        await tab("Activities");
-        await expect(row).toContainText(/Apr 8.*4:30 PM/);
-        await row.getByRole("button", { name: "Move visit" }).click();
+        await dialog.getByRole("button", { name: "Add visit", exact: true }).click();
+        const firstVisit = page.locator('[data-ag-day="2027-04-06"]')
+          .getByRole("button", { name: /^Textile studio,/ });
+        await expect(firstVisit).toBeInViewport();
+        await firstVisit.click();
         await dialog.getByLabel("Day", { exact: true }).fill("2027-04-09");
         await dialog
           .getByRole("button", { name: "Save changes" })
           .press("Enter");
-        await expect(jump).toHaveValue("2027-04-09");
         await expect(
           page
             .locator('[data-ag-day="2027-04-09"]')
@@ -140,16 +156,28 @@ for (const phone of [false, true]) {
         ).toBeVisible();
         await dialog.getByRole("button", { name: "Add to Friday" }).click();
         await page.reload();
-        await tab("Activities");
-        await expect(row).toHaveCount(1);
         await expect(
-          row.getByRole("button", { name: "Move visit" }),
-        ).toHaveCount(2);
-        await row
-          .getByRole("button", { name: "View on itinerary" })
-          .last()
-          .click();
-        await expect(jump).toHaveValue("2027-04-09");
+          page.locator('[data-ag-day="2027-04-09"]')
+            .getByRole("button", { name: /^Textile studio,/ }),
+        ).toHaveCount(1);
+        await expect(
+          page.getByRole("region", { name: /daily agenda/ })
+            .getByRole("button", { name: "Textile studio", exact: true }),
+        ).toHaveCount(1);
+        await tab("Activities");
+        const library = page.locator(".activity-library.full");
+        const planned = library.locator("details").filter({
+          has: page.locator("summary", { hasText: /^Planned/ }),
+        });
+        await expect(planned).not.toHaveAttribute("open");
+        await planned.locator("summary").press("Enter");
+        await expect(row).toBeVisible();
+        await expect(row).toHaveCount(1);
+        await expect(planned.getByText("Textile studio", { exact: true })).toBeVisible();
+        await expect(row).not.toContainText(/Apr 9|4:30 PM/);
+        await expect(
+          row.getByRole("button", { name: /Move visit|View on itinerary|Add another visit|Schedule activity/ }),
+        ).toHaveCount(0);
       });
     },
   );
@@ -160,16 +188,12 @@ test("a grid click uses the slot and the saved activity's duration; cancel leave
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Activities", exact: true }).click();
-  const input = page.getByLabel("New activity name");
-  await input.fill("Garden drawing");
-  await input.press("Enter");
-  await page
-    .locator(".idea-card")
-    .filter({ hasText: "Garden drawing" })
-    .click();
+  await page.getByRole("button", { name: "New activity" }).click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("Garden drawing");
+  await dialog.getByText("Optional details", { exact: true }).click();
   await dialog.getByLabel("Suggested duration (minutes)").fill("45");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await dialog.getByRole("button", { name: "Save activity" }).click();
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   const day = page.locator('[data-ag-day="2027-04-07"]');
   const tick = page
@@ -198,22 +222,17 @@ test("typing a new name when scheduling an existing idea leaves the saved idea u
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Activities", exact: true }).click();
-  const row = page
-    .locator(".library-entry")
-    .filter({ has: page.getByText("Kyoto Railway Museum", { exact: true }) });
-  await row.getByRole("button", { name: "Schedule activity" }).click();
+  await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog
-    .getByLabel("Find a saved activity or enter a new name")
-    .fill("Garden visit");
+  const name = dialog.getByLabel("Find a saved activity or enter a new name");
+  await name.fill("Kyoto Railway Museum");
+  await expect(dialog.getByText("From your saved activities")).toBeVisible();
+  await name.fill("Garden visit");
   await dialog.getByRole("button", { name: "Add to Monday" }).click();
-  await page.getByRole("button", { name: "Activities", exact: true }).click();
-  await expect(row).toHaveCount(1);
   await expect(
-    page
-      .locator(".library-entry")
-      .filter({ hasText: "Garden visit" })
-      .getByRole("button", { name: "Move visit" }),
-  ).toHaveCount(1);
+    page.getByRole("region", { name: /daily agenda/ })
+      .getByRole("button", { name: "Garden visit", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Activities", exact: true }).click();
+  await expect(page.getByText("Kyoto Railway Museum", { exact: true })).toBeVisible();
 });

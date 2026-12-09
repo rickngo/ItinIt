@@ -1,4 +1,5 @@
 "use client";
+import { RequiredLabel } from "./RequiredLabel";
 import { useId, useState } from "react";
 import { CalendarDays, Plus } from "lucide-react";
 import { blankItem } from "./Forms";
@@ -124,7 +125,7 @@ export default function ActivityPicker({
       }}
     >
       <label>
-        Find a saved activity or enter a new name
+        <RequiredLabel>Find a saved activity or enter a new name</RequiredLabel>
         <input
           data-autofocus
           autoFocus
@@ -180,7 +181,7 @@ export default function ActivityPicker({
         <>
           <div className="fields">
             <label>
-              Start time
+              <RequiredLabel>Start time</RequiredLabel>
               <input
                 type="time"
                 required
@@ -192,7 +193,7 @@ export default function ActivityPicker({
               />
             </label>
             <label>
-              End time
+              <RequiredLabel>End time</RequiredLabel>
               <input
                 type="time"
                 required

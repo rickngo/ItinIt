@@ -1,3 +1,4 @@
+import { RequiredLabel } from "./RequiredLabel";
 import {
   endpointLabel,
   localEndpoint,
@@ -67,7 +68,7 @@ export function TicketFields({
       <legend>{label}</legend>
       <div className="fields">
         <label>
-          {label} date
+          <RequiredLabel>{label} date</RequiredLabel>
           <input
             type="date"
             required
@@ -76,7 +77,7 @@ export function TicketFields({
           />
         </label>
         <label>
-          {label} time
+          <RequiredLabel>{label} time</RequiredLabel>
           <input
             type="time"
             required

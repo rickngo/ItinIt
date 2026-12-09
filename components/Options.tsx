@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredLabel } from "./RequiredLabel";
 import { Plus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { newId, type Item, type Trip } from "@/lib/model";
@@ -67,11 +68,11 @@ export default function Options({
         return (
           <div key={option.id} className="fields">
             <label>
-              {"Option " + (index + 1)}
+              {activity ? `Option ${index + 1}` : <RequiredLabel>Option {index + 1}</RequiredLabel>}
               <input
                 value={activity?.name ?? option.title}
                 readOnly={Boolean(activity)}
-                required
+                required={!activity}
                 onChange={(event) =>
                   onChange({
                     ...item,

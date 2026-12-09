@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredLabel } from "./RequiredLabel";
 import { useEffect, useId, useMemo, useState } from "react";
 import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
 import "./search-field.css";
@@ -63,7 +64,7 @@ export function TimeZoneField({
   return (
     <div className="search-field">
       <label htmlFor={id}>
-        {label}
+        <RequiredLabel>{label}</RequiredLabel>
         <input
           id={id}
           role="combobox"

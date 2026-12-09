@@ -9,7 +9,7 @@ async function addTimedActivity(
   start: string,
   end: string,
 ) {
-  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
   await editor.getByLabel("Name", { exact: true }).fill(name);
@@ -78,7 +78,7 @@ test("keeps a region title readable when its visit starts at the same time", asy
 }) => {
   await page.goto("/");
   const title = "Afternoon around the old market";
-  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
   await editor.getByLabel("Name", { exact: true }).fill(title);
@@ -155,6 +155,14 @@ test("shows checkout first and leaves room for the next check-in", async ({ page
 test("keeps activity sidebar groups independently expandable", async ({ page }) => {
   await page.goto("/");
   const sidebar = page.locator("aside");
+  await expect(sidebar.locator(".library-quick-add")).toHaveCount(0);
+  await expect(sidebar.getByLabel("Filter by planning status")).toHaveCount(0);
+  await expect(sidebar.locator(".column-status, .library-status")).toHaveCount(0);
+  const add = sidebar.locator(".library-tools").getByRole("button", { name: "Add activity with details" });
+  await expect(add).toBeVisible();
+  await expect(add).toHaveText("");
+  await expect(page.getByLabel("Jump to day")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Add activity ·/ })).toHaveCount(0);
   const unplanned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
   const planned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Planned/ }) });
   const reusable = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Reusable$/ }) });
@@ -171,7 +179,6 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
 
 test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Jump to day").selectOption("2027-04-09");
   await page.getByRole("button", { name: "Add transport", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add transport leg" });
   const mode = editor.getByLabel("Transport mode");
@@ -182,7 +189,8 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
   await expect(editor.getByLabel("Name", { exact: true })).toHaveCount(0);
   await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
   await expect(editor.getByLabel("To", { exact: true })).toHaveValue("");
-  await expect(editor.getByLabel("Departure date")).toHaveValue("2027-04-09");
+  await expect(editor.getByLabel("Departure date")).toHaveValue("2027-04-05");
+  await editor.getByLabel("Departure date").fill("2027-04-09");
   await editor.getByLabel("From", { exact: true }).fill("North station");
   await editor.getByLabel("To", { exact: true }).fill("South station");
   await editor.getByLabel("Departure time", { exact: true }).fill("23:00");

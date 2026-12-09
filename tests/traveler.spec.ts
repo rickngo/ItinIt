@@ -19,6 +19,24 @@ function savedItem(library: Locator, name: RegExp) {
     .and(library.locator(".idea-card"));
 }
 
+async function saveLibraryItem(
+  page: Page,
+  noun: "activity" | "hotel" | "transport mode",
+  title: string,
+  subcategory?: string,
+) {
+  await page.getByRole("button", { name: `New ${noun}` }).click();
+  const editor = dialog(page);
+  await editor.getByLabel("Name", { exact: true }).fill(title);
+  if (subcategory) {
+    await editor.getByText("Optional details", { exact: true }).click();
+    await editor.getByRole("combobox", { name: "Category", exact: true }).selectOption({ label: "Food & drink" });
+    await editor.getByRole("combobox", { name: "Subcategory", exact: true }).selectOption({ label: subcategory });
+  }
+  await editor.getByRole("button", { name: `Save ${noun}`, exact: true }).click();
+  await expect(editor).toHaveCount(0);
+}
+
 async function openTrips(page: Page) {
   await page
     .getByRole("banner")
@@ -109,7 +127,7 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
   await expect(firstVisit).toBeVisible();
   await expect(idea).toHaveCount(0);
   await page.locator("aside summary").filter({ hasText: /^Planned/ }).click();
-  await expect(idea.getByTitle("Scheduled", { exact: true })).toBeVisible();
+  await expect(idea).toBeVisible();
 
   await dragToTime(page, idea, secondDay, "10 AM");
   const morningVisit = calendarDay(page, secondDay).getByRole("button", {
@@ -203,11 +221,8 @@ test("chooses alternatives with a separate backup decision for each", async ({
     exact: true,
   });
   await activities.click();
-  const quickAdd = page.getByLabel("New activity name");
   for (const name of ["Market hall", "Garden cafe", "Riverside bistro"]) {
-    await quickAdd.fill(name);
-    await quickAdd.press("Enter");
-    await expect(quickAdd).toHaveValue("");
+    await saveLibraryItem(page, "activity", name);
   }
   const interested = page.getByRole("button", {
     name: "Interested in Riverside bistro",
@@ -329,6 +344,7 @@ test("chooses alternatives with a separate backup decision for each", async ({
   await expect(editor.getByLabel("Booking reference")).toHaveCount(0);
   await editor.getByRole("button", { name: "Close dialog" }).click();
   await activities.click();
+  await page.locator(".activity-library.full summary").filter({ hasText: /^Planned/ }).click();
   await expect(interested).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -337,7 +353,7 @@ test("turns a booked visit into a choice and saves a declined new option in the 
 }) => {
   await page.goto("/");
   await createTrip(page, "Lisbon dinners");
-  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", {
     name: /Add itinerary item|Edit item/,
@@ -376,7 +392,7 @@ test("turns a booked visit into a choice and saves a declined new option in the 
   ).toHaveCount(2);
   await editor.getByRole("button", { name: "Close dialog" }).click();
   const river = savedItem(page.locator("aside"), /River grill/);
-  await expect(river.getByTitle("Unscheduled", { exact: true })).toBeVisible();
+  await expect(river).toBeVisible();
 });
 
 test("shares an unscheduled activity's interest between its row and popup", async ({
@@ -389,9 +405,7 @@ test("shares an unscheduled activity's interest between its row and popup", asyn
     exact: true,
   });
   await activities.click();
-  const add = page.getByLabel("New activity name");
-  await add.fill("Tile museum");
-  await add.press("Enter");
+  await saveLibraryItem(page, "activity", "Tile museum");
   const rowToggle = page.getByRole("button", {
     name: "Interested in Tile museum",
     exact: true,
@@ -402,9 +416,10 @@ test("shares an unscheduled activity's interest between its row and popup", asyn
     name: "Interested",
     exact: true,
   });
-  await expect(
-    activity.getByTitle("Unscheduled", { exact: true }),
-  ).toBeVisible();
+  const unplanned = page.locator(".activity-library.full details[open]").filter({
+    has: page.locator("summary", { hasText: /^Unplanned/ }),
+  });
+  await expect(unplanned.getByText("Tile museum", { exact: true })).toBeVisible();
   await expect(rowToggle).toHaveAttribute("aria-pressed", "false");
   await expect(rowToggle.locator(".interest-stack")).toHaveCount(0);
   await rowToggle.click();
@@ -437,7 +452,7 @@ test("keeps an after-midnight visit in the previous evening's agenda", async ({
 }) => {
   await page.goto("/");
   await createTrip(page, "Lisbon after dark");
-  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
   const editor = dialog(page);
   await editor.getByLabel("Name", { exact: true }).fill("Late tram");
@@ -503,7 +518,7 @@ test("moves a region outing with booked and untimed stops and remembers the warn
   await page.goto("/");
   await createTrip(page, "Explore Alfama");
   const editor = dialog(page);
-  const add = page.getByRole("button", { name: /^Add activity ·/ });
+  const add = page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true });
   await add.click();
   await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Alfama outing");
@@ -610,7 +625,7 @@ test.describe("phone", () => {
     await page.getByRole("button", { name: "Next day" }).tap();
     await expect(secondHeader).toBeInViewport({ ratio: 0.9 });
 
-    await page.getByRole("button", { name: /^Add activity ·/ }).tap();
+    await page.getByRole("button", { name: `Add an activity on ${secondDay}`, exact: true }).tap();
     await page.getByRole("button", { name: "More options" }).click();
     await dialog(page)
       .getByLabel("Name", { exact: true })
@@ -650,15 +665,12 @@ test("organizes library entries by type and keeps a removed visit available", as
     ["Activities", "activity", "Castle walk"],
     ["Accommodation", "hotel", "Castle inn"],
     ["Transport", "transport mode", "Airport train"],
-  ]) {
+  ] as const) {
     await page.getByRole("button", { name: section, exact: true }).click();
     await expect(
       library.getByRole("button", { name: "List view" }),
     ).toHaveAttribute("aria-pressed", "true");
-    const input = library.getByLabel(`New ${noun} name`);
-    await input.fill(title);
-    await input.press("Enter");
-    await expect(input).toHaveValue("");
+    await saveLibraryItem(page, noun, title);
     await expect(savedItem(library, new RegExp(title))).toBeVisible();
   }
   await page.getByRole("button", { name: "Activities", exact: true }).click();
@@ -666,15 +678,14 @@ test("organizes library entries by type and keeps a removed visit available", as
     library.getByRole("button", { name: /Castle inn|Airport train/ }),
   ).toHaveCount(0);
   await library.getByRole("button", { name: "Card view" }).click();
-  await expect(library.getByLabel("New activity name")).toBeVisible();
   const walk = savedItem(library, /Castle walk/);
-  await expect(walk.getByTitle("Unscheduled", { exact: true })).toBeVisible();
+  await expect(library.locator("details[open]").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) }).getByText("Castle walk")).toBeVisible();
   await walk.click();
   await editor.getByLabel("Subcategory").selectOption({ label: "Museum" });
   await editor.getByLabel("Region", { exact: true }).fill("Historic center");
-  await editor.getByLabel("SubRegion", { exact: true }).fill("Castle quarter");
+  await editor.getByLabel("Subregion", { exact: true }).fill("Castle quarter");
   await editor.getByLabel("Suggested duration (minutes)").fill("45");
-  await editor.getByLabel("Categories", { exact: true }).fill("History");
+  await expect(editor.getByLabel("Categories", { exact: true })).toHaveCount(0);
   await editor.getByRole("button", { name: "Add to itinerary" }).click();
   await expect(editor.getByLabel("End time")).toHaveValue("09:45");
   await editor.getByLabel("End time").fill("09:30");
@@ -683,28 +694,23 @@ test("organizes library entries by type and keeps a removed visit available", as
   ).toHaveCount(0);
   await editor.getByRole("button", { name: "Add visit" }).click();
   await page.getByRole("button", { name: "Activities", exact: true }).click();
-  await expect(walk.getByTitle("Scheduled", { exact: true })).toBeVisible();
+  const planned = library.locator("summary").filter({ hasText: /^Planned/ });
+  await planned.click();
+  await expect(walk).toBeVisible();
   await expect(
     walk.getByRole("img", { name: "Museum", exact: true }),
   ).toBeVisible();
 
   await library.getByRole("button", { name: "List view" }).click();
+  await saveLibraryItem(page, "activity", "Courtyard cafe", "Café");
   const category = library.getByLabel("Filter by category");
   await category.selectOption({ label: "Café" });
-  await library.getByLabel("New activity name").fill("Courtyard cafe");
-  await library.getByLabel("New activity name").press("Enter");
-  await category.selectOption({ label: "Categories" });
   const cafe = savedItem(library, /Courtyard cafe/);
-  await expect(
-    cafe.getByRole("img", { name: "Café", exact: true }),
-  ).toBeVisible();
-  const cafeStatus = cafe.getByRole("img", {
-    name: "Unscheduled",
-    exact: true,
-  });
-  const walkStatus = walk.getByRole("img", { name: "Scheduled", exact: true });
-  await expect(cafeStatus).toBeVisible();
-  for (const column of ["Name", "Region", "SubRegion", "Category", "Status"]) {
+  await expect(cafe.getByRole("img", { name: "Café", exact: true })).toBeVisible();
+  await expect(walk).toHaveCount(0);
+  await category.selectOption({ label: "Categories" });
+  await planned.click();
+  for (const column of ["Name", "Region", "Subregion", "Category"]) {
     await expect(
       library.locator(".library-columns").getByText(column, { exact: true }),
     ).toBeVisible();
@@ -715,18 +721,22 @@ test("organizes library entries by type and keeps a removed visit available", as
   await expect(walk).toBeVisible();
   await expect(cafe).toHaveCount(0);
   await library.getByLabel("Search activities").clear();
-  const cafeBounds = await cafeStatus.boundingBox();
-  const walkBounds = await walkStatus.boundingBox();
+  await planned.click();
+  const cafeBounds = await cafe.locator(".column-category").boundingBox();
+  const walkBounds = await walk.locator(".column-category").boundingBox();
   expect(Math.abs(cafeBounds!.x - walkBounds!.x)).toBeLessThan(1);
 
-  await page.getByRole("button", { name: "Legend", exact: true }).press("Enter");
+  const legendButton = page.getByRole("button", { name: "Legend", exact: true });
+  await legendButton.hover();
+  await expect(page.locator(".legend-preview")).toBeVisible();
+  await legendButton.press("Enter");
   const legend = page.getByRole("dialog", { name: "Legend", exact: true });
-  await legend.getByRole("button", { name: "Category colors" }).press("Enter");
+  await legend.locator("header").getByRole("button", { name: "Category colors" }).press("Enter");
   const colorEditor = page.getByRole("dialog", { name: "Category colors", exact: true });
-  await colorEditor.getByLabel("History", { exact: true }).fill("#c44267");
+  await colorEditor.getByLabel("Activity", { exact: true }).fill("#c44267");
   await colorEditor.getByRole("button", { name: "Save colors" }).click();
   await expect(colorEditor).toHaveCount(0);
-  await expect(legend.getByText("History", { exact: true })).toBeVisible();
+  await expect(legend.getByText("Activity", { exact: true })).toBeVisible();
   await legend.getByRole("button", { name: "Close dialog" }).click();
   await page.reload();
   const visit = calendarDay(page, firstDay).getByRole("button", {
@@ -738,7 +748,8 @@ test("organizes library entries by type and keeps a removed visit available", as
   );
   await visit.click();
   await editor.getByRole("button", { name: "Remove from itinerary" }).click();
-  await editor.getByRole("button", { name: "Confirm removal" }).click();
+  await page.getByRole("dialog", { name: "Remove from itinerary" })
+    .getByRole("button", { name: "Confirm removal" }).click();
   await expect(visit).toHaveCount(0);
   await expect(savedItem(page.locator("aside"), /Castle walk/)).toBeVisible();
 });
@@ -758,9 +769,7 @@ test("fills nightly accommodation coverage with a saved hotel", async ({
     page.getByText("Needs accommodation", { exact: true }),
   ).toHaveCount(3);
 
-  const hotel = page.getByLabel("New hotel name");
-  await hotel.fill("Castle inn");
-  await hotel.press("Enter");
+  await saveLibraryItem(page, "hotel", "Castle inn");
   const editor = dialog(page);
   await page.getByRole("button", { name: `Add stay for ${firstDay}` }).click();
   await editor
@@ -804,9 +813,7 @@ test("reuses a transport mode for independently timed routes", async ({
   await expect(
     page.getByRole("heading", { name: "Transport legs" }),
   ).toBeVisible();
-  const mode = page.getByLabel("New transport mode name");
-  await mode.fill("Regional train");
-  await mode.press("Enter");
+  await saveLibraryItem(page, "transport mode", "Regional train");
   const editor = dialog(page);
   for (const [day, from, to, depart, arrive] of [
     [firstDay, "Lisbon", "Sintra", "08:30", "09:15"],
