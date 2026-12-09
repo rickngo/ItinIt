@@ -19,7 +19,6 @@ import {
   LogIn,
   LogOut,
   Mountain,
-  Pencil,
   X,
   Plus,
   TriangleAlert,
@@ -66,7 +65,7 @@ export type AgendaProps = {
   onVisibleDay?: (day: string) => void;
   travelerId?: string;
   onEdit?: (id: string) => void;
-  onEditSplit?: (id: string) => void;
+  onEditSplit?: (id: string, mode?: "move") => void;
   onAddPathVisit?: (day: string, time: string, pathId: string) => void;
   onAdd?: (
     day: string,
@@ -1214,22 +1213,29 @@ export default function Agenda({
         key={split.id}
       >
         <div className="ag-split-summary-head">
-          <div>
-            <span className="ag-split-time">{rangeLabel(start, end)}</span>
-            <strong>{split.title}</strong>
-          </div>
-          {!readOnly && onEditSplit && (
+          <span className="ag-split-time">{rangeLabel(start, end)}</span>
+          <strong>{split.title}</strong>
+        </div>
+        {!readOnly && onEditSplit && (
+          <div className="ag-split-actions">
             <button
               type="button"
-              className="ag-add"
-              aria-label={`Edit ${split.title}`}
-              title={`Edit ${split.title}`}
+              className="outline-new"
+              aria-label={`Edit split ${split.title}`}
               onClick={() => onEditSplit(split.id)}
             >
-              <Pencil size={14} aria-hidden="true" />
+              Edit split
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              className="outline-new"
+              aria-label={`Move split ${split.title}`}
+              onClick={() => onEditSplit(split.id, "move")}
+            >
+              Move split
+            </button>
+          </div>
+        )}
         {unassigned && <p className="ag-split-message">No path assigned.</p>}
         <div
           className="ag-split-paths"

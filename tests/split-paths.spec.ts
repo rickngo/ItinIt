@@ -67,13 +67,13 @@ test("plans concurrent paths for named travelers and reunites the group", async 
 
   const day = page.locator(`[data-ag-day="${firstDay}"]`);
   const museum = day.getByRole("button", {
-    name: /Tile museum.*10:00–11:00 AM/,
+    name: /^Tile museum,/,
   });
   const walk = day.getByRole("button", {
-    name: /Riverside walk.*10:00–11:00 AM/,
+    name: /^Riverside walk,/,
   });
   const lunch = day.getByRole("button", {
-    name: /Lunch together.*11:30 AM–12:30 PM/,
+    name: /^Lunch together,/,
   });
   await expect(museum).toHaveAccessibleName(/Time conflict/);
   await expect(walk).toHaveAccessibleName(/Time conflict/);
@@ -125,7 +125,7 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   await expect(walk).toBeVisible();
   await itineraryView.selectOption({ label: "Whole group" });
   await page
-    .getByRole("button", { name: "Edit Exploring Lisbon", exact: true })
+    .getByRole("button", { name: "Edit split Exploring Lisbon", exact: true })
     .click();
   const editSplit = page.getByRole("dialog", { name: "Edit group split" });
   const mayaPath = editSplit.getByLabel("Path for Maya");
@@ -143,7 +143,7 @@ test("plans concurrent paths for named travelers and reunites the group", async 
 
   await itineraryView.selectOption({ label: "Whole group" });
   const splitButton = page.getByRole("button", {
-    name: "Edit Lisbon morning",
+    name: "Edit split Lisbon morning",
     exact: true,
   });
   await splitButton.click();
@@ -157,6 +157,97 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   await expect(museum).toBeVisible();
   await expect(walk).toBeVisible();
   await expect(lunch).toBeVisible();
+});
+
+test("moves a split with its visits and removes a path without losing the visit", async ({
+  page,
+}) => {
+  const secondDay = "2027-05-06";
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await createTrip(page);
+  await addVisit(page, "Tile museum", "10:15", "10:45");
+  await addVisit(page, "Lunch together", "11:30", "12:30");
+  const oldDay = page.locator(`[data-ag-day="${firstDay}"]`);
+  await oldDay.getByRole("button", { name: /^Tile museum,/ }).click();
+  const visitEditor = page.getByRole("dialog", { name: "Edit item" });
+  await visitEditor.getByText("Notes & booking", { exact: true }).click();
+  await visitEditor.getByLabel("Booked", { exact: true }).check();
+  await visitEditor.getByRole("button", { name: "Save changes" }).click();
+
+  const createSplit = await openNewSplit(page);
+  await createSplit.getByRole("button", { name: "Add path" }).click();
+  await createSplit.getByLabel("Path 3 name").fill("Markets");
+  await createSplit
+    .getByLabel("Path for Tile museum")
+    .selectOption({ label: "Arts" });
+  await createSplit.getByRole("button", { name: "Save split" }).click();
+  await expect(createSplit).toHaveCount(0);
+
+  const moveButton = page.getByRole("button", {
+    name: "Move split Exploring Lisbon",
+  });
+  await expect(moveButton).toHaveText("Move split");
+  await moveButton.focus();
+  await page.keyboard.press("Enter");
+  const moveDialog = page.getByRole("dialog", { name: "Move split" });
+  await expect(
+    moveDialog.getByText("1 visit moves with the split."),
+  ).toBeVisible();
+  await expect(moveDialog.getByText(/1 visit has a booking/)).toBeVisible();
+  await moveDialog.getByLabel("Date", { exact: true }).fill(secondDay);
+  await moveDialog.getByLabel("Start time").fill("14:00");
+  await moveDialog.getByRole("button", { name: "Move split" }).click();
+  await expect(moveDialog).toHaveCount(0);
+
+  const newDay = page.locator(`[data-ag-day="${secondDay}"]`);
+  const window = newDay.getByRole("group", { name: "Exploring Lisbon" });
+  const museum = newDay.getByRole("button", { name: /^Tile museum,/ });
+  await expect(
+    window
+      .getByRole("group", { name: "Arts" })
+      .getByRole("button", { name: /^Tile museum,/ }),
+  ).toBeVisible();
+  await expect(oldDay.getByRole("button", { name: /^Tile museum,/ })).toHaveCount(
+    0,
+  );
+  await expect(
+    oldDay.getByRole("button", { name: /^Lunch together,/ }),
+  ).toBeVisible();
+
+  const editButton = page.getByRole("button", {
+    name: "Edit split Exploring Lisbon",
+  });
+  const editDialog = page.getByRole("dialog", { name: "Edit group split" });
+  await editButton.click();
+  await expect(editDialog.getByLabel("Start time")).toHaveValue("14:00");
+  await expect(editDialog.getByLabel("End time")).toHaveValue("15:00");
+  await expect(editDialog.getByText("2:15 PM–2:45 PM")).toBeVisible();
+  await editDialog.getByRole("button", { name: "Move left: Markets" }).click();
+  await expect(editDialog.getByLabel("Path 2 name")).toHaveValue("Markets");
+  await editDialog.getByRole("button", { name: "Remove path: Arts" }).click();
+  await expect(editDialog.getByRole("heading", { name: "Remove Arts?" })).toBeVisible();
+  await editDialog.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(
+    editDialog.getByRole("button", { name: "Remove path: Markets" }),
+  ).toBeDisabled();
+  await expect(editDialog.getByRole("button", { name: "Delete split" })).toBeVisible();
+  await expect(
+    editDialog.getByLabel("Path for Tile museum").locator("option:checked"),
+  ).toHaveText("Whole group");
+  await editDialog.getByRole("button", { name: "Save split" }).click();
+  await expect(editDialog).toHaveCount(0);
+
+  await page.reload();
+  await expect(window.getByRole("group")).toHaveCount(2);
+  await expect(window.getByRole("group").first()).toHaveAccessibleName("Markets");
+  await expect(window.getByRole("button", { name: /^Tile museum,/ })).toHaveCount(
+    0,
+  );
+  await museum.click();
+  await expect(
+    visitEditor.getByText("Starts · May 5 · 10:15 AM · Europe/Lisbon"),
+  ).toBeVisible();
 });
 
 test("drags a saved activity into a path and moves the visit to another path", async ({
@@ -184,7 +275,7 @@ test("drags a saved activity into a path and moves the visit to another path", a
     name: "Outdoors",
     exact: true,
   });
-  const visitName = /Tile museum.*10:00–11:00 AM/;
+  const visitName = /^Tile museum,/;
   const artsVisit = arts.getByRole("button", { name: visitName });
   const outdoorsVisit = outdoors.getByRole("button", { name: visitName });
 

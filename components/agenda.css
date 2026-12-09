@@ -232,14 +232,23 @@
 }
 
 .ag-split-summary-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
   padding: 0 0 5px 2px;
   font-size: 13px;
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.ag-split-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px;
+}
+
+.ag-split-actions > button {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
 }
 
 .ag-split-time {
@@ -801,6 +810,9 @@ button.ag-event-title {
   .ag-path-add {
     width: 30px;
     height: 30px;
+  }
+  .ag-split-actions > button {
+    min-height: 44px;
   }
   .ag-tick {
     padding-right: 6px;

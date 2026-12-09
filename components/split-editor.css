@@ -26,9 +26,20 @@
   gap: 8px;
 }
 
-.split-editor .split-inline > .icon {
-  width: 40px;
-  height: 40px;
+.split-editor .split-path {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.split-editor .split-path .buttons {
+  gap: 6px;
+}
+
+.split-editor .split-path button {
+  padding-inline: 8px;
 }
 
 .split-editor .split-assignment {
@@ -54,6 +65,10 @@
 }
 
 @media (max-width: 420px) {
+  .split-editor .split-path button {
+    min-height: 44px;
+  }
+
   .split-editor .split-assignment {
     grid-template-columns: minmax(0, 1fr) minmax(0, 45%);
   }

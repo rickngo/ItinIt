@@ -81,7 +81,7 @@ import {
 } from "@/lib/cloud";
 type Overlay =
   | { kind: "picker"; initial: Item; fresh: true; base: Trip }
-  | { kind: "split"; splitId?: string; base: Trip }
+  | { kind: "split"; splitId?: string; mode?: "move"; base: Trip }
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
   | { kind: "trip-settings"; base: Trip }
   | { kind: "new" | "trips" | "share" | "account" | "legend" };
@@ -757,8 +757,8 @@ export default function Planner() {
                   readOnly={disabled}
                   colors={colors}
                   travelerId={travelerId || undefined}
-                  onEditSplit={(splitId) =>
-                    show({ kind: "split", splitId, base: trip })
+                  onEditSplit={(splitId, mode) =>
+                    show({ kind: "split", splitId, mode, base: trip })
                   }
                   onAddPathVisit={(date, time, pathId) => {
                     const split = trip.splits.find((s) =>
@@ -844,8 +844,20 @@ export default function Planner() {
           )}
           day={workingDay}
           busy={busy}
+          mode={overlay.mode}
           onSave={async (next) => {
-            if (await commitEdit(next, overlay.base)) open(null);
+            if (!(await commitEdit(next, overlay.base))) return;
+            open(null);
+            if (overlay.mode === "move") {
+              const split = next.splits.find((s) => s.id === overlay.splitId);
+              if (split) {
+                const { date, time } = clockFields(split.time);
+                jump(date);
+                setSavedNotice(
+                  `${split.title} · ${formatDate(date)} · ${formatTime(time)}`,
+                );
+              }
+            }
           }}
           onDelete={
             overlay.splitId

@@ -1,7 +1,7 @@
 import { RequiredLabel } from "./RequiredLabel";
 import { useId, useMemo, useState, type FormEvent } from "react";
-import { Plus, X } from "lucide-react";
-import { DeleteDialogAction, Dialog } from "./Forms";
+import { Plus, Trash2 } from "lucide-react";
+import { Dialog } from "./Forms";
 import {
   agendaItems,
   clockFields,
@@ -18,6 +18,7 @@ import {
   type Trip,
 } from "@/lib/model";
 import { isCalendarDate } from "@/lib/legacy";
+import { moveSplit } from "@/lib/planning";
 import "./split-editor.css";
 
 type Path = Split["paths"][number];
@@ -44,6 +45,7 @@ export default function SplitEditor({
   initial,
   day,
   busy,
+  mode,
   onSave,
   onCancel,
   onDelete,
@@ -52,6 +54,7 @@ export default function SplitEditor({
   initial?: Split;
   day: string;
   busy: boolean;
+  mode?: "move";
   onSave: (next: Trip) => Promise<void>;
   onCancel: () => void;
   onDelete?: () => Promise<void>;
@@ -83,7 +86,7 @@ export default function SplitEditor({
     [trip],
   );
   const travelers = [...trip.travelers, ...newTravelers];
-  const time = localRange(date, start, end, late, trip);
+  const time = mode === "move" ? null : localRange(date, start, end, late, trip);
   const eligibleVisits = trip.visits
     .filter(
       (visit) => time && !visit.regionBlockId && fitsSplit(time, visit.time),
@@ -121,6 +124,18 @@ export default function SplitEditor({
   function removePath(id: string) {
     setPaths((current) => current.filter((path) => path.id !== id));
     setConfirm(null);
+  }
+
+  function reorderPath(index: number, offset: -1 | 1) {
+    setPaths((current) => {
+      const reordered = [...current];
+      const neighbor = index + offset;
+      [reordered[index], reordered[neighbor]] = [
+        reordered[neighbor],
+        reordered[index],
+      ];
+      return reordered;
+    });
   }
 
   async function save(next: Trip) {
@@ -237,6 +252,104 @@ export default function SplitEditor({
     if (!busy) onCancel();
   }
 
+  const dateField = (
+    <label>
+      <RequiredLabel>Date</RequiredLabel>
+      <input
+        data-autofocus={mode === "move" ? "" : undefined}
+        type="date"
+        min={trip.startDate}
+        max={trip.endDate}
+        required
+        value={date}
+        onChange={(event) => setDate(event.target.value)}
+      />
+    </label>
+  );
+  const startField = (
+    <label>
+      <RequiredLabel>Start time</RequiredLabel>
+      <input
+        type="time"
+        required
+        value={start}
+        onChange={(event) => setStart(event.target.value)}
+      />
+    </label>
+  );
+  const lateField = (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={late}
+        onChange={(event) => setLate(event.target.checked)}
+      />
+      Starts after midnight
+    </label>
+  );
+
+  if (mode === "move" && initial) {
+    const visitIds = new Set(initial.paths.flatMap((path) => path.visitIds));
+    const bookedCount = trip.visits.filter(
+      (visit) => visitIds.has(visit.id) && visit.bookings.length > 0,
+    ).length;
+    return (
+      <Dialog title="Move split" onClose={close}>
+        <form
+          className="form split-editor"
+          aria-busy={busy}
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (busy) return;
+            try {
+              await save(
+                moveSplit(trip, initial.id, date, clockInput(start, late)),
+              );
+            } catch (err) {
+              setError(
+                err instanceof Error ? err.message : "Could not move the split.",
+              );
+            }
+          }}
+        >
+          <h3>{initial.title}</h3>
+          <fieldset className="split-fields" disabled={busy}>
+            {dateField}
+            {startField}
+            {lateField}
+          </fieldset>
+          {visitIds.size > 0 && (
+            <p>
+              {visitIds.size === 1 ? "1 visit moves" : `${visitIds.size} visits move`}{" "}
+              with the split.
+            </p>
+          )}
+          {bookedCount > 0 && (
+            <p>
+              {bookedCount === 1
+                ? "1 visit has a booking."
+                : `${bookedCount} visits have bookings.`}{" "}
+              Confirmed booking times stay as entered.
+            </p>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <footer>
+            <button type="button" disabled={busy} onClick={close}>
+              Cancel
+            </button>
+            <button type="submit" className="primary" disabled={busy}>
+              Move split
+            </button>
+          </footer>
+        </form>
+      </Dialog>
+    );
+  }
+
   if (confirm) {
     const deleting = confirm.kind === "delete";
     const removing = confirm.kind === "path";
@@ -296,7 +409,7 @@ export default function SplitEditor({
             </button>
             <button
               type="button"
-              className="primary"
+              className={deleting ? "confirm-delete" : "primary"}
               disabled={busy}
               onClick={() => {
                 if (confirm.kind === "delete") void deleteSplit();
@@ -333,27 +446,9 @@ export default function SplitEditor({
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
-        <label>
-          <RequiredLabel>Date</RequiredLabel>
-          <input
-            type="date"
-            min={trip.startDate}
-            max={trip.endDate}
-            required
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-          />
-        </label>
+        {dateField}
         <div className="fields">
-          <label>
-            <RequiredLabel>Start time</RequiredLabel>
-            <input
-              type="time"
-              required
-              value={start}
-              onChange={(event) => setStart(event.target.value)}
-            />
-          </label>
+          {startField}
           <label>
             <RequiredLabel>End time</RequiredLabel>
             <input
@@ -364,21 +459,15 @@ export default function SplitEditor({
             />
           </label>
         </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={late}
-            onChange={(event) => setLate(event.target.checked)}
-          />
-          Starts after midnight
-        </label>
+        {lateField}
         <section
           className="split-section"
           aria-labelledby={idPrefix + "-paths"}
         >
           <h3 id={idPrefix + "-paths"}>Paths</h3>
+          {paths.length === 2 && <p>A split needs at least two paths.</p>}
           {paths.map((path, index) => (
-            <div className="split-inline" key={path.id}>
+            <div className="split-path" key={path.id}>
               <label>
                 <RequiredLabel>Path {index + 1} name</RequiredLabel>
                 <input
@@ -394,11 +483,27 @@ export default function SplitEditor({
                   }}
                 />
               </label>
-              {paths.length > 2 && (
+              <div className="buttons">
                 <button
                   type="button"
-                  className="icon"
-                  aria-label={`Remove ${path.name.trim() || `path ${index + 1}`}`}
+                  disabled={index === 0}
+                  aria-label={`Move left: ${path.name.trim() || `path ${index + 1}`}`}
+                  onClick={() => reorderPath(index, -1)}
+                >
+                  Move left
+                </button>
+                <button
+                  type="button"
+                  disabled={index === paths.length - 1}
+                  aria-label={`Move right: ${path.name.trim() || `path ${index + 1}`}`}
+                  onClick={() => reorderPath(index, 1)}
+                >
+                  Move right
+                </button>
+                <button
+                  type="button"
+                  disabled={paths.length <= 2}
+                  aria-label={`Remove path: ${path.name.trim() || `path ${index + 1}`}`}
                   onClick={() => {
                     setError("");
                     if (hasAssignments(path))
@@ -406,9 +511,9 @@ export default function SplitEditor({
                     else removePath(path.id);
                   }}
                 >
-                  <X size={16} aria-hidden="true" />
+                  Remove path
                 </button>
-              )}
+              </div>
             </div>
           ))}
           <button
@@ -496,14 +601,17 @@ export default function SplitEditor({
       title={titleText}
       onClose={close}
       headerActions={onDelete && (
-        <DeleteDialogAction
-          label="Delete split"
+        <button
+          type="button"
+          className="danger"
           disabled={busy}
           onClick={() => {
             setError("");
             setConfirm({ kind: "delete" });
           }}
-        />
+        >
+          <Trash2 size={16} aria-hidden="true" /> Delete split
+        </button>
       )}
     >
       {editor}
@@ -516,6 +624,10 @@ function formatInputTime(clock: string) {
   return (
     String(Number(clock.slice(0, 2)) % 24).padStart(2, "0") + clock.slice(2)
   );
+}
+
+function clockInput(clock: string, late: boolean) {
+  return late ? String(Number(clock.slice(0, 2)) + 24) + clock.slice(2) : clock;
 }
 
 function localRange(
@@ -533,14 +645,13 @@ function localRange(
     (late && end < start)
   )
     return null;
-  const afterMidnight = (clock: string) =>
-    String(Number(clock.slice(0, 2)) + 24) + clock.slice(2);
   try {
+    const startClock = clockInput(start, late);
     return makeRange(
       date,
-      late ? afterMidnight(start) : start,
-      late ? afterMidnight(end) : end,
-      zoneForClock(trip, date, late ? afterMidnight(start) : start),
+      startClock,
+      clockInput(end, late),
+      zoneForClock(trip, date, startClock),
     );
   } catch {
     return null;

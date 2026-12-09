@@ -151,6 +151,45 @@ function moveRange(
   shifted.displayDay = target.displayDay;
   return shifted;
 }
+
+export function moveSplit(trip: Trip, id: string, day: string, time: string) {
+  const next = structuredClone(trip);
+  const split = next.splits.find((entry) => entry.id === id);
+  if (!split) throw Error("This split is no longer available.");
+
+  const visitIds = new Set(split.paths.flatMap((path) => path.visitIds));
+  const visits = next.visits.filter((visit) => visitIds.has(visit.id));
+  const movedEnds = new Set(visits.map((visit) => visit.time.end));
+  const landings = flightLandings(next).filter((end) => !movedEnds.has(end));
+  const zone = zoneForClock(next, day, time, landings);
+  const shifted = moveRange(split.time, day, time, zone);
+  if (clockFields(shifted).time !== time)
+    throw Error("Choose a start time that exists on this date.");
+
+  const delta =
+    Date.parse(shifted.start.instant) - Date.parse(split.time.start.instant);
+  if (
+    !delta &&
+    zone === split.time.start.zone &&
+    shifted.displayDay === split.time.displayDay
+  )
+    return next;
+
+  split.time = shifted;
+  for (const visit of visits) {
+    for (const booking of visit.bookings) {
+      if (!visit.flightTime) booking.ticketTime ??= structuredClone(visit.time);
+    }
+    const time = shiftRange(visit.time, delta);
+    time.start.zone = zone;
+    if (!visit.route) time.end.zone = zone;
+    delete time.displayDay;
+    if (clockFields(time).date !== day) time.displayDay = day;
+    visit.time = time;
+  }
+  return finishTravelEdit(trip, next);
+}
+
 export function applyItem(trip: Trip, draft: Item): Trip {
   const t = structuredClone(trip);
   if (draft.kind === "block") {
