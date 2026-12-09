@@ -4,9 +4,16 @@ Read the [product brief](docs/first-release.md) for the traveler experience and 
 
 ## Release workflow
 
-1. Push changes to `origin/codex/beta` first. A general request to commit or push targets this branch.
-2. Verify the change in the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/). Give the user the preview link and commit for review.
-3. Wait for the user's explicit approval to release that revision to production. This applies to pushes or merges into `main`, which Vercel deploys automatically, and to direct production deployments or promotions in Vercel. If the revision changes after review, return to step 2.
+1. Commit and push changes on `codex/beta` first. A general request to commit or push targets this branch. Fetch `origin` before pushing so any new beta commits can be incorporated while preserving local edits.
+2. After the push, run the sync check below from the user's workspace checkout. An ahead/behind count of `0 0` confirms that the local beta commit matches GitHub. If you prepared the commit in another checkout, bring the workspace branch forward to that revision while preserving any uncommitted edits. Report any remaining working tree changes that could make localhost look different.
+3. Verify that the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/) serves the same commit and check the change there. Give the user the preview link and commit for review.
+4. Wait for the user's explicit approval to release that revision to production. This applies to pushes or merges into `main`, which Vercel deploys automatically, and to direct production deployments or promotions in Vercel. If the revision changes after review, repeat the sync and preview checks.
+
+```sh
+git fetch origin
+git rev-list --left-right --count codex/beta...origin/codex/beta
+git status --short --branch
+```
 
 ## Product behavior to preserve
 
