@@ -27,7 +27,7 @@ Use spacing, typography and visible labels to make the day, time, activity and o
 
 Accommodation lists saved hotels and labels each night as **Booked**, **Planned** or **Needs accommodation**. A Friday check-in and Sunday checkout covers Friday and Saturday. Editing or moving the stay updates every affected night. Count through the night before the trip ends. Include the final night if a stay checks out after the trip’s end date. On the final day, show scheduled stays and omit the missing-accommodation prompt.
 
-The agenda’s **Stay** row shows **Check out** for a departing hotel above **Check in** for an arriving hotel. Leave the check-in space empty on checkout-only days. Keep the hotel visible on nights between check-in and checkout.
+The agenda’s **Stay** row puts departures in the top slot and arrivals in the bottom slot. Door-and-arrow icons show **Check out** and **Check in** on hover or keyboard focus. An ongoing stay fills both slots.
 
 ## How the planner should feel
 

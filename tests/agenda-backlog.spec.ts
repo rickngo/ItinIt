@@ -150,13 +150,35 @@ test.describe("phone agenda", () => {
   });
 });
 
-test("shows checkout first and leaves room for the next check-in", async ({ page }) => {
+test("aligns check-in and checkout, and lets ongoing stays fill both slots", async ({ page }) => {
   const finalDay = "2027-04-10";
   await page.goto("/");
   await expect(page.locator(".ag-label").getByText("Stay", { exact: true })).toBeVisible();
+  const checkin = page.locator('[data-ag-overnight="2027-04-05"]')
+    .getByRole("button", { name: "Check in Hana House", exact: true });
+  const ongoing = page.locator('[data-ag-overnight="2027-04-06"]')
+    .getByRole("button", { name: "Hana House", exact: true });
   const finalNight = page.locator(`[data-ag-overnight="${finalDay}"]`);
-  await expect(finalNight.getByRole("button")).toHaveText(["Check outHana House"]);
+  const checkout = finalNight.getByRole("button", { name: "Check out Hana House" });
+  await expect(finalNight.getByRole("button")).toHaveText(["Hana House"]);
   await expect(finalNight.getByRole("button", { name: "Add stay" })).toHaveCount(0);
+  await expect(checkin).toHaveText("Hana House");
+  await expect(checkin.locator(".lucide-log-in")).toBeVisible();
+  await expect(checkout.locator(".lucide-log-out")).toBeVisible();
+  const [top, bottom, full] = await Promise.all([
+    checkout.boundingBox(), checkin.boundingBox(), ongoing.boundingBox(),
+  ]);
+  expect(top!.y + top!.height).toBeLessThan(bottom!.y);
+  expect(full!.y).toBeCloseTo(top!.y, 0);
+  expect(full!.y + full!.height).toBeCloseTo(bottom!.y + bottom!.height, 0);
+
+  const checkoutLabel = finalNight.getByText("Check out", { exact: true });
+  await expect(checkoutLabel).toBeHidden();
+  await checkout.hover();
+  await expect(checkoutLabel).toBeVisible();
+  await checkin.hover();
+  await expect(page.locator('[data-ag-overnight="2027-04-05"]')
+    .getByText("Check in", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Accommodation", exact: true }).click();
   await page.getByRole("button", { name: "Add stay", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
@@ -166,10 +188,11 @@ test("shows checkout first and leaves room for the next check-in", async ({ page
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await page.reload();
   await expect(finalNight.getByRole("button")).toHaveText([
-    "Check outHana House",
-    "Check inAirport hotel",
+    "Hana House",
+    "Airport hotel",
   ]);
-  const checkout = finalNight.getByRole("button", { name: "Check out Hana House" });
+  await expect(finalNight.locator(".ag-stay-checkin")
+    .getByRole("button", { name: "Check in Airport hotel", exact: true })).toBeVisible();
   await checkout.click();
   await expect(page.getByRole("dialog", { name: "Edit item" }).getByLabel("Checkout")).toHaveValue(finalDay);
 });

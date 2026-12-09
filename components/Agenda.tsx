@@ -16,6 +16,8 @@ import {
   Clock3,
   GitFork,
   List,
+  LogIn,
+  LogOut,
   Mountain,
   Pencil,
   X,
@@ -422,6 +424,7 @@ export default function Agenda({
     () => items.filter(isTimed).flatMap(transportSpans),
     [items],
   );
+  const stays = items.filter((item) => item.kind === "stay");
   const travelDays = timed.filter((span) => span.legSegment).map((span) => span.item.date);
   const days = tripDays({
     startDate: [trip.startDate, ...travelDays].sort()[0],
@@ -825,19 +828,20 @@ export default function Agenda({
     night?: string,
     stayAction?: "Check in" | "Check out",
   ) {
-    const Icon = itemIcon(item.category, item.subcategory);
+    const Icon =
+      stayAction === "Check in"
+        ? LogIn
+        : stayAction === "Check out"
+          ? LogOut
+          : itemIcon(item.category, item.subcategory);
     const title = itemTitle(item);
-    const label = stayAction ??
-      (item.kind === "idea" && item.blockId
-        ? "Suggestion"
-        : categoryNames[item.category]);
+    const label = item.kind === "idea" && item.blockId
+      ? "Suggestion"
+      : categoryNames[item.category];
     const content = (
       <>
         <Icon size={14} aria-hidden="true" />
-        <span className="ag-chip-name">
-          {stayAction && <small>{stayAction}</small>}
-          {title}
-        </span>
+        <span>{title}</span>
       </>
     );
     return (
@@ -852,16 +856,23 @@ export default function Agenda({
           <button
             type="button"
             className="ag-chip-title"
+            aria-label={stayAction ? `${stayAction} ${title}` : undefined}
             onClick={() => {
               if (item.blockId && openRegion === item.blockId) closeStops();
               onEdit?.(item.id);
             }}
-            title={`${label} · ${title}`}
+            title={stayAction ? undefined : `${label} · ${title}`}
           >
             {content}
           </button>
         ) : (
-          <div className="ag-chip-title">{content}</div>
+          <div className="ag-chip-title">
+            {stayAction && <span className="ag-sr">{stayAction}</span>}
+            {content}
+          </div>
+        )}
+        {stayAction && (
+          <span className="ag-stay-tooltip" aria-hidden="true">{stayAction}</span>
         )}
       </div>
     );
@@ -1462,56 +1473,62 @@ export default function Agenda({
               })}
             </div>
           )}
-          <div className="ag-row ag-strip">
+          <div className="ag-row ag-strip ag-stays">
             <div className="ag-gutter ag-label">
               <BedDouble size={15} aria-hidden="true" />
               <span>Stay</span>
             </div>
             {days.map((day) => {
-              const checkouts = items.filter(
-                (item) => item.kind === "stay" && item.endDate === day,
+              const checkouts = stays.filter((stay) => stay.endDate === day);
+              const checkins = stays.filter((stay) => stay.date === day);
+              const ongoing = stays.filter(
+                (stay) =>
+                  stay.date && stay.endDate && stay.date < day && day < stay.endDate,
               );
-              const nights = items.filter(
-                (item) =>
-                  item.kind === "stay" &&
-                  item.date &&
-                  item.endDate &&
-                  item.date <= day &&
-                  day < item.endDate,
-              );
+              const hasTransition = checkouts.length > 0 || checkins.length > 0;
+              const hasOngoing = ongoing.length > 0;
               return (
                 <div
                   key={day}
-                  className="ag-strip-cell ag-stay-cell"
+                  className={`ag-strip-cell ag-stay-cell${hasTransition && hasOngoing ? " ag-stay-mixed" : ""}`}
                   data-ag-overnight={day}
                   onDragOver={(event) =>
                     allowDrop(event, { day, strip: "stay" })
                   }
                   onDrop={(event) => drop(event, { day, strip: "stay" })}
                 >
-                  {checkouts.map((stay) => compactItem(stay, undefined, "Check out"))}
-                  {nights.map((stay) => compactItem(
-                    stay,
-                    day,
-                    stay.date === day ? "Check in" : undefined,
-                  ))}
-                  {checkouts.length > 0 && nights.length === 0 && (
-                    <div className="ag-stay-empty" aria-hidden="true" />
+                  {checkouts.length > 0 && (
+                    <div className="ag-stay-group ag-stay-checkout">
+                      {checkouts.map((stay) => compactItem(stay, undefined, "Check out"))}
+                    </div>
                   )}
-                  {!nights.length &&
-                    !checkouts.length &&
-                    day !== trip.endDate &&
-                    (canAdd ? (
-                      <button
-                        className="ag-empty"
-                        type="button"
-                        onClick={() => onAdd?.(day, undefined, "hotel")}
-                      >
-                        <Plus size={13} aria-hidden="true" /> Add stay
-                      </button>
-                    ) : (
-                      <span className="ag-dash">—</span>
-                    ))}
+                  {checkins.length > 0 && (
+                    <div className="ag-stay-group ag-stay-checkin">
+                      {checkins.map((stay) => compactItem(stay, day, "Check in"))}
+                    </div>
+                  )}
+                  {hasOngoing && (
+                    <div className="ag-stay-group ag-stay-ongoing">
+                      {ongoing.map((stay) => compactItem(stay, day))}
+                    </div>
+                  )}
+                  {!hasTransition &&
+                    !hasOngoing &&
+                    day !== trip.endDate && (
+                      <div className="ag-stay-group ag-stay-ongoing">
+                        {canAdd ? (
+                          <button
+                            className="ag-empty"
+                            type="button"
+                            onClick={() => onAdd?.(day, undefined, "hotel")}
+                          >
+                            <Plus size={13} aria-hidden="true" /> Add stay
+                          </button>
+                        ) : (
+                          <span className="ag-dash">—</span>
+                        )}
+                      </div>
+                    )}
                 </div>
               );
             })}
