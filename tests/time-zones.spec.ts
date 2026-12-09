@@ -59,7 +59,8 @@ test("converts a booking across midnight and keeps the confirmation when the vis
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Add activity", exact: true }).click();
+  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: "More options" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Name", { exact: true }).fill("Gallery opening");
   await form.getByRole("button", { name: "Timed", exact: true }).click();

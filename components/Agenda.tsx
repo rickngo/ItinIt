@@ -58,6 +58,8 @@ export type AgendaProps = {
   colors?: Palette;
   readOnly?: boolean;
   focusDay?: string;
+  reveal?: { day: string; entry?: string; region?: string };
+  onVisibleDay?: (day: string) => void;
   travelerId?: string;
   onEdit?: (id: string) => void;
   onEditSplit?: (id: string) => void;
@@ -307,6 +309,8 @@ export default function Agenda({
   colors = {},
   readOnly = false,
   focusDay,
+  reveal,
+  onVisibleDay,
   travelerId,
   onEdit,
   onEditSplit,
@@ -441,15 +445,37 @@ export default function Agenda({
     };
   }, [days.length]);
 
+  const initialDay = useRef(focusDay);
+  const horizontalPosition = useRef(0);
   useEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
     const headers = Array.from(
       box.querySelectorAll<HTMLElement>("[data-ag-header]"),
     );
-    const header = headers.find((node) => node.dataset.agHeader === focusDay);
-    box.scrollLeft = header ? header.offsetLeft - headers[0].offsetLeft : 0;
-  }, [focusDay, trip.id]);
+    const header = headers.find(
+      (node) => node.dataset.agHeader === (reveal?.day || initialDay.current),
+    );
+    if (!header) return;
+    box.scrollLeft = header.offsetLeft - headers[0].offsetLeft;
+    horizontalPosition.current = box.scrollLeft;
+    if (reveal?.entry) {
+      if (reveal.region) setOpenRegion(reveal.region);
+      const match = box.querySelector<HTMLElement>(
+        `[data-ag-entry="${CSS.escape(reveal.region || reveal.entry)}"]`,
+      );
+      if (match) {
+        const top =
+          match.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        if (
+          top < header.offsetHeight ||
+          top + match.offsetHeight > box.clientHeight
+        )
+          box.scrollTop += top - header.offsetHeight - 12;
+        box.scrollIntoView({ block: "nearest" });
+      }
+    }
+  }, [reveal, trip.id]);
 
   function page(direction: number) {
     const box = scrollRef.current;
@@ -580,7 +606,7 @@ export default function Agenda({
   function timeAtDrag(event: DragEvent, column: Element) {
     const grabOffset = event.dataTransfer.types.includes(ACTIVITY_DRAG_TYPE)
       ? getActivityGrabOffset()
-      : (dragEntryRef.current?.grabOffset ?? 0);
+      : dragEntryRef.current?.grabOffset ?? 0;
     return timeAtY(column, event.clientY - grabOffset);
   }
 
@@ -589,12 +615,15 @@ export default function Agenda({
     const minute = column ? timeAtDrag(event, column) : span.start;
     const source = dragEntryRef.current?.item;
     const visit = source && isTimed(source) ? getSpan(source) : null;
-    const suggestedDuration = event.dataTransfer.types.includes(ACTIVITY_DRAG_TYPE)
+    const suggestedDuration = event.dataTransfer.types.includes(
+      ACTIVITY_DRAG_TYPE,
+    )
       ? getActivityDuration()
       : source?.suggestedDuration;
     const duration = visit
       ? visit.end - visit.start
-      : suggestedDuration ?? Math.min(DEFAULT_VISIT_DURATION, span.end - span.start);
+      : suggestedDuration ??
+        Math.min(DEFAULT_VISIT_DURATION, span.end - span.start);
     // Keep the proposed start inside the window when the visit fits.
     return {
       day: span.day,
@@ -778,16 +807,16 @@ export default function Agenda({
       count && !item.primaryOptionId
         ? ""
         : item.route
-          ? `${item.route.from} → ${item.route.to}`
-          : item.location;
+        ? `${item.route.from} → ${item.route.to}`
+        : item.location;
     const bookedOptions = item.optionBookings
       ?.map((b) => item.options?.find((o) => o.id === b.activityId)?.title)
       .filter(Boolean);
     const bookingLabel = bookedOptions?.length
       ? "Booked: " + bookedOptions.join(", ")
       : item.booked
-        ? "Booked"
-        : "";
+      ? "Booked"
+      : "";
     const tall = end - start >= 50;
     const label = [
       title,
@@ -845,8 +874,8 @@ export default function Agenda({
               ? "Lands at " + item.route?.to
               : "Departs " + item.route?.from
             : item.route
-              ? location
-              : title}
+            ? location
+            : title}
         </span>
         {tall && (
           <span className="ag-event-detail">
@@ -940,7 +969,9 @@ export default function Agenda({
       <article
         key={item.id}
         data-ag-entry={item.id}
-        className={`ag-region${expanded ? " ag-expanded" : ""}${hasChildren ? " ag-region-inset" : ""}${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
+        className={`ag-region${expanded ? " ag-expanded" : ""}${
+          hasChildren ? " ag-region-inset" : ""
+        }${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
         style={style}
         title={label}
         {...dragProps(item)}
@@ -971,7 +1002,9 @@ export default function Agenda({
                 ref={expanded ? trigger : undefined}
                 aria-controls={summaryId}
                 aria-expanded={expanded}
-                aria-label={`${expanded ? "Hide" : "Show"} suggestions for ${title}`}
+                aria-label={`${
+                  expanded ? "Hide" : "Show"
+                } suggestions for ${title}`}
                 title={`${suggestions.length} suggestions`}
                 onClick={() => setOpenRegion(expanded ? null : item.id)}
               >
@@ -1112,7 +1145,9 @@ export default function Agenda({
           const freeMinutes = (visits[0]?.start ?? span.end) - span.start;
           return (
             <div
-              className={`ag-path-lane ${pathClass(span, path)}${interactive ? " ag-path-interactive" : ""}${dropTarget?.pathId === path.id ? " ag-path-drop" : ""}`}
+              className={`ag-path-lane ${pathClass(span, path)}${
+                interactive ? " ag-path-interactive" : ""
+              }${dropTarget?.pathId === path.id ? " ag-path-drop" : ""}`}
               key={path.id}
               data-ag-path={path.id}
               role="group"
@@ -1171,6 +1206,27 @@ export default function Agenda({
       <div
         className="ag-scroll"
         ref={scrollRef}
+        onScroll={(event) => {
+          const box = event.currentTarget;
+          if (
+            !onVisibleDay ||
+            Math.abs(box.scrollLeft - horizontalPosition.current) < 1
+          )
+            return;
+          horizontalPosition.current = box.scrollLeft;
+          const headers = Array.from(
+            box.querySelectorAll<HTMLElement>("[data-ag-header]"),
+          );
+          const first = headers[0];
+          if (!first) return;
+          const nearest = headers.reduce((a, b) =>
+            Math.abs(b.offsetLeft - first.offsetLeft - box.scrollLeft) <
+            Math.abs(a.offsetLeft - first.offsetLeft - box.scrollLeft)
+              ? b
+              : a,
+          );
+          if (nearest.dataset.agHeader) onVisibleDay(nearest.dataset.agHeader);
+        }}
         tabIndex={0}
         aria-label="Scroll through trip days and hours"
         onDragLeave={(event) => {
@@ -1372,7 +1428,9 @@ export default function Agenda({
                 <div
                   key={day}
                   data-ag-day={day}
-                  className={`ag-column${dropTarget?.day === day ? " ag-over" : ""}`}
+                  className={`ag-column${
+                    dropTarget?.day === day ? " ag-over" : ""
+                  }`}
                   onDragOver={(event) =>
                     allowDrop(event, {
                       day,
@@ -1388,9 +1446,9 @@ export default function Agenda({
                   onPointerDownCapture={(event) => {
                     dismissOnGridClick.current = Boolean(
                       openRegion &&
-                      (event.target === event.currentTarget ||
-                        (event.target instanceof HTMLElement &&
-                          event.target.matches("[data-ag-path]"))),
+                        (event.target === event.currentTarget ||
+                          (event.target instanceof HTMLElement &&
+                            event.target.matches("[data-ag-path]"))),
                     );
                   }}
                   onClick={(event) => {

@@ -32,6 +32,7 @@ async function addVisit(
   await page
     .getByRole("button", { name: `Add an activity on ${firstDay}` })
     .click();
+  await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
   await editor.getByLabel("Name", { exact: true }).fill(name);
   await editor.getByRole("button", { name: "Timed", exact: true }).click();

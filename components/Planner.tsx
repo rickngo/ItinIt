@@ -34,10 +34,12 @@ import {
   InterestButton,
   useActivityInterest,
 } from "./ActivityInterest";
+import ActivityPicker from "./ActivityPicker";
 import SplitEditor from "./SplitEditor";
 import Agenda from "./Agenda";
 import { ColorEditor, defaults, type Palette } from "./CategoryColors";
-import Library, { type LibrarySection } from "./Library";
+import Library, { type LibrarySection, type LibraryMemory } from "./Library";
+import { modePreset } from "./itemIcons";
 import { Accommodation, Transport } from "./TripLogistics";
 import { applyItem, deleteEntry, moveEntry, mergeEdit } from "@/lib/planning";
 import { Dialog, ItemForm, TripForm, blankItem, categoryNames } from "./Forms";
@@ -80,6 +82,7 @@ import {
   type ActivityInterest,
 } from "@/lib/cloud";
 type Overlay =
+  | { kind: "picker"; initial: Item; fresh: true; base: Trip }
   | { kind: "split"; splitId?: string; base: Trip }
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
   | { kind: "trip-settings"; base: Trip }
@@ -120,6 +123,27 @@ export default function Planner() {
     local.find((t) => t.id === selection) ||
     all[0] ||
     sampleTrip;
+  const workingDay =
+    focusDay >= trip.startDate && focusDay <= trip.endDate
+      ? focusDay
+      : trip.startDate;
+  const [reveal, setReveal] = useState<{ day: string; entry?: string; region?: string }>();
+  const [savedNotice, setSavedNotice] = useState("");
+  const [libraryMemory] = useState(() => new Map<string, LibraryMemory>());
+  function jump(day: string, entry?: string, region?: string) {
+    focus(day);
+    setReveal({ day, entry, region });
+  }
+  function showOnAgenda(item: Item) {
+    if (!item.date) return;
+    setTab("agenda");
+    if (travelerId && item.pathId && !trip.splits.some(split =>
+      split.paths.some(path => path.id === item.pathId && path.travelerIds.includes(travelerId)))) {
+      setView({key: viewKey, id: ""});
+    }
+    jump(item.date, item.id, item.kind === "idea" ? item.blockId || undefined : undefined);
+    open(null);
+  }
   const viewKey =
     "itinit.traveler-view." + (account?.id ?? "local") + "." + trip.id;
   const [view, setView] = useState<{ key: string; id: string } | null>(null);
@@ -220,6 +244,8 @@ export default function Planner() {
       localStorage.setItem("itinit.active", id);
     } catch {}
     focus("");
+    setReveal(undefined);
+    setSavedNotice("");
     setTab("agenda");
   };
   async function persist(
@@ -292,7 +318,7 @@ export default function Planner() {
     blockId?: string,
   ) =>
     show({
-      kind: "item",
+      kind: date && category === "activity" && !blockId ? "picker" : "item",
       initial: { ...blankItem(date, time || null, category), blockId },
       fresh: true,
       base: trip,
@@ -348,8 +374,40 @@ export default function Planner() {
     return true;
   }
   const saveItem = async (item: Item) => {
-    const base = overlay?.kind === "item" ? overlay.base : trip;
-    if (await commitEdit(applyItem(base, item), base)) open(null);
+    const base =
+      overlay?.kind === "item" || overlay?.kind === "picker"
+        ? overlay.base
+        : trip;
+    const next = applyItem(base, item);
+    if (!(await commitEdit(next, base))) return;
+    open(null);
+    if (item.date) {
+      const previous = new Set(
+        [...base.visits, ...base.dayIdeas, ...base.stays, ...base.blocks].map(
+          (row) => row.id,
+        ),
+      );
+      const occurrence = agendaItems(next).find(
+        (row) => row.id === item.id || !previous.has(row.id),
+      );
+      if (
+        occurrence &&
+        (tab === "agenda" ||
+          item.category === "activity" ||
+          item.category === "food")
+      ) {
+        showOnAgenda(occurrence);
+        setSavedNotice(
+          `${item.title} · ${formatDate(occurrence.date!)}${
+            occurrence.time
+              ? " · " + formatTime(occurrence.time)
+              : item.category === "hotel"
+              ? " · Overnight stay"
+              : " · Anytime"
+          }`,
+        );
+      } else jump(item.date);
+    }
   };
   const move = async (
     id: string,
@@ -359,7 +417,7 @@ export default function Planner() {
     pathId?: string,
   ) => {
     try {
-      await commitEdit(
+      const applied = await commitEdit(
         moveEntry(trip, id, day, time, blockId, pathId),
         trip,
         (visit) => {
@@ -372,6 +430,7 @@ export default function Planner() {
           });
         },
       );
+      if (applied) jump(day);
     } catch (e) {
       setError(message(e));
     }
@@ -422,6 +481,17 @@ export default function Planner() {
     <Library
       key={trip.id + section}
       section={section}
+      memory={libraryMemory}
+      entries={entries}
+      onSchedule={(a) =>
+        show({
+          kind: "picker",
+          initial: { ...libraryItem(trip, a), id: newId(), date: workingDay },
+          base: trip,
+          fresh: true,
+        })
+      }
+      onView={showOnAgenda}
       trip={trip}
       full={full}
       disabled={disabled}
@@ -438,7 +508,9 @@ export default function Planner() {
           applyItem(trip, {
             ...blankItem(null, null, kind),
             title,
-            subcategory,
+            subcategory:
+              subcategory ||
+              (kind === "transport" ? modePreset(title) : undefined),
             region,
             tags,
           }),
@@ -447,14 +519,16 @@ export default function Planner() {
       }}
       onEdit={edit}
       onUseReusable={(id) => {
-        const activity = reusableActivities(trip).find((entry) => entry.id === id);
+        const activity = reusableActivities(trip).find(
+          (entry) => entry.id === id,
+        );
         if (!activity) return;
         show({
           kind: "item",
           initial: {
             ...libraryItem(trip, activity),
             id: newId(),
-            date: focusDay || trip.startDate,
+            date: workingDay,
             time: "09:00",
           },
           fresh: true,
@@ -553,7 +627,12 @@ export default function Planner() {
                 key={key}
                 className={tab === key ? "active" : ""}
                 aria-current={tab === key ? "page" : undefined}
-                onClick={() => setTab(key)}
+                onClick={() => {
+                  if (key === tab) return;
+                  setTab(key);
+                  setSavedNotice("");
+                  setReveal(undefined);
+                }}
               >
                 <Icon size={16} />
                 {label}
@@ -571,8 +650,8 @@ export default function Planner() {
             {busy
               ? "Saving…"
               : cloudEntry
-                ? "Cloud workspace"
-                : "Saved on this device"}
+              ? "Cloud workspace"
+              : "Saved on this device"}
           </span>
         </div>
         {error && (
@@ -591,6 +670,7 @@ export default function Planner() {
           <>
             {tab === "hotel" && (
               <Accommodation
+                workingDay={workingDay}
                 trip={trip}
                 disabled={disabled}
                 onEdit={edit}
@@ -602,9 +682,7 @@ export default function Planner() {
                 entries={entries}
                 disabled={disabled}
                 onEdit={edit}
-                onAdd={() =>
-                  add(focusDay || trip.startDate, "09:00", "transport")
-                }
+                onAdd={() => add(workingDay, "09:00", "transport")}
               />
             )}
             {shelf(true, tab)}
@@ -616,7 +694,9 @@ export default function Planner() {
                 <h2>Trip agenda</h2>
                 <span className="zone">
                   <Globe2 size={13} />
-                  {entries.some(entry => entry.landing) ? "Local time changes at each landing" : trip.timeZone.replaceAll("_", " ") + " local time"}
+                  {entries.some((entry) => entry.landing)
+                    ? "Local time changes at each landing"
+                    : trip.timeZone.replaceAll("_", " ") + " local time"}
                 </span>
               </div>
               <div className="board-actions">
@@ -653,10 +733,9 @@ export default function Planner() {
                   <CalendarDays size={15} />
                   <select
                     aria-label="Jump to day"
-                    value={focusDay}
-                    onChange={(e) => focus(e.target.value)}
+                    value={workingDay}
+                    onChange={(e) => jump(e.target.value || trip.startDate)}
                   >
-                    <option value="">Jump to day</option>
                     {days.map((d) => (
                       <option key={d} value={d}>
                         {formatDate(d, {
@@ -671,13 +750,19 @@ export default function Planner() {
                 <button
                   className="primary"
                   disabled={disabled}
-                  onClick={() => add(focusDay || trip.startDate)}
+                  onClick={() => add(workingDay)}
                 >
                   <Plus size={17} />
-                  Add activity
+                  Add activity{" "}
+                  <span>· {formatDate(workingDay, { weekday: "short" })}</span>
                 </button>
               </div>
             </div>
+            {savedNotice && (
+              <p className="saved-feedback" role="status">
+                <Check size={15} /> {savedNotice}
+              </p>
+            )}
             <div className="board-layout">
               <div className="calendar-wrap">
                 <section className="legend" aria-label="Itinerary legend">
@@ -723,7 +808,9 @@ export default function Planner() {
                       fresh: true,
                     });
                   }}
-                  focusDay={focusDay}
+                  focusDay={workingDay}
+                  reveal={reveal}
+                  onVisibleDay={focus}
                   onEdit={edit}
                   onAdd={add}
                   onMove={move}
@@ -760,36 +847,57 @@ export default function Planner() {
       {overlay && (
         <Dialog
           title={
-            overlay.kind === "item"
+            overlay.kind === "picker"
+              ? "Add to " +
+                formatDate(overlay.initial.date!, {
+                  weekday: "long",
+                  month: "short",
+                  day: "numeric",
+                })
+              : overlay.kind === "item"
               ? overlay.fresh
                 ? overlay.initial.date
                   ? "Add itinerary item"
                   : "Add to library"
                 : "Edit item"
               : overlay.kind === "split"
-                ? overlay.splitId
-                  ? "Edit group split"
-                  : "Split group"
-                : overlay.kind === "new"
-                  ? "Create a trip"
-                  : overlay.kind === "trip-settings"
-                    ? "Edit trip"
-                    : overlay.kind === "trips"
-                      ? "My trips"
-                      : overlay.kind === "share"
-                        ? "Share trip"
-                        : "Workspace account"
+              ? overlay.splitId
+                ? "Edit group split"
+                : "Split group"
+              : overlay.kind === "new"
+              ? "Create a trip"
+              : overlay.kind === "trip-settings"
+              ? "Edit trip"
+              : overlay.kind === "trips"
+              ? "My trips"
+              : overlay.kind === "share"
+              ? "Share trip"
+              : "Workspace account"
           }
           onClose={() => {
             if (!busy) open(null);
           }}
         >
+          {overlay.kind === "picker" && (
+            <ActivityPicker
+              initial={overlay.initial}
+              trip={overlay.base}
+              busy={busy}
+              onCancel={() => open(null)}
+              onSave={saveItem}
+              onDetails={(initial) =>
+                show({ ...overlay, kind: "item", initial })
+              }
+            />
+          )}
           {overlay.kind === "item" && (
             <ItemForm
               initial={overlay.initial}
               trip={trip}
               isNew={overlay.fresh}
               busy={busy}
+              workingDay={workingDay}
+              onCancel={() => open(null)}
               renderInterest={renderInterest}
               onSave={saveItem}
               onDelete={async () => {
@@ -809,7 +917,7 @@ export default function Planner() {
               initial={overlay.base.splits.find(
                 (s) => s.id === overlay.splitId,
               )}
-              day={focusDay || trip.startDate}
+              day={workingDay}
               busy={busy}
               onSave={async (next) => {
                 if (await commitEdit(next, overlay.base)) open(null);
@@ -889,8 +997,8 @@ export default function Planner() {
                 {account
                   ? account.email
                   : cloudConfigured
-                    ? "Sign in with Google to save trips online and invite friends."
-                    : "Your trips are saved in this browser. Google sign-in is available when Supabase is configured."}
+                  ? "Sign in with Google to save trips online and invite friends."
+                  : "Your trips are saved in this browser. Google sign-in is available when Supabase is configured."}
               </p>
               {(cloudConfigured || account) && (
                 <button

@@ -20,6 +20,14 @@ The activity sidebar can filter by region, category and planning status. Travele
 
 Activities, Accommodation and Transport sit alongside Itinerary in the main navigation. Activities include meals. The default list labels its columns and uses distinct icons for subcategories such as museums, gardens and cafés. Each collection offers quick entry in a blank row and an optional card view. Opening a saved item lets the traveler add it to the itinerary. Removing an occurrence leaves the saved item available for another day. Travelers can set colors for built-in types and custom categories for each trip on their device. Save a transport mode once, then select it for any number of legs. Each leg owns its departure and arrival locations and times. Accommodation lists possible hotels and displays each night as booked, planned or needing accommodation. Count nights through the night before the trip’s end date and include the last night when a stay extends beyond it. A hotel stay entered with Friday check-in and Sunday checkout appears on Friday and Saturday nights. Moving or editing that stay once updates both nights. Separate trips have independent dates, ideas and sharing settings.
 
+### Saving and scheduling an activity
+
+Save a name at the top of Activities in either list or card view. Keep the draft and filters when switching trip tabs. From a day on the itinerary, find a saved activity or enter a new name in a short form. The day heading starts an anytime idea. Choosing a time on the grid starts a timed visit with the saved duration or one hour. More options opens the detailed editor for bookings, alternatives and region outings.
+
+Use the working itinerary day when scheduling from another tab. A saved activity lists its occurrences with their dates and times. Travelers can view or move one occurrence, or add another visit. After scheduling or moving an activity, show the destination day. Keep the saved item and its occurrence separate.
+
+Quick entry also saves a hotel or transport mode by name. Offer flight, train, bus, car, ferry and walking presets when adding a leg. Routes and times belong to the leg. Keep Region and Location out of transport mode entry.
+
 ## How the planner should feel
 
 A timed region block can hold both possible stops and scheduled visits. For example, “Explore Gion” might run from 13:00 to 16:00 with three possible stops. Open its list to browse those suggestions. Close it with the close button, Escape, or a tap outside. A tea ceremony scheduled for 14:00 to 14:45 appears directly on the calendar even when the list is closed. Assigning an activity a region makes it discoverable in the sidebar. Adding it to a particular outing is a separate choice.

@@ -1448,3 +1448,25 @@ button:disabled {
 }
 .ticket-fields legend, .ticket-summary strong { font-weight: 600; }
 .ticket-summary { font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* Short entry forms keep the current day and the next action together. */
+.activity-picker { gap: 12px; }
+.activity-picker small, .ideas > small[role="status"] { color: var(--muted); }
+.activity-suggestions, .entry-actions, .entry-placement, .saved-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.activity-suggestions button { white-space: normal; text-align: left; }
+.detail-link, .entry-actions button { color: var(--forest); background: transparent; border: none; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; font: inherit; }
+.detail-link { justify-self: start; align-self: start; }
+.entry-actions { margin: 0 0 8px 42px; font-size: .79rem; gap: 4px 12px; }
+.entry-placement { flex-basis: 100%; }
+.saved-feedback { color: var(--forest); margin: 0 0 10px; }
+.library-quick-add button { width: auto; padding-inline: 10px; }
+@media (pointer: coarse) {
+  .entry-actions button, .detail-link, .activity-suggestions button, .library-quick-add button { min-height: 44px; }
+}
+.full.transport-library .view-list :is(.library-columns, .idea-card) {
+  grid-template-columns: 30px minmax(0, 2fr) minmax(0, 1fr) 44px;
+}
+@media (max-width: 700px) {
+  .full.transport-library .view-list :is(.library-columns, .idea-card) { grid-template-columns: 26px minmax(0, 1fr) 38px; }
+  .full.transport-library .view-list .column-category { display: none; }
+}

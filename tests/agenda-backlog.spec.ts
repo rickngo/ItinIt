@@ -6,7 +6,8 @@ async function addTimedActivity(
   start: string,
   end: string,
 ) {
-  await page.getByRole("button", { name: "Add activity", exact: true }).click();
+  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
   await editor.getByLabel("Name", { exact: true }).fill(name);
   await editor.getByRole("button", { name: "Timed", exact: true }).click();
@@ -73,7 +74,8 @@ test("keeps a region title readable when its visit starts at the same time", asy
 }) => {
   await page.goto("/");
   const title = "Afternoon around the old market";
-  await page.getByRole("button", { name: "Add activity", exact: true }).click();
+  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
   await editor.getByLabel("Name", { exact: true }).fill(title);
   await editor.getByRole("combobox", { name: "Type", exact: true }).selectOption({

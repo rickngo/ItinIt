@@ -76,3 +76,10 @@ export function itemIcon(kind: Category, subcategory?: string) {
     ? icons[subcategory as Subcategory]
     : generalIcons[kind];
 }
+
+export function modePreset(name: string) {
+  const key = name.trim().toLowerCase();
+  return key === "walk"
+    ? "Walking"
+    : subcategories.transport.find((mode) => mode.toLowerCase() === key);
+}

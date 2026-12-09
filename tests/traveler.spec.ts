@@ -168,6 +168,12 @@ test("adds reusable activities on a phone", async ({ page }) => {
     await expect(savedItem(library, name)).toBeVisible();
   }
   for (const day of [firstDay, secondDay]) {
+    if (day === secondDay) {
+      await page
+        .getByRole("button", { name: "Activities", exact: true })
+        .click();
+      await reusable.click();
+    }
     await breakActivity.click();
     await dialog(page).getByLabel("Day", { exact: true }).fill(day);
     await dialog(page).getByLabel("Start time").fill("11:00");
@@ -220,6 +226,7 @@ test("chooses alternatives with a separate backup decision for each", async ({
   await page
     .getByRole("button", { name: `Add an activity on ${firstDay}` })
     .click();
+  await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", {
     name: /Add itinerary item|Edit item/,
   });
@@ -329,7 +336,8 @@ test("turns a booked visit into a choice and saves a declined new option in the 
 }) => {
   await page.goto("/");
   await createTrip(page, "Lisbon dinners");
-  await page.getByRole("button", { name: "Add activity", exact: true }).click();
+  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", {
     name: /Add itinerary item|Edit item/,
   });
@@ -423,7 +431,8 @@ test("keeps an after-midnight visit in the previous evening's agenda", async ({
 }) => {
   await page.goto("/");
   await createTrip(page, "Lisbon after dark");
-  await page.getByRole("button", { name: "Add activity", exact: true }).click();
+  await page.getByRole("button", { name: /^Add activity ·/ }).click();
+  await page.getByRole("button", { name: "More options" }).click();
   const editor = dialog(page);
   await editor.getByLabel("Name", { exact: true }).fill("Late tram");
   await editor.getByRole("button", { name: "Timed", exact: true }).click();
@@ -488,8 +497,9 @@ test("moves a region outing with booked and untimed stops and remembers the warn
   await page.goto("/");
   await createTrip(page, "Explore Alfama");
   const editor = dialog(page);
-  const add = page.getByRole("button", { name: "Add activity", exact: true });
+  const add = page.getByRole("button", { name: /^Add activity ·/ });
   await add.click();
+  await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Alfama outing");
   await editor
     .getByRole("combobox", { name: "Type", exact: true })
@@ -500,6 +510,7 @@ test("moves a region outing with booked and untimed stops and remembers the warn
   await editor.getByRole("button", { name: "Add item" }).click();
 
   await add.click();
+  await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Tile workshop");
   await editor.getByRole("button", { name: "Timed", exact: true }).click();
   await editor
@@ -512,6 +523,7 @@ test("moves a region outing with booked and untimed stops and remembers the warn
   await editor.getByRole("button", { name: "Add item" }).click();
 
   await add.click();
+  await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Browse bookshops");
   await editor.getByRole("button", { name: "Anytime", exact: true }).click();
   await editor
@@ -549,6 +561,7 @@ test("moves a region outing with booked and untimed stops and remembers the warn
       exact: true,
     })
     .click();
+  await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Gallery tour");
   await editor.getByRole("button", { name: "Timed", exact: true }).click();
   await editor.getByLabel("Start time").fill("14:15");
@@ -591,7 +604,8 @@ test.describe("phone", () => {
     await page.getByRole("button", { name: "Next day" }).tap();
     await expect(secondHeader).toBeInViewport({ ratio: 0.9 });
 
-    await page.getByRole("button", { name: "Add activity", exact: true }).tap();
+    await page.getByRole("button", { name: /^Add activity ·/ }).tap();
+    await page.getByRole("button", { name: "More options" }).click();
     await dialog(page)
       .getByLabel("Name", { exact: true })
       .fill("Alfama Guesthouse");
@@ -647,7 +661,7 @@ test("organizes library entries by type and keeps a removed visit available", as
     library.getByRole("button", { name: /Castle inn|Airport train/ }),
   ).toHaveCount(0);
   await library.getByRole("button", { name: "Card view" }).click();
-  await expect(library.getByLabel("New activity name")).toHaveCount(0);
+  await expect(library.getByLabel("New activity name")).toBeVisible();
   const walk = savedItem(library, /Castle walk/);
   await expect(walk.getByTitle("Unscheduled", { exact: true })).toBeVisible();
   await walk.click();
@@ -662,7 +676,8 @@ test("organizes library entries by type and keeps a removed visit available", as
   await expect(
     editor.getByRole("button", { name: "Library", exact: true }),
   ).toHaveCount(0);
-  await editor.getByRole("button", { name: "Save changes" }).click();
+  await editor.getByRole("button", { name: "Add visit" }).click();
+  await page.getByRole("button", { name: "Activities", exact: true }).click();
   await expect(walk.getByTitle("Scheduled", { exact: true })).toBeVisible();
   await expect(
     walk.getByRole("img", { name: "Museum", exact: true }),

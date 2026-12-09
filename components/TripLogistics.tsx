@@ -20,7 +20,8 @@ export function Accommodation({
   onEdit,
   disabled,
   onAdd,
-}: SectionProps & { onAdd: (day: string) => void }) {
+  workingDay,
+}: SectionProps & { workingDay: string; onAdd: (day: string) => void }) {
   const nights = tripDays(trip).filter(
     (date) => date < trip.endDate || trip.stays.some((s) => s.checkOut > date),
   );
@@ -47,7 +48,7 @@ export function Accommodation({
         <button
           className="outline-new"
           disabled={disabled}
-          onClick={() => onAdd(trip.startDate)}
+          onClick={() => onAdd(workingDay)}
         >
           <Plus size={15} />
           Add stay
@@ -59,8 +60,8 @@ export function Accommodation({
             const StatusIcon = booked
               ? Check
               : stays.length
-                ? BedDouble
-                : CircleDashed;
+              ? BedDouble
+              : CircleDashed;
             return (
               <li
                 key={day}
@@ -83,8 +84,8 @@ export function Accommodation({
                     {booked
                       ? "Booked"
                       : stays.length
-                        ? "Planned"
-                        : "Needs accommodation"}
+                      ? "Planned"
+                      : "Needs accommodation"}
                   </strong>
                   {stays.map((stay) => (
                     <button
