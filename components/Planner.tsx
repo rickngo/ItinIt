@@ -39,7 +39,13 @@ import Agenda from "./Agenda";
 import { ColorEditor, defaults, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection, type LibraryMemory } from "./Library";
 import { Accommodation, Transport } from "./TripLogistics";
-import { applyItem, deleteEntry, moveEntry, mergeEdit } from "@/lib/planning";
+import {
+  applyItem,
+  deleteEntry,
+  moveEntry,
+  mergeEdit,
+  resizeSplit,
+} from "@/lib/planning";
 import { Dialog, ItemForm, TripForm, blankItem, categoryNames } from "./Forms";
 import { sampleTrip } from "@/lib/seed";
 import {
@@ -760,6 +766,13 @@ export default function Planner() {
                   onEditSplit={(splitId, mode) =>
                     show({ kind: "split", splitId, mode, base: trip })
                   }
+                  onResizeSplit={async (id, endTime) => {
+                    try {
+                      await commitEdit(resizeSplit(trip, id, endTime), trip);
+                    } catch (e) {
+                      setError(message(e));
+                    }
+                  }}
                   onAddPathVisit={(date, time, pathId) => {
                     const split = trip.splits.find((s) =>
                       s.paths.some((p) => p.id === pathId),
@@ -848,11 +861,18 @@ export default function Planner() {
           onSave={async (next) => {
             if (!(await commitEdit(next, overlay.base))) return;
             open(null);
-            if (overlay.mode === "move") {
-              const split = next.splits.find((s) => s.id === overlay.splitId);
-              if (split) {
-                const { date, time } = clockFields(split.time);
-                jump(date);
+            const previous = overlay.base.splits.find(
+              (s) => s.id === overlay.splitId,
+            );
+            const split = previous
+              ? next.splits.find((s) => s.id === previous.id)
+              : next.splits.find(
+                  (s) => !overlay.base.splits.some((old) => old.id === s.id),
+                );
+            if (split && split.time.start.instant !== previous?.time.start.instant) {
+              const { date, time } = clockFields(split.time);
+              jump(date, split.id);
+              if (overlay.mode === "move") {
                 setSavedNotice(
                   `${split.title} · ${formatDate(date)} · ${formatTime(time)}`,
                 );

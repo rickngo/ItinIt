@@ -57,7 +57,7 @@ The group view shows concurrent paths alongside one copy of each shared event. A
 
 Visits can overlap across paths. Within one path, check for conflicts with that path and shared events. A path visit must fit the split window. To move it outside, switch it to **Whole group** or extend the split. Region outings and overnight stays are shared.
 
-From the agenda’s **Split paths** row, **Move split** changes the date or start time and carries every path’s visits with it. Preserve the split’s duration, each visit’s offset and duration, and confirmed booking times. Use **Edit split** to reorder or remove individual paths. Keep at least two paths in a split. Removing a path returns its visits to **Whole group** and makes its travelers unassigned. **Delete split** returns all its visits to the shared itinerary and keeps the travelers on the trip.
+A split has a single header above its path lanes on the agenda grid. Select the header to edit the split, or use **Move** to change its date or start time and carry every path’s visits with it. Preserve the split’s duration, each visit’s offset and duration, and confirmed booking times. Drag the bottom handle or use its arrow keys to change the end time while keeping all assigned visits inside the split. In the editor, reorder or remove individual paths. Keep at least two paths in a split. Removing a path returns its visits to **Whole group** and makes its travelers unassigned. **Delete split** returns all its visits to the shared itinerary and keeps the travelers on the trip.
 
 ## What to validate first
 

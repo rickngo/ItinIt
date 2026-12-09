@@ -107,6 +107,26 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   await expect(walk).not.toHaveAccessibleName(/Time conflict/);
   await expect(lunch).toBeVisible();
 
+  const splitWindow = day.getByRole("group", { name: "Exploring Lisbon" });
+  const splitHeader = splitWindow.getByRole("button", {
+    name: "Edit split Exploring Lisbon",
+  });
+  const resize = splitWindow.getByRole("button", {
+    name: "Resize split Exploring Lisbon",
+  });
+  await expect(page.getByText("Split paths", { exact: true })).toHaveCount(0);
+  await expect(splitHeader).toHaveText(/Exploring Lisbon.*10:00–11:00 AM/);
+  await resize.scrollIntoViewIfNeeded();
+  const grip = (await resize.boundingBox())!;
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 34, { steps: 6 });
+  await expect(splitHeader).toHaveText(/10:00–11:30 AM/);
+  await page.mouse.up();
+  await expect(splitHeader).toHaveText(/10:00–11:30 AM/);
+
   const itineraryView = page.getByLabel("Itinerary view");
   const selectedView = itineraryView.locator("option:checked");
   await expect(selectedView).toHaveText("Whole group");
@@ -114,6 +134,13 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   await expect(museum).toBeVisible();
   await expect(walk).toHaveCount(0);
   await expect(lunch).toBeVisible();
+
+  await resize.press("ArrowUp");
+  await expect(splitHeader).toHaveText(/10:00–11:15 AM/);
+  await resize.press("ArrowUp");
+  await expect(splitHeader).toHaveText(/10:00–11:00 AM/);
+  await resize.press("ArrowUp");
+  await expect(splitHeader).toHaveText(/10:00–11:00 AM/);
   await itineraryView.selectOption({ label: "Jonah" });
   await expect(museum).toHaveCount(0);
   await expect(walk).toBeVisible();
@@ -124,10 +151,9 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   await expect(museum).toHaveCount(0);
   await expect(walk).toBeVisible();
   await itineraryView.selectOption({ label: "Whole group" });
-  await page
-    .getByRole("button", { name: "Edit split Exploring Lisbon", exact: true })
-    .click();
+  await splitHeader.getByText("Exploring Lisbon", { exact: true }).click();
   const editSplit = page.getByRole("dialog", { name: "Edit group split" });
+  await expect(editSplit.getByLabel("End time")).toHaveValue("11:00");
   const mayaPath = editSplit.getByLabel("Path for Maya");
   await expect(mayaPath.locator("option:checked")).toHaveText("Arts");
   await expect(
@@ -184,10 +210,10 @@ test("moves a split with its visits and removes a path without losing the visit"
   await createSplit.getByRole("button", { name: "Save split" }).click();
   await expect(createSplit).toHaveCount(0);
 
-  const moveButton = page.getByRole("button", {
-    name: "Move split Exploring Lisbon",
-  });
-  await expect(moveButton).toHaveText("Move split");
+  const moveButton = oldDay
+    .getByRole("group", { name: "Exploring Lisbon" })
+    .getByRole("button", { name: "Move split Exploring Lisbon" });
+  await expect(moveButton).toHaveText("Move");
   await moveButton.focus();
   await page.keyboard.press("Enter");
   const moveDialog = page.getByRole("dialog", { name: "Move split" });

@@ -5,6 +5,7 @@ import {
   collections,
   daysBetween,
   flightLandings,
+  instantAt,
   zoneAtInstant,
   zoneForClock,
   libraryItem,
@@ -188,6 +189,27 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
     visit.time = time;
   }
   return finishTravelEdit(trip, next);
+}
+
+export function resizeSplit(trip: Trip, id: string, endTime: string): Trip {
+  const split = trip.splits.find((entry) => entry.id === id);
+  if (!split) throw Error("This split is no longer available.");
+
+  const { date, endTime: previousEnd } = clockFields(split.time);
+  if (endTime === previousEnd) return trip;
+  const end = {
+    ...split.time.end,
+    instant: instantAt(date, endTime, split.time.start.zone),
+  };
+  const time = { ...split.time, end };
+  if (clockFields(time).endTime !== endTime)
+    throw Error("Choose an end time that exists on this date.");
+  const next = {
+    ...trip,
+    splits: trip.splits.map((entry) => (entry.id === id ? { ...entry, time } : entry)),
+  };
+  validateTrip(next);
+  return next;
 }
 
 export function applyItem(trip: Trip, draft: Item): Trip {
