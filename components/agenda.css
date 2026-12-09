@@ -289,6 +289,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ag-leg .ag-event-meta > span:last-child {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.ag-leg-times {
+  display: grid;
+  color: var(--ag-detail);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ag-leg-times > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .ag-chip-title svg,
 .ag-event-title svg {

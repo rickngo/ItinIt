@@ -1,17 +1,29 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { timeZoneNames } from "@/lib/timeZones";
+import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
 import "./search-field.css";
+
+const fallbackZones = [
+  "UTC",
+  "America/New_York",
+  "America/Los_Angeles",
+  "Europe/London",
+  "Asia/Tokyo",
+  "Australia/Sydney",
+  "Asia/Singapore",
+];
 
 export function TimeZoneField({
   label,
   value,
   onChange,
+  suggestedZones = [],
 }: {
   label: string;
   value: string;
   onChange: (zone: string) => void;
+  suggestedZones?: string[];
 }) {
   const id = useId();
   const listId = `${id}-options`;
@@ -19,10 +31,21 @@ export function TimeZoneField({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
+  const [deviceZone, setDeviceZone] = useState("");
   const terms = query.toLowerCase().split(/[\s_/]+/).filter(Boolean);
-  const options = zones.filter((zone) =>
-    terms.every((term) => zone.toLowerCase().includes(term)),
-  );
+  const suggestions = new Map<string, string>();
+  if (open && terms.length === 0) {
+    for (const zone of [value, ...suggestedZones, deviceZone, ...fallbackZones]) {
+      if (!isTimeZone(zone)) continue;
+      const canonical = new Intl.DateTimeFormat("en", { timeZone: zone })
+        .resolvedOptions().timeZone.toLowerCase();
+      if (!suggestions.has(canonical)) suggestions.set(canonical, zone);
+      if (suggestions.size === 6) break;
+    }
+  }
+  const options = terms.length
+    ? zones.filter((zone) => terms.every((term) => zone.toLowerCase().includes(term)))
+    : [...suggestions.values()];
   const activeId = open && options[active] ? `${listId}-${active}` : undefined;
 
   useEffect(() => {
@@ -55,12 +78,16 @@ export function TimeZoneField({
           value={value}
           onFocus={(event) => {
             event.target.select();
+            setDeviceZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
             setOpen(true);
             setQuery("");
             setActive(-1);
           }}
           onBlur={() => setOpen(false)}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            if (!open) setQuery("");
+            setOpen(true);
+          }}
           onChange={(event) => {
             onChange(event.target.value);
             setQuery(event.target.value);
@@ -73,7 +100,8 @@ export function TimeZoneField({
             if (move) {
               event.preventDefault();
               setOpen(true);
-              setActive(Math.max(0, Math.min(options.length - 1, active + move)));
+              if (!open) setQuery("");
+              setActive(open ? Math.max(0, Math.min(options.length - 1, active + move)) : 0);
             } else if (open && event.key === "Escape") {
               event.preventDefault();
               event.stopPropagation();
@@ -82,7 +110,7 @@ export function TimeZoneField({
               const exact = options.find(
                 (zone) => zone.toLowerCase() === value.toLowerCase(),
               );
-              const selected = options[active] ?? exact ?? options[0];
+              const selected = options[active] ?? exact ?? (query ? options[0] : undefined);
               if (selected) {
                 event.preventDefault();
                 select(selected);

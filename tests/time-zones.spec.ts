@@ -100,19 +100,14 @@ test("places a date-line flight and overnight connection and labels each change 
     ["LAX", "JFK", "2027-04-06", "22:30", "2027-04-07", "06:45"],
   ]) {
     await page.getByRole("button", { name: "Add leg" }).click();
-    if (from === "HND") {
-      await form.getByLabel("Name", { exact: true }).fill("Flight");
-      await form.getByLabel("Subcategory").selectOption("Flight");
-    } else {
-      await form.getByLabel("Transport mode").selectOption({ label: "Flight" });
-    }
+    await form.getByLabel("Transport mode").selectOption({ label: "Flight" });
     await form.getByLabel("Departure airport (IATA code)").fill(from);
     await form.getByLabel("Arrival airport (IATA code)").fill(to);
     await form.getByLabel("Departure date").fill(day);
     await form.getByLabel("Departure time", { exact: true }).fill(departure);
     await form.getByLabel("Arrival date").fill(arrivalDay);
     await form.getByLabel("Arrival time", { exact: true }).fill(arrival);
-    await form.getByRole("button", { name: "Add item" }).click();
+    await form.getByRole("button", { name: "Add leg" }).click();
     const warning = page.getByRole("dialog", {
       name: "Overlapping commitments",
     });
@@ -159,4 +154,30 @@ test("handles a westbound date-line crossing and daylight-saving gaps and folds"
   const first = ticketEndpoint("2027-11-07", "01:30", "America/New_York");
   const second = ticketEndpoint("2027-11-07", "01:30", "America/New_York", true);
   expect(Date.parse(second.instant) - Date.parse(first.instant)).toBe(3600000);
+});
+
+test.describe("phone time-zone picker", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("fits six unique zone suggestions and supports touch and search", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Edit trip", exact: true }).click();
+    const zone = page.getByRole("combobox", { name: "Destination time zone" });
+    await zone.tap();
+    const list = page.getByRole("listbox", { name: "Destination time zone" });
+    const options = list.getByRole("option");
+    await expect(options).toHaveCount(6);
+    await expect(options.nth(0)).toHaveText("Asia/Tokyo");
+    await expect(options.nth(1)).toHaveText("America/Edmonton");
+    await expect(options.last()).toBeInViewport({ ratio: 1 });
+    expect(new Set(await options.allTextContents()).size).toBe(6);
+    expect(await list.evaluate((element) => element.scrollHeight)).toBeLessThanOrEqual(
+      await list.evaluate((element) => element.clientHeight),
+    );
+    await options.nth(1).tap();
+    await expect(zone).toHaveValue("America/Edmonton");
+    await zone.fill("Pacific Chatham");
+    await page.getByRole("option", { name: "Pacific/Chatham" }).tap();
+    await expect(zone).toHaveValue("Pacific/Chatham");
+  });
 });

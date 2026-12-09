@@ -65,6 +65,14 @@ export const subcategories: Record<Category, Subcategory[]> = {
   hotel: ["Hotel", "Guesthouse", "Apartment", "Camping"],
   transport: ["Train", "Bus", "Flight", "Ferry", "Car", "Cycling", "Walking"],
 };
+export const transportPresets = [
+  ["Flight", "Flight"],
+  ["Train", "Train"],
+  ["Bus", "Bus"],
+  ["Car", "Car"],
+  ["Ferry", "Ferry"],
+  ["Walk", "Walking"],
+] as const;
 const generalIcons = {
   activity: Compass,
   food: Utensils,

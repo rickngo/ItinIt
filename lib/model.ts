@@ -25,6 +25,7 @@ export type Item = legacy.Item & {
   useTicketTime?: boolean;
   agendaZone?: string;
   departure?: TimeRange["start"];
+  arrival?: TimeRange["end"];
   landing?: TimeRange["end"];
   subcategory?: string;
   subRegion?: string;
@@ -53,7 +54,11 @@ const zone = text.refine((s) => {
 }, "Unknown time zone");
 const row = z.object({ id, tripId: id, revision: z.number().int().positive() });
 const named = row.extend({ name: text.trim().min(1) });
-const endpoint = z.object({ instant: z.iso.datetime(), zone });
+const endpoint = z.object({
+  instant: z.iso.datetime(),
+  zone,
+  localZone: zone.optional(),
+});
 const range = z
   .object({ start: endpoint, end: endpoint, displayDay: date.optional() })
   .refine(
@@ -290,6 +295,15 @@ export function endpointLabel(endpoint: TimeRange["start"]) {
   return `${formatDate(date)} · ${formatTime(time)} · ${zone}`;
 }
 
+export function elapsedTime(start: TimeRange["start"], end: TimeRange["end"]) {
+  const minutes = Math.round((Date.parse(end.instant) - Date.parse(start.instant)) / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return [hours && `${hours}h`, (remainder || !hours) && `${remainder}m`]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function ticketEndpoint(
   day: string,
   time: string,
@@ -487,6 +501,8 @@ export function validateTrip(t: Trip) {
       throw Error(
         "The landing falls outside the trip dates. Extend the trip to include the arrival day.",
       );
+    if (v.route && localEndpoint(v.time.end).date > addDays(t.endDate, 1))
+      throw Error("The arrival falls outside this trip. Extend the trip to include it.");
     if (
       v.bookings.some((b) => b.ticketTime) &&
       localEndpoint(v.time.end).date > addDays(t.endDate, 1)
@@ -623,19 +639,22 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
     const conflictIds = [...overlappingVisits, ...overlappingBlocks].map(
       (entry) => entry.id,
     );
+    const saved = base(aid);
+    const transport = p.kind === "activity" && saved.category === "transport";
     return {
-      ...base(aid),
+      ...saved,
       id: v.id,
       pathId: path?.id,
       kind: "visit",
       ...clockFields(v.time),
       agendaZone: v.time.start.zone,
       ticketTime: v.flightTime ?? v.bookings[0]?.ticketTime,
-      departure: base(aid).category === "transport"
-        ? { ...v.time.start, zone: v.flightTime?.start.zone ?? v.time.start.zone }
+      departure: transport
+        ? { ...v.time.start, zone: v.time.start.localZone ?? v.flightTime?.start.zone ?? v.time.start.zone }
         : undefined,
+      arrival: transport ? v.time.end : undefined,
       landing:
-        v.route && base(aid).subcategory === "Flight" ? v.time.end : undefined,
+        v.route && saved.subcategory === "Flight" ? v.time.end : undefined,
       route: v.route,
       notes: v.notes || "",
       booked: !!v.bookings.length,

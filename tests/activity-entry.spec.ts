@@ -12,6 +12,44 @@ for (const phone of [false, true]) {
         isMobile: phone,
         reducedMotion: "reduce",
       });
+      test("saves list entries by name and makes optional details and cancel clear", async ({ page }) => {
+        await page.goto("/");
+        for (const [tab, noun, quickName, detailName, title, saveLabel] of [
+          ["Activities", "activity", "Print fair", "Museum tour", "Save an activity", "Save activity"],
+          ["Accommodation", "hotel", "River lodge", "City inn", "Save a hotel", "Save hotel"],
+          ["Transport", "transport mode", "Minibus", "City shuttle", "Save a transport mode", "Save transport mode"],
+        ]) {
+          await page.getByRole("navigation", { name: "Trip sections" })
+            .getByRole("button", { name: tab, exact: true }).click();
+          const library = page.locator(".ideas.full");
+          const quick = library.getByLabel(`New ${noun} name`);
+          await quick.fill(quickName);
+          await library.getByRole("button", { name: `Save new ${noun}` }).click();
+          await expect(library.getByText(quickName, { exact: true })).toBeVisible();
+          await library.getByRole("button", { name: `Add ${noun} with details` }).click();
+          const dialog = page.getByRole("dialog", { name: title });
+          const name = dialog.getByRole("textbox", { name: "Name", exact: true });
+          await expect(name).toHaveAttribute("required", "");
+          await dialog.getByText("Optional details", { exact: true }).click();
+          if (noun === "transport mode") {
+            await expect(dialog.getByLabel("Region", { exact: true })).toHaveCount(0);
+            await expect(dialog.getByLabel("Location", { exact: true })).toHaveCount(0);
+          } else {
+            await expect(dialog.getByLabel("Region", { exact: true })).toBeVisible();
+          }
+          await name.fill(detailName);
+          await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+          await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
+          await library.getByRole("button", { name: `Add ${noun} with details` }).click();
+          await name.fill(detailName);
+          await dialog.getByRole("button", { name: saveLabel, exact: true }).click();
+          await expect(library.getByText(detailName, { exact: true })).toBeVisible();
+        }
+        await page.getByRole("button", { name: "Itinerary", exact: true }).click();
+        const agenda = page.getByRole("region", { name: /daily agenda/ });
+        await expect(agenda.getByRole("button", { name: /Print fair|City inn|City shuttle/ })).toHaveCount(0);
+      });
+
       test("keeps the day and draft, schedules a saved idea once and moves its visit", async ({
         page,
       }) => {
@@ -36,7 +74,7 @@ for (const phone of [false, true]) {
         await page
           .getByRole("button", { name: "Add leg", exact: true })
           .click();
-        await expect(dialog.getByLabel("Day", { exact: true })).toHaveValue(
+        await expect(dialog.getByLabel("Departure date")).toHaveValue(
           "2027-04-08",
         );
         await dialog

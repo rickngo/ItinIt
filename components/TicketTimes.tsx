@@ -46,11 +46,13 @@ export function TicketFields({
   value,
   onChange,
   showZone,
+  suggestedZones,
 }: {
   label: string;
   value: LocalTime;
   onChange: (value: LocalTime) => void;
   showZone: boolean;
+  suggestedZones?: string[];
 }) {
   let repeated = false;
   try {
@@ -68,6 +70,7 @@ export function TicketFields({
           {label} date
           <input
             type="date"
+            required
             value={value.date}
             onChange={(e) => onChange({ ...value, date: e.target.value })}
           />
@@ -76,6 +79,7 @@ export function TicketFields({
           {label} time
           <input
             type="time"
+            required
             value={value.time}
             onChange={(e) => onChange({ ...value, time: e.target.value })}
           />
@@ -85,6 +89,7 @@ export function TicketFields({
         <TimeZoneField
           label={label + " time zone"}
           value={value.zone}
+          suggestedZones={suggestedZones}
           onChange={(zone) => onChange({ ...value, zone })}
         />
       )}

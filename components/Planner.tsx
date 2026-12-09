@@ -86,7 +86,7 @@ type Overlay =
   | { kind: "split"; splitId?: string; base: Trip }
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
   | { kind: "trip-settings"; base: Trip }
-  | { kind: "new" | "trips" | "share" | "account" };
+  | { kind: "new" | "trips" | "share" | "account" | "legend" };
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Please try again.";
 
@@ -496,7 +496,6 @@ export default function Planner() {
       full={full}
       disabled={disabled}
       colors={colors}
-      onColors={() => editColors(true)}
       interestByActivity={interestByActivity}
       viewer={interest.viewer}
       onToggleInterest={toggleInterest}
@@ -639,7 +638,8 @@ export default function Planner() {
               </button>
             ))}
           </nav>
-          <span className="save-state">
+          <div className="trip-view-tools">
+            <span className="save-state">
             {busy ? (
               <LoaderCircle size={15} />
             ) : cloudEntry ? (
@@ -652,7 +652,11 @@ export default function Planner() {
               : cloudEntry
               ? "Cloud workspace"
               : "Saved on this device"}
-          </span>
+            </span>
+            <button className="legend-settings" onClick={() => show({ kind: "legend" })}>
+              <Layers3 size={16} aria-hidden="true" /> Legend
+            </button>
+          </div>
         </div>
         {error && (
           <div className="notice" role="alert">
@@ -725,6 +729,13 @@ export default function Planner() {
                 <button
                   className="outline-new"
                   disabled={disabled}
+                  onClick={() => add(workingDay, "09:00", "transport")}
+                >
+                  <TrainFront size={16} aria-hidden="true" /> Add transport
+                </button>
+                <button
+                  className="outline-new"
+                  disabled={disabled}
                   onClick={() => show({ kind: "split", base: trip })}
                 >
                   <Route size={16} /> Split group
@@ -765,24 +776,6 @@ export default function Planner() {
             )}
             <div className="board-layout">
               <div className="calendar-wrap">
-                <section className="legend" aria-label="Itinerary legend">
-                  <div className="legend-categories">
-                    {(Object.keys(categoryNames) as Category[]).map((c) => (
-                      <span key={c}>
-                        <i style={{ background: colors[c] || defaults[c] }} />
-                        {categoryNames[c]}
-                      </span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="legend-settings"
-                    onClick={() => editColors(true)}
-                  >
-                    <PaletteIcon size={16} aria-hidden="true" />
-                    Category colors
-                  </button>
-                </section>
                 <Agenda
                   key={trip.id}
                   trip={trip}
@@ -810,7 +803,9 @@ export default function Planner() {
                   }}
                   focusDay={workingDay}
                   reveal={reveal}
-                  onVisibleDay={focus}
+                  onVisibleDay={(day) => {
+                    if (days.includes(day)) focus(day);
+                  }}
                   onEdit={edit}
                   onAdd={add}
                   onMove={move}
@@ -857,8 +852,14 @@ export default function Planner() {
               : overlay.kind === "item"
               ? overlay.fresh
                 ? overlay.initial.date
-                  ? "Add itinerary item"
-                  : "Add to library"
+                  ? overlay.initial.category === "transport"
+                    ? "Add transport leg"
+                    : "Add itinerary item"
+                  : overlay.initial.category === "hotel"
+                  ? "Save a hotel"
+                  : overlay.initial.category === "transport"
+                  ? "Save a transport mode"
+                  : "Save an activity"
                 : "Edit item"
               : overlay.kind === "split"
               ? overlay.splitId
@@ -872,12 +873,37 @@ export default function Planner() {
               ? "My trips"
               : overlay.kind === "share"
               ? "Share trip"
+              : overlay.kind === "legend"
+              ? "Legend"
               : "Workspace account"
           }
           onClose={() => {
             if (!busy) open(null);
           }}
         >
+          {overlay.kind === "legend" && (
+            <div className="form">
+              <ul className="legend-categories" aria-label="Category key">
+                {Object.entries(categoryNames).map(([id, name]) => (
+                  <li key={id}>
+                    <i aria-hidden="true" style={{ background: colors[id] || defaults[id as Category] }} />
+                    {name}
+                  </li>
+                ))}
+                {trip.categories.filter((category) => colors[category.id]).map(({ id, name }) => (
+                  <li key={id}>
+                    <i aria-hidden="true" style={{ background: colors[id] }} />
+                    {name}
+                  </li>
+                ))}
+              </ul>
+              <footer>
+                <button className="outline-new" onClick={() => editColors(true)}>
+                  <PaletteIcon size={16} aria-hidden="true" /> Category colors
+                </button>
+              </footer>
+            </div>
+          )}
           {overlay.kind === "picker" && (
             <ActivityPicker
               initial={overlay.initial}

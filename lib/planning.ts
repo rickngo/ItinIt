@@ -44,8 +44,10 @@ function applyTravelClocks(trip: Trip, changedFlights = false) {
   for (const record of [...trip.visits, ...trip.blocks, ...trip.splits]) {
     const previous = record.time;
     const flight = landings.includes(previous.end);
+    const localTransport = Boolean(previous.start.localZone);
     const fixed =
       flight ||
+      localTransport ||
       ("bookings" in record &&
         record.bookings.length > 0 &&
         (changedFlights ||
@@ -64,7 +66,7 @@ function applyTravelClocks(trip: Trip, changedFlights = false) {
       record.time = {
         ...previous,
         start: { ...previous.start, zone },
-        end: flight ? previous.end : { ...previous.end, zone },
+        end: flight || localTransport ? previous.end : { ...previous.end, zone },
         displayDay:
           zone === previous.start.zone ? previous.displayDay : undefined,
       };
@@ -144,7 +146,8 @@ function moveRange(
     Date.parse(target.start.instant) - Date.parse(range.start.instant),
   );
   shifted.start.zone = zone;
-  if (range.start.zone === range.end.zone) shifted.end.zone = zone;
+  if (!range.start.localZone && range.start.zone === range.end.zone)
+    shifted.end.zone = zone;
   shifted.displayDay = target.displayDay;
   return shifted;
 }
@@ -286,6 +289,8 @@ export function applyItem(trip: Trip, draft: Item): Trip {
     source.subcategory === "Flight" &&
     !!draft.route &&
     !choice;
+  const localTransport = draft.category === "transport" && !!draft.route && !choice;
+  const existingVisit = trip.visits.find((visit) => visit.id === draft.id);
   const bookings: TimedVisit["bookings"] = (
     choice ? Boolean(draft.bookedActivityId) : draft.booked
   )
@@ -293,7 +298,12 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         {
           activityId: bookedActivityId,
           reference: draft.bookingReference,
-          ticketTime: flight ? undefined : draft.ticketTime,
+          ticketTime: flight
+            ? undefined
+            : localTransport
+              ? existingVisit?.bookings.find((b) => b.activityId === bookedActivityId)?.ticketTime ??
+                draft.ticketTime
+              : draft.ticketTime,
         },
       ]
     : [];
@@ -309,7 +319,6 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         bookings.push(booking);
     }
   }
-  const existingVisit = trip.visits.find((visit) => visit.id === draft.id);
   const sameClocks =
     original?.time === draft.time && original.endTime === draft.endTime;
   const landings = flightLandings(t);
@@ -320,8 +329,12 @@ export function applyItem(trip: Trip, draft: Item): Trip {
   const time =
     ticket && ticketZone
       ? {
-          start: { ...ticket.start, zone: ticketZone },
-          end: { ...ticket.end, zone: flight ? ticket.end.zone : ticketZone },
+          start: {
+            ...ticket.start,
+            zone: ticketZone,
+            ...(localTransport ? { localZone: ticket.start.zone } : {}),
+          },
+          end: { ...ticket.end, zone: localTransport ? ticket.end.zone : ticketZone },
         }
       : existingVisit && sameClocks
         ? original.date === draft.date
@@ -337,9 +350,16 @@ export function applyItem(trip: Trip, draft: Item): Trip {
   if (flight && draft.ticketTime) time.end.zone = draft.ticketTime.end.zone;
   if (!flight && bookings.length && !original?.booked)
     bookings[0].ticketTime ??= structuredClone(time);
+  const unchangedFlightTimes =
+    time.start.instant === existingVisit?.time.start.instant &&
+    time.end.instant === existingVisit.time.end.instant &&
+    time.start.localZone === original?.departure?.zone &&
+    time.end.zone === existingVisit.time.end.zone;
   t.visits.push({
     ...row,
-    flightTime: flight ? draft.ticketTime : undefined,
+    flightTime: flight
+      ? (unchangedFlightTimes ? existingVisit?.flightTime : undefined) ?? draft.ticketTime
+      : undefined,
     plan,
     ...(draft.category === "transport" && !choice && draft.route
       ? { route: draft.route }

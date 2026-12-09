@@ -2,7 +2,7 @@ import { BedDouble, CircleDashed, Check, Plus } from "lucide-react";
 import {
   formatDate,
   endpointLabel,
-  formatTime,
+  elapsedTime,
   tripDays,
   type Trip,
   type Item,
@@ -132,7 +132,7 @@ export function Transport({
 }) {
   const legs = entries
     .filter(
-      (i) => i.kind === "visit" && i.category === "transport" && !i.options,
+      (i) => i.departure && i.arrival,
     )
     .sort(
       (a, b) =>
@@ -173,31 +173,9 @@ export function Transport({
                     <small>{leg.route ? leg.title : leg.location}</small>
                   </span>
                   <span className="leg-time">
-                    {leg.landing && leg.departure ? (
-                      <>
-                        <small>
-                          Departs · {endpointLabel(leg.departure)}
-                        </small>
-                        <small>
-                          Arrives · {endpointLabel(leg.landing)}
-                        </small>
-                      </>
-                    ) : (
-                      <>
-                        <time>
-                          {formatDate(leg.date!, {
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </time>
-                        <small>
-                          {formatTime(leg.time!)} – {formatTime(leg.endTime!)}
-                          {Number(leg.endTime!.slice(0, 2)) >= 24
-                            ? " (+1 day)"
-                            : ""}
-                        </small>
-                      </>
-                    )}
+                    <small>Departs · {endpointLabel(leg.departure!)}</small>
+                    <small>Arrives · {endpointLabel(leg.arrival!)}</small>
+                    <small>{elapsedTime(leg.departure!, leg.arrival!)}</small>
                   </span>
                 </button>
               </li>

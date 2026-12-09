@@ -6,7 +6,7 @@
   position: absolute;
   z-index: 5;
   inset: auto 0 calc(100% + 0.25rem);
-  max-height: min(13rem, 28dvh);
+  max-height: min(17rem, 44dvh);
   overflow: auto;
   margin: 0;
   padding: 0.25rem;
@@ -18,7 +18,10 @@
 }
 
 .search-field-list li {
-  padding: 0.45rem 0.6rem;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.35rem 0.6rem;
   overflow-wrap: anywhere;
 }
 

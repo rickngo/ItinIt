@@ -8,7 +8,6 @@ import {
   FlagTriangleLeft,
   List,
   LayoutGrid,
-  Palette as PaletteIcon,
   Plus,
   Search,
 } from "lucide-react";
@@ -60,7 +59,6 @@ export default function Library({
   disabled,
   full,
   colors,
-  onColors,
   onQuickAdd,
   section = "activity",
   interestByActivity,
@@ -84,7 +82,6 @@ export default function Library({
   onUseReusable: (id: string) => void;
   onAdd: (kind: Category) => void;
   colors: Palette;
-  onColors: () => void;
   onQuickAdd: (
     title: string,
     kind: Category,
@@ -332,16 +329,15 @@ export default function Library({
         </span>
         <h2>{sectionTitles[section]}</h2>
         <span className="count">{sectionItems.length}</span>
-        {!full && (
-          <button
-            disabled={disabled}
-            className="icon add-idea"
-            aria-label={`Add ${noun} to library`}
-            onClick={() => onAdd(section)}
-          >
-            <Plus size={17} />
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={disabled}
+          className="outline-new library-add-details"
+          aria-label={`Add ${noun} with details`}
+          onClick={() => onAdd(section)}
+        >
+          <Plus size={15} aria-hidden="true" /> Add with details
+        </button>
       </div>
       <form
         className="library-quick-add"
@@ -401,7 +397,7 @@ export default function Library({
           aria-label={`Save new ${noun}`}
           disabled={disabled || !name.trim()}
         >
-          Save
+          Save to list
         </button>
       </form>
       {error && (
@@ -480,10 +476,6 @@ export default function Library({
         </select>
       </div>
       <div className="library-tools">
-        <button className="color-tool" onClick={onColors}>
-          <PaletteIcon size={15} />
-          Colors
-        </button>
         <div role="group" aria-label="Library layout">
           <button
             aria-label="List view"
@@ -525,10 +517,20 @@ export default function Library({
             )}
           </div>
         )}
+        {sidebar && (
+          <details className="activity-submenu" open>
+            <summary>
+              Unplanned <span className="count">{available.length}</span>
+            </summary>
+            <div className="activity-submenu-items">
+              {available.map(renderEntry)}
+            </div>
+          </details>
+        )}
         {planned.length > 0 && (
           <details className="activity-submenu">
             <summary>
-              Planned activities <span className="count">{planned.length}</span>
+              Planned <span className="count">{planned.length}</span>
             </summary>
             <div className="activity-submenu-items">
               {planned.map(renderEntry)}
@@ -537,13 +539,13 @@ export default function Library({
         )}
         {templates.length > 0 && (
           <details className="activity-submenu">
-            <summary>Reusable activities</summary>
+            <summary>Reusable</summary>
             <div className="activity-submenu-items">
               {templates.map(renderEntry)}
             </div>
           </details>
         )}
-        {available.map(renderEntry)}
+        {!sidebar && available.map(renderEntry)}
         {!library.length && (
           <p className="shelf-caption">
             No matching {sectionTitles[section].toLowerCase()}.

@@ -170,7 +170,7 @@ test("drags a saved activity into a path and moves the visit to another path", a
   await splitEditor.getByRole("button", { name: "Save split" }).click();
   await expect(splitEditor).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Add activity to library" }).click();
+  await page.getByRole("button", { name: "Add activity with details" }).click();
   const activityEditor = page.getByRole("dialog");
   await activityEditor.getByLabel("Name", { exact: true }).fill("Tile museum");
   await activityEditor.getByRole("button", { name: "Save activity" }).click();
@@ -222,7 +222,7 @@ test("drags a saved activity into a path and moves the visit to another path", a
     "data-ag-entry",
     visitId!,
   );
-  await page.locator("aside summary").filter({ hasText: "Planned activities" }).click();
+  await page.locator("aside summary").filter({ hasText: /^Planned/ }).click();
   await expect(savedActivity).toBeVisible();
 
   await page.reload();

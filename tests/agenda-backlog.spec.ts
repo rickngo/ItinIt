@@ -108,16 +108,17 @@ test("keeps a region title readable when its visit starts at the same time", asy
 test.describe("phone agenda", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("opens category colors above the agenda without page overflow", async ({
+  test("opens the shared legend by touch without page overflow", async ({
     page,
   }) => {
     await page.goto("/");
-    const legend = page.getByRole("region", { name: "Itinerary legend" });
-    const agenda = page.getByRole("region", { name: /daily agenda/ });
-    const legendBounds = await legend.boundingBox();
-    const agendaBounds = await agenda.boundingBox();
-    expect(legendBounds!.y + legendBounds!.height).toBeLessThan(agendaBounds!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.getByRole("button", { name: "Activities", exact: true }).tap();
+    const header = page.locator(".trip-view-tools");
+    await expect(header.getByText("Saved on this device")).toBeVisible();
+    await header.getByRole("button", { name: "Legend", exact: true }).tap();
+    const legend = page.getByRole("dialog", { name: "Legend", exact: true });
+    await expect(legend.getByRole("listitem")).toHaveText(["Activity", "Food & drink", "Hotel stay", "Transport"]);
     await legend.getByRole("button", { name: "Category colors" }).tap();
     await expect(page.getByRole("dialog", { name: "Category colors" })).toBeVisible();
   });
@@ -133,7 +134,57 @@ test("leaves the final night blank until a stay is explicitly added", async ({ p
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
   await editor.getByLabel("Name", { exact: true }).fill("Airport hotel");
   await editor.getByLabel("Check-in").fill(finalDay);
-  await editor.getByRole("button", { name: "Add item" }).click();
+  await editor.getByRole("button", { name: "Add stay" }).click();
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await expect(finalNight.getByRole("button", { name: "Airport hotel" })).toBeVisible();
+});
+
+test("keeps activity sidebar groups independently expandable", async ({ page }) => {
+  await page.goto("/");
+  const sidebar = page.locator("aside");
+  const unplanned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
+  const planned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Planned/ }) });
+  const reusable = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Reusable$/ }) });
+  await expect(unplanned).toHaveAttribute("open", "");
+  await expect(planned).not.toHaveAttribute("open");
+  await expect(reusable).not.toHaveAttribute("open");
+  await unplanned.locator("summary").press("Enter");
+  await planned.locator("summary").click();
+  await expect(unplanned).not.toHaveAttribute("open");
+  await expect(planned.getByRole("button", { name: /^Heritage Kiyomizu-dera/ })).toBeVisible();
+  await reusable.locator("summary").click();
+  await expect(reusable.getByRole("button", { name: /Freshen Up/ })).toBeVisible();
+});
+
+test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Jump to day").selectOption("2027-04-09");
+  await page.getByRole("button", { name: "Add transport", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Add transport leg" });
+  const mode = editor.getByLabel("Transport mode");
+  await expect(mode.locator("optgroup[label='Transport presets'] option")).toHaveText(
+    ["Flight", "Train", "Bus", "Car", "Ferry", "Walk"],
+  );
+  await mode.selectOption({ label: "Walk" });
+  await expect(editor.getByLabel("Name", { exact: true })).toHaveCount(0);
+  await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
+  await expect(editor.getByLabel("To", { exact: true })).toHaveValue("");
+  await expect(editor.getByLabel("Departure date")).toHaveValue("2027-04-09");
+  await editor.getByLabel("From", { exact: true }).fill("North station");
+  await editor.getByLabel("To", { exact: true }).fill("South station");
+  await editor.getByLabel("Departure time", { exact: true }).fill("23:00");
+  await editor.getByLabel("Arrival date").fill("2027-04-10");
+  await editor.getByLabel("Arrival time", { exact: true }).fill("02:00");
+  await editor.getByRole("button", { name: "Add leg" }).click();
+  await expect(editor).toHaveCount(0);
+
+  await page.reload();
+  const first = page.locator('[data-ag-day="2027-04-09"] [data-leg-segment="first"]');
+  const last = page.locator('[data-ag-day="2027-04-10"] [data-leg-segment="last"]');
+  await expect(first.getByRole("button")).toHaveAccessibleName(/North station → South station.*11:00 PM.*2:00 AM.*3h/);
+  await expect(first.getByText("3h", { exact: true })).toBeVisible();
+  await expect(first).toHaveCSS("height", "64px");
+  await expect(last).toHaveCSS("height", "132px");
+  await last.getByRole("button").click();
+  await expect(page.getByRole("dialog").getByLabel("Transport mode").locator("option:checked")).toHaveText("Walk");
 });
