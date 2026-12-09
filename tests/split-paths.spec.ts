@@ -101,9 +101,15 @@ test("plans concurrent paths for named travelers and reunites the group", async 
 
   const arts = day.getByRole("group", { name: "Arts", exact: true });
   const outdoors = day.getByRole("group", { name: "Outdoors", exact: true });
-  await expect(museum.and(arts.getByRole("button"))).toBeVisible();
+  const pathPicker = day.getByLabel("Path for Exploring Lisbon");
   await expect(walk.and(outdoors.getByRole("button"))).toBeVisible();
+  await pathPicker.selectOption({ label: "Arts" });
+  await expect(museum.and(arts.getByRole("button"))).toBeVisible();
+  await expect(walk).toHaveCount(0);
   await expect(museum).not.toHaveAccessibleName(/Time conflict/);
+  await pathPicker.selectOption({ label: "Outdoors" });
+  await expect(walk.and(outdoors.getByRole("button"))).toBeVisible();
+  await expect(museum).toHaveCount(0);
   await expect(walk).not.toHaveAccessibleName(/Time conflict/);
   await expect(lunch).toBeVisible();
 
@@ -115,17 +121,23 @@ test("plans concurrent paths for named travelers and reunites the group", async 
     name: "Resize split Exploring Lisbon",
   });
   await expect(page.getByText("Split paths", { exact: true })).toHaveCount(0);
-  await expect(splitHeader).toHaveText(/Exploring Lisbon.*10:00–11:00 AM/);
+  await expect(splitHeader).toHaveText("Exploring Lisbon");
+  await expect(splitHeader).toHaveAccessibleDescription("10:00–11:00 AM");
   await resize.scrollIntoViewIfNeeded();
+  const stack = (await splitWindow.boundingBox())!;
+  const ten = (await page.locator(".ag-tick").getByText("10 AM", { exact: true }).boundingBox())!;
+  const eleven = (await page.locator(".ag-tick").getByText("11 AM", { exact: true }).boundingBox())!;
+  expect(Math.abs(stack.y - ten.y)).toBeLessThan(1);
+  expect(Math.abs(stack.y + stack.height - eleven.y)).toBeLessThan(1);
   const grip = (await resize.boundingBox())!;
   const x = grip.x + grip.width / 2;
   const y = grip.y + grip.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + 34, { steps: 6 });
-  await expect(splitHeader).toHaveText(/10:00–11:30 AM/);
+  await expect(splitHeader).toHaveAccessibleDescription("10:00–11:30 AM");
   await page.mouse.up();
-  await expect(splitHeader).toHaveText(/10:00–11:30 AM/);
+  await expect(splitHeader).toHaveAccessibleDescription("10:00–11:30 AM");
 
   const itineraryView = page.getByLabel("Itinerary view");
   const selectedView = itineraryView.locator("option:checked");
@@ -136,11 +148,11 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   await expect(lunch).toBeVisible();
 
   await resize.press("ArrowUp");
-  await expect(splitHeader).toHaveText(/10:00–11:15 AM/);
+  await expect(splitHeader).toHaveAccessibleDescription("10:00–11:15 AM");
   await resize.press("ArrowUp");
-  await expect(splitHeader).toHaveText(/10:00–11:00 AM/);
+  await expect(splitHeader).toHaveAccessibleDescription("10:00–11:00 AM");
   await resize.press("ArrowUp");
-  await expect(splitHeader).toHaveText(/10:00–11:00 AM/);
+  await expect(splitHeader).toHaveAccessibleDescription("10:00–11:00 AM");
   await itineraryView.selectOption({ label: "Jonah" });
   await expect(museum).toHaveCount(0);
   await expect(walk).toBeVisible();
@@ -265,8 +277,12 @@ test("moves a split with its visits and removes a path without losing the visit"
   await expect(editDialog).toHaveCount(0);
 
   await page.reload();
-  await expect(window.getByRole("group")).toHaveCount(2);
-  await expect(window.getByRole("group").first()).toHaveAccessibleName("Markets");
+  await expect(window.getByRole("group")).toHaveCount(1);
+  await expect(window.getByRole("group", { name: "Markets" })).toBeVisible();
+  const picker = window.getByLabel("Path for Exploring Lisbon");
+  await picker.selectOption({ label: "Outdoors" });
+  await expect(window.getByRole("group", { name: "Outdoors" })).toBeVisible();
+  await expect(window.getByRole("group", { name: "Markets" })).toHaveCount(0);
   await expect(window.getByRole("button", { name: /^Tile museum,/ })).toHaveCount(
     0,
   );
@@ -305,26 +321,30 @@ test("drags a saved activity into a path and moves the visit to another path", a
   const artsVisit = arts.getByRole("button", { name: visitName });
   const outdoorsVisit = outdoors.getByRole("button", { name: visitName });
 
-  async function dragIntoPath(source: Locator, path: Locator) {
-    await path.scrollIntoViewIfNeeded();
+  async function startDrag(source: Locator) {
     await source.hover();
     const origin = (await source.boundingBox())!;
-    const lane = (await path.boundingBox())!;
-    const x = lane.x + lane.width / 2;
-    const y = lane.y + lane.height / 2;
     await page.mouse.down();
     await page.mouse.move(
       origin.x + origin.width / 2 + 8,
       origin.y + origin.height / 2,
       { steps: 4 },
     );
-    await page.mouse.move(x, y, { steps: 12 });
-    await page.mouse.move(x + 1, y);
-    await expect(path).toHaveClass(/ag-path-drop/);
-    await page.mouse.up();
   }
 
-  await dragIntoPath(savedActivity, arts);
+  async function dragOver(target: Locator) {
+    const bounds = (await target.boundingBox())!;
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    await page.mouse.move(x, y, { steps: 12 });
+    await page.mouse.move(x + 1, y);
+  }
+
+  await arts.scrollIntoViewIfNeeded();
+  await startDrag(savedActivity);
+  await dragOver(arts);
+  await expect(splitWindow.locator(".ag-split-surface")).toHaveClass(/ag-path-drop/);
+  await page.mouse.up();
   await expect(artsVisit).toBeVisible();
   const visitCard = "xpath=ancestor::*[@data-ag-entry][1]";
   const visitId = await artsVisit
@@ -332,7 +352,15 @@ test("drags a saved activity into a path and moves the visit to another path", a
     .getAttribute("data-ag-entry");
   expect(visitId).toBeTruthy();
 
-  await dragIntoPath(artsVisit, outdoors);
+  await startDrag(artsVisit);
+  await dragOver(splitWindow.getByLabel("Path for Exploring Lisbon"));
+  const destination = splitWindow
+    .getByRole("group", { name: "Drop on a path" })
+    .getByRole("button", { name: "Outdoors" });
+  await expect(destination).toBeVisible();
+  await dragOver(destination);
+  await expect(destination).toHaveClass(/ag-path-drop/);
+  await page.mouse.up();
   await expect(artsVisit).toHaveCount(0);
   await expect(outdoorsVisit).toBeVisible();
   await expect(outdoorsVisit.locator(visitCard)).toHaveAttribute(
