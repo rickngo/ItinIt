@@ -939,7 +939,7 @@ export default function Agenda({
     const label = [
       title,
       categoryNames[item.category],
-      time,
+      leg && time,
       location,
       leg && `Departs ${leg.departure}, arrives ${leg.arrival}, ${leg.duration}`,
       decision,
@@ -965,7 +965,6 @@ export default function Agenda({
     const content = leg ? (
       <>
         <span className="ag-event-meta">
-          <Icon size={12} aria-hidden="true" />
           <span>
             {span.endpoint === "departure" && item.route
               ? "Departs " + item.route.from
@@ -975,7 +974,10 @@ export default function Agenda({
           </span>
           <span>{leg.duration}</span>
         </span>
-        <span className="ag-event-name">{leg.route}</span>
+        <span className="ag-event-name ag-activity-title">
+          <Icon size={12} aria-hidden="true" />
+          {leg.route}
+        </span>
         <span className="ag-leg-times">{leg.clocks}</span>
         {end - start >= 80 && (
           <span className="ag-leg-times">
@@ -989,11 +991,6 @@ export default function Agenda({
     ) : (
       <>
         <span className="ag-event-meta">
-          <Icon size={12} aria-hidden="true" />
-          <span className="ag-event-time">{time}</span>
-          {landings.length > 0 && cardZone && (
-            <span>· {cardZone.split("/").at(-1)?.replaceAll("_", " ")}</span>
-          )}
           {item.conflict && (
             <>
               <TriangleAlert
@@ -1014,7 +1011,8 @@ export default function Agenda({
             </span>
           )}
         </span>
-        <span className="ag-event-name">
+        <span className="ag-event-name ag-activity-title">
+          <Icon size={12} aria-hidden="true" />
           {span.endpoint
             ? landing
               ? "Lands at " + item.route?.to
@@ -1080,7 +1078,6 @@ export default function Agenda({
     const label = [
       title,
       "Region",
-      rangeLabel(start, end),
       item.conflict && "Time conflict",
     ]
       .filter(Boolean)
@@ -1097,18 +1094,19 @@ export default function Agenda({
     );
     const content = (
       <>
-        <span className="ag-event-meta">
-          <Mountain size={13} aria-hidden="true" />
-          <span className="ag-event-time">{rangeLabel(start, end)}</span>
-          {item.conflict && (
+        {item.conflict && (
+          <span className="ag-event-meta">
             <TriangleAlert
               size={12}
               className="ag-conflict"
               aria-hidden="true"
             />
-          )}
+          </span>
+        )}
+        <span className="ag-event-name ag-activity-title">
+          <Mountain size={13} aria-hidden="true" />
+          {title}
         </span>
-        <span className="ag-event-name">{title}</span>
       </>
     );
     return (

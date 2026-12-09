@@ -621,6 +621,14 @@ button.ag-event-title {
   font-weight: 690;
   letter-spacing: -0.012em;
 }
+.ag-activity-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ag-activity-title svg {
+  flex: none;
+}
 .ag-event-detail {
   flex: none;
   margin-top: 2px;
@@ -697,10 +705,6 @@ button.ag-event-title {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-height: 13px;
-}
-.ag-region-header .ag-event-time,
-.ag-region-visit .ag-event-time {
-  flex: none;
 }
 .ag-region-controls {
   display: flex;
