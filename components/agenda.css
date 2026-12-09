@@ -159,6 +159,14 @@
   justify-content: flex-start;
 }
 
+.ag-stay-cell {
+  justify-content: flex-start;
+}
+
+.ag-stay-empty {
+  min-height: 29px;
+}
+
 .ag-split-summary {
   min-width: 0;
   padding: 6px;
@@ -288,6 +296,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ag-chip-name small {
+  display: block;
+  font-size: 9px;
+  font-weight: 650;
 }
 .ag-leg .ag-event-meta > span:last-child {
   margin-inline-start: auto;

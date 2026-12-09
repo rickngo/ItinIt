@@ -406,11 +406,15 @@ test("shares an unscheduled activity's interest between its row and popup", asyn
     activity.getByTitle("Unscheduled", { exact: true }),
   ).toBeVisible();
   await expect(rowToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(rowToggle.locator(".interest-stack")).toHaveCount(0);
   await rowToggle.click();
   await expect(rowToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(rowToggle.locator(".interest-heart").first()).toHaveText("Y");
+  await expect(rowToggle.locator(".interest-heart").first()).toHaveAttribute("data-active", "true");
+  await expect(rowToggle).toHaveAccessibleDescription("Interested: You");
   await activity.click();
   await expect(popupToggle).toHaveAttribute("aria-pressed", "true");
-  await expect(editor.getByText("You", { exact: true })).toBeVisible();
+  await expect(popupToggle).toHaveAttribute("title", "Interested: You");
   await editor.getByRole("button", { name: "Close dialog" }).click();
 
   await page.reload();
@@ -421,6 +425,7 @@ test("shares an unscheduled activity's interest between its row and popup", asyn
   await expect(popupToggle).toHaveAttribute("aria-pressed", "false");
   await editor.getByRole("button", { name: "Close dialog" }).click();
   await expect(rowToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(rowToggle.locator(".interest-stack")).toHaveCount(0);
 
   await page.reload();
   await activities.click();
@@ -617,8 +622,7 @@ test.describe("phone", () => {
     await dialog(page).getByLabel("Checkout").fill(thirdDay);
     await dialog(page).getByRole("button", { name: "Add stay" }).tap();
     const nights = page.getByRole("button", {
-      name: "Alfama Guesthouse",
-      exact: true,
+      name: /^(?:Check in )?Alfama Guesthouse$/,
     });
     await expect(nights).toHaveCount(2);
 

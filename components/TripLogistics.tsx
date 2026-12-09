@@ -171,6 +171,9 @@ export function Transport({
                         : leg.title}
                     </strong>
                     <small>{leg.route ? leg.title : leg.location}</small>
+                    <span className="leg-booking" data-booked={Boolean(leg.booked)}>
+                      {leg.booked ? "Booked" : "Planned"}
+                    </span>
                   </span>
                   <span className="leg-time">
                     <small>Departs · {endpointLabel(leg.departure!)}</small>

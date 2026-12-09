@@ -162,6 +162,20 @@ export type DayIdea = z.infer<typeof idea>;
 export type TimedVisit = z.infer<typeof visit>;
 export type RegionBlock = z.infer<typeof block>;
 export type HotelStay = z.infer<typeof stay>;
+
+export function savedTransportModes(trip: Trip): SavedActivity[] {
+  const legacyLegs = new Set<string>();
+  const routedModes = new Set<string>();
+  for (const visit of trip.visits) {
+    if (visit.plan.kind !== "activity") continue;
+    (visit.route ? routedModes : legacyLegs).add(visit.plan.activityId);
+  }
+  return trip.activities.filter(
+    (activity) =>
+      activity.kind === "transport" &&
+      (!legacyLegs.has(activity.id) || routedModes.has(activity.id)),
+  );
+}
 export type TimeRange = z.infer<typeof range>;
 export type Trip = z.infer<typeof tripSchema>;
 export const collections = [

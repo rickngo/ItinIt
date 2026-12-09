@@ -1322,6 +1322,16 @@ button:disabled {
 .leg-time {
   text-align: right;
 }
+.leg-booking {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.leg-booking[data-booked="true"] {
+  color: var(--forest);
+}
 @media (max-width: 650px) {
   .viewbar {
     flex-wrap: wrap;
@@ -1374,6 +1384,9 @@ button:disabled {
   height: 100%;
   padding-right: 49px;
 }
+.interest-row:has(.interest-stack) .idea-card {
+  padding-right: 87px;
+}
 .library-columns.with-interest {
   padding-right: 49px;
 }
@@ -1402,35 +1415,58 @@ button:disabled {
   top: 50%;
   transform: translateY(-50%);
   border-color: transparent;
-  width: 32px;
-  padding: 0;
+  min-width: 32px;
+  padding: 2px 3px;
 }
 .interest-button:hover,
 .interest-button[aria-pressed="true"] {
   background: #f8e9e4;
   color: #8e453a;
 }
-.interest-badges {
+.interest-stack {
   display: inline-flex;
   align-items: center;
-  margin-left: 6px;
-  gap: 2px;
-  vertical-align: middle;
+  isolation: isolate;
 }
-.interest-initials,
-.interest-extra {
-  display: inline-grid;
-  place-content: center;
-  font-size: 0.6rem;
-  font-weight: 650;
+.interest-heart {
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: #fff;
+}
+.interest-heart + .interest-heart {
+  margin-inline-start: -6px;
+}
+.interest-heart svg {
+  grid-area: 1 / 1;
+  stroke: #8e453a;
+  fill: #a25750;
+}
+.interest-heart[data-current="true"] {
+  z-index: 1;
+}
+.interest-heart[data-current="true"] svg {
+  fill: #8e453a;
+}
+.interest-heart[data-active="false"] {
+  color: #8e453a;
+}
+.interest-heart[data-active="false"] svg {
+  fill: var(--paper);
+}
+.interest-heart span {
+  grid-area: 1 / 1;
+  margin-top: -2px;
+  font-size: 0.54rem;
+  font-weight: 750;
   line-height: 1;
+  pointer-events: none;
 }
-.interest-initials {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #e4e9f1;
-  color: #3f526c;
+.interest-extra {
+  margin-inline-start: 2px;
+  color: var(--muted);
+  font-size: 0.64rem;
+  font-weight: 650;
 }
 .popup-interest {
   display: flex;

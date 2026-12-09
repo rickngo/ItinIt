@@ -775,17 +775,24 @@ export default function Agenda({
     );
   }
 
-  function compactItem(item: Item, night?: string) {
+  function compactItem(
+    item: Item,
+    night?: string,
+    stayAction?: "Check in" | "Check out",
+  ) {
     const Icon = itemIcon(item.category, item.subcategory);
     const title = itemTitle(item);
-    const label =
-      item.kind === "idea" && item.blockId
+    const label = stayAction ??
+      (item.kind === "idea" && item.blockId
         ? "Suggestion"
-        : categoryNames[item.category];
+        : categoryNames[item.category]);
     const content = (
       <>
         <Icon size={14} aria-hidden="true" />
-        <span>{title}</span>
+        <span className="ag-chip-name">
+          {stayAction && <small>{stayAction}</small>}
+          {title}
+        </span>
       </>
     );
     return (
@@ -794,7 +801,7 @@ export default function Agenda({
         className={`ag-chip ag-${item.category}`}
         style={itemColor(item)}
         data-ag-entry={item.id}
-        {...dragProps(item, night)}
+        {...(stayAction !== "Check out" ? dragProps(item, night) : {})}
       >
         {canEdit ? (
           <button
@@ -1416,10 +1423,13 @@ export default function Agenda({
           <div className="ag-row ag-strip">
             <div className="ag-gutter ag-label">
               <BedDouble size={15} aria-hidden="true" />
-              <span>Overnight</span>
+              <span>Stay</span>
             </div>
             {days.map((day) => {
-              const stays = items.filter(
+              const checkouts = items.filter(
+                (item) => item.kind === "stay" && item.endDate === day,
+              );
+              const nights = items.filter(
                 (item) =>
                   item.kind === "stay" &&
                   item.date &&
@@ -1430,15 +1440,24 @@ export default function Agenda({
               return (
                 <div
                   key={day}
-                  className="ag-strip-cell"
+                  className="ag-strip-cell ag-stay-cell"
                   data-ag-overnight={day}
                   onDragOver={(event) =>
                     allowDrop(event, { day, strip: "stay" })
                   }
                   onDrop={(event) => drop(event, { day, strip: "stay" })}
                 >
-                  {stays.map((stay) => compactItem(stay, day))}
-                  {!stays.length &&
+                  {checkouts.map((stay) => compactItem(stay, undefined, "Check out"))}
+                  {nights.map((stay) => compactItem(
+                    stay,
+                    day,
+                    stay.date === day ? "Check in" : undefined,
+                  ))}
+                  {checkouts.length > 0 && nights.length === 0 && (
+                    <div className="ag-stay-empty" aria-hidden="true" />
+                  )}
+                  {!nights.length &&
+                    !checkouts.length &&
                     day !== trip.endDate &&
                     (canAdd ? (
                       <button

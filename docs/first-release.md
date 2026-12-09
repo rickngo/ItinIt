@@ -22,7 +22,7 @@ The activity sidebar can filter by region, category and planning status. Travele
 
 Activities, Accommodation and Transport sit alongside Itinerary in the main navigation. Activities include meals. The default list labels its columns and uses distinct icons for subcategories such as museums, gardens and cafés. Each collection offers quick entry in a blank row and an optional card view. Opening a saved item lets the traveler add it to the itinerary. Removing an occurrence leaves the saved item available for another day. Travelers can set colors for built-in types and custom categories for each trip on their device. Save a transport mode once, then select it for any number of legs. Each leg owns its departure and arrival locations and times. Accommodation lists possible hotels and displays each night as booked, planned or needing accommodation. Count nights through the night before the trip’s end date and include the last night when a stay extends beyond it. A hotel stay entered with Friday check-in and Sunday checkout appears on Friday and Saturday nights. Moving or editing that stay once updates both nights. Separate trips have independent dates, ideas and sharing settings.
 
-On the trip’s final day, show explicitly scheduled overnight stays and skip the missing-accommodation prompt.
+The agenda’s **Stay** row shows **Check out** for a departing hotel above **Check in** for an arriving hotel. Leave the check-in space empty on checkout-only days. Keep the hotel visible on nights between check-in and checkout. On the trip’s final day, show scheduled stays and skip the missing-accommodation prompt.
 
 ### Saving and scheduling an activity
 
@@ -63,6 +63,10 @@ A traveler can create a trip, save a suggestion, put it on a day, move it across
 - [x] Provide Flight, Train, Bus, Car, Ferry and Walk presets, with route and booking details entered for each leg.
 - [x] Schedule a leg directly from the itinerary with **Add transport**.
 - [x] Put **Legend** beside the save status across all trip tabs, with **Category colors** accessible by touch and keyboard.
+- [x] Add **Booked** and **Planned** status to the scheduled **Transport legs** summary.
+- [x] List the built-in presets and saved custom modes in **Transport modes** below the scheduled legs.
+- [x] Show checkout and check-in in the itinerary’s **Stay** row.
+- [x] Show activity interest as stacked hearts with traveler initials.
 
 ## Options and future group planning
 
@@ -76,7 +80,7 @@ If an editor chooses ramen, ask “Keep sushi as a backup for this lunch?” Off
 
 Let a traveler mark or clear their interest directly in the Activities list or in the activity popup. Show the same state in both places, including for unscheduled ideas. Interest belongs to the saved activity within the trip. If someone marks a museum before it has a date, their badge follows that museum when an editor schedules it or adds it as an alternative. Scheduling it twice still gives that traveler one badge.
 
-Use a small Interested toggle and compact traveler badges beside the activity name. Keep the planning-status flag in its own column. A list row can show a few initials and an overflow count, with the full names available in the popup. Travelers can express interest in multiple alternatives. Choosing one for the slot is a separate, optional action.
+When someone marks interest, show stacked hearts with traveler initials and reveal the interested travelers’ names on hover. Put the current traveler’s heart on top, outlined until they mark interest and filled afterward. Include other travelers who marked interest, with a count for any additional hearts. Travelers can express interest in multiple alternatives. Choosing one for the slot is a separate, optional action.
 
 ### Split paths and personal itineraries
 

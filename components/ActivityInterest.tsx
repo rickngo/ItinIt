@@ -129,40 +129,30 @@ export function useActivityInterest(
   };
 }
 
-export function InterestBadges({
-  people,
-  viewer,
+function InterestHeart({
+  name,
+  active,
+  current = false,
 }: {
-  people: ActivityInterest[];
-  viewer: string;
+  name: string;
+  active: boolean;
+  current?: boolean;
 }) {
-  if (!people.length) return null;
+  const initials = name
+    .trim()
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join("")
+    .toLocaleUpperCase();
   return (
     <span
-      className="interest-badges"
-      aria-label={
-        "Interested: " +
-        people.map((p) => (p.userId === viewer ? "You" : p.name)).join(", ")
-      }
+      className="interest-heart"
+      data-current={current}
+      data-active={active}
     >
-      {people.slice(0, 3).map((person) => (
-        <span
-          className="interest-initials"
-          key={person.userId}
-          title={person.name}
-        >
-          {person.name
-            .split(/\s+/u)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((word) => Array.from(word)[0])
-            .join("")
-            .toLocaleUpperCase()}
-        </span>
-      ))}
-      {people.length > 3 && (
-        <span className="interest-extra">+{people.length - 3}</span>
-      )}
+      <Heart size={25} />
+      <span>{initials}</span>
     </span>
   );
 }
@@ -170,32 +160,51 @@ export function InterestBadges({
 export function InterestButton({
   people,
   viewer,
+  viewerName,
   name,
   disabled,
   onToggle,
 }: {
   people: ActivityInterest[];
   viewer: string;
+  viewerName: string;
   name?: string;
   disabled: boolean;
   onToggle: () => void;
 }) {
-  const active = people.some((p) => p.userId === viewer);
+  const current = people.find((p) => p.userId === viewer);
+  const others = people.filter((p) => p.userId !== viewer);
+  const active = Boolean(current);
+  const names = people.map((person) => person.userId === viewer ? "You" : person.name);
+  const description = names.length ? "Interested: " + names.join(", ") : undefined;
   return (
     <button
       type="button"
       className={"interest-button" + (name ? " compact" : "")}
       aria-label={name ? "Interested in " + name : "Interested"}
       aria-pressed={active}
-      title={active ? "Clear your interest" : "Mark as interested"}
+      aria-description={description}
+      title={description ?? "Mark as interested"}
       disabled={disabled}
       onClick={onToggle}
     >
-      <Heart
-        size={15}
-        aria-hidden="true"
-        fill={active ? "currentColor" : "none"}
-      />
+      {description ? (
+        <span className="interest-stack" aria-hidden="true">
+          <InterestHeart
+            name={current?.name || viewerName}
+            active={active}
+            current
+          />
+          {others.slice(0, 2).map((person) => (
+            <InterestHeart key={person.userId} name={person.name} active />
+          ))}
+          {others.length > 2 && (
+            <span className="interest-extra">+{others.length - 2}</span>
+          )}
+        </span>
+      ) : (
+        <Heart size={17} aria-hidden="true" />
+      )}
       {!name && "Interested"}
     </button>
   );

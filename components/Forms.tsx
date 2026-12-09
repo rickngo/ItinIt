@@ -263,7 +263,13 @@ export function ItemForm({
     occurrence && (choice ? Boolean(item.bookedActivityId) : item.booked);
   const date = item.date ?? workingDay;
   const flight = leg && item.subcategory === "Flight";
-  const [modeSelection, setModeSelection] = useState(initial.activityId ?? "");
+  const [modeSelection, setModeSelection] = useState(() => {
+    const preset = transportPresets.find(
+      ([name, subcategory]) =>
+        name === initial.title && subcategory === initial.subcategory,
+    );
+    return initial.activityId ?? (preset ? "preset:" + preset[0] : "");
+  });
   const [editTicket, setEditTicket] = useState(false);
   const [arrivalDateEdited, setArrivalDateEdited] = useState(false);
   const [ticketStart, setTicketStart] = useState(() =>

@@ -11,16 +11,17 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { InterestBadges, InterestButton } from "./ActivityInterest";
+import { InterestButton } from "./ActivityInterest";
 import type { ActivityInterest } from "@/lib/cloud";
 import { startActivityDrag, endActivityDrag } from "./agendaDrag";
-import { itemIcon, subcategories } from "./itemIcons";
+import { itemIcon, subcategories, transportPresets } from "./itemIcons";
 import { categoryNames } from "./Forms";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
   formatDate,
   formatTime,
   reusableActivities,
+  savedTransportModes,
   type Category,
   type Item,
   type SavedActivity,
@@ -55,6 +56,7 @@ export default function Library({
   onView,
   onEdit,
   onUseReusable,
+  onUseTransportPreset,
   onAdd,
   disabled,
   full,
@@ -63,6 +65,7 @@ export default function Library({
   section = "activity",
   interestByActivity,
   viewer,
+  viewerName,
   onToggleInterest,
   interestDisabled,
   interestError,
@@ -74,12 +77,14 @@ export default function Library({
   onView: (item: Item) => void;
   interestByActivity: Map<string, ActivityInterest[]>;
   viewer: string;
+  viewerName: string;
   onToggleInterest: (id: string) => void;
   interestDisabled: boolean;
   interestError?: string;
   trip: Trip;
   onEdit: (id: string) => void;
   onUseReusable: (id: string) => void;
+  onUseTransportPreset: (name: string, subcategory: string, activityId?: string) => void;
   onAdd: (kind: Category) => void;
   colors: Palette;
   onQuickAdd: (
@@ -95,9 +100,9 @@ export default function Library({
   const memoryKey = [trip.id, section, full ? "full" : "sidebar"].join("/");
   const previous = memory.get(memoryKey);
   const [query, search] = useState(previous?.query || ""),
-    [region, chooseRegion] = useState(previous?.region || ""),
-    [tag, chooseTag] = useState(previous?.tag || ""),
-    [status, chooseStatus] = useState(previous?.status || "");
+    [region, chooseRegion] = useState(section === "transport" ? "" : previous?.region ?? ""),
+    [tag, chooseTag] = useState(section === "transport" ? "" : previous?.tag ?? ""),
+    [status, chooseStatus] = useState(section === "transport" ? "" : previous?.status ?? "");
   const [view, setView] = useState<"list" | "cards">(previous?.view || "list");
   const [name, setName] = useState(previous?.name || "");
   const [error, setError] = useState("");
@@ -110,12 +115,30 @@ export default function Library({
   const sidebar = section === "activity" && !full;
   const reusable = section === "activity" ? reusableActivities(trip) : [];
   const reusableIds = new Set(reusable.map((a) => a.id));
-  const sectionItems = trip.activities.filter(
-    (a) => (a.kind === "food" ? "activity" : a.kind) === section,
-  );
+  const sectionItems = section === "transport"
+    ? savedTransportModes(trip)
+    : trip.activities.filter(
+        (a) => (a.kind === "food" ? "activity" : a.kind) === section,
+      );
   const persistedIds = new Set(sectionItems.map((a) => a.id));
+  const presets: SavedActivity[] = section === "transport"
+    ? transportPresets.map(([name, subcategory]) =>
+        sectionItems.find((a) => a.name === name && a.subcategory === subcategory) ?? {
+          id: "preset:" + name,
+          tripId: trip.id,
+          revision: 1,
+          kind: "transport",
+          name,
+          subcategory,
+          regionId: null,
+          categoryIds: [],
+        },
+      )
+    : [];
+  const presetIds = new Set(presets.map((preset) => preset.id));
   const library = [
-    ...sectionItems.filter((a) => !reusableIds.has(a.id)),
+    ...sectionItems.filter((a) => !reusableIds.has(a.id) && !presetIds.has(a.id)),
+    ...presets,
     ...reusable,
   ]
     .map((a) => {
@@ -168,7 +191,10 @@ export default function Library({
             ? scheduled || state === "booked"
             : state === status)),
     )
-    .sort((x, y) => Number(x.scheduled) - Number(y.scheduled));
+    .sort((x, y) => section === "transport"
+      ? x.a.name.localeCompare(y.a.name)
+      : Number(x.scheduled) - Number(y.scheduled),
+    );
   const templates = library.filter(({ a }) => reusableIds.has(a.id));
   const planned = sidebar
     ? library.filter(
@@ -188,6 +214,7 @@ export default function Library({
     regionName,
   }: (typeof library)[number]) {
     const isReusable = reusableIds.has(a.id);
+    const isPreset = presetIds.has(a.id);
     const showInterest =
       section === "activity" && (!isReusable || persistedIds.has(a.id));
     const Icon = itemIcon(a.kind, a.subcategory);
@@ -202,10 +229,14 @@ export default function Library({
     const editButton = (
       <button
         key={a.id}
-        className={"idea-card" + (scheduled ? " planned" : "")}
-        onClick={() => (isReusable ? onUseReusable : onEdit)(a.id)}
+        className={"idea-card" + (scheduled && section !== "transport" ? " planned" : "")}
+        onClick={() => {
+          if (isPreset && a.subcategory)
+            onUseTransportPreset(a.name, a.subcategory, persistedIds.has(a.id) ? a.id : undefined);
+          else (isReusable ? onUseReusable : onEdit)(a.id);
+        }}
         disabled={disabled}
-        draggable={!disabled}
+        draggable={!disabled && section !== "transport"}
         onDragStart={(e) => startActivityDrag(e, a.id, a.suggestedDuration)}
         onDragEnd={endActivityDrag}
       >
@@ -221,7 +252,6 @@ export default function Library({
         <span className="library-name">
           <strong>
             {a.name}
-            {showInterest && <InterestBadges people={people} viewer={viewer} />}
           </strong>
           <small className="compact-meta">
             {[regionName, a.subRegion, categories].filter(Boolean).join(" · ")}
@@ -238,18 +268,20 @@ export default function Library({
             <span className="column-category">{categories}</span>
           </>
         )}
-        <span
-          className={"library-status status-" + state}
-          role="img"
-          aria-label={label}
-          title={label}
-        >
-          <StatusIcon
-            size={16}
-            aria-hidden="true"
-            fill={state === "booked" ? "currentColor" : "none"}
-          />
-        </span>
+        {section !== "transport" && (
+          <span
+            className={"library-status status-" + state}
+            role="img"
+            aria-label={label}
+            title={label}
+          >
+            <StatusIcon
+              size={16}
+              aria-hidden="true"
+              fill={state === "booked" ? "currentColor" : "none"}
+            />
+          </span>
+        )}
       </button>
     );
     if (!showInterest) return editButton;
@@ -276,6 +308,7 @@ export default function Library({
           <InterestButton
             people={people}
             viewer={viewer}
+            viewerName={viewerName}
             name={a.name}
             disabled={interestDisabled}
             onToggle={() => onToggleInterest(a.id)}
@@ -328,7 +361,7 @@ export default function Library({
           <Bookmark size={18} />
         </span>
         <h2>{sectionTitles[section]}</h2>
-        <span className="count">{sectionItems.length}</span>
+        <span className="count">{sectionItems.length + presets.filter((preset) => !persistedIds.has(preset.id)).length}</span>
         <button
           type="button"
           disabled={disabled}
@@ -430,50 +463,54 @@ export default function Library({
             ))}
           </select>
         )}
-        <select
-          aria-label="Filter by category"
-          value={tag}
-          onChange={(e) => chooseTag(e.target.value)}
-        >
-          <option value="">Categories</option>
-          {Object.entries(categoryNames)
-            .filter(
-              ([key]) =>
-                key === section || (section === "activity" && key === "food"),
-            )
-            .map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
+        {section !== "transport" && (
+          <select
+            aria-label="Filter by category"
+            value={tag}
+            onChange={(e) => chooseTag(e.target.value)}
+          >
+            <option value="">Categories</option>
+            {Object.entries(categoryNames)
+              .filter(
+                ([key]) =>
+                  key === section || (section === "activity" && key === "food"),
+              )
+              .map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            <optgroup label="Subcategories">
+              {(section === "activity"
+                ? [...subcategories.activity, ...subcategories.food]
+                : subcategories[section]
+              ).map((sub) => (
+                <option key={sub} value={"sub:" + sub}>
+                  {sub}
+                </option>
+              ))}
+            </optgroup>
+            {trip.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
               </option>
             ))}
-          <optgroup label="Subcategories">
-            {(section === "activity"
-              ? [...subcategories.activity, ...subcategories.food]
-              : subcategories[section]
-            ).map((sub) => (
-              <option key={sub} value={"sub:" + sub}>
-                {sub}
-              </option>
-            ))}
-          </optgroup>
-          {trip.categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by planning status"
-          value={status}
-          onChange={(e) => chooseStatus(e.target.value)}
-        >
-          <option value="">Any status</option>
-          <option value="planned">Scheduled</option>
-          <option value="day">Day idea</option>
-          <option value="booked">Booked</option>
-          <option value="option">Alternative</option>
-          <option value="open">Unscheduled</option>
-        </select>
+          </select>
+        )}
+        {section !== "transport" && (
+          <select
+            aria-label="Filter by planning status"
+            value={status}
+            onChange={(e) => chooseStatus(e.target.value)}
+          >
+            <option value="">Any status</option>
+            <option value="planned">Scheduled</option>
+            <option value="day">Day idea</option>
+            <option value="booked">Booked</option>
+            <option value="option">Alternative</option>
+            <option value="open">Unscheduled</option>
+          </select>
+        )}
       </div>
       <div className="library-tools">
         <div role="group" aria-label="Library layout">
@@ -509,7 +546,7 @@ export default function Library({
               <span className="column-subregion">SubRegion</span>
             )}
             <span className="column-category">Category</span>
-            <span className="column-status">Status</span>
+            {section !== "transport" && <span className="column-status">Status</span>}
             {section === "activity" && (
               <span className="interest-column-label" title="Interest">
                 Interest

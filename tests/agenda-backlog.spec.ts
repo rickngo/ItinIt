@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { InterestButton } from "../components/ActivityInterest";
 
 async function addTimedActivity(
   page: Page,
@@ -51,6 +54,7 @@ test("opens a timed draft when adjusting an overlapping drop from the library", 
   await page.goto("/");
   const card = page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" });
   const day = page.locator('[data-ag-day="2027-04-05"]');
+  await page.locator(".ag-tick").getByText("10 AM", { exact: true }).scrollIntoViewIfNeeded();
   await card.dragTo(day, {
     sourcePosition: { x: 10, y: 6 },
     targetPosition: { x: 35, y: (10 - 7) * 68 + 12 },
@@ -124,11 +128,13 @@ test.describe("phone agenda", () => {
   });
 });
 
-test("leaves the final night blank until a stay is explicitly added", async ({ page }) => {
-  await page.goto("/");
+test("shows checkout first and leaves room for the next check-in", async ({ page }) => {
   const finalDay = "2027-04-10";
+  await page.goto("/");
+  await expect(page.locator(".ag-label").getByText("Stay", { exact: true })).toBeVisible();
   const finalNight = page.locator(`[data-ag-overnight="${finalDay}"]`);
-  await expect(finalNight).toBeEmpty();
+  await expect(finalNight.getByRole("button")).toHaveText(["Check outHana House"]);
+  await expect(finalNight.getByRole("button", { name: "Add stay" })).toHaveCount(0);
   await page.getByRole("button", { name: "Accommodation", exact: true }).click();
   await page.getByRole("button", { name: "Add stay", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
@@ -136,7 +142,14 @@ test("leaves the final night blank until a stay is explicitly added", async ({ p
   await editor.getByLabel("Check-in").fill(finalDay);
   await editor.getByRole("button", { name: "Add stay" }).click();
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
-  await expect(finalNight.getByRole("button", { name: "Airport hotel" })).toBeVisible();
+  await page.reload();
+  await expect(finalNight.getByRole("button")).toHaveText([
+    "Check outHana House",
+    "Check inAirport hotel",
+  ]);
+  const checkout = finalNight.getByRole("button", { name: "Check out Hana House" });
+  await checkout.click();
+  await expect(page.getByRole("dialog", { name: "Edit item" }).getByLabel("Checkout")).toHaveValue(finalDay);
 });
 
 test("keeps activity sidebar groups independently expandable", async ({ page }) => {
@@ -187,4 +200,68 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
   await expect(last).toHaveCSS("height", "132px");
   await last.getByRole("button").click();
   await expect(page.getByRole("dialog").getByLabel("Transport mode").locator("option:checked")).toHaveText("Walk");
+});
+
+test("keeps leg bookings in the transport summary and lists reusable modes below it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Transport", exact: true }).click();
+  const legs = page.locator(".logistics").filter({
+    has: page.getByRole("heading", { name: "Transport legs" }),
+  });
+  const modes = page.locator(".transport-library");
+  await expect(modes.getByLabel("Filter by category")).toHaveCount(0);
+  await expect(modes.locator(".idea-card .library-name strong")).toHaveText(
+    ["Bus", "Car", "Ferry", "Flight", "Train", "Walk"],
+  );
+  await expect(legs.getByRole("button", { name: /Train to Arashiyama/ })).toContainText("Planned");
+  const bus = modes.locator(".idea-card").filter({
+    has: page.getByText("Bus", { exact: true }),
+  });
+  await bus.click();
+  const editor = page.getByRole("dialog", { name: "Add transport leg" });
+  await expect(editor.getByLabel("Transport mode")).toHaveValue("preset:Bus");
+  await editor.getByLabel("Departure date").fill("2027-04-09");
+  await editor.getByLabel("From", { exact: true }).fill("West gate");
+  await editor.getByLabel("To", { exact: true }).fill("East gate");
+  await editor.getByLabel("Departure time", { exact: true }).fill("16:00");
+  await editor.getByLabel("Arrival date").fill("2027-04-09");
+  await editor.getByLabel("Arrival time", { exact: true }).fill("16:45");
+  await editor.getByText("Notes & booking", { exact: true }).click();
+  await editor.getByRole("checkbox", { name: "Booked", exact: true }).check();
+  await editor.getByRole("button", { name: "Add leg" }).click();
+  await expect(editor).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", { name: "Transport", exact: true }).click();
+  const booked = legs.getByRole("button", { name: /West gate → East gate.*Booked/ });
+  await expect(booked).toBeVisible();
+  await expect(modes.getByText("West gate → East gate")).toHaveCount(0);
+  await expect(modes.locator(".idea-card .library-name strong")).toHaveText(
+    ["Bus", "Car", "Ferry", "Flight", "Train", "Walk"],
+  );
+  await bus.click();
+  await expect(editor.getByLabel("Transport mode").locator("option:checked")).toHaveText("Bus");
+  await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
+});
+
+test("stacks an outlined viewer heart above the interested travelers", async ({ page }) => {
+  await page.setContent(renderToStaticMarkup(createElement(InterestButton, {
+    people: [
+      { activityId: "museum", userId: "ana", name: "Ana Cruz" },
+      { activityId: "museum", userId: "rui", name: "Rui Dias" },
+      { activityId: "museum", userId: "lea", name: "Lea Costa" },
+    ],
+    viewer: "jo",
+    viewerName: "Jo Silva",
+    disabled: false,
+    onToggle: () => {},
+  })));
+  const button = page.getByRole("button", { name: "Interested", exact: true });
+  const hearts = button.locator(".interest-heart");
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(hearts).toHaveText(["JS", "AC", "RD"]);
+  await expect(hearts.first()).toHaveAttribute("data-current", "true");
+  await expect(hearts.first()).toHaveAttribute("data-active", "false");
+  await expect(hearts.nth(1)).toHaveAttribute("data-active", "true");
+  await expect(button.getByText("+1")).toHaveCount(1);
+  await expect(button).toHaveAttribute("title", "Interested: Ana Cruz, Rui Dias, Lea Costa");
 });

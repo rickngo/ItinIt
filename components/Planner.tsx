@@ -30,7 +30,6 @@ import {
   Palette as PaletteIcon,
 } from "lucide-react";
 import {
-  InterestBadges,
   InterestButton,
   useActivityInterest,
 } from "./ActivityInterest";
@@ -101,7 +100,7 @@ function commitmentTime(item: Item) {
 export default function Planner() {
   const [local, setLocal] = useState<Trip[]>([sampleTrip]),
     [cloud, setCloud] = useState<CloudTrip[]>([]),
-    [account, setAccount] = useState<{ id: string; email: string } | null>(
+    [account, setAccount] = useState<Awaited<ReturnType<typeof getAccount>>>(
       null,
     );
   const [selection, select] = useState(sampleTrip.id),
@@ -164,6 +163,7 @@ export default function Planner() {
     cloudEntry ? account?.id : undefined,
     ready,
   );
+  const interestViewerName = cloudEntry ? account?.name || "You" : "You";
   const interestByActivity = useMemo(() => {
     const groups = new Map<string, ActivityInterest[]>();
     for (const person of interest.rows) {
@@ -453,17 +453,10 @@ export default function Planner() {
         <InterestButton
           people={people}
           viewer={interest.viewer}
+          viewerName={interestViewerName}
           disabled={disabled || interest.disabled}
           onToggle={() => toggleInterest(activityId)}
         />
-        <InterestBadges people={people} viewer={interest.viewer} />
-        {people.length > 0 && (
-          <span>
-            {people
-              .map((p) => (p.userId === interest.viewer ? "You" : p.name))
-              .join(", ")}
-          </span>
-        )}
         {interest.error && <span role="alert">{interest.error}</span>}
       </div>
     );
@@ -498,6 +491,7 @@ export default function Planner() {
       colors={colors}
       interestByActivity={interestByActivity}
       viewer={interest.viewer}
+      viewerName={interestViewerName}
       onToggleInterest={toggleInterest}
       interestDisabled={disabled || interest.disabled}
       interestError={interest.error}
@@ -517,6 +511,17 @@ export default function Planner() {
         );
       }}
       onEdit={edit}
+      onUseTransportPreset={(title, subcategory, activityId) => show({
+        kind: "item",
+        initial: {
+          ...blankItem(workingDay, "09:00", "transport"),
+          activityId,
+          title,
+          subcategory,
+        },
+        fresh: true,
+        base: trip,
+      })}
       onUseReusable={(id) => {
         const activity = reusableActivities(trip).find(
           (entry) => entry.id === id,

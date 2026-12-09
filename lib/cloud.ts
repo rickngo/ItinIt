@@ -42,6 +42,7 @@ function browserClient() {
 export async function getAccount(): Promise<{
   id: string;
   email: string;
+  name: string;
 } | null> {
   if (!cloudConfigured) return null;
   const auth = browserClient().auth;
@@ -53,7 +54,11 @@ export async function getAccount(): Promise<{
   if (!session) return null;
   const { data, error } = await auth.getUser();
   if (error) throw error;
-  return { id: data.user.id, email: data.user.email || "" };
+  const { id, email = "", user_metadata: metadata } = data.user;
+  const name = [metadata.full_name, metadata.name].find(
+    (value): value is string => typeof value === "string" && Boolean(value.trim()),
+  );
+  return { id, email, name: name?.trim() || email.split("@")[0] || "You" };
 }
 
 export async function signInGoogle(): Promise<void> {
