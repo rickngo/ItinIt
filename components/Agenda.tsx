@@ -11,11 +11,11 @@ import {
 } from "react";
 import {
   BedDouble,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
   GitFork,
+  List,
   Mountain,
   Pencil,
   X,
@@ -105,6 +105,11 @@ type Positioned<T extends MinuteSpan = Span> = T & {
   lane: number;
   lanes: number;
   width: number;
+};
+type RegionLayout = {
+  visits: Positioned[];
+  height: number;
+  lanes: number;
 };
 type PathLane = {
   path: Split["paths"][number];
@@ -212,12 +217,29 @@ function occupiedEnd(span: Span) {
   return Math.max(span.end, span.start + (minHeight / HOUR_HEIGHT) * 60);
 }
 
+function regionVisitBounds(visit: Span, regionStart: number) {
+  // Leave space for the outing header while keeping the endpoint on the grid when it fits.
+  const top = Math.max(
+    REGION_HEADER_HEIGHT,
+    ((visit.start - regionStart) / 60) * HOUR_HEIGHT + 2,
+  );
+  const minHeight = visit.legSegment ? MIN_LEG_HEIGHT : MIN_EVENT_HEIGHT;
+  return {
+    top,
+    bottom: Math.max(
+      top + minHeight,
+      ((visit.end - regionStart) / 60) * HOUR_HEIGHT - 2,
+    ),
+  };
+}
+
 // A split reserves enough columns for its paths while other events keep their own lane.
 function allocateLanes<T extends MinuteSpan>(
   spans: T[],
   spanEnd: (span: T) => number = (span) =>
     Math.max(span.end, span.start + MIN_EVENT_MINUTES),
   spanWidth: (span: T) => number = () => 1,
+  spanStart: (span: T) => number = (span) => span.start,
 ): Positioned<T>[] {
   const positioned: Positioned<T>[] = [];
   let group: Positioned<T>[] = [];
@@ -245,8 +267,9 @@ function allocateLanes<T extends MinuteSpan>(
   for (const span of [...spans].sort(
     (a, b) => a.start - b.start || b.end - a.end,
   )) {
-    if (laneEnds.length && span.start >= Math.max(...laneEnds)) finishGroup();
-    let lane = laneEnds.findIndex((end) => end <= span.start);
+    const start = spanStart(span);
+    if (laneEnds.length && start >= Math.max(...laneEnds)) finishGroup();
+    let lane = laneEnds.findIndex((end) => end <= start);
     if (lane < 0) lane = laneEnds.length;
     laneEnds[lane] = spanEnd(span);
     laneWidths[lane] = Math.max(laneWidths[lane] ?? 1, spanWidth(span));
@@ -281,16 +304,32 @@ function layoutDay(
 ) {
   const dayItems = spans.filter((span) => span.item.date === day);
 
-  const children = (span: Span) =>
-    dayItems.filter(
+  const regions = new Map<string, RegionLayout>();
+  const nested = new Set<Span>();
+  for (const region of dayItems.filter((span) => span.item.kind === "block")) {
+    const children = dayItems.filter(
       (other) =>
-        other.item.blockId === span.item.id &&
-        other.start >= span.start &&
-        other.start < span.end,
+        other.item.blockId === region.item.id &&
+        other.start >= region.start &&
+        other.start < region.end,
     );
-  const nested = new Set(
-    dayItems.filter((span) => span.item.kind === "block").flatMap(children),
-  );
+    for (const visit of children) nested.add(visit);
+    const bounds = (visit: Span) => regionVisitBounds(visit, region.start);
+    const visits = allocateLanes(
+      children,
+      (visit) => bounds(visit).bottom,
+      undefined,
+      (visit) => bounds(visit).top,
+    );
+    regions.set(region.item.id, {
+      visits,
+      height: Math.max(
+        REGION_HEADER_HEIGHT,
+        ...visits.map((visit) => bounds(visit).bottom),
+      ) + 4,
+      lanes: Math.max(1, ...visits.map((visit) => visit.lanes)),
+    });
+  }
   const assignedVisits = new Set<string>();
   const windows: SplitSpan[] = [];
   for (const split of splits) {
@@ -335,20 +374,26 @@ function layoutDay(
               path.visits.map(occupiedEnd),
             ),
           )
-        : occupiedEnd(span),
+        : Math.max(
+            occupiedEnd(span),
+            span.start +
+              ((regions.get(span.item.id)?.height ?? 0) + 2) * 60 / HOUR_HEIGHT,
+          ),
     (span) =>
       "split" in span
         ? span.paths.reduce((sum, path) => sum + path.width, 0)
-        : 1,
+        : regions.get(span.item.id)?.lanes ?? 1,
   );
   return {
     day,
     windows,
-    children,
+    regions,
     visible,
     columns: Math.max(
       1,
-      ...visible.filter((span) => "split" in span).map((span) => span.lanes),
+      ...visible
+        .filter((span) => "split" in span || span.item.kind === "block")
+        .map((span) => span.lanes),
     ),
   };
 }
@@ -395,9 +440,9 @@ export default function Agenda({
     22,
     ...timelineSpans.map((span) => Math.ceil(span.end / 60)),
   );
-  const widths = dayAgenda.map(({ columns }) =>
+  const widths = dayAgenda.map(({ columns, regions }) =>
     columns > 1
-      ? `max(var(--ag-day-min), ${columns} * var(--ag-lane-min))`
+      ? `max(var(--ag-day-min), ${columns} * ${regions.size ? "var(--ag-region-lane-min)" : "var(--ag-lane-min)"})`
       : "var(--ag-day-min)",
   );
   const hours = Array.from(
@@ -825,8 +870,7 @@ export default function Agenda({
   function visitCard(
     span: Positioned,
     baseline: number,
-    inset = 0,
-    pathLabel?: string,
+    { pathLabel, regionChild }: { pathLabel?: string; regionChild?: boolean } = {},
   ) {
     const { item, start } = span;
     const end = preview?.id === item.id ? preview.end : span.end;
@@ -896,11 +940,16 @@ export default function Agenda({
     ]
       .filter(Boolean)
       .join(", ");
-    const cardStyle = placement({ ...span, end }, baseline, leg ? MIN_LEG_HEIGHT : MIN_EVENT_HEIGHT);
-    if (inset) {
-      const width = (100 - inset) / span.lanes;
-      cardStyle.left = `calc(${inset + span.lane * width}% + 3px)`;
-      cardStyle.width = `calc(${width}% - 7px)`;
+    const cardStyle = placement(
+      { ...span, end },
+      baseline,
+      leg ? MIN_LEG_HEIGHT : MIN_EVENT_HEIGHT,
+      regionChild ? 4 : 6,
+    );
+    if (regionChild) {
+      const bounds = regionVisitBounds({ ...span, end }, baseline);
+      cardStyle.top = bounds.top;
+      cardStyle.height = bounds.bottom - bounds.top;
     }
     const content = leg ? (
       <>
@@ -930,12 +979,10 @@ export default function Agenda({
       <>
         <span className="ag-event-meta">
           <Icon size={12} aria-hidden="true" />
-          <span>
-            {time}
-            {landings.length > 0 && cardZone
-              ? " · " + cardZone.split("/").at(-1)?.replaceAll("_", " ")
-              : ""}
-          </span>
+          <span className="ag-event-time">{time}</span>
+          {landings.length > 0 && cardZone && (
+            <span>· {cardZone.split("/").at(-1)?.replaceAll("_", " ")}</span>
+          )}
           {item.conflict && (
             <>
               <TriangleAlert
@@ -980,7 +1027,7 @@ export default function Agenda({
       <article
         key={item.id + (span.legSegment ?? "")}
         data-ag-entry={item.id}
-        className={`ag-event ag-${item.category}${leg ? " ag-leg" : ""}`}
+        className={`ag-event ag-${item.category}${leg ? " ag-leg" : ""}${regionChild ? " ag-region-visit" : ""}`}
         data-leg-segment={span.legSegment}
         style={{ ...cardStyle, ...itemColor(item) }}
         title={label}
@@ -1008,7 +1055,7 @@ export default function Agenda({
     );
   }
 
-  function regionCard(span: Positioned, children: Span[]) {
+  function regionCard(span: Positioned, layout: RegionLayout) {
     const { item, start } = span;
     const end = preview?.id === item.id ? preview.end : span.end;
     const day = item.date;
@@ -1032,19 +1079,16 @@ export default function Agenda({
       const minute = column ? timeAtDrag(event, column) : start;
       return { day, minute, blockId: item.id };
     };
-    const childPlacement = allocateLanes(children);
-    const hasChildren = children.length > 0;
-    const bodyEnd = Math.max(end, ...children.map((child) => child.end));
     const style = placement(
-      { ...span, end: bodyEnd },
+      { ...span, end },
       from * 60,
-      REGION_HEADER_HEIGHT + 4,
+      layout.height,
     );
     const content = (
       <>
         <span className="ag-event-meta">
           <Mountain size={13} aria-hidden="true" />
-          <span>{rangeLabel(start, end)}</span>
+          <span className="ag-event-time">{rangeLabel(start, end)}</span>
           {item.conflict && (
             <TriangleAlert
               size={12}
@@ -1060,9 +1104,7 @@ export default function Agenda({
       <article
         key={item.id}
         data-ag-entry={item.id}
-        className={`ag-region${expanded ? " ag-expanded" : ""}${
-          hasChildren ? " ag-region-inset" : ""
-        }${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
+        className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
         style={style}
         title={label}
         {...dragProps(item)}
@@ -1096,16 +1138,17 @@ export default function Agenda({
                 aria-label={`${
                   expanded ? "Hide" : "Show"
                 } suggestions for ${title}`}
-                title={`${suggestions.length} suggestions`}
+                title="Possible stops"
                 onClick={() => setOpenRegion(expanded ? null : item.id)}
               >
-                <span>{suggestions.length}</span>
-                <ChevronDown size={13} aria-hidden="true" />
+                <List size={16} aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
-        {childPlacement.map((child) => visitCard(child, start, 50))}
+        {layout.visits.map((visit) =>
+          visitCard(visit, start, { regionChild: true }),
+        )}
         {canResize && resizeHandle(span)}
         {expanded && (
           <div
@@ -1281,8 +1324,7 @@ export default function Agenda({
                 visitCard(
                   visit,
                   span.start,
-                  0,
-                  index === 0 && freeMinutes < 22 ? path.name : undefined,
+                  { pathLabel: index === 0 && freeMinutes < 22 ? path.name : undefined },
                 ),
               )}
             </div>
@@ -1526,7 +1568,7 @@ export default function Agenda({
                 </div>
               ))}
             </div>
-            {dayAgenda.map(({ day, children, visible }) => {
+            {dayAgenda.map(({ day, regions, visible }) => {
               return (
                 <div
                   key={day}
@@ -1589,9 +1631,8 @@ export default function Agenda({
                     )}
                   {visible.map((span) => {
                     if ("split" in span) return splitWindow(span);
-                    return span.item.kind === "block"
-                      ? regionCard(span, children(span))
-                      : visitCard(span, from * 60);
+                    const region = regions.get(span.item.id);
+                    return region ? regionCard(span, region) : visitCard(span, from * 60);
                   })}
                 </div>
               );

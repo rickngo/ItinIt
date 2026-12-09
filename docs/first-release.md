@@ -31,7 +31,7 @@ The agenda’s **Stay** row shows **Check out** for a departing hotel above **Ch
 
 ## How the planner should feel
 
-- **Region outings.** A timed region block can hold suggested stops and timed visits. Assigning a region makes an activity discoverable in the sidebar. Adding it to an outing is a separate choice. The block’s name and timed visits stay visible while the suggestions are closed. Dismiss suggestions with the close button, Escape or a tap outside.
+- **Region outings.** A timed region block can hold suggested stops and timed visits. Assigning a region makes an activity discoverable in the sidebar. Adding it to an outing is a separate choice. Timed visits use the full width beneath the outing header whenever they fit in one lane. Keep the outing and visit time ranges visible. Open **Possible stops** from the icon at the top right of the outing. Dismiss suggestions with the close button, Escape or a tap outside.
 - **Region moves.** Moving the block shifts its timed visits, including booked ones, while preserving their durations and offsets. Untimed suggestions follow and stay untimed. Before shifting visits, show the count and flag bookings. Offer confirm, cancel and **Don’t warn me again**. Remember that preference across restarts on the traveler’s account or, in local mode, on the device. External reservations keep their original times.
 - **Conflicts.** When a new timed visit overlaps another commitment, show its name and time and let the traveler adjust or keep the overlap. A region and its own nested visits may overlap. Recheck after moves even when region move warnings are turned off.
 

@@ -73,9 +73,10 @@ test("opens a timed draft when adjusting an overlapping drop from the library", 
   ).toBeVisible();
 });
 
-test("keeps a region title readable when its visit starts at the same time", async ({
+test("gives nested visits the outing width while keeping their header and times readable", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1001, height: 978 });
   await page.goto("/");
   const title = "Afternoon around the old market";
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
@@ -97,16 +98,37 @@ test("keeps a region title readable when its visit starts at the same time", asy
   await childEditor.getByRole("button", { name: "Add item" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const region = page.getByRole("button", { name: new RegExp(`^${title},`) });
+  const card = page.locator(".ag-region").filter({ has: region });
   const label = region.locator(".ag-event-name");
-  const visit = page.getByRole("button", { name: /Cooking class.*6:00/ });
+  const visit = card.locator(".ag-region-visit").filter({ hasText: "Cooking class" });
+  const toggle = card.getByRole("button", { name: `Show suggestions for ${title}` });
   await expect(visit).toBeVisible();
   await expect(label).toBeVisible();
-  const bounds = await label.boundingBox();
-  const childBounds = await visit.boundingBox();
-  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(childBounds!.x);
-  expect(await label.evaluate((name) => name.scrollWidth)).toBeLessThanOrEqual(
-    bounds!.width + 1,
-  );
+  await expect(toggle).toHaveText("");
+  await expect(toggle.locator("svg")).toBeVisible();
+  const [outer, header, child, icon] = await Promise.all([
+    card.boundingBox(), label.boundingBox(), visit.boundingBox(), toggle.boundingBox(),
+  ]);
+  expect(child!.width).toBeGreaterThanOrEqual(outer!.width - 14);
+  expect(child!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  expect(icon!.x + icon!.width).toBeGreaterThanOrEqual(outer!.x + outer!.width - 8);
+  expect(icon!.y).toBeLessThanOrEqual(outer!.y + 5);
+  for (const [entry, time] of [[region, "6:00–8:00 PM"], [visit, "6:00–7:00 PM"]] as const) {
+    const clock = entry.locator(".ag-event-time");
+    await expect(clock).toHaveText(time);
+    expect(await clock.evaluate((node) =>
+      node.getBoundingClientRect().right <= node.parentElement!.getBoundingClientRect().right + 1,
+    )).toBe(true);
+  }
+
+  const overlap = await addTimedActivity(page, "Market walk", "18:30", "19:30");
+  await overlap.getByRole("combobox", { name: "Region outing", exact: true }).selectOption({ label: title });
+  await overlap.getByRole("button", { name: "Add item" }).click();
+  await page.getByRole("button", { name: "Keep overlap" }).click();
+  const second = card.locator(".ag-region-visit").filter({ hasText: "Market walk" });
+  await expect(second).toBeVisible();
+  const [firstLane, secondLane] = await Promise.all([visit.boundingBox(), second.boundingBox()]);
+  expect(firstLane!.x + firstLane!.width).toBeLessThanOrEqual(secondLane!.x);
 });
 
 test.describe("phone agenda", () => {
