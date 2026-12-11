@@ -36,6 +36,7 @@ import {
 import ActivityPicker from "./ActivityPicker";
 import SplitEditor from "./SplitEditor";
 import Agenda from "./Agenda";
+import { startDraftDrag } from "./agendaDrag";
 import { ColorEditor, defaults, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection, type LibraryMemory } from "./Library";
 import { Accommodation, Transport } from "./TripLogistics";
@@ -87,7 +88,13 @@ import {
 } from "@/lib/cloud";
 type Overlay =
   | { kind: "picker"; initial: Item; fresh: true; base: Trip }
-  | { kind: "split"; splitId?: string; mode?: "move"; base: Trip }
+  | {
+      kind: "split";
+      splitId?: string;
+      mode?: "move";
+      slot?: { day: string; time: string };
+      base: Trip;
+    }
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
   | { kind: "trip-settings"; base: Trip }
   | { kind: "new" | "trips" | "share" | "account" | "legend" };
@@ -735,18 +742,26 @@ export default function Planner() {
                   </label>
                 )}
                 <button
+                  type="button"
                   className="outline-new"
                   disabled={disabled}
+                  draggable={!disabled}
+                  title="Click or drag onto the agenda"
+                  onDragStart={(event) => startDraftDrag(event, "transport")}
                   onClick={() => add(workingDay, "09:00", "transport")}
                 >
                   <TrainFront size={16} aria-hidden="true" /> Add transport
                 </button>
                 <button
+                  type="button"
                   className="outline-new"
                   disabled={disabled}
+                  draggable={!disabled}
+                  title="Click or drag onto the agenda"
+                  onDragStart={(event) => startDraftDrag(event, "split")}
                   onClick={() => show({ kind: "split", base: trip })}
                 >
-                  <Route size={16} /> Split group
+                  <Route size={16} aria-hidden="true" /> Split group
                 </button>
               </div>
             </div>
@@ -763,6 +778,11 @@ export default function Planner() {
                   readOnly={disabled}
                   colors={colors}
                   travelerId={travelerId || undefined}
+                  onAddDraft={(kind, day, time) => {
+                    if (kind === "split")
+                      show({ kind: "split", slot: { day, time }, base: trip });
+                    else add(day, time, "transport");
+                  }}
                   onEditSplit={(splitId, mode) =>
                     show({ kind: "split", splitId, mode, base: trip })
                   }
@@ -855,7 +875,8 @@ export default function Planner() {
           initial={overlay.base.splits.find(
             (s) => s.id === overlay.splitId,
           )}
-          day={workingDay}
+          day={overlay.slot?.day ?? workingDay}
+          startTime={overlay.slot?.time}
           busy={busy}
           mode={overlay.mode}
           onSave={async (next) => {

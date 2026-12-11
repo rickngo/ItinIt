@@ -300,27 +300,31 @@ export function ItemForm({
   });
   const [editTicket, setEditTicket] = useState(false);
   const [arrivalDateEdited, setArrivalDateEdited] = useState(false);
+  function initialTicketFields(clock: string | null, fallback: string) {
+    return {
+      date:
+        leg && clock ? addDays(date, Math.floor(timeMinutes(clock) / 1440)) : date,
+      time: clockTime(clock) || fallback,
+      zone:
+        initial.agendaZone || zoneForClock(trip, date, initial.time || "09:00"),
+    };
+  }
   const [ticketStart, setTicketStart] = useState(() =>
     initial.departure
       ? ticketInput(initial.departure)
       : initial.ticketTime
       ? ticketInput(initial.ticketTime.start)
-      : {
-          date,
-          time: start || "09:00",
-          zone: initial.agendaZone || zoneForClock(trip, date, start || "09:00"),
-        },
+      : initialTicketFields(initial.time, "09:00"),
   );
   const [ticketEnd, setTicketEnd] = useState(() =>
     initial.arrival
       ? ticketInput(initial.arrival)
       : initial.ticketTime
       ? ticketInput(initial.ticketTime.end)
-      : {
-          date,
-          time: savedEnd || "10:00",
-          zone: initial.agendaZone || zoneForClock(trip, date, start || "09:00"),
-        },
+      : initialTicketFields(
+          initial.endTime || (initial.time ? defaultEnd(initial.time) : null),
+          "10:00",
+        ),
   );
   const enteringTicket = leg || (timed && !block && booked && editTicket);
   const localStart = {

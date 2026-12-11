@@ -5,6 +5,7 @@ import { Dialog } from "./Forms";
 import {
   agendaItems,
   clockFields,
+  DEFAULT_VISIT_DURATION,
   fitsSplit,
   formatTime,
   itemTitle,
@@ -44,6 +45,7 @@ export default function SplitEditor({
   trip,
   initial,
   day,
+  startTime,
   busy,
   mode,
   onSave,
@@ -53,6 +55,7 @@ export default function SplitEditor({
   trip: Trip;
   initial?: Split;
   day: string;
+  startTime?: string;
   busy: boolean;
   mode?: "move";
   onSave: (next: Trip) => Promise<void>;
@@ -60,18 +63,16 @@ export default function SplitEditor({
   onDelete?: () => Promise<void>;
 }) {
   const initialClock = initial ? clockFields(initial.time) : null;
+  const startMinutes = timeMinutes(initialClock?.time ?? startTime ?? "13:00");
+  const endMinutes = initialClock
+    ? timeMinutes(initialClock.endTime)
+    : Math.min(startMinutes + DEFAULT_VISIT_DURATION, 2879);
   const [row] = useState(() => initial ?? newRow(trip));
   const [title, setTitle] = useState(initial?.title ?? "");
   const [date, setDate] = useState(initialClock?.date ?? day);
-  const [start, setStart] = useState(
-    initialClock ? formatInputTime(initialClock.time) : "13:00",
-  );
-  const [end, setEnd] = useState(
-    initialClock ? formatInputTime(initialClock.endTime) : "14:00",
-  );
-  const [late, setLate] = useState(
-    Boolean(initialClock && timeMinutes(initialClock.time) >= 1440),
-  );
+  const [start, setStart] = useState(formatInputTime(startMinutes));
+  const [end, setEnd] = useState(formatInputTime(endMinutes));
+  const [late, setLate] = useState(startMinutes >= 1440);
   const [paths, setPaths] = useState(
     () => initial?.paths ?? [blankPath(), blankPath()],
   );
@@ -619,11 +620,10 @@ export default function SplitEditor({
   );
 }
 
-function formatInputTime(clock: string) {
-  if (timeMinutes(clock) < 1440) return clock;
-  return (
-    String(Number(clock.slice(0, 2)) % 24).padStart(2, "0") + clock.slice(2)
-  );
+function formatInputTime(minutes: number) {
+  return [Math.floor(minutes / 60) % 24, minutes % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
 }
 
 function clockInput(clock: string, late: boolean) {

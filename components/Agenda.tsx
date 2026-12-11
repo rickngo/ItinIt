@@ -50,10 +50,12 @@ import {
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
   ACTIVITY_DRAG_TYPE,
+  DRAFT_DRAG_TYPE,
   ENTRY_DRAG_TYPE,
   dragGrabOffset,
   getActivityDuration,
   getActivityGrabOffset,
+  type DraftKind,
 } from "./agendaDrag";
 import { itemIcon } from "./itemIcons";
 import "./agenda.css";
@@ -69,6 +71,7 @@ export type AgendaProps = {
   onEdit?: (id: string) => void;
   onEditSplit?: (id: string, mode?: "move") => void;
   onAddPathVisit?: (day: string, time: string, pathId: string) => void;
+  onAddDraft?: (kind: DraftKind, day: string, time: string) => void;
   onAdd?: (
     day: string,
     time?: string,
@@ -453,6 +456,7 @@ export default function Agenda({
   onEdit,
   onEditSplit,
   onAddPathVisit,
+  onAddDraft,
   onAdd,
   onMove,
   onResize,
@@ -523,6 +527,13 @@ export default function Agenda({
     right: false,
   });
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+  useEffect(() => {
+    function clearDropTarget() {
+      setDropTarget(null);
+    }
+    window.addEventListener("dragend", clearDropTarget);
+    return () => window.removeEventListener("dragend", clearDropTarget);
+  }, []);
   const [preview, setPreview] = useState<{ id: string; end: number } | null>(
     null,
   );
@@ -694,11 +705,20 @@ export default function Agenda({
   }
 
   function acceptsDrop(event: DragEvent, target: DropTarget) {
+    if (readOnly || target.day < trip.startDate || target.day > trip.endDate)
+      return false;
+    if (event.dataTransfer.types.includes(DRAFT_DRAG_TYPE)) {
+      return Boolean(
+        onAddDraft &&
+          target.minute !== undefined &&
+          !target.strip &&
+          !target.blockId &&
+          !target.pathId,
+      );
+    }
     const source = dragEntryRef.current?.item;
     return (
       canMove &&
-      target.day >= trip.startDate &&
-      target.day <= trip.endDate &&
       (event.dataTransfer.types.includes(ACTIVITY_DRAG_TYPE) ||
         event.dataTransfer.types.includes(ENTRY_DRAG_TYPE)) &&
       !(target.blockId && source?.kind === "block") &&
@@ -707,14 +727,15 @@ export default function Agenda({
   }
 
   function allowDrop(event: DragEvent, target: DropTarget) {
-    if (!acceptsDrop(event, target)) return false;
+    const types = event.dataTransfer.types;
+    if (!acceptsDrop(event, target)) {
+      if (target.strip && types.includes(DRAFT_DRAG_TYPE)) setDropTarget(null);
+      return false;
+    }
     event.preventDefault();
     event.stopPropagation();
-    event.dataTransfer.dropEffect = event.dataTransfer.types.includes(
-      ACTIVITY_DRAG_TYPE,
-    )
-      ? "copy"
-      : "move";
+    event.dataTransfer.dropEffect =
+      types.includes(ENTRY_DRAG_TYPE) ? "move" : "copy";
     setDropTarget((previous) =>
       previous?.day === target.day &&
       previous.minute === target.minute &&
@@ -732,6 +753,12 @@ export default function Agenda({
     event.preventDefault();
     event.stopPropagation();
     setDropTarget(null);
+    const draft = event.dataTransfer.getData(DRAFT_DRAG_TYPE);
+    if (draft === "split" || draft === "transport") {
+      if (target.minute === undefined || !onAddDraft) return false;
+      onAddDraft(draft, target.day, minuteTime(target.minute));
+      return true;
+    }
     const id =
       event.dataTransfer.getData(ACTIVITY_DRAG_TYPE) ||
       event.dataTransfer.getData(ENTRY_DRAG_TYPE);

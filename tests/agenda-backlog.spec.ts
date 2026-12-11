@@ -73,6 +73,57 @@ test("opens a timed draft when adjusting an overlapping drop from the library", 
   ).toBeVisible();
 });
 
+test("drops a split onto the agenda and requires both path names before saving", async ({ page }) => {
+  await page.goto("/");
+  const day = page.locator('[data-ag-day="2027-04-06"]');
+  const button = page.getByRole("button", { name: "Split group", exact: true });
+  await button.dragTo(day, { targetPosition: { x: 35, y: 20 } });
+  const editor = page.getByRole("dialog", { name: "Split group" });
+  await expect(editor.getByLabel("Date", { exact: true })).toHaveValue("2027-04-06");
+  await expect(editor.getByLabel("Start time")).toHaveValue("07:15");
+  await expect(editor.getByLabel("End time")).toHaveValue("08:15");
+  await editor.getByLabel("Split name").fill("Morning paths");
+  await editor.getByLabel("Path 1 name").fill("Market");
+  const save = editor.getByRole("button", { name: "Save split" });
+  await save.click();
+  await expect(editor.getByRole("alert")).toHaveText("Name each path.");
+  const split = day.getByRole("button", { name: "Edit split Morning paths" });
+  await expect(split).toHaveCount(0);
+  await editor.getByLabel("Path 2 name").fill("River");
+  await save.click();
+  await expect(editor).toHaveCount(0);
+  await page.reload();
+  await expect(split).toBeVisible();
+});
+
+test("drops transport onto the agenda and saves only a completed leg", async ({ page }) => {
+  await page.goto("/");
+  const day = page.locator('[data-ag-day="2027-04-06"]');
+  const button = page.getByRole("button", { name: "Add transport", exact: true });
+  const drop = () => button.dragTo(day, { targetPosition: { x: 35, y: 20 } });
+  await drop();
+  const editor = page.getByRole("dialog", { name: "Add transport leg" });
+  await expect(editor.getByLabel("Departure date")).toHaveValue("2027-04-06");
+  await expect(editor.getByLabel("Departure time", { exact: true })).toHaveValue("07:15");
+  await expect(editor.getByLabel("Arrival time", { exact: true })).toHaveValue("08:15");
+  await editor.getByLabel("Transport mode").selectOption({ label: "Walk" });
+  await editor.getByLabel("From", { exact: true }).fill("North gate");
+  await editor.getByRole("button", { name: "Add leg" }).click();
+  await expect(editor.getByRole("alert")).toHaveText("Enter both the departure and arrival locations.");
+  await editor.getByRole("button", { name: "Close dialog" }).click();
+  await expect(day.getByText("North gate", { exact: false })).toHaveCount(0);
+
+  await drop();
+  await editor.getByLabel("Transport mode").selectOption({ label: "Walk" });
+  await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
+  await editor.getByLabel("From", { exact: true }).fill("North gate");
+  await editor.getByLabel("To", { exact: true }).fill("South gate");
+  await editor.getByRole("button", { name: "Add leg" }).click();
+  await expect(editor).toHaveCount(0);
+  await page.reload();
+  await expect(day.getByRole("button", { name: /North gate → South gate.*7:15 AM/ })).toBeVisible();
+});
+
 test("gives nested visits the outing width while keeping their header and times readable", async ({
   page,
 }) => {

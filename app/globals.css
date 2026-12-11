@@ -408,6 +408,14 @@ button:disabled {
   background: var(--sage);
 }
 
+.outline-new[draggable="true"] {
+  cursor: grab;
+}
+
+.outline-new[draggable="true"]:active {
+  cursor: grabbing;
+}
+
 .day-select {
   padding-right: 6px;
 }
