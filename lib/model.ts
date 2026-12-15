@@ -80,6 +80,7 @@ const activity = row.extend({
   notes: text.optional(),
 });
 const idea = row.extend({
+  notes: text.optional(),
   activityId: id,
   order: z.number().int(),
   placement: z.discriminatedUnion("kind", [
@@ -628,6 +629,7 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
         ...base(i.activityId),
         id: i.id,
         kind: "idea",
+        notes: i.notes || "",
         date:
           p.kind === "day"
             ? p.date
@@ -665,7 +667,7 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       kind: "visit",
       ...clockFields(v.time),
       agendaZone: v.time.start.zone,
-      ticketTime: v.flightTime ?? v.bookings[0]?.ticketTime,
+      ticketTime: v.flightTime ?? v.bookings[0]?.ticketTime ?? (v.bookings.length ? v.time : undefined),
       departure: transport
         ? { ...v.time.start, zone: v.time.start.localZone ?? v.flightTime?.start.zone ?? v.time.start.zone }
         : undefined,

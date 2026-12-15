@@ -133,3 +133,33 @@ test("upgrades existing v2 trips and preserves path membership through visit edi
   validateTrip(removed);
   expect(removed.splits[0].paths[0].visitIds).toEqual([]);
 });
+
+test("a placement cannot overwrite research and an anytime note follows only that occurrence", () => {
+  const base = migrateTrip(old);
+  const research = base.activities[0];
+  research.notes = "Shared research";
+  const first = moveEntry(base, research.id, old.endDate);
+  const idea = agendaItems(first).find(v => v.kind === "idea")!;
+  expect(idea.notes).toBe("");
+  const edited = applyItem(first, {
+    ...idea,
+    title: "Stale title",
+    activityNotes: "Stale research",
+    notes: "Bring the passes",
+  });
+  const converted = moveEntry(decodeTrip(edited), idea.id, old.endDate, "11:00");
+  expect(converted.activities).toEqual(base.activities);
+  expect(converted.visits.find(v => v.id === idea.id)?.notes).toBe("Bring the passes");
+  expect(converted.visits.find(v => v.id === "tea")?.notes).toBe(item.notes);
+});
+
+test("moving a legacy booking twice retains its first confirmed instant, reference and zone", () => {
+  const trip = migrateTrip(old);
+  trip.visits[0].bookings[0].reference = "FICTIONAL-42";
+  const first = moveEntry(trip, "tea", "2027-04-07", "11:30");
+  const second = moveEntry(first, "tea", "2027-04-08", "16:00");
+  expect(second.visits[0].bookings[0]).toMatchObject({
+    ticketTime: trip.visits[0].time, reference: "FICTIONAL-42",
+  });
+  expect(trip.visits[0].bookings[0].ticketTime).toBeUndefined();
+});

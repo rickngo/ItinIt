@@ -167,6 +167,7 @@ export function InterestButton({
   name,
   disabled,
   onToggle,
+  showCount,
 }: {
   people: ActivityInterest[];
   viewer: string;
@@ -174,6 +175,7 @@ export function InterestButton({
   name?: string;
   disabled: boolean;
   onToggle: () => void;
+  showCount?: boolean;
 }) {
   const current = people.find((p) => p.userId === viewer);
   const others = people.filter((p) => p.userId !== viewer);
@@ -208,6 +210,7 @@ export function InterestButton({
       ) : (
         <Heart size={17} aria-hidden="true" />
       )}
+      {showCount && people.length}
       {!name && "Interested"}
     </button>
   );

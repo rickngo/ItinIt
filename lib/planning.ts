@@ -119,6 +119,11 @@ function setVisitPath(t: Trip, visitId: string, pathId?: string | null) {
     }
   }
 }
+function rememberConfirmation(visit: TimedVisit) {
+  if (!visit.flightTime)
+    for (const booking of visit.bookings)
+      booking.ticketTime ??= structuredClone(visit.time);
+}
 function moveBlock(t: Trip, id: string, next: TimeRange) {
   const b = t.blocks.find((r) => r.id === id)!;
   const delta =
@@ -126,6 +131,7 @@ function moveBlock(t: Trip, id: string, next: TimeRange) {
   const landings = flightLandings(t);
   for (const v of t.visits) {
     if (v.regionBlockId !== id || !delta) continue;
+    rememberConfirmation(v);
     const shifted = shiftRange(v.time, delta);
     const zone = zoneAtInstant(t.timeZone, landings, shifted.start.instant);
     if (zone !== shifted.start.zone) delete shifted.displayDay;
@@ -251,7 +257,9 @@ export function applyItem(trip: Trip, draft: Item): Trip {
     draft.category === "transport" &&
     draft.date &&
     !choice;
-  if ((!choice || !a) && !reuseMode) {
+  // Scheduling a saved idea must never write stale research back to its row.
+  const savedVisit = a && draft.date && (a.kind === "activity" || a.kind === "food");
+  if ((!choice || !a) && !reuseMode && !savedVisit) {
     const fields = {
       name: draft.title.trim(),
       kind: draft.category,
@@ -307,10 +315,13 @@ export function applyItem(trip: Trip, draft: Item): Trip {
     return finishTravelEdit(trip, t);
   }
   if (!draft.time) {
+    if (original?.booked)
+      throw Error("Keep a time for this booking or remove the booking first.");
     t.dayIdeas.push({
       ...row,
       activityId: source.id,
       order: t.dayIdeas.length,
+      notes: draft.notes || undefined,
       placement: draft.blockId
         ? { kind: "region", blockId: draft.blockId }
         : { kind: "day", date: draft.date },
@@ -377,7 +388,7 @@ export function applyItem(trip: Trip, draft: Item): Trip {
         ids.includes(booking.activityId) &&
         booking.activityId !== draft.bookedActivityId
       )
-        bookings.push(booking);
+        bookings.push({ ...booking });
     }
   }
   const sameClocks =
@@ -409,8 +420,12 @@ export function applyItem(trip: Trip, draft: Item): Trip {
             choice ? undefined : source.suggestedDuration,
           );
   if (flight && draft.ticketTime) time.end.zone = draft.ticketTime.end.zone;
-  if (!flight && bookings.length && !original?.booked)
-    bookings[0].ticketTime ??= structuredClone(time);
+  if (!flight) {
+    for (const booking of bookings) {
+      const previous = existingVisit?.bookings.find(b => b.activityId === booking.activityId);
+      booking.ticketTime ??= structuredClone(previous?.ticketTime ?? (previous ? existingVisit!.time : time));
+    }
+  }
   const unchangedFlightTimes =
     time.start.instant === existingVisit?.time.start.instant &&
     time.end.instant === existingVisit.time.end.instant &&
@@ -464,6 +479,7 @@ export function moveEntry(
     if (v?.flightTime) shifted.end.zone = v.flightTime.end.zone;
     if (b) moveBlock(t, id, shifted);
     else if (v) {
+      rememberConfirmation(v);
       v.time = shifted;
       v.regionBlockId = blockId ?? null;
       if (pathId || blockId) setVisitPath(t, id, pathId ?? null);

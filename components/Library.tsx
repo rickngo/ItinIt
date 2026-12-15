@@ -9,6 +9,8 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+import ActivityCollection, { ActivityFilters, QuickActivity, type ActivityActions } from "./ActivityCollection";
+import { activityRows, matches, compare, type ActivityView } from "./activityRows";
 import { transportLegs } from "./TripLogistics";
 import { InterestButton } from "./ActivityInterest";
 import type { ActivityInterest } from "@/lib/cloud";
@@ -28,6 +30,7 @@ import {
 } from "@/lib/model";
 export type LibrarySection = "activity" | "hotel" | "transport";
 export type LibraryMemory = {
+  activities?: ActivityView;
   query: string;
   region: string;
   tag: string;
@@ -42,6 +45,7 @@ const sectionTitles = {
 export default function Library({
   trip,
   entries,
+  actions,
   onExpand,
   onAddStay,
   memory,
@@ -59,6 +63,7 @@ export default function Library({
   onToggleInterest,
   interestDisabled,
 }: {
+  actions: ActivityActions;
   section?: LibrarySection;
   entries: Item[];
   onExpand: () => void;
@@ -98,13 +103,15 @@ export default function Library({
   const [query, search] = useState(previous?.query || ""),
     [region, chooseRegion] = useState(section === "transport" ? "" : previous?.region ?? ""),
     [tag, chooseTag] = useState(section === "transport" ? "" : previous?.tag ?? "");
+  const creating = section === "activity" && !!actions.entry;
+  const [activities, setActivities] = useState<ActivityView>(previous?.activities ?? {});
   const [view, setView] = useState<"list" | "cards">(previous?.view || "list");
   const [sortOrder, setSortOrder] = useState<"az" | "za">(
     previous?.sortOrder || "az",
   );
   useEffect(() => {
-    memory.set(memoryKey, { query, region, tag, view, sortOrder });
-  }, [memory, memoryKey, query, region, tag, view, sortOrder]);
+    memory.set(memoryKey, { query, region, tag, view, sortOrder, activities });
+  }, [memory, memoryKey, query, region, tag, view, sortOrder, activities]);
   const noun = section === "transport" ? "transport mode" : section;
   const groupActivities = section === "activity";
   const sidebarTitle = section === "hotel" ? "Stays" : section === "transport" ? "Transport" : "Activities";
@@ -114,7 +121,10 @@ export default function Library({
           .join(" ").toLowerCase().includes(query.toLowerCase()),
       )
     : [];
-  const hasFilters = Boolean(query.trim() || region || tag);
+  const rows = groupActivities ? activityRows(trip, entries, interestByActivity) : [];
+  const { filters, sort = "name" } = activities;
+  const matching = new Map(rows.filter(r => matches(r, query, filters)).map(r => [r.a.id, r]));
+  const hasFilters = Boolean(query.trim() || region || tag || Object.values(filters ?? {}).some(f => f.length));
   const reusable = section === "activity" ? reusableActivities(trip) : [];
   const reusableIds = new Set(reusable.map((a) => a.id));
   const sectionItems = section === "transport"
@@ -158,7 +168,7 @@ export default function Library({
       };
     })
     .filter(
-      ({ a, regionName }) =>
+      ({ a, regionName }) => groupActivities ? reusableIds.has(a.id) || matching.has(a.id) :
         (!query ||
           [a.name, regionName, a.subRegion, a.address]
             .join(" ")
@@ -171,10 +181,7 @@ export default function Library({
           tag === "sub:" + a.subcategory),
     );
   const sortedLibrary = [...library].sort((x, y) => {
-    const order = x.a.name.localeCompare(y.a.name, undefined, {
-      sensitivity: "base",
-      numeric: true,
-    });
+    const order = compare(matching.get(x.a.id)?.[sort] ?? x.a.name, matching.get(y.a.id)?.[sort] ?? y.a.name);
     return sortOrder === "az" ? order : -order;
   });
   const templates = sortedLibrary.filter(({ a }) => reusableIds.has(a.id));
@@ -208,7 +215,9 @@ export default function Library({
         onClick={() => {
           if (isPreset && a.subcategory)
             onUseTransportPreset(a.name, a.subcategory, persistedIds.has(a.id) ? a.id : undefined);
-          else (isReusable ? onUseReusable : onEdit)(a.id);
+          else if (isReusable) onUseReusable(a.id);
+          else if (groupActivities) actions.schedule(a);
+          else onEdit(a.id);
         }}
         disabled={disabled}
         draggable={!disabled && section !== "transport"}
@@ -271,7 +280,7 @@ export default function Library({
         aria-label={searchLabel}
         value={query}
         onChange={(e) => search(e.target.value)}
-        placeholder={full ? "Search" : searchLabel}
+        placeholder={full ? groupActivities ? "Search activities or places" : "Search" : searchLabel}
       />
     </label>
   );
@@ -299,14 +308,39 @@ export default function Library({
     <select
       className="library-sort"
       aria-label="Sort by name"
-      value={sortOrder}
-      onChange={(event) => setSortOrder(event.target.value as "az" | "za")}
+      value={groupActivities && sort !== "name" ? "column" : sortOrder}
+      onChange={(event) => {
+        setActivities({ ...activities, sort: "name" });
+        setSortOrder(event.target.value as "az" | "za");
+      }}
     >
+      {groupActivities && sort !== "name" && <option value="column" disabled>{sort}</option>}
       <option value="az">A → Z</option>
       <option value="za">Z → A</option>
     </select>
   );
 
+  const activityFilters = groupActivities && (
+    <ActivityFilters rows={rows} filters={filters ?? {}} viewer={viewer}
+      update={filters => setActivities({ ...activities, filters })}
+      clear={() => { search(""); setActivities({ ...activities, filters: {} }); }} />
+  );
+  if (groupActivities && full) return (
+    <ActivityCollection trip={trip} actions={actions} rows={rows} settings={activities} update={setActivities}
+      query={query} view={view} descending={sortOrder === "za"} colors={colors} viewer={viewer}
+      viewerName={viewerName} toggle={onToggleInterest} interestDisabled={interestDisabled} disabled={disabled}
+      search={searchField} layout={layoutToggle} filters={activityFilters}
+      sort={(key, descending) => {
+        setSortOrder((descending ?? (sort === key && sortOrder === "az")) ? "za" : "az");
+        setActivities({ ...activities, sort: key });
+      }}
+      routines={<details className="activity-submenu">
+        <summary>Reusable activities</summary>
+        <button className="activity-link" onClick={actions.manage}>Manage</button>
+        <div className="activity-submenu-items">{templates.map(renderEntry)}</div>
+      </details>}
+    />
+  );
   return (
     <section
       className={"ideas" + (full ? " full" : "") + (" " + section + "-library")}
@@ -343,6 +377,7 @@ export default function Library({
                       <small>{a.suggestedDuration} min</small>
                     </button>
                   ))}
+                  <button className="manage-general" onClick={() => { setGeneralOpen(false); actions.manage(); }}>Manage</button>
                 </div>
               </div>
             )}
@@ -367,7 +402,7 @@ export default function Library({
         {full && layoutToggle}
       </div>
       {!full && searchField}
-      <div className="library-filters">
+      {groupActivities ? <div className="sidebar-filters">{activityFilters}</div> : <div className="library-filters">
         {section !== "transport" && (
           <select
             aria-label="Filter by region"
@@ -392,7 +427,7 @@ export default function Library({
             {Object.entries(categoryNames)
               .filter(
                 ([key]) =>
-                  key === section || (section === "activity" && key === "food"),
+                  key === section,
               )
               .map(([id, label]) => (
                 <option key={id} value={id}>
@@ -400,10 +435,7 @@ export default function Library({
                 </option>
               ))}
             <optgroup label="Subcategories">
-              {(section === "activity"
-                ? [...subcategories.activity, ...subcategories.food]
-                : subcategories[section]
-              ).map((sub) => (
+              {subcategories[section].map((sub) => (
                 <option key={sub} value={"sub:" + sub}>
                   {sub}
                 </option>
@@ -417,7 +449,7 @@ export default function Library({
           </select>
         )}
         {full && searchField}
-      </div>
+      </div>}
       {!full && (
         <div className="library-tools">
           <button
@@ -426,7 +458,7 @@ export default function Library({
             disabled={disabled}
             aria-label={groupActivities ? "Add activity with details" : section === "hotel" ? "Add stay" : "New transport mode"}
             title={groupActivities ? "Add activity with details" : section === "hotel" ? "Add stay" : "New transport mode"}
-            onClick={() => section === "hotel" ? onAddStay() : onAdd(section)}
+            onClick={() => groupActivities ? actions.setEntry(actions.entry ?? {name:""}) : section === "hotel" ? onAddStay() : onAdd(section)}
           >
             <Plus size={17} aria-hidden="true" />
           </button>
@@ -434,6 +466,8 @@ export default function Library({
           {layoutToggle}
         </div>
       )}
+      {creating && <QuickActivity actions={actions} disabled={disabled}
+        cancel={() => actions.setEntry()} added={() => actions.setEntry()} />}
       <div className={`idea-list view-${view}`}>
         {legs.length > 0 && (
           <div className="sidebar-legs">
@@ -483,14 +517,6 @@ export default function Library({
             </summary>
             <div className="activity-submenu-items">
               {planned.map(renderEntry)}
-            </div>
-          </details>
-        )}
-        {templates.length > 0 && (
-          <details className="activity-submenu" open={hasFilters}>
-            <summary>Reusable</summary>
-            <div className="activity-submenu-items">
-              {templates.map(renderEntry)}
             </div>
           </details>
         )}

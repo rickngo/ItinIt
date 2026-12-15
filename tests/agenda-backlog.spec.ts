@@ -63,11 +63,11 @@ test("opens a timed draft when adjusting an overlapping drop from the library", 
   await expect(warning.getByRole("listitem")).toHaveText([/Kiyomizu-dera/]);
   await warning.getByRole("button", { name: "Adjust time" }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
-  await expect(editor.getByLabel("Name", { exact: true })).toHaveValue("Kyoto Railway Museum");
+  await expect(editor.getByRole("heading", { name: "Kyoto Railway Museum" })).toBeVisible();
   await expect(editor.getByLabel("Start time")).toHaveValue("10:00");
   await editor.getByLabel("Start time").fill("11:30");
   await editor.getByLabel("End time").fill("12:30");
-  await editor.getByRole("button", { name: "Add item" }).click();
+  await editor.getByRole("button", { name: "Add visit" }).click();
   await expect(
     day.getByRole("button", { name: /Kyoto Railway Museum.*11:30 AM–12:30 PM/ }),
   ).toBeVisible();

@@ -101,6 +101,8 @@ Replace the Activities modal with a right-hand details panel. Leave the list usa
 
 Use labeled, clearly editable fields with visible focus feedback. Keep failed edits available for retry. Support Undo. Require explicit confirmation when scheduling a visit or taking a destructive action.
 
+Autosave shared activity details and show which fields were saved. Keep a failed edit available when the traveler switches rows. Leave the start time blank to schedule an Anytime visit. Save visit times and visit notes together on confirmation. Let travelers resume unfinished visits during the session. Show the original reservation alongside the proposed itinerary before confirming a booked move.
+
 Allow multiple filter selections for geography, categories and subcategories, planning status, duration, interested travelers and interest count. Show removable filter chips and **Clear all**. Defer additional research fields until map integration is designed.
 
 ### Time zones and transport
@@ -148,7 +150,7 @@ Alternatives share one calendar entry and its start and end. Moving or resizing 
 
 ### Interest in an activity
 
-Let travelers toggle **Interested** from the Activities list or the activity popup. Interest belongs to the saved activity within the trip and follows it into visits and alternatives. When someone marks interest, show stacked hearts with traveler initials and reveal the interested travelers’ names on hover. Put the current traveler’s heart on top, outlined until they mark interest and filled afterward. Include other travelers who marked interest, with a count for any additional hearts. Travelers can mark multiple options independently of the slot’s choice.
+Let travelers toggle **Interested** from the Activities list or the activity details panel. Interest belongs to the saved activity within the trip and follows it into visits and alternatives. When someone marks interest, show stacked hearts with traveler initials and reveal the interested travelers’ names on hover. Put the current traveler’s heart on top, outlined until they mark interest and filled afterward. Include other travelers who marked interest, with a count for any additional hearts. Travelers can mark multiple options independently of the slot’s choice.
 
 ### Split paths and personal itineraries
 

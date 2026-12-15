@@ -1,0 +1,59 @@
+import { useState } from "react";
+import type { Item, Trip } from "@/lib/model";
+
+export type VisitEditor = {
+  kind: "picker" | "item";
+  initial: Item;
+  fresh: boolean;
+  base: Trip;
+  dirty?: boolean;
+  failed?: boolean;
+};
+type Panel =
+  | { kind: "details"; id: string; visits: boolean }
+  | { kind: "general" }
+  | { kind: "visit"; id: string };
+
+// Keep a changed form mounted when another row or tab is selected. Each form
+// keeps the exact revision it opened against for conflict detection on save.
+export function useVisitPanels(tripId: string) {
+  const [panel, select] = useState<Panel>();
+  const [sessions, setSessions] = useState<VisitEditor[]>([]);
+  const belongs = (s: VisitEditor, id: string) => s.base.id === tripId && s.initial.id === id;
+  const visible = sessions.filter((s) => s.base.id === tripId);
+  const active =
+    panel?.kind === "visit" ? visible.find((s) => s.initial.id === panel.id) : undefined;
+  const drafts = visible.filter((s) => s.dirty);
+  function switchTo(next?: Panel) {
+    setSessions((all) =>
+      all.filter((s) => s.dirty || (next?.kind === "visit" && belongs(s, next.id))),
+    );
+    select(next);
+  }
+  function visit(editor: VisitEditor) {
+    const id = editor.initial.id;
+    const existing = drafts.find(
+      (s) =>
+        s.initial.id === id ||
+        (editor.fresh &&
+          s.fresh &&
+          editor.initial.activityId &&
+          editor.initial.activityId === s.initial.activityId),
+    );
+    if (existing) return switchTo({ kind: "visit", id: existing.initial.id });
+    setSessions((all) => [...all.filter((s) => s.dirty), editor]);
+    select({ kind: "visit", id });
+  }
+  function update(editor: VisitEditor, changes: Partial<VisitEditor>) {
+    setSessions((all) =>
+      all.map((s) => (belongs(s, editor.initial.id) ? { ...s, ...changes, dirty: true } : s)),
+    );
+  }
+  function discard(editor: VisitEditor) {
+    setSessions((all) => all.filter((s) => !belongs(s, editor.initial.id)));
+    select((current) =>
+      current?.kind === "visit" && current.id === editor.initial.id ? undefined : current,
+    );
+  }
+  return { panel, active, drafts, sessions, switchTo, visit, update, discard };
+}

@@ -42,8 +42,9 @@ test("shares each collection's search and filters without losing the working day
     await expect(button(page, tab)).toHaveAttribute("aria-current", "page");
     await expect(page.locator(".ideas.full").getByRole("textbox")).toHaveValue(query);
     if (section === "Activities") {
-      await page.getByLabel("Filter by region").selectOption({ label: "Downtown Kyoto" });
-      await page.getByLabel("Filter by category").selectOption({ label: "Outdoors" });
+      await button(page, "Filters").click();
+      await page.getByLabel("Downtown Kyoto", {exact:true}).check();
+      await page.getByRole("checkbox",{name:"Outdoors",exact:true}).check();
     }
     await button(page, "Itinerary").press("Enter");
     await expect(sidebar.getByRole("textbox")).toHaveValue(query);
@@ -53,8 +54,8 @@ test("shares each collection's search and filters without losing the working day
     expect(await grid.evaluate(el => el.scrollTop)).toBe(top);
   }
   await button(page, "Activities in sidebar").click();
-  await expect(sidebar.getByLabel("Filter by region").locator(":checked")).toHaveText("Downtown Kyoto");
-  await expect(sidebar.getByLabel("Filter by category").locator(":checked")).toHaveText("Outdoors");
+  await expect(sidebar.getByLabel("Remove Downtown Kyoto")).toBeVisible();
+  await expect(sidebar.getByLabel("Remove Outdoors")).toBeVisible();
   await expect(sidebar.getByText("Evening on the Kamo River")).toBeVisible();
 });
 
@@ -70,7 +71,7 @@ test("offers General by keyboard and creates a new routine on every drop", async
   await general.press("Enter");
   const routines = page.getByRole("group", { name: "General activities" });
   await expect(routines.getByRole("button")).toHaveText([
-    /Break\s*30 min/, /Freshen Up\s*30 min/, /Check In\s*15 min/, /Check Out\s*15 min/,
+    /Break\s*30 min/, /Freshen Up\s*30 min/, /Check In\s*15 min/, /Check Out\s*15 min/, /Manage/,
   ]);
   await page.keyboard.press("Tab");
   await page.keyboard.press("Escape");
@@ -118,14 +119,14 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
 test("a failed device save keeps the draft and never reports it saved", async ({ page }) => {
   await page.goto("/");
   await button(page, "Add activity with details").click();
-  const name = page.getByLabel("Name", { exact: true });
+  const name = page.getByLabel("Activity name", { exact: true });
   await name.fill("Kyoto gardens");
   await failNextWrite(page, "itinit.trips.");
-  await button(page, "Save activity").click();
+  await button(page, "Add").click();
   await expect(page.getByText("Device is full")).toBeVisible();
   await expect(page.locator(".save-state")).toHaveText("Not saved");
   await expect(name).toHaveValue("Kyoto gardens");
-  await button(page, "Save activity").click();
+  await button(page, "Retry").click();
   await expect(page.locator(".save-state")).toHaveText("Saved on this device");
   await expect(page.getByText("Kyoto gardens", { exact: true })).toHaveCount(1);
 });

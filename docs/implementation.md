@@ -1,6 +1,16 @@
 # ItinIt desktop implementation handoff
 
-**Phase 1 is ready for beta review.** Wait for explicit approval before beginning Phase 2 or releasing to production. Keep each phase reviewable on beta.
+**Phase 2 is ready for beta review.** Wait for explicit approval before beginning Phase 3 or releasing to production. Keep each phase reviewable on beta.
+
+## Phase 2 handoff
+
+The Kyoto baseline opened on the agenda on desktop and phone. Activities previously opened a dialog for creation and editing. The workspace now keeps the list available beside saved details or a single visit. A narrow screen gives the editor the available width. Name-only creation, Recently added, inline editing, filter chips, sorting, grouping, column controls and traveler interest use the existing trip and workspace. The sidebar shares the collection preferences and schedules directly.
+
+Saved research autosaves with retry and Undo. Visits require an explicit save. Unfinished visits can be resumed within the session, and ordinary unbooked visit edits can be undone from the save notice. A booked move compares the reservation and proposed plan, including when a region warning was previously dismissed. The original confirmation is preserved for older records too. Optional notes on day ideas keep a visit’s notes when it moves between Anytime and a time. Existing trip documents remain valid. The public projection, database schema and permissions are unchanged.
+
+Chrome comparisons with the interactive prototype and approved Activities and booking screenshots covered 1440 × 900, 1280 × 800, both appearances, long names and the 390 × 844 fallback. The 312 px details panel allows paired fields, subcategories and interest alongside the selected row. The focused Impeccable review led to fixes for keyboard focus, controls hidden behind sticky actions, change summaries, booking wording, the required name prompt, occurrence labels and recovery buttons. A separate 125% scale check at 1152 × 720 CSS pixels caught a selection moving out of view when the list narrowed. The list now keeps the selected row in view. [Activity entry tests](../tests/activity-entry.spec.ts) check these flows alongside retry, repeat visits and reloading.
+
+Type checking, the optimized build and all 60 local Playwright checks passed. Live account invitations and public link revocation were not exercised. Agenda and card design remains in Phase 3. Broader Undo and Redo remain in Phase 6.
 
 ## Phase 1 handoff
 
@@ -8,7 +18,7 @@ The fictional Kyoto baseline opened on the agenda on desktop and phone. The shar
 
 Chrome comparisons at 1440 × 900 and 1280 × 800 matched the reference’s 68 px trip header and 224 px sidebar. The working grid fits five days at both sizes. The existing editors and time scale remain in use. The Phase 1 Impeccable review identified day alignment on resize, dark filter clipping, search wording, interest error recovery and phone time-zone legibility. All five were addressed. The integrated review remains in Phase 7.
 
-Type checking, the optimized build and all 49 Playwright checks passed locally, including [workspace navigation and failure recovery](../tests/workspace.spec.ts), repeat visits, competing local edits, split groups, stays and time zones. Live account invitations and public link revocation were not exercised. Activity and visit editing is next after approval. Grid / List and card customization remain in Phase 3.
+Type checking, the optimized build and all 49 Playwright checks passed locally, including [workspace navigation and failure recovery](../tests/workspace.spec.ts), repeat visits, competing local edits, split groups, stays and time zones. Live account invitations and public link revocation were not exercised. Grid / List and card customization remain in Phase 3.
 
 ## Before editing
 

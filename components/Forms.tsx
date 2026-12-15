@@ -12,6 +12,8 @@ import {
 import { CalendarDays, Clock3, Trash2, X } from "lucide-react";
 import {
   addDays,
+  formatDate,
+  formatTime,
   clockFields,
   localEndpoint,
   endpointLabel,
@@ -221,12 +223,14 @@ export function ItemForm({
   busy,
   renderInterest,
   workingDay,
+  panel,
   onCancel,
   onSave,
   onDelete,
 }: {
   initial: Item;
   workingDay: string;
+  panel?: { details?: () => void; title?: string; review?: ReactNode };
   onCancel: () => void;
   trip: Trip;
   isNew: boolean;
@@ -273,7 +277,9 @@ export function ItemForm({
   const choice = type === "choice";
   const stay = type === "activity" && item.category === "hotel";
   const leg = type === "activity" && item.category === "transport" && inPlan;
-  const usesSaved = Boolean(
+  const savedActivity = !!(panel && item.activityId && !choice && !block &&
+    (item.category === "activity" || item.category === "food"));
+  const usesSaved = savedActivity || Boolean(
     item.activityId && inPlan && (stay || leg),
   );
   const showSavedPicker = (Boolean(initial.date) && stay) || leg;
@@ -377,7 +383,7 @@ export function ItemForm({
     !block &&
     !choice &&
     !endEdited &&
-    initial.kind !== "visit" &&
+    (initial.kind !== "visit" || (isNew && !initial.endTime)) &&
     !initial.pathId &&
     startWithOffset &&
     isCalendarDate(date)
@@ -467,9 +473,11 @@ export function ItemForm({
 
   function changeStart(next: string) {
     setStart(next);
-    if (
-      next &&
-      (!end || (!endEdited && start && end === clockTime(defaultEnd(start))))
+    if (savedActivity && initial.time && initial.endTime && next && !endEdited) {
+      const duration = timeMinutes(initial.endTime) - timeMinutes(initial.time);
+      setEnd(clockTime(timeString(timeMinutes(next) + duration)));
+    } else if (
+      next && (!end || (!endEdited && start && end === clockTime(defaultEnd(start))))
     ) {
       setEnd(clockTime(defaultEnd(next)));
     }
@@ -543,6 +551,7 @@ export function ItemForm({
     if (busy || optionDecision) return;
     setError("");
 
+    if (timed && !enteringTicket && !start) return setError("Enter a start time for this visit.");
     const title = item.title.trim();
     const region = item.region?.trim() ?? "";
     const url = item.url.trim();
@@ -553,7 +562,7 @@ export function ItemForm({
       return setError(
         `Enter a suggested duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`,
       );
-    if (url && !isWebUrl(url))
+    if (!savedActivity && url && !isWebUrl(url))
       return setError("Enter a website starting with https:// or http://.");
     if (enteringTicket && !ticket) return setError(ticketError);
     if (
@@ -700,7 +709,7 @@ export function ItemForm({
           ? "Save a transport mode"
           : "Save an activity";
   const presetMode = leg && modeSelection.startsWith("preset:");
-  const classification = (
+  const classification = !savedActivity && (
     <>
       {!block && !stay && item.category !== "transport" && (
         <label>
@@ -817,7 +826,11 @@ export function ItemForm({
   );
 
   const editor = (
-    <form className="form" onSubmit={submit} noValidate aria-busy={busy}>
+    <form className="form" onSubmit={submit} noValidate aria-busy={busy} inert={!!panel?.review}>
+      {savedActivity && <div className="visit-identity">
+        <h3>{panel?.title || item.title}</h3>
+        {panel?.details && <button type="button" className="activity-link" onClick={panel.details}>Activity details</button>}
+      </div>}
       {showSavedPicker && (
         <label>
           {stay ? "Saved accommodation" : "Transport mode"}
@@ -911,6 +924,7 @@ export function ItemForm({
         !block &&
         ordinaryActivity &&
         item.activityId &&
+        trip.activities.some(a => a.id === item.activityId) &&
         renderInterest(item.activityId)}
       {isNew && inPlan && initial.category === "activity" && !initial.activityId && (
         <label>
@@ -992,12 +1006,13 @@ export function ItemForm({
           </label>
         </div>
       )}
-      {inPlan && !stay && !leg && !block && !choice && (
+      {inPlan && !stay && !leg && !block && !choice && !savedActivity && (
         <div className="seg" role="group" aria-label="Placement">
           {placementOptions.map(({ value, label, Icon }) => (
             <button
               key={value}
               type="button"
+              disabled={value === "anytime" && !!initial.booked}
               aria-pressed={placement === value}
               onClick={() => changePlacement(value)}
             >
@@ -1102,6 +1117,7 @@ export function ItemForm({
             <RequiredLabel>{stay ? "Check-in" : "Day"}</RequiredLabel>
             <input
               type="date"
+              autoFocus={savedActivity}
               required
               min={trip.startDate}
               max={trip.endDate}
@@ -1126,12 +1142,31 @@ export function ItemForm({
           )}
         </div>
       )}
+      {savedActivity && !enteringTicket && (
+        <div className="fields">
+          <label>{initial.booked || booked ? <RequiredLabel>Start time</RequiredLabel> : "Start time"}
+            <input type="time" aria-label="Start time" required={initial.booked || booked} value={start}
+              onChange={e => {
+                if (e.target.value) setPlacement("timed");
+                else if (!initial.booked && !booked) setPlacement("anytime");
+                changeStart(e.target.value);
+              }} />
+          </label>
+          <label>{timed ? <RequiredLabel>End time</RequiredLabel> : "End time"}
+            <input type="time" required={timed} disabled={!timed} value={timed ? end : ""}
+              onChange={e => { setEndEdited(true); setEnd(e.target.value); }} />
+          </label>
+        </div>
+      )}
+      {savedActivity && !enteringTicket && !booked && !initial.booked && (
+        <small>Leave the start time blank for Anytime.</small>
+      )}
       {timed && !enteringTicket && (
         <>
           {(item.ticketTime || landings.length > 0) && (
             <small>Itinerary time · {agendaZone}</small>
           )}
-          <div className="fields">
+          {!savedActivity && <div className="fields">
             <label>
               <RequiredLabel>{item.category === "transport" ? "Departure time" : "Start time"}</RequiredLabel>
               <input
@@ -1153,7 +1188,7 @@ export function ItemForm({
                 }}
               />
             </label>
-          </div>
+          </div>}
           <label className="check">
             <input
               type="checkbox"
@@ -1237,10 +1272,13 @@ export function ItemForm({
           </button>
         </div>
       )}
-      {!block && (
+      {savedActivity && <label>Visit notes
+        <textarea rows={2} placeholder="Only for this visit" value={item.notes} onChange={e => change("notes", e.target.value)} />
+      </label>}
+      {!block && (!savedActivity || timed) && (
         <details>
           <summary>
-            {compactLibrary
+            {savedActivity ? "Booking details" : compactLibrary
               ? "Optional details"
               : occurrence ? "Notes & booking" : "Notes & website"}
           </summary>
@@ -1272,7 +1310,7 @@ export function ItemForm({
                 />
               </label>
             )}
-            {occurrence && (
+            {occurrence && !savedActivity && (
               <label>
                 {stay ? "Stay notes" : "Visit notes"}
                 <textarea
@@ -1337,12 +1375,22 @@ export function ItemForm({
           </div>
         </details>
       )}
+      <footer>
+      {panel && inPlan && isCalendarDate(itineraryDay) && !stay && !leg && (
+        <div className="plan-summary" role="status">
+          <strong>{isNew ? "Add to " : "Plan for "}{formatDate(itineraryDay)}</strong>
+          {timed && start && end && !enteringTicket ? " · " + formatTime(start) + "–" + formatTime(end) +
+            (end < start ? " next day" : "") + " · " + agendaZone : !timed ? " · Anytime" : ""}
+          {choice && <small>All alternatives share this time.</small>}
+          {booked && <small>Booked · The provider’s reservation stays unchanged.</small>}
+          {initial.booked && !booked && <small className="activity-error">Saving will remove the booking details from this trip.</small>}
+        </div>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      <footer>
         {!inPlan && !isNew && (
           <button
             type="button"
@@ -1373,6 +1421,7 @@ export function ItemForm({
         <button className="primary" disabled={busy || Boolean(optionDecision)}>
           {busy
             ? "Saving…"
+            : savedActivity && isNew ? "Add visit"
             : !initial.date && inPlan
             ? stay
               ? "Add stay"
@@ -1422,11 +1471,7 @@ export function ItemForm({
     if (!busy) onCancel();
   };
 
-  return (
-    <Dialog
-      title={dialogTitle}
-      onClose={close}
-      headerActions={!isNew && (
+  const headerActions = !isNew && (
         <DeleteDialogAction
           label={deleteLabel}
           disabled={busy || Boolean(optionDecision)}
@@ -1435,8 +1480,8 @@ export function ItemForm({
             setConfirmDelete(true);
           }}
         />
-      )}
-    >
+      );
+  const content = <>
       {editor}
       {confirmDelete && (
         <Dialog
@@ -1447,6 +1492,7 @@ export function ItemForm({
         >
           <div className="form" aria-busy={busy}>
             <p>{initial.date ? "Remove" : "Delete"} “{initial.title}”?</p>
+            {initial.booked && <p>This removes the booking details here. It won’t cancel your reservation with the provider.</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <footer>
               <button
@@ -1464,8 +1510,17 @@ export function ItemForm({
           </div>
         </Dialog>
       )}
-    </Dialog>
-  );
+    </>;
+  if (panel) return <>
+    <header className="panel-heading">
+      <h2>{!isNew ? "Edit visit" : savedActivity ? "New visit" : "Add itinerary item"}</h2>
+      {headerActions}
+      <button className="icon" aria-label="Close panel" disabled={busy} onClick={close}><X size={17}/></button>
+    </header>
+    {content}
+    {panel.review}
+  </>;
+  return <Dialog title={dialogTitle} onClose={close} headerActions={headerActions}>{content}</Dialog>;
 }
 
 export function TripForm({

@@ -704,6 +704,8 @@ button:disabled {
   color: var(--muted);
 }
 .library-filters select,
+.activity-toolbar select,
+.editing-cell select,
 .library-sort,
 .day-select select,
 .form select:not([type="checkbox"]) {

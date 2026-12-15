@@ -79,6 +79,9 @@ test("converts a booking across midnight and keeps the confirmation when the vis
   await card.click();
   await form.getByLabel("Day", { exact: true }).fill("2027-04-06");
   await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form.locator(".booking-comparison")).toContainText(/Reserved for.*Europe\/London.*New plan/);
+  await form.getByRole("button", { name: "Confirm move" }).click();
+  await expect(form).toHaveCount(0);
   await page.reload();
   await page
     .locator('[data-ag-day="2027-04-06"]')

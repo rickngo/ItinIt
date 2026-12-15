@@ -94,7 +94,7 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   await expect(createSplit).toHaveCount(0);
 
   await walk.click();
-  const visitEditor = page.getByRole("dialog", { name: "Edit item" });
+  const visitEditor = page.getByRole("dialog", { name: "Edit visit" });
   const groupPath = visitEditor.getByLabel("Group path");
   await groupPath.selectOption({ label: "Exploring Lisbon · Outdoors" });
   await visitEditor.getByRole("button", { name: "Save changes" }).click();
@@ -208,8 +208,8 @@ test("moves a split with its visits and removes a path without losing the visit"
   await addVisit(page, "Lunch together", "11:30", "12:30");
   const oldDay = page.locator(`[data-ag-day="${firstDay}"]`);
   await oldDay.getByRole("button", { name: /^Tile museum,/ }).click();
-  const visitEditor = page.getByRole("dialog", { name: "Edit item" });
-  await visitEditor.getByText("Notes & booking", { exact: true }).click();
+  const visitEditor = page.getByRole("dialog", { name: "Edit visit" });
+  await visitEditor.getByText("Booking details", { exact: true }).click();
   await visitEditor.getByLabel("Booked", { exact: true }).check();
   await visitEditor.getByRole("button", { name: "Save changes" }).click();
 
@@ -304,9 +304,9 @@ test("drags a saved activity into a path and moves the visit to another path", a
   await expect(splitEditor).toHaveCount(0);
 
   await page.getByRole("button", { name: "Add activity with details" }).click();
-  const activityEditor = page.getByRole("dialog");
-  await activityEditor.getByLabel("Name", { exact: true }).fill("Tile museum");
-  await activityEditor.getByRole("button", { name: "Save activity" }).click();
+  await page.getByLabel("Activity name").fill("Tile museum");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Close panel" }).click();
 
   const savedActivity = page
     .locator("aside .idea-card")
