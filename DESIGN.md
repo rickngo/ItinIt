@@ -1,8 +1,47 @@
 ---
 name: ItinIt
 description: A compact desktop travel planner with warm navigation, a quiet calendar and clear editing feedback.
+colors:
+  action: "#006c64"
+  action-dark: "#73d6c7"
+  paper: "#ffffff"
+  paper-dark: "#1c2025"
+  canvas: "#faf7f1"
+  canvas-dark: "#2a2623"
+  ink: "#172938"
+  ink-dark: "#eff4fa"
+  grid: "#dfe5ea"
+  grid-dark: "#3b424b"
+typography:
+  trip-title:
+    fontFamily: 'Georgia, "Times New Roman", serif'
+    fontSize: "1.5rem"
+    lineHeight: 1.12
+    letterSpacing: "-0.02em"
+  body:
+    fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "0.8125rem"
+    lineHeight: 1.4
+rounded:
+  control: "8px"
+  workspace: "13px"
+spacing:
+  sidebar: "12px"
+  collection: "16px"
+components:
+  trip-header:
+    backgroundColor: "{colors.canvas}"
+    padding: "11px 15px"
+  planning-sidebar:
+    backgroundColor: "{colors.canvas}"
+    width: "14rem"
+    padding: "{spacing.sidebar}"
+  button-primary:
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.control}"
+    padding: "7px 12px"
 ---
-<!-- SEED: established with the user before implementation; re-run $impeccable document once there's code to capture the actual tokens and components. -->
 
 # Design System: ItinIt
 
@@ -33,6 +72,14 @@ Use thin dividers and changes of surface color. Keep the grid flat. Reserve rais
 ## Shapes
 
 Use gently rounded controls, compact rectangular event blocks and aligned rows. Preserve the calendar’s shared time axis. Never let a minimum card size hide another event or change its apparent start time.
+
+## Components
+
+The Phase 1 shell uses [shared tokens and fields](app/globals.css) and [workspace layout](app/workspace.css). The trip header and sidebar use the warm surface. The four section buttons use a teal underline for the current page. Sidebar buttons use a selected surface and pressed state. Keyboard focus uses a two-pixel ring. Disabled actions retain their labels.
+
+Keep save status and Legend together. Show the storage destination after a successful save, identify pending edits, and expose failures with a way to recover. General and Expand have accessible names and visible hints on focus and hover.
+
+At 730 CSS pixels and below, the sidebar opens in the space occupied by the calendar. Closing it returns to the working day. On desktop, the agenda takes the available width between the sidebar and the reserved editor column. Keep the existing editors until their scheduled phases.
 
 ## Do's and Don'ts
 

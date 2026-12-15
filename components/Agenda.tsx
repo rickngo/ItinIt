@@ -1,7 +1,10 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import {
   useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -65,6 +68,7 @@ export type AgendaProps = {
   colors?: Palette;
   readOnly?: boolean;
   focusDay?: string;
+  pager?: HTMLElement | null;
   reveal?: { day: string; entry?: string; region?: string };
   onVisibleDay?: (day: string) => void;
   travelerId?: string;
@@ -450,6 +454,7 @@ export default function Agenda({
   colors = {},
   readOnly = false,
   focusDay,
+  pager,
   reveal,
   onVisibleDay,
   travelerId,
@@ -601,6 +606,17 @@ export default function Agenda({
     };
   }, [openRegion]);
 
+  const horizontalPosition = useRef(0);
+  const alignDay = useEffectEvent((box: HTMLElement, day = focusDay) => {
+    if (!day || !box.clientWidth) return;
+    const first = box.querySelector<HTMLElement>("[data-ag-header]");
+    const header = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(day)}"]`);
+    if (!first || !header) return;
+    box.scrollLeft = header.offsetLeft - first.offsetLeft;
+    horizontalPosition.current = box.scrollLeft;
+    return header;
+  });
+
   useEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
@@ -613,7 +629,16 @@ export default function Agenda({
           : { left, right },
       );
     };
-    const observer = new ResizeObserver(update);
+    // Day columns change width when a panel opens or the viewport changes.
+    // Ignore a hidden tab so returning at the same width preserves free scrolling.
+    let width = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth && box.clientWidth !== width) {
+        width = box.clientWidth;
+        alignDay(box);
+      }
+      update();
+    });
     observer.observe(box);
     const surface = box.firstElementChild;
     if (surface) observer.observe(surface);
@@ -625,20 +650,19 @@ export default function Agenda({
     };
   }, [days.length]);
 
-  const initialDay = useRef(focusDay);
-  const horizontalPosition = useRef(0);
-  useEffect(() => {
+  // Only align on initial preference load or an explicit jump. Observing a
+  // different day during a pan must never snap the user back to a column.
+  const hasDay = Boolean(focusDay);
+  useLayoutEffect(() => {
     const box = scrollRef.current;
-    if (!box) return;
-    const headers = Array.from(
-      box.querySelectorAll<HTMLElement>("[data-ag-header]"),
-    );
-    const header = headers.find(
-      (node) => node.dataset.agHeader === (reveal?.day || initialDay.current),
-    );
+    if (box && hasDay) alignDay(box);
+  }, [hasDay]);
+
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !reveal) return;
+    const header = alignDay(box, reveal.day);
     if (!header) return;
-    box.scrollLeft = header.offsetLeft - headers[0].offsetLeft;
-    horizontalPosition.current = box.scrollLeft;
     if (reveal?.entry) {
       if (reveal.region) setOpenRegion(reveal.region);
       const selector = `[data-ag-entry="${CSS.escape(reveal.region || reveal.entry)}"]`;
@@ -656,7 +680,7 @@ export default function Agenda({
         box.scrollIntoView({ block: "nearest" });
       }
     }
-  }, [reveal, trip.id]);
+  }, [reveal]);
 
   function page(direction: number) {
     const box = scrollRef.current;
@@ -1064,7 +1088,7 @@ export default function Agenda({
     const label = [
       title,
       categoryNames[item.category],
-      leg && time,
+      time,
       location,
       leg && `Departs ${leg.departure}, arrives ${leg.arrival}, ${leg.duration}`,
       decision,
@@ -1144,6 +1168,9 @@ export default function Agenda({
             ? location
             : title}
         </span>
+        {container === "region" && (
+          <span className="ag-event-time">{time}</span>
+        )}
         {tall && (
           <span className="ag-event-detail">
             {decision || (item.route ? title : categoryNames[item.category])}
@@ -1198,6 +1225,7 @@ export default function Agenda({
     const label = [
       title,
       "Region",
+      rangeLabel(start, end),
       item.conflict && "Time conflict",
     ]
       .filter(Boolean)
@@ -1227,6 +1255,7 @@ export default function Agenda({
           <Mountain size={13} aria-hidden="true" />
           {title}
         </span>
+        <span className="ag-event-time">{rangeLabel(start, end)}</span>
       </>
     );
     return (
@@ -1521,6 +1550,27 @@ export default function Agenda({
     );
   }
 
+  const dayButtons = (
+    <>
+      <button
+        type="button"
+        aria-label="Previous day"
+        onClick={() => page(-1)}
+        disabled={!scrollLimits.left}
+      >
+        <ChevronLeft size={16} />
+      </button>
+      <button
+        type="button"
+        aria-label="Next day"
+        onClick={() => page(1)}
+        disabled={!scrollLimits.right}
+      >
+        <ChevronRight size={16} />
+      </button>
+    </>
+  );
+
   return (
     <section className="ag-board" aria-label={`${trip.title} daily agenda`}>
       <div
@@ -1568,22 +1618,7 @@ export default function Agenda({
         >
           <div className="ag-row ag-head">
             <div className="ag-gutter ag-pager">
-              <button
-                type="button"
-                aria-label="Previous day"
-                onClick={() => page(-1)}
-                disabled={!scrollLimits.left}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                type="button"
-                aria-label="Next day"
-                onClick={() => page(1)}
-                disabled={!scrollLimits.right}
-              >
-                <ChevronRight size={16} />
-              </button>
+              {pager ? createPortal(dayButtons, pager) : dayButtons}
             </div>
             {days.map((day) => (
               <div className="ag-day-head" data-ag-header={day} key={day}>

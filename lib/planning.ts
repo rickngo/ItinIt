@@ -478,8 +478,8 @@ export function moveEntry(
     return finishTravelEdit(trip, t);
   }
   const a =
-    t.activities.find((a) => a.id === id) ??
-    reusableActivities(t).find((a) => a.id === id);
+    reusableActivities(t).find((a) => a.id === id) ??
+    t.activities.find((a) => a.id === id);
   const item = a ? libraryItem(t, a) : agendaItems(t).find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
   if (

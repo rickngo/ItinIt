@@ -2,7 +2,11 @@
 
 Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack recommendation. The MVP is implemented in the workspace. Record confirmed decisions in the brief and leave unresolved product choices visible.
 
-For desktop redesign work, follow the [implementation handoff](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Run the Impeccable critique against implemented flows.
+For desktop redesign work, follow the [implementation handoff](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
+
+## Phase-scoped Impeccable review
+
+After implementing each desktop phase, run one focused Impeccable critique of only the components newly implemented in that phase. Compare actual browser screenshots with the approved prototypes. Exclude legacy interfaces awaiting redesign. Fix clear usability defects and visual inconsistencies, then verify the fixes. Discuss significant subjective design changes with the user before applying them. Reserve the comprehensive review of integrated flows for Phase 7.
 
 ## Release workflow
 

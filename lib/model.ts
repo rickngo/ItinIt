@@ -225,15 +225,18 @@ export function newRow(trip: Trip, key = newId()) {
   return { id: key, tripId: trip.id, revision: 1 };
 }
 export function reusableActivities(trip: Trip): SavedActivity[] {
-  const labels = {
-    break: "Break",
-    "freshen-up": "Freshen Up",
-    "check-in": "Check In",
-    "check-out": "Check Out",
-  };
-  return Object.entries(labels).map(([key, name]) => {
+  const routines = [
+    ["break", "Break", 30],
+    ["freshen-up", "Freshen Up", 30],
+    ["check-in", "Check In", 15],
+    ["check-out", "Check Out", 15],
+  ] as const;
+  return routines.map(([key, name, minutes]) => {
     const id = `reusable-activity-${key}`;
-    return trip.activities.find((activity) => activity.id === id) ?? {
+    const saved = trip.activities.find((activity) => activity.id === id);
+    if (saved) return { ...saved, suggestedDuration: saved.suggestedDuration ?? minutes };
+    return {
+      suggestedDuration: minutes,
       ...newRow(trip, id),
       name,
       kind: "activity",

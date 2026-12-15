@@ -17,7 +17,7 @@
 }
 
 .form .option-booking {
-  color: #8a3128;
+  color: var(--alert);
 }
 
 .fields > .popup-interest {

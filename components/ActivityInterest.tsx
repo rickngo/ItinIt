@@ -23,6 +23,7 @@ export function useActivityInterest(
     rows: ActivityInterest[];
     error?: string;
   } | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [writing, setWriting] = useState(false);
   const writeLock = useRef(false);
   const generation = useRef(0);
@@ -77,7 +78,7 @@ export function useActivityInterest(
       window.removeEventListener("storage", storage);
       window.removeEventListener("focus", refresh);
     };
-  }, [ready, tripId, viewer, scope, prefix, cloudUser]);
+  }, [ready, tripId, viewer, scope, prefix, cloudUser, refreshKey]);
 
   const rows = state?.scope === scope ? state.rows : [];
   async function toggle(
@@ -124,6 +125,8 @@ export function useActivityInterest(
     rows,
     viewer,
     toggle,
+    writing,
+    refresh: () => setRefreshKey((key) => key + 1),
     disabled: !ready || writing || state?.scope !== scope,
     error: state?.scope === scope ? state.error : undefined,
   };

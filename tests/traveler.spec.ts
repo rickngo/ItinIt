@@ -196,14 +196,14 @@ test("adds reusable activities on a phone", async ({ page }) => {
     await breakActivity.click();
     await dialog(page).getByLabel("Day", { exact: true }).fill(day);
     await dialog(page).getByLabel("Start time").fill("11:00");
-    await expect(dialog(page).getByLabel("End time")).toHaveValue("12:00");
+    await expect(dialog(page).getByLabel("End time")).toHaveValue("11:30");
     await dialog(page).getByRole("button", { name: "Add item", exact: true }).click();
     await expect(dialog(page)).toHaveCount(0);
   }
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await page.reload();
   for (const day of [firstDay, secondDay]) {
-    await expect(calendarDay(page, day).getByRole("button", { name: /Break.*11:00 AM–12:00 PM/ })).toBeAttached();
+    await expect(calendarDay(page, day).getByRole("button", { name: /Break.*11:00–11:30 AM/ })).toBeAttached();
   }
 });
 

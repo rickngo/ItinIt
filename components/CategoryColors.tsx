@@ -23,9 +23,9 @@ export function categoryColor(
 export function colorStyle(color: string): CSSProperties {
   return {
     "--ag-accent": color,
-    "--ag-tint": `color-mix(in srgb, ${color} 19%, white)`,
-    "--ag-outline": `color-mix(in srgb, ${color} 42%, white)`,
-    "--ag-detail": `color-mix(in srgb, ${color} 44%, #16231b)`,
+    "--ag-tint": `color-mix(in srgb, ${color} 12%, var(--paper))`,
+    "--ag-outline": `color-mix(in srgb, ${color} 42%, var(--paper))`,
+    "--ag-detail": `color-mix(in srgb, ${color} 30%, var(--ink))`,
   } as CSSProperties;
 }
 

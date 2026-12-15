@@ -119,6 +119,17 @@ export function Accommodation({
   );
 }
 
+export function transportLegs(entries: Item[]) {
+  return entries
+    .filter(
+      (i) => i.departure && i.arrival,
+    )
+    .sort(
+      (a, b) =>
+        Date.parse(a.departure!.instant) - Date.parse(b.departure!.instant),
+    );
+}
+
 export function Transport({
   entries,
   onAdd,
@@ -130,14 +141,7 @@ export function Transport({
   onEdit: (id: string) => void;
   disabled: boolean;
 }) {
-  const legs = entries
-    .filter(
-      (i) => i.departure && i.arrival,
-    )
-    .sort(
-      (a, b) =>
-        Date.parse(a.departure!.instant) - Date.parse(b.departure!.instant),
-    );
+  const legs = transportLegs(entries);
   return (
     <section className="logistics">
       <header>

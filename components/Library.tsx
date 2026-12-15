@@ -1,12 +1,15 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Bookmark,
+  Maximize2,
+  Shapes,
+  GripVertical,
   List,
   LayoutGrid,
   Plus,
   Search,
 } from "lucide-react";
+import { transportLegs } from "./TripLogistics";
 import { InterestButton } from "./ActivityInterest";
 import type { ActivityInterest } from "@/lib/cloud";
 import { startActivityDrag, endActivityDrag } from "./agendaDrag";
@@ -16,6 +19,9 @@ import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
   reusableActivities,
   savedTransportModes,
+  formatDate,
+  formatTime,
+  type Item,
   type Category,
   type SavedActivity,
   type Trip,
@@ -35,6 +41,9 @@ const sectionTitles = {
 };
 export default function Library({
   trip,
+  entries,
+  onExpand,
+  onAddStay,
   memory,
   onEdit,
   onUseReusable,
@@ -49,16 +58,17 @@ export default function Library({
   viewerName,
   onToggleInterest,
   interestDisabled,
-  interestError,
 }: {
   section?: LibrarySection;
+  entries: Item[];
+  onExpand: () => void;
+  onAddStay: () => void;
   memory: Map<string, LibraryMemory>;
   interestByActivity: Map<string, ActivityInterest[]>;
   viewer: string;
   viewerName: string;
   onToggleInterest: (id: string) => void;
   interestDisabled: boolean;
-  interestError?: string;
   trip: Trip;
   onEdit: (id: string) => void;
   onUseReusable: (id: string) => void;
@@ -68,7 +78,22 @@ export default function Library({
   disabled: boolean;
   full?: boolean;
 }) {
-  const memoryKey = [trip.id, section, full ? "full" : "sidebar"].join("/");
+  const memoryKey = trip.id + "/" + section;
+  const [generalOpen, setGeneralOpen] = useState(false);
+  const general = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!generalOpen) return;
+    function closeOutside(event: Event) {
+      if (!general.current?.contains(event.target as Node)) setGeneralOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [generalOpen]);
   const previous = memory.get(memoryKey);
   const [query, search] = useState(previous?.query || ""),
     [region, chooseRegion] = useState(section === "transport" ? "" : previous?.region ?? ""),
@@ -82,7 +107,13 @@ export default function Library({
   }, [memory, memoryKey, query, region, tag, view, sortOrder]);
   const noun = section === "transport" ? "transport mode" : section;
   const groupActivities = section === "activity";
-  const sidebar = groupActivities && !full;
+  const sidebarTitle = section === "hotel" ? "Stays" : section === "transport" ? "Transport" : "Activities";
+  const legs = !full && section === "transport"
+    ? transportLegs(entries).filter((entry) =>
+        [entry.title, entry.route?.from, entry.route?.to]
+          .join(" ").toLowerCase().includes(query.toLowerCase()),
+      )
+    : [];
   const hasFilters = Boolean(query.trim() || region || tag);
   const reusable = section === "activity" ? reusableActivities(trip) : [];
   const reusableIds = new Set(reusable.map((a) => a.id));
@@ -110,7 +141,7 @@ export default function Library({
   const library = [
     ...sectionItems.filter((a) => !reusableIds.has(a.id) && !presetIds.has(a.id)),
     ...presets,
-    ...reusable,
+    ...(full ? reusable : []),
   ]
     .map((a) => {
       const visits = trip.visits.filter((v) =>
@@ -232,14 +263,15 @@ export default function Library({
     );
   }
 
+  const searchLabel = "Search " + (full ? sectionTitles[section] : sidebarTitle).toLowerCase();
   const searchField = (
     <label className="search-input">
       <Search size={15} />
       <input
-        aria-label={`Search ${sectionTitles[section].toLowerCase()}`}
+        aria-label={searchLabel}
         value={query}
         onChange={(e) => search(e.target.value)}
-        placeholder={full ? "Search" : `Search ${sectionTitles[section].toLowerCase()}`}
+        placeholder={full ? "Search" : searchLabel}
       />
     </label>
   );
@@ -280,11 +312,46 @@ export default function Library({
       className={"ideas" + (full ? " full" : "") + (" " + section + "-library")}
     >
       <div className="shelf-heading">
-        <span className="shelf-symbol">
-          <Bookmark size={18} />
-        </span>
-        <h2>{sectionTitles[section]}</h2>
-        <span className="count">{sectionItems.length + presets.filter((preset) => !persistedIds.has(preset.id)).length}</span>
+        <h2>{full ? sectionTitles[section] : sidebarTitle}</h2>
+        {full && <span className="count">{sectionItems.length + presets.filter((preset) => !persistedIds.has(preset.id)).length}</span>}
+        {!full && (
+          <div className="shelf-actions">
+            {groupActivities && (
+              <div className="general" ref={general} onKeyDown={event => {
+                if (generalOpen && event.key === "Escape") {
+                  event.preventDefault();
+                  setGeneralOpen(false);
+                  trigger.current?.focus();
+                }
+              }}>
+                <button className="icon" ref={trigger} aria-label="General" aria-expanded={generalOpen}
+                  aria-controls="general-activities" onClick={() => setGeneralOpen(!generalOpen)}>
+                  <Shapes size={16} />
+                </button>
+                {!generalOpen && <span className="hint" aria-hidden="true">General</span>}
+                <div id="general-activities" role="group" aria-label="General activities" hidden={!generalOpen}>
+                  {reusable.map(a => (
+                    <button key={a.id} disabled={disabled} draggable={!disabled}
+                      onDragStart={event => startActivityDrag(event, a.id, a.suggestedDuration)}
+                      onDragEnd={() => { endActivityDrag(); setGeneralOpen(false); }}
+                      onClick={() => {
+                        setGeneralOpen(false);
+                        trigger.current?.focus();
+                        onUseReusable(a.id);
+                      }}>
+                      <GripVertical size={14} />{a.name}
+                      <small>{a.suggestedDuration} min</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <button className="icon" aria-label={"Expand " + sidebarTitle} onClick={onExpand}>
+              <Maximize2 size={15} />
+            </button>
+            <span className="hint" aria-hidden="true">Expand</span>
+          </div>
+        )}
         {full && (
           <button
             type="button"
@@ -351,15 +418,15 @@ export default function Library({
         )}
         {full && searchField}
       </div>
-      {sidebar && (
+      {!full && (
         <div className="library-tools">
           <button
             type="button"
             className="library-add-icon"
             disabled={disabled}
-            aria-label="Add activity with details"
-            title="Add activity with details"
-            onClick={() => onAdd(section)}
+            aria-label={groupActivities ? "Add activity with details" : section === "hotel" ? "Add stay" : "New transport mode"}
+            title={groupActivities ? "Add activity with details" : section === "hotel" ? "Add stay" : "New transport mode"}
+            onClick={() => section === "hotel" ? onAddStay() : onAdd(section)}
           >
             <Plus size={17} aria-hidden="true" />
           </button>
@@ -368,7 +435,19 @@ export default function Library({
         </div>
       )}
       <div className={`idea-list view-${view}`}>
-        {view === "list" && (
+        {legs.length > 0 && (
+          <div className="sidebar-legs">
+            <h3>Scheduled legs</h3>
+            {legs.map(leg => (
+              <button key={leg.id} disabled={disabled} onClick={() => onEdit(leg.id)}>
+                {leg.route ? leg.route.from + " → " + leg.route.to : leg.title}
+                <small>{formatDate(leg.date!)} · {formatTime(leg.time!)}</small>
+              </button>
+            ))}
+          </div>
+        )}
+        {!full && section === "transport" && available.length > 0 && <h3>Transport modes</h3>}
+        {full && view === "list" && (
           <div
             className={
               "library-columns" +
@@ -393,6 +472,7 @@ export default function Library({
             </summary>
             <div className="activity-submenu-items">
               {available.map(renderEntry)}
+              {!available.length && library.length > 0 && <p className="shelf-caption">No unplanned activities.</p>}
             </div>
           </details>
         )}
@@ -415,17 +495,12 @@ export default function Library({
           </details>
         )}
         {!groupActivities && available.map(renderEntry)}
-        {!library.length && (
+        {!library.length && !legs.length && (
           <p className="shelf-caption">
-            No matching {sectionTitles[section].toLowerCase()}.
+            {hasFilters ? "No matching " : "No "}{(full ? sectionTitles[section] : sidebarTitle).toLowerCase()}.
           </p>
         )}
       </div>
-      {section === "activity" && interestError && (
-        <p role="alert" className="error">
-          {interestError}
-        </p>
-      )}
     </section>
   );
 }

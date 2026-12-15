@@ -261,16 +261,16 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
   await expect(page.getByRole("button", { name: /^Add activity ·/ })).toHaveCount(0);
   const unplanned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
   const planned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Planned/ }) });
-  const reusable = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Reusable$/ }) });
+  const general = sidebar.getByRole("button", { name: "General", exact: true });
   await expect(unplanned).toHaveAttribute("open", "");
   await expect(planned).not.toHaveAttribute("open");
-  await expect(reusable).not.toHaveAttribute("open");
+  await expect(general).toHaveAttribute("aria-expanded", "false");
   await unplanned.locator("summary").press("Enter");
   await planned.locator("summary").click();
   await expect(unplanned).not.toHaveAttribute("open");
   await expect(planned.getByRole("button", { name: /^Heritage Kiyomizu-dera/ })).toBeVisible();
-  await reusable.locator("summary").click();
-  await expect(reusable.getByRole("button", { name: /Freshen Up/ })).toBeVisible();
+  await general.press("Enter");
+  await expect(sidebar.getByRole("button", { name: /Freshen Up/ })).toBeVisible();
 });
 
 test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({ page }) => {

@@ -1,10 +1,14 @@
 # ItinIt desktop implementation handoff
 
-**Start with Phase 1.** The MVP already runs. This handoff records an approved design direction and planned work. It does not mean the redesign has shipped. Work in the existing React and TypeScript app. Keep each phase reviewable on beta.
+**Phase 1 is ready for beta review.** Wait for explicit approval before beginning Phase 2 or releasing to production. Keep each phase reviewable on beta.
 
-## First message for a fresh Codex chat
+## Phase 1 handoff
 
-> Implement Phase 1 of docs/implementation.md on codex/beta. Read AGENTS.md, README.md, PRODUCT.md, DESIGN.md, GLOSSARY.md, docs/first-release.md and docs/design/README.md. Open the archived agenda screenshot and integrated prototype. Keep the current data and traveler workflows working. Compare the implemented desktop against the references and test the phase’s acceptance checks. Review the actual implementation with Impeccable after it exists. Commit, push and verify beta following AGENTS.md. Stop before production and report what remains.
+The fictional Kyoto baseline opened on the agenda on desktop and phone. The shared header, trip tabs, save state, Legend and agenda toolbar now sit above the working surface. The desktop sidebar moved to the left. A narrow screen can open it in place of the calendar. General exposes the existing routines. Expand shares each collection’s search, filters, sort and layout during the session. The browser remembers the working day and sidebar settings for each trip and traveler. Appearance is a device preference. No database or permission changes were required.
+
+Chrome comparisons at 1440 × 900 and 1280 × 800 matched the reference’s 68 px trip header and 224 px sidebar. The working grid fits five days at both sizes. The existing editors and time scale remain in use. The Phase 1 Impeccable review identified day alignment on resize, dark filter clipping, search wording, interest error recovery and phone time-zone legibility. All five were addressed. The integrated review remains in Phase 7.
+
+Type checking, the optimized build and all 49 Playwright checks passed locally, including [workspace navigation and failure recovery](../tests/workspace.spec.ts), repeat visits, competing local edits, split groups, stays and time zones. Live account invitations and public link revocation were not exercised. Activity and visit editing is next after approval. Grid / List and card customization remain in Phase 3.
 
 ## Before editing
 
@@ -71,4 +75,4 @@ Design the chronological agenda around today during the trip and the first day b
 
 The original checkout has Impeccable 4.13.8 installed at `.agents/skills/impeccable`. The installation stays local. For a new checkout, use the Codex skill installer with [pbakaus/impeccable at the reviewed revision](https://github.com/pbakaus/impeccable/tree/98f0b42c348da5d7beb45b7f438b8cb98d397e90/.agents/skills/impeccable), path `.agents/skills/impeccable`, and the project’s `.agents/skills` as destination. Check launcher execute permissions and verify its version. No automatic hooks are required.
 
-Use the approved design as the starting point. After the first working shell is reviewed, run `$impeccable document` to capture implemented tokens and components. Keep the full critique for implemented flows. The interrupted prototype review was exploratory.
+Use the approved design and the implemented tokens and components in [DESIGN.md](../DESIGN.md). Follow the [phase-scoped review policy](../AGENTS.md#phase-scoped-impeccable-review).

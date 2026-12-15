@@ -10,9 +10,9 @@
   overflow: auto;
   margin: 0;
   padding: 0.25rem;
-  border: 1px solid #d4dfd9;
+  border: 1px solid var(--line);
   border-radius: 0.65rem;
-  background: white;
+  background: var(--paper);
   list-style: none;
   box-shadow: 0 6px 18px #142a221f;
 }
@@ -31,5 +31,5 @@
 
 .search-field-list [role="option"]:is(:hover, [aria-selected="true"]) {
   border-radius: 0.4rem;
-  background: #e7f2ec;
+  background: var(--selected);
 }
