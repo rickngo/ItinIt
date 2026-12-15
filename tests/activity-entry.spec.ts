@@ -237,7 +237,9 @@ test("pins new names once above filtered results and keeps selection, filters an
     await input.fill(name);
     if (name.startsWith("Tea")) await button("Add").click();
     else await input.press("Enter");
-    await expect(page.getByLabel("Activity name", { exact: true })).toHaveValue(name);
+    await expect(input).toHaveCount(0);
+    const details = page.getByRole("complementary", { name: "Activity details" });
+    await expect(details.getByLabel("Activity name", { exact: true })).toHaveValue(name);
   }
   await expect(names).toHaveText(["Tea ceremony", "Pottery lesson", "Evening on the Kamo River"]);
   await expect(page.getByText("Outside current filters")).toHaveCount(2);
