@@ -2,6 +2,8 @@
 
 Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack recommendation. The MVP is implemented in the workspace. Record confirmed decisions in the brief and leave unresolved product choices visible.
 
+For desktop redesign work, follow the [implementation handoff](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Run the Impeccable critique against implemented flows.
+
 ## Release workflow
 
 1. Commit and push changes on `codex/beta` first. A general request to commit or push targets this branch. Fetch `origin` before pushing so any new beta commits can be incorporated while preserving local edits.

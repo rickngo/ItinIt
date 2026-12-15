@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ItinIt · Desktop entry review</title>
+<script src="icons.js"></script></head><body>
+<div id="it-japan" hidden><section aria-label="ItinIt desktop planner"><div class="jp postcard"></div></section>
+</div>
+<style>
+#it-japan .jp{--bg:light-dark(#fff,#1c2025);--paper:light-dark(#f6f8f9,#242a30);--ink:light-dark(#172938,#eff4fa);--sub:light-dark(#536573,#b4c0cb);--line:light-dark(#dfe5ea,#3b424b);--accent:light-dark(#006c64,#73d6c7);--r:7px;--face:system-ui;--side:224px;--step:53px;--h:740px;font:13px/1.35 system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:13px;min-height:var(--h);overflow:hidden;container-type:inline-size}
+#it-japan .postcard{--accent:light-dark(#006c64,#73d6c7);--paper:light-dark(#faf7f1,#2a2623);--ink:light-dark(#332d28,#faf3e9);--sub:light-dark(#766357,#d9c0ae);--line:light-dark(#e9e0d5,#49403a);--r:8px;--face:Georgia,serif;--side:224px}
+#it-japan .atlas{--accent:light-dark(#4548b4,#b4b6ff);--side:200px;--r:4px;--step:49px;--paper:light-dark(#f5f6fb,#272839)}
+#it-japan .jp *{box-sizing:border-box;min-width:0}
+#it-japan .jp :is(button,input,select){font:inherit;color:inherit;background:transparent;border:none;box-shadow:none;margin:0;min-height:0;width:auto;height:auto;padding:0}
+#it-japan .jp button,#it-japan .jp select{display:inline-flex;justify-content:center;align-items:center;gap:5px;border-radius:var(--r);padding:7px;cursor:pointer;white-space:normal;font-weight:500}
+#it-japan .jp :is(button,select):hover{background:color-mix(in srgb,var(--accent) 10%,var(--bg));color:var(--accent)}
+#it-japan .jp svg{width:15px;height:15px;flex:none;stroke-width:1.8}
+#it-japan .jp .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#it-japan .jp .end{margin-left:auto}
+#it-japan .jp .mast{padding:11px 15px;border-bottom:1px solid var(--line);gap:14px}
+#it-japan .jp .brand{font:bold 21px var(--face);color:var(--accent);letter-spacing:-1px;gap:6px}
+#it-japan .jp .emblem{display:grid;place-items:center;width:29px;height:29px;background:var(--accent);color:var(--bg);border-radius:9px}
+#it-japan .jp .emblem svg{width:20px;height:20px}
+#it-japan .jp .trip{font:650 15px var(--face);letter-spacing:-.4px}
+#it-japan .jp .small,#it-japan .jp small{font:12px/1.4 system-ui;color:var(--sub)}
+#it-japan .jp .team{display:flex;padding-left:7px}
+#it-japan .jp .team span{background:var(--paper);color:var(--accent);border:2px solid var(--bg);border-radius:50%;width:30px;height:30px;display:grid;place-items:center;margin-left:-6px;font-size:11px;font-weight:650}
+#it-japan .jp .tabs{display:flex;gap:13px;flex-wrap:wrap}
+#it-japan .jp .tabs button{border-radius:0;padding:10px 3px;border-bottom:2px solid transparent;color:var(--sub)}
+#it-japan .jp .tabs button.on{border-color:var(--accent);color:var(--accent);font-weight:650}
+#it-japan .jp .tools{padding:7px 11px;border-bottom:1px solid var(--line)}
+#it-japan .jp .segment{display:flex;background:var(--paper);border:1px solid var(--line);padding:2px;gap:1px;border-radius:var(--r)}
+#it-japan .jp .segment button{font-size:12px;padding:5px 8px;flex:auto;color:var(--sub)}
+#it-japan .jp .segment button.on{background:var(--bg);color:var(--accent);box-shadow:0 1px 3px #0002;font-weight:650}
+#it-japan .jp .outline,#it-japan .jp input,#it-japan .jp select{border:1px solid var(--line);background:var(--bg);border-radius:var(--r);padding:6px 8px}
+#it-japan .jp input{width:100%}
+#it-japan .jp .body{display:flex;min-height:634px;position:relative}
+#it-japan .jp aside{width:var(--side);flex:none;border-right:1px solid var(--line);padding:12px;background:var(--paper)}
+#it-japan .jp aside .segment button{font-size:11px;padding:6px 3px}
+#it-japan .jp .heading{font:650 15px var(--face);margin:14px 0 9px}
+#it-japan .jp .label{font:600 11px system-ui;text-transform:uppercase;letter-spacing:1px;color:var(--sub);margin:19px 0 6px}
+#it-japan .jp .idea{display:flex;justify-content:flex-start;text-align:left;width:100%;padding:10px 3px;gap:8px;border-bottom:1px solid var(--line);border-radius:0}
+#it-japan .jp .idea span{overflow-wrap:anywhere}
+#it-japan .jp .idea small{display:block;margin-top:2px}
+#it-japan .jp .stamp{width:29px;height:29px;border-radius:var(--r);display:grid;place-items:center;flex:none;color:var(--tone);background:var(--tint)}
+#it-japan .jp [data-kind]{--tint:color-mix(in srgb,var(--tone) 12%,var(--bg))}
+#it-japan .jp [data-kind="0"]{--tone:light-dark(#176862,#76d6c5)}
+#it-japan .jp [data-kind="1"]{--tone:light-dark(#a24c14,#ffb576)}
+#it-japan .jp [data-kind="2"]{--tone:light-dark(#405eb4,#94b4ff)}
+#it-japan .jp [data-kind="3"]{--tone:light-dark(#814fa1,#d3a6f5)}
+#it-japan .jp [data-kind="4"]{--tone:light-dark(#466f29,#bbd68b)}
+#it-japan .jp article{flex:1;container-type:inline-size}
+#it-japan .jp .columns{display:grid;grid-template-columns:42px repeat(var(--n),minmax(0,1fr))}
+#it-japan .jp .lists{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+#it-japan .jp .day{border-left:1px solid var(--line)}
+#it-japan .jp .date{height:65px;padding:9px 8px 5px}
+#it-japan .jp .num{font:650 21px var(--face);letter-spacing:-.6px}
+#it-japan .jp .city{font-weight:600;margin-top:3px}
+#it-japan .jp .stay{height:36px;display:flex;align-items:center;gap:5px;font-size:12px;background:var(--paper);padding:0 7px;border-block:1px solid var(--line)}
+#it-japan .jp .ruler{padding-top:101px;color:var(--sub);text-align:right;font-size:11px}
+#it-japan .jp .ruler div{height:var(--step);padding:3px 5px 0 0}
+#it-japan .jp .grid{height:calc(10 * var(--step));position:relative;background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--step) - 1px),var(--line) calc(var(--step) - 1px) var(--step))}
+#it-japan .jp .event{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;background:var(--tint);padding:5px 7px;text-align:left;overflow-wrap:anywhere;line-height:1.2;border-left:3px solid var(--tone);width:100%}
+#it-japan .jp .grid .event{position:absolute;left:4px;width:calc(100% - 8px)}
+#it-japan .jp .event:hover{box-shadow:inset 0 0 0 1px var(--tone);color:var(--ink)}
+#it-japan .jp .event b{font-weight:640}
+#it-japan .jp .event small{font-size:11px;color:var(--tone)}
+#it-japan .jp .event .kind{font-size:11px;display:flex;align-items:center;gap:4px;color:var(--tone)}
+#it-japan .jp .event .kind svg{width:13px;height:13px}
+#it-japan .jp .stack{padding:9px}
+#it-japan .jp .stack .event{padding:11px 9px;gap:5px}
+#it-japan .jp .gap{font-size:11px;color:var(--sub);padding:10px 5px;border-left:1px dashed var(--line);margin-left:9px}
+#it-japan .jp .panel{width:222px;flex:none;border-left:1px solid var(--line);padding:14px;background:var(--bg)}
+#it-japan .jp .panel label{display:block;margin-top:15px;font-size:12px;color:var(--sub)}
+#it-japan .jp .panel select{width:100%;margin-top:5px;color:var(--ink)}
+#it-japan .jp .primary{background:var(--accent);color:var(--bg);padding:9px 12px;width:100%;margin-top:17px}
+#it-japan .jp .full{padding:18px;width:100%}
+#it-japan .jp .full .idea{padding:14px 6px}
+#it-japan .jp .full input{max-width:320px}
+#it-japan .jp .route{display:flex;padding:8px;gap:5px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#it-japan .jp .route button{flex:1 1 90px;background:var(--paper);font-size:12px}
+#it-japan .jp .route .on{background:var(--accent);color:var(--bg)}
+#it-japan .postcard .mast{background:var(--paper)}
+#it-japan .postcard .trip{font:24px Georgia,serif}
+#it-japan .postcard .emblem{border-radius:50%}
+#it-japan .postcard .heading{font:19px Georgia,serif}
+@container (max-width:820px){#it-japan .jp .mast{gap:9px}#it-japan .jp .team{display:none}#it-japan .jp .tabs{gap:6px}#it-japan .jp .tabs button{font-size:12px}#it-japan .jp .body{--side:195px}#it-japan .jp aside{padding:8px}}
+@container (max-width:610px){#it-japan .jp .body{flex-wrap:wrap}#it-japan .jp aside,#it-japan .jp .panel{width:100%;order:2}#it-japan .jp article{flex-basis:100%}#it-japan .jp .panel{order:-1}#it-japan .jp .tabs{order:5;width:100%;justify-content:space-around;gap:0}#it-japan .jp .tabs button{font-size:11px;padding:7px 1px}#it-japan .jp .mast{padding:8px}#it-japan .jp .tools{gap:3px}}
+#it-japan .jp article{--ink:light-dark(#172938,#eff4fa);--sub:light-dark(#536573,#b4c0cb);--paper:light-dark(#f6f8f9,#242a30);--line:light-dark(#dfe5ea,#3b424b);--face:system-ui}
+#it-japan .jp .event .lead{display:flex;align-items:flex-start;gap:5px}
+#it-japan .jp .lead svg{color:var(--tone);height:14px;width:14px}
+#it-japan .jp .event small{padding-left:19px}
+#it-japan .jp .event .meta{font-size:11px;color:var(--sub);padding-left:19px}
+#it-japan .jp .styles{padding:10px 14px 14px;background:var(--paper);border-bottom:1px solid var(--line)}
+#it-japan .jp .samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+#it-japan .jp .samples button{display:grid;gap:8px;text-align:left;justify-content:stretch;border:1px solid var(--line);background:var(--bg);padding:9px}
+#it-japan .jp .samples button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#it-japan .jp .samples .event{min-height:71px;color:var(--ink)}
+#it-japan .jp .samples .row{justify-content:space-between}
+#it-japan .jp .event.simple{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--tone)}
+#it-japan .jp .event.simple small{color:var(--sub)}
+#it-japan .jp .event .lead b{font-size:12.5px}
+#it-japan .jp .tools .row.end{margin-left:auto}
+#it-japan .jp aside .heading{position:relative;gap:4px;font:600 15px system-ui;flex-wrap:nowrap}
+#it-japan .jp aside .heading .end{margin:0;padding:5px}
+#it-japan .jp .general{margin-left:auto;font:12px system-ui}
+#it-japan .jp .general>button{gap:2px;background:var(--bg);border:1px solid var(--line);color:var(--accent);padding:5px}
+#it-japan .jp .choices{right:0;font:12px system-ui}
+#it-japan .jp .choices[hidden]{display:none}
+#it-japan .jp .choices .manage{border-top:1px solid var(--line);cursor:pointer;color:var(--accent)}
+#it-japan .jp .choices label{display:flex;align-items:center;justify-content:space-between;padding:4px}
+#it-japan .jp .choices select{padding:4px}
+#it-japan .jp .grid .short{padding:0 3px;align-items:flex-start;min-height:13px;overflow:hidden}
+#it-japan .jp .grid .short b{font:600 11px/1.1 system-ui}
+#it-japan .jp .grid .short small,#it-japan .jp .grid .short svg{display:none}
+#it-japan .choices{position:absolute;top:calc(100% + 4px);z-index:5;width:100%;padding:4px;border:1px solid var(--line);background:var(--bg);border-radius:9px;box-shadow:0 8px 25px #0002}
+#it-japan .choices button{justify-content:flex-start;width:100%;cursor:grab;padding:10px 7px}
+#it-japan .jp [data-kind="5"],#it-japan .jp [data-kind="6"],#it-japan .jp [data-kind="7"],#it-japan .jp [data-kind="8"]{--tone:var(--accent)}
+#it-japan .jp .target{pointer-events:none;position:absolute;left:3px;right:3px;background:var(--sel,var(--paper));border:2px dashed var(--accent);border-radius:6px;padding:4px;color:var(--accent);font-size:12px;z-index:4}
+#it-japan[hidden]{display:none}
+#it-japan .jp .lodging{display:block;padding:18px;min-height:0}
+#it-japan .jp .lodging .ttl{font:23px Georgia;letter-spacing:-.4px}
+#it-japan .jp .lodging .summary{margin:4px 0 15px;color:var(--sub)}
+#it-japan .jp .tracks{display:grid;grid-template-columns:3fr 1.5fr 1.6fr 4fr 3fr 1.6fr;gap:5px}
+#it-japan .jp .tracks button{display:flex;align-items:flex-start;flex-direction:column;text-align:left;justify-content:start;padding:9px;gap:3px;background:var(--paper);border:1px solid var(--line);overflow-wrap:anywhere}
+#it-japan .jp .tracks .paid{background:color-mix(in srgb,var(--accent) 9%,var(--bg));color:var(--accent)}
+#it-japan .jp .tracks .pending{background:light-dark(#fff3db,#483824);color:light-dark(#91560b,#ffd491)}
+#it-japan .jp .tracks .missing{border-style:dashed}
+#it-japan .jp .tracks .selected{outline:2px solid var(--accent);outline-offset:1px}
+#it-japan .jp .tracks span{font-size:12px}
+#it-japan .jp .review{margin-top:18px;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+#it-japan .jp .review .ttl{font-size:20px}
+#it-japan .jp .options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#it-japan .jp .option{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);padding:13px;border-radius:9px;gap:7px}
+#it-japan .jp .option.picked{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#it-japan .jp .option b{font-size:15px}
+#it-japan .jp .option .price{font-size:19px;font-weight:600;letter-spacing:-.5px}
+#it-japan .jp .option .note{color:var(--sub);font-size:12px;padding-bottom:5px}
+#it-japan .jp .option button{margin-top:auto}
+#it-japan .jp .saved{display:grid;grid-template-columns:2fr 1fr 1.3fr 1.1fr;gap:6px;padding:9px 4px;border-bottom:1px solid var(--line);text-align:left;width:100%;overflow-wrap:anywhere}
+#it-japan .jp .saved.head{font-size:12px;color:var(--sub)}
+#it-japan .jp .lodging .hint{margin-top:10px}
+@container(max-width:820px){#it-japan .jp .tracks{grid-template-columns:repeat(3,1fr)}}
+@container(max-width:620px){#it-japan .jp .options{grid-template-columns:1fr}#it-japan .jp .tracks{grid-template-columns:repeat(2,1fr)}#it-japan .jp .lodging{padding:10px}#it-japan .jp .saved{font-size:12px;grid-template-columns:1.5fr 1fr 1fr}#it-japan .jp .saved span:nth-child(3){display:none}}
+#it-japan .jp .desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,37%);min-height:560px}
+#it-japan .jp .booklist{padding:18px 16px}
+#it-japan .jp .booklist .heading{font:24px Georgia;margin:0}
+#it-japan .jp .edit{background:var(--paper);border-left:1px solid var(--line);padding:17px}
+#it-japan .jp .edit label{display:block;font:12px system-ui;color:var(--sub);margin-top:12px}
+#it-japan .jp .edit :is(input,select){font:13px system-ui;width:100%;min-height:35px;color:var(--ink);margin-top:5px}
+#it-japan .jp .edit :is(input,select):focus{outline:2px solid var(--accent)}
+#it-japan .jp .twins{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#it-japan .jp .edit details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#it-japan .jp .edit summary{cursor:pointer;font-weight:600}
+#it-japan .jp .record{width:100%;display:grid;grid-template-columns:31px 1fr auto;align-items:center;text-align:left;border-bottom:1px solid var(--line);padding:14px 8px;border-radius:0;gap:10px}
+#it-japan .jp .record.on{background:color-mix(in srgb,var(--accent) 9%,var(--bg));box-shadow:inset 3px 0 var(--accent)}
+#it-japan .jp .record small{display:block;margin-top:4px}
+#it-japan .jp .record span{overflow-wrap:anywhere}
+#it-japan .jp .record .amount{text-align:right;font-variant-numeric:tabular-nums}
+#it-japan .jp .nightbar{display:flex;margin:14px 0 8px;gap:3px}
+#it-japan .jp .nightbar button{padding:9px 0;flex:1;font-size:12px;background:var(--paper);border-radius:5px}
+#it-japan .jp .nightbar .reserved{background:var(--accent);color:var(--bg)}
+#it-japan .jp .nightbar .held{background:color-mix(in srgb,var(--accent) 16%,var(--bg));color:var(--accent)}
+#it-japan .jp .nightbar .vacant{border:1px dashed var(--sub)}
+#it-japan .jp .nightbar .marked{box-shadow:0 3px 0 var(--ink)}
+#it-japan .jp .summarybox{margin:12px 0 0;padding:11px;background:var(--bg);border-radius:8px;overflow-wrap:anywhere;font-size:12px}
+#it-japan .jp .notice{color:var(--accent);font-size:12px;margin-top:10px;overflow-wrap:anywhere}
+#it-japan .jp .edit .primary{margin-top:11px}
+#it-japan .jp .edit .primary:disabled{opacity:.5;cursor:default}
+#it-japan .jp .edit .heading{font:20px Georgia;margin:0}
+#it-japan .jp .booklist .primary{width:auto;margin:0;padding:8px 10px}
+#it-japan .jp .booklist .tools{padding:11px 0}
+#it-japan .jp .edit .diff{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--bg))}
+#it-japan .jp .passage{background:var(--paper);padding:10px;border-radius:7px;font-size:12px;line-height:1.6;margin-top:14px}
+@container(max-width:715px){#it-japan .jp .desk{grid-template-columns:1fr}#it-japan .jp .edit{border-left:0;border-top:1px solid var(--line)}#it-japan .jp .booklist{padding:12px}}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('it-japan');
+const names=['Itinerary','Activities','Accommodation','Transport'],kinds=['Culture','Food','Transport','Activity','Outdoors'],icons=['landmark','utensils','train-front','ticket','trees'];
+const icon=n=>'<i aria-hidden="true" data-lucide="'+n+'"></i>';
+const btn=(doit,label,cls='',title='')=>'<button type="button" data-act="'+doit+'" class="'+cls+'" '+(title?'aria-label="'+title+'" data-tooltip="'+title+'"':'')+'>'+label+'</button>';
+const trip=['Tokyo','Tokyo','Tokyo','Hakone','Hakone','Kyoto','Kyoto','Kyoto','Kyoto','Osaka','Osaka','Nara','Osaka','Osaka'];
+const hotel={Tokyo:'Sumida Inn',Kyoto:'Kamo House',Osaka:'Namba Inn',Hakone:'Pine Lodge',Nara:'Deer Lodge'};
+const weekday=d=>['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d%7],date=d=>weekday(d)+' '+(5+d)+' Apr';
+const time=t=>String(Math.floor(t)).padStart(2,'0')+':'+String(Math.round(t%1*60)).padStart(2,'0');
+const base=[
+[[9,11,'Tokyo arrival',2],[13,15,'Asakusa',0]],[[9,11,'Ueno Park',4],[12,13.5,'Ramen',1]],[[10,12,'Meiji Shrine',0],[14,16,'Shibuya',3]],[[9,11,'To Hakone',2],[14,16,'Open-air museum',0]],[[9,11,'Lake Ashi',4],[12,13.5,'Soba lunch',1]],
+[[8,10,'Kyoto express',2],[11,12.5,'Station lunch',1],[14,16,'Nijō Castle',0]],
+[[8.5,10.5,'Bamboo grove',4],[11.5,13,'Soba lunch',1],[14,16.5,'Tenryū-ji',0]],
+[[9,11,'Kiyomizu-dera',0],[11.5,13,'Nishiki Market',1],[14,15.5,'Tea ceremony',3,true],[16,18,'Gion walk',4]],
+[[8,10.5,'Fushimi Inari',0],[12,13.5,'Udon lunch',1],[14.5,16.5,'Pottery class',3,true]],
+[[9,10.5,'Train to Osaka',2,true],[11,12.5,'Kuromon Market',1],[13.5,16,'Osaka Castle',0],[16.5,18,'River cruise',3]],
+[[8.5,10,'Bakery tour',1],[11,13,'Aquarium',3],[14,16,'Harbor walk',4]],
+[[8,9.5,'Train to Nara',2],[10,12,'Deer park',4],[13,15,'Tōdai-ji',0]],
+[[9,11,'Return to Osaka',2],[13,15,'Museum of art',0]],[[9,10.5,'Brunch',1],[12,14,'Airport train',2]]];
+const ideas=[[['Philosopher’s Path','Kyoto · 1 hr',4],['Kyoto Museum','Kyoto · 1 hr',0],['Matcha tasting','Uji · 1 hr',1],['Kimono rental','Gion · 1 hr',3],['Umeda Sky','Osaka · 1 hr',0],['Forest trail','Arashiyama · 1 hr',4]],[['Kamo House','Kyoto · Apr 10–14',0],['Namba Inn','Osaka · Apr 14–16',0],['Deer Lodge','Nara · Apr 16–17',0]],[['Train to Osaka','Apr 14 · 09:00',2],['Train to Nara','Apr 16 · 08:00',2],['Airport train','Apr 18 · 12:00',2]]];
+root.querySelectorAll('.jp').forEach(el=>{
+const v=1;let first=6,tab=0,cat=0,list=false,side=true,route=v===2,dark=false,legend=false,sel=null,query=['','',''],limit=4,open=false,style=0;
+const events=base.map(day=>day.map(a=>a.slice())),prefs={columns:4};
+let shared=[];
+root.addEventListener('showplan',e=>{
+shared=e.detail.items;first=e.detail.day-5;sel=null;tab=e.detail.tab;cat=tab?tab-1:0;side=true;
+root.hidden=false;update();
+});
+const range=()=>Math.min(14-first,limit);
+const menu=(values,active,key)=>'<div class="segment">'+values.map((s,i)=>btn(key+i,s,active===i?'on':'')).join('')+'</div>';
+const general=['Break','Freshen Up','Check In','Check Out'];
+const lengths=[.5,.5,.25,.25];
+icons.push('coffee','shower-head','log-in','log-out');
+kinds.push(...general.map(()=>'General'));
+function library(full){
+return '<'+(full?'div class="full"':'aside')+'>'+(full?'':menu(['Activities','Stays','Transport'],cat,'cat'))+'<div class="row heading">'+names[cat+1]+(full?btn('tab0','← Itinerary','outline end'):btn('tab'+(cat+1),icon('maximize-2'),'end','Expand '+names[cat+1]))+'</div><input type="search" placeholder="Search '+names[cat+1].toLowerCase()+'" aria-label="Search collection"><div class="items"></div>'+(full?'':btn('tab'+(cat+1),'Expand '+names[cat+1]+' '+icon('arrow-up-right'),'small'))+'</'+(full?'div':'aside')+'>';
+}
+function results(){
+const box=el.querySelector('.items');if(!box)return;
+if(cat>0){
+const type=cat+1;
+box.innerHTML=btn('newBooking',icon('plus')+(cat===1?'Add stay':'Add transport'),'outline')+order(type).map(({x,i})=>{
+const a=x.legs?.[0],title=cat===1?safe(x.name):routeName(x),sub=cat===1?hdate(x.start,x.end):'Apr '+a.day+' · '+(a.start||'Anytime');
+return title.toLowerCase().includes(query[cat].toLowerCase())?'<button class="idea" data-act="booking'+i+'" '+(a&&!a.start?'draggable="true"':'')+'>'+icon(a?'route':'bed-double')+'<span>'+title+'<small>'+sub+'</small></span></button>':'';
+}).join('');return}
+if(shared.length){
+box.innerHTML=btn('tab1','Open Activities','outline')+shared.filter(x=>!x.visits.length&&x.name.toLowerCase().includes(query[0].toLowerCase())).map(x=>btn('newvisit'+x.id,icon('calendar-plus')+safe(x.name),'idea')).join('');
+return}
+const entries=ideas[cat].map((a,i)=>[...a,i]).filter(a=>a.join(' ').toLowerCase().includes(query[cat].toLowerCase()));
+box.innerHTML='<div class="label">'+['Saved ideas','Overnight stays','Scheduled legs'][cat]+' · '+entries.length+'</div>'+entries.map(([name,info,k,i])=>btn('idea'+i,'<span data-kind="'+k+'" class="stamp">'+icon(cat===1?'bed-double':icons[k])+'</span><span>'+name+'<small>'+info+'</small></span><span class="end">'+icon(cat?'arrow-up-right':'plus')+'</span>','idea')).join('');
+}
+function agenda(){
+let out='<article><div class="columns '+(list?'lists':'')+'" style="--n:'+range()+'">'+(list?'':'<div class="ruler">'+Array.from({length:10},(_,i)=>'<div>'+(8+i)+'</div>').join('')+'</div>');
+for(let d=first;d<first+range();d++){
+let last=8;
+const sleep=stayLine(d+5).map(h=>safe(h.name)).join(', ');
+out+='<div class="day"><div class="date"><div class="row"><span class="num">'+(5+d)+'</span><small>'+weekday(d)+' · Apr</small></div></div><div class="stay">'+icon('bed-double')+(sleep||(d===13?'Final day':'Needs stay'))+'</div><div class="'+(list?'stack':'grid')+'">';
+const lines=events[d].map((a,i)=>[...a.slice(0,4),a[4],'event'+d+'-'+i]).filter(a=>(a[3]!==2||d===0||d>=12)&&!shared.some(x=>x.original===a[2]));
+const extra=[];
+shared.forEach(x=>x.visits.forEach((v,j)=>{
+if(v[0]!==d+5)return;
+const key='visit'+x.id+'-'+j;
+if(!v[1]||mins(v[1])<480||mins(v[4])>1080||mins(v[4])<=mins(v[1])){extra.push(btn(key,safe(x.name)+' · '+(v[3]||v[1]||'Anytime'),'outline'));return}
+lines.push([mins(v[1])/60,mins(v[4])/60,safe(x.name),({Food:1,Outdoors:4,Workshop:3})[x.cat]??0,v[2],key]);
+}));
+rides.forEach((r,i)=>r.legs.forEach(l=>{if(l.day===5+d&&l.start&&l.end&&mins(l.start)>=480&&mins(l.end)<=1080&&l.end>l.start)lines.push([mins(l.start)/60,mins(l.end)/60,safe(l.from)+' → '+safe(l.to),2,r.booked,'ride'+i])}));
+lines.sort((a,b)=>a[0]-b[0]).forEach(([a,b,name,k,booked,action])=>{
+if(list&&a>last)out+='<div class="gap">'+span(Math.round((a-last)*60))+' gap</div>';
+last=b;
+out+='<button data-act="'+action+'" class="event '+(style===1?'simple':'')+'" data-kind="'+k+'" '+(list?'':'style="top:calc('+ (a-8)+' * var(--step) + 2px);height:calc('+(b-a)+' * var(--step) - 4px)"')+'>'+card(style,name,k,time(a)+'–'+time(b),booked,list||b-a>=1.5)+'</button>';
+});
+out+='</div>'+extra.join('')+'</div>';
+}
+return out+'</div></article>';
+}
+function details(){
+if(!sel)return '';
+const {d,a,add}=sel;
+return '<div class="panel"><div class="row small">'+(add?'Schedule activity':'Visit details')+btn('close',icon('x'),'end','Close details')+'</div><div class="heading">'+a[2]+'</div><small>'+kinds[a[3]]+(a[4]?' · Booked':'')+'</small><label>Day<select class="daypick">'+trip.map((city,i)=>'<option value="'+i+'" '+(i===d?'selected':'')+'>'+date(i)+' · '+city+'</option>').join('')+'</select></label><label>Start time<select class="start"></select></label><div class="slots small" style="margin-top:10px"></div>'+btn('apply',add?'Add to itinerary':'Move visit','primary')+'</div>';
+}
+function slots(){
+const p=el.querySelector('.daypick'),s=el.querySelector('.start'),d=+p.value,duration=sel.a[1]-sel.a[0];
+let opts='';
+for(let t=8;t+duration<=18;t+=.25){
+if(events[d].some(e=>e!==sel.a&&e[0]<t+duration&&e[1]>t))continue;
+opts+='<option value="'+t+'" '+(t===sel.a[0]?'selected':'')+'>'+time(t)+'–'+time(t+duration)+'</option>';
+}
+s.innerHTML=opts;
+el.querySelector('.slots').textContent=opts?'Open times · 08:00–18:00':'No open times';
+el.querySelector('[data-act="apply"]').disabled=!opts;
+}
+const choices=['Essentials','Outline','With category'];
+function card(mode,name,k,clock,booked,room){
+const detail=[mode===2?kinds[k]:'',booked?'Booked':''].filter(Boolean).join(' · ');
+return '<span class="lead">'+icon(icons[k])+'<b>'+name+'</b></span><small>'+clock+'</small>'+(room&&detail?'<span class="meta">'+detail+'</span>':'');
+}
+function picker(){
+return '<div class="styles"><div class="samples">'+choices.map((s,i)=>'<button type="button" data-act="style'+i+'" aria-pressed="'+(style===i)+'"><span class="row">'+s+(style===i?icon('check-circle'):'')+'</span><span class="event '+(i===1?'simple':'')+'" data-kind="3">'+card(i,'Tea ceremony',3,'14:00–15:30',true,true)+'</span></button>').join('')+'</div></div>';
+}
+function restore(x){
+const i=choices.indexOf(x?.modelContent?.cardStyle);
+if(i>=0)style=i;
+}
+restore(window.openai?.widgetState);
+window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState){restore(e.detail.globals.widgetState);draw()}});
+const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const cash=x=>x.price?Number(x.price).toLocaleString('en-US')+' '+safe(x.currency):'';
+const stays=[
+{name:'Sumida Inn',start:5,end:8,price:48000,currency:'JPY',ref:'DEMO-51',booked:true,area:'Tokyo'},
+{name:'Pine Lodge',start:8,end:10,price:36000,currency:'JPY',booked:true,area:'Hakone'},
+{name:'Kamo House',start:10,end:14,price:82000,currency:'JPY',booked:false,area:'Kyoto'},
+{name:'Namba Inn',start:14,end:17,price:51000,currency:'JPY',area:'Osaka'}];
+const leg=(from,to,day,start='',end='',mode='Train')=>({from,to,day,start,end,mode});
+const rides=[
+{legs:[leg('Tokyo','Odawara',8,'09:00','09:40'),leg('Odawara','Hakone',8,'10:00','10:30','Bus')],booked:true,ref:'DEMO-33'},
+{legs:[leg('Hakone','Kyoto',10,'08:00','10:00')]},
+{legs:[leg('Kyoto','Osaka',14)]},
+{legs:[leg('Osaka','Nara',16,'08:00','09:30')]}];
+const modes=['Flight','Train','Bus','Car','Ferry','Walk','Taxi','Custom'];
+const drafts={},selected={2:2,3:2},undo={},alerts={};
+const storeFor=t=>t===2?stays:rides;
+const current=()=>storeFor(tab)[selected[tab]];
+const copy=x=>JSON.parse(JSON.stringify(x));
+const hdate=(a,b)=>'Apr '+a+'–'+b+' · '+(b-a)+' night'+(b-a===1?'':'s');
+const routeName=r=>safe(r.legs[0].from)+' → '+safe(r.legs.at(-1).to);
+const mins=s=>s?Number(s.slice(0,2))*60+Number(s.slice(3)):0;
+const stamp=(l,end=false)=>1440*(Number(l.day)+(end&&l.end<l.start?1:0))+mins(end?l.end:l.start);
+const span=m=>(m<0?'−':'')+(Math.floor(Math.abs(m)/60)?Math.floor(Math.abs(m)/60)+'h ':'')+(Math.abs(m)%60?Math.abs(m)%60+'m':'');
+const order=t=>storeFor(t).map((x,i)=>({x,i})).sort((a,b)=>t===2?a.x.start-b.x.start:stamp(a.x.legs[0])-stamp(b.x.legs[0]));
+function editing(i){selected[tab]=i;drafts[tab]=copy(current()||(tab===2?{name:'',start:17,end:18,currency:'JPY'}:{legs:[leg('','',first+5)]}));delete alerts[tab]}
+function changed(){return drafts[tab]&&JSON.stringify(current())!==JSON.stringify(drafts[tab])}
+function field(name,k,value,type='text',extra=''){
+return '<label>'+name+'<input data-k="'+k+'" type="'+type+'" value="'+safe(value)+'" '+extra+'></label>'}
+function pick(name,k,value,options,display=x=>x){
+return '<label>'+name+'<select data-k="'+k+'">'+options.map(x=>'<option value="'+x+'" '+(String(x)===String(value)?'selected':'')+'>'+display(x)+'</option>').join('')+'</select></label>'}
+const days=Array.from({length:14},(_,i)=>5+i);
+const daySelect=(name,k,d,options=days)=>pick(name,k,d,options,n=>date(n-5));
+const twins=(a,b)=>'<div class="twins">'+a+b+'</div>';
+function stayLine(d){return stays.filter(h=>h.start<=d&&d<h.end)}
+function tripEditor(){
+const H=tab===2;
+if(!drafts[tab])editing(selected[tab]);
+const x=drafts[tab],orig=current(),body=el.querySelector('.body');body.className='body desk';
+let h='<div class="booklist"><div class="row"><span class="heading">'+(H?'Accommodation':'Transport')+'</span>'+btn('fresh',icon('plus')+(H?'Add stay':'Add journey'),'primary end')+'</div>';
+if(H){
+const nights=days.slice(0,-1);let booked=0,planned=0;
+h+='<div class="nightbar">'+nights.map(d=>{
+const r=stayLine(d),yes=r.some(t=>t.booked);if(yes)booked++;else if(r.length)planned++;
+return btn('night'+d,d,(yes?'reserved':r.length?'held':'vacant')+(orig&&r.includes(orig)?' marked':''),'Apr '+d+' · '+(r.length?r.map(t=>safe(t.name)).join(', '):'Add stay'));
+}).join('')+'</div><small>April · '+booked+' booked · '+planned+' planned · '+(13-booked-planned)+' missing</small>';
+}else h+='<div class="notice">April 2027 · Japan local time</div>';
+h+='<div class="row tools">'+''+(undo[tab]?btn('undoEdit',icon('undo-2')+' Undo','end'):'')+'</div>';
+if(alerts[tab])h+='<div class="notice" role="status">'+safe(alerts[tab])+'</div>';
+h+=order(tab).map(({x:r,i})=>{
+const a=H?null:r.legs[0],b=H?null:r.legs.at(-1);
+const sub=H?hdate(r.start,r.end):'Apr '+a.day+' · '+(a.start?a.start+'–'+(b.end||'Time pending'):'Anytime')+(r.legs.length>1?' · '+r.legs.length+' legs':'');
+return btn('record'+i,'<span class="stamp" data-kind="'+(H?0:2)+'">'+icon(H?'bed-double':a.mode==='Bus'?'bus':'route')+'</span><span><b>'+(H?safe(r.name):routeName(r))+'</b><small>'+sub+'</small></span><span class="amount">'+(H?cash(r):safe(a.mode))+'<small>'+(r.booked?'Booked':'Planned')+'</small></span>','record '+(selected[tab]===i?'on':''));
+}).join('');
+if(H)h+='<details class="passage"><summary>Kyoto alternatives · 2 backups</summary>'+['Garden Hotel','Hana Ryokan'].map((s,i)=>'<div class="row">'+s+' · '+(i?'96,000':'68,000')+' JPY'+btn('alt'+i,'Preview','end outline')+'</div>').join('')+'</details>';
+h+='</div><div class="edit"><div class="row"><div class="heading">'+(orig?'Edit ':'New ')+(H?'stay':'journey')+'</div>'+btn('revert','Reset','small end')+'</div>';
+if(H){
+h+=field('Accommodation','name',x.name,'text','placeholder="Hotel or property name"')+twins(daySelect('Check-in','start',x.start,days.slice(0,-1)),daySelect('Checkout','end',x.end,days.slice(1)))+'<div class="notice" id="nightcount"></div>';
+h+=twins(field('Total price · optional','price',x.price,'number','min="0" step="any"'),pick('Currency','currency',x.currency,['JPY','CAD','USD','EUR','GBP']));
+}else{
+h+=x.legs.map((l,i)=>{
+const k='legs.'+i+'.';
+return '<div class="row sub" style="margin-top:12px"><b>Leg '+(i+1)+'</b>'+(i?btn('removeLeg'+i,'Remove','end small'):'')+'</div>'+twins(pick('Mode',k+'mode',l.mode,modes),daySelect('Departure date',k+'day',l.day))+twins(field('From',k+'from',l.from),field('To',k+'to',l.to))+twins(field('Depart · optional',k+'start',l.start,'time'),field('Arrive · optional',k+'end',l.end,'time'))+'<div class="notice" data-duration="'+i+'"></div>';
+}).join('')+btn('connect',icon('plus')+' Add connection','small');
+}
+h+=twins(pick('Status','booked',x.booked?'Booked':'Planned',['Planned','Booked']),field('Reference · optional','ref',x.ref));
+h+='<details><summary>More details</summary>'+(H?field('Region','area',x.area)+field('Cancellation deadline','cancel',x.cancel,'date'):'')+field('Notes','notes',x.notes)+'</details><div class="summarybox" role="status"></div>'+btn('commit',orig?'Save changes':H?'Add stay':'Add journey','primary')+'</div>';
+body.innerHTML=h;previewEdit();
+}
+const read=(x,k)=>k.split('.').reduce((a,b)=>a?.[b],x);
+function previewEdit(){
+const x=drafts[tab],orig=current(),H=tab===2;
+let error='',note='',diff=[];
+el.querySelectorAll('.edit [data-k]').forEach(f=>{
+const k=f.dataset.k,a=read(orig,k),b=read(x,k),different=!!orig&&String(a??'')!==String(b??'')&&!(k==='booked'&&!a&&!b);
+f.classList.toggle('diff',different);
+if(different)diff.push(safe(f.parentNode.firstChild.textContent.split(' ·')[0])+' · '+(k==='booked'?(a?'Booked':'Planned')+' → '+(b?'Booked':'Planned'):safe(a||'—')+' → '+safe(b||'—')));
+});
+if(H){
+const n=x.end-x.start;
+if(!x.name.trim())error='Enter an accommodation name.';
+else if(n<=0)error='Checkout must follow check-in.';
+else if(x.price<0)error='Check the price.';
+el.querySelector('#nightcount').textContent=n>0?n+' night'+(n===1?'':'s')+(x.price?' · '+Math.round(x.price/n).toLocaleString('en-US')+' '+x.currency+' per night':''):'';
+if(orig&&(orig.start!==x.start||orig.end!==x.end)&&x.price&&x.price===orig.price)note='Dates changed. Check that the original price still applies.';
+if(orig&&n>0){
+const lost=days.slice(0,-1).filter(d=>stayLine(d).length===1&&stayLine(d)[0]===orig&&(d<x.start||d>=x.end));
+if(lost.length)note+=' Needs accommodation on Apr '+lost.join(', ')+'.';
+}
+if(stays.some(s=>s!==orig&&s.start<x.end&&x.start<s.end))note+=' Overlaps another stay.';
+}else{
+x.legs.forEach((l,i)=>{
+const prev=x.legs[i-1],gap=prev?.end&&l.start?stamp(l)-stamp(prev,true):null;
+if(!l.from.trim()||!l.to.trim())error='Enter both stops for each leg.';
+if(Boolean(l.start)!==Boolean(l.end)||l.start&&l.start===l.end)error='Enter both times or leave both blank.';
+if(gap!==null&&gap<0)error='The connection leaves before the previous arrival.';
+el.querySelector('[data-duration="'+i+'"]').textContent=(gap!==null?span(gap)+' connection · ':'')+(l.start&&l.end?span(stamp(l,true)-stamp(l))+(l.end<l.start?' · Arrives next day':''):'Anytime');
+});
+if(x.legs.length>1&&x.legs.every(l=>l.start&&l.end))note='Total journey · '+span(stamp(x.legs.at(-1),true)-stamp(x.legs[0]));
+if(orig&&orig.legs.length>x.legs.length)diff.push('Removed connection');
+}
+if(orig?.booked&&changed())note+=' Changes affect this itinerary only. Check your reservation before confirming.';
+el.querySelector('.summarybox').innerHTML=error||((diff.length?diff.join('<br>'):orig?'Change a field to review your edits.':'Review before adding.')+(note?'<br>'+note:''));
+const submit=el.querySelector('[data-act=commit]');submit.disabled=!!error||!changed();if(orig)submit.textContent=orig.booked?'Confirm booking edit':'Save changes';
+}
+el.oninput=e=>{
+const k=e.target.dataset.k;if(!k)return;
+const x=drafts[tab],parts=k.split('.'),last=parts.pop(),target=parts.reduce((o,p)=>o[p],x);
+const value=e.target.value;target[last]=k==='booked'?value==='Booked':(k==='start'||k==='end'||last==='day')?Number(value):value;
+if(k==='start'&&x.end<=x.start){x.end=x.start+1;el.querySelector('[data-k=end]').value=x.end}
+previewEdit();
+};
+function bookingAction(key,n){
+if(!['fresh','record','night','revert','sample','commit','undoEdit','connect','removeLeg','alt'].includes(key.replace(/[0-9]+$/,'')))return false;
+const H=tab===2,x=drafts[tab],arr=storeFor(tab);
+if(changed()&&/^(fresh|record|night|sample|alt|undoEdit)/.test(key)){
+el.querySelector('.summarybox').textContent='Save your edits or use Reset before switching.';return true}
+if(key==='fresh')editing(-1);
+if(key==='revert')editing(selected[tab]<0?0:selected[tab]);
+if(key.startsWith('record'))editing(n);
+if(key.startsWith('night')){const r=stayLine(n)[0];editing(arr.indexOf(r));if(!r)Object.assign(drafts[tab],{start:n,end:n+1})}
+if(key.startsWith('alt')){editing(2);Object.assign(drafts[tab],{name:n?'Hana Ryokan':'Garden Hotel',price:n?96000:68000,ref:'',booked:false})}
+if(key==='connect'){const a=x.legs.at(-1);x.legs.push(leg(a.to,'',a.day))}
+if(key.startsWith('removeLeg'))x.legs.splice(n,1);
+if(key==='commit'){
+undo[tab]={data:copy(arr),idx:selected[tab]};const r=copy(x);delete r.sample;
+const i=selected[tab]<0?arr.length:selected[tab];arr[i]=r;editing(i);alerts[tab]=(H?r.name:r.legs[0].from+' → '+r.legs.at(-1).to)+' saved';
+}
+if(key==='undoEdit'){const prev=undo[tab];arr.splice(0,arr.length,...prev.data);editing(Math.max(0,prev.idx));delete undo[tab];alerts[tab]='Change undone'}
+update();return true;
+}
+function draw(){
+el.style.colorScheme=dark?'dark':'light';
+const nav='<div class="tabs">'+names.map((s,i)=>btn('tab'+i,s,tab===i?'on':'')).join('')+'</div>';
+const team='<div class="team" aria-label="Six travelers"><span>AK</span><span>MJ</span><span>RN</span><span>+3</span></div>';
+const logo='<div class="row brand"><span class="emblem">'+icon(['map','compass','route'][v])+'</span>ItinIt</div>';
+const title='<div><div class="trip">Japan in bloom</div><small>5–18 April 2027</small></div>';
+const legendbar='<div class="row end small">'+icon('check')+' Saved '+btn('legend',icon('palette')+' Legend')+btn('theme',icon(dark?'sun':'moon'),'','Switch appearance')+'</div>';
+const bar=btn('side',icon(side?'panel-left-close':'panel-left-open'),'','Toggle sidebar')+btn('prev',icon('chevron-left'),'outline','Previous day')+btn('next',icon('chevron-right'),'outline','Next day')+'<b>Apr '+(5+first)+(range()>1?'–'+(4+first+range()):'')+'</b>'+btn('route',icon('map-pin')+' Trip overview','small')+'<div class="row end">'+btn('styles',icon('sliders-horizontal')+' Card style','outline')+menu([icon('calendar-days')+' Grid',icon('list')+' List'],+list,'view')+'</div>';
+el.innerHTML='<div class="row mast">'+logo+(v===2?nav:title)+(v===0?nav:'')+(v===2?title:'')+'<div class="end">'+team+'</div>'+btn('theme',icon(dark?'sun':'moon'),'','Switch appearance')+'</div>'+(v===1?'<div class="row tools">'+nav+legendbar.replace(btn('theme',icon(dark?'sun':'moon'),'','Switch appearance'),'')+'</div>':'')+(v!==1?'<div class="row tools">'+(tab?'':bar)+legendbar.replace(btn('theme',icon(dark?'sun':'moon'),'','Switch appearance'),'')+'</div>':'')+(legend?'<div class="row tools">'+kinds.map((s,k)=>'<span class="row" data-kind="'+k+'" style="color:var(--tone)">'+icon(icons[k])+s+'</span>').join('')+'</div>':'')+(!tab&&route?'<div class="route">'+[[0,'Tokyo · 5–7'],[3,'Hakone · 8–9'],[5,'Kyoto · 10–13'],[9,'Osaka · 14–15'],[11,'Nara · 16'],[12,'Osaka · 17–18']].map(([d,s],i)=>btn('jump'+d,s,first>=d&&first<[3,5,9,11,12,14][i]?'on':'')).join('')+'</div>':'')+(!tab&&v===1?'<div class="row tools">'+bar+'</div>':'')+'<div class="body">'+(tab?library(true):(side&&!sel?library(false):'')+agenda()+details())+'</div>';
+if(tab===2||tab===3){tripEditor();refresh();return}if(open&&!tab)el.querySelector('.body').insertAdjacentHTML('beforebegin',picker());
+if(!tab&&cat===0&&el.querySelector('aside')){
+el.querySelector('aside .heading button').insertAdjacentHTML('beforebegin','<div class="general"><button data-act="general" aria-expanded="false" aria-label="General activities" data-tooltip="General activities">'+icon('shapes')+'</button><div class="choices" role="group" aria-label="General activities" hidden>'+general.map((s,i)=>'<button draggable="true" data-act="pick'+i+'">'+icon(icons[5+i])+s+'<small style="margin-left:auto">'+lengths[i]*60+'m</small>'+icon('grip-vertical')+'</button>').join('')+btn('manage',icon('settings-2')+' Manage','manage')+'</div></div>');
+}
+el.querySelectorAll('.grid .event').forEach(b=>{if(b.style.height&&b.getBoundingClientRect().height<40){b.classList.add('short');b.setAttribute('data-tooltip',b.textContent)}});
+const input=el.querySelector('input');
+if(input){input.value=query[cat];input.oninput=()=>{query[cat]=input.value;results();refresh()};results()}
+if(sel){slots();el.querySelector('.daypick').onchange=slots}
+refresh();
+}
+function refresh(){globalThis.lucide?.createIcons({attrs:{width:16,height:16}})}
+function resize(){
+let w=el.clientWidth;if(!w)return;
+if(w>610&&(sel||side))w-=w<=820?195:224;
+limit=Math.max(1,Math.min(prefs.columns,Math.floor((w-42)/156)));
+}
+function update(){resize();draw()}
+function showMenu(show){
+const box=el.querySelector('.choices');if(!box)return;
+box.hidden=!show;box.previousElementSibling.setAttribute('aria-expanded',String(show));
+}
+let dragged=null,movingRide=null;
+function clearTarget(){el.querySelector('.target')?.remove()}
+el.onkeydown=e=>{
+if(e.key==='Escape'&&el.querySelector('.choices:not([hidden])')){showMenu(false);el.querySelector('[data-act=general]').focus()}
+};
+el.onpointerdown=e=>{if(!e.target.closest('.general'))showMenu(false)};
+el.ondragstart=e=>{
+const b=e.target.closest('[draggable=true]');if(!b)return;
+if(b.dataset.act.startsWith('booking')){movingRide=Number(b.dataset.act.slice(7));dragged=0;e.dataTransfer.setData('text/plain','Journey');return}
+dragged=+b.dataset.act.slice(4);e.dataTransfer.setData('text/plain',general[dragged]);e.dataTransfer.effectAllowed='copy';
+};
+el.ondragend=()=>{clearTarget();dragged=null;movingRide=null};
+function position(e){
+const g=e.target.closest('.grid');if(!g||dragged===null)return;
+const rect=g.getBoundingClientRect(),d=first+[...el.querySelectorAll('.grid')].indexOf(g);
+const len=movingRide!==null?1:lengths[dragged],t=Math.max(8,Math.min(18-len,8+Math.round((e.clientY-rect.top)*40/rect.height)/4));
+return {g,t,d,conflict:events[d].some(a=>a[0]<t+len&&a[1]>t)};
+}
+el.ondragover=e=>{
+const dest=position(e);clearTarget();if(!dest)return;e.preventDefault();e.dataTransfer.dropEffect='copy';
+const {g,t,conflict}=dest;
+g.insertAdjacentHTML('beforeend','<div class="target" style="top:'+((t-8)*10)+'%;height:'+(movingRide!==null?10:lengths[dragged]*10)+'%;min-height:24px">'+time(t)+' · '+(conflict?'Pick another time':movingRide!==null?'Journey':general[dragged])+'</div>');
+};
+el.ondrop=e=>{
+const dest=position(e);if(!dest)return;e.preventDefault();const {d,t,conflict}=dest;
+if(movingRide!==null){
+tab=3;cat=2;if(!changed()){editing(movingRide);Object.assign(drafts[3].legs[0],{day:d+5,start:time(t),end:time(t+1)})}
+movingRide=null;dragged=null;update();return}
+const a=[t,t+lengths[dragged],general[dragged],5+dragged];dragged=null;
+if(conflict){sel={d,a,add:true};update();el.querySelector('.slots').textContent='That hour overlaps a plan. Choose an open time.';return}
+events[d].push(a);events[d].sort((x,y)=>x[0]-y[0]);update();
+};
+el.onclick=e=>{
+const b=e.target.closest('[data-act]');if(!b)return;
+const key=b.dataset.act,n=+key.match(/[0-9]+$/)?.[0];
+if(key.startsWith('visit')||key.startsWith('newvisit')){
+const [id,idx]=key.match(/[0-9]+/g).map(Number);root.hidden=true;
+document.getElementById('ideas-edit').dispatchEvent(new CustomEvent('openvisit',{detail:{id,idx,day:first+5}}));return;
+}
+if((tab===2||tab===3)&&bookingAction(key,n))return;
+if(key.startsWith('ride')||key.startsWith('booking')||key==='newBooking'){
+tab=key.startsWith('ride')?3:cat+1;
+if(!changed())editing(key==='newBooking'?-1:n);
+update();return}
+if(key==='general'){showMenu(el.querySelector('.choices').hidden);return}
+if(key==='manage'){
+const box=el.querySelector('.choices');
+box.innerHTML=general.map((s,i)=>'<label>'+s+'<select>'+[15,30,45,60,90].map(m=>'<option value="'+m+'" '+(lengths[i]*60===m?'selected':'')+'>'+m+'m</option>').join('')+'</select></label>').join('')+'<input aria-label="New general activity" maxlength="22" placeholder="Add a routine">'+btn('finish','Save','manage');
+return}
+if(key==='finish'){
+el.querySelectorAll('.choices select').forEach((s,i)=>lengths[i]=+s.value/60);
+const entry=el.querySelector('.choices input').value.trim();
+if(entry){general.push(entry.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'));icons.push('circle');kinds.push('General');lengths.push(.5)}
+update();showMenu(true);return}
+if(key.startsWith('pick')){sel={d:first,a:[9,9+lengths[n],general[n],5+n],add:true};update();el.querySelector('.daypick').focus();return}
+if(key==='tab1'){root.hidden=true;document.getElementById('ideas-edit').hidden=false;return}
+if(key.startsWith("tab")){tab=n;if(n)cat=n-1;sel=null}
+if(key.startsWith('cat'))cat=n;
+if(key.startsWith('view'))list=!!n;
+if(key==='theme')dark=!dark;
+if(key==='styles')open=!open;
+if(/^style[012]$/.test(key)){style=n;window.openai?.setWidgetState?.({modelContent:{cardStyle:choices[style]}})?.catch(()=>{})}
+if(key==='side'){sel=null;side=!side}
+if(key==='route')route=!route;
+if(key==='legend')legend=!legend;
+if(key==='prev')first=Math.max(0,first-1);
+if(key==='next')first=Math.min(13,first+1);
+if(key.startsWith('jump'))first=n;
+if(key==='close')sel=null;
+if(key.startsWith('event')){const [d,i]=key.slice(5).split('-').map(Number);sel={d,a:events[d][i]}}
+if(key.startsWith('idea')){
+tab=0;
+if(cat===0){const a=ideas[0][n];sel={d:first,a:[9,10,a[0],a[2]],add:true}}
+else first=(cat===1?[5,9,11]:[9,11,13])[n];
+}
+if(key==='apply'){
+const d=+el.querySelector('.daypick').value,t=+el.querySelector('.start').value,a=sel.a;
+if(a[4]&&(d!==sel.d||t!==a[0])&&!sel.confirmed){sel.confirmed=true;b.textContent='Confirm move';el.querySelector('.slots').textContent='Booked for '+date(sel.d)+' at '+time(a[0])+'. Moving this visit leaves the reservation unchanged.';return}
+if(!sel.add)events[sel.d].splice(events[sel.d].indexOf(a),1);
+events[d].push([t,t+a[1]-a[0],...a.slice(2)]);events[d].sort((x,y)=>x[0]-y[0]);if(d<first||d>=first+range())first=d;sel=null;
+}
+update();
+if(key.startsWith('style'))el.querySelector('[data-act="'+key+'"]')?.focus({preventScroll:true});
+};
+update();
+const adjust=()=>{const was=limit;resize();if(was!==limit)draw()};new ResizeObserver(adjust).observe(el);window.addEventListener("resize",adjust);
+if(globalThis.Tweak)new Tweak({container:el,onChange:update}).addSlider(prefs,'columns',{label:'Visible days',min:1,max:5,step:1});
+});
+})();
+</script>
+<div id="ideas-edit" aria-label="Activities collection">
+<style>
+#ideas-edit{--bg:light-dark(#fff,#1d2427);--ink:light-dark(#213238,#f1f6f6);--soft:light-dark(#59686d,#b6c3c8);--p:light-dark(#f7f8f7,#252c30);--line:light-dark(#e1e6e6,#3d474a);--a:light-dark(#006d62,#83e2cb);--sel:light-dark(#ebf7f3,#193936);--warm:light-dark(#faf8f4,#292725);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;font:13px/1.4 system-ui;overflow:hidden;container-type:inline-size}
+#ideas-edit *{box-sizing:border-box;min-width:0}
+#ideas-edit :is(button,select,input,textarea){color:inherit;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:7px;box-shadow:none;padding:7px 9px;min-height:0;height:auto;width:auto;margin:0}
+#ideas-edit button,#ideas-edit select{cursor:pointer}
+#ideas-edit button,.ie-row{display:flex;align-items:center;gap:7px}
+#ideas-edit button{font-weight:500;justify-content:center;white-space:normal}
+#ideas-edit svg{width:15px;height:15px;flex-shrink:0;stroke-width:1.8}
+#ideas-edit .plain{background:transparent;border:0;padding:5px}
+#ideas-edit button:hover,#ideas-edit .active{background:var(--sel);color:var(--a)}
+#ideas-edit .primary{background:var(--a);color:var(--bg);border-color:var(--a);font-weight:600;padding:8px 12px}
+#ideas-edit .right{margin-left:auto}
+#ideas-edit .ie-row{flex-wrap:wrap}
+#ideas-edit .mast{padding:14px 18px;background:var(--warm);gap:14px}
+#ideas-edit .brand{color:var(--a);font:bold 22px Georgia;letter-spacing:-1px}
+#ideas-edit .brand svg{background:var(--a);color:var(--bg);width:30px;height:30px;border-radius:50%;padding:5px}
+#ideas-edit .trip{font:21px Georgia}
+#ideas-edit small,#ideas-edit .muted{font:12px/1.45 system-ui;color:var(--soft)}
+#ideas-edit .wrap{display:flex;align-items:stretch}
+#ideas-edit .main{flex:1;container-type:inline-size}
+#ideas-edit .heading{padding:18px 16px 10px}
+#ideas-edit .title{font:25px Georgia;letter-spacing:-.5px}
+#ideas-edit .bar{padding:2px 16px 14px}
+#ideas-edit .search{flex:1 1 130px;max-width:350px}
+#ideas-edit .entry,#ideas-edit .filters{padding:10px 15px;background:var(--p);border-block:1px solid var(--line)}
+#ideas-edit .entry textarea{flex:1 1 180px;resize:vertical}
+#ideas-edit .entry[hidden],#ideas-edit [hidden]{display:none}
+#ideas-edit .line{display:grid;align-items:center;grid-template-columns:minmax(160px,1.7fr) 1fr 1fr 84px 72px minmax(115px,1.15fr) 36px;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
+#ideas-edit .line:hover{background:var(--p)}
+#ideas-edit .line.chosen{background:var(--sel)}
+#ideas-edit .line.head,#ideas-edit .group{background:var(--p);color:var(--soft);font-size:12px;padding:6px 12px}
+#ideas-edit .head button{justify-content:flex-start;font-size:12px}
+#ideas-edit .name{text-align:left;justify-content:flex-start;overflow-wrap:anywhere;font-weight:600;gap:9px}
+#ideas-edit .stamp{display:grid;place-items:center;width:31px;height:31px;flex:none;border-radius:9px;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,var(--bg))}
+#ideas-edit .line select{background:transparent;border:1px solid transparent;width:100%;appearance:none;padding:4px;overflow:hidden;text-overflow:ellipsis}
+#ideas-edit .line select:hover,#ideas-edit .line select:focus{border-color:var(--line);background:var(--bg);appearance:auto}
+#ideas-edit .line small{display:block;padding-left:5px}
+#ideas-edit .status{font-size:12px;align-items:flex-start;flex-direction:column;gap:2px;text-align:left;justify-self:start}
+#ideas-edit .book{display:flex;gap:4px;align-items:center;color:var(--a);font-weight:600;font-size:11px}
+#ideas-edit .book svg{width:13px;height:13px}
+#ideas-edit .heart{color:light-dark(#af3c5b,#ff98ad)}
+#ideas-edit .heart svg{fill:currentColor}
+#ideas-edit .add{color:var(--a);padding:7px;justify-self:end}
+#ideas-edit .details{width:292px;background:var(--warm);border-left:1px solid var(--line);padding:14px}
+#ideas-edit .details label{display:block;color:var(--soft);font-size:12px;margin:12px 0 0}
+#ideas-edit .details :is(input,textarea,select){display:block;color:var(--ink);width:100%;margin-top:4px;font-size:13px}
+#ideas-edit .details textarea{resize:vertical}
+#ideas-edit .split{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#ideas-edit .details .primary{width:100%;margin-top:14px}
+#ideas-edit .visit{margin-top:7px;padding:9px;background:var(--bg);border:1px solid var(--line);border-radius:7px}
+#ideas-edit .sub{font-weight:600;margin-top:18px}
+#ideas-edit .details .big{font:21px Georgia;overflow-wrap:anywhere;margin-top:12px}
+#ideas-edit .bottom{padding:10px 16px;color:var(--soft);font-size:12px;border-top:1px solid var(--line)}
+#ideas-edit .notice{color:var(--a);font-size:12px}
+@container (max-width:820px){#ideas-edit .line{grid-template-columns:minmax(145px,1.6fr) 1fr 78px 60px 110px 34px}#ideas-edit .type{display:none}}
+@container (max-width:650px){#ideas-edit .line{grid-template-columns:minmax(130px,1fr) 74px 52px 102px 31px;gap:2px;padding-inline:6px}#ideas-edit .place{display:none}#ideas-edit .bar{padding-inline:8px}}
+@container (max-width:446px){#ideas-edit .line{grid-template-columns:1fr 48px 34px;gap:0}#ideas-edit .duration,#ideas-edit .line.head{display:none}#ideas-edit .status{grid-row:2;grid-column:1/-1;flex-direction:row;margin-left:39px;gap:8px}#ideas-edit .heading{padding:12px 8px}}
+@container (max-width:755px){#ideas-edit .wrap{flex-direction:column}#ideas-edit .details{width:100%;order:-1;border-bottom:1px solid var(--line)}}
+#ideas-edit .entry input{flex:1 1 160px}
+#ideas-edit .entry{background:var(--sel)}
+#ideas-edit .details :is(input,select,textarea){border:1px solid color-mix(in srgb,var(--soft) 48%,var(--bg));padding:9px}
+#ideas-edit :is(input,select,textarea):focus{outline:2px solid var(--a);outline-offset:1px}
+#ideas-edit .details label{font-weight:600;color:var(--ink)}
+#ideas-edit .details label:focus-within{color:var(--a)}
+#ideas-edit .savebar{display:flex;align-items:center;gap:4px;min-height:35px;font-size:12px;color:var(--a);border-bottom:1px solid var(--line)}
+#ideas-edit .savebar button{text-decoration:underline;margin-left:auto}
+#ideas-edit .details .updated{background:var(--sel);border-color:var(--a)}
+#ideas-edit .details .ie-row.muted{color:var(--ink);font:18px Georgia}
+#ideas-edit .editicon{float:right;display:inline-flex;color:var(--soft)}
+#ideas-edit .editicon svg{height:13px;width:13px}
+#ideas-edit .recent{background:var(--sel);color:var(--a);padding:5px 14px;font-size:12px}
+#ideas-edit .recent button{text-decoration:underline;font-size:12px}
+#ideas-edit[hidden]{display:none}
+#ideas-edit .recent{margin-top:8px;font-weight:600}
+#ideas-edit .recentrow{border-left:3px solid var(--a)}
+#ideas-edit .regular{border-top:8px solid var(--p);padding:9px 14px;color:var(--soft);font-weight:600;font-size:12px}
+</style>
+<div class="mast ie-row"><div class="brand ie-row"><i data-lucide="compass"></i>ItinIt</div><div class="trip">Japan in bloom</div><small>5–18 April 2027</small></div>
+<div class="ie-row" style="padding:6px 12px;border-bottom:1px solid var(--line)"><button class="plain" data-op="back">Itinerary</button><span class="active" style="padding:6px 10px;border-radius:6px">Activities</span><button class="plain" data-op="go:2">Accommodation</button><button class="plain" data-op="go:3">Transport</button></div>
+<div class="wrap">
+<div class="main">
+<div class="heading ie-row"><span class="title">Activities</span><small id="ie-count"></small><button class="primary right" data-op="new"><i data-lucide="plus"></i>New activity</button></div>
+<div class="bar ie-row"><input class="search" type="search" placeholder="Search activities or places" aria-label="Search activities or places"><button data-op="filters"><i data-lucide="list-filter"></i>Filters</button><select aria-label="Group activities" id="ie-group"><option value="">No grouping</option><option value="region">By region</option><option value="area">By subregion</option><option value="cat">By category</option><option value="status">By status</option></select></div>
+<div class="filters ie-row" hidden></div>
+<form class="entry ie-row" hidden><label for="ie-new">Activity name</label><input id="ie-new" required placeholder="e.g. Kyoto food tour" autocomplete="off"><button class="primary" type="submit">Add</button><button type="button" data-op="done">Cancel</button></form>
+<div class="rows"></div>
+<div class="bottom ie-row"><span role="status" id="ie-msg"></span><button data-op="new" class="plain right">+ Add another</button></div>
+</div>
+<div class="details" hidden></div>
+</div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('ideas-edit'),q=s=>root.querySelector(s);
+const cats=['Outdoors','Food','Temple','Workshop','Museum'],regions=['Kyoto','Osaka','Tokyo','Uji'],icons=['trees','utensils','landmark','palette','building-2'],tones=['light-dark(#477332,#acd78e)','light-dark(#b05a1c,#ffbf79)','light-dark(#226d9b,#94cdf7)','light-dark(#82479d,#d4a5ea)','light-dark(#24756b,#82d7c7)'];
+const items=[
+['Bamboo grove','Kyoto','Arashiyama',0,120,4,[[11,'08:30']]],
+['Fushimi Inari','Kyoto','Fushimi',2,150,5,[[13,'08:00']]],
+['Kiyomizu-dera','Kyoto','Higashiyama',2,120,3,[[12,'09:00']]],
+['Matcha tasting','Uji','Byōdō-in',1,60,2,[]],
+['Nishiki Market','Kyoto','Downtown',1,90,5,[[12,'11:30'],[13,'',false,'Alternative']]],
+['Osaka Castle','Osaka','Chūō',4,120,3,[[14,'']]],
+['Pottery class','Kyoto','Gion',3,120,4,[[13,'14:30',true]]],
+['Tea ceremony','Kyoto','Gion',3,90,4,[[12,'14:00',true]]],
+['Umeda Sky','Osaka','Kita',4,60,1,[]]
+].map(([name,region,area,c,dur,votes,visits],id)=>({name,region,area,cat:cats[c],dur,votes,visits,id,mine:[1,3,7].includes(id),notes:id===7?'Traditional tea room. Ask about seating options.':''}));
+let id=7,mode='info',sort='name',dir=1,filters=new Set();
+let visit=-1,day=12,undoVisit=null;
+function endAt(t,d){const [h,m]=t.split(':').map(Number),v=h*60+m+(d||60);return String(Math.floor(v/60)%24).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}
+items.forEach(x=>{x.original=x.name;x.visits.forEach(v=>{if(v[1])v[4]=endAt(v[1],x.dur);if(v[2])v[6]=whenInitial(v)})});
+function whenInitial(v){return 'Apr '+v[0]+' · '+v[1]+'–'+v[4]}
+root.addEventListener('openvisit',e=>{id=e.detail.id;visit=e.detail.idx??-1;day=e.detail.day;mode='schedule';root.hidden=false;panel();render()});
+function leave(tab=0){
+recent=[];form.hidden=true;root.hidden=true;
+document.getElementById('it-japan').dispatchEvent(new CustomEvent('showplan',{detail:{items,day,tab}}));
+render();
+}
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const ic=n=>'<i aria-hidden="true" data-lucide="'+n+'"></i>',refresh=()=>globalThis.lucide?.createIcons({attrs:{width:15,height:15}});
+const btn=(key,label,cls='',alt='')=>'<button type="button" data-op="'+key+'" class="'+cls+'" '+(alt?'aria-label="'+esc(alt)+'" data-tooltip="'+esc(alt)+'"':'')+'>'+label+'</button>';
+const duration=d=>d?(d>=60?Math.floor(d/60)+'h ':'')+(d%60?d%60+'m':''):'—';
+const state=x=>x.visits.length?'Planned':'Unplanned',book=x=>x.visits.filter(v=>v[2]).length;
+const when=v=>v[3]||'Apr '+v[0]+' · '+(v[1]||'Anytime');
+const select=(x,k,arr,fmt=a=>a)=>'<select aria-label="'+esc(x.name+' '+k)+'" data-field="'+k+'" data-id="'+x.id+'">'+arr.map(a=>'<option value="'+esc(a)+'" '+(a===x[k]?'selected':'')+'>'+esc(fmt(a)||'—')+'</option>').join('')+'</select>';
+let recent=[];
+function render(){
+const query=q('.search').value.trim().toLowerCase(),group=q('#ie-group').value;
+const shown=items.filter(x=>[x.name,x.region,x.area,x.cat].join(' ').toLowerCase().includes(query)&&(!filters.size||[state(x),book(x)?'Booked':'',x.mine?'My interest':''].some(f=>filters.has(f))));
+const value=(x,k)=>k==='status'?state(x):x[k];
+const cmp=(a,b,k)=>String(value(a,k)).localeCompare(String(value(b,k)),undefined,{numeric:true});
+shown.sort((a,b)=>(group?cmp(a,b,group):0)||dir*cmp(a,b,sort));
+q('#ie-count').textContent=shown.length+' of '+items.length+' matching';
+q('.filters').innerHTML=['Unplanned','Planned','Booked','My interest'].map(f=>btn('filter:'+f,(filters.has(f)?ic('check'):'')+f,filters.has(f)?'active':'')).join('')+btn('clear','Clear all','plain');
+const cols=[['name','Activity',''],['region','Location','place'],['cat','Category','type'],['dur','Duration','duration'],['votes','Interest',''],['status','Itinerary','']];
+let html='<div class="line head">'+cols.map(([k,s,c])=>btn('sort:'+k,s+(sort===k?(dir===1?' ↑':' ↓'):''),'plain '+c)).join('')+'</div>',previous;
+const added=recent.map(i=>items[i]),rest=shown.filter(x=>!added.includes(x));
+if(added.length)html+='<div class="ie-row recent" role="status">'+ic('check-circle')+' Recently added · '+added.length+btn('release','Dismiss','plain right')+'</div>';
+for(const x of [...added,...rest]){
+if(added.length&&x===rest[0])html+='<div class="regular">'+(query||filters.size?'Matching activities':'Other activities')+'</div>';
+if(!added.includes(x)&&group&&previous!==value(x,group)){previous=value(x,group);html+='<div class="group">'+esc(previous||'Unassigned')+'</div>'}
+const c=cats.indexOf(x.cat),n=x.visits.length,b=book(x);
+html+='<div class="line '+(id===x.id?'chosen':'')+'" data-id="'+x.id+'">'+btn('info:'+x.id,'<span class="stamp" style="--tone:'+(tones[c]||'var(--soft)')+'">'+ic(icons[c]||'map-pin')+'</span><span>'+esc(x.name)+'</span>','name plain')+'<div class="place">'+select(x,'region',['',...regions])+'<small>'+esc(x.area)+'</small></div><div class="type">'+select(x,'cat',['',...cats])+'</div><div class="duration">'+select(x,'dur',[0,30,45,60,90,120,150,180],duration)+'</div>'+btn('heart:'+x.id,ic('heart')+x.votes,'plain '+(x.mine?'heart':''),'Toggle interest in '+x.name)+btn((n?'info:':'schedule:')+x.id,(n>1?n+' visits':n?when(x.visits[0]):'Unplanned')+(b?'<span class="book">'+ic('badge-check')+(n>1?b+' booked':'Booked')+'</span>':''),'plain status '+(!n?'muted':''))+btn('schedule:'+x.id,ic('calendar-plus'),'add','Schedule '+x.name)+'</div>';
+}
+q('.rows').innerHTML=html+(shown.length?'':'<div class="heading">No matching activities.</div>');
+for(const x of added){const r=q('.line[data-id="'+x.id+'"]');r.classList.add('recentrow');if(!shown.includes(x))r.querySelector('.name span:last-child').insertAdjacentHTML('beforeend','<small>Outside current filters</small>')}
+refresh();
+}
+function panel(){
+const p=q('.details'),x=items[id];p.hidden=!x;if(!x){p.innerHTML='';return}
+const is=mode==='schedule';
+p.innerHTML='<div class="ie-row muted">'+(is?'New visit':'Activity details')+btn('close',ic('x'),'plain right','Close panel')+'</div>'+(is?'<div class="big">'+esc(x.name)+'</div><label>Day<select id="ie-day">'+Array.from({length:14},(_,i)=>'<option '+(i===7?'selected':'')+' value="'+(5+i)+'">Apr '+(5+i)+'</option>').join('')+'</select></label><label>Start time · optional<input type="time" id="ie-time"></label><small>Leave blank for Anytime</small><div id="ie-end"></div>'+btn("save","Add visit","primary")+btn('info:'+id,'Activity details','plain'):'<label>Activity name<input data-field="name" value="'+esc(x.name)+'"></label><div class="split"><label>Region'+select(x,'region',['',...regions])+'</label><label>Subregion<input data-field="area" value="'+esc(x.area)+'"></label><label>Category'+select(x,'cat',['',...cats])+'</label><label>Duration'+select(x,'dur',[0,30,45,60,90,120,150,180],duration)+'</label></div><label>Notes<textarea rows="3" data-field="notes" placeholder="What’s worth remembering?">'+esc(x.notes)+'</textarea></label>'+btn('schedule:'+id,ic('calendar-plus')+' Add to itinerary','primary'))+'<div class="sub">Visits · '+x.visits.length+'</div>'+(x.visits.map(v=>'<div class="visit ie-row">'+(v[3]?'Apr '+v[0]+' · Alternative':when(v))+(v[4]?'–'+v[4]:'')+(v[2]?'<span class="book">'+ic('badge-check')+'Booked</span>':'')+'</div>').join('')||'<small>No visits scheduled</small>');
+if(is){
+const v=x.visits[visit],t=v?.[1]||'';
+q('#ie-day').value=v?.[0]||day;q('#ie-time').value=t;
+if(t){q('#ie-time').dispatchEvent(new Event('input',{bubbles:true}));q('#ie-finish').value=v[4]}
+if(v){p.firstElementChild.firstChild.textContent='Edit visit';q('[data-op=save]').textContent='Save visit'}
+q('[data-op=save]').insertAdjacentHTML('beforebegin','<label>Visit notes<textarea rows="2" id="visitnotes" placeholder="Only for this visit">'+esc(v?.[5]||'')+'</textarea></label><div class="notice" role="status" id="visit-feedback"></div>');
+if(v?.[2])q('#visit-feedback').textContent='Booked for '+v[6]+'. Editing the plan won’t change the reservation.';
+}else{
+p.querySelector('[data-field=dur]').parentNode.firstChild.textContent='Default duration';
+p.querySelector('[data-field=notes]').parentNode.firstChild.textContent='Notes · shared across visits';
+p.querySelector('[data-field=notes]').parentNode.insertAdjacentHTML('beforebegin','<label>Address<input data-field="address" placeholder="Optional" value="'+esc(x.address||'')+'"></label>');
+if(x.visits.length)p.querySelector('.split').insertAdjacentHTML('afterend','<small>Changing the default leaves existing times intact.</small>');
+p.firstElementChild.insertAdjacentHTML('afterend','<div class="savebar" role="status">'+ic('check-check')+' Changes save automatically</div>');
+p.querySelectorAll('input,textarea').forEach(f=>f.insertAdjacentHTML('beforebegin','<span class="editicon">'+ic('pencil')+'</span>'));
+if(undoVisit?.id===id)p.querySelector('.sub').insertAdjacentHTML('beforebegin','<div class="savebar">Visit saved '+btn('reverseVisit','Undo','plain')+'</div>');
+}
+p.querySelectorAll('.visit').forEach((r,i)=>{if(!is)r.insertAdjacentHTML('beforeend',btn('visit:'+i,'Edit','plain right')+btn('show:'+i,'View','plain'))});
+refresh();
+}
+const msg=t=>q('#ie-msg').textContent=t;
+const labels={name:'Name',region:'Region',area:'Subregion',cat:'Category',dur:'Default duration',notes:'Notes',address:'Address'};
+let timer,last=null;
+function feedback(message,undo=false){
+const bar=q('.savebar');if(!bar)return;
+bar.innerHTML=ic(undo?'check-check':'pencil')+esc(message)+(undo?btn('undo','Undo','plain'):'');refresh();
+}
+function saved(x,k,prev){
+clearTimeout(timer);
+last={id:x.id,k,prev};
+if(x.id!==id||mode!=='info'){msg(labels[k]+' saved · '+x.name);return}
+const bar=q('.savebar');
+feedback('Saving '+labels[k].toLowerCase()+'…');
+timer=setTimeout(()=>{
+if(!bar||bar!==q('.savebar'))return;
+feedback(labels[k]+' saved',true);
+const f=q('.details [data-field="'+k+'"]');
+if(f){f.classList.add('updated');setTimeout(()=>f.classList.remove('updated'),1500)}
+},380);
+}
+function change(e){
+const k=e.target.dataset.field;if(!k)return;
+const x=items[Number(e.target.dataset.id??id)],v=e.target.value.trim();
+if(k==='name'&&!v){e.target.value=x.name;feedback('Name required · Original kept');return}
+if(String(x[k])===v)return;
+const prev={[k]:x[k]};if(k==='region')prev.area=x.area;
+x[k]=k==='dur'?+v:v;
+if(k==='region')x.area='';
+if(k==='region'&&q('.details [data-field=area]')&&id===x.id)q('.details [data-field=area]').value='';
+if(!e.target.closest('.details')&&id===x.id)panel();
+if(e.target.closest('.details')&&e.target.tagName!=='SELECT'){
+const row=q('.line[data-id="'+x.id+'"]');
+if(row&&k==='name')row.querySelector('.name span:last-child').textContent=x.name;
+if(row&&k==='area')row.querySelector('.place small').textContent=x.area;
+}else render();
+saved(x,k,prev);
+}
+root.onchange=change;
+root.oninput=e=>{
+if(e.target.closest('.details')&&e.target.dataset.field&&e.target.tagName!=='SELECT'){
+clearTimeout(timer);const f=e.target,k=f.dataset.field;
+feedback('Editing '+labels[k].toLowerCase()+'…');
+timer=setTimeout(()=>{if(f.isConnected)change({target:f})},600);
+}
+if(e.target===q('.search'))render();
+if(e.target.id==='ie-time'){
+const t=e.target.value;
+if(!t){q('#ie-end').innerHTML='';return}
+const [h,m]=t.split(':').map(Number),end=h*60+m+(items[id].dur||60);
+q('#ie-end').innerHTML='<label>End time<input id="ie-finish" type="time" value="'+String(Math.floor(end/60)%24).padStart(2,'0')+':'+String(end%60).padStart(2,'0')+'"></label>';
+}
+};
+q('#ie-group').onchange=render;
+root.onclick=e=>{
+const b=e.target.closest('[data-op]');if(!b)return;
+const [op,k]=b.dataset.op.split(':'),n=+k;
+if(op==='new'){id=null;panel();render();form.hidden=false;field.focus();return}
+if(op==='back'||op==='go'){leave(n||0);return}
+if(op==='show'){day=items[id].visits[n][0];leave();return}
+if(op==='visit'){visit=n;mode='schedule';panel();return}
+if(op==='reverseVisit'){items[id].visits=undoVisit.before;undoVisit=null;panel();render();msg('Visit change undone');return}
+if(op==='release'){recent=[];render();return}
+if(op==='done'){form.hidden=true;field.value='';q('[data-op=new]').focus();return}
+if(op==='undo'&&last&&id===last.id){
+clearTimeout(timer);Object.assign(items[id],last.prev);panel();feedback(labels[last.k]+' restored');last=null;render();return;
+}
+if(op==='filters')q('.filters').hidden=!q('.filters').hidden;
+if(op==='filter')filters.has(k)?filters.delete(k):filters.add(k);
+if(op==='clear')filters.clear();
+if(op==='sort'){dir=sort===k?-dir:1;sort=k}
+if(op==='heart'){items[n].mine=!items[n].mine;items[n].votes+=items[n].mine?1:-1}
+if(op==='info'||op==='schedule'){id=n;mode=op;visit=-1;panel()}
+if(op==='close'){id=null;panel()}
+if(op==='save'){
+const d=+q('#ie-day').value,t=q('#ie-time').value,end=q('#ie-finish')?.value;
+if(t&&(!end||t===end)){q('#ie-finish')?.focus();return}
+const visits=items[id].visits,old=visits[visit],signature=[d,t,end].join('|');
+if(old?.[2]&&signature!==[old[0],old[1],old[4]].join('|')&&b.dataset.review!==signature){
+q('#visit-feedback').textContent='Reservation stays at '+old[6]+'. Move the plan to Apr '+d+' · '+(t?t+'–'+end:'Anytime')+'?';b.dataset.review=signature;b.textContent='Confirm move';return}
+undoVisit={id,before:visits.slice()};
+visits[visit<0?visits.length:visit]=[d,t,!!old?.[2],old?.[3]||'',end,q('#visitnotes').value,old?.[6]];
+day=d;mode='info';msg('Saved '+items[id].name+' for Apr '+d);panel();
+}
+render();
+};
+const form=q('.entry'),field=q('#ie-new');
+form.onsubmit=e=>{
+e.preventDefault();const name=field.value.trim();if(!name){field.focus();return}
+id=items.length;items.push({id,name,region:'',area:'',cat:'',dur:0,votes:0,mine:false,visits:[],notes:''});
+recent.unshift(id);field.value='';form.hidden=true;mode='info';render();panel();feedback('Activity added · Autosave on');msg('Added '+name);
+q('.details [data-field=name]').focus({preventScroll:true});
+};
+root.onkeydown=e=>{
+if(e.key==='Escape'){if(!form.hidden){form.hidden=true;field.value='';return}e.target.blur();id=null;panel();render()}
+if(e.target.matches('.name')&&['ArrowUp','ArrowDown'].includes(e.key)){
+e.preventDefault();const rows=[...root.querySelectorAll('.name')],b=rows[rows.indexOf(e.target)+(e.key==='ArrowUp'?-1:1)];
+if(b){const key=b.dataset.op;b.click();q('[data-op="'+key+'"]').focus()}
+}
+};
+render();panel();
+})();
+</script>
+</body></html>

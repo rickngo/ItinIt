@@ -1,0 +1,44 @@
+# ItinIt
+
+Travelers organize trips and decide when to visit the places they have saved.
+
+## Language
+
+**Trip**:
+A journey with its own dates, saved ideas, **Itinerary** and sharing settings.
+
+**Itinerary**:
+The plan for a **Trip**, including visits, transport and overnight stays.
+
+**Agenda**:
+The day-by-day view of an **Itinerary** that travelers use to see and change their plans.
+
+**Collection**:
+A set of saved activities or accommodations within a **Trip**. Items remain in their collection when added to the **Itinerary**.
+
+**Planning hours**:
+The usual span of a traveler’s day. Plans can start or finish outside these hours.
+
+**Gap**:
+An interval between timed plans with nothing scheduled. Travel between locations may still take up some or all of that time.
+
+**Activity**:
+A saved idea for something to do on a **Trip**, including a meal. Its name, location, category, suggested duration, research notes and traveler interest are shared across its visits.
+
+**Visit**:
+One occurrence of an **Activity** in an **Itinerary**. Each visit has its own schedule, notes and booking details.
+
+**Confirmed booking**:
+A reservation made with a provider. Its confirmed date, time and time zone can differ from the current plan in the **Itinerary**.
+
+**Accommodation**:
+A place the group can stay, such as a hotel. Saving a place does not commit the group to dates.
+
+**Stay**:
+A period at one **Accommodation**, from check-in through the night before checkout. A stay can be planned before it has a **Confirmed booking**.
+
+**Journey**:
+Travel from an origin to a destination across one or more **Legs**. A journey can be assigned to a day before the traveler knows the times.
+
+**Leg**:
+One segment of a **Journey** with its own departure, arrival and mode of transport.

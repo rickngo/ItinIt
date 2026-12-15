@@ -7,3 +7,10 @@ node_modules/
 *.tsbuildinfo
 test-results/
 playwright-report/
+
+# Project-local Impeccable installation and transient review server state
+/.agents/skills/impeccable/
+/.impeccable/live/server.json
+/.impeccable/live/sessions/
+/.impeccable/live/annotations/
+/.impeccable/config.local.json

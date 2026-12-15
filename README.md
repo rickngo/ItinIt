@@ -4,6 +4,8 @@ ItinIt is a trip planner organized around a horizontal agenda. Scroll across day
 
 The MVP runs locally with a fictional Kyoto trip. The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [contributor guide](AGENTS.md) explains how to carry those priorities into future work.
 
+For the planned desktop redesign, start with the [implementation handoff](docs/implementation.md). It links the [product context](PRODUCT.md), [design direction](DESIGN.md), [glossary](GLOSSARY.md) and [interactive prototypes and screenshots](docs/design/README.md). These describe the target experience. The existing MVP is still the running application.
+
 ## Run the planner
 
 Use Node.js 22.12 or later and npm.

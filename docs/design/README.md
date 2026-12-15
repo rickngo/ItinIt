@@ -1,0 +1,58 @@
+# Desktop design references
+
+Start with [the implementation plan](../implementation.md). The [brief](../first-release.md) governs behavior and the [design guide](../../DESIGN.md) governs appearance. Use the archives to compare interactions and composition. The existing app remains the baseline for persistence, permissions, time zones, group planning and accessible controls.
+
+## Interactive references
+
+Open the HTML files locally in a modern browser. Keep [icons.js](prototypes/icons.js) in the same folder. The prototypes use fictional data, require no credentials and reset on reload. The files live outside the application and public assets. The offline wrapper supplies a local [Lucide](prototypes/LUCIDE-LICENSE.txt) icon subset and title hints.
+
+1. [Integrated desktop prototype](prototypes/activity-review.html) opens to Activities for editing review. Select Itinerary for the intended landing surface. Use the top tabs for the hotel and transport editors. It shows the most recent General menu and entry workflows.
+2. [Hotel alternatives](prototypes/compare-stays.html) is authoritative only for the side-by-side comparison interaction. Select a Kyoto option, inspect the change in coverage and undo. Its older city labels, fixed totals and other tabs are superseded.
+
+## Visual checks
+
+Captured in desktop Chrome at 1440 × 900 CSS pixels, including content below the fold. These are reference images, not passing regression tests.
+
+| Reference | What to compare |
+| --- | --- |
+| [Agenda](screenshots/agenda.png) and [dark appearance](screenshots/agenda-dark.png) | Header, segmented left sidebar, agenda density, exact ranges and colored event edges |
+| [Card styles](screenshots/card-styles.png) | Live example before applying a personal preference. Add the agreed Custom option. |
+| [Activities](screenshots/activities.png) | Compare rows while editing Tea ceremony. Preserve the selected row and default duration explanation. |
+| [Booking warning](screenshots/booking-warning.png) | Edit the Apr 12 Tea ceremony, change the day to Apr 13 and try to save. Show both plan and reservation. |
+| [Hotel edit](screenshots/stay-edit.png) | Shorten Kamo House by one night. Explain the uncovered night and flag unchanged pricing. |
+| [Hotel comparison](screenshots/comparison.png) | Compare three options beneath one date range. Selecting a hotel leaves it Planned. |
+| [Journey](screenshots/connection.png) | Change the first arrival to 09:50. Check the resulting 10-minute connection and reachable save action. |
+
+## Working values from the prototypes
+
+Use these as starting values in Phase 1. Consolidate the small differences between the Activities and agenda samples into shared styles. Confirm the rendered result before treating measurements as final.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Main surface | `#FFFFFF` | `#1C2025` |
+| Header and left panel | `#FAF7F1` | `#2A2623` |
+| Calendar ink | `#172938` | `#EFF4FA` |
+| Calendar secondary text | `#536573` | `#B4C0CB` |
+| Grid line | `#DFE5EA` | `#3B424B` |
+| Action and focus | `#006C64` | `#73D6C7` |
+
+- The sample uses a 24 px trip title, 19–25 px headings, 13 px body, 12 px labels and 15–17 px icons. Allow text scaling. Retain clear click targets around small icons.
+- Start with 8 px control corners, 7–8 px gaps, 12–18 px panel padding and thin separators. The compass is a reference mark. The final logo is open.
+- The left panel starts near 224 px. The activity editor is 292 px. The wider booking editor uses about 37% of the workspace for paired fields. Adapt to content and test keyboard navigation at laptop height.
+- The sample uses 53 px per hour, four days and a 12% category tint. Production Auto should aim for roughly five readable days when space permits. Offer independent vertical zoom.
+
+## Prototype limitations to test explicitly
+
+These were observed in the interactive mockups. They are acceptance cases for the implementation, not findings about the existing app.
+
+| Reproduction | Required result |
+| --- | --- |
+| Start writing visit notes, select another activity and return. | Restore the draft or ask before discarding. Shared notes and visit notes stay separate. |
+| Save a café at the same time as a booked tea ceremony. | Warn, allow the intentional overlap and keep both cards reachable. |
+| Schedule a train from 07:00 to 09:00. | Show it in Grid and List. Expand the visible day for early, late and cross-midnight plans. |
+| Edit checkout while the header says Saved. Switch tabs and return. | Distinguish pending changes from confirmed saves. Keep the draft and show affected nights. |
+| Move a four-night stay to its previous checkout date. | Preserve four nights when moving. Clearly separate a move from resizing one end. |
+| Preview a backup for a booked hotel. | Never erase the original booking or its reference. Preserve each option and require an explicit change of plan. |
+| Change two arrival times or create an impossible connection. | Identify each leg in the summary. Keep the error visible when another row is selected. Save and recovery must be easy to reach at 1280 × 800. |
+
+Test real keyboard and touch alternatives, draft recovery, storage, sharing and concurrency in the app. Prototype local arrays, HTML string rendering and fixed timezone examples are disposable.
