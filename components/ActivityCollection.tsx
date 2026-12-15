@@ -262,15 +262,17 @@ export default function ActivityCollection({
         compare(a.name, b.name),
     );
   const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 50px";
-  function focusRow(id: string) {
-    requestAnimationFrame(() => {
-      const button = scroller.current?.querySelector<HTMLButtonElement>(
-        `[data-activity="${CSS.escape(id)}"] .activity-title`,
-      );
-      if (button?.offsetWidth) button.focus();
-      else document.querySelector<HTMLInputElement>(".activity-fields input")?.focus();
-    });
-  }
+  // A frame can arrive before React mounts the new row or replaces an inline input.
+  const [focusTarget, requestFocus] = useState<{ row: string } | "details">();
+  useLayoutEffect(() => {
+    if (!focusTarget) return;
+    const button = focusTarget !== "details" && scroller.current?.querySelector<HTMLButtonElement>(
+      `[data-activity="${CSS.escape(focusTarget.row)}"] .activity-title`,
+    );
+    if (button && button.offsetWidth) button.focus();
+    else document.querySelector<HTMLInputElement>(".activity-fields input")?.focus();
+    requestFocus(undefined);
+  }, [focusTarget]);
   function resize(key: Column, value: number) {
     update({
       ...settings,
@@ -301,7 +303,7 @@ export default function ActivityCollection({
               e.preventDefault();
               if (e.key === "Escape" && editing && edits.values(a)[field] !== editing.original)
                 edits.change(a, field, editing.original);
-              focusRow(a.id);
+              requestFocus({ row: a.id });
               setEditing(undefined);
             }
           }}
@@ -334,9 +336,7 @@ export default function ActivityCollection({
                   if (e.key === "Enter") {
                     e.preventDefault();
                     details(a.id);
-                    requestAnimationFrame(() =>
-                      document.querySelector<HTMLInputElement>(".activity-fields input")?.focus(),
-                    );
+                    requestFocus("details");
                   }
                   if (e.key === "F2") {
                     e.preventDefault();
@@ -475,7 +475,7 @@ export default function ActivityCollection({
               actions.setEntry();
               setRecent((prev) => [id, ...prev]);
               scroller.current?.scrollTo(0, 0);
-              focusRow(id);
+              requestFocus({ row: id });
             }}
           />
         )}
