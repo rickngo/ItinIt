@@ -1,6 +1,21 @@
 # ItinIt desktop implementation handoff
 
-**Phase 2 is ready for beta review.** Wait for explicit approval before beginning Phase 3 or releasing to production. Keep each phase reviewable on beta.
+**Phase 3 is ready for beta review.** Wait for explicit approval before starting Phase 4 or releasing to production. Keep each phase reviewable on beta.
+
+## Phase 3 handoff
+
+The Kyoto baseline opened in the Phase 1 workspace with a fixed-scale grid and Phase 2 visit editing. The same workspace now opens in Grid with Auto days, Comfortable zoom and Essentials cards. The right-hand switch changes to a chronological List with the same dates, stays, nested outings and split paths. Both views share [agenda layout and gap calculations](../components/agendaLayout.ts). Keep the day headers and Stay row pinned, the time axis fixed during horizontal scrolling and the destination out of the summary rows.
+
+- Comfortable uses the reference’s 53 px hour. Compact uses 40 px, Detailed uses 86 px and Fit day measures the remaining height. Planning hours default to 7 am through midnight. Earlier and later commitments extend the grid. A short card keeps its title, icon and booking mark as space permits, with exact times in its accessible name and editor. List wraps long names. Lanes account for minimum card heights separately from real time conflicts.
+- [Display settings](../components/AgendaSettings.tsx) are personal on this device. View, day count, zoom, hours and Anytime belong to the trip. [Card appearance](../components/AgendaCard.tsx) applies across the traveler’s trips. The four samples update before Apply. Category colors remain per trip. Focus is temporary and hides editing controls. Today’s heading carries the exact local time. The line runs behind cards, and Now scrolls only on request. List marks the ongoing entry or opening.
+- [Placement previews](../components/agendaPreview.ts) use the existing planning operations. Sidebar drops create occurrences. Calendar moves retain the occurrence, and resizing changes its end. Overlaps require a choice and leave other plans in place. A small opening starts at its beginning. Larger Grid openings use the selected quarter hour, and List and keyboard actions use the start. Gap transport suggestions are editable. Dated stay moves retain their length. A booked stay date change compares the current and proposed plan without changing the reservation. Existing visit confirmations, region warning preferences and split rules remain in force.
+- The only model change exposes conflict IDs for region blocks in the agenda projection. The trip schema, shared data, permissions, save and merge boundaries are unchanged. The existing visit panel supplies keyboard and touch edits. Mobile retains the single-day fallback.
+
+The single Phase 3 Impeccable critique scored the first implementation 28/40. The focused corrections kept short gap clicks inside their intervals, protected bookings from the Now label, fixed List ordering, made narrow train times fit, removed repeated same-zone endpoint text, clarified stay announcements and toolbar hints, enlarged gutter labels and added preference retry. Automatic hooks stayed off. Phase 7 retains the integrated review.
+
+Chrome comparisons with the archived prototype, dark appearance and card references covered 1440 × 900, 1280 × 800 and the 390 × 844 fallback. Auto fits five 228 px or 196 px days at the desktop sizes with the sidebar open. The optimized build, type checking and all 73 local Playwright checks passed. [Agenda view tests](../tests/agenda-views.spec.ts) cover scrolling, view and preference scope, failed saves, touch and keyboard moves, actual drag and resize, booked stays, overlap choices, reopening, short visits, a two-week group plan and a date-line connection. Live invitations and public link revocation were not exercised.
+
+Next, after approval, resolve the undecided hotel coverage and overnight clock questions in [the brief](first-release.md#backlog-and-open-choices) before Phase 4. Keep journey connections, multi-selection, broader Undo and Redo, the integrated review and the mobile redesign in their scheduled phases.
 
 ## Phase 2 handoff
 
@@ -10,7 +25,7 @@ Saved research autosaves with retry and Undo. Visits require an explicit save. U
 
 Chrome comparisons with the interactive prototype and approved Activities and booking screenshots covered 1440 × 900, 1280 × 800, both appearances, long names and the 390 × 844 fallback. The 312 px details panel allows paired fields, subcategories and interest alongside the selected row. The focused Impeccable review led to fixes for keyboard focus, controls hidden behind sticky actions, change summaries, booking wording, the required name prompt, occurrence labels and recovery buttons. A separate 125% scale check at 1152 × 720 CSS pixels caught a selection moving out of view when the list narrowed. The list now keeps the selected row in view. [Activity entry tests](../tests/activity-entry.spec.ts) check these flows alongside retry, repeat visits and reloading.
 
-Type checking, the optimized build and all 60 local Playwright checks passed. Live account invitations and public link revocation were not exercised. Agenda and card design remains in Phase 3. Broader Undo and Redo remain in Phase 6.
+Type checking, the optimized build and all 60 local Playwright checks passed. Live account invitations and public link revocation were not exercised. Broader Undo and Redo remain in Phase 6.
 
 ## Phase 1 handoff
 
@@ -18,7 +33,7 @@ The fictional Kyoto baseline opened on the agenda on desktop and phone. The shar
 
 Chrome comparisons at 1440 × 900 and 1280 × 800 matched the reference’s 68 px trip header and 224 px sidebar. The working grid fits five days at both sizes. The existing editors and time scale remain in use. The Phase 1 Impeccable review identified day alignment on resize, dark filter clipping, search wording, interest error recovery and phone time-zone legibility. All five were addressed. The integrated review remains in Phase 7.
 
-Type checking, the optimized build and all 49 Playwright checks passed locally, including [workspace navigation and failure recovery](../tests/workspace.spec.ts), repeat visits, competing local edits, split groups, stays and time zones. Live account invitations and public link revocation were not exercised. Grid / List and card customization remain in Phase 3.
+Type checking, the optimized build and all 49 Playwright checks passed locally, including [workspace navigation and failure recovery](../tests/workspace.spec.ts), repeat visits, competing local edits, split groups, stays and time zones. Live account invitations and public link revocation were not exercised.
 
 ## Before editing
 

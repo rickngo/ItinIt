@@ -55,9 +55,10 @@ test("opens a timed draft when adjusting an overlapping drop from the library", 
   const card = page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" });
   const day = page.locator('[data-ag-day="2027-04-05"]');
   await page.locator(".ag-tick").getByText("10 AM", { exact: true }).scrollIntoViewIfNeeded();
+  const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
   await card.dragTo(day, {
     sourcePosition: { x: 10, y: 6 },
-    targetPosition: { x: 35, y: (10 - 7) * 68 + 12 },
+    targetPosition: { x: 35, y: (10 - 7) * hour + 12 },
   });
   const warning = page.getByRole("dialog", { name: "Overlapping commitments" });
   await expect(warning.getByRole("listitem")).toHaveText([/Kiyomizu-dera/]);
@@ -300,8 +301,9 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
   const last = page.locator('[data-ag-day="2027-04-10"] [data-leg-segment="last"]');
   await expect(first.getByRole("button")).toHaveAccessibleName(/North station → South station.*11:00 PM.*2:00 AM.*3h/);
   await expect(first.getByText("3h", { exact: true })).toBeVisible();
-  await expect(first).toHaveCSS("height", "64px");
-  await expect(last).toHaveCSS("height", "132px");
+  const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
+  expect((await first.boundingBox())!.height).toBeCloseTo(hour - 4, 0);
+  expect((await last.boundingBox())!.height).toBeCloseTo(2 * hour - 4, 0);
   await last.getByRole("button").click();
   await expect(page.getByRole("dialog").getByLabel("Transport mode").locator("option:checked")).toHaveText("Walk");
 });

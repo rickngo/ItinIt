@@ -25,6 +25,7 @@ export function startActivityDrag(
   id: string,
   suggestedDuration?: number,
 ) {
+  activityId = id;
   activityGrabOffset = dragGrabOffset(event);
   activityDuration = suggestedDuration;
   event.dataTransfer.setData("text/plain", id);
@@ -33,6 +34,7 @@ export function startActivityDrag(
 }
 
 export function endActivityDrag() {
+  activityId = undefined;
   activityGrabOffset = 0;
   activityDuration = undefined;
 }
@@ -43,4 +45,11 @@ export function getActivityGrabOffset() {
 
 export function getActivityDuration() {
   return activityDuration;
+}
+
+// The HTML drag data store is protected during dragover. Only remember the
+// local source for a preview. The drop still reads and validates the payload.
+let activityId: string | undefined;
+export function draggedActivity() {
+  return activityId;
 }

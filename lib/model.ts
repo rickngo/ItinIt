@@ -603,24 +603,27 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
     : t.visits;
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
-  const regionItems = t.blocks.map((b): Item => ({
-    id: b.id,
-    kind: "block",
-    conflict:
-      t.blocks.some((o) => o.id !== b.id && timeOverlaps(o.time, b.time)) ||
-      visibleVisits.some(
-        (v) => v.regionBlockId !== b.id && timeOverlaps(v.time, b.time),
-      ),
-    title: b.title,
-    category: "activity",
-    location: "",
-    region: t.regions.find((r) => r.id === b.regionId)?.name || "",
-    notes: "",
-    url: "",
-    booked: false,
-    endDate: null,
-    ...clockFields(b.time),
-  }));
+  const regionItems = t.blocks.map((b): Item => {
+    const conflictIds = [
+      ...t.blocks.filter(o => o.id !== b.id && timeOverlaps(o.time, b.time)),
+      ...visibleVisits.filter(v => v.regionBlockId !== b.id && timeOverlaps(v.time, b.time)),
+    ].map(row => row.id);
+    return {
+      id: b.id,
+      kind: "block",
+      conflict: conflictIds.length > 0,
+      conflictIds,
+      title: b.title,
+      category: "activity",
+      location: "",
+      region: t.regions.find((r) => r.id === b.regionId)?.name || "",
+      notes: "",
+      url: "",
+      booked: false,
+      endDate: null,
+      ...clockFields(b.time),
+    };
+  });
   const dayIdeas = [...t.dayIdeas]
     .sort((a, b) => a.order - b.order)
     .map((i): Item => {

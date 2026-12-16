@@ -134,7 +134,7 @@ test("plans concurrent paths for named travelers and reunites the group", async 
   const y = grip.y + grip.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + 34, { steps: 6 });
+  await page.mouse.move(x, y + ten.height / 2, { steps: 6 });
   await expect(splitHeader).toHaveAccessibleDescription("10:00–11:30 AM");
   await page.mouse.up();
   await expect(splitHeader).toHaveAccessibleDescription("10:00–11:30 AM");

@@ -1,0 +1,79 @@
+import { BadgeCheck, Heart, TriangleAlert, type LucideIcon } from "lucide-react";
+import { z } from "zod";
+import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
+import { itemIcon } from "./itemIcons";
+
+export const cardSettings = z.object({
+  style: z.enum(["Essentials", "Outline", "With category", "Custom"]).default("Essentials"),
+  icon: z.boolean().default(true),
+  time: z.boolean().default(true),
+  duration: z.boolean().default(false),
+  category: z.boolean().default(false),
+  location: z.boolean().default(false),
+  booked: z.boolean().default(true),
+  interest: z.boolean().default(false),
+});
+export type CardSettings = z.infer<typeof cardSettings>;
+
+export function durationLabel(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && hours + "h", rest && rest + "m"].filter(Boolean).join(" ") || "0m";
+}
+
+type CardContentProps = {
+  settings: CardSettings;
+  icon: LucideIcon;
+  title: string;
+  time: string;
+  duration: string;
+  category: string;
+  location?: string;
+  booking?: string;
+  decision?: string;
+  conflict?: boolean;
+  people?: string[];
+};
+
+export function CardMarks({ booking, conflict }: Pick<CardContentProps, "booking" | "conflict">) {
+  if (!booking && !conflict) return null;
+  return <span className="ag-marks">
+    {conflict && <TriangleAlert size={13} className="ag-conflict" aria-label="Time conflict" />}
+    {booking && <BadgeCheck size={14} strokeWidth={2.25} role="img" aria-label={booking} />}
+  </span>;
+}
+
+export function CardContent({ settings, icon: Icon, title, time, duration, category, location,
+  booking, decision, conflict, people }: CardContentProps) {
+  const custom = settings.style === "Custom";
+  const showIcon = !custom || settings.icon;
+  const schedule = [(!custom || settings.time) && time, custom && settings.duration && duration].filter(Boolean).join(" · ");
+  const detail = [
+    decision,
+    (custom ? settings.category : settings.style === "With category") && category,
+    booking && (!custom || settings.booked) && booking,
+    custom && settings.location && location,
+  ].filter(Boolean).join(" · ");
+  return <>
+    <CardMarks booking={booking} conflict={conflict} />
+    <span className="ag-card-copy" data-icon={showIcon}>
+      <span className="ag-event-name ag-activity-title">
+        {showIcon && <Icon size={14} aria-hidden="true" />}<span>{title}</span>
+      </span>
+      {schedule && <span className="ag-event-time">{schedule}</span>}
+      {detail && <span className="ag-event-detail">{detail}</span>}
+      {custom && settings.interest && people && <span className="ag-event-detail">
+        <Heart size={11} aria-hidden="true" /> {people.length ? people.join(", ") : "No interest yet"}
+      </span>}
+    </span>
+  </>;
+}
+
+export function CardSample({ settings, colors }: { settings: CardSettings; colors: Palette }) {
+  return <span className="ag-sample" data-style={settings.style}
+    style={colorStyle(categoryColor("activity", [], colors))}>
+    <CardContent settings={settings} icon={itemIcon("activity", "Workshop")} title="Tea ceremony"
+      time="2:00–3:30 PM" duration="1h 30m" category="Activity" location="Gion"
+      booking="Booked" people={["You", "Ana"]} />
+  </span>;
+}

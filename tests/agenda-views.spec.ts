@@ -1,0 +1,436 @@
+import { expect, test, type Page } from "@playwright/test";
+import { makeRange, newRow, ticketEndpoint, TRIPS_STORAGE_KEY, validateTrip } from "../lib/model";
+import { sampleTrip } from "../lib/seed";
+
+test.use({ reducedMotion: "reduce" });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const day = (page: Page, date = "2027-04-05") => page.locator(`[data-ag-day="${date}"]`);
+const visit = (page: Page, name: string) => page.locator(".ag-event").filter({ hasText: name });
+const grid = (page: Page) => page.getByLabel("Scroll through trip days and hours");
+
+test("keeps the date, stay and time axis pinned and restores independent zoom and view settings", async ({ page }) => {
+  await page.goto("/");
+  const days = page.getByLabel("Visible days");
+  const zoom = page.getByLabel("Vertical zoom");
+  await expect(days).toHaveValue("Auto");
+  await expect(zoom).toHaveValue("Comfortable");
+  const first = day(page);
+  const initial = (await first.boundingBox())!;
+  await days.selectOption("3");
+  expect((await first.boundingBox())!.width).toBeGreaterThan(initial.width);
+  expect((await first.boundingBox())!.height).toEqual(initial.height);
+  await button(page, "Next day").click();
+  await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
+  const date = page.locator('[data-ag-header="2027-04-06"]');
+  const stay = page.locator('[data-ag-overnight="2027-04-06"]');
+  const [a, b] = await Promise.all([date.boundingBox(), stay.boundingBox()]);
+  await zoom.selectOption("Detailed");
+  await grid(page).evaluate(el => el.scrollTop = 390);
+  await expect(page.locator(".ag-tick").getByText("2 PM", { exact: true })).toBeInViewport();
+  expect((await date.boundingBox())!.y).toEqual(a!.y);
+  expect((await stay.boundingBox())!.y).toEqual(b!.y);
+  expect((await day(page, "2027-04-06").boundingBox())!.width).toBeCloseTo(a!.width, 0);
+  await button(page, "List").press("Enter");
+  await expect(zoom).toHaveCount(0);
+  await expect(date).toBeInViewport();
+  await button(page, "Grid").press("Enter");
+  await expect.poll(() => grid(page).evaluate(el => el.scrollTop)).toBe(390);
+  await zoom.selectOption("Fit day");
+  await expect.poll(() => grid(page).evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThan(2);
+  await button(page, "Anytime").click();
+  await expect(page.getByText("Browse the bookshops", { exact: true })).toBeHidden();
+  await button(page, "Focus mode").click();
+  await expect(page.locator("#planning-sidebar")).toBeHidden();
+  await expect(page.locator(".ag-resize,.ag-add,.ag-add-gap")).toHaveCount(0);
+  await expect(page.locator(".ag-event[draggable=true]")).toHaveCount(0);
+  await expect(stay).toContainText("Hana House");
+  await button(page, "Exit focus mode").click();
+  await expect(page.locator("#planning-sidebar")).toBeVisible();
+  await page.reload();
+  await expect(days).toHaveValue("3");
+  await expect(zoom).toHaveValue("Fit day");
+  await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "false");
+  await expect(date).toBeInViewport();
+});
+
+test("previews personal card fields, keeps the booking mark, and remembers the style across trips", async ({ page }) => {
+  await page.goto("/");
+  const card = visit(page, "Pottery studio visit");
+  await expect(card.locator(".lucide-palette")).toBeVisible();
+  await expect(card.locator(".ag-event-time")).toHaveText("2:00–3:30 PM");
+  await expect(card).toHaveAttribute("data-style", "Essentials");
+  await button(page, "Card style").click();
+  await button(page, "Outline").click();
+  await button(page, "Cancel").click();
+  await expect(card).toHaveAttribute("data-style", "Essentials");
+  await button(page, "Card style").click();
+  await button(page, "Custom").click();
+  for (const label of ["Activity icon", "Time range", "Duration", "Category name", "Location or region", "Booked label", "Traveler interest"])
+    await page.getByRole("checkbox", { name: label }).click();
+  const sample = button(page, "Custom");
+  await expect(sample).toContainText(/1h 30m.*Activity.*Gion.*You/);
+  await expect(sample).not.toContainText("Booked");
+  await expect(sample.getByRole("img", { name: "Booked" })).toBeVisible();
+  await button(page, "Apply").click();
+  await expect(card).toContainText(/1h 30m.*Activity.*Gojozaka/);
+  await expect(card.locator(".ag-marks svg")).toBeVisible();
+  await expect(card.locator(".ag-event-title")).toHaveAccessibleName(/2:00–3:30 PM.*Booked/);
+  await expect(card.locator(".lucide-palette")).toHaveCount(0);
+  await page.getByLabel("Visible days").selectOption("1");
+  await button(page, "List").click();
+  await button(page, "My trips").click();
+  const dialog = page.getByRole("dialog");
+  await button(page, "Create trip").click();
+  await dialog.getByLabel("Trip name").fill("Porto weekend");
+  await dialog.getByLabel("Destination", { exact: true }).fill("Porto");
+  await dialog.getByLabel("Start date").fill("2027-06-07");
+  await dialog.getByLabel("End date").fill("2027-06-09");
+  await dialog.getByLabel("Destination time zone").fill("Europe/Lisbon");
+  await dialog.getByRole("button", { name: "Create trip" }).click();
+  await expect(page.getByRole("heading", { name: "Porto weekend" })).toBeVisible();
+  await expect(page.getByLabel("Visible days")).toHaveValue("Auto");
+  await expect(button(page, "Grid")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Card style").click();
+  await expect(sample).toHaveAttribute("aria-pressed", "true");
+  await sample.press("Escape");
+  await button(page, "My trips").click();
+  await dialog.getByRole("button", { name: /Kyoto in Spring/ }).click();
+  await page.reload();
+  await expect(button(page, "List")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Visible days")).toHaveValue("1");
+  await expect(card).toHaveAttribute("data-style", "Custom");
+});
+
+test("selects a gap by keyboard and proposes an editable transport route between visits", async ({ page }) => {
+  await page.goto("/");
+  const gap = button(page, "Add activity on 2027-04-05 at 11:30 AM · 1h gap");
+  await gap.focus();
+  await expect(gap.locator("span")).toHaveCSS("opacity", "1");
+  await gap.press("Enter");
+  await expect(page.getByLabel("Start time")).toHaveValue("11:30");
+  await button(page, "Cancel").click();
+  await button(page, "List").click();
+  await expect(gap).toHaveText("1h gap");
+  await expect(day(page)).toContainText("Evening open");
+  await expect(day(page)).toContainText("Walk through Gion");
+  await button(page, "Add transport on 2027-04-05 at 11:30 AM").press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Departure time", { exact: true })).toHaveValue("11:30");
+  await expect(dialog.getByLabel("From", { exact: true })).toHaveValue("Higashiyama");
+  await expect(dialog.getByLabel("To", { exact: true })).toHaveValue("Downtown Kyoto");
+  await dialog.getByLabel("Transport mode").selectOption({ label: "Walk" });
+  await dialog.getByLabel("To", { exact: true }).fill("Market entrance");
+  await dialog.getByLabel("Arrival time", { exact: true }).fill("12:20");
+  await button(page, "Add leg").click();
+  await expect(day(page)).toContainText("Market entrance");
+  const separator = day(page).locator('.ag-gap[data-short=true]');
+  await expect(separator).toHaveCount(1);
+  await expect(separator.locator(".ag-add-gap")).toHaveAccessibleName(/10m gap/);
+  await page.reload();
+  await expect(day(page)).toContainText("Market entrance");
+  await button(page, "Grid").click();
+  await expect(day(page)).toContainText("Market entrance");
+});
+
+test("includes early trains and late-night visits in both views even outside custom planning hours", async ({ page }) => {
+  await page.goto("/");
+  await button(page, "Planning hours").click();
+  const hours = page.getByRole("form", { name: "Planning hours" });
+  await expect(hours.getByLabel("Start")).toHaveValue("07:00");
+  await expect(hours.getByLabel("End")).toHaveValue("00:00");
+  await hours.getByLabel("Start").fill("09:00");
+  await hours.getByLabel("End").fill("20:00");
+  await button(page, "Apply").click();
+  await expect(page.locator(".ag-tick").first()).toHaveText("8 AM");
+  await expect(page.locator(".ag-tick").last()).toHaveText("7 PM");
+  await button(page, "Add transport").click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Transport mode").selectOption({ label: "Train" });
+  await form.getByLabel("From", { exact: true }).fill("Kyoto");
+  await form.getByLabel("To", { exact: true }).fill("Nara");
+  await form.getByLabel("Departure time", { exact: true }).fill("05:00");
+  await form.getByLabel("Arrival time", { exact: true }).fill("06:00");
+  await button(page, "Add leg").click();
+  await button(page, "Add an activity on 2027-04-05").click();
+  await button(page, "More options").click();
+  const long = "Midnight lantern walk along the river with a local guide";
+  await form.getByLabel("Name", { exact: true }).fill(long);
+  await button(page, "Timed").click();
+  await form.getByLabel("Start time").fill("00:30");
+  await form.getByLabel("End time").fill("00:45");
+  await form.getByLabel("Starts after midnight").check();
+  await button(page, "Add item").click();
+  const late = visit(page, long);
+  await expect(late).toBeInViewport();
+  await expect(late.locator(".ag-event-title")).toHaveAccessibleName(/12:30 AM \+1.*12:45 AM \+1/);
+  await expect(page.locator(".ag-tick").first()).toHaveText("5 AM");
+  await button(page, "List").click();
+  await expect(day(page)).toContainText("Kyoto → Nara");
+  await expect(late.locator(".ag-event-time")).toBeVisible();
+  await expect(day(page, "2027-04-06")).not.toContainText(long);
+  await expect(page.locator('[data-ag-overnight="2027-04-05"]')).toContainText("Hana House");
+  await page.reload();
+  await button(page, "Grid").click();
+  await expect(page.locator(".ag-tick").last()).toContainText("+1 day");
+  await expect(day(page)).toContainText(long);
+});
+
+test("previews overlaps during real resizing, keeps an intentional conflict and protects a booking", async ({ page }) => {
+  await page.goto("/");
+  const coffee = visit(page, "Morning coffee");
+  const handle = button(page, "Resize Morning coffee");
+  await page.getByLabel("Vertical zoom").selectOption("Compact");
+  const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
+  const grip = (await handle.boundingBox())!;
+  await page.mouse.move(grip.x + 10, grip.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 10, grip.y + 3 + hour * 1.25, { steps: 8 });
+  await expect(page.locator(".ag-feedback")).toHaveText(/8:00–10:15 AM.*Kiyomizu-dera.*15m/);
+  await page.mouse.up();
+  await button(page, "Keep overlap").click();
+  await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/10:15 AM.*Time conflict/);
+  const first = (await coffee.boundingBox())!;
+  const second = (await visit(page, "Kiyomizu-dera").boundingBox())!;
+  expect(first.x + first.width).toBeLessThanOrEqual(second.x);
+  await button(page, "Resize Pottery studio visit").press("ArrowDown");
+  const review = page.getByRole("dialog", { name: "Move a booked visit?" });
+  await expect(review).toContainText(/Reserved for.*3:30 PM.*New plan.*3:45 PM/);
+  await review.getByRole("button", { name: "Cancel" }).click();
+  await page.reload();
+  await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/10:15 AM.*Time conflict/);
+  await expect(visit(page, "Pottery studio visit")).toContainText("3:30 PM");
+  await handle.press("ArrowUp");
+  await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/10:00 AM/);
+  await expect(coffee.locator(".ag-event-title")).not.toHaveAccessibleName(/Time conflict/);
+});
+
+test("Now uses destination time and never follows the clock while planning", async ({ page }) => {
+  await page.clock.install({ time: new Date("2027-04-09T13:32:00Z") });
+  await page.goto("/");
+  await page.getByLabel("Visible days").selectOption("1");
+  const current = day(page, "2027-04-09").locator(".ag-now");
+  await expect(current).toHaveText("Now · 10:32 PM");
+  await expect(day(page)).toBeInViewport();
+  await button(page, "Now").click();
+  await expect(current).toBeInViewport();
+  await grid(page).evaluate(el => el.scrollTop = 120);
+  await page.clock.fastForward(60000);
+  await expect(current).toHaveText("Now · 10:33 PM");
+  expect(await grid(page).evaluate(el => el.scrollTop)).toBe(120);
+  await button(page, "List").click();
+  await expect(current).toBeVisible();
+});
+
+test("keeps small Fit day openings clickable and Now clear of a booked activity", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.clock.install({ time: new Date("2027-04-07T05:24:00Z") });
+  await page.goto("/");
+  await page.getByLabel("Visible days").selectOption("7");
+  await page.getByLabel("Vertical zoom").selectOption("Fit day");
+  const opening = button(page, "Add activity on 2027-04-06 at 9:30 AM · 30m gap");
+  const box = (await opening.boundingBox())!;
+  expect(box.height).toBeLessThan(24);
+  await opening.hover();
+  expect((await opening.boundingBox())!.height).toBe(box.height);
+  await opening.click({ position: { x: 32, y: box.height - 1 } });
+  await expect(page.getByLabel("Start time")).toHaveValue("09:30");
+  await button(page, "Cancel").click();
+  const train = visit(page, "Train to the airport");
+  await expect(train.locator(".ag-leg-times")).toBeVisible();
+  expect(await train.locator(".ag-leg-times").evaluate(e => e.scrollWidth <= e.clientWidth &&
+    e.getBoundingClientRect().bottom <= e.closest("article")!.getBoundingClientRect().bottom)).toBe(true);
+  const current = day(page, "2027-04-07").locator(".ag-now");
+  await expect(page.locator(".ag-today-clock")).toHaveText("Today · 2:24 PM");
+  await expect(current.locator("span")).toHaveClass("ag-sr");
+  await expect(visit(page, "Pottery studio visit").getByRole("img", { name: "Booked" })).toBeVisible();
+  await expect(page.locator('[data-ag-overnight="2027-04-06"] button'))
+    .toHaveAccessibleDescription(/Tuesday.*April 6.*Booked/);
+  await button(page, "List").click();
+  await expect(day(page, "2027-04-07").locator(".ag-now + article")).toContainText("Pottery studio visit");
+  await expect(train.locator(".ag-leg-endpoints")).toHaveCount(0);
+  await expect(train.locator("button")).toHaveAccessibleName(/Asia\/Tokyo/);
+  await button(page, "Focus mode").click();
+  await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(/Check out.*Hana House.*April 10.*Booked/);
+});
+
+test("keeps a failed card preference in the session and retries the same selection", async ({ page }) => {
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith("itinit.cards.")) {
+        Storage.prototype.setItem = set;
+        throw new DOMException("Storage full", "QuotaExceededError");
+      }
+      return set.call(this, key, value);
+    };
+  });
+  await page.goto("/");
+  await button(page, "Card style").click();
+  await button(page, "Outline").click();
+  await button(page, "Apply").click();
+  await expect(page.getByRole("alert").filter({ hasText: "card style" })).toContainText("card style changed for this session");
+  const card = visit(page, "Morning coffee");
+  await expect(card).toHaveAttribute("data-style", "Outline");
+  await button(page, "Retry").click();
+  await expect(page.getByText("card style changed", { exact: false })).toHaveCount(0);
+  await page.reload();
+  await expect(card).toHaveAttribute("data-style", "Outline");
+});
+
+test("reviews a booked stay before moving its nights and preserves the booking on reload", async ({ page }) => {
+  await page.goto("/");
+  const first = page.locator('[data-ag-overnight="2027-04-05"]');
+  const next = page.locator('[data-ag-overnight="2027-04-06"]');
+  const checkIn = first.getByRole("button", { name: "Check in Hana House" });
+  const review = page.getByRole("dialog", { name: "Change a booked stay?" });
+  await checkIn.dragTo(next);
+  await expect(review).toContainText(/Hana House.*Current plan.*Apr 5.*Apr 10.*New plan.*Apr 6.*Apr 11/);
+  await review.getByRole("button", { name: "Cancel" }).click();
+  await expect(checkIn).toBeVisible();
+  await checkIn.dragTo(next);
+  await review.getByRole("button", { name: "Confirm move" }).click();
+  await expect(first.getByRole("button", { name: "Add stay" })).toBeVisible();
+  await page.reload();
+  await expect(next.getByRole("button", { name: "Check in Hana House" })).toHaveAccessibleDescription(/Booked/);
+  await next.getByRole("button", { name: "Check in Hana House" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Checkout")).toHaveValue("2027-04-11");
+});
+
+test("moves a visit into collapsed Anytime and reveals the same occurrence", async ({ page }) => {
+  await page.goto("/");
+  const coffee = visit(page, "Morning coffee");
+  const id = await coffee.getAttribute("data-ag-entry");
+  await button(page, "Anytime").click();
+  await coffee.dragTo(page.locator(".ag-anytime .ag-strip-cell").nth(1));
+  await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "true");
+  const placed = page.locator(".ag-anytime .ag-strip-cell").nth(1).locator(".ag-chip");
+  await expect(placed).toHaveAttribute("data-ag-entry", id!);
+  await page.reload();
+  await expect(placed).toHaveText("Morning coffee");
+  await expect(coffee).toHaveCount(0);
+});
+
+test.describe("touch agenda", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("moves a visit in List using the day and time fields", async ({ page }) => {
+    await page.goto("/");
+    await button(page, "List").tap();
+    await day(page).getByRole("button", { name: /^Morning coffee,/ }).tap();
+    const editor = page.getByRole("dialog");
+    await editor.getByLabel("Day", { exact: true }).fill("2027-04-08");
+    await editor.getByLabel("Start time").fill("07:00");
+    await editor.getByLabel("End time").fill("07:30");
+    await button(page, "Save changes").tap();
+    await expect(day(page, "2027-04-08").getByRole("button", { name: /Morning coffee.*7:00–7:30 AM/ })).toBeInViewport();
+    await page.reload();
+    await expect(day(page)).not.toContainText("Morning coffee");
+    await expect(day(page, "2027-04-08")).toContainText("Morning coffee");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+});
+
+test("drag feedback names the overlap, preserves the saved idea and never rearranges other plans", async ({ page }) => {
+  await page.goto("/");
+  const source = page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" });
+  const target = day(page, "2027-04-07");
+  const original = visit(page, "Pottery studio visit");
+  const existingId = await original.getAttribute("data-ag-entry");
+  const tick = page.locator(".ag-tick").getByText("2 PM", { exact: true });
+  await tick.scrollIntoViewIfNeeded();
+  const start = (await source.boundingBox())!;
+  const column = (await target.boundingBox())!;
+  const clock = (await tick.boundingBox())!;
+  await page.mouse.move(start.x + 10, start.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 22, start.y + 8, { steps: 4 });
+  await page.mouse.move(column.x + 50, clock.y + 12, { steps: 12 });
+  await page.mouse.move(column.x + 51, clock.y + 12);
+  await expect(target.locator(".ag-feedback")).toContainText(/2:00–3:00 PM.*Pottery studio visit.*1h/);
+  await page.mouse.up();
+  await expect(page.getByRole("dialog")).toContainText("Pottery studio visit");
+  await button(page, "Keep overlap").click();
+  await expect(original).toHaveAttribute("data-ag-entry", existingId!);
+  await expect(original).toContainText("2:00–3:30 PM");
+  await expect(original.locator(".ag-marks .lucide-badge-check")).toBeVisible();
+  expect(await original.locator(".ag-event-time").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await button(page, "List").click();
+  await expect(target.getByRole("button", { name: /^Kyoto Railway Museum,.*Time conflict/ })).toBeVisible();
+  await expect(target.getByRole("button", { name: /^Pottery studio visit,.*Booked.*Time conflict/ })).toBeVisible();
+  await page.locator("aside summary").filter({hasText: /^Planned/}).click();
+  await expect(source).toBeVisible();
+});
+
+test("keeps a two-week group's choices, short visits, shared plans and connecting clocks in both views", async ({ page }) => {
+  const trip = structuredClone(sampleTrip);
+  trip.endDate = "2027-04-18";
+  const row = (id: string) => newRow(trip, id);
+  const range = (a: string, b: string) => makeRange("2027-04-08", a, b, trip.timeZone);
+  trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map(name => ({ ...row(name), name }));
+  trip.activities.push(
+    { ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "hotel" },
+    { ...trip.activities[0], ...row("air"), name: "Flight", kind: "transport", subcategory: "Flight" },
+  );
+  trip.stays.push({ ...row("bay"), activityId: "inn", checkIn: "2027-04-10", checkOut: "2027-04-15", bookings: [] });
+  const activity = (name: string) => trip.activities.find(a => a.name === name)!.id;
+  const first = activity("Kyoto Railway Museum");
+  const second = activity("Matcha parfait");
+  for (const [id, activityId, start, end] of [
+    ["art", first, "14:00", "14:15"],
+    ["snack", second, "14:00", "14:15"],
+    ["coffee", activity("Morning coffee"), "14:15", "14:30"],
+  ]) {
+    trip.visits.push({ ...row(id), time: range(start, end), plan: { kind: "activity", activityId },
+      bookings: id === "art" ? [{ activityId, reference: "Fictional" }] : [], regionBlockId: null });
+  }
+  trip.splits.push({ ...row("paths"), title: "Free time", time: range("14:00", "16:00"), paths: [
+    { id: "museum", name: "Museum", travelerIds: ["Bea", "Mai"], visitIds: ["art", "coffee"] },
+    { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"], visitIds: ["snack"] },
+  ] });
+  trip.visits.push({ ...row("choice"), time: range("17:00", "18:00"),
+    plan: { kind: "choice", label: "Afternoon options", candidateActivityIds: [first, second], primaryActivityId: null },
+    regionBlockId: null, bookings: [{ activityId: second }] });
+  const tokyo = "Asia/Tokyo", la = "America/Los_Angeles", ny = "America/New_York";
+  for (const [from, to, startDay, start, zone, endDay, end, arrival] of [
+    ["HND", "LAX", "2027-04-16", "00:30", tokyo, "2027-04-15", "18:30", la],
+    ["LAX", "JFK", "2027-04-15", "22:30", la, "2027-04-16", "06:45", ny],
+  ]) {
+    const time = { start: ticketEndpoint(startDay, start, zone), end: ticketEndpoint(endDay, end, arrival) };
+    trip.visits.push({ ...row(from), time, flightTime: time, route: { from, to },
+      plan: { kind: "activity", activityId: "air" }, bookings: [], regionBlockId: null });
+  }
+  validateTrip(trip);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.clock.install({ time: new Date("2027-04-16T04:00:00Z") });
+  await page.addInitScript(({ key, data }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([data]));
+  }, { key: TRIPS_STORAGE_KEY, data: trip });
+  await page.goto("/");
+  await page.getByLabel("Visible days").selectOption("7");
+  const group = day(page, "2027-04-08");
+  const paths = group.getByLabel("Path for Free time");
+  const museum = group.getByRole("button", { name: /^Kyoto Railway Museum,/ });
+  await expect(museum).toHaveAccessibleName(/2:00–2:15 PM.*Booked/);
+  await expect(museum.locator(".lucide-badge-check")).toBeVisible();
+  const a = (await museum.boundingBox())!;
+  const b = (await group.getByRole("button", { name: /^Morning coffee,/ }).boundingBox())!;
+  expect(a.x + a.width <= b.x || a.y + a.height <= b.y).toBe(true);
+  await paths.selectOption({ label: "Café" });
+  await expect(museum).toHaveCount(0);
+  await button(page, "List").click();
+  await expect(paths.locator("option:checked")).toHaveText("Café");
+  await expect(group.getByRole("button", { name: /^Matcha parfait,/ })).not.toHaveAccessibleName(/Time conflict/);
+  await page.getByLabel("Itinerary view").selectOption({ label: "Bea" });
+  await expect(museum).toBeVisible();
+  await expect(group).toContainText("Picnic by the canal");
+  await expect(group.getByRole("button", { name: /^Afternoon options,/ })).toHaveAccessibleName(/Undecided.*Booked: Matcha parfait/);
+  await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(/Hana House.*Bay Inn/);
+  for (const view of ["List", "Grid"]) {
+    await button(page, view).click();
+    await button(page, "Now").click();
+    const local = day(page, "2027-04-15");
+    await expect(local.locator(".ag-now")).toHaveText("Now · 9:00 PM");
+    await expect(local.locator(".ag-now")).toBeInViewport();
+    await expect(local).toContainText("Lands at LAX");
+    await expect(day(page, "2027-04-16")).toContainText("Lands at JFK");
+  }
+});

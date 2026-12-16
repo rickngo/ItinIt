@@ -38,13 +38,13 @@ Keep **Itinerary**, **Activities**, **Accommodation** and **Transport** as top-l
 
 **Expand** opens the same full-width view as its top-level tab, replacing the agenda. Each collection shares its search and filters across both views within the trip. For example, changing the region in the Activities tab updates the sidebar when the traveler returns to **Itinerary**. Support bulk editing in the full collection.
 
-Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Aim for about five readable days on a typical laptop in Auto. Restore the last planning day, day count and sidebar state per trip on each device. During the trip, offer **Today**.
+Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Aim for about five readable days on a typical laptop in Auto. Restore the last planning day, day count and sidebar state per trip on each device. During the trip, use **Now** to reach today and the current local time in one action.
 
 Provide a whole-trip overview with dates, destinations, overnight stays and major connections. Let travelers jump to any day. Plan for an optional map alongside the agenda with numbered stops and geographic grouping. Keep it hidden by default.
 
 ### Desktop agenda
 
-Default to a proportional time grid. Let travelers switch to a compact chronological list that still shows gaps between plans. In the grid, offer **Compact**, **Comfortable**, **Detailed** and **Fit day** vertical zoom independently of the number of visible days.
+Default to a proportional time grid. Let travelers switch to a compact chronological list that still shows gaps between plans. In the grid, offer **Compact**, **Comfortable**, **Detailed** and **Fit day** vertical zoom independently of the number of visible days. Start at **Comfortable**. Remember the view, zoom, planning hours and Anytime expansion per traveler and trip on this device. Focus is temporary.
 
 Keep the date and overnight stay visible while scrolling. Omit a dedicated destination row. A day trip to Nara can appear in the day’s activities and transport while the **Stay** row still shows the hotel in Kyoto. Let travelers collapse additional summary rows such as **Anytime**.
 
@@ -54,7 +54,9 @@ Default to **Essentials**. Put the subcategory icon immediately to the left of t
 
 Put **Card style** beside **Grid / List**. Show live samples for **Essentials**, **Outline**, **With category** and **Custom**. In **Custom**, let travelers independently show or hide the activity icon, time range, duration, category name, location or region, **Booked** label and traveler interest. Update the sample as each setting changes.
 
-Always show a small, accessible booking indicator in the upper-right corner of a confirmed visit, even when the **Booked** label is hidden. Remember card appearance across the traveler’s trips without changing collaborators’ views. Category colors remain specific to each trip.
+Always show a small, accessible booking indicator in the upper-right corner of a confirmed visit, even when the **Booked** label is hidden. Remember card appearance across the traveler’s trips on this device without changing collaborators’ views. Category colors remain specific to each trip.
+
+At any zoom, use side-by-side lanes when cards would cover one another. Keep each visit anchored to its start. As space runs out, hide secondary details first, then the time line if it cannot fit. Keep the title, booking mark and full accessible description. A traveler can read the exact range in the editor or switch to List, where names wrap.
 
 #### Gaps and focus mode
 
@@ -176,5 +178,4 @@ Create two trips. In one, save a suggestion, schedule it, move it across days by
 - Choose which bulk edits to support first.
 - Decide whether to offer bulk entry separately.
 - Decide how undecided hotel options appear in coverage and which local clock anchors the overnight window across time zones.
-- Decide how to handle short cards at different zoom levels.
 - Choose how to present the whole-trip overview. Map timing, data sources and provider requirements remain open.
