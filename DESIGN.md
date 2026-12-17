@@ -79,6 +79,8 @@ The Phase 1 shell uses [shared tokens and fields](app/globals.css) and [workspac
 
 Keep save status and Legend together. Show the storage destination after a successful save, identify pending edits, and expose failures with a way to recover. General and Expand have accessible names and visible hints on focus and hover.
 
+For [separate plans](components/SplitEditor.tsx), keep the ordinary visit cards and time axis. Use a quiet tint and a compact header with names and the end time. Reserve the people icon for unusual attendance and show names in the private details pane. Keep the selected traveler’s name visible when travelers have identical schedules. Use anonymous group labels on shared links.
+
 At 730 CSS pixels and below, the sidebar opens in the space occupied by the calendar. Closing it returns to the working day. On desktop, the agenda takes the available width between the sidebar and the reserved editor column. Keep the existing editors until their scheduled phases.
 
 ## Do's and Don'ts

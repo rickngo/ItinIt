@@ -1,0 +1,102 @@
+import { expect, test } from "@playwright/test";
+import {
+  agendaItems, attendees, decodeSharedTrip, decodeTrip, makeRange, newRow, validateTrip,
+  type Trip,
+} from "../lib/model";
+import {
+  addTravelers, applyItem, changeAttendance, changeMembers, cloudCopy, mergeEdit,
+  moveSplit, planSeparately, removePlan, type SeparatePlan,
+} from "../lib/planning";
+import { sampleTrip } from "../lib/seed";
+
+const ids = ["local-traveler", "Amy", "Sam", "Lee"];
+const trip = addTravelers(sampleTrip, ids.map(id => ({ ...newRow(sampleTrip, id), name: id })));
+const time = (start: string, end: string) => makeRange(trip.startDate, start, end, trip.timeZone);
+const plan: SeparatePlan = { time: time("10:00","14:00"), forId: ids[0], joining: ids.slice(0,2),
+  guests: [], action: "fresh", choices: {}, keepBookings: true };
+const [coffee, temple, lunch] = trip.visits;
+const view = (t: Trip, id: string, visit: string) => agendaItems(t,id).filter(v => v.id === visit);
+
+test("linked edits affect every attendee once and preserve explicit guests through membership changes", () => {
+  const first = planSeparately(trip, plan);
+  const split = first.splits[0];
+  const linked = changeAttendance(first, split.id, temple.id, ["Sam","Lee","Amy"]);
+  const item = view(linked,"Amy",temple.id)[0];
+  const edited = applyItem(linked, { ...item, time: "10:15", notes:"North door" });
+  const joined = changeMembers(edited, split.id, split.paths[1].id, [ids[0]], split.time);
+  const left = changeMembers(joined, split.id, split.paths[1].id, ids.slice(0,2), split.time);
+  for (const person of ["Sam","Lee","Amy"]) {
+    expect(view(left,person,temple.id)).toMatchObject([{ time:"10:15", notes:"North door" }]);
+    expect(view(left,person,coffee.id)).toHaveLength(1);
+  }
+  expect(view(left,ids[0],temple.id)).toHaveLength(0);
+  expect(view(left,"Amy",lunch.id)).toHaveLength(0);
+  const stale = mergeEdit(linked, joined, linked);
+  expect(() => mergeEdit(linked, edited, stale)).toThrow(/another session/);
+  const unrelated = applyItem(linked, { ...view(linked, "Sam", coffee.id)[0], notes: "Meet at the door" });
+  const merged = mergeEdit(linked, unrelated, stale);
+  expect(view(merged, "Sam", coffee.id)[0].notes).toBe("Meet at the door");
+  expect(merged.splits).toEqual(stale.splits);
+  const invalid = structuredClone(linked);
+  invalid.visits[1].attendance!.include.push("unknown");
+  expect(() => validateTrip(invalid)).toThrow(/attending/);
+});
+
+test("copy keeps the original reservation and never copies its private details", () => {
+  const base = structuredClone(trip);
+  base.visits[1].bookings = [{ activityId: trip.activities[1].id, reference: "private", ticketTime: temple.time }];
+  base.visits[1].notes = "Bring tickets";
+  const kept = planSeparately(base,{...plan, action:"copy"});
+  expect(kept.visits.filter(v => v.notes === "Bring tickets")).toHaveLength(1);
+  expect(view(kept,ids[0],temple.id)[0].booked).toBe(true);
+  const copied = planSeparately(base,{...plan, action:"copy", keepBookings:false});
+  const copies = copied.visits.filter(v => v.notes === "Bring tickets");
+  expect(copies).toHaveLength(2);
+  const other = copies.find(v => v.id !== temple.id)!;
+  expect(other.time).toEqual(temple.time);
+  expect(other.plan).toEqual(temple.plan);
+  expect(other.bookings).toEqual([]);
+  expect(JSON.stringify(other)).not.toMatch(/private|ticketTime|flightTime/);
+  expect(view(copied,"Amy",temple.id)).toHaveLength(0);
+  expect(view(copied,"Sam",temple.id)[0].bookingReference).toBe("private");
+  const added = addTravelers(copied,[{...newRow(copied,"Bea"), name:"Bea"}]);
+  expect(view(added,"Bea",temple.id)).toHaveLength(1);
+  expect(view(added,"Bea",other.id)).toHaveLength(0);
+});
+
+test("crossing visits stay shared unless explicitly reassigned, nested outings remain intact", () => {
+  const period = { ...plan, time: time("11:00","17:00") };
+  const shared = planSeparately(trip, period);
+  expect(view(shared,ids[0],temple.id)).toMatchObject([{ crossing:true, unusualAttendance:true }]);
+  const taken = planSeparately(trip, { ...period, choices:{ [temple.id]:"take" } });
+  expect(view(taken,ids[0],temple.id)).toHaveLength(1);
+  expect(view(taken,"Lee",temple.id)).toHaveLength(0);
+  expect(taken.visits[1].time).toEqual(temple.time);
+  expect(view(taken,ids[0],trip.visits[3].id)).toHaveLength(1);
+  const dissolved = removePlan(taken,taken.splits[0].id,taken.splits[0].paths[1].id);
+  expect(dissolved.visits).toEqual(trip.visits);
+  expect(dissolved.travelers).toEqual(trip.travelers);
+});
+
+test("one multi-day split moves its linked visit once and preserves each local day", () => {
+  const multi = planSeparately(trip,{...plan, time:time("10:00","38:00"),action:"shared"});
+  const moved = moveSplit(multi,multi.splits[0].id,"2027-04-07","10:00");
+  validateTrip(moved);
+  expect(view(moved,"Amy",temple.id)).toMatchObject([{ date:"2027-04-07", time:"10:00" }]);
+  expect(view(moved,"Sam",trip.visits[5].id)).toMatchObject([{ date:"2027-04-08", time:"10:00" }]);
+  const roundtrip = decodeTrip(JSON.parse(JSON.stringify(moved)));
+  expect(roundtrip.visits).toHaveLength(trip.visits.length);
+});
+
+test("cloud upload maps only the local profile, and the old public projection drops private labels", () => {
+  const t = planSeparately(trip, plan);
+  const linked = changeAttendance(t, t.splits[0].id, temple.id, [ids[0],"Sam","Lee"]);
+  const uploaded = cloudCopy(linked,{id:"test-user",name:"Mina"});
+  expect(attendees(uploaded,uploaded.visits[1])).toContain("member-test-user");
+  expect(JSON.stringify(uploaded.splits)).not.toContain("local-traveler");
+  const legacy = {...sampleTrip, splits: t.splits.map(s => ({...s,title:"Private title",
+    paths: s.paths.map(p => ({...p, name:"Private name", travelerIds:[]}))}))};
+  const visible = decodeSharedTrip(legacy);
+  expect(visible.plans[0].groups).toEqual([[temple.id,lunch.id],[]]);
+  expect(JSON.stringify(visible)).not.toContain("Private");
+});

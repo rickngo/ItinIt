@@ -35,6 +35,9 @@ export type Item = legacy.Item & {
   tags?: string[];
   blockId?: string | null;
   pathId?: string | null;
+  attendeeIds?: string[];
+  unusualAttendance?: boolean;
+  crossing?: boolean;
   activityNotes?: string;
   conflict?: boolean;
   conflictIds?: string[];
@@ -103,6 +106,12 @@ const booking = z.object({
   ticketTime: range.optional(),
 });
 const visit = row.extend({
+  // Membership stays dynamic. Only explicit departures from the host plan live here.
+  attendance: z.object({
+    include: z.array(id),
+    exclude: z.array(id),
+    crossing: z.boolean().optional(),
+  }).optional(),
   flightTime: range.optional(),
   route: z
     .object({ from: text.trim().min(1), to: text.trim().min(1) })
@@ -140,6 +149,8 @@ const split = row.extend({
     .min(2, "A split needs at least two paths."),
 });
 export type Split = z.infer<typeof split>;
+export type Path = Split["paths"][number];
+export type Traveler = Trip["travelers"][number];
 const tripSchema = z.object({
   schemaVersion: z.literal(2),
   id,
@@ -412,10 +423,38 @@ export function timeOverlaps(a: TimeRange, b: TimeRange) {
 }
 export function fitsSplit(window: TimeRange, time: TimeRange) {
   return (
-    clockFields(window).date === clockFields(time).date &&
     Date.parse(window.start.instant) <= Date.parse(time.start.instant) &&
     Date.parse(time.end.instant) <= Date.parse(window.end.instant)
   );
+}
+
+export function pathFor(split: Split, travelerId: string) {
+  return split.paths.find(p => p.travelerIds.includes(travelerId) || p.id === travelerId);
+}
+
+export function visitPath(trip: Trip, id: string) {
+  return trip.splits.flatMap(s => s.paths).find(p => p.visitIds.includes(id));
+}
+
+export function attendees(trip: Trip, visit: TimedVisit, path = visitPath(trip, visit.id)) {
+  if (!path) return trip.travelers.map(t => t.id);
+  const { include = [], exclude = [] } = visit.attendance ?? {};
+  return [...new Set([...path.travelerIds.filter(id => !exclude.includes(id)), ...include])];
+}
+
+export function samePeople(a: string[], b: string[]) {
+  return a.length === b.length && a.every(id => b.includes(id));
+}
+
+export function travelerNames(trip: Trip, ids: string[], self?: string) {
+  return ids.map(id => id === self ? "You" : trip.travelers.find(t => t.id === id)?.name)
+    .filter(Boolean).join(", ");
+}
+
+export function activityVisit(trip: Trip, visit: TimedVisit) {
+  const plan = visit.plan;
+  return !visit.regionBlockId && !visit.route && (plan.kind === "choice" ||
+    trip.activities.find(a => a.id === plan.activityId)?.kind !== "transport");
 }
 
 function validateSplits(t: Trip, recordIds: Set<string>) {
@@ -423,8 +462,9 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
   const visits = new Map(t.visits.map((visit) => [visit.id, visit]));
   const assignedVisits = new Set<string>();
   for (const [index, split] of t.splits.entries()) {
-    const { date, endTime } = clockFields(split.time);
-    if (date < t.startDate || date > t.endDate || timeMinutes(endTime) >= 2880)
+    const { date } = clockFields(split.time);
+    const end = localEndpoint(split.time.end);
+    if (date < t.startDate || date > t.endDate || end.date > addDays(t.endDate, 1))
       throw Error("Choose a split window within the trip.");
     if (
       t.splits
@@ -432,7 +472,7 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
         .some((other) => timeOverlaps(other.time, split.time))
     )
       throw Error(
-        "Group splits cannot overlap. Edit the existing split to add another path.",
+        "These times overlap another split. Use the same period or choose a different time.",
       );
     const people = new Set<string>();
     const names = new Set<string>();
@@ -453,15 +493,25 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
           !visit ||
           assignedVisits.has(id) ||
           visit.regionBlockId ||
-          !fitsSplit(split.time, visit.time)
+          (!fitsSplit(split.time, visit.time) &&
+            !(visit.attendance?.crossing && timeOverlaps(split.time, visit.time)))
         )
           throw Error(
-            "A path visit must fit its split window. Choose Whole group to move it outside the split or into a region outing.",
+            "Keep this visit in the split window, adjust the split or share the visit with everyone first.",
           );
+        if (visit.attendance) {
+          const { include, exclude } = visit.attendance;
+          const ids = [...include, ...exclude];
+          if (new Set(ids).size !== ids.length || ids.some(i => !travelerIds.has(i)) ||
+              !attendees(t, visit, path).length)
+            throw Error("Check who is attending this visit. Choose at least one traveler.");
+        }
         assignedVisits.add(id);
       }
     }
   }
+  if (t.visits.some(v => v.attendance && !assignedVisits.has(v.id)))
+    throw Error("Only visits in a separate plan can have attendance exceptions.");
 }
 export function validateTrip(t: Trip) {
   const parsed = tripSchema.safeParse(t);
@@ -595,11 +645,10 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
   for (const split of t.splits)
     for (const path of split.paths)
       for (const id of path.visitIds) visitPaths.set(id, path);
+  const attendance = new Map(t.visits.map(v => [v.id, attendees(t, v, visitPaths.get(v.id))]));
   const visibleVisits = travelerId
-    ? t.visits.filter((v) => {
-        const path = visitPaths.get(v.id);
-        return !path || path.travelerIds.includes(travelerId);
-      })
+    ? t.visits.filter(v => !visitPaths.has(v.id) || visitPaths.get(v.id)?.id === travelerId ||
+        attendance.get(v.id)!.includes(travelerId))
     : t.visits;
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
@@ -647,11 +696,16 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
         ? p.activityId
         : p.primaryActivityId || p.candidateActivityIds[0];
     const path = visitPaths.get(v.id);
+    const attendeeIds = attendance.get(v.id)!;
+    const split = t.splits.find(s => timeOverlaps(s.time, v.time));
+    const separate = split && activityVisit(t, v);
+    const usual = split && travelerId ? pathFor(split, travelerId) : path;
     const overlappingVisits = visibleVisits.filter((o) => {
       const otherPath = visitPaths.get(o.id);
       return (
         o.id !== v.id &&
-        (!path || !otherPath || path.id === otherPath.id) &&
+        (!path || !otherPath || attendeeIds.some(id => attendance.get(o.id)!.includes(id)) ||
+          (!attendeeIds.length && path.id === otherPath.id)) &&
         timeOverlaps(o.time, v.time)
       );
     });
@@ -667,6 +721,9 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       ...saved,
       id: v.id,
       pathId: path?.id,
+      attendeeIds,
+      unusualAttendance: Boolean(separate && (!usual || !samePeople(attendeeIds, usual.travelerIds))),
+      crossing: Boolean(separate && !fitsSplit(split.time, v.time)),
       kind: "visit",
       ...clockFields(v.time),
       agendaZone: v.time.start.zone,
@@ -807,8 +864,17 @@ export function decodeTrip(value: unknown): Trip {
     "schemaVersion" in value &&
     value.schemaVersion === 2
   ) {
-    const normalized = { travelers: [], splits: [], ...value };
-    if (isTrip(normalized)) return normalized;
+    const normalized: unknown = { travelers: [], splits: [], ...value };
+    if (isTrip(normalized)) {
+      // Earlier rosters could have unassigned people. Give them the original
+      // plan, retaining unstaffed paths for review without inventing guests.
+      const trip = structuredClone(normalized);
+      for (const split of trip.splits) {
+        for (const person of trip.travelers)
+          if (!pathFor(split, person.id)) split.paths[0].travelerIds.push(person.id);
+      }
+      return trip;
+    }
   }
   if (legacy.isTrip(value)) return migrateTrip(value);
   throw Error("The saved trip could not be read.");
@@ -826,4 +892,23 @@ export function readTrips(): Trip[] | null {
 export function writeTrips(trips: Trip[]) {
   trips.forEach(validateTrip);
   localStorage.setItem(TRIPS_STORAGE_KEY, JSON.stringify(trips));
+}
+
+const sharedPlan = z.object({ time: range, groups: z.array(z.array(id)).min(2) });
+export type SharedPlan = z.infer<typeof sharedPlan>;
+
+// The database projects public fields. Strip old split labels on the server
+// as well, including when the database still returns the earlier link format.
+export function decodeSharedTrip(value: unknown) {
+  const publicData = z.object({
+    plans: z.array(sharedPlan).optional(),
+    splits: z.array(z.object({
+      time: range, paths: z.array(z.object({ visitIds: z.array(id) })).min(2),
+    })).optional(),
+  }).parse(value);
+  const plans = publicData.plans ?? publicData.splits?.map(s => ({
+    time: s.time, groups: s.paths.map(p => p.visitIds),
+  })) ?? [];
+  const trip = decodeTrip({ ...value as object, travelers: [], splits: [] });
+  return { trip: tripSchema.parse(trip), plans };
 }

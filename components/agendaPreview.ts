@@ -8,11 +8,11 @@ import { durationLabel } from "./AgendaCard";
 
 type Change =
   | { id: string; end: number }
-  | { id?: string; day: string; minute: number; blockId?: string; pathId?: string };
+  | { id?: string; day: string; minute: number; blockId?: string };
 
 // Project the same edit that will be committed, once per snapped position.
 // This keeps path membership, shifted children and flight clocks in sync.
-export function placementPreview(trip: Trip, items: Item[], change: Change) {
+export function placementPreview(trip: Trip, items: Item[], change: Change, travelerId?: string) {
   const { id } = change;
   const source = items.find(item => item.id === id);
   try {
@@ -23,7 +23,7 @@ export function placementPreview(trip: Trip, items: Item[], change: Change) {
         ? applyItem(trip, { ...source, endTime: minuteTime(change.end) })
         : resizeSplit(trip, change.id, minuteTime(change.end));
     } else if (id) {
-      next = moveEntry(trip, id, change.day, minuteTime(change.minute), change.blockId, change.pathId);
+      next = moveEntry(trip, id, change.day, minuteTime(change.minute), change.blockId, undefined, travelerId);
       if (!source) target = next.visits.at(-1)?.id;
     }
     if (next !== trip) validateTrip(next);

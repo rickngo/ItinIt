@@ -1,4 +1,4 @@
-import { BadgeCheck, Heart, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Users, Heart, TriangleAlert, type LucideIcon } from "lucide-react";
 import { z } from "zod";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import { itemIcon } from "./itemIcons";
@@ -30,21 +30,23 @@ type CardContentProps = {
   category: string;
   location?: string;
   booking?: string;
+  attending?: number;
   decision?: string;
   conflict?: boolean;
   people?: string[];
 };
 
-export function CardMarks({ booking, conflict }: Pick<CardContentProps, "booking" | "conflict">) {
-  if (!booking && !conflict) return null;
+export function CardMarks({ booking, conflict, attending }: Pick<CardContentProps, "booking" | "conflict" | "attending">) {
+  if (!booking && !conflict && !attending) return null;
   return <span className="ag-marks">
+    {!!attending && <Users size={14} role="img" aria-label={attending + " attending"} />}
     {conflict && <TriangleAlert size={13} className="ag-conflict" aria-label="Time conflict" />}
     {booking && <BadgeCheck size={14} strokeWidth={2.25} role="img" aria-label={booking} />}
   </span>;
 }
 
 export function CardContent({ settings, icon: Icon, title, time, duration, category, location,
-  booking, decision, conflict, people }: CardContentProps) {
+  booking, decision, conflict, people, attending }: CardContentProps) {
   const custom = settings.style === "Custom";
   const showIcon = !custom || settings.icon;
   const schedule = [(!custom || settings.time) && time, custom && settings.duration && duration].filter(Boolean).join(" · ");
@@ -55,7 +57,7 @@ export function CardContent({ settings, icon: Icon, title, time, duration, categ
     custom && settings.location && location,
   ].filter(Boolean).join(" · ");
   return <>
-    <CardMarks booking={booking} conflict={conflict} />
+    <CardMarks booking={booking} conflict={conflict} attending={attending} />
     <span className="ag-card-copy" data-icon={showIcon}>
       <span className="ag-event-name ag-activity-title">
         {showIcon && <Icon size={14} aria-hidden="true" />}<span>{title}</span>

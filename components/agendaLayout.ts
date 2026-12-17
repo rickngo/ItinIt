@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import {
   addDays, clockFields, daysBetween, formatTime, localEndpoint, timeMinutes,
-  type Item, type Split, type TimeRange,
+  type Item, type Split,
 } from "@/lib/model";
 
 export type TimedItem = Item & { date: string; time: string };
@@ -21,18 +21,30 @@ export type RegionLayout = {
   height: number;
   lanes: number;
 };
-export type SplitPath = {
-  path: Split["paths"][number];
-  visits: Positioned[];
-  width: number;
-};
 export type SplitSpan = MinuteSpan & {
   split: Split;
   day: string;
-  paths: SplitPath[];
-  unassigned: boolean;
+  offset: number;
+  last: boolean;
   minimumEnd: number;
+  header?: number;
 };
+
+// A multi-day split is one interval. Only the actual endpoints extend the
+// planning hours. Continuation days fill the visible grid.
+export function splitSpans(splits: Split[], day: string, from: number, until: number) {
+  return splits.flatMap((split): SplitSpan[] => {
+    const clock = clockFields(split.time);
+    const offset = daysBetween(clock.date, day) * 1440;
+    const start = timeMinutes(clock.time) - offset;
+    const end = timeMinutes(clock.endTime) - offset;
+    if (end <= 0 || start >= 1440 && offset !== 0 || offset < 0) return [];
+    const last = end <= 1440;
+    return [{ split, day, offset, last, start: Math.max(from, start),
+      end: last ? end : until, minimumEnd: Math.max(start + 1, 1) }];
+  }).sort((a, b) => a.start - b.start);
+}
+
 export function getSpan(item: TimedItem): Span {
   const start = timeMinutes(item.time);
   const end = item.endTime ? timeMinutes(item.endTime) : start + 60;
@@ -137,38 +149,6 @@ export function agendaScale(hourHeight: number) {
     };
   }
 
-  function splitHeight(span: MinuteSpan) {
-    return Math.max(48, ((span.end - span.start) / 60) * hourHeight);
-  }
-
-  function splitControlsHeight({ start, end }: MinuteSpan) {
-    return Math.min(30, Math.max(20, ((end - start) / 60) * hourHeight * 0.44));
-  }
-
-  function splitVisitBounds(visit: Span, split: MinuteSpan) {
-    const controls = splitControlsHeight(split);
-    const floor = Math.max(
-      controls,
-      splitHeight(split) - 7,
-    );
-    const top = Math.min(
-      Math.max(controls, ((visit.start - split.start) / 60) * hourHeight + 2),
-      Math.max(controls, floor - 18),
-    );
-    const minHeight = cardMinimum(visit);
-    return {
-      // The track starts below the controls, so its full area is a drop target.
-      top: top - controls,
-      bottom: Math.min(
-        floor,
-        Math.max(
-          top + minHeight,
-          ((visit.end - split.start) / 60) * hourHeight - 2,
-        ),
-      ) - controls,
-    };
-  }
-
   function allocateLanes<T extends MinuteSpan>(
     spans: T[],
     spanEnd: (span: T) => number,
@@ -233,9 +213,8 @@ export function agendaScale(hourHeight: number) {
   function layoutDay(
     day: string,
     spans: Span[],
-    splits: Split[],
-    visitEnds: Map<string, TimeRange["end"]>,
-    travelerId?: string,
+    windows: SplitSpan[],
+    from: number,
   ) {
     const dayItems = spans.filter((span) => span.item.date === day);
 
@@ -265,72 +244,23 @@ export function agendaScale(hourHeight: number) {
         lanes: Math.max(1, ...visits.map((visit) => visit.lanes)),
       });
     }
-    const assignedVisits = new Set<string>();
-    const windows: SplitSpan[] = [];
-    for (const split of splits) {
-      const clock = clockFields(split.time);
-      if (clock.date !== day) continue;
-      const start = timeMinutes(clock.time);
-      const end = timeMinutes(clock.endTime);
-      const visitEndMinutes = split.paths.flatMap((path) =>
-        path.visitIds.map((id) => {
-          const end = visitEnds.get(id);
-          return end
-            ? timeMinutes(clockFields({ ...split.time, end }).endTime)
-            : start;
-        }),
-      );
-      const selected = travelerId
-        ? split.paths.find((path) => path.travelerIds.includes(travelerId))
-        : undefined;
-      const unassigned = Boolean(travelerId && !selected);
-      const paths = (selected ? [selected] : split.paths).map((path) => {
-        const items = path.visitIds.flatMap((id) => {
-          assignedVisits.add(id);
-          return unassigned ? [] : dayItems.filter((span) => span.item.id === id);
-        });
-        const bounds = (visit: Span) => splitVisitBounds(visit, { start, end });
-        const positioned = allocateLanes(
-          items,
-          (visit) => bounds(visit).bottom,
-          undefined,
-          (visit) => bounds(visit).top,
-        );
-        return {
-          path,
-          visits: positioned,
-          width: Math.max(1, ...positioned.map((visit) => visit.lanes)),
-        };
-      });
-      windows.push({
-        split,
-        day,
-        start,
-        end,
-        paths,
-        unassigned,
-        minimumEnd: Math.max(start + 1, ...visitEndMinutes),
-      });
+    const visible = allocateLanes(
+      dayItems.filter(span => !nested.has(span)),
+      span => Math.max(occupiedEnd(span),
+        span.start + ((regions.get(span.item.id)?.height ?? 0) + 2) * 60 / hourHeight),
+      span => regions.get(span.item.id)?.lanes ?? 1,
+    );
+    // Keep every visit anchored. If there is no room beside the boundary,
+    // pin the small plan control under the date instead of covering a card.
+    const headerSpace = 26 * 60 / hourHeight;
+    const occupied = visible.map(span => ({ start: span.start, end: Math.max(occupiedEnd(span),
+      span.start + (regions.get(span.item.id)?.height ?? 0) * 60 / hourHeight) }));
+    for (const window of windows) {
+      const top = [window.start, window.start - headerSpace].find(pos =>
+        pos >= from && !occupied.some(o => pos < o.end && pos + headerSpace > o.start));
+      window.header = top;
+      if (top !== undefined) occupied.push({ start: top, end: top + headerSpace });
     }
-    windows.sort((a, b) => a.start - b.start);
-    const shared = dayItems.filter(
-      (span) => !nested.has(span) && !assignedVisits.has(span.item.id),
-    );
-    const visible = allocateLanes<SplitSpan | Span>(
-      [...shared, ...windows],
-      (span) =>
-        "split" in span
-          ? span.start + splitHeight(span) * 60 / hourHeight
-          : Math.max(
-              occupiedEnd(span),
-              span.start +
-                ((regions.get(span.item.id)?.height ?? 0) + 2) * 60 / hourHeight,
-            ),
-      (span) =>
-        "split" in span
-          ? Math.max(...span.paths.map((path) => path.width))
-          : regions.get(span.item.id)?.lanes ?? 1,
-    );
     return {
       day,
       windows,
@@ -340,22 +270,21 @@ export function agendaScale(hourHeight: number) {
     };
   }
 
-  return { layoutDay, placement, regionVisitBounds, splitVisitBounds, splitHeight, splitControlsHeight, cardMinimum };
+  return { layoutDay, placement, regionVisitBounds, cardMinimum };
 }
 
-type Plan = Positioned<Span | SplitSpan>;
-export type Gap = MinuteSpan & { before?: Plan; after?: Plan };
+type Plan = Positioned;
+export type Gap = MinuteSpan & { before?: Plan; after?: Plan; divided?: boolean };
 
 export function gapLocation(plan: Plan, side: "from" | "to") {
-  if ("split" in plan) return "";
   const { item } = plan;
   if (item.options && !item.primaryOptionId) return "";
   return item.route?.[side] || item.location || item.region || item.title;
 }
 
-// Merge occupied intervals, including overlaps. A region or path stack
+// Merge occupied intervals, including overlaps. A region
 // occupies its whole window, so its children never create extra openings.
-export function dayGaps(plans: Plan[], start: number, end: number) {
+export function dayGaps(plans: Plan[], start: number, end: number, periods: MinuteSpan[] = []) {
   const gaps: Gap[] = [];
   let cursor = start;
   let before: Plan | undefined;
@@ -367,11 +296,18 @@ export function dayGaps(plans: Plan[], start: number, end: number) {
     }
   }
   if (cursor < end) gaps.push({ start: cursor, end, before });
-  return gaps;
+  // List and keyboard users start at the beginning of an opening. A split
+  // boundary needs its own opening even if nobody scheduled anything yet.
+  if (!periods.length) return gaps;
+  const boundaries = periods.flatMap(p => [p.start, p.end]);
+  return gaps.flatMap(gap => {
+    const cuts = [gap.start, ...new Set(boundaries.filter(m => gap.start < m && m < gap.end)), gap.end];
+    return cuts.slice(1).map((end, i) => ({ ...gap, start: cuts[i], end, divided: cuts.length > 2 }));
+  });
 }
 
 export function openLabel(gap: Gap) {
-  if (gap.before && gap.after) return "";
+  if (gap.divided || (gap.before && gap.after)) return "";
   if (!gap.before && !gap.after) return "Day open";
   if (gap.start < 12 * 60 && gap.end >= 12 * 60) return "Morning open";
   if (gap.start < 17 * 60 && gap.end >= 17 * 60) return "Afternoon open";

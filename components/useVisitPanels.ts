@@ -6,6 +6,7 @@ export type VisitEditor = {
   initial: Item;
   fresh: boolean;
   base: Trip;
+  travelerId?: string;
   dirty?: boolean;
   failed?: boolean;
 };

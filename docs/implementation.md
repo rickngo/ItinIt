@@ -1,6 +1,20 @@
 # ItinIt desktop implementation handoff
 
-**Phase 3 is ready for beta review.** Wait for explicit approval before starting Phase 4 or releasing to production. Keep each phase reviewable on beta.
+**Phase 3.5 — Travelers and separate plans is ready for beta review.** Stop here. Production requires separate explicit approval.
+
+## Phase 3.5 handoff
+
+The Kyoto baseline used a path picker and a separate calendar layout for splits. It now opens on the familiar agenda. The [profile selector](../components/Planner.tsx) appears for trips with multiple travelers. The working day and zoom stay in place as the viewer switches people. The selection lasts for the tab session, scoped to the trip and account. A known viewer starts on their own itinerary in a new session. Guests have no account access through participation.
+
+- Start [Plan separately](../components/SplitEditor.tsx) from the toolbar, a drop or a timed activity. Choose companions and review any existing activities, exceptions and confirmed reservations. The interval header opens a read-only preview with links to the people attending. Use it to split again for the same period, change membership, move the period or return to a shared agenda. Ending the last split keeps visits by default.
+- The [trip model](../lib/model.ts) keeps one occurrence for linked visits. [Planning operations](../lib/planning.ts) preserve explicit guests when groups change, warn about affected bookings and leave reservations on the original when making independent copies. Previously unassigned travelers join the original plan. Older empty paths keep their private labels so their visits remain reachable. A conflicting edit to a split and its visits requires review.
+- Apply the [migration](../supabase/migrations/202612170001_separate_plans.sql) before enabling cloud use. The public RPC returns anonymous schedules by period. [SharedAgenda](../components/SharedAgenda.tsx) lets viewers choose a group without receiving private identities, group labels or reservations.
+
+The single phase-scoped Impeccable critique scored the initial implementation 28/40. The nine fixes clarified booking and crossing overrides, retained custom choices, linked previews to actual attendees, protected pending attendance and guest input, restored dialog focus, shortened interval times, guided solo planners and flagged empty groups as membership changed. Automatic hooks stayed off. Chrome comparisons with the approved Kyoto references covered light and dark appearances, 1440 × 900 and 1280 × 800 desktop layouts and the 390 × 844 fallback.
+
+Type checking, the optimized build and all 83 local Playwright checks passed. [Traveler flows](../tests/split-paths.spec.ts) and [attendance tests](../tests/attendance.spec.ts) cover overlapping plans, multi-day moves, profile scope, linked edits, independent copies, booking warnings, keyboard and drag scheduling, long names, failed saves and reopening. An isolated PostgreSQL run exercised all migrations, an invited editor, competing edits, denied access, anonymous projection and revoked access. A local production build with the fictional RPC response verified group switching, shared events, read-only rendering and a revoked link returning 404. The beta preview has no configured Supabase environment. Hosted sign-in, invitation delivery and live link revocation remain unverified.
+
+Phase 4 is next after beta review. Resolve the undecided hotel coverage and overnight clock questions in [the brief](first-release.md#backlog-and-open-choices) before starting it. Traveler-specific accommodation and journeys stay in Phases 4 and 5. Bulk operations and the integrated review stay in Phases 6 and 7.
 
 ## Phase 3 handoff
 
@@ -14,8 +28,6 @@ The Kyoto baseline opened in the Phase 1 workspace with a fixed-scale grid and P
 The single Phase 3 Impeccable critique scored the first implementation 28/40. The focused corrections kept short gap clicks inside their intervals, protected bookings from the Now label, fixed List ordering, made narrow train times fit, removed repeated same-zone endpoint text, clarified stay announcements and toolbar hints, enlarged gutter labels and added preference retry. Automatic hooks stayed off. Phase 7 retains the integrated review.
 
 Chrome comparisons with the archived prototype, dark appearance and card references covered 1440 × 900, 1280 × 800 and the 390 × 844 fallback. Auto fits five 228 px or 196 px days at the desktop sizes with the sidebar open. The optimized build, type checking and all 73 local Playwright checks passed. [Agenda view tests](../tests/agenda-views.spec.ts) cover scrolling, view and preference scope, failed saves, touch and keyboard moves, actual drag and resize, booked stays, overlap choices, reopening, short visits, a two-week group plan and a date-line connection. Live invitations and public link revocation were not exercised.
-
-Next, after approval, resolve the undecided hotel coverage and overnight clock questions in [the brief](first-release.md#backlog-and-open-choices) before Phase 4. Keep journey connections, multi-selection, broader Undo and Redo, the integrated review and the mobile redesign in their scheduled phases.
 
 ## Phase 2 handoff
 
@@ -66,13 +78,24 @@ Implement Grid / List, horizontal and vertical zoom, stable Stay row, personal c
 
 - Compare both views for an early train, a late visit, two overlapping activities, an overnight stay and a day trip. Verify keyboard and touch alternatives. Reopen another trip and check preferences have the intended scope. Exercise [agenda](../tests/agenda-backlog.spec.ts), [split](../tests/split-paths.spec.ts) and [clock](../tests/time-zones.spec.ts) cases.
 
+### 3.5. Travelers and separate plans
+
+Use the [traveler-first split design](first-release.md#split-paths-and-personal-itineraries) before building traveler-specific stays and journeys. Replace the one-path picker with personal itineraries, quick profile switching, a **Plan separately** dialog, guest names, a subtle split interval, a read-only preview of other plans and linked visits. Keep legacy data readable. Keep access rights independent of participation and hide private identities on public links.
+
+- Test starting alone or with a companion, starting from an existing visit, splitting again within the same period, multiple days, changing membership, linked exceptions, independent copies, confirmed bookings and removing a split without losing visits. Verify shared edits appear exactly once per attendee and activity attendance outside a split remains shared. Verify switching profiles retains the working day and zoom. Leave bulk operations to Phase 6.
+- Verify profile selection survives tab changes within the session and resets to the viewer's own profile in a new session when known. Add a late traveler to the original group and verify reservation review. Test anonymous plan switching on public links and inspect the public response for private fields. Defer reusing groups and personalized sharing links.
+
 ### 4. Accommodation
+
+Reuse traveler selection for stays independently of splits. Verify two travelers at different hotels on the same night, including a missing night for only one traveler. Keep room management deferred.
 
 Build date-based coverage and separate saved properties from dated stays using [TripLogistics](../components/TripLogistics.tsx) and the shared editor. Include optional quotes, comparisons, deadlines, overrides and in-transit coverage. Coordinate the overnight inference with Phase 5. Resolve the clock and undecided coverage questions in the brief first.
 
 - Add a property by name. Fill two nights. Move the whole stay and then shorten it. Verify coverage, cost and warning changes before saving. Compare three hotels, choose one and retain the others with their own quotes and reservations. Test a day trip with an unchanged hotel, a final checkout and an overnight transport override.
 
 ### 5. Transport
+
+Reuse traveler selection for journeys independently of splits. Verify separate arrivals and an overnight journey covering only its passengers. Preserve hotel overrides.
 
 Build the chronological journey list and sidebar, mode-specific editor, untimed journeys, gap entry and optional connections. Reuse [TicketTimes](../components/TicketTimes.tsx), [TimeZoneField](../components/TimeZoneField.tsx) and [time zone logic](../lib/timeZones.ts). Support existing custom modes and ticket details through migration.
 

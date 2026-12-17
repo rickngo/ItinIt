@@ -21,12 +21,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  GitFork,
   List,
   LogIn,
   LogOut,
   Mountain,
-  Move,
   X,
   Plus,
   TriangleAlert,
@@ -35,6 +33,8 @@ import {
   agendaItems,
   addDays,
   clockFields,
+  pathFor,
+  travelerNames,
   elapsedTime,
   endpointLabel,
   flightLandings,
@@ -42,7 +42,6 @@ import {
   zoneAtInstant,
   zoneForClock,
   daysBetween,
-  DEFAULT_VISIT_DURATION,
   formatDate,
   formatTime,
   itemTitle,
@@ -59,7 +58,6 @@ import {
   ENTRY_DRAG_TYPE,
   dragGrabOffset,
   draggedActivity,
-  getActivityDuration,
   getActivityGrabOffset,
   type DraftKind,
 } from "./agendaDrag";
@@ -67,8 +65,8 @@ import { itemIcon } from "./itemIcons";
 import { CardContent, CardMarks, cardSettings, durationLabel, type CardSettings } from "./AgendaCard";
 import { initialSettings, type AgendaSettings } from "./AgendaSettings";
 import {
-  agendaScale, clockLabel, dayGaps, gapLocation, openLabel, type Gap, getSpan, isTimed, minuteTime, rangeLabel, transportSpans,
-  type MinuteSpan, type Span, type Positioned, type RegionLayout, type SplitSpan, type SplitPath,
+  agendaScale, clockLabel, dayGaps, gapLocation, openLabel, type Gap, splitSpans, isTimed, minuteTime, rangeLabel, transportSpans,
+  type MinuteSpan, type Span, type Positioned, type RegionLayout, type SplitSpan,
 } from "./agendaLayout";
 import { placementPreview } from "./agendaPreview";
 import "./agenda.css";
@@ -89,8 +87,10 @@ export type AgendaProps = {
   onVisibleDay?: (day: string) => void;
   travelerId?: string;
   onEdit?: (id: string) => void;
-  onEditSplit?: (id: string, mode?: "move") => void;
-  onAddPathVisit?: (day: string, time: string, pathId: string) => void;
+  selfId?: string;
+  onEditSplit?: (id: string) => void;
+  publicGroups?: Record<string, number>;
+  onPublicGroup?: (id: string, group: number) => void;
   onAddDraft?: (kind: DraftKind, day: string, time: string) => void;
   onAdd?: (
     day: string,
@@ -103,7 +103,6 @@ export type AgendaProps = {
     day: string,
     time?: string,
     blockId?: string,
-    pathId?: string,
   ) => void;
   onResize?: (id: string, endTime: string) => void;
   onResizeSplit?: (id: string, endTime: string) => void;
@@ -120,7 +119,6 @@ type DropTarget = {
   day: string;
   minute?: number;
   blockId?: string;
-  pathId?: string;
   sourceId?: string;
   strip?: "stay" | "idea";
 };
@@ -150,7 +148,7 @@ export default function Agenda({
   travelerId,
   onEdit,
   onEditSplit,
-  onAddPathVisit,
+  selfId, publicGroups, onPublicGroup,
   onAddDraft,
   onAdd,
   onMove,
@@ -174,10 +172,6 @@ export default function Agenda({
       endDate: [trip.endDate, ...dates].sort().at(-1)!,
     });
   }, [timed, trip.startDate, trip.endDate]);
-  const visitEnds = useMemo(
-    () => new Map(trip.visits.map((visit) => [visit.id, visit.time.end])),
-    [trip.visits],
-  );
   const list = settings.list;
   const scrollRef = useRef<HTMLDivElement>(null);
   const pinned = useRef<HTMLDivElement>(null);
@@ -188,7 +182,11 @@ export default function Agenda({
   const bounds = useMemo(() => {
     const windows = trip.splits.map(split => {
       const clock = clockFields(split.time);
-      return { start: timeMinutes(clock.time), end: timeMinutes(clock.endTime) };
+      const end = timeMinutes(clock.endTime);
+      const last = end % 1440;
+      const start = timeMinutes(clock.time);
+      return { start: end > 1440 && last ? Math.min(start, Math.max(0, last - 60)) : start,
+        end: end > 1440 ? Math.max(1440, start + 60, last) : end };
     });
     const spans = [...timed, ...windows];
     return { start: Math.min(...spans.map(span => span.start)), end: Math.max(...spans.map(span => span.end)) };
@@ -196,16 +194,13 @@ export default function Agenda({
   const from = Math.floor(Math.min(planningStart, bounds.start, today ?? Infinity) / 60);
   const until = Math.ceil(Math.max(planningEnd, bounds.end, today === undefined ? 0 : today + 1) / 60);
   const hourHeight = { Compact: 40, Comfortable: 53, Detailed: 86, "Fit day": available / (until - from) }[settings.zoom];
-  const { layoutDay, placement, regionVisitBounds, splitVisitBounds, splitHeight, splitControlsHeight, cardMinimum } =
+  const { layoutDay, placement, regionVisitBounds, cardMinimum } =
     useMemo(() => agendaScale(hourHeight), [hourHeight]);
   const dayAgenda = useMemo(() => days.map(day =>
-    layoutDay(day, timed, trip.splits, visitEnds, travelerId),
-  ), [days, layoutDay, timed, trip.splits, visitEnds, travelerId]);
-  const windows = dayAgenda.flatMap((day) => day.windows);
-  const widths = dayAgenda.map(({ columns, regions, windows }) => {
-    const lane = regions.size
-      ? "--ag-region-lane-min"
-      : windows.length ? "--ag-split-lane-min" : "--ag-lane-min";
+    layoutDay(day, timed, splitSpans(trip.splits, day, from * 60, until * 60), from * 60),
+  ), [days, layoutDay, timed, trip.splits, from, until]);
+  const widths = dayAgenda.map(({ columns, regions }) => {
+    const lane = regions.size ? "--ag-region-lane-min" : "--ag-lane-min";
     return !list && columns > 1
       ? `max(var(--ag-day-min), ${columns} * var(${lane}))`
       : "var(--ag-day-min)";
@@ -245,12 +240,16 @@ export default function Agenda({
     null,
   );
   const feedback = useMemo(() => {
-    if (preview) return placementPreview(trip, items, preview);
+    if (preview) {
+      const split = dayAgenda.flatMap(day => day.windows).find(w => w.split.id === preview.id && w.last);
+      return placementPreview(trip, items, split ?
+        { ...preview, end: preview.end + split.offset } : preview, travelerId);
+    }
     if (dropTarget?.minute === undefined) return;
     return placementPreview(trip, items, {
       ...dropTarget, minute: dropTarget.minute, id: dropTarget.sourceId,
-    });
-  }, [dropTarget, preview, trip, items]);
+    }, travelerId);
+  }, [dropTarget, preview, trip, items, travelerId, dayAgenda]);
   // Keep the live range on screen even when the pointer is against the
   // pinned header or the bottom edge of the scrollport.
   const proposal = useRef<HTMLDivElement>(null);
@@ -269,36 +268,6 @@ export default function Agenda({
     return () => box.removeEventListener("scroll", update);
   }, [feedback, list, hourHeight]);
   const [openRegion, setOpenRegion] = useState<string | null>(null);
-  const [selectedPaths, setSelectedPaths] = useState<Record<string, string>>({});
-  const [previousReveal, setPreviousReveal] = useState(reveal);
-  const [pathDropMenu, setPathDropMenu] = useState<string | null>(null);
-
-  if (reveal !== previousReveal) {
-    setPreviousReveal(reveal);
-    const pathId = items.find((item) => item.id === reveal?.entry)?.pathId;
-    const split = windows.find(({ paths }) =>
-      paths.some(({ path }) => path.id === pathId),
-    );
-    if (split && pathId) selectPath(split.split.id, pathId);
-  }
-
-  function selectPath(splitId: string, pathId: string) {
-    setSelectedPaths((current) => ({ ...current, [splitId]: pathId }));
-  }
-
-  useEffect(() => {
-    if (!pathDropMenu) return;
-    function closePathDropMenu() {
-      setPathDropMenu(null);
-    }
-    window.addEventListener("dragend", closePathDropMenu);
-    window.addEventListener("drop", closePathDropMenu);
-    return () => {
-      window.removeEventListener("dragend", closePathDropMenu);
-      window.removeEventListener("drop", closePathDropMenu);
-    };
-  }, [pathDropMenu]);
-
   const dismissOnGridClick = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -390,7 +359,7 @@ export default function Agenda({
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (box && hasDay) alignDay(box);
-  }, [hasDay, settings.days, list]);
+  }, [hasDay, settings.days, list, travelerId]);
 
   // Preserve the top working time across zoom levels and separate scroll
   // positions for the proportional and chronological views.
@@ -499,19 +468,17 @@ export default function Agenda({
         onAddDraft &&
           target.minute !== undefined &&
           !target.strip &&
-          !target.blockId &&
-          !target.pathId,
+          !target.blockId,
       );
     }
     const source = dragEntryRef.current?.item;
-    if (draggingStay()) return canMove && !target.blockId && !target.pathId && target.strip !== "idea";
+    if (draggingStay()) return canMove && !target.blockId && target.strip !== "idea";
     if (target.strip === "stay") return false;
     return (
       canMove &&
       (event.dataTransfer.types.includes(ACTIVITY_DRAG_TYPE) ||
         event.dataTransfer.types.includes(ENTRY_DRAG_TYPE)) &&
-      !(target.blockId && source?.kind === "block") &&
-      !(target.pathId && source && (source.kind !== "visit" || source.blockId))
+      !(target.blockId && source?.kind === "block")
     );
   }
 
@@ -535,7 +502,6 @@ export default function Agenda({
       previous?.day === target.day &&
       previous.minute === target.minute &&
       previous.blockId === target.blockId &&
-      previous.pathId === target.pathId &&
       previous.strip === target.strip
         ? previous
         : target,
@@ -567,9 +533,7 @@ export default function Agenda({
     if (
       (target.strip === "stay" && !isStay) ||
       (target.strip === "idea" && isStay) ||
-      (target.blockId && isStay) ||
-      (target.pathId &&
-        (isStay || (entry && (entry.kind !== "visit" || entry.blockId))))
+      (target.blockId && isStay)
     )
       return false;
     const originalNight = dragEntryRef.current?.night;
@@ -586,7 +550,6 @@ export default function Agenda({
       day,
       minute === undefined ? undefined : minuteTime(minute),
       blockId,
-      target.pathId,
     );
     return true;
   }
@@ -608,35 +571,6 @@ export default function Agenda({
       ? getActivityGrabOffset()
       : dragEntryRef.current?.grabOffset ?? 0;
     return timeAtY(column, event.clientY - grabOffset);
-  }
-
-  function dropInPath(
-    event: DragEvent,
-    span: SplitSpan,
-    pathId: string,
-    fromPicker = false,
-  ) {
-    const column = event.currentTarget.closest("[data-ag-day]");
-    const source = dragEntryRef.current?.item;
-    const visit = source && isTimed(source) ? getSpan(source) : null;
-    const minute = fromPicker
-      ? visit?.start ?? span.start
-      : column ? timeAtDrag(event, column) : span.start;
-    const suggestedDuration = event.dataTransfer.types.includes(
-      ACTIVITY_DRAG_TYPE,
-    )
-      ? getActivityDuration()
-      : source?.suggestedDuration;
-    const duration = visit
-      ? visit.end - visit.start
-      : suggestedDuration ??
-        Math.min(DEFAULT_VISIT_DURATION, span.end - span.start);
-    // Keep the proposed start inside the window when the visit fits.
-    return {
-      day: span.day,
-      minute: Math.max(span.start, Math.min(span.end - duration, minute)),
-      pathId,
-    };
   }
 
   function resizeTo(minimumEnd: number, end: number) {
@@ -677,9 +611,14 @@ export default function Agenda({
   function resizeHandle(span: Span | SplitSpan) {
     const split = "split" in span;
     const id = split ? span.split.id : span.item.id;
-    const title = split ? `split ${span.split.title}` : itemTitle(span.item);
-    const minimumEnd = split ? span.minimumEnd : span.start + 1;
-    const save = split ? onResizeSplit : onResize;
+    const title = split ? "separate plans" : itemTitle(span.item);
+    const minimumEnd = split ? Math.max(span.minimumEnd, ...trip.visits
+      .filter(v => span.split.paths.some(p => p.visitIds.includes(v.id)) && !v.attendance?.crossing)
+      .map(v => timeMinutes(clockFields({ ...span.split.time, end: v.time.end }).endTime) - span.offset))
+      : span.start + 1;
+    const offset = split ? span.offset : 0;
+    const save = (id: string, end: string) => split ?
+      onResizeSplit?.(id, minuteTime(timeMinutes(end) + offset)) : onResize?.(id, end);
     const edit = split ? onEditSplit : onEdit;
     return (
       <button
@@ -812,7 +751,7 @@ export default function Agenda({
   function visitCard(
     span: Positioned,
     baseline: number,
-    container?: "region" | MinuteSpan,
+    container?: "region",
   ) {
     const { item, start } = span;
     const end = preview?.id === item.id ? preview.end : span.end;
@@ -881,6 +820,8 @@ export default function Agenda({
       landings.length > 0 && cardZone,
       clockChange,
       item.conflict && "Time conflict",
+      item.unusualAttendance && item.attendeeIds?.length && item.attendeeIds.length + " attending",
+      item.crossing && "Crosses separate plans",
       cards.style === "Custom" && cards.interest && people.length > 0 && "Interested: " + people.join(", "),
     ]
       .filter(Boolean)
@@ -892,9 +833,7 @@ export default function Agenda({
       4,
     );
     if (container) {
-      const bounds = container === "region"
-        ? regionVisitBounds({ ...span, end }, baseline)
-        : splitVisitBounds({ ...span, end }, container);
+      const bounds = regionVisitBounds({ ...span, end }, baseline);
       cardStyle.top = bounds.top;
       cardStyle.height = bounds.bottom - bounds.top;
     }
@@ -923,7 +862,8 @@ export default function Agenda({
       <CardContent settings={cards} icon={Icon} title={title} time={time}
         category={item.tags?.join(", ") || categoryNames[item.category]}
         duration={durationLabel(end - start)} location={location || item.region}
-        conflict={item.conflict} decision={decision} booking={bookingLabel} people={people} />
+        attending={item.unusualAttendance ? item.attendeeIds?.length : undefined}
+        conflict={item.conflict || item.crossing} decision={decision} booking={bookingLabel} people={people} />
     );
     return (
       <article
@@ -1094,225 +1034,45 @@ export default function Agenda({
     );
   }
 
-  function splitWindow(span: Positioned<SplitSpan>) {
-    const { split, start, paths, unassigned } = span;
-    const active =
-      paths.find(({ path }) => path.id === selectedPaths[split.id]) ??
-      paths.find(({ visits }) => visits.length > 0) ?? paths[0];
-    const { path, visits } = active;
-    const layers = paths.filter((entry) => entry !== active).slice(0, 2);
-    const accent = (entry: SplitPath) =>
-      `ag-path-${split.paths.indexOf(entry.path) % 4}`;
-    const editable = !readOnly && onEditSplit;
-    const canAddToPath = !readOnly && !unassigned && onAddPathVisit;
-    const end = preview?.id === split.id ? preview.end : span.end;
-    const bounds = { start, end };
-    const style = {
-      ...(!list && {
-        ...placement(span, from * 60, 0, 4),
-        top: ((start - from * 60) / 60) * hourHeight,
-        height: splitHeight(bounds),
-      }),
-      "--ag-stack-inset": `${layers.length * 6}px`,
-      "--ag-split-controls-height": `${splitControlsHeight(bounds)}px`,
-    } as CSSProperties;
-    const timeId = `split-time-${split.id}`;
-    const title = (
-      <>
-        <GitFork size={14} aria-hidden="true" />
-        <span>{split.title}</span>
-      </>
-    );
-    const travelers = readOnly
-      ? ""
-      : trip.travelers
-          .filter((person) => path.travelerIds.includes(person.id))
-          .map((person) => person.name)
-          .join(", ");
-
-    return (
-      <div
-        key={split.id}
-        className={`ag-split-window${pathDropMenu === split.id ? " ag-picking" : ""}`}
-        data-ag-entry={split.id}
-        data-minute={start}
-        aria-label={split.title}
-        role="group"
-        style={style}
-      >
-        {layers.map((layer, index) => (
-          <div
-            key={layer.path.id}
-            className={`ag-split-layer ${accent(layer)}`}
-            aria-hidden="true"
-            style={{
-              insetInlineEnd: 6 * index,
-              insetBlock: `min(${4 - 2 * index}px, 20%)`,
-            }}
-          />
-        ))}
-        <div
-          className={`ag-split-surface ${accent(active)}${
-            dropTarget?.pathId === path.id ? " ag-path-drop" : ""
-          }`}
-          onDragOver={(event) => {
-            if (!canAddToPath) return;
-            setPathDropMenu(null);
-            if (!allowDrop(event, dropInPath(event, span, path.id)))
-              setDropTarget(null);
-          }}
-          onDrop={(event) => {
-            if (canAddToPath) drop(event, dropInPath(event, span, path.id));
-          }}
-        >
-          <span id={timeId} className={list ? "ag-list-split-time" : "ag-sr"}>
-            {rangeLabel(start, end)}
-          </span>
-          <div className="ag-split-tools">
-            {editable ? (
-              <button
-                type="button"
-                className="ag-split-title"
-                aria-label={`Edit split ${split.title}`}
-                aria-describedby={timeId}
-                title={`Edit ${split.title}`}
-                onClick={() => onEditSplit(split.id)}
-              >
-                {title}
-              </button>
-            ) : (
-              <span className="ag-split-title" aria-describedby={timeId}>
-                {title}
-              </span>
-            )}
-            {paths.length > 1 ? (
-              <div
-                className="ag-split-picker"
-                onDragOver={(event) => {
-                  if (
-                    !canAddToPath ||
-                    !acceptsDrop(event, { day: span.day, pathId: path.id })
-                  )
-                    return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setDropTarget(null);
-                  setPathDropMenu(split.id);
-                }}
-              >
-                <select
-                  aria-label={`Path for ${split.title}`}
-                  title={travelers ? `${path.name} · ${travelers}` : path.name}
-                  value={path.id}
-                  onChange={(event) => selectPath(split.id, event.target.value)}
-                >
-                  {paths.map(({ path }) => (
-                    <option key={path.id} value={path.id}>
-                      {path.name}
-                    </option>
-                  ))}
-                </select>
-                {pathDropMenu === split.id && (
-                  <div className="ag-split-drop-menu" role="group" aria-label="Drop on a path">
-                    {paths.map(({ path: option }) => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        className={dropTarget?.pathId === option.id ? "ag-path-drop" : undefined}
-                        onDragOver={(event) =>
-                          allowDrop(event, dropInPath(event, span, option.id, true))
-                        }
-                        onDrop={(event) => {
-                          if (drop(event, dropInPath(event, span, option.id, true)))
-                            selectPath(split.id, option.id);
-                          setPathDropMenu(null);
-                        }}
-                        onClick={() => {
-                          selectPath(split.id, option.id);
-                          setPathDropMenu(null);
-                        }}
-                      >
-                        {option.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <span className="ag-split-path-name" title={travelers || path.name}>
-                {path.name}
-              </span>
-            )}
-            {canAddToPath && (
-              <button
-                type="button"
-                className="ag-split-action"
-                aria-label={`Add a visit to ${path.name}`}
-                title={`Add a visit to ${path.name}`}
-                onClick={() =>
-                  onAddPathVisit(span.day, minuteTime(start), path.id)
-                }
-              >
-                <Plus size={14} aria-hidden="true" />
-              </button>
-            )}
-            {editable && (
-              <button
-                type="button"
-                className="ag-split-action ag-split-move"
-                aria-label={`Move split ${split.title}`}
-                title="Move split"
-                onClick={() => onEditSplit(split.id, "move")}
-              >
-                <Move size={14} aria-hidden="true" /> <span>Move</span>
-              </button>
-            )}
-          </div>
-          <div
-            key={path.id}
-            className="ag-split-track"
-            data-ag-path={path.id}
-            role="group"
-            aria-label={path.name}
-            onClick={(event) => {
-              if (
-                !canAddToPath ||
-                dismissOnGridClick.current ||
-                event.target !== event.currentTarget
-              )
-                return;
-              const column = event.currentTarget.closest("[data-ag-day]");
-              if (!column) return;
-              const minute = list ? start : timeAtY(column, event.clientY);
-              const slot = Math.max(start, Math.min(span.end - 1, minute));
-              onAddPathVisit(span.day, minuteTime(slot), path.id);
-            }}
-          >
-            {visits.length > 0
-              ? visits.map((visit) => visitCard(visit, start, bounds))
-              : (
-                <span className="ag-split-empty">
-                  {unassigned ? "No path assigned" : "No visits planned"}
-                </span>
-              )}
-          </div>
-          {!list && !readOnly && onResizeSplit && resizeHandle(span)}
-        </div>
-      </div>
-    );
+  function planHeader(span: SplitSpan, pinned = false) {
+    const { split, start, end, header } = span;
+    const path = pathFor(split, travelerId ?? "") ?? split.paths[0];
+    const names = travelerNames(trip, path.travelerIds, selfId) || path.name;
+    const finish = preview?.id === split.id && span.last ? preview.end : end;
+    const clock = clockFields(split.time);
+    const duration = span.last ? rangeLabel(start, finish) :
+      "until " + formatDate(localEndpoint(split.time.end).date) + " · " + formatTime(clock.endTime);
+    const label = names + " · " + duration;
+    const short = span.last ? "until " + clockLabel(finish).replace(":00", "") :
+      "until " + formatDate(localEndpoint(split.time.end).date);
+    const compact = path.travelerIds.length > 2 ? travelerNames(trip, path.travelerIds.slice(0, 1), selfId) +
+      " +" + (path.travelerIds.length - 1) : names;
+    const content = <><span>{list ? names : compact}</span><span>{list ? duration : short}</span></>;
+    return <div key={split.id} className="ag-plan-header" data-ag-entry={split.id} data-minute={start}
+      style={list || pinned ? undefined : { top: (header! / 60 - from) * hourHeight }}>
+      {onPublicGroup ? <>
+        <select aria-label={"View plan on " + span.day} value={publicGroups?.[split.id] ?? 0}
+          onChange={e => onPublicGroup(split.id, Number(e.target.value))}>
+          {split.paths.map((p, i) => <option key={i} value={i}>{p.name}</option>)}
+        </select><span title={duration}>{list ? duration : short}</span>
+      </> : !readOnly && onEditSplit ?
+        <button type="button" title={label} aria-label={"Separate plans for " + label}
+          onClick={() => onEditSplit(split.id)}>{content}<ChevronDown size={14} /></button> :
+        <div title={label}>{content}</div>}
+    </div>;
   }
 
-  function opening(day: string, gap: Gap) {
+  function opening(day: string, gap: Gap, separate = false) {
     const { start, end, before, after } = gap;
     const editable = canAdd && day >= trip.startDate && day <= trip.endDate;
     if (!list && !editable) return null;
     const minutes = end - start;
     const duration = durationLabel(minutes);
     const short = minutes < 15;
-    const label = openLabel(gap);
+    const label = separate ? "" : openLabel(gap);
     const clock = rangeLabel(start, end);
     const content = list ? label || duration + " gap" : duration + " · Add activity";
-    return <div key={"gap" + start} className="ag-gap" data-minute={start} data-short={short}
+    return <div key={"gap" + start} className="ag-gap" data-separate={separate} data-minute={start} data-short={short}
       onPointerMove={list ? undefined : event => {
         const target = event.currentTarget;
         target.style.setProperty("--ag-pointer", event.clientY - target.getBoundingClientRect().top + "px");
@@ -1444,6 +1204,12 @@ export default function Agenda({
             ))}
           </div>
 
+          {!list && dayAgenda.some(d => d.windows.some(w => w.header === undefined)) &&
+            <div className="ag-row ag-pinned-plans">
+              <div className="ag-gutter" />
+              {dayAgenda.map(d => <div key={d.day}>{d.windows.filter(w => w.header === undefined)
+                .map(w => planHeader(w, true))}</div>)}
+            </div>}
           <div className="ag-row ag-strip ag-stays">
             <div className="ag-gutter ag-label">
               <BedDouble size={15} aria-hidden="true" />
@@ -1587,23 +1353,18 @@ export default function Agenda({
                 </div>
               ))}
             </div>
-            {dayAgenda.map(({ day, regions, visible }) => {
-              const gaps = dayGaps(visible, planningStart, planningEnd);
+            {dayAgenda.map(({ day, regions, visible, windows: periods }) => {
+              const gaps = dayGaps(visible, planningStart, planningEnd, periods);
+              const rows = [...visible, ...gaps].sort((a,b) => a.start - b.start);
               const current = today !== undefined && now?.day === day ? today : undefined;
               const nowLine = current !== undefined && <div className="ag-now" role="time"
                 style={list ? undefined : { top: (current / 60 - from) * hourHeight }}>
                 <span className={list ? undefined : "ag-sr"}>Now · {clockLabel(current)}</span>
               </div>;
-              // In List keep Now immediately above the ongoing plan or the
-              // opening containing it, even when that opening ends the day.
               const active = list && current !== undefined
-                ? visible.find(entry => entry.start <= current && current < entry.end)
-                : undefined;
-              const next = list && current !== undefined && !active
-                ? visible.find(entry => entry.start > current)
-                : undefined;
+                ? rows.find(row => row.end > current) : undefined;
               const resizing = preview && (timed.find(span => span.item.id === preview.id)?.item.date === day ||
-                windows.find(span => span.split.id === preview.id)?.day === day);
+                periods.some(span => span.last && span.split.id === preview.id));
               const proposed = resizing ? preview.end : dropTarget?.day === day ? dropTarget.minute : undefined;
               return (
                 <div
@@ -1613,7 +1374,6 @@ export default function Agenda({
                     dropTarget?.day === day ? " ag-over" : ""
                   }`}
                   onDragOver={(event) => {
-                    if (pathDropMenu) setPathDropMenu(null);
                     allowDrop(event, {
                       day,
                       minute: timeAtDrag(event, event.currentTarget),
@@ -1630,7 +1390,7 @@ export default function Agenda({
                       openRegion &&
                         (event.target === event.currentTarget ||
                           (event.target instanceof Element &&
-                            event.target.closest("[data-ag-path],.ag-gap"))),
+                            event.target.closest(".ag-gap"))),
                     );
                   }}
                   onClick={(event) => {
@@ -1650,6 +1410,13 @@ export default function Agenda({
                       );
                   }}
                 >
+                  {!list && periods.map(w => <Fragment key={w.split.id}>
+                    <div className="ag-plan-tint" style={{ top: (w.start / 60 - from) * hourHeight,
+                      height: ((preview?.id === w.split.id && w.last ? preview.end : w.end) - w.start) / 60 * hourHeight }}>
+                      {w.last && !readOnly && onResizeSplit && resizeHandle(w)}
+                    </div>
+                    {w.header !== undefined && planHeader(w)}
+                  </Fragment>)}
                   {proposed !== undefined && feedback && (
                     <div className="ag-proposal" ref={proposal}
                       data-conflict={feedback.conflict}
@@ -1660,18 +1427,19 @@ export default function Agenda({
                       </div>
                     </div>
                   )}
-                  {visible.map(span => {
+                  {rows.map((span, index) => {
                     const region = "item" in span && regions.get(span.item.id);
-                    const gap = gaps.find(g => g.after === span);
-                    return <Fragment key={"split" in span ? span.split.id : span.item.id + (span.legSegment ?? "")}>
-                      {next === span && nowLine}
-                      {gap && opening(day, gap)}
+                    const key = "item" in span ? span.item.id + (span.legSegment ?? "") : "gap" + span.start;
+                    return <Fragment key={key}>
+                      {list && periods.filter(w => w.start <= span.start &&
+                        (!index || w.start > rows[index - 1].start)).map(w => planHeader(w))}
                       {active === span && nowLine}
-                      {"split" in span ? splitWindow(span) : region ? regionCard(span, region) : visitCard(span, from * 60)}
+                      {"item" in span ? region ? regionCard(span, region) : visitCard(span, from * 60)
+                        : opening(day, span, periods.some(w => span.start >= w.start && span.end <= w.end))}
                     </Fragment>;
                   })}
-                  {!active && !next && nowLine}
-                  {gaps.filter(gap => !gap.after).map(gap => opening(day, gap))}
+                  {list && periods.filter(w => w.start > (rows.at(-1)?.start ?? -1)).map(w => planHeader(w))}
+                  {!active && nowLine}
                 </div>
               );
             })}

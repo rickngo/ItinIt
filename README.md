@@ -17,6 +17,8 @@ npm run dev
 
 Open [the local app](http://localhost:3000). The starter trip and edits are stored in this browser. Choose **My trips → Create trip** for a separate itinerary. To try the region flow, open Monday afternoon’s Explore Gion block and its possible stops.
 
+Choose **Travelers** in the agenda toolbar to add names or start with **Plan separately**. Switch people to see each itinerary. Open the tinted interval to preview other plans or change who goes together. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
+
 Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md).
 
 ## Verify changes

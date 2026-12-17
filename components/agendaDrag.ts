@@ -14,7 +14,6 @@ export function startDraftDrag(
 }
 
 let activityGrabOffset = 0;
-let activityDuration: number | undefined;
 
 export function dragGrabOffset(event: DragEvent) {
   return event.clientY - event.currentTarget.getBoundingClientRect().top;
@@ -23,11 +22,9 @@ export function dragGrabOffset(event: DragEvent) {
 export function startActivityDrag(
   event: DragEvent<HTMLElement>,
   id: string,
-  suggestedDuration?: number,
 ) {
   activityId = id;
   activityGrabOffset = dragGrabOffset(event);
-  activityDuration = suggestedDuration;
   event.dataTransfer.setData("text/plain", id);
   event.dataTransfer.setData(ACTIVITY_DRAG_TYPE, id);
   event.dataTransfer.effectAllowed = "copyMove";
@@ -36,15 +33,10 @@ export function startActivityDrag(
 export function endActivityDrag() {
   activityId = undefined;
   activityGrabOffset = 0;
-  activityDuration = undefined;
 }
 
 export function getActivityGrabOffset() {
   return activityGrabOffset;
-}
-
-export function getActivityDuration() {
-  return activityDuration;
 }
 
 // The HTML drag data store is protected during dragover. Only remember the

@@ -83,7 +83,7 @@ Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the curr
 - **Save an idea.** In Activities (including meals) and Accommodation, **New** saves an item with just a name in either list or card view. Saved-item editors put **Add to itinerary** in the footer and delete in the header.
 - **Find an idea.** Keep search, filters, sorting and list/card controls available in collections. Sort A to Z by default. Keep filters when switching tabs. The itinerary sidebar starts with **Unplanned** open and **Planned** collapsed. Keep the sidebar focused on scheduling.
 - **Schedule a visit.** A day’s plus button starts an anytime idea. Selecting a grid time starts a timed visit. Both let travelers pick a saved activity or enter a new name. **More options** opens the editor for bookings, alternatives and region outings. **Add to itinerary** from another tab starts on the working day. Every timed visit has a start and end, using the activity’s suggested duration or one hour by default.
-- **Start a split or transport leg.** Click **Split group** or **Add transport** to open its editor on the working day. Drag either button onto the timed agenda to open the same editor at the dropped day and start time. The split or leg is added only after the required details are filled in and saved.
+- **Start a split or transport leg.** Click **Plan separately** to start parallel planning on the working day or **Add transport** to open the journey editor. Drag either onto the timed agenda to use the dropped day and start time. Save a leg once the required details are complete.
 - **Move a visit.** A sidebar drop creates another occurrence. Dragging an existing visit moves it and preserves its duration. Snap its top edge to the grid and preview the start in a translucent badge above the drop line. Travelers can also move by date or time using touch or keyboard, or edit or resize a timed visit. After scheduling or moving, show the destination day and make the saved result clear. Keep input available if saving fails.
 - **Schedule an activity again.** The saved activity holds its name, address, region, categories, suggested duration and **Notes** for research. Each visit holds its own times, booking details and visit notes. Removing a visit leaves the saved activity available.
 
@@ -124,7 +124,7 @@ Show an interactive date-based timeline of nights above saved accommodation. Dis
 
 Label each night **Booked**, **Planned**, **Needs accommodation** or **No accommodation needed**. A Friday check-in and Sunday checkout covers Friday and Saturday. Editing or moving the stay updates every affected night. Count through the night before the trip ends. Include the final night if a stay checks out after the trip’s end date. On the final day, show scheduled stays and omit the missing-accommodation prompt.
 
-Save accommodation with a name alone. To plan a stay, select or name the property and set the dates. Optional details include region, subregion, address, check-in and checkout times, notes, booking link, price, currency, cancellation deadline and confirmation number. Show approaching cancellation deadlines in the app. Defer external notifications. Allow concurrent stays and defer room management and traveler assignments.
+Save accommodation with a name alone. To plan a stay, select or name the property and set the dates. Optional details include region, subregion, address, check-in and checkout times, notes, booking link, price, currency, cancellation deadline and confirmation number. Show approaching cancellation deadlines in the app. Defer external notifications. Allow concurrent stays and defer room management.
 
 When travelers choose to compare hotels, show the options side by side beneath the selected date range. Let the choice stay undecided. Choosing one sets the plan and automatically keeps the others as backups. A choice alone does not confirm a booking.
 
@@ -156,13 +156,35 @@ Let travelers toggle **Interested** from the Activities list or the activity det
 
 ### Split paths and personal itineraries
 
-Use **Split group** to set a day and time window and name at least two paths. Editors can add and reassign named travelers, including guests without accounts. Assign existing timed visits or add one directly in a path. Each traveler or visit can belong to one path per split. Paths may be empty while plans are undecided.
+**Phase 3.5.** Start from a traveler's itinerary. Default to the viewer's own profile when known and make switching travelers easy. Show the selected traveler's plans and shared events. Indicate separate time with a subtle background and a small editable header such as **You & Amy · until 5 PM**. Keep ordinary cards and calendar interactions. The end of the split indicates everyone is together again without a meetup event.
 
-The group view shows one path at a time in a stack on the agenda grid, alongside one copy of each shared event. Switch paths with the picker on the stack. A personal **Itinerary view** shows that traveler’s path and shared events, or the available path names if the traveler is unassigned. Remember the selected view per trip on the device. Public links show the group schedule and path names and keep traveler names and assignments private.
+**Plan separately** opens a dialog for a period of hours or days. When viewing someone else's itinerary, confirm who the plan is for. Start with that person, ask who's joining and keep the remaining travelers together automatically. Use names instead of group or split titles. Editors can add guests by name without an account. Starting from a visit prefills its times and takes that visit into the separate plan.
 
-Visits can overlap across paths. Within one path, check for conflicts with that path and shared events. A path visit must fit the split window. To move it outside, switch it to **Whole group** or extend the split. Region outings and overnight stays are shared.
+During an existing split, someone can plan separately from their current group for the same period without disturbing other groups. Edit the participants later to let someone join an existing plan without reassigning each visit. Preserve booking warnings, personal views and public-link privacy. Support group-specific journeys and stays in the corresponding phases.
 
-The stack occupies the split’s scheduled window. Select the split name to edit it, or use **Move** to change its date or start time and carry every path’s visits with it. Preserve the split’s duration, each visit’s offset and duration, and confirmed booking times. Drag the bottom handle or use its arrow keys to change the end time while keeping all assigned visits inside the split. Drop onto the visible path or onto a path in the picker. In the editor, reorder or remove individual paths. Keep at least two paths in a split. Removing a path returns its visits to **Whole group** and makes its travelers unassigned. **Delete split** returns all its visits to the shared itinerary and keeps the travelers on the trip.
+Use the selected traveler's name in the confirmation action when planning for someone else. Offer a small read-only preview of the other travelers' plans from the split header and switch profiles to edit those plans. Omit an Everyone profile from the personal calendar.
+
+Offer per-visit exceptions under **Customize**. Keep confirmed bookings shared by default. Keep visits crossing a boundary shared and flag the overlap. Offer to adjust the split or explicitly reassign the visit without dividing or moving it automatically. Removing a participant returns them to the original plan without changing the remaining participants' visits. Before dissolving the last separate plan, ask what to do with its visits.
+
+Keep a linked visit as a single occurrence across plans. Ordinary edits update it for all attendees without another confirmation. Show who was affected and preserve booking warnings, conflict handling and access restrictions. Show a people icon only when attendance differs from the usual participants for that period. Make names available to authorized travelers through the details pane. Consider profile photos later.
+
+**Make independent** previews who will separate from the linked visit. Give them a separate occurrence of the same activity with the current times and visit notes. Preserve the original visit and its reservation for those remaining. Never duplicate confirmation details. Defer merging independently scheduled visits.
+
+Show the profile switcher for every trip with multiple travelers, even on identical schedules. Hide it for a solo traveler. Keep the selection per trip across tabs during the session. Start a new session on the viewer's own profile when known. Changing profiles never changes identity, edit rights or access to private information.
+
+Add a traveler joining the trip later to the original group in existing splits. Flag affected confirmed bookings for review without changing the reservations. Defer shortcuts for reusing previous groups.
+
+Public links let viewers switch between anonymous plans such as **Group A** and **Group B** during a split. Exclude traveler names, private group labels, assignments and private booking data from the public response. Defer personalized sharing links.
+
+Activities outside a split are for everyone. Use **Plan separately** even for a single visit with different attendees. During a split, new visits default to the selected traveler's group. Ordinary attendance follows group changes. Explicitly linked guests remain on the visit. Preserve reservation protections when attendance changes.
+
+For existing visits offer **Start fresh** (default, leave visits with the others), **Keep shared** (one linked visit) and **Make a copy** (independent visits without copied bookings). Hide these choices when there are no affected visits. Show **Keep and link confirmed bookings** checked by default only when confirmed bookings exist and the selected action does not already keep everything shared.
+
+Stays and journeys can have their own travelers even outside a split. Default to everyone or the selected traveler's group during a split. Show each traveler's stays, missing nights, journeys and in-transit coverage in their itinerary. An overnight journey only covers travelers on that journey.
+
+**Current planning controls.** Use **Travelers** beside the itinerary selector to add guests independently of a split. Start a split from the toolbar or an existing timed visit. Select the interval header to preview the other plans, edit who goes together, plan separately again or move the period. Moving the period carries each visit in it once, preserving offsets, durations and reservations. Region outings and their nested stops stay together. Change the end with the date and time fields or the grid handle. Keep assigned visits inside the period or explicitly share them with everyone before moving them out.
+
+When the last separate plan ends, keep all visits on the agenda by default. Travelers can explicitly return separate unbooked activities to the library after reviewing which visits and visit notes would be removed. Confirmed bookings, linked visits and alternatives stay scheduled. Earlier named plans remain readable. A plan without assigned travelers retains its old label in the private workspace.
 
 ## What to validate first
 

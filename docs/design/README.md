@@ -9,6 +9,8 @@ Open the HTML files locally in a modern browser. Keep [icons.js](prototypes/icon
 1. [Integrated desktop prototype](prototypes/activity-review.html) opens to Activities for editing review. Select Itinerary for the intended landing surface. Use the top tabs for the hotel and transport editors. It shows the most recent General menu and entry workflows.
 2. [Hotel alternatives](prototypes/compare-stays.html) is authoritative only for the side-by-side comparison interaction. Select a Kyoto option, inspect the change in coverage and undo. Its older city labels, fixed totals and other tabs are superseded.
 
+The Phase 3.5 interaction reference is the approved local `kyoto-travelers.html` prototype. Its name chips, existing-visit choices, booking default, subtle interval and other-plan preview guide the real agenda. The application uses the trip’s actual dates and times and preserves the existing grid scale. The reference is separate from the application and public assets.
+
 ## Visual checks
 
 Captured in desktop Chrome at 1440 × 900 CSS pixels, including content below the fold. These are reference images, not passing regression tests.

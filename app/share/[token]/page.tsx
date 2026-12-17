@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
-import Agenda from "@/components/Agenda";
+import SharedAgenda from "@/components/SharedAgenda";
 import { cloudConfigured, supabaseUrl, supabaseKey } from "@/lib/cloud";
-import { decodeTrip, formatDate } from "@/lib/model";
+import { decodeSharedTrip, formatDate } from "@/lib/model";
 import styles from "./share.module.css";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export default async function SharedTrip({
   });
   if (error) throw new Error("The shared itinerary could not be loaded.");
   if (!data) notFound();
-  const trip = decodeTrip(data);
+  const { trip, plans } = decodeSharedTrip(data);
   return (
     <main className={styles.shell}>
       <header className={styles.header}>
@@ -54,7 +54,7 @@ export default async function SharedTrip({
           })}
         </p>
       </section>
-      <Agenda trip={trip} readOnly />
+      <SharedAgenda trip={trip} plans={plans} />
     </main>
   );
 }

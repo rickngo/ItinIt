@@ -42,3 +42,15 @@ Travel from an origin to a destination across one or more **Legs**. A journey ca
 
 **Leg**:
 One segment of a **Journey** with its own departure, arrival and mode of transport.
+
+**Split**:
+A period of a **Trip** when travelers follow two or more parallel **Paths**. It can last part of a day or span several days.
+
+**Path**:
+The plan followed by one traveler or several travelers together during a **Split**. It can include **Visits**, **Journeys** and **Stays**. Several paths can share a single **Visit**.
+
+**Linked visit**:
+A single **Visit** shared across separate plans. Participants share its schedule, visit notes and any **Confirmed booking**, subject to their access.
+
+**Alternative**:
+One of several options being considered for the same place in the **Itinerary**. Choosing between alternatives is a separate decision from dividing travelers into **Paths**.

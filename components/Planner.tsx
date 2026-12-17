@@ -38,7 +38,7 @@ import { useActivityEdits } from "./useActivityEdits";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 import "./activities.css";
 import ActivityPicker from "./ActivityPicker";
-import SplitEditor from "./SplitEditor";
+import SplitEditor, { type PlanMode } from "./SplitEditor";
 import Agenda from "./Agenda";
 import { AgendaControls, useAgendaSettings } from "./AgendaSettings";
 import { useAppearance, useWorkspace } from "./useWorkspace";
@@ -52,11 +52,16 @@ import {
   moveEntry,
   mergeEdit,
   resizeSplit,
+  cloudCopy,
 } from "@/lib/planning";
 import { Dialog, ItemForm, TripForm, blankItem, categoryNames } from "./Forms";
 import { sampleTrip } from "@/lib/seed";
 import {
   readTrips,
+  travelerNames,
+  samePeople,
+  timeOverlaps,
+  newRow,
   writeTrips,
   addDays,
   tripDays,
@@ -67,7 +72,6 @@ import {
   agendaItems,
   libraryItem,
   reusableActivities,
-  collections,
   clockFields,
   localEndpoint,
   type TimeRange,
@@ -98,7 +102,8 @@ type Overlay =
   | {
       kind: "split";
       splitId?: string;
-      mode?: "move";
+      mode?: PlanMode;
+      fromVisit?: string;
       slot?: { day: string; time: string };
       base: Trip;
     }
@@ -185,27 +190,43 @@ export default function Planner() {
     if (!item.date) return;
     setTab("agenda");
     if (item.kind === "idea" && !item.blockId && !agenda.anytime) agenda.change({ anytime: true });
-    if (travelerId && item.pathId && !trip.splits.some(split =>
-      split.paths.some(path => path.id === item.pathId && path.travelerIds.includes(travelerId)))) {
-      setView({key: viewKey, id: ""});
-    }
+    if (item.pathId && !item.attendeeIds?.includes(travelerId))
+      switchProfile(item.attendeeIds?.[0] ?? item.pathId);
     jump(item.date, item.id, item.kind === "idea" ? item.blockId || undefined : undefined);
     open(null);
   }
-  const viewKey =
-    "itinit.traveler-view." + (account?.id ?? "local") + "." + trip.id;
-  const [view, setView] = useState<{ key: string; id: string } | null>(null);
+  const viewKey = "itinit.traveler-view." + (account?.id ?? "local") + "." + trip.id;
+  const identity = cloudEntry && account ? "member-" + account.id : "local-traveler";
+  const self = trip.travelers.find(t => t.id === identity);
+  const profiles = [
+    ...trip.travelers,
+    // Old plans could be named before anyone was assigned. Keep them reachable.
+    ...trip.splits.flatMap(s => s.paths.filter(p => !p.travelerIds.length)
+      .map(p => ({ ...newRow(trip, p.id), name: p.name }))),
+  ];
+  const [view, setView] = useState<{ key: string; id: string }>();
   useEffect(() => {
-    try {
-      setView({ key: viewKey, id: localStorage.getItem(viewKey) ?? "" });
-    } catch {
-      setView(null);
-    }
+    try { setView({ key: viewKey, id: sessionStorage.getItem(viewKey) ?? "" }); }
+    catch { setView(undefined); }
   }, [viewKey]);
-  const travelerId =
-    view?.key === viewKey && trip.travelers.some((t) => t.id === view.id)
-      ? view.id
-      : "";
+  const defaultPerson = self ?? trip.travelers[0] ??
+    { ...newRow(trip, identity), name: cloudEntry ? account?.name ?? "You" : "You" };
+  const viewer = profiles.find(t => view?.key === viewKey && t.id === view.id) ??
+    self ?? profiles[0] ?? defaultPerson;
+  // A legacy path label can open a schedule, but it is never a guest's name or ID.
+  const planningFor = trip.travelers.find(t => t.id === viewer.id) ?? defaultPerson;
+  const travelerId = viewer.id;
+  function switchProfile(id: string) {
+    panels.switchTo();
+    open(null);
+    setSavedNotice("");
+    setView({ key: viewKey, id });
+    try { sessionStorage.setItem(viewKey, id); } catch { /* The current tab can still switch. */ }
+  }
+  function attendanceNotice(item: Item) {
+    if (!item.unusualAttendance || !item.attendeeIds?.length) return "";
+    return " · Updated for " + travelerNames(trip, item.attendeeIds, identity);
+  }
   const entries = useMemo(() => agendaItems(trip), [trip]);
   const interest = useActivityInterest(
     trip.id,
@@ -252,6 +273,9 @@ export default function Planner() {
   const [bookingReview, setBookingReview] = useState<{
     changes: BookingChange[]; editorId?: string; resolve: (ok: boolean) => void;
     stay?: { name: string; current: string; proposed: string };
+  }>();
+  const [attendanceReview, setAttendanceReview] = useState<{
+    bookings: string[]; resolve: (yes: boolean) => void;
   }>();
   const [skipWarning, setSkipWarning] = useState(false);
   const [overlap, setOverlap] = useState<{
@@ -366,7 +390,7 @@ export default function Planner() {
     setError("");
     if (m.kind === "picker" || (m.kind === "item" && m.initial.date &&
       m.initial.kind !== "block" && ["activity","food"].includes(m.initial.category))) {
-      panels.visit(m);
+      panels.visit({ ...m, travelerId });
       return;
     }
     open(m);
@@ -429,8 +453,23 @@ export default function Planner() {
       }));
       if (!ok) return false;
     }
-    // The split editor already asks for confirmation before moving its paths.
-    if (changes.length && !moved && overlay?.kind !== "split") {
+    const beforePlan = agendaItems(base);
+    const affected = planned.filter(item => {
+      if (item.kind !== "visit" || !previous.has(item.id)) return false;
+      const old = beforePlan.find(row => row.id === item.id)!;
+      const prior = base.travelers.length ? old.attendeeIds! : next.travelers.map(p => p.id);
+      return !samePeople(prior, item.attendeeIds!);
+    });
+    const bookings = affected.filter(row => row.booked).map(row =>
+      row.title + " · " + travelerNames(next, row.attendeeIds!, identity));
+    if (base.travelers.length && next.travelers.length > base.travelers.length)
+      for (const stay of planned.filter(row => row.kind === "stay" && row.booked))
+        bookings.push(stay.title + " · " + formatDate(stay.date!));
+    if (bookings.length) {
+      const ok = await new Promise<boolean>(resolve => setAttendanceReview({ bookings, resolve }));
+      if (!ok) return false;
+    }
+    if (changes.length && !moved) {
       const ok = await new Promise<boolean>(resolve => setBookingReview({ changes, resolve, editorId }));
       if (!ok) return false;
     }
@@ -453,12 +492,20 @@ export default function Planner() {
         old.time.end.instant !== block.time.end.instant;
     });
     const reviewed = new Set<string>();
-    for (const movedEntry of [...changed, ...changedBlocks]) {
+    const newConflicts = affected.filter(item => !changed.some(row => row.id === item.id) &&
+      item.conflictIds?.some(id => !beforePlan.find(row => row.id === item.id)?.conflictIds?.includes(id)));
+    const reviewedPairs = new Set<string>();
+    for (const movedEntry of [...changed, ...changedBlocks, ...newConflicts]) {
       const visit = planned.find(item => item.id === movedEntry.id);
       if (!visit?.conflictIds?.length) continue;
       // A region and the visits it carries can hit the same commitment.
       // Review that commitment once, retaining any region-only conflicts.
-      const conflictIds = new Set(visit.conflictIds.filter(id => visit.kind !== "block" || !reviewed.has(id)));
+      const conflictIds = new Set(visit.conflictIds.filter(id => {
+        const pair = JSON.stringify([id, visit.id].sort());
+        if (reviewedPairs.has(pair) || (visit.kind === "block" && reviewed.has(id))) return false;
+        reviewedPairs.add(pair);
+        return true;
+      }));
       if (conflictIds.size) {
         if (visit.blockId === moved?.id) conflictIds.forEach(id => reviewed.add(id));
         const commitments = planned
@@ -477,7 +524,7 @@ export default function Planner() {
   }
   const saveItem = async (item: Item, editor?: VisitEditor) => {
     const base = editor?.base ?? (overlay?.kind === "item" ? overlay.base : trip);
-    const next = applyItem(base, item);
+    const next = applyItem(base, item, editor?.travelerId ?? travelerId);
     const saved = await commitEdit(next, base, undefined, editor?.initial.id);
     if (!saved) return;
     if (editor) panels.discard(editor);
@@ -499,7 +546,7 @@ export default function Planner() {
       ) {
         showOnAgenda(occurrence);
         const original = agendaItems(base).find(row => row.id === occurrence.id);
-        const reversible = editor && !occurrence.booked && !original?.booked && !occurrence.options &&
+        const reversible = editor && !original?.pathId && !original?.unusualAttendance && !occurrence.booked && !original?.booked && !occurrence.options &&
           (occurrence.kind === "idea" || occurrence.kind === "visit") && !occurrence.route;
         setUndoVisit(reversible ? {base: saved, previous: original, id: occurrence.id} : undefined);
         setSavedNotice(
@@ -509,7 +556,7 @@ export default function Planner() {
               : item.category === "hotel"
               ? " · Overnight stay"
               : " · Anytime"
-          }`,
+          }` + attendanceNotice(occurrence),
         );
       } else jump(item.date);
     }
@@ -519,11 +566,10 @@ export default function Planner() {
     day: string,
     time?: string,
     blockId?: string,
-    pathId?: string,
   ) => {
     try {
       const applied = await commitEdit(
-        moveEntry(trip, id, day, time, blockId, pathId),
+        moveEntry(trip, id, day, time, blockId, undefined, travelerId),
         trip,
         (visit) => {
           const original = entries.find(item => item.id === id);
@@ -543,7 +589,7 @@ export default function Planner() {
         if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime) agenda.change({ anytime: true });
         jump(day, placed?.id);
         if (placed?.date) setSavedNotice(placed.title + " · " + formatDate(placed.date) +
-          (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : ""));
+          (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") + attendanceNotice(placed));
       }
     } catch (e) {
       setError(message(e));
@@ -618,7 +664,7 @@ export default function Planner() {
       const values = edits.values(a);
       if (edits.draft(a.id)?.error) return actions.details(a.id);
       panels.visit({
-        kind: "item", fresh: true, base: trip,
+        kind: "item", fresh: true, base: trip, travelerId,
         initial: {
           ...libraryItem(trip, a), id: newId(), date: workingDay, notes: "",
           title: values.title, suggestedDuration: Number(values.duration) || undefined,
@@ -892,30 +938,22 @@ export default function Planner() {
                 </span>
               </div>
               <div className="board-actions">
-                {agenda.review && travelerId && <span>{trip.travelers.find(t => t.id === travelerId)?.name}</span>}
+                <div className="plan-switch">
+                  {profiles.length > 1 && <label className="day-select">
+                    <select aria-label="Viewing itinerary" title={"Viewing " + viewer.name + "’s itinerary"}
+                      value={travelerId} onChange={e => switchProfile(e.target.value)}>
+                      {profiles.map(t => <option key={t.id} value={t.id}>
+                        {t.name}{t.id === identity && t.name !== "You" ? " (you)" : ""}
+                      </option>)}
+                    </select>
+                  </label>}
+                  {!agenda.review && <button type="button" className="icon" aria-label="Travelers"
+                    title="Travelers · Add a guest" disabled={disabled}
+                    onClick={() => show({ kind: "split", mode: "travelers", base: trip })}>
+                    <UserPlus size={16} />
+                  </button>}
+                </div>
                 {!agenda.review && <>
-                  {trip.travelers.length > 0 && (
-                    <label className="day-select">
-                      <select
-                        aria-label="Itinerary view"
-                        value={travelerId}
-                        onChange={(event) => {
-                          const id = event.target.value;
-                          setView({ key: viewKey, id });
-                          try {
-                            localStorage.setItem(viewKey, id);
-                          } catch {}
-                        }}
-                      >
-                        <option value="">Whole group</option>
-                        {trip.travelers.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
                   <button
                     type="button"
                     className="outline-new"
@@ -936,7 +974,7 @@ export default function Planner() {
                     onDragStart={(event) => startDraftDrag(event, "split")}
                     onClick={() => show({ kind: "split", base: trip })}
                   >
-                    <Route size={16} aria-hidden="true" /> Split group
+                    <Route size={16} aria-hidden="true" /> Plan separately
                   </button>
                 </>}
                 <AgendaControls styleRow={styleRow} settings={agenda} colors={colors} onReview={() => {
@@ -1001,14 +1039,15 @@ export default function Planner() {
                     initial: { ...blankItem(day, time, "transport"), route: { from, to } },
                   })}
                   colors={colors}
-                  travelerId={travelerId || undefined}
+                  travelerId={travelerId}
+                  selfId={identity}
                   onAddDraft={(kind, day, time) => {
                     if (kind === "split")
                       show({ kind: "split", slot: { day, time }, base: trip });
                     else add(day, time, "transport");
                   }}
-                  onEditSplit={(splitId, mode) =>
-                    show({ kind: "split", splitId, mode, base: trip })
+                  onEditSplit={splitId =>
+                    show({ kind: "split", splitId, mode: "preview", base: trip })
                   }
                   onResizeSplit={async (id, endTime) => {
                     try {
@@ -1016,22 +1055,6 @@ export default function Planner() {
                     } catch (e) {
                       setError(message(e));
                     }
-                  }}
-                  onAddPathVisit={(date, time, pathId) => {
-                    const split = trip.splits.find((s) =>
-                      s.paths.some((p) => p.id === pathId),
-                    );
-                    if (!split) return;
-                    const initial = blankItem(date, time, "activity");
-                    const { endTime } = clockFields(split.time);
-                    if (initial.endTime && initial.endTime > endTime)
-                      initial.endTime = endTime;
-                    show({
-                      kind: "item",
-                      initial: { ...initial, pathId },
-                      base: trip,
-                      fresh: true,
-                    });
                   }}
                   focusDay={workspace.loaded ? workingDay : undefined}
                   reveal={tab === "agenda" ? reveal : undefined}
@@ -1044,12 +1067,14 @@ export default function Planner() {
                   onResize={async (id, endTime) => {
                     try {
                       const item = entries.find((i) => i.id === id);
-                      if (item)
-                        await commitEdit(
+                      if (item) {
+                        const saved = await commitEdit(
                           applyItem(trip, { ...item, endTime }),
                           trip,
                           visit => show({ kind: "item", initial: visit, fresh: false, base: trip }),
                         );
+                        if (saved && item.unusualAttendance) setSavedNotice(item.title + attendanceNotice(item));
+                      }
                     } catch (e) {
                       setError(message(e));
                     }
@@ -1101,6 +1126,13 @@ export default function Planner() {
                 <ActivityPicker trip={base} initial={initial} busy={busy} onCancel={cancel}
                   onSave={save} onDetails={item => panels.update(editor, { kind: "item", initial: item })} />
               </> : <ItemForm initial={initial} trip={base} isNew={editor.fresh}
+                travelerId={editor.travelerId ?? travelerId}
+                onSeparate={mode => {
+                  const visit = base.visits.find(v => v.id === initial.id);
+                  const split = visit && base.splits.find(s => timeOverlaps(s.time, visit.time));
+                  show({ kind: "split", base, fromVisit: initial.id, mode, splitId: split?.id });
+                }}
+                dirty={editor.dirty}
                 panel={{ title: activity?.name,
                   review: bookingReview?.editorId === initial.id ? bookingDecision : undefined, details: activity && trip.activities.some(a => a.id === activity.id)
                   ? () => actions.details(activity.id) : undefined }}
@@ -1150,53 +1182,44 @@ export default function Planner() {
         <SplitEditor
           onCancel={() => open(null)}
           trip={overlay.base}
-          initial={overlay.base.splits.find(
-            (s) => s.id === overlay.splitId,
-          )}
+          initial={overlay.base.splits.find(s => s.id === overlay.splitId)}
           day={overlay.slot?.day ?? workingDay}
           startTime={overlay.slot?.time}
           busy={busy}
+          viewer={!overlay.mode || overlay.mode === "new" || overlay.mode === "travelers" ? planningFor : viewer}
+          selfId={identity}
+          fromVisit={overlay.fromVisit}
+          onSwitch={switchProfile}
           mode={overlay.mode}
-          onSave={async (next) => {
+          onSave={async (next, notice) => {
             if (!(await commitEdit(next, overlay.base))) return;
+            if (overlay.fromVisit && panels.active) panels.discard(panels.active);
+            else panels.switchTo();
             open(null);
-            const previous = overlay.base.splits.find(
-              (s) => s.id === overlay.splitId,
-            );
-            const split = previous
-              ? next.splits.find((s) => s.id === previous.id)
-              : next.splits.find(
-                  (s) => !overlay.base.splits.some((old) => old.id === s.id),
-                );
-            if (split && split.time.start.instant !== previous?.time.start.instant) {
-              const { date, time } = clockFields(split.time);
-              jump(date, split.id);
-              if (overlay.mode === "move") {
-                setSavedNotice(
-                  `${split.title} · ${formatDate(date)} · ${formatTime(time)}`,
-                );
-              }
-            }
+            setTab("agenda");
+            const split = next.splits.find(s => s.id === overlay.splitId ||
+              !overlay.base.splits.some(old => old.id === s.id));
+            if (split && !overlay.base.splits.some(s => s.id === split.id &&
+              split.time.start.instant === s.time.start.instant)) jump(clockFields(split.time).date, split.id);
+            setSavedNotice(notice);
           }}
-          onDelete={
-            overlay.splitId
-              ? async () => {
-                  if (
-                    await commitEdit(
-                      {
-                        ...overlay.base,
-                        splits: overlay.base.splits.filter(
-                          (s) => s.id !== overlay.splitId,
-                        ),
-                      },
-                      overlay.base,
-                    )
-                  )
-                    open(null);
-                }
-              : undefined
-          }
         />
+      )}
+      {attendanceReview && (
+        <Dialog title="Review confirmed bookings" onClose={() => {
+          attendanceReview.resolve(false); setAttendanceReview(undefined);
+        }}>
+          <div className="form">
+            <p>Attendance is changing. Check the group size with each provider. Reservations stay unchanged.</p>
+            <ul>{attendanceReview.bookings.map((text,i) => <li key={i}>{text}</li>)}</ul>
+            <footer>
+              <button onClick={() => { attendanceReview.resolve(false); setAttendanceReview(undefined); }}>Cancel</button>
+              <button className="primary" onClick={() => {
+                attendanceReview.resolve(true); setAttendanceReview(undefined);
+              }}>Confirm attendance</button>
+            </footer>
+          </div>
+        </Dialog>
       )}
       {overlay && overlay.kind !== "item" && overlay.kind !== "split" && (
         <Dialog
@@ -1309,10 +1332,8 @@ export default function Planner() {
               entry={cloudEntry}
               account={!!account}
               onUpload={async () => {
-                const copy = structuredClone(trip);
-                copy.id = newId();
-                for (const k of collections)
-                  for (const r of copy[k]) r.tripId = copy.id;
+                if (!account) return;
+                const copy = cloudCopy(trip, account);
                 await persist(copy, true, true);
                 setActive(copy.id);
               }}

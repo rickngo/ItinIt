@@ -221,7 +221,7 @@ export default function Library({
         }}
         disabled={disabled}
         draggable={!disabled && section !== "transport"}
-        onDragStart={(e) => startActivityDrag(e, a.id, a.suggestedDuration)}
+        onDragStart={(e) => startActivityDrag(e, a.id)}
         onDragEnd={endActivityDrag}
       >
         <span
@@ -366,7 +366,7 @@ export default function Library({
                 <div id="general-activities" role="group" aria-label="General activities" hidden={!generalOpen}>
                   {reusable.map(a => (
                     <button key={a.id} disabled={disabled} draggable={!disabled}
-                      onDragStart={event => startActivityDrag(event, a.id, a.suggestedDuration)}
+                      onDragStart={event => startActivityDrag(event, a.id)}
                       onDragEnd={() => { endActivityDrag(); setGeneralOpen(false); }}
                       onClick={() => {
                         setGeneralOpen(false);

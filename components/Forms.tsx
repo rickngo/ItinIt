@@ -16,6 +16,10 @@ import {
   formatTime,
   clockFields,
   localEndpoint,
+  fitsSplit,
+  pathFor,
+  timeOverlaps,
+  travelerNames,
   endpointLabel,
   flightLandings,
   zoneAtInstant,
@@ -224,12 +228,16 @@ export function ItemForm({
   renderInterest,
   workingDay,
   panel,
+  onSeparate, travelerId, dirty,
   onCancel,
   onSave,
   onDelete,
 }: {
   initial: Item;
   workingDay: string;
+  onSeparate?: (mode: "new" | "attendance") => void;
+  travelerId?: string;
+  dirty?: boolean;
   panel?: { details?: () => void; title?: string; review?: ReactNode };
   onCancel: () => void;
   trip: Trip;
@@ -414,14 +422,15 @@ export function ItemForm({
           (entry) => entry.date === itineraryDay || entry.id === item.blockId,
         )
       : [];
-  const availableSplits =
-    timed && !block && !item.blockId
-      ? trip.splits.filter(
-          (split) =>
-            clockFields(split.time).date === itineraryDay ||
-            split.paths.some((path) => path.id === item.pathId),
-        )
-      : [];
+  const occurrenceTime = trip.visits.find(v => v.id === initial.id)?.time;
+  const period = occurrenceTime && trip.splits.find(s => timeOverlaps(s.time, occurrenceTime));
+  const selectedPath = period && travelerId && pathFor(period, travelerId);
+  const audience = initial.attendeeIds?.length ? travelerNames(trip, initial.attendeeIds) : "Everyone";
+  const outside = period && occurrenceTime && !fitsSplit(period.time, occurrenceTime);
+  const separate = (mode: "new" | "attendance") => <button type="button" className="activity-link"
+    disabled={dirty || busy} onClick={() => onSeparate?.(mode)}>
+    {mode === "new" ? "Plan separately" : "Customize"}
+  </button>;
 
   function change<K extends keyof Item>(key: K, value: Item[K]) {
     setItem((current) => ({ ...current, [key]: value }));
@@ -1199,25 +1208,22 @@ export function ItemForm({
           </label>
         </>
       )}
-      {availableSplits.length > 0 && (
-        <label>
-          Group path
-          <select
-            aria-label="Group path"
-            value={item.pathId || ""}
-            onChange={(e) => change("pathId", e.target.value || null)}
-          >
-            <option value="">Whole group</option>
-            {availableSplits.flatMap((split) =>
-              split.paths.map((path) => (
-                <option key={path.id} value={path.id}>
-                  {split.title} · {path.name}
-                </option>
-              )),
-            )}
-          </select>
-        </label>
-      )}
+      {onSeparate && timed && ordinaryActivity && !block && !item.blockId && occurrenceTime &&
+        <div className="visit-attendance">
+          {period && <>
+            <strong>Attending · {item.pathId === null ? "Everyone" : audience}</strong>
+            {outside && <small>Crosses the split. Customize attendance for the entire visit or adjust the split.</small>}
+            {initial.unusualAttendance && <small>Edits update this visit for all attendees.</small>}
+            {separate("attendance")}
+            {initial.pathId && <label className="check">
+              <input type="checkbox" checked={item.pathId === null}
+                onChange={e => change("pathId", e.target.checked ? null : initial.pathId)} />
+              Share with everyone
+            </label>}
+          </>}
+          {(!period || (selectedPath && selectedPath.travelerIds.length > 1)) && separate("new")}
+          {dirty && <small>Save changes before editing separate plans.</small>}
+        </div>}
       {!block &&
         !stay &&
         inPlan &&
@@ -1492,6 +1498,7 @@ export function ItemForm({
         >
           <div className="form" aria-busy={busy}>
             <p>{initial.date ? "Remove" : "Delete"} “{initial.title}”?</p>
+            {initial.unusualAttendance && <p>This removes the linked visit for {audience}.</p>}
             {initial.booked && <p>This removes the booking details here. It won’t cancel your reservation with the provider.</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <footer>
