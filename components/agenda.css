@@ -412,7 +412,15 @@ button.ag-event-title {
 .ag-plan-header svg { flex: none; }
 .ag-pinned-plans > div { min-width: 0; }
 .ag-list .ag-column > .ag-plan-header { position: relative; margin: 4px 0; }
-.ag-list .ag-plan-header > button { min-height: 32px; }
+.ag-list .ag-plan-header > :is(div, button) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 0;
+  min-height: 32px;
+  text-align: left;
+}
+.ag-list .ag-plan-header span + span { grid-column: 1; margin-left: 0; }
+.ag-list .ag-plan-header svg { grid-area: 1 / 2 / 3 / 3; }
 .ag-list .ag-plan-header span { white-space: normal; overflow-wrap: anywhere; }
 .ag-marks:has(svg + svg + svg) + .ag-card-copy { --mark-space: 48px; }
 

@@ -328,6 +328,7 @@ test("retains exceptions and a failed draft, and prevents incomplete guest and m
 test("keyboard users can start at the beginning of an empty separate plan in List", async ({ page }) => {
   await page.goto("/");
   await createTrip(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
   const name = "Marianna Alexandra Fernandes";
   const editor = await start(page, [name]);
   await button(editor, "Plan separately").press("Enter");
@@ -339,5 +340,8 @@ test("keyboard users can start at the beginning of an empty separate plan in Lis
   await button(page, "Cancel").click();
   await profile(page).selectOption({ label: name });
   await expect(header(page)).toHaveAccessibleName(new RegExp(name));
+  const names = await header(page).locator("span").first().boundingBox();
+  const times = await header(page).locator("span").last().boundingBox();
+  expect(times!.y).toBeGreaterThanOrEqual(names!.y + names!.height - 1);
   await expect(gap).toBeVisible();
 });
