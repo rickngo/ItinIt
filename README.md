@@ -27,6 +27,12 @@ Open **Transport → Add transport** to save a route on the working day. Leave b
 
 On group trips, use **Passengers** on each leg to change who goes. Switch travelers to see their journeys, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.
 
+Use **Select** on Itinerary to move plans to another day, shift their times, duplicate them or remove them together. Cmd/Ctrl-click toggles individual items and Shift-click includes a range. Review the affected plans before applying. Confirmed bookings stay with their originals. A change in ItinIt never updates a reservation with a provider.
+
+In **Activities**, choose **Select → Edit activities** for shared categories, subcategories, regions, subregions and suggested durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
+
+**Undo** and **Redo** beside the save status cover your own saved trip changes in this open page. Use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside text fields. Each group edit is one step. A new edit clears Redo. If someone else changed the same item, review their latest work or skip the blocked step. Reloading clears history.
+
 Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md).
 
 ## Verify changes

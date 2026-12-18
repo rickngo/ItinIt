@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { CheckCheck, Pencil, Undo2 } from "lucide-react";
+import { CheckCheck, Pencil } from "lucide-react";
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "./Forms";
 import { subcategories } from "./itemIcons";
@@ -163,16 +163,6 @@ export function SaveFeedback({
     <div className="activity-feedback" role="status">
       {d ? <Pencil size={14} /> : <CheckCheck size={16} />}
       {d ? (busy ? "Saving…" : "Editing…") : (receipt?.message ?? "Changes save automatically")}
-      {!d && receipt && (
-        <button
-          type="button"
-          disabled={busy}
-          className="activity-link"
-          onClick={() => edits.undo(activity)}
-        >
-          <Undo2 size={13} /> Undo
-        </button>
-      )}
     </div>
   );
 }

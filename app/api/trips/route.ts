@@ -21,6 +21,9 @@ export async function POST(request: Request) {
   try {
     if (input?.trip?.schemaVersion !== 2) throw Error();
     next = decodeTrip(input.trip);
+    if (input.reviewed !== undefined &&
+        (!Array.isArray(input.reviewed) || !input.reviewed.every((id: unknown) => typeof id === "string")))
+      throw Error();
     if (input.revision !== null) {
       if (input.base?.schemaVersion !== 2) throw Error();
       base = decodeTrip(input.base);
@@ -56,7 +59,7 @@ export async function POST(request: Request) {
           { status: 403 },
         );
       try {
-        trip = mergeEdit(base, trip, decodeTrip(latest.trip));
+        trip = mergeEdit(base, trip, decodeTrip(latest.trip), input.reviewed);
         revision = latest.revision;
       } catch (e) {
         return Response.json(

@@ -145,6 +145,7 @@ export async function saveCloudTrip(
   trip: Trip,
   revision: number | null,
   base?: Trip,
+  reviewed?: string[],
 ): Promise<CloudTrip> {
   const {
     data: { session },
@@ -158,7 +159,7 @@ export async function saveCloudTrip(
       "Content-Type": "application/json",
       Authorization: "Bearer " + session.access_token,
     },
-    body: JSON.stringify({ trip, revision, base }),
+    body: JSON.stringify({ trip, revision, base, reviewed }),
   });
   if (response.status === 409) throw new CloudConflictError();
   const result = await response.json();

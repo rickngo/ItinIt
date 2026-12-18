@@ -56,7 +56,6 @@ type Receipt = {
   tripId: string;
   id: string;
   revision: number;
-  undo: Partial<Values>;
   message: string;
 };
 
@@ -142,7 +141,6 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
               tripId: trip.id,
               id,
               revision,
-              undo: Object.fromEntries(changed.map((f) => [f, before[f]])),
               message: changed.map((f) => labels[f]).join(", ") + " saved",
             });
           replace(id, (current) => {
@@ -177,7 +175,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     draft,
     drafts,
     change,
-    receipt: receipt?.tripId === trip.id ? receipt : undefined,
+    receipt: receipt?.tripId === trip.id && find(receipt.id)?.revision === receipt.revision ? receipt : undefined,
     savedValues: (a: SavedActivity) => fields(trip, a),
     values: (a: SavedActivity) => ({ ...fields(trip, a), ...draft(a.id)?.changes }),
     discard: (id: string) => replace(id, () => undefined),
@@ -193,15 +191,5 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
             due: 0,
           },
       ),
-    undo: (a: SavedActivity) => {
-      if (receipt?.id !== a.id || draft(a.id)) return;
-      replace(a.id, () => ({
-        id: a.id,
-        revision: receipt.revision,
-        changes: receipt.undo,
-        due: 0,
-      }));
-      setReceipt(undefined);
-    },
   };
 }

@@ -78,6 +78,14 @@ Apply the whole selection together or leave it unchanged. Show overlaps and let 
 
 Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the current session only. Undo a bulk change in one step. Undo affects the traveler’s own changes and preserves unrelated edits by others. If someone else has since edited the same item, explain the conflict before allowing a reversal.
 
+#### Phase 6 controls
+
+- **Select** starts a deliberate selection in either agenda view or the full Activities collection. Click or tap again to toggle an item. Cmd/Ctrl-click can start directly. Shift-click selects a range in the displayed activity order or the agenda’s chronological order. Keep stays and untimed ideas out of timed ranges. A repeated stay or a multi-day leg counts once. **Cancel** or Escape leaves selection mode. Canceling a review returns to the selection.
+- **Move to day** anchors the earliest selected day. **Shift time** moves timed plans by whole minutes. A stay or standalone Anytime idea needs a date move. Keep each timed plan’s elapsed duration and spacing. A region includes its timed visits and possible stops. A split includes its paths and shared activities. Selecting a child too never doubles the move. Show the resulting changes and any affected nights, connections, overlaps and reservations before saving.
+- **Duplicate** copies only the selected occurrences and carried children. Keep the saved ideas, visit notes and attendance. Give copied plans their own identities. Leave confirmations, ticket references, seats and hotel quotes on the originals. A visit selected by itself stays within its outing or separate plan.
+- **Remove** keeps saved activities. A confirmed removal removes the itinerary’s copy of the booking and cannot cancel a provider reservation. Ending a split keeps its visits together by default. Offer to remove separate unbooked activities. Keep linked visits, alternatives and confirmed bookings scheduled.
+- Session history follows the current editor and trip across workspace tabs and traveler views within one browser tab. It starts empty on page load. Cmd/Ctrl+Z reverses one completed trip edit. Cmd/Ctrl+Shift+Z or Ctrl+Y reapplies it. Let text fields handle their own shortcuts. A new successful edit ends the redo sequence. Review affected bookings and overlaps on recovery too. Keep a blocked reversal from overwriting newer work and allow the editor to skip it. View settings, personal interest, account access and sharing settings stay separate.
+
 ## Planning and changing a trip
 
 - **Save an idea.** In Activities (including meals) and Accommodation, **New** saves an item with just a name in either list or card view. Saved-item editors put **Add to itinerary** in the footer and delete in the header.
@@ -92,6 +100,8 @@ Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the curr
 Open to a continuous list of saved activities, including scheduled ones. Keep card view available. Use a fixed header and sortable, resizable columns with a choice of visible fields. Show the activity name and subcategory icon, region, subregion, category, suggested duration, interest and itinerary placements. Offer grouping by region, subregion, category or planning status. Use traveler interest alone for prioritization.
 
 Distinguish unplanned activities, day assignments without a time, timed visits, alternatives and multiple visits. Show confirmed bookings in the list independently of placement status. Selecting the status reveals every placement and lets travelers jump to it. Make it clear which visits are booked when only some are confirmed.
+
+Use **Select** in the full Activities list or card view to edit categories, subcategories, regions, subregions and suggested durations together. **Select all shown** follows the current results. Narrowing results drops hidden rows from the selection. Leave untouched fields alone. A change between Activity and Food & drink resets an incompatible subcategory to General unless a replacement is chosen. Adding a saved custom category preserves other categories. Changes to the suggested duration affect future visits only. Defer bulk data entry.
 
 Allow inline edits to name, region, subregion, category, subcategory, suggested duration and interest. Keep previously saved custom categories available. Make adding one activity by name the primary flow. Support Enter and a visible add button. Keep bulk entry out of the default experience.
 
@@ -198,6 +208,6 @@ Create two trips. In one, save a suggestion, schedule it, move it across days by
 - [x] Show activity interest as stacked hearts with traveler initials.
 - The agenda’s visual treatment and exact controls are open where the brief gives an experience goal.
 - The phone agenda’s day navigation and its default day after the trip ends are open.
-- Choose which bulk edits to support first.
-- Decide whether to offer bulk entry separately.
+- [x] Support the five initial Activities fields and the four itinerary selection actions.
+- Defer bulk data entry. Its workflow remains open.
 - Choose how to present the whole-trip overview. Map timing, data sources and provider requirements remain open.

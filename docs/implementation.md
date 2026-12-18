@@ -1,6 +1,20 @@
 # ItinIt desktop implementation handoff
 
-**Phase 5 — Transport is ready for beta review.** Phase 4 was approved for continued development. Stop before Phase 6. Production requires separate explicit approval.
+**Phase 6 — Group edits and recovery is ready for beta review.** Phase 5 was approved for continued development. Stop before Phase 7. Production requires separate explicit approval.
+
+## Phase 6 handoff
+
+The Kyoto baseline opened on the agenda at desktop and phone widths. It had 17 saved activities, an outing with a visit and a possible stop, and separate one-step Undo actions for research and some visits. Ordinary clicks still open the same editors. [Select](../components/selection.ts), Cmd/Ctrl-click and Shift-click now work across the full Activities collection and the personal agenda. Calendar selection disables dragging, resizing and insertion until the traveler finishes. Escape or Cancel exits. A canceled review keeps the selection.
+
+- [Activity edits](../components/GroupEdits.tsx) apply category, subcategory, region, subregion and suggested duration together. Filters restrict **Select all shown**. Unchanged fields, existing visits and confirmations stay intact. Bulk entry remains deferred.
+- [Planning operations](../lib/planning.ts) expand outings and separate plans once, including possible stops and hidden paths. Move the first day, shift timed plans by minutes, duplicate independently or remove from the itinerary. Stays move by whole nights. Copies leave bookings and seats on the originals. Ending separate plans keeps visits by default. [Review](../components/changeReview.ts) includes changed nights, connections, reservations and overlaps. Keep overlap leaves neighboring plans in place.
+- [Personal history](../components/Recovery.tsx) is in memory for the current page, editor and trip. Profile changes keep the same editor. Only successful trip writes add a step. Undo and Redo check record contents, dependencies and current permissions. A competing edit blocks reversal and can be skipped. Reloading ends the history. Personal interest, view settings, sharing and account changes stay separate. The [API](../app/api/trips/route.ts) checks reviewed records before merging. No new trip fields, public data or database migration. See [group edits and recovery](cloud.md#group-edits-and-personal-recovery).
+
+The single Phase 6 Impeccable review scored 31/40 before corrections. The source detector flagged three style differences. All browser hits across five states belonged to existing calendar geometry outside the phase. The eight fixes cover storage errors, failed status, validation precedence, separate clear labels, keyboard focus, title alignment, category wording and keyboard hints. Hooks remained disabled. Chrome screenshots compared the approved agenda, Activities and booking references at 1440 × 900 and 1280 × 800, in both appearances, at 1024 × 640, 800 px and the 390 × 844 fallback. Selected rows keep their icons beside their names and the booking decision remains reachable.
+
+Type checking, the optimized build and all 118 Playwright checks passed. The 15 [group edit and recovery checks](../tests/group-edits.spec.ts) cover selection by keyboard and touch, filters, booking decisions, nested plans, independent copies, failed saves, repeated edits and two competing tabs. The full suite also covered the two-trip, drag, keyboard, multi-night stay and separate plan flows.
+
+Isolated PostgreSQL ran all eight migrations. The optimized API accepted an invited editor’s group edit and its reversal around an unrelated owner edit, and rejected stale, unauthorized and malformed requests. A read-only phone view using the fictional public response preserved shared events, switched anonymous groups, withheld private details and returned 404 after revocation. Hosted Google sign-in, invitation delivery and live revocation remain unverified.
 
 ## Phase 5 handoff
 

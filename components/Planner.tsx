@@ -37,6 +37,10 @@ import type { ActivityActions } from "./ActivityCollection";
 import { useActivityEdits } from "./useActivityEdits";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 import "./activities.css";
+import { GroupEdits, SelectButton, SelectionBar } from "./GroupEdits";
+import { Recovery, usePersonalHistory } from "./Recovery";
+import { useSelection } from "./selection";
+import "./group-edits.css";
 import ActivityPicker from "./ActivityPicker";
 import SplitEditor, { type PlanMode } from "./SplitEditor";
 import Agenda from "./Agenda";
@@ -56,6 +60,7 @@ import {
   deleteEntry,
   moveEntry,
   mergeEdit,
+  personalEdit,
   resizeSplit,
   cloudCopy,
 } from "@/lib/planning";
@@ -187,9 +192,19 @@ export default function Planner() {
   const [reveal, setReveal] = useState<{ day: string; now?: boolean; entry?: string; region?: string }>();
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
-  const [undoVisit, setUndoVisit] = useState<{ base: Trip; previous?: Item; id: string }>();
+  const historyKey = (account?.id ?? "local") + "/" + trip.id;
+  const history = usePersonalHistory(historyKey);
+  const [result, setResult] = useState("");
+  const [recoveryFailed, setRecoveryFailed] = useState(false);
   const panels = useVisitPanels(trip.id);
   const { panel } = panels;
+  const group = useSelection(trip, () => {
+    panels.switchTo();
+    workspace.closeDrawer();
+    agenda.setPanel(undefined);
+    setSavedNotice("");
+    setResult("");
+  });
   const [libraryMemory] = useState(() => new Map<string, LibraryMemory>());
   function jump(day: string, entry?: string, region?: string) {
     workspace.closeDrawer();
@@ -229,9 +244,11 @@ export default function Planner() {
   const travelerId = viewer.id;
   const agenda = useAgendaSettings(trip, account?.id ?? "local",travelerId);
   function switchProfile(id: string) {
+    group.cancel();
     panels.switchTo();
     open(null);
     setSavedNotice("");
+    setResult("");
     setView({ key: viewKey, id });
     try { sessionStorage.setItem(viewKey, id); } catch { /* The current tab can still switch. */ }
   }
@@ -329,6 +346,8 @@ export default function Planner() {
     };
   }, []);
   const setActive = (id: string) => {
+    group.cancel();
+    setResult("");
     panels.switchTo();
     select(id);
     try {
@@ -344,6 +363,7 @@ export default function Planner() {
     create = false,
     forceCloud = false,
     base = trip,
+    options: {recovery?:boolean; label?:string; reviewed?:string[]} = {},
   ) {
     if (!ready || lock.current)
       throw Error("Please wait for the current change to finish.");
@@ -351,19 +371,22 @@ export default function Planner() {
     setBusy(true);
     setFailedEdit(null);
     setSavedNotice("");
-    setUndoVisit(undefined);
+    setResult("");
     setError("");
     try {
+      const step = !create && !options.recovery && personalEdit(base,next,options.label);
       if (forceCloud || (!create && cloudEntry) || (create && account)) {
         const saved = await saveCloudTrip(
           next,
           create ? null : (cloudEntry?.revision ?? null),
           create ? undefined : base,
+          options.reviewed,
         );
         setCloud((prev) => [
           saved,
           ...prev.filter((c) => c.trip.id !== next.id),
         ]);
+        if (step) history.record(step);
         return saved.trip;
       } else {
         if (localBlocked)
@@ -374,9 +397,10 @@ export default function Planner() {
           const stored = readTrips() || local;
           const latest = stored.find((t) => t.id === next.id);
           if (!create && !latest) throw Error("Trip is missing.");
-          const merged = latest ? mergeEdit(base, next, latest) : next;
+          const merged = latest ? mergeEdit(base, next, latest, options.reviewed) : next;
           const updated = [...stored.filter((t) => t.id !== next.id), merged];
           writeTrips(updated);
+          if (step) history.record(step);
           setLocal(updated);
           return merged;
         };
@@ -406,6 +430,7 @@ export default function Planner() {
       stayDates:dates, dirty:!!dates || !!property });
   }
   const show = (m: Overlay | (VisitEditor & { kind: "picker" })) => {
+    if (group.active) group.cancel();
     setError("");
     if (m.kind === "item" && m.initial.category === "hotel") {
       if (m.initial.date) return openStay(m.initial.date, m.initial.activityId, m.fresh ? undefined : m.initial);
@@ -598,10 +623,6 @@ export default function Planner() {
           item.category === "food")
       ) {
         showOnAgenda(occurrence);
-        const original = agendaItems(base).find(row => row.id === occurrence.id);
-        const reversible = editor && !original?.pathId && !original?.unusualAttendance && !occurrence.booked && !original?.booked && !occurrence.options &&
-          (occurrence.kind === "idea" || occurrence.kind === "visit") && !occurrence.route;
-        setUndoVisit(reversible ? {base: saved, previous: original, id: occurrence.id} : undefined);
         setSavedNotice(
           `${item.title} · ${formatDate(occurrence.date!)}${
             occurrence.time
@@ -690,6 +711,8 @@ export default function Planner() {
     });
   function navigate(next: typeof tab) {
     if (next === tab) return;
+    group.cancel();
+    setResult("");
     panels.switchTo();
     agenda.setPanel(undefined);
     agenda.setReview(false);
@@ -702,6 +725,7 @@ export default function Planner() {
   const [entriesInProgress, setEntriesInProgress] = useState<Record<string, ActivityActions["entry"]>>({});
   const entry = entriesInProgress[trip.id];
   const actions: ActivityActions = {
+    group,
     entry, setEntry: value => setEntriesInProgress(prev => ({ ...prev, [trip.id]: value })),
     edits, selected: selected?.id ?? panels.active?.initial.activityId,
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
@@ -765,7 +789,7 @@ export default function Planner() {
   const failed = edits.drafts.find(d => d.error);
   const otherDraft = panels.drafts.find(d => d !== panels.active);
   const unsaved = !!(edits.drafts.length || panels.drafts.length || entry?.name);
-  const unsavedAnywhere = edits.hasPending || panels.sessions.some(s => s.dirty) ||
+  const unsavedAnywhere = !!group.review || edits.hasPending || panels.sessions.some(s => s.dirty) ||
     Object.values(entriesInProgress).some(e => e?.name);
   useEffect(() => {
     if (!unsavedAnywhere) return;
@@ -773,7 +797,7 @@ export default function Planner() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsavedAnywhere]);
-  const editing = editingColors || warning || overlap || unsaved || panels.active ||
+  const editing = group.review || editingColors || warning || overlap || unsaved || panels.active ||
     (overlay && ["new", "item", "picker", "split", "trip-settings"].includes(overlay.kind));
   const profileSwitch = <div className="plan-switch">
     {profiles.length > 1 && <label className="day-select">
@@ -785,7 +809,7 @@ export default function Planner() {
       </select>
     </label>}
     {(tab !== "agenda" || !agenda.review) && <button type="button" className="icon" aria-label="Travelers"
-      title="Travelers · Add a guest" disabled={disabled}
+      title="Travelers · Add a guest" disabled={disabled || group.active}
       onClick={() => show({ kind: "split", mode: "travelers", base: trip })}>
       <UserPlus size={16} />
     </button>}
@@ -793,7 +817,7 @@ export default function Planner() {
   const status = !ready ? "Loading…"
     : saving ? "Saving…"
     : unavailable ? "Storage unavailable"
-    : entry?.error || failed || panels.drafts.some(d => d.failed) || (overlay && failedEdit === overlay) ? "Not saved"
+    : recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || (overlay && failedEdit === overlay) ? "Not saved"
     : error ? "Check trip status"
     : interest.error ? "Check activity interest"
     : editing ? "Editing"
@@ -895,8 +919,33 @@ export default function Planner() {
               ))}
             </nav>
             <div className="trip-view-tools">
+              <Recovery
+                key={historyKey}
+                trip={trip}
+                {...history}
+                onFailure={setRecoveryFailed}
+                disabled={
+                  disabled ||
+                  !!edits.drafts.length ||
+                  !!panels.active?.dirty ||
+                  group.active ||
+                  !!overlay ||
+                  !!warning ||
+                  !!overlap ||
+                  !!bookingReview ||
+                  !!attendanceReview ||
+                  editingColors ||
+                  agenda.review
+                }
+                save={async (next, notice, base) => {
+                  await persist(next, false, false, base, { recovery: true });
+                  if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
+                    panels.switchTo();
+                  setResult(notice);
+                }}
+              />
               <span className="save-state" role="status"
-                data-problem={Boolean(unavailable || error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay))}>
+                data-problem={Boolean(unavailable || error || recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay))}>
                 {!ready || saving ? <LoaderCircle size={15} /> :
                   cloudEntry ? <Cloud size={15} /> : <Laptop size={15} />}
                 {status}
@@ -911,6 +960,10 @@ export default function Planner() {
               </div>
             </div>
           </div>
+          {result && <div className="saved-feedback group-result" role="status">
+            <Check size={15}/><span>{result}</span>
+            <button className="icon" aria-label="Dismiss update" onClick={()=>setResult("")}><X size={14}/></button>
+          </div>}
           {error && (
             <div className="notice" role="alert">
               {error}
@@ -984,7 +1037,7 @@ export default function Planner() {
                   aria-label={workspace.open ? "Collapse sidebar" : "Show sidebar"}
                   title={workspace.open ? "Collapse sidebar" : "Show sidebar"}
                   aria-expanded={workspace.open} aria-controls="planning-sidebar"
-                  onClick={workspace.toggle}>
+                  onClick={()=>{group.cancel();workspace.toggle();}}>
                   {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
                 </button>}
                 <div className="day-pager" ref={setPager} />
@@ -1005,7 +1058,8 @@ export default function Planner() {
               </div>
               <div className="board-actions">
                 {tab === "agenda" && profileSwitch}
-                {!agenda.review && <>
+                {!agenda.review && <SelectButton selection={group} disabled={disabled}/>}
+                {!agenda.review && !group.active && <>
                   <button
                     type="button"
                     className="outline-new"
@@ -1032,10 +1086,12 @@ export default function Planner() {
                 <AgendaControls styleRow={styleRow} settings={agenda} colors={colors} onReview={() => {
                   panels.switchTo();
                   workspace.closeDrawer();
+                  group.cancel();
                   agenda.setReview(!agenda.review);
                 }} />
               </div>
             </div>
+            {tab === "agenda" && <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length}/>}
             <div className="ag-style-row" ref={setStyleRow} />
             {agenda.failedSettings && <div role="alert" className="notice">
               Your {agenda.failedSettings} changed for this session. This device couldn’t save it.
@@ -1044,21 +1100,10 @@ export default function Planner() {
             {savedNotice && (
               <p className="saved-feedback" role="status">
                 <Check size={15} /> {savedNotice}
-                {undoVisit && <button disabled={disabled} className="activity-link" onClick={async () => {
-                  const { base, previous, id } = undoVisit;
-                  try {
-                    const next = previous ? applyItem(base, previous) : deleteEntry(base,id);
-                    if (await commitEdit(next,base)) {
-                      setUndoVisit(undefined);
-                      setSavedNotice("Visit change undone");
-                      if (previous?.date) jump(previous.date, previous.id);
-                    }
-                  } catch (e) { setError(message(e)); }
-                }}>Undo</button>}
               </p>
             )}
             <div className="board-layout">
-              <aside id="planning-sidebar" aria-label="Planning sidebar" hidden={!workspace.open || agenda.review}
+              <aside inert={group.active && tab==="agenda"} id="planning-sidebar" aria-label="Planning sidebar" hidden={!workspace.open || agenda.review}
                 onKeyDown={(event) => {
                   if (event.key === "Escape" && !event.defaultPrevented) {
                     workspace.toggle();
@@ -1080,6 +1125,7 @@ export default function Planner() {
                   key={trip.id}
                   pager={pager}
                   trip={trip}
+                  selection={tab === "agenda" ? group : undefined}
                   readOnly={disabled || agenda.review}
                   settings={agenda}
                   now={agenda.now}
@@ -1290,6 +1336,17 @@ export default function Planner() {
           </div>
         </main>
       </div>
+      {group.review && (
+        <GroupEdits
+          selection={group}
+          busy={busy}
+          onSave={async (next, base, label, reviewed) => {
+            await persist(next, false, false, base, { label, reviewed });
+            group.cancel();
+            setResult(label + " · Saved");
+          }}
+        />
+      )}
       {editingColors && (
         <ColorEditor
           trip={trip}

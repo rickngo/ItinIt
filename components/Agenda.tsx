@@ -70,9 +70,11 @@ import {
   type MinuteSpan, type Span, type Positioned, type RegionLayout, type SplitSpan,
 } from "./agendaLayout";
 import { placementPreview } from "./agendaPreview";
+import type {Selection} from "./selection";
 import "./agenda.css";
 
 export type AgendaProps = {
+  selection?:Selection;
   trip: Trip;
   colors?: Palette;
   readOnly?: boolean;
@@ -133,6 +135,7 @@ type Resize = {
 };
 
 export default function Agenda({
+  selection,
   trip,
   colors = {},
   readOnly = false,
@@ -215,10 +218,27 @@ export default function Agenda({
   const hasFlexible = items.some(
     (item) => item.date && !item.blockId && item.kind === "idea",
   );
-  const canAdd = !readOnly && Boolean(onAdd);
+  const selecting = selection?.active;
+  function pick(id:string) {
+    if (!selection || readOnly) return {};
+    return {
+      "aria-pressed":selecting ? selection.ids.includes(id):undefined,
+      ...selection.handlers(id,()=>{
+        // Range order follows visible dates and local times. A stay or
+        // collapsed suggestion must never slip into a timed range.
+        const source = items.find(i=>i.id===id);
+        const rows = source?.kind==="stay" || source?.kind==="idea"
+          ? items.filter(i=>i.kind===source.kind && i.blockId===source.blockId)
+          : [...items.filter(isTimed),...trip.splits.map(s=>({id:s.id,...clockFields(s.time)}))];
+        return rows.sort((a,b)=>
+          (a.date+"T"+a.time).localeCompare(b.date+"T"+b.time)).map(i=>i.id);
+      }),
+    };
+  }
+  const canAdd = !selecting && !readOnly && Boolean(onAdd);
   const canEdit = !readOnly && Boolean(onEdit);
-  const canMove = !readOnly && Boolean(onMove);
-  const canResize = !list && !readOnly && Boolean(onResize);
+  const canMove = !selecting && !readOnly && Boolean(onMove);
+  const canResize = !selecting && !list && !readOnly && Boolean(onResize);
 
   const dragEntryRef = useRef<{
     item: Item;
@@ -464,7 +484,7 @@ export default function Agenda({
   }
 
   function acceptsDrop(event: DragEvent, target: DropTarget) {
-    if (readOnly || target.day < trip.startDate || target.day > trip.endDate)
+    if (selecting || readOnly || target.day < trip.startDate || target.day > trip.endDate)
       return false;
     if (event.dataTransfer.types.includes(DRAFT_DRAG_TYPE)) {
       return Boolean(
@@ -727,6 +747,7 @@ export default function Agenda({
         {canEdit ? (
           <button
             type="button"
+            {...pick(item.id)}
             className="ag-chip-title"
             aria-label={stayAction ? `${stayAction} ${title}` : undefined}
             aria-description={description || undefined}
@@ -888,6 +909,7 @@ export default function Agenda({
             type="button"
             className="ag-event-title"
             aria-label={label}
+            {...pick(item.id)}
             onClick={() => onEdit?.(item.id)}
           >
             {content}
@@ -968,6 +990,7 @@ export default function Agenda({
               type="button"
               className="ag-event-title"
               aria-label={label}
+              {...pick(item.id)}
               onClick={() => onEdit?.(item.id)}
             >
               {content}
@@ -1061,7 +1084,7 @@ export default function Agenda({
         </select><span title={duration}>{list ? duration : short}</span>
       </> : !readOnly && onEditSplit ?
         <button type="button" title={label} aria-label={"Separate plans for " + label}
-          onClick={() => onEditSplit(split.id)}>{content}<ChevronDown size={14} /></button> :
+          {...pick(split.id)} onClick={() => onEditSplit(split.id)}>{content}<ChevronDown size={14} /></button> :
         <div title={label}>{content}</div>}
     </div>;
   }
@@ -1416,7 +1439,7 @@ export default function Agenda({
                   {!list && periods.map(w => <Fragment key={w.split.id}>
                     <div className="ag-plan-tint" style={{ top: (w.start / 60 - from) * hourHeight,
                       height: ((preview?.id === w.split.id && w.last ? preview.end : w.end) - w.start) / 60 * hourHeight }}>
-                      {w.last && !readOnly && onResizeSplit && resizeHandle(w)}
+                      {w.last && !selecting && !readOnly && onResizeSplit && resizeHandle(w)}
                     </div>
                     {w.header !== undefined && planHeader(w)}
                   </Fragment>)}

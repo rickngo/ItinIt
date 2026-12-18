@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   CalendarPlus,
   CheckCircle2,
+  Square, SquareCheck,
   Columns3,
   ListFilter,
   Pencil,
@@ -13,6 +14,8 @@ import {
 } from "lucide-react";
 import type { Trip, SavedActivity } from "@/lib/model";
 import { InterestButton } from "./ActivityInterest";
+import type {Selection} from "./selection";
+import {SelectButton,SelectionBar} from "./GroupEdits";
 import { ActivityField } from "./ActivityFields";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import { itemIcon } from "./itemIcons";
@@ -32,6 +35,7 @@ import {
 } from "./activityRows";
 
 export type ActivityActions = {
+  group: Selection;
   edits: ActivityEdits;
   selected?: string;
   details: (id: string, visits?: boolean) => void;
@@ -261,6 +265,12 @@ export default function ActivityCollection({
         (descending ? -1 : 1) * compare(a[order], b[order]) ||
         compare(a.name, b.name),
     );
+  const selection = actions.group;
+  const orderIds = [...pinned, ...rest].map(row=>row.a.id);
+  useLayoutEffect(()=>{
+    if (selection.active && !selection.review && selection.ids.some(id=> !orderIds.includes(id)))
+      selection.selectAll(selection.ids.filter(id=>orderIds.includes(id)));
+  },[selection,orderIds]);
   const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 50px";
   // A frame can arrive before React mounts the new row or replaces an inline input.
   const [focusTarget, requestFocus] = useState<{ row: string } | "details">();
@@ -282,7 +292,7 @@ export default function ActivityCollection({
   function render(row: ActivityRow) {
     const { a, visits, booked, people } = row;
     const Icon = itemIcon(a.kind, a.subcategory);
-    const active = selected === a.id;
+    const active = selection.active ? selection.ids.includes(a.id) : selected === a.id;
     const outside = !matching.has(a.id);
     const editingField = editing?.id === a.id ? editing.field : undefined;
     function start(field: Field) {
@@ -312,6 +322,7 @@ export default function ActivityCollection({
         </span>
       ) : (
         <button
+          tabIndex={selection.active?-1:undefined}
           className="inline-value"
           title={"Edit " + labels[field].toLowerCase()}
           aria-label={"Edit " + labels[field].toLowerCase() + " for " + a.name}
@@ -333,6 +344,14 @@ export default function ActivityCollection({
                 aria-pressed={active}
                 onClick={() => details(a.id)}
                 onKeyDown={(e) => {
+                  if (selection.active || e.shiftKey || e.ctrlKey || e.metaKey) {
+                    if (e.key === " " || e.key === "Enter") {
+                      e.preventDefault();
+                      selection.pick(a.id,e,orderIds);
+                      return;
+                    }
+                    if (e.key === "F2") return;
+                  }
                   if (e.key === "Enter") {
                     e.preventDefault();
                     details(a.id);
@@ -350,9 +369,10 @@ export default function ActivityCollection({
                   const target =
                     buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
                   target?.focus();
-                  target?.click();
+                  if (!selection.active) target?.click();
                 }}
               >
+                {selection.active && (active ? <SquareCheck className="group-check" size={18}/> : <Square className="group-check" size={18}/>)}
                 <span
                   className="category-icon library-swatch"
                   role="img"
@@ -430,12 +450,14 @@ export default function ActivityCollection({
         className="activity-row library-entry"
         data-activity={a.id}
         data-selected={active}
+        data-selecting={selection.active}
+        {...(!creating && !disabled ? selection.handlers(a.id,()=>orderIds) : {})}
         onClick={(e) => {
           if (!(e.target as Element).closest("button,input,select")) details(a.id);
         }}
       >
         {visible.map((k) => (
-          <div key={k} className={"cell activity-col-" + k}>
+          <div key={k} inert={selection.active && k!=="name"} className={"cell activity-col-" + k}>
             {cells[k]}
           </div>
         ))}
@@ -458,9 +480,10 @@ export default function ActivityCollection({
           <small>
             {shown.length} of {rows.length} matching
           </small>
+          <SelectButton selection={selection} disabled={disabled || creating}/>
           <button
             className="primary library-new"
-            disabled={disabled || creating}
+            disabled={disabled || creating || selection.active}
             onClick={() => actions.setEntry({ name: "" })}
           >
             <Plus size={16} /> New activity
@@ -549,6 +572,7 @@ export default function ActivityCollection({
           )}
         </div>
       </div>
+      <SelectionBar selection={selection} order={orderIds} disabled={disabled || !!edits.drafts.length}/>
       <div className={"activity-scroll " + view} ref={scroller}>
         <div className="activity-table" style={{ gridTemplateColumns: tracks }}>
           {view === "list" && (
