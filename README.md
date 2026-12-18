@@ -19,6 +19,10 @@ Open [the local app](http://localhost:3000). The starter trip and edits are stor
 
 Choose **Travelers** in the agenda toolbar to add names or start with **Plan separately**. Switch people to see each itinerary. Open the tinted interval to preview other plans or change who goes together. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
 
+Open **Accommodation** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The date fields and **Move entire stay** offer the same changes by keyboard or touch. Review the affected nights before saving.
+
+Use **Staying** to select guests independently of separate plans. **Compare hotels** keeps quotes and confirmations with each property. A comparison can stay undecided. Choosing an unbooked hotel leaves it planned. Open a night without a hotel to override automatic overnight coverage or add an explanation.
+
 Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md).
 
 ## Verify changes

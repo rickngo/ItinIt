@@ -122,15 +122,15 @@ In the Transport sidebar, show **Add transport**, upcoming journeys in chronolog
 
 Show an interactive date-based timeline of nights above saved accommodation. Display the hotel’s region when known. Leave uncovered nights without an assumed destination. Select a stay to edit it or an uncovered night to start a stay. Let travelers drop a saved hotel on a night, move a stay without changing its length and resize it from either end. Offer equivalent date controls and protect confirmed bookings.
 
-Label each night **Booked**, **Planned**, **Needs accommodation** or **No accommodation needed**. A Friday check-in and Sunday checkout covers Friday and Saturday. Editing or moving the stay updates every affected night. Count through the night before the trip ends. Include the final night if a stay checks out after the trip’s end date. On the final day, show scheduled stays and omit the missing-accommodation prompt.
+Label each night **Booked**, **Planned**, **Comparing · X options**, **In transit**, **Needs accommodation** or **No accommodation needed**. A Friday check-in and Sunday checkout covers Friday and Saturday. Editing or moving the stay updates every affected night. Count through the night before the trip ends. Include the final night if a stay checks out after the trip’s end date. On the final day, show scheduled stays and omit the missing-accommodation prompt.
 
-Save accommodation with a name alone. To plan a stay, select or name the property and set the dates. Optional details include region, subregion, address, check-in and checkout times, notes, booking link, price, currency, cancellation deadline and confirmation number. Show approaching cancellation deadlines in the app. Defer external notifications. Allow concurrent stays and defer room management.
+Save accommodation with a name alone. To plan a stay, select or name the property and set the dates. Optional details include region, subregion, address, check-in and checkout times, notes, booking link, price, currency, cancellation deadline and confirmation number. Highlight cancellation deadlines in the app from seven days before the deadline through the deadline day. Defer external notifications. Allow concurrent stays and defer room management.
 
-When travelers choose to compare hotels, show the options side by side beneath the selected date range. Let the choice stay undecided. Choosing one sets the plan and automatically keeps the others as backups. A choice alone does not confirm a booking.
+When travelers choose to compare hotels, show the options side by side beneath the selected date range. While undecided, show **Comparing · X options** on each affected night. Count these nights separately from planned and booked nights, even if a candidate has a reservation. Choosing one sets the plan and automatically keeps the others as backups. A choice alone does not confirm a booking.
 
 Accept a nightly rate or total in the quoted currency, calculate the other amount and indicate whether taxes and fees are included when known. Changing the shared dates updates every option’s intended dates. Preserve the original quotes and flag them for review.
 
-Let travelers mark **No accommodation needed** with an optional explanation. Show **In transit** automatically when transport covers midnight through 5 am, accounting for elapsed time and time zone changes. Allow manual overrides and preserve existing stays. Keep hotel policy times separate from intended arrival and departure. Show check-in and checkout in the **Stay** row and offer optional actions to schedule them as timed visits.
+Let travelers mark **No accommodation needed** with an optional explanation. Show **In transit** automatically when timed transport spans the entire midnight–5 am window on the morning after that night, using the departure location’s local clock. Compare the actual departure and arrival instants with both window boundaries, including changes in UTC offset, daylight saving time and crossings of the date line. Allow manual overrides, including returning to automatic coverage, and preserve existing stays. Keep hotel policy times separate from intended arrival and departure. Show check-in and checkout in the **Stay** row and offer optional actions to schedule them as timed visits.
 
 The agenda’s **Stay** row puts departures in the top slot and arrivals in the bottom slot. Door-and-arrow icons show **Check out** and **Check in** on hover or keyboard focus. An ongoing stay fills both slots.
 
@@ -180,7 +180,7 @@ Activities outside a split are for everyone. Use **Plan separately** even for a 
 
 For existing visits offer **Start fresh** (default, leave visits with the others), **Keep shared** (one linked visit) and **Make a copy** (independent visits without copied bookings). Hide these choices when there are no affected visits. Show **Keep and link confirmed bookings** checked by default only when confirmed bookings exist and the selected action does not already keep everything shared.
 
-Stays and journeys can have their own travelers even outside a split. Default to everyone or the selected traveler's group during a split. Show each traveler's stays, missing nights, journeys and in-transit coverage in their itinerary. An overnight journey only covers travelers on that journey.
+Stays and journeys can have their own travelers even outside a split. Default to everyone or the selected traveler's group during a split. For a new stay, determine that group at the intended arrival time, falling back to the hotel’s check-in time and then 3 pm local time. Travelers can change the guest list independently of a split. Show each traveler's stays, missing nights, journeys and in-transit coverage in their itinerary. An overnight journey only covers travelers on that journey.
 
 **Current planning controls.** Use **Travelers** beside the itinerary selector to add guests independently of a split. Start a split from the toolbar or an existing timed visit. Select the interval header to preview the other plans, edit who goes together, plan separately again or move the period. Moving the period carries each visit in it once, preserving offsets, durations and reservations. Region outings and their nested stops stay together. Change the end with the date and time fields or the grid handle. Keep assigned visits inside the period or explicitly share them with everyone before moving them out.
 
@@ -199,5 +199,4 @@ Create two trips. In one, save a suggestion, schedule it, move it across days by
 - The phone agenda’s day navigation and its default day after the trip ends are open.
 - Choose which bulk edits to support first.
 - Decide whether to offer bulk entry separately.
-- Decide how undecided hotel options appear in coverage and which local clock anchors the overnight window across time zones.
 - Choose how to present the whole-trip overview. Map timing, data sources and provider requirements remain open.

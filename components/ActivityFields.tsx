@@ -26,11 +26,11 @@ export function ActivityField({
   const label = inline
     ? labels[field] + " for " + activity.name
     : field === "title"
-      ? "Activity name"
+      ? activity.kind === "hotel" ? "Name" : "Activity name"
       : field === "duration"
         ? "Duration (min)"
         : field === "activityNotes"
-          ? "Notes · shared across visits"
+          ? activity.kind === "hotel" ? "Hotel notes" : "Notes · shared across visits"
           : labels[field];
   const props = {
     "aria-label": label,
@@ -46,7 +46,7 @@ export function ActivityField({
       : field === "tags"
         ? trip.categories.map((c) => c.name)
         : [];
-  const options = subcategories[values.category === "food" ? "food" : "activity"];
+  const options = subcategories[values.category === "hotel" ? "hotel" : values.category === "food" ? "food" : "activity"];
   const control =
     field === "category" ? (
       <select
@@ -89,11 +89,11 @@ export function ActivityField({
         <input
           {...props}
           required={field === "title"}
-          type={field === "url" ? "url" : "text"}
+          type={field === "url" ? "url" : field.startsWith("policy") ? "time" : "text"}
           list={suggestions.length ? id : undefined}
           placeholder={
             field === "title"
-              ? "Activity name"
+              ? activity.kind === "hotel" ? "Name" : "Activity name"
               : inline
                 ? "—"
                 : field === "tags"

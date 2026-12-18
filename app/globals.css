@@ -816,40 +816,11 @@ button:disabled {
   color: var(--muted);
   font-size: 0.83rem;
 }
-.night-flow,
 .leg-list {
   list-style: none;
   padding: 0;
   margin: 16px 0 0;
 }
-.night-flow {
-  display: flex;
-  overflow-x: auto;
-  gap: 0;
-  padding: 4px 2px 10px;
-}
-.night-flow li {
-  position: relative;
-  flex: 1 0 135px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  padding-right: 12px;
-}
-.night-flow li::before {
-  content: "";
-  position: absolute;
-  top: 13px;
-  height: 1px;
-  left: 26px;
-  right: 0;
-  background: var(--line);
-}
-.night-flow li:last-child::before {
-  display: none;
-}
-.night-marker,
 .leg-icon {
   display: grid;
   place-items: center;
@@ -859,38 +830,13 @@ button:disabled {
   color: var(--muted);
   border-radius: 50%;
 }
-.booked .night-marker {
-  color: #2b6747;
-  background: #deeddf;
-}
-.tentative .night-marker {
-  color: #435e77;
-  background: #e7eef4;
-}
-.missing .night-marker {
-  color: #8a6432;
-  background: #f6edda;
-}
-.night-flow time,
 .leg-time time {
   font-size: 0.76rem;
   color: var(--muted);
 }
-.night-flow strong,
 .leg-list strong {
   display: block;
   font-size: 0.85rem;
-}
-.stay-name {
-  display: block;
-  border: 0;
-  background: transparent;
-  padding: 3px 0;
-  text-align: left;
-  font-size: 0.77rem;
-  color: var(--action);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .leg-list li + li {
   border-top: 1px solid var(--line);
@@ -943,9 +889,6 @@ button:disabled {
   .full .view-list .library-swatch {
     width: 26px;
     height: 26px;
-  }
-  .night-flow li {
-    flex-basis: 128px;
   }
 }
 

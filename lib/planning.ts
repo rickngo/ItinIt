@@ -1,3 +1,4 @@
+import { datesOf, defaultGuests } from "./accommodation";
 import {
   addDays,
   agendaItems,
@@ -27,6 +28,10 @@ import {
   validateTrip,
   type Collection,
   type Item,
+  stayOptions,
+  type HotelStay,
+  type NightOverride,
+  type SavedActivity,
   type Trip,
   type TimeRange,
   type TimedVisit,
@@ -168,6 +173,10 @@ export function cloudCopy(trip: Trip, account: { id: string; name: string }) {
     const replace = (id: string) => id === "local-traveler" ? local.id : id;
     for (const split of copy.splits)
       for (const path of split.paths) path.travelerIds = path.travelerIds.map(replace);
+    for (const stay of copy.stays)
+      if (stay.travelerIds) stay.travelerIds = stay.travelerIds.map(replace);
+    for (const night of copy.nightOverrides)
+      if (night.travelerId) night.travelerId = replace(night.travelerId);
     for (const visit of copy.visits) {
       if (!visit.attendance) continue;
       visit.attendance.include = visit.attendance.include.map(replace);
@@ -447,6 +456,40 @@ export function resizeSplit(trip: Trip, id: string, endTime: string): Trip {
   return next;
 }
 
+// Keep an existing confirmation anchored to the original dates across all moves.
+function preserveReservations(before: HotelStay, after: HotelStay) {
+  for (const booking of after.bookings) {
+    const old = before.bookings.find(b => b.activityId === booking.activityId);
+    booking.reserved = old?.reserved ?? datesOf(old ? before : after);
+  }
+}
+
+export function saveStay(trip: Trip, stay: HotelStay, additions: SavedActivity[] = []) {
+  const next = structuredClone(trip);
+  const row = structuredClone(stay);
+  const original = next.stays.find(s => s.id === row.id);
+  preserveReservations(original ?? row, row);
+  if (original) next.stays[next.stays.indexOf(original)] = row;
+  else next.stays.push(row);
+  for (const property of additions) {
+    if (!property.name.trim()) throw Error("Enter the property name or select a saved place.");
+    next.activities.push({ ...property, name: property.name.trim() });
+  }
+  validateTrip(next);
+  return next;
+}
+
+export function changeNight(trip: Trip, day: string, travelerId?: string, status?: NightOverride["status"], reason?: string) {
+  const next = structuredClone(trip);
+  const current = next.nightOverrides.find(n => n.day === day && n.travelerId === travelerId);
+  next.nightOverrides = next.nightOverrides.filter(n => n !== current);
+  if (status) next.nightOverrides.push({
+    ...newRow(trip, current?.id), day, travelerId, status, reason: reason?.trim() || undefined,
+  });
+  validateTrip(next);
+  return next;
+}
+
 export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
   const t = structuredClone(trip);
   if (draft.kind === "block") {
@@ -487,12 +530,14 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
     draft.date &&
     !choice;
   // Scheduling a saved idea must never write stale research back to its row.
-  const savedVisit = a && draft.date && (a.kind === "activity" || a.kind === "food");
+  const savedVisit = a && draft.date && a.kind !== "transport";
   if ((!choice || !a) && !reuseMode && !savedVisit) {
     const fields = {
       name: draft.title.trim(),
       kind: draft.category,
       subcategory: draft.subcategory || undefined,
+      policyIn: draft.policyIn || undefined,
+      policyOut: draft.policyOut || undefined,
       subRegion: clean(draft.subRegion) || undefined,
       suggestedDuration: draft.suggestedDuration,
       address: clean(draft.location),
@@ -531,8 +576,11 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
   if (!draft.date) return finishTravelEdit(trip, t);
   const row = newRow(t, entryId);
   if (draft.category === "hotel") {
-    t.stays.push({
+    const existing = trip.stays.find(s => s.id === entryId);
+    if (existing) throw Error("Open the stay to edit its dates and reservations.");
+    return saveStay(t, {
       ...row,
+      travelerIds: defaultGuests(t, travelerId, draft.date, source.policyIn),
       activityId: source.id,
       checkIn: draft.date,
       checkOut: draft.endDate || addDays(draft.date, 1),
@@ -541,7 +589,6 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
         ? [{ activityId: source.id, reference: draft.bookingReference }]
         : [],
     });
-    return finishTravelEdit(trip, t);
   }
   if (!draft.time) {
     if (original?.booked)
@@ -730,6 +777,7 @@ export function moveEntry(
   if (b) throw Error("Drop a region onto a time on the agenda.");
   if (s) {
     const nights = daysBetween(s.checkIn, s.checkOut);
+    preserveReservations(s, s);
     s.checkIn = date;
     s.checkOut = addDays(date, nights);
     return finishTravelEdit(trip, t);
@@ -785,7 +833,7 @@ export function deleteEntry(trip: Trip, id: string) {
   } else if (t.activities.some((a) => a.id === id)) {
     if (
       t.dayIdeas.some((i) => i.activityId === id) ||
-      t.stays.some((s) => s.activityId === id) ||
+      t.stays.some(s => stayOptions(s).some(o => o.activityId === id)) ||
       t.visits.some((v) =>
         v.plan.kind === "choice"
           ? v.plan.candidateActivityIds.includes(id)
@@ -829,7 +877,7 @@ export function mergeEdit(base: Trip, next: Trip, latest: Trip): Trip {
   if (base.timeZone !== latest.timeZone) throw new EditConflict();
   // A participant or period change can silently alter the scope of a visit
   // edit, even when the two edits touch different rows. Recheck that context.
-  if (base.splits.length || next.splits.length || latest.splits.length) {
+  if (base.splits.length || next.splits.length || latest.splits.length || base.stays.length || next.stays.length || latest.stays.length) {
     const touched = <T extends { id: string }>(before: T[], after: T[]) => {
       const rows = new Map(after.map(r => [r.id, r]));
       const changes: T[] = [];
@@ -848,7 +896,7 @@ export function mergeEdit(base: Trip, next: Trip, latest: Trip): Trip {
       const periods = touched(base.splits, groups.splits);
       if (!roster && !periods.length) return false;
       if (roster && (touched(base.splits, edits.splits).length ||
-          touched(base.stays, edits.stays).some(s => s.bookings.length))) return true;
+          touched(base.stays, edits.stays).some(s => !s.travelerIds && s.bookings.length))) return true;
       return touched(base.visits, edits.visits).some(visit =>
         (roster && visit.bookings.length) || periods.some(s => timeOverlaps(visit.time, s.time)));
     };

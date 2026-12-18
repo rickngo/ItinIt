@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BadgeCheck, CalendarPlus, X } from "lucide-react";
-import { reusableActivities, type Item, type SavedActivity, type Trip } from "@/lib/model";
+import { dateRange } from "@/lib/accommodation";
+import { stayOptions, stayStatus, reusableActivities, type Item, type SavedActivity, type Trip } from "@/lib/model";
 import { DeleteDialogAction, Dialog } from "./Forms";
 import { ActivityField, SaveFeedback } from "./ActivityFields";
 import { placementLabel } from "./activityRows";
@@ -66,6 +67,8 @@ export default function ActivityPanel({
   const [error, setError] = useState("");
   const { edits } = actions;
   const id = activity.id;
+  const hotel = activity.kind === "hotel";
+  const stays = trip.stays.filter(s => stayOptions(s).some(o => o.activityId === id));
   const visits = entries
     .filter((v) => (v.options ? v.options.some((o) => o.id === id) : v.activityId === id))
     .sort((a, b) => (a.date! + a.time).localeCompare(b.date! + b.time));
@@ -77,7 +80,7 @@ export default function ActivityPanel({
   return (
     <>
       <PanelHeader
-        title="Activity details"
+        title={hotel ? "Hotel details" : "Activity details"}
         close={close}
         remove={() => setDeleting(true)}
         disabled={busy}
@@ -89,6 +92,11 @@ export default function ActivityPanel({
           {field("region")}
           {field("subRegion")}
         </div>
+        {hotel ? <>
+          {field("subcategory")}
+          <div className="fields">{field("policyIn")}{field("policyOut")}</div>
+          <small>Hotel policy only. Set your arrival and departure on each stay.</small>
+        </> : <>
         <div className="fields">
           {field("category")}
           {field("subcategory")}
@@ -97,7 +105,7 @@ export default function ActivityPanel({
           {field("duration")}
           {interest}
         </div>
-        <small>New visits use this duration. Existing times stay the same.</small>
+        <small>New visits use this duration. Existing times stay the same.</small></>}
         {field("location")}
         {field("activityNotes")}
         <details
@@ -142,6 +150,13 @@ export default function ActivityPanel({
           </div>
         </details>
         <div ref={list} tabIndex={-1} className="visit-list">
+          {hotel ? <>
+            <h3>Stays · {stays.length}</h3>
+            {stays.map(s => <div className="visit-line" key={s.id}>
+              <span>{dateRange(s)} · {s.comparing || s.activityId === id ? stayStatus(s) : "Backup"}</span>
+              <button className="activity-link" onClick={() => edit(entries.find(e => e.id === s.id)!)}>Edit stay</button>
+            </div>)}
+          </> : <>
           <h3>Visits · {visits.length}</h3>
           {!visits.length && <small>No visits scheduled</small>}
           {visits.map((visit) => {
@@ -179,12 +194,12 @@ export default function ActivityPanel({
                 </button>
               </div>
             );
-          })}
+          })}</>}
         </div>
         <footer>
           <button
             className="primary"
-            disabled={busy || !!edits.draft(id)?.error}
+            disabled={busy || (hotel ? !!edits.draft(id) : !!edits.draft(id)?.error)}
             onClick={() => actions.schedule(activity)}
           >
             <CalendarPlus size={16} /> Add to itinerary
@@ -194,8 +209,8 @@ export default function ActivityPanel({
       {deleting && (
         <Dialog title="Delete from library" onClose={() => setDeleting(false)}>
           <div className="form">
-            <p>Delete “{activity.name}” from saved activities?</p>
-            {visits.length > 0 && (
+            <p>Delete “{activity.name}” from {hotel ? "saved accommodation" : "saved activities"}?</p>
+            {stays.length > 0 ? <p>Remove this hotel from its stays and comparisons first.</p> : visits.length > 0 && (
               <p>Remove its visits and suggestions first. All bookings will stay in place.</p>
             )}
             {error && (
@@ -209,7 +224,7 @@ export default function ActivityPanel({
               </button>
               <button
                 className="danger confirm-delete"
-                disabled={busy || !!visits.length}
+                disabled={busy || !!visits.length || !!stays.length}
                 onClick={async () => {
                   try {
                     await remove();

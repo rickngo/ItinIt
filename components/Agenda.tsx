@@ -51,6 +51,7 @@ import {
   type Item,
   type Trip,
 } from "@/lib/model";
+import { nightInfo } from "@/lib/accommodation";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
   ACTIVITY_DRAG_TYPE,
@@ -172,6 +173,8 @@ export default function Agenda({
       endDate: [trip.endDate, ...dates].sort().at(-1)!,
     });
   }, [timed, trip.startDate, trip.endDate]);
+  const overnights = useMemo(() => new Map(tripDays(trip).slice(0,-1)
+    .map(day => [day, nightInfo(trip,day,travelerId)])), [trip,travelerId]);
   const list = settings.list;
   const scrollRef = useRef<HTMLDivElement>(null);
   const pinned = useRef<HTMLDivElement>(null);
@@ -1216,11 +1219,12 @@ export default function Agenda({
               <span>Stay</span>
             </div>
             {days.map((day) => {
-              const checkouts = stays.filter((stay) => stay.endDate === day);
-              const checkins = stays.filter((stay) => stay.date === day);
+              const night = overnights.get(day);
+              const checkouts = stays.filter((stay) => !stay.comparing && stay.endDate === day);
+              const checkins = stays.filter((stay) => !stay.comparing && stay.date === day);
               const ongoing = stays.filter(
                 (stay) =>
-                  stay.date && stay.endDate && stay.date < day && day < stay.endDate,
+                  stay.date && stay.endDate && (stay.date < day || (stay.comparing && stay.date === day)) && day < stay.endDate,
               );
               const hasTransition = checkouts.length > 0 || checkins.length > 0;
               const hasOngoing = ongoing.length > 0;
@@ -1250,20 +1254,18 @@ export default function Agenda({
                       {ongoing.map((stay) => compactItem(stay, day))}
                     </div>
                   )}
-                  {!hasTransition &&
-                    !hasOngoing &&
-                    day !== trip.endDate && (
-                      <div className="ag-stay-group ag-stay-ongoing">
+                  {!checkins.length && !hasOngoing && night && day >= trip.startDate && (
+                      <div className={"ag-stay-group " + (hasTransition ? "ag-stay-checkin" : "ag-stay-ongoing")}>
                         {canAdd ? (
                           <button
                             className="ag-empty"
                             type="button"
                             onClick={() => onAdd?.(day, undefined, "hotel")}
                           >
-                            <Plus size={13} aria-hidden="true" /> Add stay
+                            {night.status === "Needs accommodation" ? <><Plus size={13} aria-hidden="true" /> Add stay</> : night.status}
                           </button>
                         ) : (
-                          <span className="ag-dash">—</span>
+                          <span className="ag-dash">{night.status === "Needs accommodation" ? "—" : night.status}</span>
                         )}
                       </div>
                     )}

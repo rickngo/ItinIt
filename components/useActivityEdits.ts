@@ -20,6 +20,8 @@ export const labels = {
   tags: "Custom categories",
   activityNotes: "Notes",
   url: "Website",
+  policyIn: "Hotel check-in",
+  policyOut: "Hotel checkout",
 };
 export type Field = keyof typeof labels;
 type Values = Record<Field, string>;
@@ -35,6 +37,8 @@ function fields(trip: Trip, activity: SavedActivity): Values {
     duration: item.suggestedDuration?.toString() || "",
     location: item.location,
     url: item.url,
+    policyIn: item.policyIn ?? "",
+    policyOut: item.policyOut ?? "",
     activityNotes: item.activityNotes || "",
     tags: item.tags?.join(", ") || "",
   };
@@ -58,7 +62,7 @@ type Receipt = {
 
 function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Values>) {
   const v = { ...fields(trip, activity), ...changes };
-  if (!v.title.trim()) throw Error("Enter an activity name.");
+  if (!v.title.trim()) throw Error(activity.kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.");
   const duration = v.duration ? Number(v.duration) : undefined;
   if (
     duration !== undefined &&
@@ -75,7 +79,7 @@ function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Value
   return applyItem(trip, {
     ...item,
     ...v,
-    category: v.category === "food" ? "food" : "activity",
+    category: activity.kind === "hotel" ? "hotel" : v.category === "food" ? "food" : "activity",
     suggestedDuration: duration,
     tags: changes.tags === undefined ? item.tags : v.tags.split(","),
   });

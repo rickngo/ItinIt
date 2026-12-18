@@ -19,6 +19,7 @@ import { itemIcon, subcategories, transportPresets } from "./itemIcons";
 import { categoryNames } from "./Forms";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
+  stayOptions, stayStatus, staysFor,
   reusableActivities,
   savedTransportModes,
   formatDate,
@@ -47,7 +48,7 @@ export default function Library({
   entries,
   actions,
   onExpand,
-  onAddStay,
+  onAddStay, travelerId,
   memory,
   onEdit,
   onUseReusable,
@@ -67,7 +68,8 @@ export default function Library({
   section?: LibrarySection;
   entries: Item[];
   onExpand: () => void;
-  onAddStay: () => void;
+  onAddStay: (id?: string) => void;
+  travelerId: string;
   memory: Map<string, LibraryMemory>;
   interestByActivity: Map<string, ActivityInterest[]>;
   viewer: string;
@@ -159,10 +161,11 @@ export default function Library({
           ? v.plan.activityId === a.id
           : v.plan.candidateActivityIds.includes(a.id),
       );
-      const stays = trip.stays.filter((s) => s.activityId === a.id);
+      const stays = staysFor(trip, travelerId).filter(s => stayOptions(s).some(o => o.activityId === a.id));
       const idea = trip.dayIdeas.some((i) => i.activityId === a.id);
       return {
         a,
+        stays,
         planned: stays.length > 0 || visits.length > 0 || idea,
         regionName: trip.regions.find((r) => r.id === a.regionId)?.name || "",
       };
@@ -185,16 +188,17 @@ export default function Library({
     return sortOrder === "az" ? order : -order;
   });
   const templates = sortedLibrary.filter(({ a }) => reusableIds.has(a.id));
+  const grouped = groupActivities || (!full && section === "hotel");
   const planned = sortedLibrary.filter(
-    ({ a, planned }) => groupActivities && !reusableIds.has(a.id) && planned,
+    ({ a, planned }) => grouped && !reusableIds.has(a.id) && planned,
   );
   const available = sortedLibrary.filter(
-    ({ a, planned }) => !reusableIds.has(a.id) && (!groupActivities || !planned),
+    ({ a, planned }) => !reusableIds.has(a.id) && (!grouped || !planned),
   );
 
   function renderEntry({
     a,
-    regionName,
+    regionName, stays,
   }: (typeof library)[number]) {
     const isReusable = reusableIds.has(a.id);
     const isPreset = presetIds.has(a.id);
@@ -217,6 +221,7 @@ export default function Library({
             onUseTransportPreset(a.name, a.subcategory, persistedIds.has(a.id) ? a.id : undefined);
           else if (isReusable) onUseReusable(a.id);
           else if (groupActivities) actions.schedule(a);
+          else if (!full && section === "hotel") onAddStay(a.id);
           else onEdit(a.id);
         }}
         disabled={disabled}
@@ -249,7 +254,9 @@ export default function Library({
             {section === "activity" && (
               <span className="column-subregion">{a.subRegion || "—"}</span>
             )}
-            <span className="column-category">{categories}</span>
+            <span className="column-category">{section === "hotel" ? stays.map(s =>
+              formatDate(s.checkIn) + " – " + formatDate(s.checkOut) + " · " +
+              (s.comparing ? "Option" : s.activityId === a.id ? stayStatus(s) : "Backup")).join(" / ") || "Unplanned" : categories}</span>
           </>
         )}
       </button>
@@ -495,18 +502,18 @@ export default function Library({
             {full && section === "activity" && (
               <span className="column-subregion">Subregion</span>
             )}
-            <span className="column-category">Category</span>
+            <span className="column-category">{section === "hotel" ? "Stay dates · Status" : "Category"}</span>
 
           </div>
         )}
-        {groupActivities && (
+        {grouped && (
           <details className="activity-submenu" open>
             <summary>
               Unplanned <span className="count">{available.length}</span>
             </summary>
             <div className="activity-submenu-items">
               {available.map(renderEntry)}
-              {!available.length && library.length > 0 && <p className="shelf-caption">No unplanned activities.</p>}
+              {!available.length && library.length > 0 && <p className="shelf-caption">No unplanned {section === "hotel" ? "hotels" : "activities"}.</p>}
             </div>
           </details>
         )}
@@ -520,7 +527,7 @@ export default function Library({
             </div>
           </details>
         )}
-        {!groupActivities && available.map(renderEntry)}
+        {!grouped && available.map(renderEntry)}
         {!library.length && !legs.length && (
           <p className="shelf-caption">
             {hasFilters ? "No matching " : "No "}{(full ? sectionTitles[section] : sidebarTitle).toLowerCase()}.

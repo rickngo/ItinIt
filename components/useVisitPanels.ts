@@ -7,6 +7,7 @@ export type VisitEditor = {
   fresh: boolean;
   base: Trip;
   travelerId?: string;
+  stayDates?: { checkIn: string; checkOut: string };
   dirty?: boolean;
   failed?: boolean;
 };
@@ -38,10 +39,14 @@ export function useVisitPanels(tripId: string) {
         s.initial.id === id ||
         (editor.fresh &&
           s.fresh &&
+          (editor.initial.category !== "hotel" || (s.travelerId === editor.travelerId && s.initial.date === editor.initial.date)) &&
           editor.initial.activityId &&
           editor.initial.activityId === s.initial.activityId),
     );
-    if (existing) return switchTo({ kind: "visit", id: existing.initial.id });
+    if (existing) {
+      if (editor.stayDates) update(existing, { stayDates: editor.stayDates });
+      return switchTo({ kind: "visit", id: existing.initial.id });
+    }
     setSessions((all) => [...all.filter((s) => s.dirty), editor]);
     select({ kind: "visit", id });
   }

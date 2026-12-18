@@ -38,6 +38,9 @@ export type Item = legacy.Item & {
   attendeeIds?: string[];
   unusualAttendance?: boolean;
   crossing?: boolean;
+  comparing?: boolean;
+  policyIn?: string;
+  policyOut?: string;
   activityNotes?: string;
   conflict?: boolean;
   conflictIds?: string[];
@@ -80,6 +83,8 @@ const activity = row.extend({
   categoryIds: z.array(id),
   address: text.optional(),
   website: text.optional(),
+  policyIn: z.iso.time({ precision: -1 }).optional(),
+  policyOut: z.iso.time({ precision: -1 }).optional(),
   notes: text.optional(),
 });
 const idea = row.extend({
@@ -127,12 +132,40 @@ const block = row.extend({
   regionId: id,
   time: range,
 });
+const dates = z.object({ checkIn: date, checkOut: date }).refine(d => d.checkIn < d.checkOut);
+const stayOption = z.object({
+  activityId: id,
+  quote: z.object({
+    amount: z.number().nonnegative(),
+    basis: z.enum(["nightly", "total"]),
+    currency: text.regex(/^[A-Z]{3}$/),
+    fees: z.enum(["included", "extra", "unknown"]),
+    dates,
+  }).optional(),
+  deadline: date.optional(),
+  link: z.url({ protocol: /^https?$/ }).optional(),
+  notes: text.optional(),
+});
+export type StayOption = z.infer<typeof stayOption>;
+const nightOverride = row.extend({
+  day: date,
+  travelerId: id.optional(),
+  status: z.enum(["No accommodation needed", "Needs accommodation", "In transit"]),
+  reason: text.optional(),
+});
+export type NightOverride = z.infer<typeof nightOverride>;
 const stay = row.extend({
+  // activityId is the chosen property, or the first candidate while undecided.
+  comparing: z.boolean().optional(),
+  options: z.array(stayOption).min(1).optional(),
+  travelerIds: z.array(id).min(1).optional(),
+  arrival: z.iso.time({ precision: -1 }).optional(),
+  departure: z.iso.time({ precision: -1 }).optional(),
   activityId: id,
   checkIn: date,
   checkOut: date,
   notes: text.optional(),
-  bookings: z.array(booking),
+  bookings: z.array(booking.extend({ reserved: dates.optional() })),
 });
 const split = row.extend({
   title: text.trim().min(1),
@@ -164,6 +197,7 @@ const tripSchema = z.object({
   visits: z.array(visit),
   blocks: z.array(block),
   stays: z.array(stay),
+  nightOverrides: z.array(nightOverride),
   regions: z.array(named),
   categories: z.array(named),
   travelers: z.array(named),
@@ -174,6 +208,17 @@ export type DayIdea = z.infer<typeof idea>;
 export type TimedVisit = z.infer<typeof visit>;
 export type RegionBlock = z.infer<typeof block>;
 export type HotelStay = z.infer<typeof stay>;
+
+export function stayOptions(s: HotelStay): StayOption[] {
+  return s.options ?? [{ activityId: s.activityId }];
+}
+export function stayStatus(s: HotelStay) {
+  if (s.comparing) return `Comparing · ${stayOptions(s).length} options`;
+  return s.bookings.some(b => b.activityId === s.activityId) ? "Booked" : "Planned";
+}
+export function staysFor(trip: Trip, person?: string) {
+  return trip.stays.filter(s => !person || !s.travelerIds || s.travelerIds.includes(person));
+}
 
 export function savedTransportModes(trip: Trip): SavedActivity[] {
   const legacyLegs = new Set<string>();
@@ -196,6 +241,7 @@ export const collections = [
   "visits",
   "blocks",
   "stays",
+  "nightOverrides",
   "regions",
   "categories",
   "travelers",
@@ -227,6 +273,7 @@ export function emptyTrip({
     visits: [],
     blocks: [],
     stays: [],
+    nightOverrides: [],
     regions: [],
     categories: [],
     travelers: [],
@@ -597,15 +644,28 @@ export function validateTrip(t: Trip) {
         "This visit falls outside its trip or has an unknown region block.",
       );
   }
-  for (const s of t.stays)
-    if (
-      !activities.has(s.activityId) ||
-      !dayOk(s.checkIn) ||
-      s.checkOut <= s.checkIn ||
-      s.checkOut > addDays(t.endDate, 1) ||
-      s.bookings.some((b) => b.activityId !== s.activityId)
-    )
-      throw Error("Check the hotel's stay dates.");
+  const people = ids("travelers");
+  const hotels = new Set(t.activities.filter(a => a.kind === "hotel").map(a => a.id));
+  for (const s of t.stays) {
+    const options = stayOptions(s).map(o => o.activityId);
+    if (s.travelerIds?.some(id => !people.has(id)) ||
+        (s.travelerIds && new Set(s.travelerIds).size !== s.travelerIds.length))
+      throw Error("Check the travelers on this stay.");
+    if (!options.includes(s.activityId) || options.some(id => !hotels.has(id)) ||
+        new Set(options).size !== options.length || (s.comparing && options.length < 2) ||
+        s.bookings.some(b => !options.includes(b.activityId)) ||
+        new Set(s.bookings.map(b => b.activityId)).size !== s.bookings.length)
+      throw Error("Check the properties and reservations for this stay.");
+    if (!dayOk(s.checkIn) || s.checkOut <= s.checkIn || s.checkOut > addDays(t.endDate, 1))
+      throw Error("Choose a check-in during the trip and a later checkout by " + formatDate(addDays(t.endDate, 1)) + ".");
+  }
+  const overrides = new Set<string>();
+  for (const night of t.nightOverrides) {
+    const key = JSON.stringify([night.day, night.travelerId]);
+    if (!dayOk(night.day) || (night.travelerId && !people.has(night.travelerId)) || overrides.has(key))
+      throw Error("Check the traveler and date for this overnight override.");
+    overrides.add(key);
+  }
 }
 export function isTrip(value: unknown): value is Trip {
   try {
@@ -621,6 +681,8 @@ export function libraryItem(t: Trip, a: SavedActivity): Item {
     activityId: a.id,
     kind: "activity",
     title: a.name,
+    policyIn: a.policyIn,
+    policyOut: a.policyOut,
     category: a.kind,
     subcategory: a.subcategory,
     subRegion: a.subRegion,
@@ -759,15 +821,17 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
     ...regionItems,
     ...dayIdeas,
     ...visits,
-    ...t.stays.map((s): Item => ({
+    ...staysFor(t, travelerId).map((s): Item => ({
       ...base(s.activityId),
       id: s.id,
       kind: "stay",
       date: s.checkIn,
       endDate: s.checkOut,
       notes: s.notes || "",
-      bookingReference: s.bookings[0]?.reference,
-      booked: !!s.bookings.length,
+      ...(s.comparing ? { comparing:true, title: stayStatus(s), location: "", url: "", region: "" } : {}),
+      attendeeIds: s.travelerIds,
+      bookingReference: s.comparing ? undefined : s.bookings.find(b => b.activityId === s.activityId)?.reference,
+      booked: stayStatus(s) === "Booked",
     })),
   ];
 }
@@ -864,7 +928,7 @@ export function decodeTrip(value: unknown): Trip {
     "schemaVersion" in value &&
     value.schemaVersion === 2
   ) {
-    const normalized: unknown = { travelers: [], splits: [], ...value };
+    const normalized: unknown = { travelers: [], splits: [], nightOverrides: [], ...value };
     if (isTrip(normalized)) {
       // Earlier rosters could have unassigned people. Give them the original
       // plan, retaining unstaffed paths for review without inventing guests.

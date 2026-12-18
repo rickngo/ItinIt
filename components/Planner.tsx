@@ -45,6 +45,8 @@ import { useAppearance, useWorkspace } from "./useWorkspace";
 import { startDraftDrag } from "./agendaDrag";
 import { ColorEditor, defaults, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection, type LibraryMemory } from "./Library";
+import StayEditor from "./StayEditor";
+import { dateRange, sameDates, type Dates } from "@/lib/accommodation";
 import { Accommodation, Transport } from "./TripLogistics";
 import {
   applyItem,
@@ -154,6 +156,7 @@ export default function Planner() {
     [tab, setTab] = useState<"agenda" | LibrarySection>("agenda");
   const appearance = useAppearance();
   const [styleRow, setStyleRow] = useState<HTMLDivElement | null>(null);
+  const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const [pager, setPager] = useState<HTMLDivElement | null>(null);
   const sidebarToggle = useRef<HTMLButtonElement>(null);
   const cloudEntry = cloud.find((c) => c.trip.id === selection);
@@ -272,7 +275,7 @@ export default function Planner() {
   } | null>(null);
   const [bookingReview, setBookingReview] = useState<{
     changes: BookingChange[]; editorId?: string; resolve: (ok: boolean) => void;
-    stay?: { name: string; current: string; proposed: string };
+    stay?: { name: string; current: string; proposed: string; reservations: string[] };
   }>();
   const [attendanceReview, setAttendanceReview] = useState<{
     bookings: string[]; resolve: (yes: boolean) => void;
@@ -386,8 +389,19 @@ export default function Planner() {
     }
   }
   const edits = useActivityEdits(trip, busy, persist);
+  function openStay(day: string, property?: string, existing?: Item, dates?: Dates) {
+    workspace.closeDrawer();
+    const initial = existing ?? { ...blankItem(day,null,"hotel"), activityId:property,
+      title:trip.activities.find(a => a.id === property)?.name ?? "" };
+    panels.visit({ kind:"item", base:trip, fresh:!existing, initial, travelerId,
+      stayDates:dates, dirty:!!dates || !!property });
+  }
   const show = (m: Overlay | (VisitEditor & { kind: "picker" })) => {
     setError("");
+    if (m.kind === "item" && m.initial.category === "hotel") {
+      if (m.initial.date) return openStay(m.initial.date, m.initial.activityId, m.fresh ? undefined : m.initial);
+      if (!m.fresh) return panels.switchTo({kind:"details",id:m.initial.id,visits:false});
+    }
     if (m.kind === "picker" || (m.kind === "item" && m.initial.date &&
       m.initial.kind !== "block" && ["activity","food"].includes(m.initial.category))) {
       panels.visit({ ...m, travelerId });
@@ -445,11 +459,20 @@ export default function Planner() {
     for (const stay of base.stays) {
       if (!stay.bookings.length) continue;
       const after = next.stays.find(row => row.id === stay.id);
-      if (!after || (stay.checkIn === after.checkIn && stay.checkOut === after.checkOut)) continue;
-      const dates = (row: typeof stay) => formatDate(row.checkIn) + " – " + formatDate(row.checkOut);
-      const name = base.activities.find(activity => activity.id === stay.activityId)?.name ?? "Stay";
+      if (!after) continue; // Removal has its own confirmation with every reference.
+      const reservationChange = stay.bookings.some(b => !after.bookings.some(a => a.activityId === b.activityId && a.reference === b.reference));
+      if (!reservationChange && sameDates(stay,after) && stay.activityId === after.activityId &&
+        !!stay.comparing === !!after.comparing && samePeople(stay.travelerIds ?? [],after.travelerIds ?? [])) continue;
+      const reservations = stay.bookings.map(b => {
+        const name = base.activities.find(a => a.id === b.activityId)?.name;
+        const kept = after.bookings.some(a => a.activityId === b.activityId);
+        return [name,b.reference,dateRange(b.reserved ?? stay),kept ? "Reserved" : "Remove confirmation"].filter(Boolean).join(" · ");
+      });
+      const name = agendaItems(base).find(i => i.id === stay.id)!.title;
+      const proposed = planned.find(i => i.id === stay.id)!.title;
       const ok = await new Promise<boolean>(resolve => setBookingReview({
-        changes: [], stay: { name, current: dates(stay), proposed: dates(after) }, resolve,
+        changes: [], stay: { name, reservations, current: dateRange(stay), proposed: proposed + " · " + dateRange(after) +
+          (next.travelers.length ? " · " + (after.travelerIds ? travelerNames(next,after.travelerIds) : "Everyone") : "") }, resolve,
       }));
       if (!ok) return false;
     }
@@ -463,8 +486,9 @@ export default function Planner() {
     const bookings = affected.filter(row => row.booked).map(row =>
       row.title + " · " + travelerNames(next, row.attendeeIds!, identity));
     if (base.travelers.length && next.travelers.length > base.travelers.length)
-      for (const stay of planned.filter(row => row.kind === "stay" && row.booked))
-        bookings.push(stay.title + " · " + formatDate(stay.date!));
+      for (const stay of next.stays.filter(s => !s.travelerIds))
+        for (const b of stay.bookings)
+          bookings.push(next.activities.find(a => a.id === b.activityId)!.name + " · " + formatDate(stay.checkIn));
     if (bookings.length) {
       const ok = await new Promise<boolean>(resolve => setAttendanceReview({ bookings, resolve }));
       if (!ok) return false;
@@ -661,6 +685,7 @@ export default function Planner() {
       return id;
     },
     schedule: a => {
+      if (a.kind === "hotel") return openStay(workingDay,a.id);
       const values = edits.values(a);
       if (edits.draft(a.id)?.error) return actions.details(a.id);
       panels.visit({
@@ -683,7 +708,8 @@ export default function Planner() {
         document.getElementById("tab-" + section)?.focus();
       }}
       entries={entries}
-      onAddStay={() => add(workingDay, undefined, "hotel")}
+      travelerId={travelerId}
+      onAddStay={id => openStay(workingDay,id)}
       memory={libraryMemory}
       trip={trip}
       full={full}
@@ -728,6 +754,21 @@ export default function Planner() {
   }, [unsavedAnywhere]);
   const editing = editingColors || warning || overlap || unsaved || panels.active ||
     (overlay && ["new", "item", "picker", "split", "trip-settings"].includes(overlay.kind));
+  const profileSwitch = <div className="plan-switch">
+    {profiles.length > 1 && <label className="day-select">
+      <select aria-label="Viewing itinerary" title={"Viewing " + viewer.name + "’s itinerary"}
+        value={travelerId} onChange={e => switchProfile(e.target.value)}>
+        {profiles.map(t => <option key={t.id} value={t.id}>
+          {t.name}{t.id === identity && t.name !== "You" ? " (you)" : ""}
+        </option>)}
+      </select>
+    </label>}
+    {(tab === "hotel" || !agenda.review) && <button type="button" className="icon" aria-label="Travelers"
+      title="Travelers · Add a guest" disabled={disabled}
+      onClick={() => show({ kind: "split", mode: "travelers", base: trip })}>
+      <UserPlus size={16} />
+    </button>}
+  </div>;
   const status = !ready ? "Loading…"
     : saving ? "Saving…"
     : unavailable ? "Storage unavailable"
@@ -747,6 +788,7 @@ export default function Planner() {
   const bookingDecision = bookingReview && <div className="form booking-decision">
     {bookingReview.stay && <>
       <strong>{bookingReview.stay.name}</strong>
+      {bookingReview.stay.reservations.map(r => <span key={r}>{r}</span>)}
       <span>Current plan · {bookingReview.stay.current}</span>
       <span>New plan · {bookingReview.stay.proposed}</span>
     </>}
@@ -872,7 +914,7 @@ export default function Planner() {
             <div className="notice" role="alert">
               {edits.find(failed.id)?.name} · {failed.error}
               {edits.find(failed.id) ? <button className="outline-new" onClick={() => {
-                navigate("activity"); actions.details(failed.id);
+                navigate(edits.find(failed.id)?.kind === "hotel" ? "hotel" : "activity"); actions.details(failed.id);
               }}>Review edits</button> : <button onClick={() => edits.discard(failed.id)}>Discard draft</button>}
             </div>
           )}
@@ -881,9 +923,10 @@ export default function Planner() {
               <button className="activity-link" onClick={() => navigate("activity")}>Resume</button>
             </div>}
           {otherDraft && <div className="draft-notice">
-            Unsaved visit · {otherDraft.initial.title || formatDate(otherDraft.initial.date!)}
+            Unsaved {otherDraft.initial.category === "hotel" ? "stay" : "visit"} · {otherDraft.initial.title || formatDate(otherDraft.initial.date!)}
             <button className="activity-link" onClick={() => {
-              if (tab !== "activity") navigate("agenda");
+              if (otherDraft.initial.category === "hotel") navigate("hotel");
+              else if (tab !== "activity") navigate("agenda");
               agenda.setReview(false);
               panels.visit(otherDraft);
             }}>Resume</button>
@@ -896,8 +939,16 @@ export default function Planner() {
                   workingDay={workingDay}
                   trip={trip}
                   disabled={disabled}
-                  onEdit={edit}
-                  onAdd={(day) => add(day, undefined, "hotel")}
+                  person={travelerId}
+                  profiles={profileSwitch}
+                  selected={panels.active?.initial.id}
+                  editing={panels.active?.dirty && panels.active.initial.category === "hotel"}
+                  comparisonRef={setComparison}
+                  onEdit={(id,dates) => {
+                    const existing = entries.find(i => i.id === id)!;
+                    openStay(existing.date!,undefined,existing,dates);
+                  }}
+                  onAdd={openStay}
                 />
               )}
               {tab === "transport" && (
@@ -938,21 +989,7 @@ export default function Planner() {
                 </span>
               </div>
               <div className="board-actions">
-                <div className="plan-switch">
-                  {profiles.length > 1 && <label className="day-select">
-                    <select aria-label="Viewing itinerary" title={"Viewing " + viewer.name + "’s itinerary"}
-                      value={travelerId} onChange={e => switchProfile(e.target.value)}>
-                      {profiles.map(t => <option key={t.id} value={t.id}>
-                        {t.name}{t.id === identity && t.name !== "You" ? " (you)" : ""}
-                      </option>)}
-                    </select>
-                  </label>}
-                  {!agenda.review && <button type="button" className="icon" aria-label="Travelers"
-                    title="Travelers · Add a guest" disabled={disabled}
-                    onClick={() => show({ kind: "split", mode: "travelers", base: trip })}>
-                    <UserPlus size={16} />
-                  </button>}
-                </div>
+                {tab === "agenda" && profileSwitch}
                 {!agenda.review && <>
                   <button
                     type="button"
@@ -1084,7 +1121,8 @@ export default function Planner() {
             </div>
           </div>
           {selected && panel?.kind === "details" && (
-            <aside className="activity-panel" aria-label="Activity details" key={selected.id}>
+            <aside className="activity-panel" role={selected.kind === "hotel" ? "dialog" : undefined}
+              aria-label={selected.kind === "hotel" ? "Edit item" : "Activity details"} key={selected.id}>
               <ActivityPanel activity={selected} actions={actions} trip={trip} busy={disabled} entries={entries}
                 focusVisits={panel.visits} close={() => panels.switchTo()}
                 interest={renderInterest(selected.id)} edit={v => edit(v.id)} view={showOnAgenda}
@@ -1114,6 +1152,27 @@ export default function Planner() {
               try { await saveItem(draft, editor); }
               catch (e) { panels.update(editor, { failed: true }); throw e; }
             };
+            if (initial.category === "hotel") return <section key={base.id + "/" + initial.id}
+              role="dialog" aria-modal="false" aria-label={editor.fresh ? "Add itinerary item" : "Edit item"}
+              className="activity-panel stay-panel" hidden={editor !== panels.active}>
+              <StayEditor editor={editor} visible={editor === panels.active} comparison={comparison}
+                cancel={cancel} busy={disabled} dirty={() => { if (!editor.dirty) panels.update(editor, {}); }}
+                save={async (next,day) => {
+                  try {
+                    if (await commitEdit(next,base)) {
+                      panels.discard(editor);
+                      jump(day);
+                      if (tab === "agenda") setSavedNotice("Overnight plan updated · " + formatDate(day));
+                    }
+                  } catch (e) { panels.update(editor,{failed:true}); throw e; }
+                }}
+                schedule={(day,time,kind,hotel) => {
+                  const routine = reusableActivities(trip).find(a => a.id === "reusable-activity-"+kind)!;
+                  panels.visit({kind:"item",fresh:true,base:trip,travelerId,initial:{
+                    ...libraryItem(trip,routine),id:newId(),date:day,time,notes:hotel,
+                  }});
+                }}/>
+            </section>;
             return <section key={base.id + "/" + initial.id} role="dialog" aria-modal="false" aria-label={title}
               hidden={editor !== panels.active} className="activity-panel visit-panel"
               onChangeCapture={() => { if (!editor.dirty) panels.update(editor, {}); }}

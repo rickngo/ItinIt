@@ -1,6 +1,19 @@
 # ItinIt desktop implementation handoff
 
-**Phase 3.5 — Travelers and separate plans is ready for beta review.** Stop here. Production requires separate explicit approval.
+**Phase 4 — Accommodation is ready for beta review.** Stop before Phase 5. Production requires separate explicit approval.
+
+## Phase 4 handoff
+
+The original Kyoto trip showed five booked nights at Hana House on desktop and phone. A single dialog edited saved and dated details. The [night strip](../components/TripLogistics.tsx) now follows the selected traveler on the accommodation tab and shares coverage rules with the agenda. Select an open night or drop a property to begin. Drag the middle or either end to propose a move or resize. The last day only adds a night when a stay covers it. Concurrent stays remain selectable.
+
+- Save a property with **New**. The [property panel](../components/ActivityPanel.tsx) autosaves shared details and hotel policy times. The [stay editor](../components/StayEditor.tsx) keeps intended times and guest lists separate. A new stay defaults to the selected group at arrival, then hotel check-in time or 3 pm, otherwise everyone. Assigned guests stay independent of subsequent split changes. Optional check-in and checkout actions open ordinary timed visit drafts.
+- [Hotel options](../components/StayOptions.tsx) share dates and retain separate quotes, fees, deadlines and confirmations. **Comparing · X options** counts separately. Choosing a hotel keeps backups. Changing dates preserves the quoted dates and flags the original price until reviewed. Cancellation deadlines appear seven days ahead. The timeline shows saved coverage while the editor previews changes. Switching tabs preserves pending drafts.
+- [Coverage](../lib/accommodation.ts) uses actual transport instants against midnight and 5 am on the following morning in the departure zone. Timed transport uses existing attendance. Manual overrides persist independently and hotel stays take priority. Phase 5 should feed passenger assignments into this same calculation. Room management and external notifications remain deferred.
+- Apply the [seventh migration](../supabase/migrations/202612170002_accommodation.sql) before cloud use. [Model validation](../lib/model.ts) and [planning operations](../lib/planning.ts) retain previous stays, anchor existing reservation dates and merge versioned records. The public projection publishes a synthetic label for an undecided stay. See [cloud setup](cloud.md#accommodation-and-public-links).
+
+The one phase-scoped Impeccable critique scored the initial implementation 28/40. Six corrections isolated confirmations when switching properties, retained quote review after fee edits, distinguished saved from proposed coverage, announced dates and overnight status, restored comparison regions and revealed invalid booking links. The form scrolls separately from its action area. Chrome checks compared the approved stay and comparison references at 1440 × 900 and 1280 × 800 in both appearances, with long-name and zoom checks at 1024 × 640 and narrow fallbacks at 800 and 390 px. Hooks remained disabled.
+
+Type checking, the optimized build and all 92 local Playwright checks passed. [Accommodation tests](../tests/accommodation.spec.ts) cover guest defaults, different hotels, missing nights, drag, resizing, quote and confirmation preservation, failed saves, deadlines, legacy records, concurrent edits, clock changes, the date line and manual overrides. The existing two-trip, visit, split and phone checks passed. Isolated PostgreSQL ran all seven migrations with owner, invited editor, competing edit, denied access, invalid references, anonymous projection and revocation checks. A local optimized build using the fictional RPC response verified the phone view, anonymous group switching and revoked-link 404. Hosted sign-in, invitation delivery and live revocation remain unverified.
 
 ## Phase 3.5 handoff
 
@@ -14,7 +27,7 @@ The single phase-scoped Impeccable critique scored the initial implementation 28
 
 Type checking, the optimized build and all 83 local Playwright checks passed. [Traveler flows](../tests/split-paths.spec.ts) and [attendance tests](../tests/attendance.spec.ts) cover overlapping plans, multi-day moves, profile scope, linked edits, independent copies, booking warnings, keyboard and drag scheduling, long names, failed saves and reopening. An isolated PostgreSQL run exercised all migrations, an invited editor, competing edits, denied access, anonymous projection and revoked access. A local production build with the fictional RPC response verified group switching, shared events, read-only rendering and a revoked link returning 404. The beta preview has no configured Supabase environment. Hosted sign-in, invitation delivery and live link revocation remain unverified.
 
-Phase 4 is next after beta review. Resolve the undecided hotel coverage and overnight clock questions in [the brief](first-release.md#backlog-and-open-choices) before starting it. Traveler-specific accommodation and journeys stay in Phases 4 and 5. Bulk operations and the integrated review stay in Phases 6 and 7.
+Phase 3.5 was approved for continued development. The accommodation decisions are recorded in [the brief](first-release.md#overnight-stays). Bulk operations and the integrated review stay in Phases 6 and 7.
 
 ## Phase 3 handoff
 
