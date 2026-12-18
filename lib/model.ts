@@ -110,6 +110,37 @@ const booking = z.object({
   reference: text.optional(),
   ticketTime: range.optional(),
 });
+const route = z.object({ from: text.trim().min(1), to: text.trim().min(1) });
+// Timed legs refer to the existing visit by ID. Before scheduling, the same
+// ID and its private details live here, without a placeholder calendar event.
+const journey = row.extend({
+  legs: z
+    .array(
+      z.object({
+        travelerIds: z.array(id).min(1).optional(),
+        id,
+        service: text.optional(),
+        seat: text.optional(),
+        duration: z.number().int().positive().optional(),
+        reservedRoute: route.optional(),
+        pending: z
+          .object({
+            activityId: id,
+            route,
+            date,
+            arrivalDate: date,
+            departureZone: zone,
+            arrivalZone: zone,
+            notes: text.optional(),
+            booking: booking.optional(),
+          })
+          .optional(),
+      }),
+    )
+    .min(1),
+});
+export type Journey = z.infer<typeof journey>;
+export type JourneyLeg = Journey["legs"][number];
 const visit = row.extend({
   // Membership stays dynamic. Only explicit departures from the host plan live here.
   attendance: z.object({
@@ -118,9 +149,7 @@ const visit = row.extend({
     crossing: z.boolean().optional(),
   }).optional(),
   flightTime: range.optional(),
-  route: z
-    .object({ from: text.trim().min(1), to: text.trim().min(1) })
-    .optional(),
+  route: route.optional(),
   plan,
   time: range,
   regionBlockId: id.nullable(),
@@ -197,6 +226,7 @@ const tripSchema = z.object({
   visits: z.array(visit),
   blocks: z.array(block),
   stays: z.array(stay),
+  journeys: z.array(journey),
   nightOverrides: z.array(nightOverride),
   regions: z.array(named),
   categories: z.array(named),
@@ -241,6 +271,7 @@ export const collections = [
   "visits",
   "blocks",
   "stays",
+  "journeys",
   "nightOverrides",
   "regions",
   "categories",
@@ -273,6 +304,7 @@ export function emptyTrip({
     visits: [],
     blocks: [],
     stays: [],
+    journeys: [],
     nightOverrides: [],
     regions: [],
     categories: [],
@@ -400,7 +432,7 @@ export function ticketEndpoint(
 }
 
 /** A flight changes the itinerary clock at its scheduled arrival instant. */
-export function flightLandings(trip: Trip, excludeVisit?: string) {
+export function flightLandings(trip: Trip, excludeVisit?: string, person?: string) {
   const modes = new Set(
     trip.activities
       .filter((a) => a.kind === "transport" && a.subcategory === "Flight")
@@ -408,11 +440,12 @@ export function flightLandings(trip: Trip, excludeVisit?: string) {
   );
   return trip.visits
     .filter(
-      (v) =>
-        v.id !== excludeVisit &&
-        v.route &&
-        v.plan.kind === "activity" &&
-        modes.has(v.plan.activityId),
+      (v) => {
+        if (v.id === excludeVisit || !v.route || v.plan.kind !== "activity" || !modes.has(v.plan.activityId))
+          return false;
+        const ids = passengers(trip, v.id);
+        return !ids || (person && ids.includes(person));
+      },
     )
     .map((v) => v.time.end)
     .sort((a, b) => Date.parse(a.instant) - Date.parse(b.instant));
@@ -483,8 +516,49 @@ export function visitPath(trip: Trip, id: string) {
   return trip.splits.flatMap(s => s.paths).find(p => p.visitIds.includes(id));
 }
 
+// Older transport visits remain valid independent journeys. Materialize the
+// group only on edit, so reading an old document never changes its revisions.
+export function journeysFor(t: Trip, person?: string): Journey[] {
+  const linked = new Set(t.journeys.flatMap(j => j.legs.map(l => l.id)));
+  const modes = new Set(t.activities.filter(a => a.kind === "transport").map(a => a.id));
+  const legacy = t.visits.filter(v => !linked.has(v.id) && v.plan.kind === "activity" &&
+    modes.has(v.plan.activityId) && (!person || !visitPath(t,v.id) || attendees(t,v).includes(person)));
+  return [
+    ...t.journeys.map(j => ({...j, legs:j.legs.filter(l => !person || !l.travelerIds || l.travelerIds.includes(person))}))
+      .filter(j => j.legs.length),
+    ...legacy.map(v => ({ ...newRow(t,v.id), legs:[{id:v.id, travelerIds:visitPath(t,v.id) ? attendees(t,v) : undefined}] })),
+  ];
+}
+
+export function transportLeg(t: Trip, leg: JourneyLeg) {
+  const pending = leg.pending;
+  const visit = pending ? undefined : t.visits.find(v => v.id === leg.id);
+  const activityId = pending?.activityId ?? (visit?.plan.kind === "activity" ? visit.plan.activityId : undefined);
+  const mode = t.activities.find(a => a.id === activityId)!;
+  const start = visit?.time.start;
+  const departure = start && { ...start, zone: start.localZone ?? visit?.flightTime?.start.zone ?? start.zone };
+  const arrival = visit?.time.end;
+  const route = pending?.route ?? visit?.route;
+  return {
+    ...leg, mode, departure, arrival, route,
+    date: pending?.date ?? localEndpoint(departure!).date,
+    booking: pending?.booking ?? visit?.bookings[0],
+    ticket: pending?.booking?.ticketTime ?? visit?.bookings[0]?.ticketTime ?? visit?.flightTime ??
+      (visit?.bookings.length ? { start: departure!, end: arrival! } : undefined),
+    notes: pending?.notes ?? visit?.notes ?? "",
+    label: route ? route.from + " → " + route.to : mode.name,
+  };
+}
+
+export function passengers(trip: Trip, visitId: string) {
+  for (const j of trip.journeys) {
+    const leg = j.legs.find(l => l.id === visitId);
+    if (leg) return leg.travelerIds;
+  }
+}
+
 export function attendees(trip: Trip, visit: TimedVisit, path = visitPath(trip, visit.id)) {
-  if (!path) return trip.travelers.map(t => t.id);
+  if (!path) return passengers(trip, visit.id) ?? trip.travelers.map(t => t.id);
   const { include = [], exclude = [] } = visit.attendance ?? {};
   return [...new Set([...path.travelerIds.filter(id => !exclude.includes(id)), ...include])];
 }
@@ -560,6 +634,22 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
   if (t.visits.some(v => v.attendance && !assignedVisits.has(v.id)))
     throw Error("Only visits in a separate plan can have attendance exceptions.");
 }
+// A pending leg has a window, never an agenda instant. Propagate the
+// earliest feasible arrival only to reject impossible date sequences.
+// Use local midnights, since travel days do not all last 24 hours.
+export function pendingArrival(
+  previous: number,
+  leg: Pick<NonNullable<JourneyLeg["pending"]>, "date" | "arrivalDate" | "departureZone" | "arrivalZone">,
+) {
+  const midnight = (date:string,zone:string) => Date.parse(instantAt(date,"00:00",zone));
+  const depart = Math.max(previous, midnight(leg.date,leg.departureZone));
+  const arrive = Math.max(depart + 60_000, midnight(leg.arrivalDate,leg.arrivalZone));
+  if (depart >= midnight(addDays(leg.date,1),leg.departureZone) ||
+      arrive >= midnight(addDays(leg.arrivalDate,1),leg.arrivalZone))
+    throw Error("These dates leave no time for this leg. Check the departure and arrival dates.");
+  return arrive;
+}
+
 export function validateTrip(t: Trip) {
   const parsed = tripSchema.safeParse(t);
   if (!parsed.success)
@@ -616,7 +706,7 @@ export function validateTrip(t: Trip) {
       throw Error(
         "The landing falls outside the trip dates. Extend the trip to include the arrival day.",
       );
-    if (v.route && localEndpoint(v.time.end).date > addDays(t.endDate, 1))
+    if (v.route && (localEndpoint(v.time.end).date < t.startDate || localEndpoint(v.time.end).date > addDays(t.endDate, 1)))
       throw Error("The arrival falls outside this trip. Extend the trip to include it.");
     if (
       v.bookings.some((b) => b.ticketTime) &&
@@ -638,13 +728,49 @@ export function validateTrip(t: Trip) {
       throw Error("Check the activities and bookings for this visit.");
     if (
       (v.regionBlockId && !blocks.has(v.regionBlockId)) ||
-      !dayOk(clockFields(v.time).date)
+      !dayOk(v.route && v.time.start.localZone ? localEndpoint({ ...v.time.start, zone:v.time.start.localZone }).date : clockFields(v.time).date)
     )
       throw Error(
         "This visit falls outside its trip or has an unknown region block.",
       );
   }
   const people = ids("travelers");
+  const assigned = new Set<string>();
+  for (const j of t.journeys) {
+    let earliest = -Infinity;
+    for (const leg of j.legs) {
+      if (
+        leg.travelerIds &&
+        (new Set(leg.travelerIds).size !== leg.travelerIds.length ||
+          leg.travelerIds.some((id) => !people.has(id)))
+      )
+        throw Error("Check the passengers on this leg.");
+      if (assigned.has(leg.id)) throw Error("A leg can belong to only one journey.");
+      assigned.add(leg.id);
+      const pending = leg.pending;
+      if (pending) {
+        const mode = t.activities.find((a) => a.id === pending.activityId);
+        if (
+          seen.has(leg.id) ||
+          !dayOk(pending.date) ||
+          pending.arrivalDate < t.startDate ||
+          mode?.kind !== "transport" ||
+          pending.arrivalDate > addDays(t.endDate, mode.subcategory === "Flight" ? 0 : 1) ||
+          (pending.booking && pending.booking.activityId !== pending.activityId)
+        )
+          throw Error("Check the date, mode and booking for this untimed leg.");
+        earliest = pendingArrival(earliest, pending);
+        seen.add(leg.id);
+        continue;
+      }
+      const visit = t.visits.find((v) => v.id === leg.id);
+      if (!visit?.route || visit.regionBlockId || visitPath(t, leg.id))
+        throw Error("Choose a scheduled transport leg for this journey.");
+      if (Date.parse(visit.time.start.instant) < earliest)
+        throw Error(visit.route.from + " → " + visit.route.to + " leaves before the previous arrival.");
+      earliest = Date.parse(visit.time.end.instant);
+    }
+  }
   const hotels = new Set(t.activities.filter(a => a.kind === "hotel").map(a => a.id));
   for (const s of t.stays) {
     const options = stayOptions(s).map(o => o.activityId);
@@ -707,11 +833,53 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
   for (const split of t.splits)
     for (const path of split.paths)
       for (const id of path.visitIds) visitPaths.set(id, path);
-  const attendance = new Map(t.visits.map(v => [v.id, attendees(t, v, visitPaths.get(v.id))]));
+  const individual = new Set(t.journeys.flatMap((j) => j.legs.filter((l) => l.travelerIds).map((l) => l.id)));
+  const attendance = new Map(t.visits.map((v) => [v.id, attendees(t, v, visitPaths.get(v.id))]));
   const visibleVisits = travelerId
-    ? t.visits.filter(v => !visitPaths.has(v.id) || visitPaths.get(v.id)?.id === travelerId ||
-        attendance.get(v.id)!.includes(travelerId))
+    ? t.visits.filter(
+        (v) =>
+          (!visitPaths.has(v.id) && !individual.has(v.id)) ||
+          visitPaths.get(v.id)?.id === travelerId ||
+          attendance.get(v.id)!.includes(travelerId),
+      )
     : t.visits;
+  // A personal landing changes the instant of a flexible local visit for
+  // that passenger alone. Compare connections against that same clock,
+  // including when an editor checks conflicts for the group as a whole.
+  const clocks = new Map<string, TimeRange["end"][]>();
+  const projected = new Map<string, Map<string, TimeRange>>();
+  for (const v of visibleVisits) {
+    if (!v.flightTime || !individual.has(v.id)) continue;
+    for (const person of attendance.get(v.id)!) {
+      if (clocks.has(person) || (travelerId && person !== travelerId)) continue;
+      const landings = flightLandings(t, undefined, person);
+      clocks.set(person, landings);
+      const schedule = new Map<string, TimeRange>();
+      for (const other of visibleVisits) {
+        if (other.route || other.bookings.length || !activityVisit(t, other)) continue;
+        const clock = clockFields(other.time);
+        const zone = zoneForClock(t, clock.date, clock.time, landings);
+        if (zone !== other.time.start.zone) {
+          const start = instantAt(clock.date, clock.time, zone);
+          const end = instantAt(clock.date, clock.endTime, zone);
+          schedule.set(other.id, { start: { instant: start, zone }, end: { instant: end, zone } });
+        }
+      }
+      projected.set(person, schedule);
+    }
+  }
+  const personal = travelerId ? clocks.get(travelerId) : undefined;
+  function visitsOverlap(a: TimedVisit, b: TimedVisit) {
+    if (!projected.size) return timeOverlaps(a.time, b.time);
+    const common = travelerId
+      ? [travelerId]
+      : attendance.get(a.id)!.filter((id) => attendance.get(b.id)!.includes(id));
+    if (!common.length) return timeOverlaps(a.time, b.time);
+    return common.some((person) => {
+      const times = projected.get(person);
+      return timeOverlaps(times?.get(a.id) ?? a.time, times?.get(b.id) ?? b.time);
+    });
+  }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
   const regionItems = t.blocks.map((b): Item => {
@@ -766,9 +934,10 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       const otherPath = visitPaths.get(o.id);
       return (
         o.id !== v.id &&
-        (!path || !otherPath || attendeeIds.some(id => attendance.get(o.id)!.includes(id)) ||
-          (!attendeeIds.length && path.id === otherPath.id)) &&
-        timeOverlaps(o.time, v.time)
+        ((!path && !individual.has(v.id)) || (!otherPath && !individual.has(o.id)) ||
+          attendeeIds.some(id => attendance.get(o.id)!.includes(id)) ||
+          (!attendeeIds.length && path && path.id === otherPath?.id)) &&
+        visitsOverlap(o, v)
       );
     });
     const overlappingBlocks = t.blocks.filter(
@@ -779,16 +948,24 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
     );
     const saved = base(aid);
     const transport = p.kind === "activity" && saved.category === "transport";
+    let time = v.time;
+    let agendaZone = time.start.zone;
+    if (personal && !transport) {
+      agendaZone = v.bookings.length ? zoneAtInstant(t.timeZone, personal, time.start.instant)
+        : projected.get(travelerId!)?.get(v.id)?.start.zone ?? agendaZone;
+      if (v.bookings.length && agendaZone !== time.start.zone)
+        time = { start: { ...time.start, zone: agendaZone }, end: { ...time.end, zone: agendaZone } };
+    }
     return {
       ...saved,
       id: v.id,
       pathId: path?.id,
       attendeeIds,
-      unusualAttendance: Boolean(separate && (!usual || !samePeople(attendeeIds, usual.travelerIds))),
+      unusualAttendance: transport ? individual.has(v.id) : Boolean(separate && (!usual || !samePeople(attendeeIds, usual.travelerIds))),
       crossing: Boolean(separate && !fitsSplit(split.time, v.time)),
       kind: "visit",
-      ...clockFields(v.time),
-      agendaZone: v.time.start.zone,
+      ...clockFields(time),
+      agendaZone,
       ticketTime: v.flightTime ?? v.bookings[0]?.ticketTime ?? (v.bookings.length ? v.time : undefined),
       departure: transport
         ? { ...v.time.start, zone: v.time.start.localZone ?? v.flightTime?.start.zone ?? v.time.start.zone }
@@ -928,7 +1105,7 @@ export function decodeTrip(value: unknown): Trip {
     "schemaVersion" in value &&
     value.schemaVersion === 2
   ) {
-    const normalized: unknown = { travelers: [], splits: [], nightOverrides: [], ...value };
+    const normalized: unknown = { travelers: [], splits: [], journeys: [], nightOverrides: [], ...value };
     if (isTrip(normalized)) {
       // Earlier rosters could have unassigned people. Give them the original
       // plan, retaining unstaffed paths for review without inventing guests.

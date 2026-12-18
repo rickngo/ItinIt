@@ -102,7 +102,7 @@ test("places a date-line flight and overnight connection and labels each change 
     ["HND", "LAX", "2027-04-07", "00:30", "2027-04-06", "18:30"],
     ["LAX", "JFK", "2027-04-06", "22:30", "2027-04-07", "06:45"],
   ]) {
-    await page.getByRole("button", { name: "Add leg" }).click();
+    await page.getByRole("button", { name: "Add transport", exact:true }).click();
     await form.getByLabel("Transport mode").selectOption({ label: "Flight" });
     await form.getByLabel("Departure airport (IATA code)").fill(from);
     await form.getByLabel("Arrival airport (IATA code)").fill(to);
@@ -110,7 +110,7 @@ test("places a date-line flight and overnight connection and labels each change 
     await form.getByLabel("Departure time", { exact: true }).fill(departure);
     await form.getByLabel("Arrival date").fill(arrivalDay);
     await form.getByLabel("Arrival time", { exact: true }).fill(arrival);
-    await form.getByRole("button", { name: "Add leg" }).click();
+    await form.getByRole("button", { name: "Add journey" }).click();
     const warning = page.getByRole("dialog", {
       name: "Overlapping commitments",
     });

@@ -49,6 +49,7 @@ const icons = {
   Car,
   Cycling: Bike,
   Walking: Footprints,
+  Taxi: Car,
 };
 type Subcategory = keyof typeof icons;
 export const subcategories: Record<Category, Subcategory[]> = {
@@ -63,7 +64,7 @@ export const subcategories: Record<Category, Subcategory[]> = {
   ],
   food: ["Restaurant", "Café", "Bar", "Market"],
   hotel: ["Hotel", "Guesthouse", "Apartment", "Camping"],
-  transport: ["Train", "Bus", "Flight", "Ferry", "Car", "Cycling", "Walking"],
+  transport: ["Train", "Bus", "Flight", "Ferry", "Car", "Cycling", "Walking", "Taxi"],
 };
 export const transportPresets = [
   ["Flight", "Flight"],
@@ -72,6 +73,7 @@ export const transportPresets = [
   ["Car", "Car"],
   ["Ferry", "Ferry"],
   ["Walk", "Walking"],
+  ["Taxi", "Taxi"],
 ] as const;
 const generalIcons = {
   activity: Compass,

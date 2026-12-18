@@ -28,6 +28,7 @@ import {
   validateTrip,
   type Collection,
   type Item,
+  type Journey, type JourneyLeg, transportLeg,
   stayOptions,
   type HotelStay,
   type NightOverride,
@@ -59,7 +60,7 @@ function applyTravelClocks(trip: Trip, changedFlights = false) {
   const landings = flightLandings(trip);
   for (const record of [...trip.visits, ...trip.blocks, ...trip.splits]) {
     const previous = record.time;
-    const flight = landings.includes(previous.end);
+    const flight = landings.includes(previous.end) || ("flightTime" in record && !!record.flightTime);
     const localTransport = Boolean(previous.start.localZone);
     const fixed =
       flight ||
@@ -70,7 +71,7 @@ function applyTravelClocks(trip: Trip, changedFlights = false) {
           landings.length > 0 ||
           record.bookings.some((b) => b.ticketTime)));
     if (fixed) {
-      const zone = zoneAtInstant(
+      const zone = localTransport ? previous.start.localZone! : zoneAtInstant(
         trip.timeZone,
         landings,
         previous.start.instant,
@@ -173,7 +174,7 @@ export function cloudCopy(trip: Trip, account: { id: string; name: string }) {
     const replace = (id: string) => id === "local-traveler" ? local.id : id;
     for (const split of copy.splits)
       for (const path of split.paths) path.travelerIds = path.travelerIds.map(replace);
-    for (const stay of copy.stays)
+    for (const stay of [...copy.stays,...copy.journeys.flatMap(j=>j.legs)])
       if (stay.travelerIds) stay.travelerIds = stay.travelerIds.map(replace);
     for (const night of copy.nightOverrides)
       if (night.travelerId) night.travelerId = replace(night.travelerId);
@@ -758,9 +759,10 @@ export function moveEntry(
       (v || b)!.time,
       date,
       time,
-      zoneForClock(t, date, time, landings),
+      v?.time.start.localZone ?? zoneForClock(t, date, time, landings),
     );
-    if (v?.flightTime) shifted.end.zone = v.flightTime.end.zone;
+    if (v?.route && blockId) throw Error("Move transport to the main agenda.");
+    if (v?.flightTime) shifted.end.zone = v.time.end.zone;
     if (b) moveBlock(t, id, shifted);
     else if (v) {
       rememberConfirmation(v);
@@ -820,6 +822,133 @@ export function moveEntry(
     pathId: pathId ?? item.pathId,
   }, travelerId);
 }
+export function saveMode(trip: Trip, mode: SavedActivity) {
+  const t = structuredClone(trip);
+  const name = mode.name.trim();
+  if (!name) throw Error("Enter a name for this mode.");
+  if (
+    mode.kind !== "transport" ||
+    t.activities.some(
+      (a) => a.id !== mode.id && a.kind === "transport" && a.name.toLowerCase() === name.toLowerCase(),
+    )
+  )
+    throw Error("Choose a different mode name.");
+  const old = t.activities.find((a) => a.id === mode.id);
+  if (old) {
+    if (old.kind !== "transport" || old.subcategory !== mode.subcategory)
+      throw Error("Create a new mode to change its type.");
+    Object.assign(old, { name, notes: mode.notes, website: mode.website });
+  } else t.activities.push({ ...mode, name });
+  validateTrip(t);
+  return t;
+}
+
+export type LegPlan = {
+  travelerIds?: string[];
+  id: string;
+  mode: SavedActivity;
+  route: NonNullable<Item["route"]>;
+  date: string;
+  arrivalDate: string;
+  departureZone: string;
+  arrivalZone: string;
+  time?: TimeRange;
+  booked: boolean;
+  reference?: string;
+  notes?: string;
+  service?: string;
+  seat?: string;
+  duration?: number;
+};
+
+// A journey and all its agenda placements are edited in one transaction.
+// Unscheduled legs never need an invented instant, including during migration.
+export function saveJourney(trip: Trip, original: Journey | undefined, plans: LegPlan[]) {
+  const t = structuredClone(trip);
+  const old = new Map(original?.legs.map((l) => [l.id, transportLeg(trip, l)]));
+  t.journeys = t.journeys.filter((j) => j.id !== original?.id);
+  t.visits = t.visits.filter((v) => !old.has(v.id));
+  for (const id of old.keys()) setVisitPath(t, id, null);
+  const legs = plans.map((plan): JourneyLeg => {
+    const previous = old.get(plan.id);
+    const existing = trip.visits.find((v) => v.id === plan.id);
+    const mode = t.activities.find((a) => a.id === plan.mode.id) ?? plan.mode;
+    if (mode.kind !== "transport") throw Error("Choose a transport mode.");
+    if (!t.activities.some((a) => a.id === mode.id)) t.activities.push(mode);
+    const activityId = mode.id;
+    const route = { from: plan.route.from.trim(), to: plan.route.to.trim() };
+    const notes = clean(plan.notes) || undefined;
+    const ticketTime = previous?.booking ? (previous.ticket ?? plan.time) : plan.time;
+    const booking = plan.booked
+      ? { activityId, reference: clean(plan.reference) || undefined, ticketTime }
+      : undefined;
+    const leg: JourneyLeg = {
+      id: plan.id,
+      travelerIds: plan.travelerIds,
+      service: clean(plan.service) || undefined,
+      seat: clean(plan.seat) || undefined,
+      duration: plan.duration,
+      reservedRoute: booking
+        ? (previous?.reservedRoute ?? (previous?.booking && previous.route) ?? route)
+        : undefined,
+    };
+    if (!plan.time) {
+      leg.pending = {
+        activityId,
+        route,
+        date: plan.date,
+        arrivalDate: plan.arrivalDate,
+        departureZone: plan.departureZone,
+        arrivalZone: plan.arrivalZone,
+        notes,
+        booking,
+      };
+      return leg;
+    }
+    const { start, end } = plan.time;
+    const flight = mode.subcategory === "Flight";
+    const unchangedTime =
+      previous?.departure?.zone === start.zone &&
+      previous.arrival?.zone === end.zone &&
+      Date.parse(previous.departure.instant) === Date.parse(start.instant) &&
+      Date.parse(previous.arrival.instant) === Date.parse(end.instant);
+    // A neighboring leg or passenger edit must not rewrite the actual
+    // placement, confirmation or revision of a leg left as entered.
+    if (
+      existing &&
+      unchangedTime &&
+      previous.mode.id === activityId &&
+      previous.route?.from === route.from &&
+      previous.route.to === route.to &&
+      clean(previous.notes) === clean(notes) &&
+      !!previous.booking === !!booking &&
+      clean(previous.booking?.reference) === clean(booking?.reference)
+    ) {
+      t.visits.push(structuredClone(existing));
+      return leg;
+    }
+    t.visits.push({
+      ...newRow(t, plan.id),
+      revision: existing?.revision ?? 1,
+      plan: { kind: "activity", activityId },
+      route,
+      notes,
+      bookings: booking ? [booking] : [],
+      time: { start: { ...start, localZone: start.zone }, end },
+      flightTime: flight ? (unchangedTime && existing?.flightTime) || ticketTime : undefined,
+      regionBlockId: null,
+    });
+    return leg;
+  });
+  if (legs.length) {
+    const row = trip.journeys.find((j) => j.id === original?.id) ?? newRow(t);
+    t.journeys.push({ ...row, legs });
+  }
+  finishTravelEdit(trip, t);
+  validateTrip(t);
+  return t;
+}
+
 export function deleteEntry(trip: Trip, id: string) {
   const t = structuredClone(trip);
   const b = t.blocks.find((b) => b.id === id);
@@ -833,6 +962,7 @@ export function deleteEntry(trip: Trip, id: string) {
   } else if (t.activities.some((a) => a.id === id)) {
     if (
       t.dayIdeas.some((i) => i.activityId === id) ||
+      t.journeys.some(j => j.legs.some(l => l.pending?.activityId === id)) ||
       t.stays.some(s => stayOptions(s).some(o => o.activityId === id)) ||
       t.visits.some((v) =>
         v.plan.kind === "choice"
@@ -877,9 +1007,9 @@ export function mergeEdit(base: Trip, next: Trip, latest: Trip): Trip {
   if (base.timeZone !== latest.timeZone) throw new EditConflict();
   // A participant or period change can silently alter the scope of a visit
   // edit, even when the two edits touch different rows. Recheck that context.
-  if (base.splits.length || next.splits.length || latest.splits.length || base.stays.length || next.stays.length || latest.stays.length) {
+  if ([base, next, latest].some((t) => t.journeys.length || t.splits.length || t.stays.length)) {
     const touched = <T extends { id: string }>(before: T[], after: T[]) => {
-      const rows = new Map(after.map(r => [r.id, r]));
+      const rows = new Map(after.map((r) => [r.id, r]));
       const changes: T[] = [];
       for (const row of before) {
         const edited = rows.get(row.id);
@@ -895,31 +1025,42 @@ export function mergeEdit(base: Trip, next: Trip, latest: Trip): Trip {
       const roster = touched(base.travelers, groups.travelers).length > 0;
       const periods = touched(base.splits, groups.splits);
       if (!roster && !periods.length) return false;
-      if (roster && (touched(base.splits, edits.splits).length ||
-          touched(base.stays, edits.stays).some(s => !s.travelerIds && s.bookings.length))) return true;
-      return touched(base.visits, edits.visits).some(visit =>
-        (roster && visit.bookings.length) || periods.some(s => timeOverlaps(visit.time, s.time)));
+      if (
+        roster &&
+        (touched(base.splits, edits.splits).length ||
+          touched(base.journeys, edits.journeys).length ||
+          touched(base.stays, edits.stays).some((s) => !s.travelerIds && s.bookings.length))
+      )
+        return true;
+      return touched(base.visits, edits.visits).some(
+        (visit) => (roster && visit.bookings.length) || periods.some((s) => timeOverlaps(visit.time, s.time)),
+      );
     };
     if (conflicts(next, latest) || conflicts(latest, next)) throw new EditConflict();
+  }
+  // A change to either end of a connection invalidates a stale layover or
+  // passenger review, even when the two writers edited different visit rows.
+  for (const journey of base.journeys) {
+    const snapshot = (t: Trip) =>
+      stable([
+        t.journeys.find((j) => j.id === journey.id),
+        journey.legs.map((l) => t.visits.find((v) => v.id === l.id)),
+      ]);
+    const original = snapshot(base);
+    if (original !== snapshot(next) && original !== snapshot(latest)) throw new EditConflict();
   }
   const originalLandings = stable(flightLandings(base));
   const changesClock = originalLandings !== stable(flightLandings(next));
   const concurrentClock = originalLandings !== stable(flightLandings(latest));
   if (
-    (changesClock &&
-      timedCollections.some(
-        (key) => stable(base[key]) !== stable(latest[key]),
-      )) ||
-    (concurrentClock &&
-      timedCollections.some((key) => stable(base[key]) !== stable(next[key])))
+    (changesClock && timedCollections.some((key) => stable(base[key]) !== stable(latest[key]))) ||
+    (concurrentClock && timedCollections.some((key) => stable(base[key]) !== stable(next[key])))
   )
     throw new EditConflict();
   if (
     base.timeZone !== next.timeZone &&
     timedCollections.some((key) =>
-      latest[key].some(
-        (record) => !base[key].some((previous) => previous.id === record.id),
-      ),
+      latest[key].some((record) => !base[key].some((previous) => previous.id === record.id)),
     )
   )
     throw new EditConflict();
@@ -930,29 +1071,21 @@ export function mergeEdit(base: Trip, next: Trip, latest: Trip): Trip {
   }
   for (const block of base.blocks) {
     const changed = next.blocks.find((b) => b.id === block.id);
-    if (changed && changed.time.start.instant === block.time.start.instant)
-      continue;
+    if (changed && changed.time.start.instant === block.time.start.instant) continue;
     const children = (t: Trip) =>
       t.visits
         .filter((v) => v.regionBlockId === block.id)
         .map((v) => [v.id, v.revision])
         .sort();
-    if (stable(children(base)) !== stable(children(latest)))
-      throw new EditConflict();
+    if (stable(children(base)) !== stable(children(latest))) throw new EditConflict();
   }
   for (const key of collections) {
     const rows = result[key] as Trip[Collection][number][];
     for (const previous of base[key]) {
       const edited = next[key].find((r) => r.id === previous.id);
-      if (
-        edited &&
-        stable({ ...previous, revision: 0 }) ===
-          stable({ ...edited, revision: 0 })
-      )
-        continue;
+      if (edited && stable({ ...previous, revision: 0 }) === stable({ ...edited, revision: 0 })) continue;
       const index = rows.findIndex((r) => r.id === previous.id);
-      if (index < 0 || rows[index].revision !== previous.revision)
-        throw new EditConflict();
+      if (index < 0 || rows[index].revision !== previous.revision) throw new EditConflict();
       if (edited) rows[index] = { ...edited, revision: previous.revision + 1 };
       else rows.splice(index, 1);
     }

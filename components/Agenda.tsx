@@ -92,7 +92,7 @@ export type AgendaProps = {
   onEditSplit?: (id: string) => void;
   publicGroups?: Record<string, number>;
   onPublicGroup?: (id: string, group: number) => void;
-  onAddDraft?: (kind: DraftKind, day: string, time: string) => void;
+  onAddDraft?: (kind: DraftKind, day: string, time: string, journeyId?: string) => void;
   onAdd?: (
     day: string,
     time?: string,
@@ -160,7 +160,7 @@ export default function Agenda({
     () => agendaItems(trip, travelerId),
     [trip, travelerId],
   );
-  const landings = useMemo(() => flightLandings(trip), [trip]);
+  const landings = useMemo(() => flightLandings(trip, undefined, travelerId), [trip, travelerId]);
   const timed = useMemo(
     () => items.filter(isTimed).flatMap(transportSpans),
     [items],
@@ -475,6 +475,7 @@ export default function Agenda({
       );
     }
     const source = dragEntryRef.current?.item;
+    if (source?.departure && (target.strip || target.blockId)) return false;
     if (draggingStay()) return canMove && !target.blockId && target.strip !== "idea";
     if (target.strip === "stay") return false;
     return (
@@ -520,7 +521,7 @@ export default function Agenda({
     const draft = event.dataTransfer.getData(DRAFT_DRAG_TYPE);
     if (draft === "split" || draft === "transport") {
       if (target.minute === undefined || !onAddDraft) return false;
-      onAddDraft(draft, target.day, minuteTime(target.minute));
+      onAddDraft(draft, target.day, minuteTime(target.minute), event.dataTransfer.getData("application/x-itinit-journey"));
       return true;
     }
     const id =
@@ -842,7 +843,7 @@ export default function Agenda({
     }
     const content = leg ? (
       <>
-        <CardMarks booking={bookingLabel} conflict={item.conflict} />
+        <CardMarks booking={bookingLabel} conflict={item.conflict} attending={item.unusualAttendance ? item.attendeeIds?.length : undefined} />
         {(span.endpoint || span.legSegment === "middle") && (
           <span className="ag-event-meta">
             {span.endpoint === "departure" ? "Departs " + item.route?.from

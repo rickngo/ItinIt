@@ -101,13 +101,13 @@ test("drops transport onto the agenda and saves only a completed leg", async ({ 
   const button = page.getByRole("button", { name: "Add transport", exact: true });
   const drop = () => button.dragTo(day, { targetPosition: { x: 35, y: 20 } });
   await drop();
-  const editor = page.getByRole("dialog", { name: "Add transport leg" });
+  const editor = page.getByRole("dialog", { name: "New journey" });
   await expect(editor.getByLabel("Departure date")).toHaveValue("2027-04-06");
   await expect(editor.getByLabel("Departure time", { exact: true })).toHaveValue("07:15");
   await expect(editor.getByLabel("Arrival time", { exact: true })).toHaveValue("08:15");
   await editor.getByLabel("Transport mode").selectOption({ label: "Walk" });
   await editor.getByLabel("From", { exact: true }).fill("North gate");
-  await editor.getByRole("button", { name: "Add leg" }).click();
+  await editor.getByRole("button", { name: "Add journey" }).click();
   await expect(editor.getByRole("alert")).toHaveText("Enter both the departure and arrival locations.");
   await editor.getByRole("button", { name: "Close dialog" }).click();
   await expect(day.getByText("North gate", { exact: false })).toHaveCount(0);
@@ -117,7 +117,7 @@ test("drops transport onto the agenda and saves only a completed leg", async ({ 
   await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
   await editor.getByLabel("From", { exact: true }).fill("North gate");
   await editor.getByLabel("To", { exact: true }).fill("South gate");
-  await editor.getByRole("button", { name: "Add leg" }).click();
+  await editor.getByRole("button", { name: "Add journey" }).click();
   await expect(editor).toHaveCount(0);
   await page.reload();
   await expect(day.getByRole("button", { name: /North gate → South gate.*7:15 AM/ })).toBeVisible();
@@ -275,10 +275,10 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
 test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Add transport", exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "Add transport leg" });
+  const editor = page.getByRole("dialog", { name: "New journey" });
   const mode = editor.getByLabel("Transport mode");
   await expect(mode.locator("optgroup[label='Transport presets'] option")).toHaveText(
-    ["Flight", "Train", "Bus", "Car", "Ferry", "Walk"],
+    ["Flight", "Train", "Bus", "Car", "Ferry", "Walk", "Taxi"],
   );
   await mode.selectOption({ label: "Walk" });
   await expect(editor.getByLabel("Name", { exact: true })).toHaveCount(0);
@@ -289,9 +289,8 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
   await editor.getByLabel("From", { exact: true }).fill("North station");
   await editor.getByLabel("To", { exact: true }).fill("South station");
   await editor.getByLabel("Departure time", { exact: true }).fill("23:00");
-  await editor.getByLabel("Arrival date").fill("2027-04-10");
-  await editor.getByLabel("Arrival time", { exact: true }).fill("02:00");
-  await editor.getByRole("button", { name: "Add leg" }).click();
+  await editor.getByLabel("Duration (min)").fill("180");
+  await editor.getByRole("button", { name: "Add journey" }).click();
   await expect(editor).toHaveCount(0);
 
   await page.reload();
@@ -306,44 +305,32 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
   await expect(page.getByRole("dialog").getByLabel("Transport mode").locator("option:checked")).toHaveText("Walk");
 });
 
-test("keeps leg bookings in the transport summary and lists reusable modes below it", async ({ page }) => {
+test("keeps leg bookings in the journey list and reusable modes in the editor", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Transport", exact: true }).click();
-  const legs = page.locator(".logistics").filter({
-    has: page.getByRole("heading", { name: "Transport legs" }),
-  });
-  const modes = page.locator(".transport-library");
-  await expect(modes.getByLabel("Filter by category")).toHaveCount(0);
-  await expect(modes.locator(".idea-card .library-name strong")).toHaveText(
-    ["Bus", "Car", "Ferry", "Flight", "Train", "Walk"],
-  );
+  const legs = page.getByRole("list",{name:"Journeys"});
+  await expect(page.locator(".transport-library")).toHaveCount(0);
   await expect(legs.getByRole("button", { name: /Train to Arashiyama/ })).toContainText("Planned");
-  const bus = modes.locator(".idea-card").filter({
-    has: page.getByText("Bus", { exact: true }),
-  });
-  await bus.click();
-  const editor = page.getByRole("dialog", { name: "Add transport leg" });
-  await expect(editor.getByLabel("Transport mode")).toHaveValue("preset:Bus");
+  await page.getByRole("button",{name:"Add transport",exact:true}).click();
+  const editor = page.getByRole("dialog", { name: "New journey" });
+  await editor.getByLabel("Transport mode").selectOption({label:"Bus"});
   await editor.getByLabel("Departure date").fill("2027-04-09");
   await editor.getByLabel("From", { exact: true }).fill("West gate");
   await editor.getByLabel("To", { exact: true }).fill("East gate");
   await editor.getByLabel("Departure time", { exact: true }).fill("16:00");
-  await editor.getByLabel("Arrival date").fill("2027-04-09");
   await editor.getByLabel("Arrival time", { exact: true }).fill("16:45");
   await editor.getByText("Notes & booking", { exact: true }).click();
   await editor.getByRole("checkbox", { name: "Booked", exact: true }).check();
-  await editor.getByRole("button", { name: "Add leg" }).click();
+  await editor.getByRole("button", { name: "Add journey" }).click();
   await expect(editor).toHaveCount(0);
   await page.reload();
   await page.getByRole("button", { name: "Transport", exact: true }).click();
   const booked = legs.getByRole("button", { name: /West gate → East gate.*Booked/ });
   await expect(booked).toBeVisible();
-  await expect(modes.getByText("West gate → East gate")).toHaveCount(0);
-  await expect(modes.locator(".idea-card .library-name strong")).toHaveText(
-    ["Bus", "Car", "Ferry", "Flight", "Train", "Walk"],
-  );
-  await bus.click();
-  await expect(editor.getByLabel("Transport mode").locator("option:checked")).toHaveText("Bus");
+  await page.getByRole("button",{name:"Add transport",exact:true}).click();
+  const mode = editor.getByLabel("Transport mode");
+  await expect(mode.locator("option",{hasText:/^Bus$/})).toHaveCount(1);
+  await mode.selectOption({label:"Bus"});
   await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
 });
 

@@ -41,7 +41,7 @@ A period at one **Accommodation**, from check-in through the night before checko
 Travel from an origin to a destination across one or more **Legs**. A journey can be assigned to a day before the traveler knows the times.
 
 **Leg**:
-One segment of a **Journey** with its own departure, arrival and mode of transport.
+One segment of a **Journey** with its own departure, arrival, mode of transport, passengers and optional booking.
 
 **Split**:
 A period of a **Trip** when travelers follow two or more parallel **Paths**. It can last part of a day or span several days.

@@ -228,13 +228,14 @@ export function ItemForm({
   renderInterest,
   workingDay,
   panel,
-  onSeparate, travelerId, dirty,
+  onSeparate, onTransport, travelerId, dirty,
   onCancel,
   onSave,
   onDelete,
 }: {
   initial: Item;
   workingDay: string;
+  onTransport?: (day:string,time?:string)=>void;
   onSeparate?: (mode: "new" | "attendance") => void;
   travelerId?: string;
   dirty?: boolean;
@@ -359,8 +360,8 @@ export function ItemForm({
     }
   }
   const landings = useMemo(
-    () => flightLandings(trip, initial.id),
-    [trip, initial.id],
+    () => flightLandings(trip, initial.id,travelerId),
+    [trip, initial.id,travelerId],
   );
   const agendaZone = ticket
     ? zoneAtInstant(trip.timeZone, landings, ticket.start.instant)
@@ -946,6 +947,7 @@ export function ItemForm({
             }
             onChange={(event) => {
               const next = event.target.value;
+              if (next === "transport" && onTransport) return onTransport(date, timed ? startWithOffset || undefined : undefined);
               change(
                 "category",
                 next === "hotel" || next === "transport" ? next : "activity",

@@ -23,6 +23,10 @@ Open **Accommodation** to save a place by name or pick a night to plan a stay. D
 
 Use **Staying** to select guests independently of separate plans. **Compare hotels** keeps quotes and confirmations with each property. A comparison can stay undecided. Choosing an unbooked hotel leaves it planned. Open a night without a hotel to override automatic overnight coverage or add an explanation.
 
+Open **Transport → Add transport** to save a route on the working day. Leave both times blank for an undecided schedule. Reopen the journey or drag it from the sidebar to set a time. Choose a mode to see its fields. Use **Add connection** to continue from the last stop. Review the transfer time and any booking or overnight changes before saving.
+
+On group trips, use **Passengers** on each leg to change who goes. Switch travelers to see their journeys, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.
+
 Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md).
 
 ## Verify changes

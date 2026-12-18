@@ -25,6 +25,16 @@ async function saveLibraryItem(
   title: string,
   subcategory?: string,
 ) {
+  if (noun === "transport mode") {
+    await page.getByRole("button",{name:"Add transport",exact:true}).click();
+    await page.getByLabel("Transport mode").selectOption("new");
+    const mode=page.getByRole("dialog",{name:"New transport mode"});
+    await mode.getByLabel("Name",{exact:true}).fill(title);
+    await mode.getByRole("button",{name:"Save transport mode"}).click();
+    await expect(page.getByLabel("Transport mode",{exact:true}).locator("option:checked")).toHaveText(title);
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    return;
+  }
   await page.getByRole("button", { name: `New ${noun}` }).click();
   if (noun === "activity") {
     const name = page.locator(".quick-activity input");
@@ -667,6 +677,7 @@ test("organizes library entries by type and keeps a removed visit available", as
     ["Transport", "transport mode", "Airport train"],
   ] as const) {
     await page.getByRole("button", { name: section, exact: true }).click();
+    if (section==="Transport") { await saveLibraryItem(page,noun,title); continue; }
     await expect(
       library.getByRole("button", { name: "List view" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -805,7 +816,7 @@ test("reuses a transport mode for independently timed routes", async ({
   await createTrip(page, "Lisbon by rail");
   await page.getByRole("button", { name: "Transport", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Transport legs" }),
+    page.getByRole("heading", { name: "Transport" }),
   ).toBeVisible();
   await saveLibraryItem(page, "transport mode", "Regional train");
   const editor = dialog(page);
@@ -813,7 +824,7 @@ test("reuses a transport mode for independently timed routes", async ({
     [firstDay, "Lisbon", "Sintra", "08:30", "09:15"],
     [secondDay, "Sintra", "Lisbon", "11:00", "11:45"],
   ]) {
-    await page.getByRole("button", { name: "Add leg", exact: true }).click();
+    await page.getByRole("button", { name: "Add transport", exact: true }).click();
     await editor
       .getByLabel("Transport mode", { exact: true })
       .selectOption({ label: "Regional train" });
@@ -822,7 +833,7 @@ test("reuses a transport mode for independently timed routes", async ({
     await editor.getByLabel("To", { exact: true }).fill(to);
     await editor.getByLabel("Departure time", { exact: true }).fill(depart);
     await editor.getByLabel("Arrival time", { exact: true }).fill(arrive);
-    await editor.getByRole("button", { name: "Add leg" }).click();
+    await editor.getByRole("button", { name: "Add journey" }).click();
     await expect(editor).toHaveCount(0);
   }
 

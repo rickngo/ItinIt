@@ -47,9 +47,12 @@ import { ColorEditor, defaults, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection, type LibraryMemory } from "./Library";
 import StayEditor from "./StayEditor";
 import { dateRange, sameDates, type Dates } from "@/lib/accommodation";
-import { Accommodation, Transport } from "./TripLogistics";
+import JourneyEditor from "./JourneyEditor";
+import Transport from "./Transport";
+import { Accommodation } from "./TripLogistics";
 import {
   applyItem,
+  saveMode,
   deleteEntry,
   moveEntry,
   mergeEdit,
@@ -60,6 +63,7 @@ import { Dialog, ItemForm, TripForm, blankItem, categoryNames } from "./Forms";
 import { sampleTrip } from "@/lib/seed";
 import {
   readTrips,
+  journeysFor, transportLeg, endpointLabel, type Journey,
   travelerNames,
   samePeople,
   timeOverlaps,
@@ -115,7 +119,11 @@ type Overlay =
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Please try again.";
 
+function commitmentName(item: Item) {
+  return item.route ? item.route.from + " → " + item.route.to : item.title;
+}
 function commitmentTime(item: Item) {
+  if (item.departure && item.arrival) return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
   if (!item.date || !item.time || !item.endTime) return null;
   const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
   const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
@@ -135,7 +143,7 @@ function BookingComparison({ change }: { change: BookingChange }) {
     <div><b>Reserved for</b> {formatDate(start.date)} · {formatTime(start.time)}
       {start.zone !== end.zone && " · " + start.zone} – {start.date !== end.date && formatDate(end.date) + " · "}
       {formatTime(end.time)}{!sameZone && " · " + end.zone}</div>
-    <div><b>New plan</b> {commitmentTime(plan)}{!sameZone && " · " + plan.agendaZone}</div>
+    <div><b>New plan</b> {commitmentTime(plan)}{!sameZone && !plan.departure && " · " + plan.agendaZone}</div>
     {sameZone && <small>{start.zone}</small>}
   </div>;
 }
@@ -170,7 +178,7 @@ export default function Planner() {
     all[0] ||
     sampleTrip;
   const workspace = useWorkspace("itinit.workspace." + (account?.id ?? "local") + "." + trip.id);
-  const agenda = useAgendaSettings(trip, account?.id ?? "local");
+  const [journeySearches] = useState(() => new Map<string,string>());
   const { day: focusDay, focus } = workspace;
   const workingDay =
     focusDay >= trip.startDate && focusDay <= trip.endDate
@@ -219,6 +227,7 @@ export default function Planner() {
   // A legacy path label can open a schedule, but it is never a guest's name or ID.
   const planningFor = trip.travelers.find(t => t.id === viewer.id) ?? defaultPerson;
   const travelerId = viewer.id;
+  const agenda = useAgendaSettings(trip, account?.id ?? "local",travelerId);
   function switchProfile(id: string) {
     panels.switchTo();
     open(null);
@@ -409,7 +418,26 @@ export default function Planner() {
     }
     open(m);
   };
+  function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Item["route"]) {
+    workspace.closeDrawer();
+    setError("");
+    setSavedNotice("");
+    const first = journey && transportLeg(trip, journey.legs[0]);
+    const initial = blankItem(first?.date ?? day, time ?? null, "transport");
+    panels.visit({
+      kind: "item",
+      base: trip,
+      fresh: !journey,
+      travelerId: planningFor.id,
+      initial: { ...initial, id: journey?.id ?? initial.id, title: first?.label ?? "", route },
+      journeyDrop:
+        journey && time ? { day, time, legId: journey.legs.find((l) => l.pending)?.id } : undefined,
+      dirty: !!time || !!route,
+    });
+  }
   const edit = (id: string) => {
+    const journey = journeysFor(trip).find(j => j.legs.some(l => l.id === id));
+    if (journey) return openJourney(journey);
     const activity = trip.activities.find((a) => a.id === id);
     const item = activity
       ? libraryItem(trip, activity)
@@ -433,6 +461,7 @@ export default function Planner() {
     base: Trip,
     adjust?: (visit: Item) => void,
     editorId?: string,
+    reviewedJourney = false,
   ) {
     validateTrip(next);
     const previous = new Map(base.visits.map(v => [v.id, v]));
@@ -444,12 +473,12 @@ export default function Planner() {
     const planned = agendaItems(next);
     const changes = changed.flatMap(v => {
       const original = previous.get(v.id);
-      if (!original) return [];
+      if (!original || (reviewedJourney && v.route)) return [];
       return original.bookings.map(booking => {
         const reservation = booking.ticketTime ?? original.flightTime ?? original.time;
         const name = base.activities.find(a => a.id === booking.activityId)?.name;
         const destination = planned.find(item => item.id === v.id)!;
-        return { name: name ?? destination.title, reservation, plan: destination };
+        return { name: v.route ? commitmentName(destination) : name ?? destination.title, reservation, plan: destination };
       });
     });
     const moved = base.blocks.find((b) => {
@@ -483,7 +512,7 @@ export default function Planner() {
       const prior = base.travelers.length ? old.attendeeIds! : next.travelers.map(p => p.id);
       return !samePeople(prior, item.attendeeIds!);
     });
-    const bookings = affected.filter(row => row.booked).map(row =>
+    const bookings = affected.filter(row => row.booked && !(reviewedJourney && row.route)).map(row =>
       row.title + " · " + travelerNames(next, row.attendeeIds!, identity));
     if (base.travelers.length && next.travelers.length > base.travelers.length)
       for (const stay of next.stays.filter(s => !s.travelerIds))
@@ -597,7 +626,7 @@ export default function Planner() {
         trip,
         (visit) => {
           const original = entries.find(item => item.id === id);
-          if (original?.kind === "block") return edit(id);
+          if (original?.kind === "block" || original?.departure) return edit(id);
           const fromIdea = original?.kind === "idea";
           show({
             kind: "item",
@@ -698,7 +727,10 @@ export default function Planner() {
       });
     },
   };
-  const shelf = (full = false, section: LibrarySection = "activity") => (
+  const shelf = (full = false, section: LibrarySection = "activity") => section === "transport" ?
+    <Transport key={trip.id} trip={trip} person={travelerId} searches={journeySearches} disabled={disabled} full={full}
+      profiles={profileSwitch} selected={panels.active?.initial.id} notice={savedNotice} onOpen={openJourney}
+      onExpand={() => {navigate("transport");document.getElementById("tab-transport")?.focus();}}/> : (
     <Library
       actions={actions}
       key={trip.id + section}
@@ -722,17 +754,6 @@ export default function Planner() {
       interestDisabled={disabled || interest.disabled}
       onAdd={(kind) => add(null, undefined, kind)}
       onEdit={edit}
-      onUseTransportPreset={(title, subcategory, activityId) => show({
-        kind: "item",
-        initial: {
-          ...blankItem(workingDay, "09:00", "transport"),
-          activityId,
-          title,
-          subcategory,
-        },
-        fresh: true,
-        base: trip,
-      })}
       onUseReusable={id => {
         const activity = reusableActivities(trip).find(a => a.id === id);
         if (activity) actions.schedule(activity);
@@ -763,7 +784,7 @@ export default function Planner() {
         </option>)}
       </select>
     </label>}
-    {(tab === "hotel" || !agenda.review) && <button type="button" className="icon" aria-label="Travelers"
+    {(tab !== "agenda" || !agenda.review) && <button type="button" className="icon" aria-label="Travelers"
       title="Travelers · Add a guest" disabled={disabled}
       onClick={() => show({ kind: "split", mode: "travelers", base: trip })}>
       <UserPlus size={16} />
@@ -923,9 +944,11 @@ export default function Planner() {
               <button className="activity-link" onClick={() => navigate("activity")}>Resume</button>
             </div>}
           {otherDraft && <div className="draft-notice">
-            Unsaved {otherDraft.initial.category === "hotel" ? "stay" : "visit"} · {otherDraft.initial.title || formatDate(otherDraft.initial.date!)}
+            Unsaved {otherDraft.initial.category === "hotel" ? "stay" : otherDraft.initial.category === "transport" ? "journey" : "visit"} · {otherDraft.initial.title || formatDate(otherDraft.initial.date!)}
+            {otherDraft.journeyError && <span role="alert">{otherDraft.journeyError}</span>}
             <button className="activity-link" onClick={() => {
-              if (otherDraft.initial.category === "hotel") navigate("hotel");
+              if (otherDraft.initial.category === "transport") navigate("transport");
+              else if (otherDraft.initial.category === "hotel") navigate("hotel");
               else if (tab !== "activity") navigate("agenda");
               agenda.setReview(false);
               panels.visit(otherDraft);
@@ -949,14 +972,6 @@ export default function Planner() {
                     openStay(existing.date!,undefined,existing,dates);
                   }}
                   onAdd={openStay}
-                />
-              )}
-              {tab === "transport" && (
-                <Transport
-                  entries={entries}
-                  disabled={disabled}
-                  onEdit={edit}
-                  onAdd={() => add(workingDay, "09:00", "transport")}
                 />
               )}
               {shelf(true, tab)}
@@ -983,7 +998,7 @@ export default function Planner() {
                   }}>Now</button>}
                 <span className="zone">
                   <Globe2 size={13} />
-                  {entries.some((entry) => entry.landing)
+                  {entries.some((entry) => entry.landing && (!trip.travelers.length || entry.attendeeIds?.includes(travelerId)))
                     ? "Local time changes at each landing"
                     : trip.timeZone.replaceAll("_", " ") + " local time"}
                 </span>
@@ -998,7 +1013,7 @@ export default function Planner() {
                     draggable={!disabled && !agenda.list}
                     title={agenda.list ? undefined : "Click or drag onto the agenda"}
                     onDragStart={(event) => startDraftDrag(event, "transport")}
-                    onClick={() => add(workingDay, "09:00", "transport")}
+                    onClick={() => openJourney()}
                   >
                     <TrainFront size={16} aria-hidden="true" /> Add transport
                   </button>
@@ -1071,17 +1086,17 @@ export default function Planner() {
                   cards={agenda.cards}
                   interest={interestByActivity}
                   onAnytime={() => agenda.change({ anytime: !agenda.anytime })}
-                  onTransport={(day, time, from, to) => show({
-                    kind: "item", fresh: true, base: trip,
-                    initial: { ...blankItem(day, time, "transport"), route: { from, to } },
-                  })}
+                  onTransport={(day,time,from,to) => openJourney(undefined,day,time,{from,to})}
                   colors={colors}
                   travelerId={travelerId}
                   selfId={identity}
-                  onAddDraft={(kind, day, time) => {
+                  onAddDraft={(kind, day, time, journeyId) => {
                     if (kind === "split")
                       show({ kind: "split", slot: { day, time }, base: trip });
-                    else add(day, time, "transport");
+                    else if (journeyId) {
+                      const journey = journeysFor(trip,travelerId).find(j=>j.id===journeyId && j.legs.some(l=>l.pending));
+                      if (journey) openJourney(journey,day,time);
+                    } else openJourney(undefined,day,time);
                   }}
                   onEditSplit={splitId =>
                     show({ kind: "split", splitId, mode: "preview", base: trip })
@@ -1152,6 +1167,75 @@ export default function Planner() {
               try { await saveItem(draft, editor); }
               catch (e) { panels.update(editor, { failed: true }); throw e; }
             };
+            if (initial.category === "transport")
+              return (
+                <section
+                  key={base.id + "/" + initial.id}
+                  role="dialog"
+                  aria-modal="false"
+                  aria-label={editor.fresh ? "New journey" : "Edit journey"}
+                  className="activity-panel journey-panel"
+                  hidden={editor !== panels.active}
+                >
+                  <JourneyEditor
+                    editor={editor}
+                    visible={editor === panels.active}
+                    busy={disabled}
+                    cancel={cancel}
+                    dirty={(journeyError) => {
+                      if (!editor.dirty || editor.journeyError !== journeyError)
+                        panels.update(editor, { journeyError });
+                    }}
+                    saveMode={async (mode, remove) => {
+                      const changed = remove ? deleteEntry(base, mode.id) : saveMode(base, mode);
+                      const saved = await persist(changed, false, false, base);
+                      panels.update(editor, {
+                        base: {
+                          ...base,
+                          activities: [
+                            ...base.activities.filter((a) => a.id !== mode.id),
+                            ...saved.activities.filter((a) => a.id === mode.id),
+                          ],
+                        },
+                      });
+                    }}
+                    save={async (next, day, id) => {
+                      try {
+                        if (await commitEdit(next, base, undefined, undefined, true)) {
+                          panels.discard(editor);
+                          const journey = next.journeys.find(
+                            (j) => j.id === initial.id || !base.journeys.some((b) => b.id === j.id),
+                          );
+                          const first = journey && transportLeg(next, journey.legs[0]);
+                          const last = journey && transportLeg(next, journey.legs.at(-1)!);
+                          const route =
+                            first?.route && last?.route
+                              ? first.route.from + " → " + last.route.to
+                              : first?.label;
+                          const who =
+                            journey?.legs.length === 1 &&
+                            first?.travelerIds &&
+                            travelerNames(next, first.travelerIds, identity);
+                          setSavedNotice(
+                            [first ? "Saved " + route : "Journey removed", formatDate(day), who]
+                              .filter(Boolean)
+                              .join(" · "),
+                          );
+                          if (tab === "agenda") {
+                            const visible =
+                              journey && journeysFor(next, travelerId).find((j) => j.id === journey.id);
+                            const timed = visible?.legs.find((l) => !l.pending);
+                            jump(timed ? transportLeg(next, timed).date : day, timed?.id ?? id);
+                          }
+                        }
+                      } catch (e) {
+                        panels.update(editor, { failed: true });
+                        throw e;
+                      }
+                    }}
+                  />
+                </section>
+              );
             if (initial.category === "hotel") return <section key={base.id + "/" + initial.id}
               role="dialog" aria-modal="false" aria-label={editor.fresh ? "Add itinerary item" : "Edit item"}
               className="activity-panel stay-panel" hidden={editor !== panels.active}>
@@ -1186,6 +1270,7 @@ export default function Planner() {
                   onSave={save} onDetails={item => panels.update(editor, { kind: "item", initial: item })} />
               </> : <ItemForm initial={initial} trip={base} isNew={editor.fresh}
                 travelerId={editor.travelerId ?? travelerId}
+                onTransport={(day,time) => openJourney(undefined,day,time)}
                 onSeparate={mode => {
                   const visit = base.visits.find(v => v.id === initial.id);
                   const split = visit && base.splits.find(s => timeOverlaps(s.time, visit.time));
@@ -1414,7 +1499,7 @@ export default function Planner() {
         >
           <div className="form">
             <p>
-              <strong>{overlap.visit.title}</strong> overlaps{" "}
+              <strong>{commitmentName(overlap.visit)}</strong> overlaps{" "}
               {overlap.commitments.length === 1
                 ? "this commitment."
                 : "these commitments."}
@@ -1422,7 +1507,7 @@ export default function Planner() {
             <ul className="overlap-commitments">
               {overlap.commitments.map((item) => (
                 <li key={item.id}>
-                  <strong>{item.title}</strong>
+                  <strong>{commitmentName(item)}</strong>
                   <span>{commitmentTime(item)}</span>
                 </li>
               ))}

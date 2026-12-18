@@ -26,6 +26,26 @@ for (const phone of [false, true]) {
           .getByRole("navigation", { name: "Trip sections" })
           .getByRole("button", { name: tab, exact: true })
           .click();
+        if (noun === "transport mode") {
+          await page.getByRole("button",{name:"Add transport",exact:true}).click();
+          const modes=page.getByLabel("Transport mode");
+          const mode=page.getByRole("dialog",{name:/transport mode/i});
+          await modes.selectOption("new");
+          await mode.getByText("Optional details").click();
+          await expect(mode.getByLabel("Region",{exact:true})).toHaveCount(0);
+          await mode.getByLabel("Name",{exact:true}).fill(detailName);
+          await mode.getByRole("button",{name:"Cancel"}).click();
+          await expect(modes.locator("option",{hasText:detailName})).toHaveCount(0);
+          await modes.selectOption("new");
+          await mode.getByLabel("Name",{exact:true}).fill(detailName);
+          await mode.getByRole("button",{name:saveLabel}).click();
+          await page.getByRole("button",{name:"Edit mode"}).click();
+          await mode.getByRole("button",{name:"Delete mode"}).click();
+          await mode.getByRole("button",{name:"Confirm deletion"}).click();
+          await expect(modes.locator("option",{hasText:detailName})).toHaveCount(0);
+          await page.getByRole("button",{name:"Cancel",exact:true}).click();
+          continue;
+        }
         const library = page.locator(".ideas.full");
         const header = library.locator(".shelf-heading");
         const add = header.getByRole("button", { name: `New ${noun}` });
@@ -43,19 +63,14 @@ for (const phone of [false, true]) {
                 (element.closest(".search-input") ?? element).getBoundingClientRect().top,
             ),
           );
-        expect(controls).toHaveLength(noun === "transport mode" ? 1 : 3);
+        expect(controls).toHaveLength(3);
         expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(1);
         await add.click();
         const dialog = page.getByRole("dialog", { name: title });
         const name = dialog.getByRole("textbox", { name: "Name", exact: true });
         await expect(name).toHaveAttribute("required", "");
         await dialog.getByText("Optional details", { exact: true }).click();
-        if (noun === "transport mode") {
-          await expect(dialog.getByLabel("Region", { exact: true })).toHaveCount(0);
-          await expect(dialog.getByLabel("Location", { exact: true })).toHaveCount(0);
-        } else {
-          await expect(dialog.getByLabel("Region", { exact: true })).toBeVisible();
-        }
+        await expect(dialog.getByLabel("Region", { exact: true })).toBeVisible();
         await name.fill(detailName);
         await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
         await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
@@ -111,7 +126,7 @@ for (const phone of [false, true]) {
       await tab("Activities");
       await page.getByLabel("Search activities").fill("studio");
       await tab("Transport");
-      await page.getByRole("button", { name: "Add leg", exact: true }).click();
+      await page.getByRole("button", { name: "Add transport", exact: true }).click();
       await expect(dialog.getByLabel("Departure date")).toHaveValue("2027-04-06");
       await dialog.getByLabel("Transport mode").selectOption({ label: "Flight" });
       await expect(dialog.getByLabel("Departure airport (IATA code)")).toBeVisible();

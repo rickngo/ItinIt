@@ -3,18 +3,14 @@ import { GripVertical, Plus } from "lucide-react";
 import {
   addDays,
   formatDate,
-  endpointLabel,
-  elapsedTime,
   stayOptions,
   stayStatus,
   daysBetween,
   type Trip,
-  type Item,
   type HotelStay,
 } from "@/lib/model";
 import { coverage, dateRange, nightCount, quoteAmounts, sameDates, type Dates } from "@/lib/accommodation";
 import { ACTIVITY_DRAG_TYPE, draggedActivity } from "./agendaDrag";
-import { itemIcon } from "./itemIcons";
 import "./accommodation.css";
 
 export function Accommodation({
@@ -223,72 +219,6 @@ export function Accommodation({
         </ol>
       )}
       <div ref={comparisonRef} />
-    </section>
-  );
-}
-
-export function transportLegs(entries: Item[]) {
-  return entries
-    .filter((i) => i.departure && i.arrival)
-    .sort((a, b) => Date.parse(a.departure!.instant) - Date.parse(b.departure!.instant));
-}
-
-export function Transport({
-  entries,
-  onAdd,
-  onEdit,
-  disabled,
-}: {
-  entries: Item[];
-  onAdd: () => void;
-  onEdit: (id: string) => void;
-  disabled: boolean;
-}) {
-  const legs = transportLegs(entries);
-  return (
-    <section className="logistics">
-      <header>
-        <div>
-          <h2>Transport legs</h2>
-          <p>
-            {legs.length
-              ? `${legs.length} scheduled ${legs.length === 1 ? "leg" : "legs"}`
-              : "Add a leg to plan a departure and arrival."}
-          </p>
-        </div>
-        <button className="primary" disabled={disabled} onClick={onAdd}>
-          <Plus size={16} />
-          Add leg
-        </button>
-      </header>
-      {legs.length > 0 && (
-        <ul className="leg-list">
-          {legs.map((leg) => {
-            const Icon = itemIcon(leg.category, leg.subcategory);
-            return (
-              <li key={leg.id}>
-                <button disabled={disabled} onClick={() => onEdit(leg.id)}>
-                  <span className="leg-icon">
-                    <Icon size={18} />
-                  </span>
-                  <span>
-                    <strong>{leg.route ? `${leg.route.from} → ${leg.route.to}` : leg.title}</strong>
-                    <small>{leg.route ? leg.title : leg.location}</small>
-                    <span className="leg-booking" data-booked={Boolean(leg.booked)}>
-                      {leg.booked ? "Booked" : "Planned"}
-                    </span>
-                  </span>
-                  <span className="leg-time">
-                    <small>Departs · {endpointLabel(leg.departure!)}</small>
-                    <small>Arrives · {endpointLabel(leg.arrival!)}</small>
-                    <small>{elapsedTime(leg.departure!, leg.arrival!)}</small>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </section>
   );
 }

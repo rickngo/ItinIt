@@ -120,8 +120,8 @@ test("selects a gap by keyboard and proposes an editable transport route between
   await expect(dialog.getByLabel("To", { exact: true })).toHaveValue("Downtown Kyoto");
   await dialog.getByLabel("Transport mode").selectOption({ label: "Walk" });
   await dialog.getByLabel("To", { exact: true }).fill("Market entrance");
-  await dialog.getByLabel("Arrival time", { exact: true }).fill("12:20");
-  await button(page, "Add leg").click();
+  await dialog.getByLabel("Duration (min)").fill("50");
+  await button(page, "Add journey").click();
   await expect(day(page)).toContainText("Market entrance");
   const separator = day(page).locator('.ag-gap[data-short=true]');
   await expect(separator).toHaveCount(1);
@@ -150,7 +150,7 @@ test("includes early trains and late-night visits in both views even outside cus
   await form.getByLabel("To", { exact: true }).fill("Nara");
   await form.getByLabel("Departure time", { exact: true }).fill("05:00");
   await form.getByLabel("Arrival time", { exact: true }).fill("06:00");
-  await button(page, "Add leg").click();
+  await button(page, "Add journey").click();
   await button(page, "Add an activity on 2027-04-05").click();
   await button(page, "More options").click();
   const long = "Midnight lantern walk along the river with a local guide";

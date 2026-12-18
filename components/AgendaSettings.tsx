@@ -47,7 +47,7 @@ function usePreference<T>(key: string, schema: z.ZodType<T>, initial: T) {
 }
 
 const defaultCards = cardSettings.parse({});
-export function useAgendaSettings(trip: Trip, traveler: string) {
+export function useAgendaSettings(trip: Trip, traveler: string, person?: string) {
   const key = traveler + "." + trip.id;
   const agenda = usePreference("itinit.agenda." + key, settings, initialSettings);
   const cards = usePreference("itinit.cards." + traveler, cardSettings, defaultCards);
@@ -59,7 +59,7 @@ export function useAgendaSettings(trip: Trip, traveler: string) {
     setPanel(undefined);
   }, [key]);
   useEffect(() => {
-    const landings = flightLandings(trip);
+    const landings = flightLandings(trip, undefined, person);
     function update() {
       const instant = new Date().toISOString();
       const zone = zoneAtInstant(trip.timeZone, landings, instant);
@@ -76,7 +76,7 @@ export function useAgendaSettings(trip: Trip, traveler: string) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [trip]);
+  }, [trip, person]);
   return {
     ...agenda.value, cards: cards.value, saveCards: cards.save, now, review, setReview, panel, setPanel,
     failedSettings: [agenda.error && "agenda layout", cards.error && "card style"].filter(Boolean).join(" and "),

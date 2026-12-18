@@ -1,0 +1,358 @@
+import { useState } from "react";
+import {
+  elapsedTime,
+  endpointLabel,
+  formatTime,
+  localEndpoint,
+  ticketEndpoint,
+  type SavedActivity,
+  type TimeRange,
+} from "@/lib/model";
+import { airportZone, TicketSummary } from "./TicketTimes";
+import { TimeZoneField } from "./TimeZoneField";
+import { changeDay, type Clock, type LegDraft } from "./journeyDraft";
+import { RequiredLabel } from "./RequiredLabel";
+
+function Repeated({ value, label, onChange }: { value: Clock; label: string; onChange: (v: Clock) => void }) {
+  try {
+    if (
+      !value.time ||
+      ticketEndpoint(value.date, value.time, value.zone).instant ===
+        ticketEndpoint(value.date, value.time, value.zone, true).instant
+    )
+      return null;
+  } catch {
+    return null;
+  }
+  return (
+    <label>
+      {label} · repeated hour
+      <select
+        value={value.later ? "later" : "earlier"}
+        onChange={(e) => onChange({ ...value, later: e.target.value === "later" })}
+      >
+        <option value="earlier">First occurrence</option>
+        <option value="later">Second occurrence</option>
+      </select>
+    </label>
+  );
+}
+
+const serviceLabels: Record<string, string> = {
+  Train: "Train number",
+  Flight: "Flight number",
+  Bus: "Bus number",
+  Ferry: "Ferry operator",
+  Taxi: "Taxi company",
+  Car: "Rental company",
+  Cycling: "Bike rental",
+};
+
+export default function LegFields({
+  l,
+  index,
+  multiple,
+  passengers,
+  update,
+  remove,
+  presets,
+  custom,
+  manage,
+  zone,
+  time,
+  connection,
+  ticket,
+  reservedRoute,
+}: {
+  passengers: React.ReactNode;
+  l: LegDraft;
+  index: number;
+  multiple: boolean;
+  update: (v: Partial<LegDraft>) => void;
+  remove: () => void;
+  presets: SavedActivity[];
+  custom: SavedActivity[];
+  manage: (mode?: SavedActivity) => void;
+  zone: string;
+  time?: TimeRange;
+  connection: string;
+  ticket?: TimeRange;
+  reservedRoute?: string;
+}) {
+  const [datesOpen, showArrival] = useState(false);
+  const type = l.mode.subcategory ?? "";
+  const flight = type === "Flight",
+    walk = type === "Walking";
+  const other = custom.some((m) => m.id === l.mode.id);
+  const locations: Record<string, string[]> = {
+    Train: ["Departure station", "Arrival station"],
+    Bus: ["Boarding stop", "Arrival stop"],
+    Ferry: ["Departure port", "Arrival port"],
+    Car: ["Pick-up location", "Drop-off location"],
+    Taxi: ["Pick-up location", "Drop-off location"],
+    Walking: ["Start walking at", "Walk to"],
+  };
+  const setMode = (id: string) => {
+    const mode = [...presets, ...custom].find((m) => m.id === id);
+    if (!mode) return manage();
+    const air = mode.subcategory === "Flight";
+    const startZone = air ? airportZone(l.from) || l.start.zone : flight ? zone : l.start.zone;
+    const endZone = air ? airportZone(l.to) || l.end.zone : flight ? startZone : l.end.zone;
+    update({
+      mode,
+      start: { ...l.start, zone: startZone },
+      end: { ...l.end, zone: endZone },
+      duration:
+        mode.subcategory === "Walking" && time
+          ? String((Date.parse(time.end.instant) - Date.parse(time.start.instant)) / 60000)
+          : l.duration,
+    });
+  };
+  const option = (m: SavedActivity) => (
+    <option key={m.id} value={m.id}>
+      {m.name}
+    </option>
+  );
+  const differentDay = l.start.date !== l.end.date;
+  const showDates =
+    datesOpen || flight || differentDay || !!(l.start.time && l.end.time && l.end.time <= l.start.time);
+  const zones = [zone, l.start.zone, l.end.zone, airportZone(l.from), airportZone(l.to)];
+  const zoneFields = (
+    <div className="fields">
+      <TimeZoneField
+        label="Departure time zone"
+        suggestedZones={zones}
+        value={l.start.zone}
+        onChange={(z) =>
+          update({
+            start: { ...l.start, zone: z },
+            ...(!flight && l.start.zone === l.end.zone ? { end: { ...l.end, zone: z } } : {}),
+          })
+        }
+      />
+      {!walk && (
+        <TimeZoneField
+          label="Arrival time zone"
+          suggestedZones={zones}
+          value={l.end.zone}
+          onChange={(z) => update({ end: { ...l.end, zone: z } })}
+        />
+      )}
+    </div>
+  );
+  const arrival = (
+    <label>
+      Arrival date
+      <input
+        type="date"
+        value={l.end.date}
+        onFocus={() => showArrival(true)}
+        onChange={(e) => update({ end: { ...l.end, date: e.target.value } })}
+      />
+    </label>
+  );
+  const end = time && localEndpoint(time.end);
+  return (
+    <fieldset className="journey-leg" aria-label={"Leg " + (index + 1)}>
+      {multiple && (
+        <div className="journey-leg-heading">
+          <b>Leg {index + 1}</b>
+          <button type="button" className="activity-link" onClick={remove}>
+            Remove
+          </button>
+        </div>
+      )}
+      <div className="fields">
+        <label>
+          Mode
+          <select aria-label="Transport mode" value={l.mode.id} onChange={(e) => setMode(e.target.value)}>
+            <optgroup label="Transport presets">{presets.map(option)}</optgroup>
+            {!!custom.length && <optgroup label="Custom modes">{custom.map(option)}</optgroup>}
+            <option value="new">New custom mode…</option>
+          </select>
+        </label>
+        <label>
+          Departure date
+          <input
+            type="date"
+            required
+            value={l.start.date}
+            onChange={(e) => update(changeDay(l, e.target.value))}
+          />
+        </label>
+      </div>
+      {other && (
+        <div className="journey-line">
+          <button type="button" className="activity-link" onClick={() => manage(l.mode)}>
+            Edit mode
+          </button>
+          {l.mode.notes && <small>{l.mode.notes}</small>}
+          {l.mode.website && /^https?:\/\//i.test(l.mode.website) && (
+            <a href={l.mode.website} target="_blank" rel="noreferrer">
+              Website
+            </a>
+          )}
+        </div>
+      )}
+      <div className="fields">
+        {(["from", "to"] as const).map((field, i) => {
+          const key = i ? "end" : "start";
+          return (
+            <label key={field}>
+              <RequiredLabel>
+                {flight ? (i ? "Arrival" : "Departure") + " airport (IATA code)" : i ? "To" : "From"}
+              </RequiredLabel>
+              <input
+                required
+                value={l[field]}
+                placeholder={flight ? (i ? "HND" : "YEG") : locations[type]?.[i]}
+                onChange={(e) => {
+                  const value = flight ? e.target.value.toUpperCase() : e.target.value;
+                  update({
+                    [field]: value,
+                    ...(flight
+                      ? {
+                          [key]: {
+                            ...l[key],
+                            zone: airportZone(value) || (value.length >= 3 ? "" : l[key].zone),
+                          },
+                        }
+                      : {}),
+                  });
+                }}
+              />
+            </label>
+          );
+        })}
+      </div>
+      <div className="fields">
+        <label>
+          {!walk && l.end.time ? "Depart" : "Depart · optional"}
+          <input
+            aria-label="Departure time"
+            type="time"
+            value={l.start.time}
+            onChange={(e) => update({ start: { ...l.start, time: e.target.value } })}
+          />
+        </label>
+        {walk ? (
+          <label>
+            Duration (min)
+            <input
+              type="number"
+              min={1}
+              inputMode="numeric"
+              value={l.duration}
+              onChange={(e) => update({ duration: e.target.value })}
+            />
+          </label>
+        ) : (
+          <label>
+            {l.start.time ? "Arrive" : "Arrive · optional"}
+            <input
+              aria-label="Arrival time"
+              type="time"
+              value={l.end.time}
+              onChange={(e) => update({ end: { ...l.end, time: e.target.value } })}
+            />
+          </label>
+        )}
+      </div>
+      {showDates && !walk && <div className="fields">{arrival}</div>}
+      {flight && zoneFields}
+      <Repeated value={l.start} label="Departure" onChange={(start) => update({ start })} />
+      {!walk && <Repeated value={l.end} label="Arrival" onChange={(end) => update({ end })} />}
+      <div className="journey-line">
+        <span className="journey-elapsed">
+          {time && end
+            ? [
+                connection,
+                elapsedTime(time.start, time.end),
+                walk &&
+                  "Arrive " + (end.date === l.start.date ? formatTime(end.time) : endpointLabel(time.end)),
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : l.start.time || (!walk && l.end.time)
+              ? "Check times"
+              : "Anytime"}
+        </span>
+        {!flight && !walk && !showDates && (
+          <button type="button" className="activity-link" onClick={() => showArrival(true)}>
+            Arrival date
+          </button>
+        )}
+        {(l.start.time || l.end.time) && (
+          <button
+            type="button"
+            className="activity-link"
+            onClick={() =>
+              update({
+                start: { ...l.start, time: "", later: false },
+                end: { ...l.end, time: "", later: false },
+              })
+            }
+          >
+            Clear times
+          </button>
+        )}
+      </div>
+      {!flight && (
+        <details className="leg-zones">
+          <summary>
+            Time zones · {l.start.zone}
+            {!walk && l.start.zone !== l.end.zone && " → " + l.end.zone}
+          </summary>
+          {zoneFields}
+        </details>
+      )}
+      {passengers}
+      <details className="leg-extras">
+        <summary>
+          {l.booked ? "Booked" + (l.reference ? " · " + l.reference : "") : "Notes & booking"}
+          {l.service && " · " + l.service}
+        </summary>
+        <div className="extra">
+          {!walk && (
+            <div className="fields">
+              <label>
+                {serviceLabels[type] || "Service"}
+                <input value={l.service} onChange={(e) => update({ service: e.target.value })} />
+              </label>
+              {["Train", "Bus", "Flight", "Ferry"].includes(type) && (
+                <label>
+                  Seat
+                  <input value={l.seat} onChange={(e) => update({ seat: e.target.value })} />
+                </label>
+              )}
+            </div>
+          )}
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={l.booked}
+              onChange={(e) => update({ booked: e.target.checked })}
+            />
+            Booked
+          </label>
+          {l.booked && (
+            <label>
+              Reference · optional
+              <input
+                aria-label="Booking reference"
+                value={l.reference}
+                onChange={(e) => update({ reference: e.target.value })}
+              />
+            </label>
+          )}
+          <label>
+            Notes
+            <textarea value={l.notes} onChange={(e) => update({ notes: e.target.value })} />
+          </label>
+        </div>
+      </details>
+      {reservedRoute && <small>Reserved route · {reservedRoute}</small>}
+      {ticket && <TicketSummary ticket={ticket} flight={flight} />}
+    </fieldset>
+  );
+}
