@@ -1,17 +1,23 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { decodeTrip, isTrip, type Trip } from "./model";
+import {
+  decodeTrip,
+  isTrip,
+  validTravelerAccess,
+  type TravelerAccess,
+  type TravelerAction,
+  type Trip,
+} from "./model";
 
 export const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 export const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 export const cloudConfigured = Boolean(supabaseUrl && supabaseKey);
 
 export interface CloudTrip {
   trip: Trip;
   revision: number;
   role: "owner" | "editor";
+  access: TravelerAccess;
   needsRecordUpgrade?: boolean;
 }
 
@@ -22,18 +28,17 @@ export interface ActivityInterest {
 }
 
 export class CloudConflictError extends Error {
-  constructor() {
-    super(
-      "This trip changed in another session. Reload the latest plan before retrying your edit.",
-    );
+  constructor(
+    message = "This trip changed in another session. Reload the latest plan before retrying your edit.",
+  ) {
+    super(message);
     this.name = "CloudConflictError";
   }
 }
 
 let client: SupabaseClient | undefined;
 function browserClient() {
-  if (!cloudConfigured)
-    throw new Error("Connect Supabase to enable Google sign-in and sharing.");
+  if (!cloudConfigured) throw new Error("Connect Supabase to enable Google sign-in and sharing.");
   return (client ??= createClient(supabaseUrl, supabaseKey, {
     auth: { flowType: "pkce" },
   }));
@@ -85,23 +90,33 @@ function validCloudTrip(value: unknown): value is CloudTrip {
   const row = value as Partial<CloudTrip>;
   return (
     isTrip(row.trip) &&
+    validTravelerAccess(row.trip, row.access) &&
     Number.isSafeInteger(row.revision) &&
     (row.role === "owner" || row.role === "editor")
   );
 }
 
+// Account-only operations can return an older document unchanged. Apply the
+// same legacy normalization on those replies as on the initial workspace load.
+function decodeCloudTrip(value: unknown): CloudTrip {
+  if (value && typeof value === "object" && "trip" in value) {
+    const trip = decodeTrip(value.trip);
+    const old = !(
+      value.trip &&
+      typeof value.trip === "object" &&
+      "schemaVersion" in value.trip &&
+      value.trip.schemaVersion === 2
+    );
+    const entry = { ...value, trip };
+    if (validCloudTrip(entry)) return old ? { ...entry, needsRecordUpgrade: true } : entry;
+  }
+  throw new Error("The shared trip data could not be read.");
+}
+
 export async function loadCloudTrips(): Promise<CloudTrip[]> {
   const rows: unknown = await rpc("itinit_load_trips");
-  if (Array.isArray(rows)) {
-    for (const row of rows) {
-      const needsRecordUpgrade = row.trip?.schemaVersion !== 2;
-      row.trip = decodeTrip(row.trip);
-      if (needsRecordUpgrade) row.needsRecordUpgrade = true;
-    }
-  }
-  if (!Array.isArray(rows) || !rows.every(validCloudTrip))
-    throw new Error("The shared trip data could not be read.");
-  return rows;
+  if (!Array.isArray(rows)) throw new Error("The shared trip data could not be read.");
+  return rows.map(decodeCloudTrip);
 }
 
 function decodeActivityInterests(value: unknown): ActivityInterest[] {
@@ -119,12 +134,8 @@ function decodeActivityInterests(value: unknown): ActivityInterest[] {
   return value;
 }
 
-export async function loadActivityInterests(
-  tripId: string,
-): Promise<ActivityInterest[]> {
-  return decodeActivityInterests(
-    await rpc("itinit_activity_interests", { p_id: tripId }),
-  );
+export async function loadActivityInterests(tripId: string): Promise<ActivityInterest[]> {
+  return decodeActivityInterests(await rpc("itinit_activity_interests", { p_id: tripId }));
 }
 
 export async function setActivityInterest(
@@ -147,6 +158,14 @@ export async function saveCloudTrip(
   base?: Trip,
   reviewed?: string[],
 ): Promise<CloudTrip> {
+  return writeCloud("POST", { trip, revision, base, reviewed });
+}
+
+export function changeCloudTraveler(entry: CloudTrip, change: TravelerAction) {
+  return writeCloud("PATCH", { id: entry.trip.id, revision: entry.revision, change });
+}
+
+async function writeCloud(method: "POST" | "PATCH", body: unknown): Promise<CloudTrip> {
   const {
     data: { session },
     error,
@@ -154,39 +173,28 @@ export async function saveCloudTrip(
   if (error) throw error;
   if (!session) throw new Error("Sign in to save this trip.");
   const response = await fetch("/api/trips", {
-    method: "POST",
+    method,
     headers: {
       "Content-Type": "application/json",
       Authorization: "Bearer " + session.access_token,
     },
-    body: JSON.stringify({ trip, revision, base, reviewed }),
+    body: JSON.stringify(body),
   });
-  if (response.status === 409) throw new CloudConflictError();
   const result = await response.json();
-  if (!response.ok)
-    throw new Error(result.error || "The trip could not be saved.");
-  if (!validCloudTrip(result))
-    throw new Error("The saved trip could not be read.");
-  return result;
+  if (response.status === 409) throw new CloudConflictError(method === "PATCH" ? result.error : undefined);
+  if (!response.ok) throw new Error(result.error || "The trip could not be saved.");
+  return decodeCloudTrip(result);
 }
 
-export async function inviteEditor(
-  tripId: string,
-  email: string,
-): Promise<void> {
+export async function inviteEditor(tripId: string, email: string): Promise<void> {
   await rpc("itinit_invite_editor", { p_id: tripId, p_email: email });
 }
 
-export async function listEditors(
-  tripId: string,
-): Promise<{ email: string; accepted: boolean }[]> {
+export async function listEditors(tripId: string): Promise<{ email: string; accepted: boolean }[]> {
   return await rpc("itinit_list_editors", { p_id: tripId });
 }
 
-export async function removeEditor(
-  tripId: string,
-  email: string,
-): Promise<void> {
+export async function removeEditor(tripId: string, email: string): Promise<void> {
   await rpc("itinit_remove_editor", { p_id: tripId, p_email: email });
 }
 

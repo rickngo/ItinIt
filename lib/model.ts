@@ -49,6 +49,30 @@ export type Item = legacy.Item & {
 };
 const text = z.string();
 const id = text.min(1);
+// Returned alongside a private trip, never part of its editable document.
+export const travelerAccess = z.object({
+  selfId: id.nullable(),
+  linkedIds: z.array(id),
+  prompt: z.boolean(),
+});
+export type TravelerAccess = z.infer<typeof travelerAccess>;
+export function validTravelerAccess(trip: Trip, value: unknown): value is TravelerAccess {
+  const access = travelerAccess.safeParse(value).data;
+  return !!access && new Set(access.linkedIds).size === access.linkedIds.length &&
+    access.linkedIds.every(key => trip.travelers.some(person => person.id === key)) &&
+    (!access.selfId || (access.linkedIds.includes(access.selfId) && !access.prompt));
+}
+
+export const travelerAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("dismiss") }),
+  z.object({ action: z.literal("claim"), id }),
+  z.object({ action: z.literal("switch"), id, from: id }),
+  z.object({ action: z.literal("unlink"), id }),
+  z.object({ action: z.literal("create"), name: text.trim().min(1) }),
+  z.object({ action: z.literal("delete"), id, confirmBookings: z.boolean() }),
+]);
+export type TravelerAction = z.infer<typeof travelerAction>;
+
 const date = z.iso.date();
 const zone = text.refine((s) => {
   try {

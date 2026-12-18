@@ -1,0 +1,131 @@
+.dialog:has(.traveler-form) {
+  width: min(510px, calc(100% - 24px));
+}
+.traveler-form.form {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  max-height: calc(100dvh - 110px);
+  overflow-wrap: anywhere;
+}
+.traveler-body {
+  padding: 16px 20px;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  scroll-padding-block: 12px;
+}
+.traveler-body small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 0.75rem;
+}
+.traveler-body li small,
+.traveler-body .plan-remove {
+  color: var(--alert);
+}
+.traveler-body .plan-add {
+  margin: 6px 0;
+}
+.traveler-form footer {
+  border-top: 1px solid var(--line);
+  padding: 12px 20px;
+}
+.traveler-form footer :is(.error, .check) {
+  width: 100%;
+}
+.traveler-form footer button {
+  max-width: 100%;
+  white-space: normal;
+}
+.traveler-form footer [role="status"] {
+  margin-right: auto;
+}
+.traveler-form .activity-link {
+  min-height: 36px;
+  padding: 6px;
+  white-space: normal;
+}
+.traveler-row,
+.traveler-choices button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--grid);
+}
+.traveler-row:first-child,
+.traveler-choices {
+  border-top: 1px solid var(--grid);
+}
+.traveler-row > div,
+.traveler-choices strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+.traveler-row .outline-new {
+  min-height: 34px;
+  padding: 6px 10px;
+}
+.traveler-choices button {
+  min-height: 46px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--action);
+  border: 0;
+  border-bottom: 1px solid var(--grid);
+}
+.traveler-choices button:hover,
+.traveler-choices button:focus-visible {
+  background: var(--selected);
+}
+.traveler-choices strong {
+  color: var(--ink);
+}
+@media (max-width: 480px) {
+  .traveler-body,
+  .traveler-form footer {
+    padding: 12px 14px;
+  }
+  .traveler-row {
+    flex-wrap: wrap;
+  }
+  .traveler-row > div {
+    flex-basis: 100%;
+  }
+  .traveler-row .plan-remove {
+    margin-left: auto;
+  }
+}
+@media (pointer: coarse) {
+  .traveler-form :is(button, .outline-new, .activity-link) {
+    min-height: 44px;
+  }
+}
+.traveler-form .group-warning {
+  width: 100%;
+  padding: 10px 12px;
+}
+.traveler-form .group-warning .check {
+  color: var(--alert);
+  margin-top: 4px;
+}
+.traveler-form .group-warning input {
+  flex: none;
+}
+@media (max-height: 510px) {
+  .traveler-form.form {
+    max-height: none;
+  }
+  .traveler-body {
+    overflow: visible;
+  }
+}
+.traveler-body p {
+  text-wrap: pretty;
+}

@@ -167,8 +167,8 @@ test("keeps a linked booking once per traveler, previews separation and protects
   await button(edit,"Cancel").click();
   await profile(page).selectOption({label:"You"});
   await expect(pottery).toHaveAccessibleName(/Booked/);
-  await button(page,"Travelers").click();
-  const roster = dialog(page,"Travelers");
+  await button(page,"Manage travelers").click();
+  const roster = dialog(page,"Manage travelers");
   await guest(roster,"Alex");
   await button(roster,"Save travelers").click();
   await expect(warning).toContainText("Hana House");
@@ -180,8 +180,8 @@ test("keeps a linked booking once per traveler, previews separation and protects
 
 test("retains working day and zoom across profiles, tabs and reloads but resets in a new session", async ({ page, context }) => {
   await page.goto("/");
-  await button(page,"Travelers").click();
-  const roster = dialog(page, "Travelers");
+  await button(page,"Manage travelers").click();
+  const roster = dialog(page, "Manage travelers");
   await guest(roster,"Maya");
   await button(roster,"Save travelers").click();
   await page.getByLabel("Visible days").selectOption("3");

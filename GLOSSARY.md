@@ -7,6 +7,15 @@ Travelers organize trips and decide when to visit the places they have saved.
 **Trip**:
 A journey with its own dates, saved ideas, **Itinerary** and sharing settings.
 
+**Traveler**:
+A person included in a **Trip**. Someone can plan for a traveler before that traveler signs in.
+
+**Unlinked traveler**:
+A **Traveler** whose profile on this **Trip** has no account attached.
+
+**Traveler link**:
+The association between an account and the **Traveler** it represents on one **Trip**. Viewing someone else's itinerary leaves this association unchanged.
+
 **Itinerary**:
 The plan for a **Trip**, including visits, transport and overnight stays.
 

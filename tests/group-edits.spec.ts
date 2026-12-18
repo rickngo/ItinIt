@@ -370,12 +370,12 @@ test("repeated edits unwind in order and keyboard shortcuts leave text entry alo
   expect(visit(await read(p), coffee.id).time).toBe("08:15");
   await btn(p, "Undo").click();
   await expect(btn(p, "Undo")).toBeDisabled();
-  expect(visit(await read(p), coffee.id).time).toBe("08:00");
+  await expect.poll(async () => visit(await read(p), coffee.id).time).toBe("08:00");
   await p.keyboard.press("Meta+Shift+z");
   await expect(btn(p, "Undo")).toBeEnabled();
   await p.keyboard.press("Control+y");
   await expect(btn(p, "Redo")).toBeDisabled();
-  expect(visit(await read(p), coffee.id).time).toBe("08:30");
+  await expect.poll(async () => visit(await read(p), coffee.id).time).toBe("08:30");
 });
 
 test("split selection protects hidden paths and restores every visit with one Undo", async ({ page: p }) => {

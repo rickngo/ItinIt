@@ -155,6 +155,18 @@ The agenda’s **Stay** row puts departures in the top slot and arrivals in the 
 
 Support online planning with Google sign-in. Trips start private. Owners can invite editors or enable a read-only link anyone can open. Enforce editing permissions at the data boundary. Disabling a link ends future reads through it. Keep unplaced ideas, booking details and private planning notes in the workspace.
 
+### Linking an account to a traveler
+
+An account can represent one traveler per trip. Linking never changes access or other trips. When someone joins a trip with unlinked travelers, offer just those names, suggesting a likely match first without automatically choosing it. Skip the prompt when none are available. Allow **I'm a new traveler**, **Decide later** and **I'm just helping plan**. The latter two create no traveler. Let people who defer identify themselves later from the traveler switcher without repeated prompts.
+
+In **Manage travelers**, offer **This is me** for unlinked travelers. Allow linking without owner approval. If already linked, use one confirmation naming both travelers. **Cancel** changes nothing. **Switch to Johnny** links the account to Johnny and leaves John unlinked. Preserve both profiles, plans and reservations. Never merge, transfer or delete plans when switching.
+
+Travelers can unlink their own accounts. Owners can unlink anyone. Revoking trip access automatically unlinks that account. Unlinking preserves the traveler and their plans and makes the profile available to claim again. Viewing another itinerary never changes a link.
+
+Offer **Delete traveler** separately in **Manage travelers**. Only unlinked travelers can be deleted. Owners and all editors, including those just helping plan, can delete them. Read-only visitors cannot. Review affected visits, stays and journeys before explicit permanent deletion. Remove only the departing traveler's participation in shared plans. Remove plans exclusive to them and retain saved activities and properties. Flag affected confirmed bookings and require an explicit override to proceed. Removing a record in ItinIt cannot cancel a provider reservation.
+
+The first successful claim wins. If a claim or switch fails, preserve the existing link and both profiles, explain the conflict and refresh the available choices. Keep linking, switching, unlinking and permanent traveler deletion outside Undo and Redo.
+
 ## Group planning
 
 ### Same-time alternatives
@@ -193,7 +205,9 @@ For existing visits offer **Start fresh** (default, leave visits with the others
 
 Stays and journeys can have their own travelers even outside a split. Default to everyone or the selected traveler's group during a split. For a new stay, determine that group at the intended arrival time, falling back to the hotel’s check-in time and then 3 pm local time. Travelers can change the guest list independently of a split. Show each traveler's stays, missing nights, journeys and in-transit coverage in their itinerary. Only passengers on the leg covering the full overnight window qualify for automatic in-transit coverage.
 
-**Current planning controls.** Use **Travelers** beside the itinerary selector to add guests independently of a split. Start a split from the toolbar or an existing timed visit. Select the interval header to preview the other plans, edit who goes together, plan separately again or move the period. Moving the period carries each visit in it once, preserving offsets, durations and reservations. Region outings and their nested stops stay together. Change the end with the date and time fields or the grid handle. Keep assigned visits inside the period or explicitly share them with everyone before moving them out.
+**Current planning controls.** Open **Manage travelers** with **Travelers** when the selector is hidden, or with the person-plus button beside it. On cloud trips the selector also offers **Manage travelers**. Add guests independently of a split. Undoing a split keeps any guests added with it.
+
+Start a split from the toolbar or an existing timed visit. Select the interval header to preview the other plans, edit who goes together, plan separately again or move the period. Moving the period carries each visit in it once, preserving offsets, durations and reservations. Region outings and their nested stops stay together. Change the end with the date and time fields or the grid handle. Keep assigned visits inside the period or explicitly share them with everyone before moving them out.
 
 When the last separate plan ends, keep all visits on the agenda by default. Travelers can explicitly return separate unbooked activities to the library after reviewing which visits and visit notes would be removed. Confirmed bookings, linked visits and alternatives stay scheduled. Earlier named plans remain readable. A plan without assigned travelers retains its old label in the private workspace.
 

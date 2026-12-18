@@ -1,6 +1,20 @@
 # ItinIt desktop implementation handoff
 
-**Phase 6 — Group edits and recovery is ready for beta review.** Phase 5 was approved for continued development. Stop before Phase 7. Production requires separate explicit approval.
+**Phase 6.5 — Traveler identity and account linking is ready for beta review.** Stop here for review. Phase 7 remains pending. Production requires separate explicit approval.
+
+## Phase 6.5 handoff
+
+The Kyoto baseline opened on the agenda at 1440 × 900 and 390 × 844. The original dialog added guests and the planner inferred identity from a traveler ID. [Manage travelers](../components/Travelers.tsx) now opens from the solo **Travelers** button, the person-plus button or the cloud itinerary selector. Viewing a plan changes only the session selection. The device profile stays with this browser.
+
+- An invited editor can choose an available name, join as a new traveler, decide later or just help plan. The prompt skips trips with no available names. A failed deferral still opens the agenda and offers a retry. **This is me** links an available profile. Switching names requires one confirmation and preserves both itineraries. Owners can unlink anyone and editors can unlink themselves.
+- [Deletion review](../lib/planning.ts) separates removed plans from shared visits, hotel nights and journey legs. Unassigned plans for everyone stay on the itinerary. Removing an unlinked traveler preserves other attendees, their reservations and library records. Confirmed bookings require an explicit override. Deletion and link changes stay outside Undo and Redo.
+- Apply [migration nine](../supabase/migrations/202612180002_traveler_links.sql) after the first eight **before enabling the cloud client**. Valid legacy links keep the original traveler IDs. The [API](../app/api/trips/route.ts) recomputes roster changes against the reviewed version. Database constraints, trip locks and retired IDs protect links and prevent stale writes from restoring a deleted traveler. Revoking editor access releases the link. See [cloud setup](cloud.md#traveler-identity-and-account-linking).
+
+The single Phase 6.5 Impeccable critique scored 29/40 before corrections. The source check had two typography advisories. Two browser findings concerned wrapping in the new controls. Existing agenda geometry was outside scope. Eight fixes covered failed deferral, booking warnings at the override, duplicate names, repeated guest entry, the solo label, focus after canceling, time zones and shorter instructions. Hooks stayed off. Chrome comparisons used the [archived planner and booking references](design/README.md) in both appearances at 1440 × 900 and 1280 × 800, the 1024 × 640 zoom equivalent, 800 × 640 and 390 × 844. Checks included long names, keyboard navigation, failures and reopening.
+
+Type checking, the optimized build and all 135 Playwright checks passed, including two trips, drag and keyboard moves, multi-night stays and parallel plans. The [account checks](../tests/traveler-links.spec.ts) and [deletion checks](../tests/traveler-deletion.spec.ts) cover optional joining, competing claims, failed switches, unlinking, revocation, reclaiming, protected travelers, booking overrides, attendance exceptions, stale edits and history.
+
+The [local fixture](../tests/cloudFixture.ts) ran all nine migrations in isolated PostgreSQL. Fictional sessions and a loopback service stood in for hosted Auth and PostgREST. Owner, invited editor and unauthorized requests went through the app and database. The public phone view retained shared events, switched between anonymous groups and returned 404 after revocation. The public response excluded identities and private booking data. Hosted sign-in, invitation delivery and live access changes remain unverified.
 
 ## Phase 6 handoff
 
@@ -146,6 +160,14 @@ Build the chronological journey list and sidebar, mode-specific editor, untimed 
 ### 6. Group edits and recovery
 
 Implement deliberate multi-selection, bulk changes and session-only personal Undo / Redo. Decide initial bulk fields before building. Check that cancel leaves everything unchanged, a region or split carries each child once, intentional overlaps are still possible and one undo restores a whole change. Reconcile a concurrent edit without erasing someone else’s work.
+
+### 6.5. Traveler identity and account linking
+
+Follow [Linking an account to a traveler](first-release.md#linking-an-account-to-a-traveler). Keep viewing a plan, linking an account and deleting a traveler distinct. Preserve existing trips and valid account associations. Keep the joining prompt optional and **Manage travelers** reachable even when the profile switcher is hidden.
+
+- Enforce permissions and unique links per trip at the data boundary. Test competing claims, failed switches, self and owner unlinking, revocation and reclaiming. Verify other trips and editing rights remain unchanged. Keep account links and private identities out of public responses.
+- Exercise joining as an existing traveler, a new traveler or a planning-only editor, deferring and returning later. Verify switching keeps both plans intact. Test protected linked profiles, permanent deletion with shared and exclusive visits, splits, hotel nights, individual journey legs and booking overrides. Ensure stale edits and history cannot restore deleted profiles or change account associations.
+- Verify owner, invited editor and read-only behavior. Record which checks ran against hosted services and which used local fixtures. Include any migration and rollout requirements in the handoff. Run one scoped Impeccable review of the new flows before beta delivery.
 
 ### 7. Integrated review
 

@@ -17,7 +17,13 @@ npm run dev
 
 Open [the local app](http://localhost:3000). The starter trip and edits are stored in this browser. Choose **My trips → Create trip** for a separate itinerary. To try the region flow, open Monday afternoon’s Explore Gion block and its possible stops.
 
-Choose **Travelers** in the agenda toolbar to add names or start with **Plan separately**. Switch people to see each itinerary. Open the tinted interval to preview other plans or change who goes together. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
+Choose **Travelers** in the agenda toolbar to add guests. Once there are several travelers, switch names to view each itinerary. The person-plus button beside the selector opens **Manage travelers**. Viewing a plan leaves your account and access unchanged.
+
+When invited to a cloud trip, choose your name, join as a new traveler, help plan or decide later. Use **Manage travelers → This is me** to link an available name later. Switching your link keeps both travelers and their plans intact. You can unlink yourself. The owner can also unlink another account or revoke its access.
+
+Owners and editors can **Delete traveler** only for an unlinked person. Review which plans stay and which disappear. Confirmed bookings require an extra acknowledgment. Contact the provider to change a reservation. Account links and permanent deletion are outside Undo and Redo.
+
+Start a split with **Plan separately**. Open the tinted interval to preview other plans or change who goes together. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
 
 Open **Accommodation** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The date fields and **Move entire stay** offer the same changes by keyboard or touch. Review the affected nights before saving.
 
@@ -44,7 +50,14 @@ npx playwright install chromium
 npm test
 ```
 
-For tests against an existing server with installed Google Chrome, supply the environment variables `PLAYWRIGHT_CHANNEL=chrome` and `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000`.
+For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. Leave ports 3100 and 3165 free so Playwright can start the app and a [local cloud fixture](tests/cloudFixture.ts). The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
+
+To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. This skips the browser and API checks that require fictional accounts. To include those checks, use a dedicated local server with the fixture settings below. Run each command in a separate terminal.
+
+```sh
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3165 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture npm run dev -- --hostname 127.0.0.1 --port 3100
+ITINIT_TEST_CLOUD=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm test
+```
 
 ## Releasing changes
 

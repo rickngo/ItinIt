@@ -7,12 +7,12 @@ import {
   travelerNames, zoneForClock, type Split, type TimeRange, type Traveler, type Trip,
 } from "@/lib/model";
 import {
-  addTravelers, affectedVisits, changeAttendance, changeMembers, moveSplit,
+  affectedVisits, changeAttendance, changeMembers, moveSplit,
   planSeparately, removePlan, splitVisits, type VisitAction,
 } from "@/lib/planning";
 import "./split-editor.css";
 
-export type PlanMode = "new" | "preview" | "edit" | "move" | "remove" | "travelers" | "attendance" | "independent";
+export type PlanMode = "new" | "preview" | "edit" | "move" | "remove" | "attendance" | "independent";
 type Props = {
   trip: Trip;
   viewer: Traveler;
@@ -43,7 +43,7 @@ function People({ people, selected, fixed, self, onChange }: {
   })}</div>;
 }
 
-function GuestEntry({ people, add, name, setName }: {
+export function GuestEntry({ people, add, name, setName }: {
   people: Traveler[]; add: (name: string) => void; name: string; setName: (name: string) => void;
 }) {
   const duplicate = people.some(p => p.name.toLowerCase() === name.trim().toLowerCase());
@@ -98,7 +98,7 @@ export default function SplitEditor(props: Props) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
   const [guests, setGuests] = useState<Traveler[]>(() =>
-    !trip.travelers.length && (mode === "new" || mode === "travelers") ? [viewer] : []);
+    !trip.travelers.length && mode === "new" ? [viewer] : []);
   const people = [...trip.travelers, ...guests];
   const [addOpen, setAddOpen] = useState(people.length < 2);
   const [joining, setJoining] = useState([viewer.id]);
@@ -156,14 +156,6 @@ export default function SplitEditor(props: Props) {
     </>}
   </div>;
   const guestEntry = <GuestEntry people={people} name={pending} setName={setPending} add={name => setGuests([...guests, { ...newRow(trip), name }])}/>;
-  if (mode === "travelers") {
-    return dialog("Travelers", <>
-      <strong>{names(people.map(p => p.id))}</strong>
-      {guestEntry}
-      <small>Guests join the original plan in existing splits. Adding a name gives no account access.</small>
-    </>, "Save travelers", saving(() => addTravelers(trip, guests), "Travelers updated"),
-    people.length === trip.travelers.length || people.length < 2);
-  }
   if (visit && initial && (mode === "attendance" || mode === "independent")) {
     const copy = mode === "independent";
     const remaining = attending.filter(id => !selected.includes(id));
