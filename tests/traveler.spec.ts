@@ -747,10 +747,8 @@ test("organizes library entries by type and keeps a removed visit available", as
   const visit = calendarDay(page, firstDay).getByRole("button", {
     name: /Castle walk.*9:00–9:30 AM/,
   });
-  await expect(visit.locator("..")).toHaveCSS(
-    "border-left-color",
-    "rgb(196, 66, 103)",
-  );
+  await expect(visit.locator("..")).toHaveCSS("--ag-accent", "#c44267");
+  await expect(visit.locator("..")).toHaveCSS("border-left-width", "0px");
   await visit.click();
   await editor.getByRole("button", { name: "Remove from itinerary" }).click();
   await page.getByRole("dialog", { name: "Remove from itinerary" })

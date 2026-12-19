@@ -2,6 +2,10 @@
 
 Start with [the implementation plan](../implementation.md). The [brief](../first-release.md) governs behavior and the [design guide](../../DESIGN.md) governs appearance. Use the archives to compare interactions and composition. The existing app remains the baseline for persistence, permissions, time zones, group planning and accessible controls.
 
+## Phase 7 appearance
+
+Compare the same Kyoto trip at 1280 × 800 in [Daybreak](screenshots/daybreak.png) and [Rosewood](screenshots/rosewood.png). These Chrome captures of the implemented themes supersede the older header, event edges and palette below. Open [Appearance](screenshots/appearance.png) during a visit edit, switch themes, then change color mode. Compare [Daybreak in dark mode](screenshots/daybreak-dark.png) and [Rosewood in dark mode](screenshots/rosewood-dark.png). Check that the place, time, booking status and draft stay intact.
+
 ## Interactive references
 
 Open the HTML files locally in a modern browser. Keep [icons.js](prototypes/icons.js) in the same folder. The prototypes use fictional data, require no credentials and reset on reload. The files live outside the application and public assets. The offline wrapper supplies a local [Lucide](prototypes/LUCIDE-LICENSE.txt) icon subset and title hints.
@@ -11,13 +15,13 @@ Open the HTML files locally in a modern browser. Keep [icons.js](prototypes/icon
 
 The Phase 3.5 interaction reference is the approved local `kyoto-travelers.html` prototype. Its name chips, existing-visit choices, booking default, subtle interval and other-plan preview guide the real agenda. The application uses the trip’s actual dates and times and preserves the existing grid scale. The reference is separate from the application and public assets.
 
-## Visual checks
+## Earlier workflow references
 
 Captured in desktop Chrome at 1440 × 900 CSS pixels, including content below the fold. These are reference images, not passing regression tests.
 
 | Reference | What to compare |
 | --- | --- |
-| [Agenda](screenshots/agenda.png) and [dark appearance](screenshots/agenda-dark.png) | Header, segmented left sidebar, agenda density, exact ranges and colored event edges |
+| [Agenda](screenshots/agenda.png) and [dark appearance](screenshots/agenda-dark.png) | Agenda density and exact ranges. Use the Phase 7 references above for visual styling. |
 | [Card styles](screenshots/card-styles.png) | Live example before applying a personal preference. Add the agreed Custom option. |
 | [Activities](screenshots/activities.png) | Compare rows while editing Tea ceremony. Preserve the selected row and default duration explanation. |
 | [Booking warning](screenshots/booking-warning.png) | Edit the Apr 12 Tea ceremony, change the day to Apr 13 and try to save. Show both plan and reservation. |

@@ -2,36 +2,62 @@
 name: ItinIt
 description: A compact desktop travel planner with warm navigation, a quiet calendar and clear editing feedback.
 colors:
-  action: "#006c64"
-  action-dark: "#73d6c7"
-  paper: "#ffffff"
-  paper-dark: "#1c2025"
-  canvas: "#faf7f1"
-  canvas-dark: "#2a2623"
-  ink: "#172938"
-  ink-dark: "#eff4fa"
-  grid: "#dfe5ea"
-  grid-dark: "#3b424b"
+  action: "#255979"
+  action-dark: "#95c9ea"
+  paper: "#fffefa"
+  paper-dark: "#101e2a"
+  canvas: "#faf5ea"
+  canvas-dark: "#182635"
+  ink: "#1c3448"
+  ink-dark: "#eff3f5"
+  rosewood-action: "#8f3657"
+  rosewood-action-dark: "#ffa6bb"
+  rosewood-ink: "#402936"
+  rosewood-ink-dark: "#f7e7e9"
+  rosewood-paper: "#fffdf9"
+  rosewood-paper-dark: "#251d28"
+  rosewood-canvas: "#fcf3f1"
+  rosewood-canvas-dark: "#332633"
 typography:
   trip-title:
-    fontFamily: 'Georgia, "Times New Roman", serif'
-    fontSize: "1.5rem"
+    fontFamily: 'Fraunces, Georgia, serif'
+    fontSize: "2.125rem"
+    lineHeight: 1.18
+    letterSpacing: "-0.035em"
+  rosewood-title:
+    fontFamily: 'Newsreader, Georgia, serif'
+    fontSize: "2.5rem"
+    lineHeight: 1.15
+  place:
+    fontFamily: 'Fraunces, Georgia, serif'
+    fontSize: "0.91rem"
+    lineHeight: 1.22
+  rosewood-place:
+    fontFamily: 'Newsreader, Georgia, serif'
+    fontSize: "1.03rem"
     lineHeight: 1.12
-    letterSpacing: "-0.02em"
   body:
-    fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontFamily: '"DM Sans", system-ui, sans-serif'
     fontSize: "0.8125rem"
     lineHeight: 1.4
+  metadata:
+    fontFamily: '"DM Sans", system-ui, sans-serif'
+    fontSize: "0.75rem"
+    lineHeight: 1.25
 rounded:
   control: "8px"
-  workspace: "13px"
+  anytime: "10px"
+  visit: "12px"
+  day-menu: "15px"
+  switch: "16px"
+  panel: "18px"
 spacing:
-  sidebar: "12px"
+  sidebar: "12px 14px"
   collection: "16px"
 components:
   trip-header:
     backgroundColor: "{colors.canvas}"
-    padding: "11px 15px"
+    padding: "0 22px"
   planning-sidebar:
     backgroundColor: "{colors.canvas}"
     width: "14rem"
@@ -47,21 +73,21 @@ components:
 
 ## Overview
 
-Use **Harbor** for the agenda, event cards and density. Use **Postcard** for the trip header, navigation and left sidebar. The [desktop reference](docs/design/screenshots/agenda.png) shows how they fit together. The [reference guide](docs/design/README.md) records the working measurements and the places where the prototype falls short.
+The [two approved desktop themes](docs/design/README.md#phase-7-appearance) give the same itinerary two distinct readings. [Daybreak](docs/design/screenshots/daybreak.png) uses a sunrise print and soft blocks of color to show how long each stop takes. [Rosewood](docs/design/screenshots/rosewood.png) pairs an engraved branch with open space and italic place names. Both keep the swallow mark, the same controls and the same time axis. The artwork is optional. Reserve the pagoda for Kyoto.
 
 Make the schedule easy to read across days. A traveler comparing gaps should see the relative size and position of visits before noticing the controls. Keep the chrome quiet and use warmth in the trip title and navigation. Group related fields and show the impact of edits close to the action that applies them.
 
 ## Colors
 
-Use warm ivory for the header and sidebar, white for the working surface, cool gray rules for the schedule and teal for actions and selection. Give categories distinct soft tints and a stronger edge. Preserve per-trip colors. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Check the [dark agenda](docs/design/screenshots/agenda-dark.png) separately. Preserve contrast when colors are customized.
+Use navy and ivory in Daybreak, plum and warm white in Rosewood. Tint icons from the traveler’s category colors. Daybreak also fills visits with a light tint. Rosewood reveals their extent on hover and keyboard focus. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Check contrast in both light and dark modes with custom colors.
 
 ## Typography
 
-Use Georgia or a similar installed serif for the brand, trip title and section headings. Use the system sans-serif for controls, tables, field labels and activity names. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Treat text sizes in screenshots as starting points. Test zoom, long names and localized dates before locking the scale.
+Use local Fraunces for the wordmark and Daybreak headings. Use Newsreader for Rosewood headings. Set place and experience names in the theme serif, with DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Verify long names, localized dates and zoom.
 
 ## Layout
 
-Keep trip identity above the four tabs. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place the day count, Focus, Display and Grid / List at the right of the agenda toolbar. Use **Display** for grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Highlight the working date in the grid. Show fewer readable days when panels open. Preserve the working day, selection, scroll position and filter state. Avoid a dedicated destination row.
+At full width, place the four tabs beside the brand, above the trip name. Wrap the tabs below the actions on small laptops. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place the day count, Focus, Display and Grid / List at the right of the agenda toolbar. Use **Display** for grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Highlight the working date in the grid. Show fewer readable days when panels open. Preserve the working day, selection, scroll position and filter state. Show the first place and a count of additional areas under the date when space allows. The place opens a chronological day overview. Give today’s clock priority.
 
 Let the user complete a common task without configuring the workspace. Use one-step creation for a saved name. Show optional details progressively. Keep the surrounding list or schedule available when editing. On narrow screens, keep actions reachable and give the current task room. The separate phone design is pending.
 
@@ -71,11 +97,11 @@ Use thin dividers and changes of surface color. Keep the grid flat. Reserve rais
 
 ## Shapes
 
-Use gently rounded controls, compact rectangular event blocks and aligned rows. Preserve the calendar’s shared time axis. Never let a minimum card size hide another event or change its apparent start time.
+Use gently rounded controls, soft corners on visits and aligned rows. Preserve the calendar’s shared time axis. Never let a minimum card size hide another event or change its apparent start time.
 
 ## Components
 
-The Phase 1 shell uses [shared tokens and fields](app/globals.css) and [workspace layout](app/workspace.css). The trip header and sidebar use the warm surface. The four section buttons use a teal underline for the current page. Sidebar buttons use a selected surface and pressed state. Keyboard focus uses a two-pixel ring. Disabled actions retain their labels.
+Use the [theme tokens](app/appearance.css) with the [shared fields](app/globals.css) and [workspace layout](app/workspace.css). Show the active tab with a soft fill in Daybreak and an underline in Rosewood. Use a short underline for the sidebar selection and a two-pixel ring for keyboard focus. Disabled actions retain their labels. **Appearance** changes the whole workspace in this browser. **Display** controls the agenda. **Legend** holds personal trip colors.
 
 Use one labeled creation action above search in each sidebar. Keep the plus beside each date for scheduling on that day. On the agenda, keep a booking mark even when card details are hidden. Use a warning mark when the original reservation differs from the plan. Keep unchanged reservations in neutral text.
 
@@ -83,7 +109,7 @@ Keep save status and Legend together. Show the storage destination after a succe
 
 For [separate plans](components/SplitEditor.tsx), keep the ordinary visit cards and time axis. Use a quiet tint and a compact header with names and the end time. Reserve the people icon for unusual attendance and show names in the private details pane. Keep the selected traveler’s name visible when travelers have identical schedules. Use anonymous group labels on shared links.
 
-For [group edits](components/GroupEdits.tsx), keep Select quiet until requested. Show the count and relevant actions together on a teal-tinted strip. Keep booking marks visible alongside selection checks. Use the same pressed state on all segments of one itinerary item. The review holds the original booking, proposed schedule and conflicts above reachable actions. Keep [personal Undo and Redo](components/Recovery.tsx) beside save status across tabs. Provide the affected edit and shortcut on focus and hover.
+For [group edits](components/GroupEdits.tsx), keep Select quiet until requested. Show the count and relevant actions together on a lightly tinted strip. Keep booking marks visible alongside selection checks. Use the same pressed state on all segments of one itinerary item. The review holds the original booking, proposed schedule and conflicts above reachable actions. Keep [personal Undo and Redo](components/Recovery.tsx) beside save status across tabs. Provide the affected edit and shortcut on focus and hover.
 
 At 730 CSS pixels and below, the sidebar opens in the space occupied by the calendar. Closing it returns to the working day. On desktop, the agenda takes the available width between the sidebar and the reserved editor column. Closing a changed visit, stay or journey pauses it. Reserve Cancel in the editor for discarding that draft.
 

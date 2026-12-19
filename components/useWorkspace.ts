@@ -3,10 +3,15 @@ import { isCalendarDate } from "@/lib/legacy";
 import type { LibrarySection } from "./Library";
 
 const narrow = "(max-width: 730px)";
+const wrap = "(max-width: 1000px)";
 function subscribe(onChange: () => void) {
-  const media = matchMedia(narrow);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
+  const queries = [matchMedia(narrow), matchMedia(wrap)];
+  queries.forEach(media => media.addEventListener("change", onChange));
+  return () => queries.forEach(media => media.removeEventListener("change", onChange));
+}
+
+function headerLayout() {
+  return matchMedia(narrow).matches ? "compact" : matchMedia(wrap).matches ? "wrapped" : "wide";
 }
 
 type Preferences = {
@@ -17,7 +22,8 @@ type Preferences = {
 const defaults: Preferences = { day: "", section: "activity", collapsed: false };
 
 export function useWorkspace(key: string) {
-  const compact = useSyncExternalStore(subscribe, () => matchMedia(narrow).matches, () => false);
+  const header = useSyncExternalStore(subscribe, headerLayout, () => "wide");
+  const compact = header === "compact";
   const [drawer, setDrawer] = useState(false);
   const [state, setState] = useState({ key: "", ...defaults });
   const current = state.key === key ? state : defaults;
@@ -47,6 +53,7 @@ export function useWorkspace(key: string) {
   }, [key, state]);
 
   return {
+    header,
     loaded: state.key === key,
     day: current.day,
     section: current.section,
@@ -55,30 +62,5 @@ export function useWorkspace(key: string) {
     select: (section: LibrarySection) => setState(prev => ({ ...prev, section })),
     toggle: () => compact ? setDrawer(!drawer) : setState(prev => ({ ...prev, collapsed: !prev.collapsed })),
     closeDrawer: () => setDrawer(false),
-  };
-}
-
-export function useAppearance() {
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    let preferred = matchMedia("(prefers-color-scheme: dark)").matches;
-    try {
-      const value = localStorage.getItem("itinit.appearance");
-      if (value) preferred = value === "dark";
-    } catch {}
-    setDark(preferred);
-  }, []);
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    return () => { delete document.documentElement.dataset.theme; };
-  }, [dark]);
-  return {
-    dark,
-    toggle() {
-      setDark(!dark);
-      try {
-        localStorage.setItem("itinit.appearance", dark ? "light" : "dark");
-      } catch {}
-    },
   };
 }

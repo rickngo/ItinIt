@@ -172,6 +172,9 @@ test("includes early trains and late-night visits in both views even outside cus
   const late = visit(page, long);
   await expect(late).toBeInViewport();
   await expect(late.locator(".ag-event-title")).toHaveAccessibleName(/12:30 AM \+1.*12:45 AM \+1/);
+  await page.locator('[data-ag-header="2027-04-05"] .ag-place').click();
+  await expect(page.locator(".day-places:popover-open")).toContainText(/12:30 AM \+1.*Midnight lantern/);
+  await page.keyboard.press("Escape");
   await expect(page.locator(".ag-tick").first()).toHaveText("5 AM");
   await button(page, "List").click();
   await expect(day(page)).toContainText("Kyoto → Nara");

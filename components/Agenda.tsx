@@ -66,7 +66,7 @@ import {
   type DraftKind,
 } from "./agendaDrag";
 import { itemIcon } from "./itemIcons";
-import { CardContent, CardMarks, cardSettings, durationLabel, type CardSettings } from "./AgendaCard";
+import { visitBookingLabel, CardContent, CardMarks, cardSettings, durationLabel, type CardSettings } from "./AgendaCard";
 import { initialSettings, type AgendaSettings } from "./AgendaSettings";
 import {
   agendaScale, clockLabel, dayGaps, gapLocation, openLabel, type Gap, splitSpans, isTimed, minuteTime, rangeLabel, transportSpans,
@@ -74,6 +74,7 @@ import {
 } from "./agendaLayout";
 import { placementPreview } from "./agendaPreview";
 import type {Selection} from "./selection";
+import { dayPlaces, DayPlaces } from "./DayPlaces";
 import "./agenda.css";
 
 export type AgendaProps = {
@@ -173,6 +174,7 @@ export default function Agenda({
     [items],
   );
   const stays = items.filter((item) => item.kind === "stay");
+  const places = useMemo(() => dayPlaces(items), [items]);
   const days = useMemo(() => {
     const dates = timed.map(span => span.item.date);
     return tripDays({
@@ -223,6 +225,12 @@ export default function Agenda({
     (item) => item.date && !item.blockId && item.kind === "idea",
   );
   const selecting = selection?.active;
+  const firstStay = stays[0];
+  // A single, uninterrupted reservation can share a label. Each night
+  // keeps its actual check-in, checkout, keyboard and drag targets.
+  const continuousStay = !selecting && onEdit && stays.length === 1 && days.length > 2 &&
+    firstStay.date === days[0] && firstStay.endDate === days.at(-1) &&
+    !firstStay.comparing && !firstStay.reservedStay;
   function pick(id:string) {
     if (!selection || readOnly) return {};
     return {
@@ -818,22 +826,9 @@ export default function Agenda({
         : item.route
         ? `${item.route.from} → ${item.route.to}`
         : item.location;
-    const bookedOptions = item.optionBookings
-      ?.map((b) => item.options?.find((o) => o.id === b.activityId)?.title)
-      .filter(Boolean);
     const reservation = item.mismatchedBookings?.[0]?.ticketTime;
     const mismatch = !!reservation;
-    const bookingLabel = mismatch
-      ? "Check booking · " + item.mismatchedBookings!.map(b => {
-          const name = item.options?.find(o => o.id === b.activityId)?.title;
-          return (name ? name + " · " : "") + "Booked for " + endpointLabel(b.ticketTime!.start) +
-            " – " + endpointLabel(b.ticketTime!.end);
-        }).join(", ")
-      : bookedOptions?.length
-      ? "Booked: " + bookedOptions.join(", ")
-      : item.booked
-      ? "Booked"
-      : "";
+    const bookingLabel = visitBookingLabel(item);
     const reservedStart = reservation && localEndpoint(reservation.start);
     const compactBooking = reservedStart && !list
       ? "Booked " + formatDate(reservedStart.date) + " · " + formatTime(reservedStart.time)
@@ -1230,10 +1225,13 @@ export default function Agenda({
                 title={focusDay === day ? "Default day for new plans" : undefined} key={day}>
                 <div className="ag-day-label" aria-current={now?.day === day ? "date" : undefined}>
                   <span className="ag-date">{Number(day.slice(-2))}</span>
-                  <span className="ag-weekday">
+                  <div className="ag-weekday">
                     {formatDate(day, { weekday: "short" })} · {formatDate(day, { month: "short" })}
+                    {onEdit && now?.day !== day && places.has(day) && (
+                      <DayPlaces day={day} plans={places.get(day)!} edit={canEdit && !selecting ? onEdit : undefined} />
+                    )}
                     {now?.day === day && <strong className="ag-today-clock"><span>Today · </span>{formatTime(now.time)}</strong>}
-                  </span>
+                  </div>
                 </div>
                 {canAdd && day >= trip.startDate && day <= trip.endDate && (
                   <button
@@ -1257,6 +1255,16 @@ export default function Agenda({
                 .map(w => planHeader(w, true))}</div>)}
             </div>}
           <div className="ag-row ag-strip ag-stays">
+            {continuousStay && (
+              <div className="stay-summary" aria-hidden="true">
+                <div>
+                  <strong>{itemTitle(firstStay)}</strong>
+                  <span>{formatDate(days[0])} – {formatDate(days[days.length - 1])}</span>
+                  <span>{days.length - 1} nights</span>
+                  {firstStay.booked && <span className="stay-booked"><BadgeCheck size={14} /> Booked</span>}
+                </div>
+              </div>
+            )}
             <div className="ag-gutter ag-label">
               <BedDouble size={15} aria-hidden="true" />
               <span>Stay</span>

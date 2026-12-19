@@ -1,4 +1,5 @@
 @import "./workspace.css";
+@import "./appearance.css";
 
 :root {
   color-scheme: light;

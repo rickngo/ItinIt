@@ -1,0 +1,147 @@
+import { expect, test, type Page } from "@playwright/test";
+import { TRIPS_STORAGE_KEY, validateTrip } from "../lib/model";
+import { sampleTrip } from "../lib/seed";
+
+test.use({ reducedMotion: "reduce" });
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const plans = (page: Page) => page.locator(".day-places:popover-open");
+const explore = (page: Page, day: string) =>
+  page.locator(`[data-ag-header="${day}"] button.ag-place`);
+const trips = (page: Page) =>
+  page.evaluate((key) => localStorage.getItem(key), TRIPS_STORAGE_KEY);
+
+test("keeps theme, light level and illustration personal without changing trips or custom colors", async ({
+  page,
+}) => {
+  await page.addInitScript((id) => {
+    if (!localStorage.getItem("itinit.appearance")) {
+      localStorage.setItem("itinit.appearance", "dark");
+      localStorage.setItem(
+        "itinit.colors.local." + id,
+        JSON.stringify({ activity: "#c44267" }),
+      );
+    }
+  }, sampleTrip.id);
+  await page.goto("/");
+  const html = page.locator("html");
+  const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" });
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(html).toHaveAttribute("data-design", "daybreak");
+  await expect(page.locator(".trip-art .mountains")).toBeVisible();
+  await expect(event).toHaveCSS("--ag-accent", "#c44267");
+  const before = await trips(page);
+  await button(page, "Appearance").press("Enter");
+  await expect(button(page, "Daybreak")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await button(page, "Rosewood").press("Space");
+  await expect(page.locator(".trip-art .blossom")).toBeVisible();
+  await expect(button(page, "Dark")).toHaveAttribute("aria-pressed", "true");
+  await expect(event).toHaveCSS("border-left-width", "0px");
+  await expect(event).toHaveCSS("--ag-accent", "#c44267");
+  await page.getByLabel("Show trip illustration").uncheck();
+  await button(page, "Light").click();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Appearance")).toBeFocused();
+  expect(await trips(page)).toBe(before);
+  await page.reload();
+  await expect(html).toHaveAttribute("data-design", "rosewood");
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(page.locator(".trip-art")).toHaveCount(0);
+  await expect(event).toHaveCSS("--ag-accent", "#c44267");
+  await button(page, "Appearance").click();
+  await button(page, "Daybreak").click();
+  await expect(html).toHaveAttribute("data-design", "daybreak");
+  await expect(button(page, "Light")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Show trip illustration")).not.toBeChecked();
+});
+
+test("recovers a failed theme preference and follows the wrapped navigation order", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 710 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-design", "daybreak");
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "itinit.design") {
+        Storage.prototype.setItem = write;
+        throw Error("Device full");
+      }
+      write.call(this, key, value);
+    };
+  });
+  await button(page, "Appearance").click();
+  await button(page, "Rosewood").click();
+  await expect(page.locator("#appearance").getByRole("alert")).toContainText(
+    "until you reload",
+  );
+  await expect(page.locator("html")).toHaveAttribute("data-design", "rosewood");
+  await button(page, "Retry saving").click();
+  await expect(page.locator("#appearance").getByRole("alert")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-design", "rosewood");
+  await button(page, "Appearance").focus();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Itinerary")).toBeFocused();
+});
+
+test("keeps an open visit draft and the original ticket while switching themes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await explore(page, "2027-04-07").click();
+  await plans(page).getByText("Pottery studio visit").click();
+  const day = page
+    .locator(".activity-panel:visible")
+    .getByLabel("Day", { exact: true });
+  await day.fill("2027-04-08");
+  await button(page, "Appearance").click();
+  await button(page, "Rosewood").click();
+  await button(page, "Close appearance").click();
+  await expect(day).toHaveValue("2027-04-08");
+  await button(page, "Save changes").click();
+  await button(page, "Confirm move").click();
+  await expect(page.locator(".saved-feedback")).toContainText(
+    /Apr 8.*Reserved for Apr 7/,
+  );
+  await page.reload();
+  await explore(page, "2027-04-08").click();
+  await expect(
+    plans(page).getByRole("button").filter({ hasText: "Pottery studio visit" }),
+  ).toContainText(/Check booking.*Booked for Apr 7.*2:00 PM.*3:30 PM/);
+});
+
+test("the day overview names the booked alternative independently of the primary", async ({
+  page,
+}) => {
+  const trip = structuredClone(sampleTrip);
+  const idFor = (name: string) =>
+    trip.activities.find((a) => a.name === name)!.id;
+  const studio = idFor("Pottery studio visit"),
+    coffee = idFor("Morning coffee");
+  const visit = trip.visits.find((v) =>
+    v.bookings.some((b) => b.activityId === studio),
+  )!;
+  visit.plan = {
+    kind: "choice",
+    label: "Birthday outing",
+    primaryActivityId: coffee,
+    candidateActivityIds: [studio, coffee],
+  };
+  validateTrip(trip);
+  await page.addInitScript(
+    ({ key, data }) => localStorage.setItem(key, JSON.stringify([data])),
+    { key: TRIPS_STORAGE_KEY, data: trip },
+  );
+  await page.goto("/");
+  await explore(page, "2027-04-07").click();
+  const row = plans(page)
+    .getByRole("button")
+    .filter({ hasText: "Morning coffee" });
+  await expect(row).toContainText("Booked: Pottery studio visit");
+  await expect(row).not.toContainText("Booked: Morning coffee");
+});

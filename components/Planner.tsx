@@ -1,22 +1,16 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Moon,
-  Sun,
   PanelLeftClose,
   PanelLeftOpen,
   CircleUserRound,
-  Pencil,
   ChevronDown,
   Plus,
-  Share2,
   TrainFront,
-  Compass,
   Check,
   Cloud,
   Laptop,
   ArrowUpRight,
-  GalleryVerticalEnd,
   Globe2,
   Route,
   LogIn,
@@ -48,9 +42,11 @@ import { Travelers } from "./Travelers";
 import SplitEditor, { type PlanMode } from "./SplitEditor";
 import Agenda from "./Agenda";
 import { AgendaControls, useAgendaSettings } from "./AgendaSettings";
-import { useAppearance, useWorkspace } from "./useWorkspace";
+import { Appearance, useAppearance } from "./Appearance";
+import { Swallow, TripArtwork } from "./TripArtwork";
+import { useWorkspace } from "./useWorkspace";
 import { startDraftDrag } from "./agendaDrag";
-import { ColorEditor, defaults, type Palette } from "./CategoryColors";
+import { ColorEditor, designColors, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection, type LibraryMemory } from "./Library";
 import StayEditor from "./StayEditor";
 import { dateRange, sameDates, type Dates } from "@/lib/accommodation";
@@ -292,7 +288,9 @@ export default function Planner() {
     key: string;
     colors: Palette;
   } | null>(null);
-  const colors = palette?.key === colorKey ? palette.colors : {};
+  const personalColors = palette?.key === colorKey ? palette.colors : {};
+  const baseColors = designColors[appearance.design];
+  const colors: Palette = { ...baseColors, ...personalColors };
   const [editingColors, editColors] = useState(false);
   useEffect(() => {
     try {
@@ -1007,7 +1005,7 @@ export default function Planner() {
     <ul className="legend-categories" aria-label="Category key">
       {Object.entries(categoryNames).map(([id, name]) => (
         <li key={id}>
-          <i aria-hidden="true" style={{ background: colors[id] || defaults[id as Category] }} />
+          <i aria-hidden="true" style={{ background: colors[id] }} />
           {name}
         </li>
       ))}
@@ -1020,60 +1018,68 @@ export default function Planner() {
     </ul>
   );
 
+  const heading = (
+    <div className="trip-identity">
+      <h1 title={trip.title}>{trip.title}</h1>
+      <p>{dateLabel} · {days.length} {days.length === 1 ? "day" : "days"} · {trip.destination}</p>
+    </div>
+  );
+  const sections = (
+    <nav className="tabs" aria-label="Trip sections">
+      {(
+        [
+          ["agenda", "Itinerary"],
+          ["activity", "Activities"],
+          ["hotel", "Accommodation"],
+          ["transport", "Transport"],
+        ] as const
+      ).map(([key, label]) => (
+        <button
+          key={key}
+          id={"tab-" + key}
+          aria-current={tab === key ? "page" : undefined}
+          onClick={() => navigate(key)}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
     <ItineraryNames.Provider value={labels}>
       <div className="planner">
         <header className="topbar">
           <a className="wordmark" href="/" aria-label="ItinIt home">
-            <span className="brand-icon"><Compass size={19} /></span>
-            ItinIt
+            <Swallow />
           </a>
-          <div className="trip-identity">
-            <h1 title={trip.title}>{trip.title}</h1>
-            <p>{dateLabel} · {days.length} {days.length === 1 ? "day" : "days"} · {trip.destination}</p>
-          </div>
+          {workspace.header === "compact" && heading}
+          {workspace.header === "wide" && sections}
           <div className="trip-actions">
             <button onClick={() => show({ kind: "trips" })}>
-              <GalleryVerticalEnd size={15} /> My trips <ChevronDown size={13} />
+              My trips <ChevronDown size={13} />
             </button>
             <button disabled={disabled} onClick={() => show({ kind: "trip-settings", base: trip })}>
-              <Pencil size={14} /> Edit trip
+              Edit trip
             </button>
-            <button onClick={() => show({ kind: "share" })}>
-              <Share2 size={15} /> Share trip
+            <button className="share-trip" onClick={() => show({ kind: "share" })}>
+              Share trip
             </button>
             <button className="profile" aria-label="Account settings"
               title={account?.email || "Local workspace · Account settings"}
               onClick={() => show({ kind: "account" })}>
               {account ? (account.email || "T")[0].toUpperCase() : <CircleUserRound size={18} />}
             </button>
-            <button aria-label={appearance.dark ? "Switch to light mode" : "Switch to dark mode"}
-              title="Switch appearance" onClick={appearance.toggle}>
-              {appearance.dark ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+            <Appearance settings={appearance} />
           </div>
+          {workspace.header === "wrapped" && sections}
         </header>
         <main className="workspace">
           <div className="viewbar">
-            <nav className="tabs" aria-label="Trip sections">
-              {(
-                [
-                  ["agenda", "Itinerary"],
-                  ["activity", "Activities"],
-                  ["hotel", "Accommodation"],
-                  ["transport", "Transport"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  id={"tab-" + key}
-                  aria-current={tab === key ? "page" : undefined}
-                  onClick={() => navigate(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
+            {workspace.header === "compact" ? sections : heading}
+            {workspace.header !== "compact" && appearance.illustration && (
+              <TripArtwork design={appearance.design} destination={trip.destination} />
+            )}
             <div className="trip-view-tools">
               <Recovery
                 key={historyKey}
@@ -1539,7 +1545,8 @@ export default function Planner() {
       {editingColors && (
         <ColorEditor
           trip={trip}
-          colors={colors}
+          colors={personalColors}
+          baseColors={baseColors}
           onClose={() => editColors(false)}
           onSave={(next) => {
             localStorage.setItem(colorKey, JSON.stringify(next));

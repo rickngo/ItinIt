@@ -22,9 +22,11 @@ Design the desktop planner first and check how each major decision affects phone
 
 Prioritize building the trip before departure. Keep the agenda at the center of planning. Travelers should be able to compare openings, place ideas and revise the schedule quickly. Give dates, times and activities visual priority over destination imagery. Use typography, spacing and color to make a dense itinerary feel welcoming.
 
-Keep the ItinIt name and explore a new wordmark, app icon, typography and brand accent. Pair a compact, neutral workspace with the warmth of a travel planner. Reserve most color for the traveler’s customizable categories. Design for light and dark appearances.
+Keep the ItinIt name and swallow mark. Lead with places and experiences. Offer two themes in **Appearance**. **Daybreak** uses a mountain print, blue ink and gently tinted visits. **Rosewood** uses a flowering branch, plum type and an open schedule. Both use rounded corners, quieter hour lines and category icons without colored side stripes.
 
-Use Harbor’s grid, information density and tinted cards with Postcard’s navigation and left sidebar. Put the trip identity above the collection tabs. Place the **Grid / List** toggle at the right end of the agenda toolbar.
+Keep the choice personal across trips in this browser. The initial theme is Daybreak. Honor the existing light or dark preference, otherwise start with the device setting. Let the traveler change the theme, color mode and desktop illustration independently. A switch preserves drafts, bookings, per-trip colors and planning settings. Leave shared links and other travelers’ preferences independent.
+
+Place the four collection tabs beside the brand at desktop widths. Keep the trip title, dates and destination together beneath them. Place the **Grid / List** toggle at the right end of the agenda toolbar.
 
 Test competing layouts with mockups and interactive prototypes before changing the app. Use a fictional two-week trip across several cities with six travelers, connecting flights, multiple hotels, alternatives and split groups. Also check that a traveler planning a simple weekend can get started easily.
 
@@ -46,7 +48,7 @@ Provide a whole-trip overview with dates, destinations, overnight stays and majo
 
 Default to a proportional time grid. Let travelers switch to a compact chronological list that still shows gaps between plans. In the grid, offer **Compact**, **Comfortable**, **Detailed** and **Fit day** vertical zoom independently of the number of visible days. Start at **Comfortable**. Remember the view, zoom, planning hours and Anytime expansion per traveler and trip on this device. Focus is temporary.
 
-Keep the date and overnight stay visible while scrolling. Omit a dedicated destination row. A day trip to Nara can appear in the day’s activities and transport while the **Stay** row still shows the hotel in Kyoto. Let travelers collapse additional summary rows such as **Anytime**.
+Keep the date and overnight stay visible while scrolling. When space allows, show a place beneath the date. Open it for the day's timed and flexible plans, with the booked option and any changed reservation clearly identified. Today's local clock takes priority. One uninterrupted stay spanning the trip can share a label with its full date range and night count. Keep each overnight target and restore separate rows for changes of hotel, comparisons and mismatched reservations. Omit a dedicated destination row. A day trip to Nara can appear in the day’s activities and transport while the **Stay** row still shows the hotel in Kyoto. Let travelers collapse additional summary rows such as **Anytime**.
 
 #### Activity cards
 

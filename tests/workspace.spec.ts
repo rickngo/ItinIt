@@ -23,6 +23,7 @@ test("shares each collection's search and filters without losing the working day
   const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
   const grid = page.getByLabel("Scroll through trip days and hours");
   const day = page.locator('[data-ag-header="2027-04-06"]');
+  await expect(button(page, "Next day")).toBeEnabled();
   await button(page, "Next day").press("Enter");
   await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
   await grid.evaluate(el => el.scrollTo({ top: 285, behavior: "instant" }));
@@ -101,9 +102,13 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
   await button(page, "Stays in sidebar").click();
   await button(page, "Collapse sidebar").click();
-  await button(page, "Switch to dark mode").click();
+  await button(page, "Appearance").click();
+  await button(page, "Dark").click();
   await page.reload();
-  await expect(button(page, "Switch to light mode")).toBeVisible();
+  await button(page, "Appearance").click();
+  await expect(button(page, "Dark")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.keyboard.press("Escape");
   await expect(button(page, "Show sidebar")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
   await button(page, "Show sidebar").click();

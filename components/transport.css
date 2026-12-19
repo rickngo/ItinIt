@@ -24,7 +24,6 @@
 .journeys .leg-list button {
   min-height: 66px;
   padding: 10px 9px;
-  border-left: 3px solid transparent;
   grid-template-columns: auto minmax(0, 1fr) fit-content(30%);
   overflow-wrap: anywhere;
 }
@@ -33,7 +32,7 @@
 }
 .journeys .leg-list button[aria-pressed="true"] {
   background: var(--selected);
-  border-color: var(--action);
+  color: var(--action);
 }
 .journeys .leg-icon {
   color: light-dark(#4058a3, #a9bdfb);

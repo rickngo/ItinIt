@@ -17,6 +17,8 @@ npm run dev
 
 Open [the local app](http://localhost:3000). The starter trip and edits are stored in this browser. Choose **My trips → Create trip** for a separate itinerary. To try the region flow, open Monday afternoon’s Explore Gion block and its possible stops.
 
+Open **Appearance** in the top bar to switch between **Daybreak** and **Rosewood**. Both work in light and dark mode. You can hide the trip illustration on desktop. This browser remembers the choices across trips. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
+
 In the itinerary sidebar, choose **New activity** and press Enter after typing a name. The details panel opens for optional edits. Use the plus beside a date to put an idea on that day. Switch to **Stays** or **Transport** to add a stay or journey. For grid zoom, planning hours and card appearance, open **Display** beside **Grid / List**.
 
 Close an edited visit, stay or journey with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save changes before reloading the page. If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.

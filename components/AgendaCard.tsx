@@ -1,3 +1,4 @@
+import { endpointLabel, type Item } from "@/lib/model";
 import { BadgeAlert, BadgeCheck, Users, Heart, TriangleAlert, type LucideIcon } from "lucide-react";
 import { z } from "zod";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
@@ -37,6 +38,20 @@ type CardContentProps = {
   people?: string[];
 };
 
+// Use the booked option's own name and time in both the agenda and day overview.
+export function visitBookingLabel(item: Item) {
+  const optionName = (id: string) => item.options?.find(o => o.id === id)?.title;
+  const changes = item.mismatchedBookings?.flatMap(({ activityId, ticketTime }) => {
+    if (!ticketTime) return [];
+    const name = optionName(activityId);
+    return [(name ? name + " · " : "") + "Booked for " + endpointLabel(ticketTime.start) +
+      " – " + endpointLabel(ticketTime.end)];
+  });
+  if (changes?.length) return "Check booking · " + changes.join(", ");
+  const booked = item.optionBookings?.map(b => optionName(b.activityId)).filter(Boolean);
+  return booked?.length ? "Booked: " + booked.join(", ") : item.booked ? "Booked" : "";
+}
+
 export function CardMarks({ booking, mismatch, conflict, attending }: Pick<CardContentProps, "booking" | "mismatch" | "conflict" | "attending">) {
   if (!booking && !conflict && !attending) return null;
   return <span className="ag-marks">
@@ -66,6 +81,7 @@ export function CardContent({ settings, icon: Icon, title, time, duration, categ
       </span>
       {schedule && <span className="ag-event-time">{schedule}</span>}
       {detail && <span className="ag-event-detail">{detail}</span>}
+      {!custom && !detail && location && <span className="ag-place-detail">{location}</span>}
       {custom && settings.interest && people && <span className="ag-event-detail">
         <Heart size={11} aria-hidden="true" /> {people.length ? people.join(", ") : "No interest yet"}
       </span>}

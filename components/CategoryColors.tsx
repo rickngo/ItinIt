@@ -11,6 +11,11 @@ export const defaults: Record<Category, string> = {
   transport: "#7d9eb9",
 };
 
+export const designColors = {
+  daybreak: { activity: "#51a985", food: "#dc995c", transport: "#6193cf", hotel: "#a58abe" },
+  rosewood: { activity: "#ab8da8", food: "#dc926d", transport: "#729fbb", hotel: "#889379" },
+};
+
 export function categoryColor(
   kind: Category,
   categoryIds: string[],
@@ -23,7 +28,7 @@ export function categoryColor(
 export function colorStyle(color: string): CSSProperties {
   return {
     "--ag-accent": color,
-    "--ag-tint": `color-mix(in srgb, ${color} 12%, var(--paper))`,
+    "--ag-tint": `color-mix(in srgb, ${color} var(--tint-strength, 12%), var(--paper))`,
     "--ag-outline": `color-mix(in srgb, ${color} 42%, var(--paper))`,
     "--ag-detail": `color-mix(in srgb, ${color} 30%, var(--ink))`,
   } as CSSProperties;
@@ -32,11 +37,13 @@ export function colorStyle(color: string): CSSProperties {
 export function ColorEditor({
   trip,
   colors,
+  baseColors,
   onSave,
   onClose,
 }: {
   trip: Trip;
   colors: Palette;
+  baseColors: Record<Category, string>;
   onSave: (colors: Palette) => void;
   onClose: () => void;
 }) {
@@ -69,7 +76,7 @@ export function ColorEditor({
             {name}
             <input
               type="color"
-              value={draft[id] || defaults[id as Category] || defaults.activity}
+              value={draft[id] || baseColors[id as Category] || baseColors.activity}
               onChange={(e) => setDraft({ ...draft, [id]: e.target.value })}
             />
           </label>

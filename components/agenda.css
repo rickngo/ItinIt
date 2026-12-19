@@ -466,8 +466,7 @@ button.ag-event-title {
   position: absolute;
   color: var(--ag-ink);
   border: 0;
-  border-left: 3px solid var(--ag-accent);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--ag-tint);
 }
 
@@ -589,8 +588,6 @@ button.ag-event-title {
   --ag-accent: #83a281;
   --ag-detail: light-dark(#446844, #c1ddc3);
   border: 1px dashed var(--ag-outline);
-  border-left: 3px solid var(--ag-accent);
-  border-left-style: solid;
 }
 
 .ag-region.ag-over {
@@ -759,7 +756,6 @@ button.ag-event-title {
   align-items: center;
   position: relative;
   background: var(--ag-tint);
-  border-left: 3px solid var(--ag-accent);
   padding: 8px;
   min-height: 73px;
   font-weight: 400;
@@ -915,7 +911,6 @@ button.ag-event-title {
   padding-left: 7px;
   margin-left: 8px;
   min-height: 27px;
-  border-left: 1px dashed var(--grid);
   align-items: center;
 }
 .ag-list .ag-gap[data-separate="true"] {
@@ -976,3 +971,182 @@ button.ag-event-title {
 .ag-proposal.ag-first-slot .ag-feedback { top: 25px; }
 .ag-proposal.ag-last-slot .ag-feedback { top: auto; bottom: 25px; }
 .ag-list .ag-proposal { position: sticky; top: 140px; }
+
+/* A place belongs with its date, above the shared time axis. */
+.ag-day-label, .ag-weekday { min-width: 0; }
+.ag-place, .ag-place > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-place {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0;
+  background: transparent;
+  border: none;
+  color: var(--ag-ink);
+  font-size: .8125rem;
+  font-weight: 660;
+  line-height: 1.2;
+}
+.ag-place small, .ag-place svg { flex: none; color: var(--muted); font: 510 .7rem var(--sans); }
+button.ag-place:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.day-places:popover-open {
+  position: fixed;
+  inset: auto;
+  width: min(340px, 100vw - 24px);
+  max-height: min(52dvh, 420px);
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 13px 16px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 6px 32px rgb(16 32 51 / 18%);
+}
+.day-places h3 { font: 610 1.125rem/1.25 var(--serif); margin: 3px 0 12px; }
+.day-places button {
+  display: grid;
+  grid-template-columns: 66px 1fr 15px;
+  width: 100%;
+  gap: 7px;
+  padding: 10px 2px;
+  text-align: left;
+  align-items: baseline;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.day-places button:hover { background: var(--selected); }
+.day-places b { font: var(--place); }
+.day-places button > span:first-child, .day-places small { display: block; color: var(--muted); font: 500 .8rem/1.4 var(--sans); }
+.day-places svg { color: var(--action); }
+.ag-place-detail { display: none; }
+.planner .ag-list .ag-place-detail { display: block; }
+.planner .ag-column { border-right-color: color-mix(in srgb, var(--grid) 65%,transparent); }
+.planner .ag-board:not(.ag-list) .ag-column {
+  --ag-grid: color-mix(in srgb, var(--grid) 60%, transparent);
+}
+.planner .ag-head { border: 0; }
+.planner .ag-day-head { padding: 5px 6px; gap: 4px; border-right-color: transparent; }
+.planner .ag-day-head .ag-date {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  font: 540 1.55rem/1 var(--serif);
+  letter-spacing: -.04em;
+}
+.planner .ag-day-head[data-working=true] .ag-date {
+  color: var(--paper);
+  background: var(--action);
+  border-radius: 50%;
+  margin: 0;
+  padding: 0;
+}
+[data-design=rosewood] .ag-day-head[data-working=true] .ag-date {
+  color: var(--action);
+  background: var(--canvas);
+  outline: 1px solid currentColor;
+}
+[data-design=rosewood] .ag-day-head .ag-place { font: 640 .91rem/1.1 var(--serif); }
+.planner .ag-day-head .ag-add { border: 0; background: transparent; color: var(--muted); }
+.planner .ag-day-head .ag-add:hover { color: var(--action); background: var(--selected); }
+.planner .ag-gutter { border-right-color: transparent; }
+.planner .ag-stays, .planner .ag-stays .ag-gutter { background: var(--sidebar); }
+.planner .ag-stays .ag-label { flex-direction: row; gap: 4px; }
+.planner .ag-anytime { background: var(--paper); }
+.planner .ag-anytime .ag-chip { border: 0; border-radius: 10px; }
+.planner .ag-tick { font-size: .72rem; }
+.planner :is(.ag-card-copy,.ag-leg) .ag-event-name { font: var(--place); letter-spacing: -.016em; min-width: 0; }
+.planner .ag-card-copy .ag-event-time, .planner .ag-card-copy .ag-event-detail { font-size: .72rem; line-height: 1.2; }
+.planner .ag-card-copy .ag-event-time { font-weight: 510; }
+.planner .ag-card-copy .ag-event-name svg {
+  flex: none;
+  color: color-mix(in srgb, var(--ag-accent) 60%, var(--ink));
+}
+.ag-place-detail { color: var(--muted); font-size: .75rem; line-height: 1.25; }
+[data-design=rosewood] .ag-place-detail { font: italic 520 .875rem/1.1 var(--serif); }
+.planner .ag-marks .lucide-badge-check { color: var(--booked); }
+.planner .ag-card-copy .ag-event-name + span { margin-top: 1px; }
+.planner .ag-event:has(.lucide-badge-alert) .ag-event-detail { color: var(--alert); font-weight: 650; }
+.planner .ag-sample { border-radius: var(--radius); }
+.planner .ag-event-title:hover:where(button) { background: color-mix(in srgb, var(--ag-accent) 10%, transparent); }
+[data-design=rosewood] :is(.ag-event, .ag-sample):not([data-style=Outline]) { background: var(--paper); }
+[data-design=rosewood] .ag-event:not([data-style=Outline]):is(:hover,:focus-within) { background: var(--ag-tint); }
+[data-design=rosewood] .ag-region { background: var(--canvas); }
+.planner .ag-list .ag-gap { margin-left: 0; }
+@media (min-width:731px) and (min-height:721px) {
+  .planner .ag-day-head { min-height: 60px; }
+}
+@container (width < 200px) {
+  .planner .ag-day-head .ag-date { min-width: 31px; height: 31px; font-size: 1.44rem; }
+  .planner .ag-event .ag-event-title .ag-event-name { font: var(--compact-place); }
+}
+@container (width < 166px) {
+  .planner .ag-day-head .ag-place { display: none; }
+  .planner .ag-event .ag-event-title .ag-event-name { font: 635 .78rem/1.16 var(--sans); }
+}
+@container (height >= 70px) and (width >= 159px) {
+  .planner .ag-event .ag-place-detail { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .planner .ag-event .ag-event-title { justify-content: flex-start; padding-top: 6px; }
+  .planner .ag-event .ag-card-copy .ag-event-name span {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+@container (height < 42px) {
+  .planner .ag-event .ag-event-title .ag-event-name { font: 630 .8125rem/1.1 var(--sans); }
+}
+
+/* One label can span an uninterrupted stay when there is space to read it. */
+.stay-summary { display: none; }
+@media (min-width:731px) {
+  @container (min-width: 520px) {
+    .stay-summary {
+      display: block;
+      position: absolute;
+      inset: 0 0 0 var(--ag-gutter);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .stay-summary > div {
+      position: sticky;
+      left: var(--ag-gutter);
+      display: flex;
+      align-items: center;
+      height: 100%;
+      gap: 14px;
+      padding-inline: 14px;
+      width: max-content;
+      max-width: calc(100cqw - var(--ag-gutter));
+      font-size: .75rem;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+    .stay-summary strong {
+      font: var(--place);
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stay-booked { display: flex; gap: 4px; align-items: center; color: var(--booked); }
+    .ag-stays:has(.stay-summary) { grid-template-rows: repeat(2, 17px); }
+    .stay-summary ~ .ag-stay-cell { border-right: none; padding: 0; }
+    .stay-summary ~ .ag-stay-cell .ag-stay-group { grid-row: 1 / -1; }
+    .stay-summary ~ .ag-stay-cell .ag-chip-title > * { opacity: 0; }
+    .stay-summary ~ .ag-stay-cell .ag-chip-title:is(:hover,:focus-visible) { background: var(--selected); }
+  }
+}
+@container (width < 185px) {
+  [data-design=rosewood] .ag-day-head .ag-place { font-size: .84rem; }
+}

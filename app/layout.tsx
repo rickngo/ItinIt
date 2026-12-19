@@ -1,5 +1,35 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+const sans = localFont({
+  src: "./fonts/dm-sans.woff2",
+  weight: "100 900",
+  variable: "--dm-sans",
+});
+const fraunces = localFont({
+  src: [
+    { path: "./fonts/fraunces.woff2", weight: "100 900", style: "normal" },
+    {
+      path: "./fonts/fraunces-italic.woff2",
+      weight: "100 900",
+      style: "italic",
+    },
+  ],
+  variable: "--fraunces",
+});
+const newsreader = localFont({
+  src: [
+    { path: "./fonts/newsreader.woff2", weight: "200 800", style: "normal" },
+    {
+      path: "./fonts/newsreader-italic.woff2",
+      weight: "200 800",
+      style: "italic",
+    },
+  ],
+  variable: "--newsreader",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: "ItinIt · Trip planner",
@@ -11,7 +41,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${sans.variable} ${fraunces.variable} ${newsreader.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

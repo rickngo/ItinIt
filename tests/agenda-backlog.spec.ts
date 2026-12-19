@@ -219,12 +219,12 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
   await expect(checkin).toHaveText("Hana House");
   await expect(checkin.locator(".lucide-log-in")).toBeVisible();
   await expect(checkout.locator(".lucide-log-out")).toBeVisible();
-  const [top, bottom, full] = await Promise.all([
-    checkout.boundingBox(), checkin.boundingBox(), ongoing.boundingBox(),
-  ]);
-  expect(top!.y + top!.height).toBeLessThan(bottom!.y);
-  expect(full!.y).toBeCloseTo(top!.y, 0);
-  expect(full!.y + full!.height).toBeCloseTo(bottom!.y + bottom!.height, 0);
+  const summary = page.locator(".stay-summary");
+  await expect(summary).toBeVisible();
+  await expect(summary).toHaveText(/Hana House.*Apr 5.*Apr 10.*5 nights.*Booked/);
+  // A continuous booking has one label and full-height targets on every date.
+  expect((await checkin.boundingBox())!.height).toBe((await ongoing.boundingBox())!.height);
+  expect((await checkout.boundingBox())!.height).toBe((await ongoing.boundingBox())!.height);
 
   const checkoutLabel = finalNight.getByText("Check out", { exact: true });
   await expect(checkoutLabel).toBeHidden();
@@ -241,6 +241,13 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
   await editor.getByRole("button", { name: "Add stay" }).click();
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await page.reload();
+  await expect(summary).toBeHidden();
+  const [top, bottom, full] = await Promise.all([
+    checkout.boundingBox(), checkin.boundingBox(), ongoing.boundingBox(),
+  ]);
+  expect(top!.y + top!.height).toBeLessThan(bottom!.y);
+  expect(full!.y).toBeCloseTo(top!.y, 0);
+  expect(full!.y + full!.height).toBeCloseTo(bottom!.y + bottom!.height, 0);
   await expect(finalNight.getByRole("button")).toHaveText([
     "Hana House",
     "Airport hotel",
