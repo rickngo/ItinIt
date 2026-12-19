@@ -157,15 +157,25 @@ Support online planning with Google sign-in. Trips start private. Owners can inv
 
 ### Linking an account to a traveler
 
-An account can represent one traveler per trip. Linking never changes access or other trips. When someone joins a trip with unlinked travelers, offer just those names, suggesting a likely match first without automatically choosing it. Skip the prompt when none are available. Allow **I'm a new traveler**, **Decide later** and **I'm just helping plan**. The latter two create no traveler. Let people who defer identify themselves later from the traveler switcher without repeated prompts.
+Keep first name, last name and an editable preferred display name on the account. Use the preferred name or default to the first name in the itinerary. Add a last initial when needed to distinguish people. Support a single name. Names alone never establish identity.
+
+An account can represent one traveler per trip. Linking never changes access or other trips. Automatically link the creator to their traveler when creating a trip. When an invited editor first joins and there are no unlinked travelers, automatically create and link a new traveler using their display name. Skip the prompt. Never take over a linked profile, even for an exact name match. Let someone who is only helping plan opt out. Respect prior decisions and deliberate unlinking on later visits.
+
+When unlinked travelers are available, offer just those names, suggesting a likely match first without automatically choosing it. Allow **I'm a new traveler**, **Decide later** and **I'm just helping plan**. The latter two create no traveler. Let people who defer identify themselves later from the traveler switcher without repeated prompts.
 
 In **Manage travelers**, offer **This is me** for unlinked travelers. Allow linking without owner approval. If already linked, use one confirmation naming both travelers. **Cancel** changes nothing. **Switch to Johnny** links the account to Johnny and leaves John unlinked. Preserve both profiles, plans and reservations. Never merge, transfer or delete plans when switching.
 
 Travelers can unlink their own accounts. Owners can unlink anyone. Revoking trip access automatically unlinks that account. Unlinking preserves the traveler and their plans and makes the profile available to claim again. Viewing another itinerary never changes a link.
 
+In **Manage travelers**, the owner can link a traveler to an account that already belongs to this trip. For a correction, show the affected accounts and travelers before confirmation. Keep one account per traveler and one traveler per account on the trip. Preserve displaced profiles and their plans. No invitations, access changes, merges or deletions occur through reassignment.
+
 Offer **Delete traveler** separately in **Manage travelers**. Only unlinked travelers can be deleted. Owners and all editors, including those just helping plan, can delete them. Read-only visitors cannot. Review affected visits, stays and journeys before explicit permanent deletion. Remove only the departing traveler's participation in shared plans. Remove plans exclusive to them and retain saved activities and properties. Flag affected confirmed bookings and require an explicit override to proceed. Removing a record in ItinIt cannot cancel a provider reservation.
 
 The first successful claim wins. If a claim or switch fails, preserve the existing link and both profiles, explain the conflict and refresh the available choices. Keep linking, switching, unlinking and permanent traveler deletion outside Undo and Redo.
+
+**Current controls.** Open **Account settings** to edit names. A single name goes in the first field. If two people also share the same last initial or have none, a number distinguishes them. The itinerary label is separate from the stored traveler name shown in **Manage travelers**. A distinct name entered explicitly when joining as a new traveler applies to that trip.
+
+After automatic joining, **I'm just helping plan → Help plan only** unlinks the account and preserves the traveler, reservations and editing access. **Got it** dismisses the notice. Afterward, **Unlink account** remains available. Owners can use **Manage travelers → Link an account** to review a correction. Pending invitations stay in **Share trip** until accepted.
 
 ## Group planning
 

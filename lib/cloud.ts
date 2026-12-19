@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
+  accountName,
+  workspaceIdentity,
+  type AccountName,
+  type WorkspaceIdentity,
   decodeTrip,
   isTrip,
   validTravelerAccess,
@@ -13,7 +17,7 @@ export const supabaseKey =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 export const cloudConfigured = Boolean(supabaseUrl && supabaseKey);
 
-export interface CloudTrip {
+export interface CloudTrip extends WorkspaceIdentity {
   trip: Trip;
   revision: number;
   role: "owner" | "editor";
@@ -44,11 +48,9 @@ function browserClient() {
   }));
 }
 
-export async function getAccount(): Promise<{
-  id: string;
-  email: string;
-  name: string;
-} | null> {
+export type Account = AccountName & { id: string; email: string };
+
+export async function getAccount(): Promise<Account | null> {
   if (!cloudConfigured) return null;
   const auth = browserClient().auth;
   const {
@@ -59,11 +61,24 @@ export async function getAccount(): Promise<{
   if (!session) return null;
   const { data, error } = await auth.getUser();
   if (error) throw error;
-  const { id, email = "", user_metadata: metadata } = data.user;
-  const name = [metadata.full_name, metadata.name].find(
-    (value): value is string => typeof value === "string" && Boolean(value.trim()),
-  );
-  return { id, email, name: name?.trim() || email.split("@")[0] || "You" };
+  const { id, email = "" } = data.user;
+  return { id, email, ...accountName.parse(await rpc("itinit_account_name")) };
+}
+
+export async function saveAccountName(account: Account, first: string, last: string, preferred: string) {
+  const { data, error } = await browserClient().rpc("itinit_save_name", {
+    p_first: first.trim(),
+    p_last: last.trim(),
+    p_preferred: preferred.trim(),
+    p_revision: account.revision,
+  });
+  if (error?.code === "40001") {
+    const latest = await getAccount();
+    if (latest?.id !== account.id) throw new Error("Sign in again to edit your account.");
+    return { updated: latest, conflict: true };
+  }
+  if (error) throw new Error(error.message);
+  return { updated: { ...account, ...accountName.parse(data) }, conflict: false };
 }
 
 export async function signInGoogle(): Promise<void> {
@@ -88,9 +103,13 @@ async function rpc(name: string, args?: Record<string, unknown>) {
 function validCloudTrip(value: unknown): value is CloudTrip {
   if (!value || typeof value !== "object") return false;
   const row = value as Partial<CloudTrip>;
+  const identity = workspaceIdentity.safeParse(row).data;
   return (
     isTrip(row.trip) &&
     validTravelerAccess(row.trip, row.access) &&
+    !!identity &&
+    identity.labels.every((l) => row.access?.linkedIds.includes(l.id)) &&
+    (row.role === "owner" ? !!identity.members : !identity.members) &&
     Number.isSafeInteger(row.revision) &&
     (row.role === "owner" || row.role === "editor")
   );

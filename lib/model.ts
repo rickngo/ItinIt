@@ -49,6 +49,44 @@ export type Item = legacy.Item & {
 };
 const text = z.string();
 const id = text.min(1);
+export const accountName = z.object({
+  first: id,
+  last: text,
+  preferred: text,
+  name: id,
+  revision: z.number().int().nonnegative(),
+});
+export type AccountName = z.infer<typeof accountName>;
+const label = z.object({ id, name: id, initial: text });
+const member = z.object({ id: z.uuid(), name: id, email: text, travelerId: id.nullable() });
+export const workspaceIdentity = z.object({
+  automatic: z.boolean(),
+  labels: z.array(label),
+  members: z.array(member).optional(),
+});
+export type WorkspaceIdentity = z.infer<typeof workspaceIdentity>;
+
+// Keep presentation out of the trip snapshot. Reserve guest names before
+// adding initials, then distinguish identical initials and single names.
+export function itineraryNames(trip: Trip, labels: WorkspaceIdentity["labels"] = []) {
+  const names = new Map<string, string>();
+  const used = new Set(
+    trip.travelers.filter((t) => !labels.some((l) => l.id === t.id)).map((t) => t.name.toLowerCase()),
+  );
+  for (const t of trip.travelers) {
+    const person = labels.find((l) => l.id === t.id);
+    if (!person) continue;
+    const key = person.name.toLowerCase();
+    const duplicate = used.has(key) || labels.some((l) => l.id !== t.id && l.name.toLowerCase() === key);
+    const base = duplicate && person.initial ? person.name + " " + person.initial + "." : person.name;
+    let name = base;
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = base + " " + n;
+    names.set(t.id, name);
+    used.add(name.toLowerCase());
+  }
+  return names;
+}
+
 // Returned alongside a private trip, never part of its editable document.
 export const travelerAccess = z.object({
   selfId: id.nullable(),
@@ -65,6 +103,7 @@ export function validTravelerAccess(trip: Trip, value: unknown): value is Travel
 
 export const travelerAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("dismiss") }),
+  z.object({ action: z.literal("assign"), id, account: z.uuid() }),
   z.object({ action: z.literal("claim"), id }),
   z.object({ action: z.literal("switch"), id, from: id }),
   z.object({ action: z.literal("unlink"), id }),
@@ -591,8 +630,8 @@ export function samePeople(a: string[], b: string[]) {
   return a.length === b.length && a.every(id => b.includes(id));
 }
 
-export function travelerNames(trip: Trip, ids: string[], self?: string) {
-  return ids.map(id => id === self ? "You" : trip.travelers.find(t => t.id === id)?.name)
+export function travelerNames(trip: Trip, ids: string[], self?: string, labels?: Map<string,string>) {
+  return ids.map(id => id === self ? "You" : labels?.get(id) ?? trip.travelers.find(t => t.id === id)?.name)
     .filter(Boolean).join(", ");
 }
 
@@ -1141,7 +1180,15 @@ export function decodeTrip(value: unknown): Trip {
       return trip;
     }
   }
-  if (legacy.isTrip(value)) return migrateTrip(value);
+  if (legacy.isTrip(value)) {
+    const trip = migrateTrip(value);
+    // A first join may precede the first agenda edit on a v1 cloud trip.
+    if ("travelers" in value) {
+      trip.travelers = z.array(named).parse(value.travelers);
+      validateTrip(trip);
+    }
+    return trip;
+  }
   throw Error("The saved trip could not be read.");
 }
 export const TRIPS_STORAGE_KEY = "itinit.trips.v2";

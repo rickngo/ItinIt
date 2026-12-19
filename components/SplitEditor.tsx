@@ -1,3 +1,4 @@
+import { useItineraryNames } from "./ItineraryNames";
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Plus, UserPlus } from "lucide-react";
 import { Dialog } from "./Forms";
@@ -88,6 +89,7 @@ const actions = { fresh: "Start fresh", shared: "Keep shared", copy: "Make a cop
 
 export default function SplitEditor(props: Props) {
   const { trip, initial, day, startTime, viewer, selfId, busy, onCancel, onSwitch, onSave, fromVisit } = props;
+  const labels = useItineraryNames();
   const [mode, setMode] = useState<PlanMode>(props.mode ?? "new");
   const visit = trip.visits.find(v => v.id === fromVisit);
   const seed = initial?.time ?? visit?.time ??
@@ -99,7 +101,7 @@ export default function SplitEditor(props: Props) {
   const [pending, setPending] = useState("");
   const [guests, setGuests] = useState<Traveler[]>(() =>
     !trip.travelers.length && mode === "new" ? [viewer] : []);
-  const people = [...trip.travelers, ...guests];
+  const people = [...trip.travelers.map(p => ({...p, name: labels.get(p.id) ?? p.name})), ...guests];
   const [addOpen, setAddOpen] = useState(people.length < 2);
   const [joining, setJoining] = useState([viewer.id]);
   const [action, setAction] = useState<VisitAction>("fresh");
@@ -188,7 +190,7 @@ export default function SplitEditor(props: Props) {
   if (initial && mode === "preview") {
 
     return dialog("Separate plans", <>
-      <div><strong>{current ? planName(current) : viewer.name}</strong>
+      <div><strong>{current ? planName(current) : (labels.get(viewer.id) ?? viewer.name)}</strong>
         <small>{periodLabel(initial.time)}</small></div>
       <div className="plan-tools">
         <button className="outline-new" onClick={() => setMode("edit")}>Edit plans</button>
@@ -285,7 +287,7 @@ export default function SplitEditor(props: Props) {
   const boundaries = crossing.filter(v => !choices[v.id]);
   const mismatch = existing && time && (time.start.instant !== existing.time.start.instant ||
     time.end.instant !== existing.time.end.instant);
-  const confirm = mine ? "Plan separately" : "Create " + viewer.name + "’s plan";
+  const confirm = mine ? "Plan separately" : "Create " + (labels.get(viewer.id) ?? viewer.name) + "’s plan";
   return dialog("Plan separately", <>
     {fields}
     {mismatch && <div>These times overlap separate plans.
@@ -293,7 +295,7 @@ export default function SplitEditor(props: Props) {
         setStart(localEndpoint(existing.time.start)); setEnd(localEndpoint(existing.time.end));
       }}>Use {periodLabel(existing.time)}</button></div>}
     <div>
-      <strong>Who’s joining {mine ? "you" : viewer.name}?</strong>
+      <strong>Who’s joining {mine ? "you" : (labels.get(viewer.id) ?? viewer.name)}?</strong>
       <People people={available} selected={chosen} fixed={viewer.id} self={selfId} onChange={setJoining}/>
       <small>{rest.length ? (existing ? "Staying together" : "Original plan") + " · " + names(rest.map(p => p.id)) :
         people.length < 2 ? "Add a traveler to start planning separately." :

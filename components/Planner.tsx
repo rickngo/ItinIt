@@ -42,6 +42,8 @@ import { Recovery, usePersonalHistory } from "./Recovery";
 import { useSelection } from "./selection";
 import "./group-edits.css";
 import ActivityPicker from "./ActivityPicker";
+import { AccountSettings, JoinedTrip } from "./Account";
+import { ItineraryNames } from "./ItineraryNames";
 import { Travelers } from "./Travelers";
 import SplitEditor, { type PlanMode } from "./SplitEditor";
 import Agenda from "./Agenda";
@@ -73,6 +75,7 @@ import {
   readTrips,
   journeysFor, transportLeg, endpointLabel, type Journey,
   travelerNames,
+  itineraryNames,
   samePeople,
   timeOverlaps,
   newRow,
@@ -99,7 +102,6 @@ import {
   cloudConfigured,
   getAccount,
   signInGoogle,
-  signOut,
   loadCloudTrips,
   saveCloudTrip,
   changeCloudTraveler,
@@ -125,7 +127,7 @@ type Overlay =
     }
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
   | { kind: "trip-settings"; base: Trip }
-  | { kind: "travelers"; joining?: boolean }
+  | { kind: "travelers"; joining?: boolean; helping?: boolean }
   | { kind: "new" | "trips" | "share" | "account" | "legend" };
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Please try again.";
@@ -230,6 +232,7 @@ export default function Planner() {
   }
   const viewKey = "itinit.traveler-view." + (account?.id ?? "local") + "." + trip.id;
   const identity = cloudEntry ? (cloudEntry.access.selfId ?? undefined) : "local-traveler";
+  const labels = useMemo(() => itineraryNames(trip, cloudEntry?.labels), [trip, cloudEntry]);
   const self = trip.travelers.find(t => t.id === identity);
   const profiles = [
     ...trip.travelers,
@@ -261,7 +264,7 @@ export default function Planner() {
   }
   function attendanceNotice(item: Item) {
     if (!item.unusualAttendance || !item.attendeeIds?.length) return "";
-    return " · Updated for " + travelerNames(trip, item.attendeeIds, identity);
+    return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
   }
   const entries = useMemo(() => agendaItems(trip), [trip]);
   const interest = useActivityInterest(
@@ -344,7 +347,7 @@ export default function Planner() {
             const entries = await loadCloudTrips();
             if (active) {
               setCloud(entries);
-              const invited = entries.find((e) => e.access.prompt) ?? entries[0];
+              const invited = entries.find((e) => e.access.prompt || e.automatic) ?? entries[0];
               if (invited && !localSelection && !entries.some((e) => e.trip.id === activeTrip))
                 select(invited.trip.id);
             }
@@ -578,7 +581,7 @@ export default function Planner() {
       const proposed = planned.find(i => i.id === stay.id)!.title;
       const ok = await new Promise<boolean>(resolve => setBookingReview({
         changes: [], stay: { name, reservations, current: dateRange(stay), proposed: proposed + " · " + dateRange(after) +
-          (next.travelers.length ? " · " + (after.travelerIds ? travelerNames(next,after.travelerIds) : "Everyone") : "") }, resolve,
+          (next.travelers.length ? " · " + (after.travelerIds ? travelerNames(next,after.travelerIds, undefined, labels) : "Everyone") : "") }, resolve,
       }));
       if (!ok) return false;
     }
@@ -590,7 +593,7 @@ export default function Planner() {
       return !samePeople(prior, item.attendeeIds!);
     });
     const bookings = affected.filter(row => row.booked && !(reviewedJourney && row.route)).map(row =>
-      row.title + " · " + travelerNames(next, row.attendeeIds!, identity));
+      row.title + " · " + travelerNames(next, row.attendeeIds!, identity, labels));
     if (base.travelers.length && next.travelers.length > base.travelers.length) {
       for (const stay of next.stays.filter(s => !s.travelerIds))
         for (const b of stay.bookings)
@@ -707,7 +710,9 @@ export default function Planner() {
     }
     const name = trip.travelers.find((t) => t.id === action.id)?.name;
     if (action.action === "delete" && action.id === travelerId) switchProfile("");
-    setResult(name + (action.action === "unlink" ? " · Account unlinked" : " · Traveler deleted"));
+    if (action.action === "assign") {
+      setResult("Account linked to " + name);
+    } else setResult(name + (action.action === "unlink" ? " · Account unlinked" : " · Traveler deleted"));
   }
   const saveItem = async (item: Item, editor?: VisitEditor) => {
     const base = editor?.base ?? (overlay?.kind === "item" ? overlay.base : trip);
@@ -914,14 +919,14 @@ export default function Planner() {
         <label className="day-select">
           <select
             aria-label="Viewing itinerary"
-            title={"Viewing " + viewer.name + "’s itinerary"}
+            title={"Viewing " + (labels.get(viewer.id) ?? viewer.name) + "’s itinerary"}
             value={travelerId}
             onChange={(e) => (e.target.value ? switchProfile(e.target.value) : show({ kind: "travelers" }))}
           >
             {profiles.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name}
-                {t.id === identity && t.name !== "You" ? " (you)" : ""}
+                {labels.get(t.id) ?? t.name}
+                {t.id === identity && (labels.get(t.id) ?? t.name) !== "You" ? " (you)" : ""}
               </option>
             ))}
             {cloudEntry && !agenda.review && !group.active && <option value="">Manage travelers…</option>}
@@ -994,7 +999,7 @@ export default function Planner() {
   );
 
   return (
-    <>
+    <ItineraryNames.Provider value={labels}>
       <div className="planner">
         <header className="topbar">
           <a className="wordmark" href="/" aria-label="ItinIt home">
@@ -1089,6 +1094,11 @@ export default function Planner() {
               </div>
             </div>
           </div>
+          {cloudEntry?.automatic && <JoinedTrip entry={cloudEntry} busy={disabled}
+            help={() => show({kind:"travelers", helping:true})}
+            dismiss={() => void persist(trip,false,false,trip,{traveler:{action:"dismiss"}})
+              .catch(e => setError(message(e)))}
+          />}
           {cloudEntry?.access.prompt && deferred.has(deferKey) && (
             <div className="notice" role="status">
               You can keep planning. Your choice to decide later hasn’t synced.
@@ -1402,7 +1412,7 @@ export default function Planner() {
                           const who =
                             journey?.legs.length === 1 &&
                             first?.travelerIds &&
-                            travelerNames(next, first.travelerIds, identity);
+                            travelerNames(next, first.travelerIds, identity, labels);
                           setSavedNotice(
                             [first ? "Saved " + route : "Journey removed", formatDate(day), who]
                               .filter(Boolean)
@@ -1526,6 +1536,8 @@ export default function Planner() {
           trip={trip}
           entry={cloudEntry}
           joining={!!overlay.joining}
+          helping={!!overlay.helping}
+          refresh={async () => { setCloud(await loadCloudTrips()); }}
           busy={busy}
           accountName={cloudEntry ? account?.name : undefined}
           close={() => open(null)}
@@ -1581,7 +1593,19 @@ export default function Planner() {
           </div>
         </Dialog>
       )}
-      {overlay && overlay.kind !== "item" && overlay.kind !== "split" && overlay.kind !== "travelers" && (
+      {overlay?.kind === "account" && account && (
+        <AccountSettings account={account} close={()=>open(null)} saved={(updated,conflict)=>{
+          setAccount(updated);
+          setCloud(rows=>rows.map(row=>({
+            ...row,
+            labels:row.labels.map(l=>l.id===row.access.selfId ?
+              {...l,name:updated.name,initial:Array.from(updated.last)[0]?.toUpperCase() ?? ""}:l),
+            members:row.members?.map(m=>m.id===updated.id ? {...m,name:updated.name} : m)
+          })));
+          if (!conflict) {open(null);setResult("Account name saved");}
+        }}/>
+      )}
+      {overlay && !(overlay.kind==="account" && account) && overlay.kind !== "item" && overlay.kind !== "split" && overlay.kind !== "travelers" && (
         <Dialog
           title={
             overlay.kind === "new"
@@ -1658,28 +1682,23 @@ export default function Planner() {
           {overlay.kind === "account" && (
             <div className="form">
               <p>
-                {account
-                  ? account.email
-                  : cloudConfigured
+                {cloudConfigured
                   ? "Sign in with Google to save trips online and invite friends."
                   : "Your trips are saved in this browser. Google sign-in is available when Supabase is configured."}
               </p>
-              {(cloudConfigured || account) && (
+              {cloudConfigured && (
                 <button
                   className="primary"
                   onClick={async () => {
                     try {
-                      if (account) {
-                        await signOut();
-                        window.location.reload();
-                      } else await signInGoogle();
+                      await signInGoogle();
                     } catch (e) {
                       setError(message(e));
                     }
                   }}
                 >
                   <LogIn size={16} />
-                  {account ? "Sign out" : "Continue with Google"}
+                  Continue with Google
                 </button>
               )}
               {error && <p role="alert">{error}</p>}
@@ -1810,7 +1829,7 @@ export default function Planner() {
           </div>
         </Dialog>
       )}
-    </>
+    </ItineraryNames.Provider>
   );
 }
 

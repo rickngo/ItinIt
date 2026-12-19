@@ -175,6 +175,12 @@ export function cloudCopy(trip: Trip, account: { id: string; name: string }) {
   if (local) {
     local.id = "member-" + account.id;
     local.name = account.name;
+    for (
+      let n = 2;
+      copy.travelers.some((t) => t !== local && t.name.toLowerCase() === local.name.toLowerCase());
+      n++
+    )
+      local.name = account.name + " " + n;
     const replace = (id: string) => id === "local-traveler" ? local.id : id;
     for (const split of copy.splits)
       for (const path of split.paths) path.travelerIds = path.travelerIds.map(replace);

@@ -1,3 +1,4 @@
+import { useItineraryNames } from "./ItineraryNames";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarPlus, Plus, Trash2 } from "lucide-react";
@@ -70,6 +71,7 @@ export default function StayEditor({
   save: (next: Trip, day: string) => Promise<void>;
   schedule: (day: string, time: string, kind: "check-in" | "check-out", hotel: string) => void;
 }) {
+  const labels = useItineraryNames();
   const { base: trip, initial, travelerId } = editor;
   const original = trip.stays.find((s) => s.id === initial.id);
   const hotels = trip.activities
@@ -311,7 +313,7 @@ export default function StayEditor({
             <>
               <h3>
                 {formatDate(initial.date!)} ·{" "}
-                {info.override && !info.override.travelerId ? "Everyone" : (person?.name ?? "Your night")}
+                {info.override && !info.override.travelerId ? "Everyone" : (person ? labels.get(person.id) ?? person.name : "Your night")}
               </h3>
               <label>
                 Overnight status
@@ -438,7 +440,7 @@ export default function StayEditor({
                     Staying ·{" "}
                     {guests.length === trip.travelers.length
                       ? "Everyone"
-                      : travelerNames(trip, guests) || "Choose travelers"}
+                      : travelerNames(trip, guests, undefined, labels) || "Choose travelers"}
                   </summary>
                   <div className="buttons">
                     {trip.travelers.map((t) => (
@@ -451,7 +453,7 @@ export default function StayEditor({
                             assign(e.target.checked ? [...guests, t.id] : guests.filter((id) => id !== t.id));
                           }}
                         />
-                        {t.name}
+                        {labels.get(t.id) ?? t.name}
                       </label>
                     ))}
                   </div>
@@ -641,7 +643,7 @@ export default function StayEditor({
                   {multi && <div>Dates apply to all {options.length} hotels.</div>}
                   {original &&
                     !samePeople(original.travelerIds ?? trip.travelers.map((t) => t.id), guests) && (
-                      <div>Staying · {travelerNames(trip, guests) || "Choose travelers"}</div>
+                      <div>Staying · {travelerNames(trip, guests, undefined, labels) || "Choose travelers"}</div>
                     )}
                   {!!missing.length && <strong>Needs accommodation · {missing.join(" / ")}</strong>}
                   {stale

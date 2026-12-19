@@ -1,3 +1,4 @@
+import { useItineraryNames } from "./ItineraryNames";
 import { useId, useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { coverage } from "@/lib/accommodation";
@@ -35,6 +36,7 @@ export default function JourneyEditor({
   save: (next: Trip, day: string, id?: string) => Promise<void>;
   saveMode: (m: SavedActivity, remove: boolean) => Promise<void>;
 }) {
+  const labels = useItineraryNames();
   const { base: t, travelerId: person } = editor;
   const [initial] = useState(() => openJourney(editor));
   const { original, presets } = initial;
@@ -60,7 +62,7 @@ export default function JourneyEditor({
       summary.push(
         routeName(legs[index]) +
           " · " +
-          (plan.travelerIds ? travelerNames(t, plan.travelerIds) || "No passengers" : "Everyone"),
+          (plan.travelerIds ? travelerNames(t, plan.travelerIds, undefined, labels) || "No passengers" : "Everyone"),
       );
     }
   }
@@ -239,7 +241,7 @@ export default function JourneyEditor({
                   t.travelers.length > 1 && (
                     <details className="journey-passengers">
                       <summary>
-                        Passengers · {ids ? travelerNames(t, ids) || "Choose travelers" : "Everyone"}
+                        Passengers · {ids ? travelerNames(t, ids, undefined, labels) || "Choose travelers" : "Everyone"}
                       </summary>
                       <div className="buttons">
                         <button
@@ -263,7 +265,7 @@ export default function JourneyEditor({
                               });
                             }}
                           >
-                            {p.name}
+                            {labels.get(p.id) ?? p.name}
                           </button>
                         ))}
                       </div>

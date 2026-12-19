@@ -118,15 +118,23 @@ async function changeTraveler(
       );
     }
   }
-  const { data, error } = await db.rpc("itinit_change_traveler", {
-    p_id: input.id,
-    p_revision: input.revision,
-    p_action: change.action,
-    p_traveler: id,
-    p_from: change.action === "switch" ? change.from : null,
-    p_trip: trip ?? null,
-    p_confirm_bookings: change.action === "delete" && change.confirmBookings,
-  });
+  const { data, error } =
+    change.action === "assign"
+      ? await db.rpc("itinit_assign_traveler", {
+          p_id: input.id,
+          p_revision: input.revision,
+          p_traveler: change.id,
+          p_account: change.account,
+        })
+      : await db.rpc("itinit_change_traveler", {
+          p_id: input.id,
+          p_revision: input.revision,
+          p_action: change.action,
+          p_traveler: id,
+          p_from: change.action === "switch" ? change.from : null,
+          p_trip: trip ?? null,
+          p_confirm_bookings: change.action === "delete" && change.confirmBookings,
+        });
   if (!error) return Response.json(data);
   if (error.code === "40001") return conflict();
   return Response.json({ error: error.message }, { status: error.code === "42501" ? 403 : 400 });

@@ -3,6 +3,8 @@ import { ChevronRight, UserPlus } from "lucide-react";
 import { CloudConflictError, type CloudTrip } from "@/lib/cloud";
 import { newRow, type Traveler, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers, EditConflict, travelerPlans } from "@/lib/planning";
+import { useItineraryNames } from "./ItineraryNames";
+import { AccountLinks } from "./Account";
 import { Dialog } from "./Forms";
 import { GuestEntry } from "./SplitEditor";
 import "./travelers.css";
@@ -12,12 +14,14 @@ type Props = {
   entry?: CloudTrip;
   accountName?: string;
   joining: boolean;
+  helping: boolean;
+  refresh: () => Promise<void>;
   busy: boolean;
   close: () => void;
   saveGuests: (next: Trip) => Promise<void>;
   change: (action: TravelerAction) => Promise<void>;
 };
-type Screen = "join" | "manage" | "create" | "switch" | "unlink" | "delete";
+type Screen = "links" | "help" | "join" | "manage" | "create" | "switch" | "unlink" | "delete";
 
 function suggested(people: Traveler[], name: string) {
   const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
@@ -33,12 +37,15 @@ export function Travelers({
   entry,
   accountName = "",
   joining,
+  helping,
+  refresh,
   busy,
   close,
   saveGuests,
   change,
 }: Props) {
-  const [screen, setScreen] = useState<Screen>(joining ? "join" : "manage");
+  const labels = useItineraryNames();
+  const [screen, setScreen] = useState<Screen>(helping ? "help" : joining ? "join" : "manage");
   const [target, choose] = useState<Traveler>();
   const [name, setName] = useState(accountName);
   const [pending, setPending] = useState("");
@@ -90,7 +97,8 @@ export function Travelers({
   const submit = (action: TravelerAction) => void run(() => change(action));
   function cancel() {
     if (locked) return;
-    if (screen !== "join" && screen !== "manage") show(home);
+    if (screen === "help") close();
+    else if (screen !== "join" && screen !== "manage") show(home);
     else if (joining) submit({ action: "dismiss" });
     else close();
   }
@@ -128,6 +136,28 @@ export function Travelers({
     </button>
   );
 
+  if (screen === "links" && entry?.role === "owner")
+    return (
+      <AccountLinks
+        entry={entry}
+        busy={locked}
+        error={error}
+        clearError={() => fail("")}
+        cancel={cancel}
+        apply={(id, account) => submit({ action: "assign", id, account })}
+      />
+    );
+  if (screen === "help" && me)
+    return dialog(
+      "Just helping plan?",
+      <p>
+        Unlink your account from <strong>{me.name}</strong> on {trip.title}? You’ll keep editing access. The
+        traveler and their plans stay on the trip. You won’t be added again automatically.
+      </p>,
+      <button className="primary" disabled={locked} onClick={() => submit({ action: "unlink", id: me.id })}>
+        Help plan only
+      </button>,
+    );
   if (screen === "join" && !me && available.length) {
     const choices = match ? [match, ...available.filter((t) => t !== match)] : available;
     return dialog(
@@ -298,6 +328,21 @@ export function Travelers({
             : "Add travelers by name to plan for a group. You can help plan without joining the trip."}
         </p>
       )}
+      {entry?.role === "owner" && trip.travelers.length > 0 && (
+        <button
+          className="outline-new"
+          disabled={locked || editing}
+          data-autofocus={returnTo === "links" || undefined}
+          onClick={() =>
+            void run(async () => {
+              await refresh();
+              show("links");
+            })
+          }
+        >
+          Link an account
+        </button>
+      )}
       {roster.length > 0 && (
         <div className="traveler-list">
           {roster.map((t) => {
@@ -321,6 +366,12 @@ export function Travelers({
                               ? "Unlinked"
                               : "Guest"}
                   </small>
+                  {claimed && labels.has(t.id) && labels.get(t.id) !== t.name && (
+                    <small>On itinerary · {labels.get(t.id)}</small>
+                  )}
+                  {entry?.members?.find((m) => m.travelerId === t.id) && (
+                    <small>{entry.members.find((m) => m.travelerId === t.id)?.email}</small>
+                  )}
                 </div>
                 {draft ? (
                   <button

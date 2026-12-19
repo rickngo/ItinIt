@@ -19,7 +19,11 @@ Open [the local app](http://localhost:3000). The starter trip and edits are stor
 
 Choose **Travelers** in the agenda toolbar to add guests. Once there are several travelers, switch names to view each itinerary. The person-plus button beside the selector opens **Manage travelers**. Viewing a plan leaves your account and access unchanged.
 
-When invited to a cloud trip, choose your name, join as a new traveler, help plan or decide later. Use **Manage travelers → This is me** to link an available name later. Switching your link keeps both travelers and their plans intact. You can unlink yourself. The owner can also unlink another account or revoke its access.
+On a cloud trip, open **Account settings** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
+
+Creating a cloud trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
+
+Use **Manage travelers → This is me** to claim an available profile later. Owners can also use **Link an account** to correct an association for someone already on the trip. Review who will be unlinked before confirming. All profiles and plans stay intact. Use **Share trip** to invite or revoke access.
 
 Owners and editors can **Delete traveler** only for an unlinked person. Review which plans stay and which disappear. Confirmed bookings require an extra acknowledgment. Contact the provider to change a reservation. Account links and permanent deletion are outside Undo and Redo.
 

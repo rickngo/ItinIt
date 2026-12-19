@@ -33,6 +33,9 @@ export async function login(page: Page, n: number, trip: string) {
 
 const methods = {
   load_trips: [],
+  account_name: [],
+  save_name: ["first", "last", "preferred", "revision"],
+  assign_traveler: ["id", "revision", "traveler", "account"],
   save_trip: ["trip", "revision"],
   invite_editor: ["id", "email"],
   list_editors: ["id"],
@@ -56,7 +59,9 @@ export async function database() {
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
     $$;
     insert into auth.users select ('00000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,
-      'user'||i||'@example.test',now(),'{}'::jsonb from generate_series(1,5) i;
+      'user'||i||'@example.test',now(),jsonb_build_object('full_name',case i
+        when 1 then 'Kai' when 2 then 'John Park' else 'Alex Morgan' end)
+      from generate_series(1,5) i;
   `);
   const migrations = readdirSync("supabase/migrations")
     .filter((f) => f.endsWith(".sql"))
@@ -102,6 +107,8 @@ export async function database() {
   return {
     rpc,
     upgrade: () => migrate(migrations.slice(index)),
+    linksOnly: () => migrate(migrations.slice(index, index + 1)),
+    joining: () => migrate(migrations.slice(index + 1)),
     listen: () =>
       new Promise<void>((resolve, reject) => server.once("error", reject).listen(3165, "127.0.0.1", resolve)),
     close: async () => {

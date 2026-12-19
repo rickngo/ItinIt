@@ -129,3 +129,30 @@
 .traveler-body p {
   text-wrap: pretty;
 }
+.joined-trip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 14px;
+  background: var(--selected);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.joined-trip > div {
+  flex: 1 1 16rem;
+}
+.joined-trip button {
+  min-height: 36px;
+}
+.link-review {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+.traveler-body select {
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+}

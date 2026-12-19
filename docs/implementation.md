@@ -1,8 +1,22 @@
 # ItinIt desktop implementation handoff
 
-**Phase 6.5 — Traveler identity and account linking is ready for beta review.** Stop here for review. Phase 7 remains pending. Production requires separate explicit approval.
+**The Phase 6.5 follow-up is ready for beta review.** Stop here for review. Phase 7 remains pending. Production requires separate explicit approval.
+
+## Phase 6.5 follow-up — Joining and owner corrections
+
+The earlier beta opened the Kyoto agenda at 1440 × 900 and 390 × 844. **Travelers** worked without a selector. A new editor with no available names had to add themselves manually. The new loader creates and links a traveler once during invitation acceptance when no profiles are available. It retains the name chooser when there are guests to claim. Creators are linked on the first cloud save.
+
+- [Account settings and joining](../components/Account.tsx) support a single name, separate first and last names and a preferred display name. Initials and numeric suffixes distinguish duplicates. Names never grant access. A nonblocking notice flags shared bookings and offers **I'm just helping plan**. Opting out releases the link without deleting the profile. Prior decisions and deliberate unlinks survive reopening.
+- Owners can correct a link in [Manage travelers](../components/Travelers.tsx). The review names the affected accounts and profiles. The database enforces owner-only reassignment among current members. Both profiles keep their plans, including when both were already linked. The displaced account keeps its access.
+- Apply [migration ten](../supabase/migrations/202612180003_joining.sql) after the previous nine **before enabling this client for cloud trips**. It preserves existing links, decisions and assignments. See [cloud setup](cloud.md#traveler-identity-and-account-linking).
+
+The single focused Impeccable review scored 32/40 before corrections. The source scan and five browser overlays found no flags in scope. The five fixes address stale name recovery, explicit account and traveler wording, pending status, obsolete errors and keyboard retry focus. Chrome checks compared the [approved planner and booking references](design/README.md) and verified the fixes in both appearances at 1440 × 900, 1280 × 800, 1024 × 640, 800 × 640 and 390 × 844. Automatic hooks stayed off.
+
+Type checking, the optimized build and all 142 Playwright checks passed. The [account tests](../tests/traveler-links.spec.ts) include the revised no-available-profiles case. The full suite covered two trips, drag and keyboard moves, multi-night stays, split attendance, competing edits, anonymous viewing and revocation. An isolated PostgreSQL 17 instance ran all ten migrations. Five sessions waiting on the same trip lock added exactly four invited travelers, including one retried load. Two competing owner corrections produced one commit and one conflict with an unchanged trip document. Browser and API checks used fictional sessions and a local PostgREST substitute. Hosted Google sign-in, invitations and live account changes remain unverified.
 
 ## Phase 6.5 handoff
+
+This section records the earlier beta. The follow-up above supersedes its first-join behavior and migration count.
 
 The Kyoto baseline opened on the agenda at 1440 × 900 and 390 × 844. The original dialog added guests and the planner inferred identity from a traveler ID. [Manage travelers](../components/Travelers.tsx) now opens from the solo **Travelers** button, the person-plus button or the cloud itinerary selector. Viewing a plan changes only the session selection. The device profile stays with this browser.
 
@@ -168,6 +182,12 @@ Follow [Linking an account to a traveler](first-release.md#linking-an-account-to
 - Enforce permissions and unique links per trip at the data boundary. Test competing claims, failed switches, self and owner unlinking, revocation and reclaiming. Verify other trips and editing rights remain unchanged. Keep account links and private identities out of public responses.
 - Exercise joining as an existing traveler, a new traveler or a planning-only editor, deferring and returning later. Verify switching keeps both plans intact. Test protected linked profiles, permanent deletion with shared and exclusive visits, splits, hotel nights, individual journey legs and booking overrides. Ensure stale edits and history cannot restore deleted profiles or change account associations.
 - Verify owner, invited editor and read-only behavior. Record which checks ran against hosted services and which used local fixtures. Include any migration and rollout requirements in the handoff. Run one scoped Impeccable review of the new flows before beta delivery.
+
+#### Joining and owner corrections
+
+Implement the revised [account and traveler rules](first-release.md#linking-an-account-to-a-traveler). Replace the no-available-names skip in the trip loader with one atomic create-and-link operation on first join. Preserve existing links and prior decisions. Support account names, creator linking, a planning-only opt-out and owner-managed links for current trip members.
+
+Test simultaneous loads, retries, identical names, existing guest selection, opting out and reopening, and owner corrections involving already-linked profiles. Verify failed changes preserve all links, plans and permissions. Enforce owner-only reassignment at the data boundary. Verify public responses exclude account data. Update cloud setup and the existing no-available-profiles test.
 
 ### 7. Integrated review
 

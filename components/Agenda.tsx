@@ -1,5 +1,6 @@
 "use client";
 
+import { useItineraryNames } from "./ItineraryNames";
 import { createPortal } from "react-dom";
 import {
   Fragment,
@@ -159,6 +160,7 @@ export default function Agenda({
   onResize,
   onResizeSplit,
 }: AgendaProps) {
+  const labels = useItineraryNames();
   const items = useMemo(
     () => agendaItems(trip, travelerId),
     [trip, travelerId],
@@ -1064,7 +1066,7 @@ export default function Agenda({
   function planHeader(span: SplitSpan, pinned = false) {
     const { split, start, end, header } = span;
     const path = pathFor(split, travelerId ?? "") ?? split.paths[0];
-    const names = travelerNames(trip, path.travelerIds, selfId) || path.name;
+    const names = travelerNames(trip, path.travelerIds, selfId, labels) || path.name;
     const finish = preview?.id === split.id && span.last ? preview.end : end;
     const clock = clockFields(split.time);
     const duration = span.last ? rangeLabel(start, finish) :
@@ -1072,7 +1074,7 @@ export default function Agenda({
     const label = names + " · " + duration;
     const short = span.last ? "until " + clockLabel(finish).replace(":00", "") :
       "until " + formatDate(localEndpoint(split.time.end).date);
-    const compact = path.travelerIds.length > 2 ? travelerNames(trip, path.travelerIds.slice(0, 1), selfId) +
+    const compact = path.travelerIds.length > 2 ? travelerNames(trip, path.travelerIds.slice(0, 1), selfId, labels) +
       " +" + (path.travelerIds.length - 1) : names;
     const content = <><span>{list ? names : compact}</span><span>{list ? duration : short}</span></>;
     return <div key={split.id} className="ag-plan-header" data-ag-entry={split.id} data-minute={start}

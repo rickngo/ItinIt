@@ -1,5 +1,6 @@
 "use client";
 
+import { useItineraryNames } from "./ItineraryNames";
 import {
   useId,
   useLayoutEffect,
@@ -248,6 +249,7 @@ export function ItemForm({
   onSave: (item: Item) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
+  const labels = useItineraryNames();
   const [item, setItem] = useState(initial);
   const [type, setType] = useState<PlanType>(
     initial.kind === "block"
@@ -426,7 +428,7 @@ export function ItemForm({
   const occurrenceTime = trip.visits.find(v => v.id === initial.id)?.time;
   const period = occurrenceTime && trip.splits.find(s => timeOverlaps(s.time, occurrenceTime));
   const selectedPath = period && travelerId && pathFor(period, travelerId);
-  const audience = initial.attendeeIds?.length ? travelerNames(trip, initial.attendeeIds) : "Everyone";
+  const audience = initial.attendeeIds?.length ? travelerNames(trip, initial.attendeeIds, undefined, labels) : "Everyone";
   const outside = period && occurrenceTime && !fitsSplit(period.time, occurrenceTime);
   const separate = (mode: "new" | "attendance") => <button type="button" className="activity-link"
     disabled={dirty || busy} onClick={() => onSeparate?.(mode)}>
