@@ -103,7 +103,7 @@ Use gently rounded controls, soft corners on visits and aligned rows. Preserve t
 
 Use the [theme tokens](app/appearance.css) with the [shared fields](app/globals.css) and [workspace layout](app/workspace.css). Show the active tab with a soft fill in Daybreak and an underline in Rosewood. Use a short underline for the sidebar selection and a two-pixel ring for keyboard focus. Disabled actions retain their labels. **Appearance** changes the whole workspace in this browser. **Display** controls the agenda. **Legend** holds personal trip colors.
 
-Use one labeled creation action above search in each sidebar. Keep the plus beside each date for scheduling on that day. On the agenda, keep a booking mark even when card details are hidden. Use a warning mark when the original reservation differs from the plan. Keep unchanged reservations in neutral text.
+Use the [shared collection header](components/CollectionHeading.tsx). Anchor the primary action on the left beside the heading, in the same position across the full desktop tabs. Keep the activities entry field below its trigger. Put selection, traveler and sorting tools to the right. Use one labeled creation action above search in each sidebar. Desktop keyboard order follows the visible buttons from left to right. Keep the plus beside each date for scheduling on that day. On the agenda, keep a booking mark even when card details are hidden. Use a warning mark when the original reservation differs from the plan. Keep unchanged reservations in neutral text.
 
 Keep save status and Legend together. Show the storage destination after a successful save, identify pending edits, and expose failures with a way to recover. General and Expand have accessible names and visible hints on focus and hover.
 

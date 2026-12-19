@@ -1,14 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
-  Maximize2,
   Shapes,
   GripVertical,
   List,
   LayoutGrid,
-  Plus,
   Search,
 } from "lucide-react";
+import { CollectionHeading, SidebarHeading } from "./CollectionHeading";
 import ActivityCollection, { ActivityFilters, QuickActivity, type ActivityActions } from "./ActivityCollection";
 import { activityRows, matches, compare, type ActivityView } from "./activityRows";
 import { InterestButton } from "./ActivityInterest";
@@ -50,6 +49,7 @@ export default function Library({
   onAdd,
   disabled,
   full,
+  drawer,
   colors,
   section = "activity",
   interestByActivity,
@@ -77,6 +77,7 @@ export default function Library({
   colors: Palette;
   disabled: boolean;
   full?: boolean;
+  drawer: boolean;
 }) {
   const memoryKey = trip.id + "/" + section;
   const [generalOpen, setGeneralOpen] = useState(false);
@@ -107,7 +108,7 @@ export default function Library({
   useEffect(() => {
     memory.set(memoryKey, { query, region, tag, view, sortOrder, activities });
   }, [memory, memoryKey, query, region, tag, view, sortOrder, activities]);
-  const noun = section;
+  const createButton = useRef<HTMLButtonElement>(null);
   const groupActivities = section === "activity";
   const sidebarTitle = section === "hotel" ? "Stays" : "Activities";
   const rows = groupActivities ? activityRows(trip, entries, interestByActivity) : [];
@@ -317,11 +318,29 @@ export default function Library({
     <section
       className={"ideas" + (full ? " full" : "") + (" " + section + "-library")}
     >
-      <div className="shelf-heading">
-        <h2>{full ? sectionTitles[section] : sidebarTitle}</h2>
-        {full && <span className="count">{sectionItems.length}</span>}
-        {!full && (
-          <div className="shelf-actions">
+      {full ? (
+        <CollectionHeading
+          title={sectionTitles[section]}
+          count={sectionItems.length}
+          action="New hotel"
+          disabled={disabled}
+          onCreate={() => onAdd(section)}
+        >
+          {sortControl}
+          {layoutToggle}
+        </CollectionHeading>
+      ) : (
+        <>
+          <SidebarHeading
+            title={sidebarTitle}
+            action={groupActivities ? "New activity" : "Add stay"}
+            buttonRef={createButton}
+            drawer={drawer}
+            creating={creating}
+            disabled={disabled}
+            onCreate={() => groupActivities ? actions.setEntry({ name: "" }) : onAddStay()}
+            onExpand={onExpand}
+          >
             {groupActivities && (
               <div className="general" ref={general} onKeyDown={event => {
                 if (generalOpen && event.key === "Escape") {
@@ -353,39 +372,16 @@ export default function Library({
                 </div>
               </div>
             )}
-            <button className="icon" aria-label={"Expand " + sidebarTitle} onClick={onExpand}>
-              <Maximize2 size={15} />
-            </button>
-            <span className="hint" aria-hidden="true">Expand</span>
-          </div>
-        )}
-        {full && (
-          <button
-            type="button"
-            disabled={disabled}
-            className="primary library-new"
-            aria-label={`New ${noun}`}
-            onClick={() => onAdd(section)}
-          >
-            <Plus size={16} aria-hidden="true" /> New hotel
-          </button>
-        )}
-        {full && sortControl}
-        {full && layoutToggle}
-      </div>
-      {!full && <>
-        {creating ? <QuickActivity actions={actions} disabled={disabled}
-          cancel={() => {
-            actions.setEntry();
-            requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#planning-sidebar .sidebar-add")?.focus());
-          }}
-          added={() => actions.setEntry()}/> :
-          <button className="primary sidebar-add" disabled={disabled}
-            onClick={() => groupActivities ? actions.setEntry({name:""}) : onAddStay()}>
-            <Plus size={16} aria-hidden="true" /> {groupActivities ? "New activity" : "Add stay"}
-          </button>}
-        {searchField}
-      </>}
+          </SidebarHeading>
+          {creating && <QuickActivity actions={actions} disabled={disabled}
+            cancel={() => {
+              actions.setEntry();
+              requestAnimationFrame(() => createButton.current?.focus());
+            }}
+            added={() => actions.setEntry()} />}
+          {searchField}
+        </>
+      )}
       {groupActivities ? <div className="sidebar-filters">{activityFilters}</div> : <div className="library-filters">
           <select
             aria-label="Filter by region"

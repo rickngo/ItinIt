@@ -870,7 +870,7 @@ export default function Planner() {
   };
   const shelf = (full = false, section: LibrarySection = "activity") => section === "transport" ?
     <Transport key={trip.id} trip={trip} person={travelerId} searches={journeySearches} disabled={disabled} full={full}
-      profiles={profileSwitch} selected={panels.active?.initial.id} notice={savedNotice} onOpen={openJourney}
+      drawer={workspace.header === "compact"} profiles={profileSwitch} selected={panels.active?.initial.id} notice={savedNotice} onOpen={openJourney}
       onExpand={() => {navigate("transport");document.getElementById("tab-transport")?.focus();}}/> : (
     <Library
       actions={actions}
@@ -886,6 +886,7 @@ export default function Planner() {
       memory={libraryMemory}
       trip={trip}
       full={full}
+      drawer={workspace.header === "compact"}
       disabled={disabled}
       colors={colors}
       interestByActivity={interestByActivity}

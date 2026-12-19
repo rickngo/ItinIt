@@ -38,6 +38,8 @@ Use a collapsible left sidebar for planning. Selecting an event opens its detail
 
 Keep **Itinerary**, **Activities**, **Accommodation** and **Transport** as top-level tabs. In the itinerary sidebar, show three labeled buttons in a single row so travelers can switch between activities, stays and transport in one click without leaving the agenda.
 
+In the full desktop tabs, put **New activity**, **Add stay** and **Add transport** on the left beside their respective headings. Keep them in the same position as travelers switch tabs. Open activity name entry directly below. In **Saved accommodation**, keep **New hotel** beside its own heading. Saving a property and adding a dated stay are separate actions.
+
 **Expand** opens the same full-width view as its top-level tab, replacing the agenda. Each collection shares its search and filters across both views within the trip. For example, changing the region in the Activities tab updates the sidebar when the traveler returns to **Itinerary**. Support bulk editing in the full collection.
 
 Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Aim for about five readable days on a typical laptop in Auto. Restore the last planning day, day count and sidebar state per trip on each device. During the trip, use **Now** to reach today and the current local time in one action.

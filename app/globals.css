@@ -179,12 +179,21 @@ button:disabled {
   letter-spacing: -0.023em;
   overflow-wrap: anywhere;
 }
-.shelf-heading .library-new {
+.collection-heading {
+  min-height: 40px;
+}
+.collection-heading .library-new {
   flex: none;
+  min-height: 36px;
+  padding: 5px 14px 5px 10px;
+}
+.collection-heading > :is(.select-plans, .plan-switch, .library-sort) {
   margin-inline-start: auto;
-  min-height: 35px;
-  padding-block: 5px;
-  padding-inline: 10px 14px;
+}
+@media (min-width: 731px) {
+  /* The first action stays put when switching between collection tabs. */
+  .collection-heading h2 { min-width: 9.25rem; }
+  .collection-heading .library-new { min-width: 8.75rem; }
 }
 .shelf-caption {
   margin: 8px 0 13px;
@@ -789,12 +798,6 @@ button:disabled {
   padding: 16px;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
-}
-.logistics header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
 }
 .logistics h2, .full .shelf-heading h2 {
   margin: 0;

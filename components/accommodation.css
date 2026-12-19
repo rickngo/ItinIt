@@ -1,7 +1,4 @@
 .accommodation { font-variant-numeric: tabular-nums; }
-.logistics.accommodation header { justify-content: start; flex-wrap: wrap; gap: 10px; }
-.accommodation header .plan-switch { margin-left: auto; }
-.accommodation header .primary { min-height: 34px; }
 .night-strip {
   position: relative;
   display: flex;

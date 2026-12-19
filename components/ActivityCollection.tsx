@@ -9,10 +9,10 @@ import {
   Columns3,
   ListFilter,
   Pencil,
-  Plus,
   X,
 } from "lucide-react";
 import type { Trip, SavedActivity } from "@/lib/model";
+import { CollectionHeading } from "./CollectionHeading";
 import { InterestButton } from "./ActivityInterest";
 import type {Selection} from "./selection";
 import {SelectButton,SelectionBar} from "./GroupEdits";
@@ -245,6 +245,7 @@ export default function ActivityCollection({
   routines: ReactNode;
 }) {
   const creating = !!actions.entry;
+  const createButton = useRef<HTMLButtonElement>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [editing, setEditing] = useState<{ id: string; field: Field; original: string }>();
   const [customize, setCustomize] = useState(false);
@@ -481,25 +482,24 @@ export default function ActivityCollection({
   return (
     <section className="ideas full activity-library activity-collection">
       <div className="activity-controls">
-        <div className="shelf-heading">
-          <h2>Activities</h2>
-          <small>
-            {shown.length} of {rows.length} matching
-          </small>
-          <SelectButton selection={selection} disabled={disabled || creating}/>
-          <button
-            className="primary library-new"
-            disabled={disabled || creating || selection.active}
-            onClick={() => actions.setEntry({ name: "" })}
-          >
-            <Plus size={16} /> New activity
-          </button>
-        </div>
+        <CollectionHeading
+          title="Activities"
+          action="New activity"
+          buttonRef={createButton}
+          disabled={disabled || creating || selection.active}
+          onCreate={() => actions.setEntry({ name: "" })}
+        >
+          <small>{shown.length} of {rows.length} matching</small>
+          <SelectButton selection={selection} disabled={disabled || creating} />
+        </CollectionHeading>
         {creating && (
           <QuickActivity
             actions={actions}
             disabled={disabled}
-            cancel={() => actions.setEntry()}
+            cancel={() => {
+              actions.setEntry();
+              requestAnimationFrame(() => createButton.current?.focus());
+            }}
             added={(id) => {
               actions.setEntry();
               setRecent((prev) => [id, ...prev]);

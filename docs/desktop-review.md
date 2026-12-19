@@ -63,6 +63,14 @@ Two independent reviewers checked the changed components against the interactive
 
 Chrome comparisons covered both themes in light and dark, the 1280 × 800 and 1440 × 900 agenda, a 1024 × 640 editor, a narrow laptop and the existing 390 × 844 fallback. The changed-file Impeccable scan found no warnings and no layout findings. The remaining 82 style advisories across those files concern 29 type sizes, 25 radii and 28 colors. They include older controls, compact date and wordmark sizes, thumbnail colors and shadows. The final pass removed the decorative line from the Daybreak sample too. These checks do not establish accessibility conformance.
 
+## Collection actions follow-up
+
+The earlier sidebar check verified the presence of creation above search. It missed the different positions in the full tabs. At 1280 × 800 the left edge of New activity was 1135 px from the viewport edge, Add stay was at 172 px and Add transport was at 133 px. New hotel was between the saved properties count and the sorting controls, far from the title. The layout detector returned no findings on this baseline. A comparison of the rendered tabs exposed the inconsistency.
+
+The [shared header](../components/CollectionHeading.tsx) now places the three primary actions on the left. At 1280 × 800 each starts at x 172, y 158 and measures 140 × 36 CSS pixels. The [name field](design/screenshots/collection-entry.png) opens directly below New activity. Escape and Cancel return focus to it. New hotel stays beside Saved accommodation, distinct from Add stay. In the sidebar, keyboard focus now reaches creation before General and Expand on desktop.
+
+The [workspace checks](../tests/workspace.spec.ts) compare positions across tabs, test entry and focus return and check the three sidebars. Chrome comparisons included 1440, 1280, 1024 and 800 px widths and the 390 px fallback. With an editor open at 1024 and 851 px, the secondary controls wrapped as needed without overflowing the panel. The final Impeccable layout scan returned no findings.
+
 ## Regression checks and limits
 
 The [new browser tests](../tests/desktop-review.spec.ts) exercise a reference round trip, two existing confirmations, three paused drafts, the moved visit after reload, failed field recovery, Custom keyboard navigation and a paused hotel comparison. [Agenda](../tests/agenda-views.spec.ts), [transport](../tests/transport.spec.ts), [accommodation](../tests/accommodation.spec.ts) and [group](../tests/group-edits.spec.ts) tests cover the remaining [prototype gaps](design/README.md#prototype-limitations-to-test-explicitly), including deliberate overlaps, early and late times, preserving stay length, impossible connections and failed writes.

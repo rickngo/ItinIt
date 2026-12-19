@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { GripVertical, Maximize2, Plus, Search } from "lucide-react";
+import { GripVertical, Search } from "lucide-react";
+import { CollectionHeading, SidebarHeading } from "./CollectionHeading";
 import {
   differentTicketTime,
   elapsedTime,
@@ -66,6 +67,7 @@ export default function Transport({
   person,
   profiles,
   full,
+  drawer,
   disabled,
   selected,
   onExpand,
@@ -77,6 +79,7 @@ export default function Transport({
   person: string;
   profiles: ReactNode;
   full: boolean;
+  drawer: boolean;
   disabled: boolean;
   selected?: string;
   onExpand: () => void;
@@ -97,18 +100,12 @@ export default function Transport({
   useEffect(() => {
     current.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
-  const add = (
-    <button
-      className={full ? "primary" : "primary sidebar-add"}
-      disabled={disabled}
-      draggable={!full && !disabled}
-      onDragStart={(event) => startDraftDrag(event, "transport")}
-      onClick={() => onOpen()}
-    >
-      <Plus size={15} aria-hidden="true" />
-      Add transport
-    </button>
-  );
+  const heading = {
+    title: "Transport",
+    action: "Add transport",
+    disabled,
+    onCreate: () => onOpen(),
+  };
   const field = (
     <label className="search-input">
       <Search size={15} aria-hidden="true" />
@@ -125,32 +122,20 @@ export default function Transport({
   );
   return (
     <section className={"ideas journeys" + (full ? " full" : "")}>
-      <div className="shelf-heading">
-        <h2>Transport</h2>
-        {full ? (
-          <>
-            {add}
+      {full ? (
+        <>
+          <CollectionHeading {...heading}>
             {profiles}
             {field}
-          </>
-        ) : (
-          <div className="shelf-actions">
-            <button className="icon" aria-label="Expand Transport" onClick={onExpand}>
-              <Maximize2 size={15} />
-            </button>
-            <span className="hint" aria-hidden="true">
-              Expand
-            </span>
-          </div>
-        )}
-      </div>
-      {full ? (
-        <p className="journey-caption" role="status">
-          {notice || "Departure and arrival times are local."}
-        </p>
+          </CollectionHeading>
+          <p className="journey-caption" role="status">
+            {notice || "Departure and arrival times are local."}
+          </p>
+        </>
       ) : (
         <>
-          {add}
+          <SidebarHeading {...heading} drawer={drawer} onExpand={onExpand}
+            onDragStart={(event) => startDraftDrag(event, "transport")} />
           {field}
         </>
       )}

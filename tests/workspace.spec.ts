@@ -67,6 +67,8 @@ test("offers General by keyboard and creates a new routine on every drop", async
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
+  await expect(button(page, "New activity")).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(general).toBeFocused();
   await expect(page.getByText("General", { exact: true })).toBeVisible();
   await general.press("Enter");
@@ -152,4 +154,84 @@ test("keeps a failed interest update visible across tabs and reloads it without 
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await heart.click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
+});
+
+test("keeps creation in the same left-hand position across the three desktop tabs", async ({ page }) => {
+  await page.goto("/");
+  await expect(button(page, "Edit trip")).toBeEnabled();
+  const view = page.locator(".collection-view");
+  for (const [width, theme] of [[1280, "Daybreak"], [800, "Rosewood"]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await button(page, "Appearance").click();
+    await button(page, theme).click();
+    await button(page, "Close appearance").click();
+    const positions = [];
+    for (const [tab, name] of [
+      ["Activities", "New activity"],
+      ["Accommodation", "Add stay"],
+      ["Transport", "Add transport"],
+    ]) {
+      await button(page, tab).click();
+      const action = view.getByRole("button", { name, exact: true });
+      await expect(action).toBeInViewport();
+      await page.evaluate(() => document.fonts.ready);
+      const box = (await action.boundingBox())!;
+      positions.push(box);
+      expect(box.x + box.width).toBeLessThan(width / 2);
+      if (tab === "Activities") {
+        await action.press("Enter");
+        const input = view.getByLabel("Activity name", { exact: true });
+        await expect(input).toBeFocused();
+        const field = (await input.boundingBox())!;
+        expect(field.y).toBeGreaterThan(box.y);
+        expect(field.x).toBeLessThanOrEqual(box.x);
+        expect(field.x + field.width).toBeGreaterThan(box.x + box.width / 2);
+        await input.press("Escape");
+        await expect(action).toBeFocused();
+      }
+      if (tab === "Accommodation") {
+        const hotel = view.getByRole("button", { name: "New hotel" });
+        const sort = view.locator(".library-sort");
+        const saved = (await hotel.boundingBox())!;
+        expect(saved.x).toBeLessThan(width / 2);
+        expect(saved.x + saved.width).toBeLessThan((await sort.boundingBox())!.x);
+      }
+    }
+    for (const box of positions.slice(1)) {
+      expect(box.x).toBe(positions[0].x);
+      expect(Math.abs(box.y - positions[0].y)).toBeLessThan(1);
+      expect(box.width).toBe(positions[0].width);
+      expect(box.height).toBe(positions[0].height);
+    }
+  }
+});
+
+test("puts sidebar creation before tools and search in visual and keyboard order", async ({ page }) => {
+  await page.goto("/");
+  const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
+  for (const [section, name] of [
+    ["Activities", "New activity"],
+    ["Stays", "Add stay"],
+    ["Transport", "Add transport"],
+  ]) {
+    await button(page, section + " in sidebar").click();
+    const action = sidebar.getByRole("button", { name, exact: true });
+    await expect(action).toBeEnabled();
+    const box = (await action.boundingBox())!;
+    const search = (await sidebar.locator(".search-input").boundingBox())!;
+    expect(box.x).toBe(search.x);
+    expect(box.y + box.height).toBeLessThan(search.y);
+    await action.focus();
+    if (section === "Activities") {
+      await action.press("Enter");
+      await sidebar.getByLabel("Activity name", { exact: true }).press("Escape");
+      await expect(action).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(button(page, "General")).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(button(page, "Expand " + section)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(sidebar.getByRole("textbox")).toBeFocused();
+  }
 });

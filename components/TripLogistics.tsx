@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { GripVertical, Plus } from "lucide-react";
+import { GripVertical } from "lucide-react";
+import { CollectionHeading } from "./CollectionHeading";
 import {
   addDays,
   formatDate,
@@ -77,14 +78,14 @@ export function Accommodation({
   );
   return (
     <section className="logistics accommodation">
-      <header>
-        <h2>Nightly stays</h2>
-        <button className="primary" disabled={disabled} onClick={() => onAdd(workingDay)}>
-          <Plus size={15} />
-          Add stay
-        </button>
+      <CollectionHeading
+        title="Nightly stays"
+        action="Add stay"
+        disabled={disabled}
+        onCreate={() => onAdd(workingDay)}
+      >
         {profiles}
-      </header>
+      </CollectionHeading>
       <p>
         {editing && "Saved coverage · "}
         {nights.length

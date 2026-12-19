@@ -27,12 +27,6 @@
   border-radius: var(--radius);
   color: var(--action);
 }
-.activity-controls .select-plans {
-  margin-inline-start: auto;
-}
-.activity-controls .shelf-heading .library-new {
-  margin-inline-start: 0;
-}
 .selection-bar {
   flex-wrap: wrap;
   background: var(--selected);

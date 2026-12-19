@@ -1,15 +1,9 @@
 .journeys {
   font-variant-numeric: tabular-nums;
 }
-.journeys .plan-switch {
-  margin-left: auto;
-}
 .journeys.full .search-input {
   margin: 0;
   width: min(15rem, 100%);
-}
-.journeys .primary {
-  min-height: 34px;
 }
 .journey-caption {
   overflow-wrap: anywhere;
