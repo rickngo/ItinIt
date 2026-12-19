@@ -14,7 +14,7 @@ export type VisitEditor = {
   failed?: boolean;
 };
 type Panel =
-  | { kind: "details"; id: string; visits: boolean }
+  | { kind: "details"; id: string; visits: boolean; focus?: "name" | "error" }
   | { kind: "general" }
   | { kind: "visit"; id: string };
 
@@ -41,7 +41,8 @@ export function useVisitPanels(tripId: string) {
         s.initial.id === id ||
         (editor.fresh &&
           s.fresh &&
-          (editor.initial.category !== "hotel" || (s.travelerId === editor.travelerId && s.initial.date === editor.initial.date)) &&
+          s.travelerId === editor.travelerId &&
+          (editor.initial.category !== "hotel" || s.initial.date === editor.initial.date) &&
           editor.initial.activityId &&
           editor.initial.activityId === s.initial.activityId),
     );

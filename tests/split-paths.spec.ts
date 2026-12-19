@@ -185,12 +185,14 @@ test("retains working day and zoom across profiles, tabs and reloads but resets 
   await guest(roster,"Maya");
   await button(roster,"Save travelers").click();
   await page.getByLabel("Visible days").selectOption("3");
-  await page.getByLabel("Vertical zoom").selectOption("Detailed");
+  await button(page, "Display").click();
+  await page.getByLabel("Grid zoom").selectOption("Detailed");
   await button(page,"Next day").click();
   await expect(page.locator(".agenda-nav h2")).toContainText("Apr 6");
   await profile(page).selectOption({label:"Maya"});
   await expect(page.locator(".agenda-nav h2")).toContainText("Apr 6");
-  await expect(page.getByLabel("Vertical zoom")).toHaveValue("Detailed");
+  await button(page, "Display").click();
+  await expect(page.getByLabel("Grid zoom")).toHaveValue("Detailed");
   await button(page,"Activities").click();
   await button(page,"Itinerary").click();
   await page.reload();

@@ -5,6 +5,7 @@ import {
   formatDate,
   stayOptions,
   stayStatus,
+  differentStayDates,
   daysBetween,
   type Trip,
   type HotelStay,
@@ -185,6 +186,7 @@ export function Accommodation({
                         </>
                       )}
                       <strong>{stayStatus(s)}</strong>
+                      {!s.comparing && differentStayDates(s) && <small className="booking-warning">Check booking dates</small>}
                       {!s.comparing && quote && s.checkIn === day && (
                         <small>
                           {quoteAmounts(quote, s).total} total{!sameDates(quote.dates, s) && " · Review"}

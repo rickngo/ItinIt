@@ -20,6 +20,9 @@ export type Item = legacy.Item & {
   /** Named candidates removed from a new draft still belong to the library. */
   libraryOnlyOptions?: NonNullable<legacy.Item["options"]>;
   optionBookings?: TimedVisit["bookings"];
+  // Derived for private editors only. A reservation can outlive a change of plan.
+  mismatchedBookings?: TimedVisit["bookings"];
+  reservedStay?: Pick<HotelStay, "checkIn" | "checkOut">;
   ticketTime?: TimeRange;
   /** Set only when applying the dates on a confirmation to the agenda. */
   useTicketTime?: boolean;
@@ -308,6 +311,14 @@ export function stayOptions(s: HotelStay): StayOption[] {
 export function stayStatus(s: HotelStay) {
   if (s.comparing) return `Comparing · ${stayOptions(s).length} options`;
   return s.bookings.some(b => b.activityId === s.activityId) ? "Booked" : "Planned";
+}
+export function differentStayDates(s: HotelStay, id = s.activityId) {
+  const dates = s.bookings.find(b => b.activityId === id)?.reserved;
+  return dates && (dates.checkIn !== s.checkIn || dates.checkOut !== s.checkOut) ? dates : undefined;
+}
+export function differentTicketTime(ticket: TimeRange, plan: TimeRange) {
+  return Date.parse(ticket.start.instant) !== Date.parse(plan.start.instant) ||
+    Date.parse(ticket.end.instant) !== Date.parse(plan.end.instant);
 }
 export function staysFor(trip: Trip, person?: string) {
   return trip.stays.filter(s => !person || !s.travelerIds || s.travelerIds.includes(person));
@@ -1039,6 +1050,10 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       route: v.route,
       notes: v.notes || "",
       booked: !!v.bookings.length,
+      mismatchedBookings: v.bookings.flatMap(b => {
+        const ticketTime = b.ticketTime ?? v.flightTime;
+        return ticketTime && differentTicketTime(ticketTime, v.time) ? [{ ...b, ticketTime }] : [];
+      }),
       bookingReference: v.bookings[0]?.reference,
       bookedActivityId: v.bookings[0]?.activityId,
       blockId: v.regionBlockId,
@@ -1072,6 +1087,7 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       attendeeIds: s.travelerIds,
       bookingReference: s.comparing ? undefined : s.bookings.find(b => b.activityId === s.activityId)?.reference,
       booked: stayStatus(s) === "Booked",
+      reservedStay: s.comparing ? undefined : differentStayDates(s),
     })),
   ];
 }

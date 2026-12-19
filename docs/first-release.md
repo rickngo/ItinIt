@@ -52,7 +52,7 @@ Keep the date and overnight stay visible while scrolling. Omit a dedicated desti
 
 Default to **Essentials**. Put the subcategory icon immediately to the left of the activity name and the exact time range below. Use the category icon if no subcategory icon is available. Omit category text by default and keep it available in details and the legend. Prioritize the title when space is tight and keep the full time range accessible.
 
-Put **Card style** beside **Grid / List**. Show live samples for **Essentials**, **Outline**, **With category** and **Custom**. In **Custom**, let travelers independently show or hide the activity icon, time range, duration, category name, location or region, **Booked** label and traveler interest. Update the sample as each setting changes.
+Keep the day count, **Focus mode** and **Grid / List** directly available on desktop. Group grid zoom, **Planning hours** and **Card style** under **Display** beside the view switch. Show zoom only in Grid. Show live samples for **Essentials**, **Outline**, **With category** and **Custom**. In **Custom**, let travelers independently show or hide the activity icon, time range, duration, category name, location or region, **Booked** label and traveler interest. Update the sample as each setting changes.
 
 Always show a small, accessible booking indicator in the upper-right corner of a confirmed visit, even when the **Booked** label is hidden. Remember card appearance across the traveler’s trips on this device without changing collaborators’ views. Category colors remain specific to each trip.
 
@@ -88,11 +88,13 @@ Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the curr
 
 ## Planning and changing a trip
 
-- **Save an idea.** In Activities (including meals) and Accommodation, **New** saves an item with just a name in either list or card view. Saved-item editors put **Add to itinerary** in the footer and delete in the header.
+- **Save an idea.** Use **New activity** for activities and meals or **New hotel** for a property. A name is enough in either list or card view. In the itinerary sidebar, place **New activity**, **Add stay** or **Add transport** above search. A stay starts on the working day. Saved-item editors put **Add to itinerary** in the footer and delete in the header.
 - **Find an idea.** Keep search, filters, sorting and list/card controls available in collections. Sort A to Z by default. Keep filters when switching tabs. The itinerary sidebar starts with **Unplanned** open and **Planned** collapsed. Keep the sidebar focused on scheduling.
 - **Schedule a visit.** A day’s plus button starts an anytime idea. Selecting a grid time starts a timed visit. Both let travelers pick a saved activity or enter a new name. **More options** opens the editor for bookings, alternatives and region outings. **Add to itinerary** from another tab starts on the working day. Every timed visit has a start and end, using the activity’s suggested duration or one hour by default.
 - **Start a split or transport leg.** Click **Plan separately** to start parallel planning on the working day or **Add transport** to open the journey editor. Drag either onto the timed agenda to use the dropped day and start time. Save a leg once the required details are complete.
 - **Move a visit.** A sidebar drop creates another occurrence. Dragging an existing visit moves it and preserves its duration. Snap its top edge to the grid and preview the start in a translucent badge above the drop line. Travelers can also move by date or time using touch or keyboard, or edit or resize a timed visit. After scheduling or moving, show the destination day and make the saved result clear. Keep input available if saving fails.
+- **Pause an edit.** Closing a changed visit, stay or journey with **×** keeps the draft in the open page. **Resume** reopens it. Let travelers choose among all paused drafts for this trip. **Cancel** in the editor discards that draft. Closing an unchanged panel leaves no draft. Shared activity details continue to save automatically.
+- **Check a reservation.** When the itinerary and the confirmation disagree, flag the difference after saving and reopening. Keep the original times or nights available in the private plan. Switching back to a booked alternative while editing restores its own confirmation.
 - **Schedule an activity again.** The saved activity holds its name, address, region, categories, suggested duration and **Notes** for research. Each visit holds its own times, booking details and visit notes. Removing a visit leaves the saved activity available.
 
 ### Desktop Activities collection

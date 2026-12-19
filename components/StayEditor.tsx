@@ -58,6 +58,7 @@ export default function StayEditor({
   comparison,
   busy,
   cancel,
+  close,
   dirty,
   save,
   schedule,
@@ -67,6 +68,7 @@ export default function StayEditor({
   comparison: HTMLElement | null;
   busy: boolean;
   cancel: () => void;
+  close: () => void;
   dirty: () => void;
   save: (next: Trip, day: string) => Promise<void>;
   schedule: (day: string, time: string, kind: "check-in" | "check-out", hotel: string) => void;
@@ -275,7 +277,8 @@ export default function StayEditor({
     <>
       <PanelHeader
         title={override ? "Overnight coverage" : original ? "Edit stay" : "Add stay"}
-        close={cancel}
+        close={close}
+        dirty={editor.dirty}
         disabled={busy}
       />
       <form
@@ -663,7 +666,10 @@ export default function StayEditor({
                     const name = hotels.find((a) => a.id === b.activityId)?.name;
                     const keeping = stay.bookings.some((row) => row.activityId === b.activityId);
                     return (
-                      <strong key={b.activityId}>
+                      <strong key={b.activityId} className={keeping && sameDates(b.reserved ?? original, dates) &&
+                        stay.activityId === original.activityId && !!stay.comparing === !!original.comparing &&
+                        stay.bookings.find(row => row.activityId === b.activityId)?.reference === b.reference
+                          ? "reservation-detail" : undefined}>
                         {name} · {keeping ? "Reserved" : "Removing confirmation"} ·{" "}
                         {dateRange(b.reserved ?? original)}. External booking unchanged.
                       </strong>
@@ -682,7 +688,7 @@ export default function StayEditor({
               {error}
             </span>
           )}
-          <button type="button" disabled={busy} onClick={cancel}>
+          <button type="button" disabled={busy} onClick={cancel} title={editor.dirty ? "Discard unsaved changes" : undefined}>
             Cancel
           </button>
           <button className="primary" disabled={busy || (!override && adding)}>

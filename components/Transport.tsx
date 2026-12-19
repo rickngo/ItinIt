@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { GripVertical, Maximize2, Plus, Search } from "lucide-react";
 import {
+  differentTicketTime,
   elapsedTime,
   instantAt,
   formatDate,
@@ -24,6 +25,8 @@ function journeyRow(trip: Trip, journey: Journey) {
     ...new Set(legs.map((l) => (l.route ? l.mode.name : l.mode.subcategory || l.mode.name))),
   ].join(" + ");
   const bookings = legs.filter((l) => l.booking).length;
+  const mismatch = legs.some(l => l.booking && l.ticket && (!l.departure || !l.arrival ||
+    differentTicketTime(l.ticket, { start: l.departure, end: l.arrival })));
   const status =
     bookings === legs.length ? "Booked" : bookings ? bookings + " of " + legs.length + " booked" : "Planned";
   const timed = legs.every((l) => l.departure);
@@ -55,7 +58,7 @@ function journeyRow(trip: Trip, journey: Journey) {
     .map((l) => [l.label, l.mode.name, l.mode.subcategory, l.service, l.booking?.reference].join(" "))
     .join(" ");
   const order = first.departure?.instant ?? instantAt(first.date, "23:59", first.pending!.departureZone);
-  return { journey, first, title, modes, schedule, status, search, timed, legs, order: Date.parse(order) };
+  return { journey, first, title, modes, schedule, status, mismatch, search, timed, legs, order: Date.parse(order) };
 }
 
 export default function Transport({
@@ -96,7 +99,7 @@ export default function Transport({
   }, [selected]);
   const add = (
     <button
-      className={full ? "primary" : "outline-new"}
+      className={full ? "primary" : "primary sidebar-add"}
       disabled={disabled}
       draggable={!full && !disabled}
       onDragStart={(event) => startDraftDrag(event, "transport")}
@@ -147,8 +150,8 @@ export default function Transport({
         </p>
       ) : (
         <>
-          {field}
           {add}
+          {field}
         </>
       )}
       {!visible.length && (
@@ -157,7 +160,7 @@ export default function Transport({
         </p>
       )}
       <ol aria-label="Journeys" className="leg-list">
-        {visible.map(({ journey, first, title, modes, schedule, status, timed, legs }) => {
+        {visible.map(({ journey, first, title, modes, schedule, status, mismatch, timed, legs }) => {
           const Icon = itemIcon("transport", first.mode.subcategory);
           const active = selected === journey.id;
           const drag = !full && !disabled && !timed;
@@ -205,6 +208,7 @@ export default function Transport({
                 <span className="leg-time">
                   {modes}
                   <small>{status}</small>
+                  {mismatch && <small className="booking-warning">Check booking times</small>}
                 </span>
               </button>
             </li>

@@ -122,7 +122,9 @@ test("names each changed leg, keeps a broken connection across rows and protects
   await expect(editor(p)).toHaveCount(0);
   await p.reload();
   await btn(p, "Transport").click();
+  await expect(journey).toContainText("Check booking times");
   await journey.click();
+  await expect(editor(p).locator("footer")).toContainText(/Booked for .*9:40 AM/);
   await expect(arrival(0)).toHaveValue("09:50");
   await expect(arrival(1)).toHaveValue("10:30");
   await expect(leg(p)).toContainText("9:40 AM");

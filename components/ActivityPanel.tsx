@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BadgeCheck, CalendarPlus, X } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
-import { stayOptions, stayStatus, reusableActivities, type Item, type SavedActivity, type Trip } from "@/lib/model";
+import { differentStayDates, stayOptions, stayStatus, reusableActivities, type Item, type SavedActivity, type Trip } from "@/lib/model";
 import { DeleteDialogAction, Dialog } from "./Forms";
 import { ActivityField, SaveFeedback } from "./ActivityFields";
 import { placementLabel } from "./activityRows";
@@ -12,11 +12,13 @@ export function PanelHeader({
   title,
   close,
   remove,
+  dirty,
   disabled,
 }: {
   title: string;
   close: () => void;
   remove?: () => void;
+  dirty?: boolean;
   disabled: boolean;
 }) {
   return (
@@ -29,6 +31,7 @@ export function PanelHeader({
         type="button"
         className="icon"
         aria-label="Close panel"
+        title={dirty ? "Keep draft and close" : "Close panel"}
         disabled={disabled}
         onClick={close}
       >
@@ -45,6 +48,7 @@ export default function ActivityPanel({
   entries,
   busy,
   focusVisits,
+  focusField,
   close,
   remove,
   edit,
@@ -57,6 +61,7 @@ export default function ActivityPanel({
   entries: Item[];
   busy: boolean;
   focusVisits: boolean;
+  focusField?: "name" | "error";
   close: () => void;
   remove: () => Promise<void>;
   edit: (visit: Item) => void;
@@ -73,9 +78,15 @@ export default function ActivityPanel({
     .filter((v) => (v.options ? v.options.some((o) => o.id === id) : v.activityId === id))
     .sort((a, b) => (a.date! + a.time).localeCompare(b.date! + b.time));
   const list = useRef<HTMLDivElement>(null);
+  const fields = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focusVisits) list.current?.focus();
-  }, [focusVisits]);
+    if (focusField === "name") fields.current?.querySelector("input")?.focus();
+    if (focusField === "error") {
+      const invalid = fields.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+      (invalid ?? fields.current?.parentElement?.querySelector<HTMLButtonElement>(".activity-problem button"))?.focus();
+    }
+  }, [focusVisits, focusField]);
   const field = (field: Field) => <ActivityField {...{ field, trip, activity, edits }} />;
   return (
     <>
@@ -86,7 +97,7 @@ export default function ActivityPanel({
         disabled={busy}
       />
       <SaveFeedback activity={activity} edits={edits} busy={busy} />
-      <div className="form activity-fields">
+      <div className="form activity-fields" ref={fields}>
         {field("title")}
         <div className="fields">
           {field("region")}
@@ -110,7 +121,7 @@ export default function ActivityPanel({
         {field("activityNotes")}
         <details
           open={
-            !!activity.website || !!activity.categoryIds.length || !!edits.draft(id)?.changes.tags
+            !!activity.website || !!edits.draft(id)?.changes.url || !!activity.categoryIds.length || !!edits.draft(id)?.changes.tags
           }
         >
           <summary>Website & custom categories</summary>
@@ -153,7 +164,7 @@ export default function ActivityPanel({
           {hotel ? <>
             <h3>Stays · {stays.length}</h3>
             {stays.map(s => <div className="visit-line" key={s.id}>
-              <span>{dateRange(s)} · {s.comparing || s.activityId === id ? stayStatus(s) : "Backup"}</span>
+              <span>{dateRange(s)} · {s.comparing || s.activityId === id ? stayStatus(s) : "Backup"}{differentStayDates(s, id) && <small className="booking-warning">Check booking dates</small>}</span>
               <button className="activity-link" onClick={() => edit(entries.find(e => e.id === s.id)!)}>Edit stay</button>
             </div>)}
           </> : <>
@@ -172,6 +183,7 @@ export default function ActivityPanel({
                       {visit.primaryOptionId === id ? "Chosen" : "Alternative"} · {visit.title}
                     </small>
                   )}
+                  {visit.mismatchedBookings?.some(b => b.activityId === id) && <small className="booking-warning">Check booking time</small>}
                   {booked && (
                     <small className="is-booked">
                       <BadgeCheck size={13} /> Booked

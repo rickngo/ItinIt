@@ -118,7 +118,7 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
 
 test("a failed device save keeps the draft and never reports it saved", async ({ page }) => {
   await page.goto("/");
-  await button(page, "Add activity with details").click();
+  await button(page, "New activity").click();
   const name = page.getByLabel("Activity name", { exact: true });
   await name.fill("Kyoto gardens");
   await failNextWrite(page, "itinit.trips.");

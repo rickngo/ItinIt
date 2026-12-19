@@ -644,22 +644,13 @@ button:disabled {
   justify-content: flex-end;
   gap: 6px;
 }
-.library-tools .library-add-icon {
-  min-width: 36px;
-  min-height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--action);
-  background: var(--paper);
-}
 .library-layout {
   border: 1px solid var(--line);
   padding: 2px;
   border-radius: 6px;
 }
 .library-layout button[aria-pressed="true"],
-.library-layout button:hover,
-.library-tools .library-add-icon:not(:disabled):hover {
+.library-layout button:hover {
   color: var(--action);
   background: var(--selected);
 }
@@ -945,12 +936,13 @@ button:disabled {
   color: var(--alert);
 }
 .interest-heart[data-active="false"] svg {
+  stroke: var(--alert);
   fill: var(--paper);
 }
 .interest-heart span {
   grid-area: 1 / 1;
   margin-top: -2px;
-  font-size: 0.54rem;
+  font-size: .625rem;
   font-weight: 750;
   line-height: 1;
   pointer-events: none;
@@ -958,7 +950,7 @@ button:disabled {
 .interest-extra {
   margin-inline-start: 2px;
   color: var(--muted);
-  font-size: 0.64rem;
+  font-size: .6875rem;
   font-weight: 650;
 }
 .popup-interest {

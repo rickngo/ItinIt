@@ -60,6 +60,7 @@ export function ActivityFilters({
   clear: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Partial<Record<Facet, boolean>>>({});
   const keys = Object.keys(facets) as Facet[];
   const people = new Map(rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)));
   function label(key: Facet, value: string) {
@@ -109,7 +110,7 @@ export function ActivityFilters({
               choices.size > 0 && (
                 <fieldset key={k}>
                   <legend>{facets[k]}</legend>
-                  {[...choices].sort(compare).map((value) => (
+                  {[...choices].sort(compare).slice(0, expanded[k] ? undefined : 6).map((value) => (
                     <label key={value}>
                       <input
                         type="checkbox"
@@ -119,6 +120,10 @@ export function ActivityFilters({
                       {label(k, value)}
                     </label>
                   ))}
+                  {choices.size > 6 && <button type="button" className="activity-link"
+                    aria-expanded={!!expanded[k]} onClick={() => setExpanded({ ...expanded, [k]: !expanded[k] })}>
+                    {expanded[k] ? "Show fewer" : "Show all " + choices.size}
+                  </button>}
                 </fieldset>
               )
             );
@@ -291,6 +296,7 @@ export default function ActivityCollection({
   }
   function render(row: ActivityRow) {
     const { a, visits, booked, people } = row;
+    const mismatch = booked.some(v => v.mismatchedBookings?.some(b => b.activityId === a.id));
     const Icon = itemIcon(a.kind, a.subcategory);
     const active = selection.active ? selection.ids.includes(a.id) : selected === a.id;
     const outside = !matching.has(a.id);
@@ -436,8 +442,8 @@ export default function ActivityCollection({
               : "Unplanned"}
           {visits.some((v) => v.options) && <small>Alternative</small>}
           {booked.length > 0 && (
-            <small className="is-booked">
-              <BadgeCheck size={13} />
+            <small className={mismatch ? "booking-warning" : "is-booked"}>
+              {mismatch ? "Check booking · " : <BadgeCheck size={13} />}
               {visits.length > 1 ? booked.length + " booked" : "Booked"}
             </small>
           )}
@@ -547,6 +553,7 @@ export default function ActivityCollection({
           {layout}
           {customize && (
             <div className="column-options">
+              {view === "list" && <span className="compact-columns-note">Widen the list to see location, category and duration.</span>}
               {keys.slice(1).map((k) => (
                 <label key={k}>
                   <input

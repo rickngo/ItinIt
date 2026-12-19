@@ -1,6 +1,16 @@
 # ItinIt desktop implementation handoff
 
-**The Phase 6.5 follow-up is ready for beta review.** Stop here for review. Phase 7 remains pending. Production requires separate explicit approval.
+**Phase 7 is ready for desktop beta review.** Stop here. Phase 8 has not started. The phone agenda’s day navigation and after-trip default remain open. Production requires separate explicit approval of the reviewed revision.
+
+## Phase 7 handoff
+
+The [desktop review](desktop-review.md) records the initial critique, technical audit, design rationale, fixes and limitations separately from the [confirmed brief](first-release.md). Two independent reviewers assessed the fictional planner at `/`. The simple weekend and two-week multi-city cases exposed 15 issues. The main risks were losing drafts, losing a confirmation while reviewing alternatives, confusing a moved plan with a reservation and losing keyboard focus during entry.
+
+- [Display](../components/AgendaSettings.tsx) groups zoom, planning hours and card style. Day count, Focus and Grid / List stay on the desktop toolbar. [New activity, Add stay](../components/Library.tsx) and [Add transport](../components/Transport.tsx) appear above search in their respective sidebars. The working day is highlighted.
+- [Editor sessions](../components/useVisitPanels.ts) keep changed visits, stays and journeys available through × and Resume. Cancel discards the current draft. Drafts last for the open page. Shared activity details still save automatically. Failed edits lead back to the affected field.
+- [Private agenda items](../lib/model.ts) derive warnings from existing reservations. Review the booked pottery visit, move it to April 8, then reload. The plan should show April 8 and flag the April 7 reservation. Choosing a different option and returning before saving restores its confirmation. This phase adds no persisted fields, public data, permissions or migrations. The ten existing migrations remain required for cloud trips.
+
+Type checking, the optimized build and all 149 Playwright tests passed in Chrome. The suite covers two trips, drag and keyboard moves, reopening multi-night stays, separate plans, group recovery, competing edits, invited editors, anonymous viewing and revocation. The [desktop checks](../tests/desktop-review.spec.ts) add seven regressions. Browser and API checks use fictional sessions and the [local PostgreSQL fixture](../tests/cloudFixture.ts). Hosted Google sign-in, invitation delivery and live changes to access remain unverified. Touch checks use Chrome emulation. Automatic Impeccable hooks stayed disabled.
 
 ## Phase 6.5 follow-up — Joining and owner corrections
 

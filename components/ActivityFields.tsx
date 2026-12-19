@@ -32,7 +32,10 @@ export function ActivityField({
         : field === "activityNotes"
           ? activity.kind === "hotel" ? "Hotel notes" : "Notes · shared across visits"
           : labels[field];
+  const invalid = edits.draft(activity.id)?.invalid === field;
   const props = {
+    "aria-invalid": invalid || undefined,
+    "aria-describedby": invalid ? "field-error-" + activity.id : undefined,
     "aria-label": label,
     value: values[field],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
@@ -116,7 +119,6 @@ export function ActivityField({
       <span>
         {label}
         {field === "title" && <span className="required-mark" />}
-        {field !== "category" && field !== "subcategory" && <Pencil size={12} aria-hidden />}
       </span>
       {control}
     </label>
@@ -133,7 +135,7 @@ export function SaveFeedback({
   if (d?.error)
     return (
       <div className="activity-problem" role="alert">
-        {d.error}
+        <span id={"field-error-" + activity.id}>{d.error}</span>
         {d.conflict && (
           <div>
             Latest saved values ·{" "}
@@ -146,9 +148,9 @@ export function SaveFeedback({
           </div>
         )}
         <div className="buttons">
-          <button className="outline-new" disabled={busy} onClick={() => edits.retry(activity)}>
+          {!d.invalid && <button className="outline-new" disabled={busy} onClick={() => edits.retry(activity)}>
             {d.conflict ? "Apply my edits" : "Retry"}
-          </button>
+          </button>}
           <button
             className="outline-new"
             disabled={busy}

@@ -3,6 +3,7 @@ import { useId, useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { coverage } from "@/lib/accommodation";
 import {
+  differentTicketTime,
   elapsedTime,
   localEndpoint,
   endpointLabel,
@@ -24,6 +25,7 @@ export default function JourneyEditor({
   visible,
   busy,
   cancel,
+  close,
   dirty,
   save,
   saveMode,
@@ -32,6 +34,7 @@ export default function JourneyEditor({
   visible: boolean;
   busy: boolean;
   cancel: () => void;
+  close: () => void;
   dirty: (error?: string) => void;
   save: (next: Trip, day: string, id?: string) => Promise<void>;
   saveMode: (m: SavedActivity, remove: boolean) => Promise<void>;
@@ -100,6 +103,11 @@ export default function JourneyEditor({
       ];
     }) ?? [];
   const needsReview = removing || protectedLegs.length > 0;
+  const outstanding = original?.legs.flatMap(link => {
+    const { booking, ticket, departure, arrival, label } = transportLeg(t, link);
+    if (!booking || !ticket || (departure && arrival && !differentTicketTime(ticket, {start: departure, end: arrival}))) return [];
+    return [label + " · Booked for " + endpointLabel(ticket.start) + " – " + endpointLabel(ticket.end)];
+  });
   const proposal = () => saveJourney(t, original, removing ? [] : checks.map((c) => c.plan));
   const nights: string[] = [];
   // Notes, route spelling and service details cannot change a night's coverage.
@@ -200,7 +208,7 @@ export default function JourneyEditor({
   return (
     <>
       <header className="panel-heading">
-        <h2>{original ? "Edit journey" : "New journey"}</h2>
+        <h2>{original ? "Edit journey" : "Add journey"}</h2>
         {original && (
           <button
             className="icon"
@@ -215,7 +223,7 @@ export default function JourneyEditor({
             <Trash2 size={16} />
           </button>
         )}
-        <button className="icon" disabled={busy} aria-label="Close dialog" onClick={cancel}>
+        <button className="icon" disabled={busy} aria-label="Close panel" title={editor.dirty ? "Keep draft and close" : "Close panel"} onClick={close}>
           <X size={17} />
         </button>
       </header>
@@ -353,6 +361,7 @@ export default function JourneyEditor({
             {nights.map((text, i) => (
               <div key={i}>{text}</div>
             ))}
+            {!confirming && outstanding?.map((text, i) => <strong key={i} className="booking-warning">{text}</strong>)}
             {confirming && !!protectedLegs.length && (
               <>
                 <b>Check the original booking</b>
@@ -373,6 +382,7 @@ export default function JourneyEditor({
           <button
             type="button"
             disabled={busy}
+            title={!confirming && editor.dirty ? "Discard unsaved changes" : undefined}
             onClick={() => {
               if (!confirming) return cancel();
               confirm(false);

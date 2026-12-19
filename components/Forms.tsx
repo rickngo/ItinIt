@@ -240,7 +240,7 @@ export function ItemForm({
   onSeparate?: (mode: "new" | "attendance") => void;
   travelerId?: string;
   dirty?: boolean;
-  panel?: { details?: () => void; title?: string; review?: ReactNode };
+  panel?: { close: () => void; details?: () => void; title?: string; review?: ReactNode };
   onCancel: () => void;
   trip: Trip;
   isNew: boolean;
@@ -280,6 +280,8 @@ export function ItemForm({
   const [optionDecision, setOptionDecision] = useState<OptionDecision | null>(
     null,
   );
+  // Switching the booking selector is reversible until the visit is saved.
+  const optionDrafts = useRef(new Map<string, NonNullable<Item["optionBookings"]>[number]>());
   const nameField = useRef<HTMLInputElement>(null);
   const regionsId = useId();
 
@@ -1346,18 +1348,26 @@ export function ItemForm({
                   value={item.bookedActivityId ?? ""}
                   onChange={(event) => {
                     const bookedActivityId = event.target.value || undefined;
+                    if (item.bookedActivityId) {
+                      optionDrafts.current.set(item.bookedActivityId, {
+                        activityId: item.bookedActivityId,
+                        reference: item.bookingReference,
+                        ticketTime: ticket ?? item.ticketTime,
+                      });
+                    }
+                    const restored = bookedActivityId
+                      ? optionDrafts.current.get(bookedActivityId) ?? optionBooking(item, bookedActivityId)
+                      : undefined;
+                    setEditTicket(false);
                     setItem((current) => ({
                       ...current,
                       bookedActivityId,
-                      ticketTime: bookedActivityId
-                        ? optionBooking(current, bookedActivityId)?.ticketTime
-                        : undefined,
-                      bookingReference: bookedActivityId
-                        ? optionBooking(current, bookedActivityId)?.reference
-                        : undefined,
+                      ticketTime: restored?.ticketTime,
+                      bookingReference: restored?.reference,
+                      // The selector edits the first booking. Browsing another
+                      // booked option must not drop that backup on the way back.
                       optionBookings: current.optionBookings?.filter(
-                        (booking) =>
-                          booking.activityId !== current.bookedActivityId,
+                        (booking) => booking.activityId !== initial.bookedActivityId,
                       ),
                     }));
                   }}
@@ -1393,7 +1403,10 @@ export function ItemForm({
             (end < start ? " next day" : "") + " · " + agendaZone : !timed ? " · Anytime" : ""}
           {choice && <small>All alternatives share this time.</small>}
           {booked && <small>Booked · The provider’s reservation stays unchanged.</small>}
-          {initial.booked && !booked && <small className="activity-error">Saving will remove the booking details from this trip.</small>}
+          {initial.booked && (!booked || (choice && item.bookedActivityId !== initial.bookedActivityId)) &&
+            <small className="activity-error">
+              Saving removes the original booking{initial.bookingReference ? " · " + initial.bookingReference : ""} from this trip only.
+            </small>}
         </div>
       )}
       {error && (
@@ -1425,6 +1438,7 @@ export function ItemForm({
           className="outline-new"
           disabled={busy}
           onClick={onCancel}
+          title={dirty ? "Discard unsaved changes" : undefined}
         >
           Cancel
         </button>
@@ -1526,7 +1540,7 @@ export function ItemForm({
     <header className="panel-heading">
       <h2>{!isNew ? "Edit visit" : savedActivity ? "New visit" : "Add itinerary item"}</h2>
       {headerActions}
-      <button className="icon" aria-label="Close panel" disabled={busy} onClick={close}><X size={17}/></button>
+      <button className="icon" aria-label="Close panel" title={dirty ? "Keep draft and close" : "Close panel"} disabled={busy} onClick={panel.close}><X size={17}/></button>
     </header>
     {content}
     {panel.review}

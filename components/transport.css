@@ -49,11 +49,6 @@
 .journeys .leg-time {
   max-width: 14rem;
 }
-#planning-sidebar .journeys .outline-new {
-  width: 100%;
-  margin-top: 9px;
-  justify-content: center;
-}
 #planning-sidebar .journeys .leg-list {
   margin-top: 9px;
 }
@@ -75,6 +70,7 @@
 #planning-sidebar .journeys .leg-time {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 4px;
 }

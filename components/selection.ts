@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Trip } from "@/lib/model";
 import type { GroupAction } from "@/lib/planning";
 
@@ -11,16 +11,18 @@ export function useSelection(trip: Trip, start: () => void) {
   const [review, setReview] = useState<{ task: Task; base: Trip; error?: string; conflict?: boolean }>();
   const active = !!chosen;
   const ids = chosen ?? [];
+  // Wait for React to remove the review dialog before handing focus back.
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (wasActive.current && !active && document.activeElement === document.body) {
+      document.querySelector<HTMLButtonElement>(
+        ".collection-view .select-plans, .itinerary:not([hidden]) .select-plans",
+      )?.focus();
+    }
+    wasActive.current = active;
+  }, [active]);
+
   function cancel() {
-    if (active)
-      requestAnimationFrame(() => {
-        if (document.activeElement === document.body)
-          document
-            .querySelector<HTMLButtonElement>(
-              ".collection-view .select-plans, .itinerary:not([hidden]) .select-plans",
-            )
-            ?.focus();
-      });
     setChosen(undefined);
     setAnchor(undefined);
     setReview(undefined);

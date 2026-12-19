@@ -130,7 +130,7 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
   await expect(page.getByText("Europe/Lisbon local time")).toBeVisible();
 
   await page
-    .getByRole("button", { name: "Add activity with details", exact: true })
+    .getByRole("button", { name: "New activity", exact: true })
     .click();
   await page.getByLabel("Activity name").fill("Tile museum");
   await page.getByLabel("Activity name").press("Enter");
@@ -496,7 +496,7 @@ test("preserves a newer edit and keeps the competing draft available", async ({
   await page.goto("/");
   await createTrip(page, "Lisbon edits");
   await page
-    .getByRole("button", { name: "Add activity with details", exact: true })
+    .getByRole("button", { name: "New activity", exact: true })
     .click();
   await page.getByLabel("Activity name").fill("Viewpoint");
   await page.getByLabel("Activity name").press("Enter");
@@ -850,7 +850,7 @@ test("reuses a transport mode for independently timed routes", async ({
     await leg.click();
     await expect(editor.getByLabel("From", { exact: true })).toHaveValue(from);
     await expect(editor.getByLabel("To", { exact: true })).toHaveValue(to);
-    await editor.getByRole("button", { name: "Close dialog" }).click();
+    await editor.getByRole("button", { name: "Close panel" }).click();
   }
 });
 

@@ -251,7 +251,7 @@ export function changes(before: LegDraft[], after: LegDraft[]) {
   for (const l of after) {
     const old = before.find((o) => o.id === l.id);
     if (!old) {
-      result.push("Add " + routeName(l));
+      if (l.from.trim() && l.to.trim()) result.push("Add " + routeName(l));
       continue;
     }
     const details: string[] = [];

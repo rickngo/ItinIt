@@ -262,6 +262,11 @@ export default function Planner() {
     setView({ key: viewKey, id });
     try { sessionStorage.setItem(viewKey, id); } catch { /* The current tab can still switch. */ }
   }
+  function bookingNotice(item: Item) {
+    if (item.reservedStay) return " · Reserved for " + dateRange(item.reservedStay);
+    const original = item.mismatchedBookings?.[0]?.ticketTime;
+    return original ? " · Reserved for " + endpointLabel(original.start) : "";
+  }
   function attendanceNotice(item: Item) {
     if (!item.unusualAttendance || !item.attendeeIds?.length) return "";
     return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
@@ -744,7 +749,7 @@ export default function Planner() {
               : item.category === "hotel"
               ? " · Overnight stay"
               : " · Anytime"
-          }` + attendanceNotice(occurrence),
+          }` + bookingNotice(occurrence) + attendanceNotice(occurrence),
         );
       } else jump(item.date);
     }
@@ -777,7 +782,7 @@ export default function Planner() {
         if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime) agenda.change({ anytime: true });
         jump(day, placed?.id);
         if (placed?.date) setSavedNotice(placed.title + " · " + formatDate(placed.date) +
-          (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") + attendanceNotice(placed));
+          (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") + bookingNotice(placed) + attendanceNotice(placed));
       }
     } catch (e) {
       setError(message(e));
@@ -848,7 +853,7 @@ export default function Planner() {
       const next = applyItem(trip, { ...blankItem(null,null,"activity"), title: name });
       const id = next.activities.at(-1)!.id;
       await persist(next);
-      actions.details(id);
+      panels.switchTo({ kind: "details", id, visits: false, focus: tab === "agenda" ? "name" : undefined });
       return id;
     },
     schedule: a => {
@@ -901,7 +906,24 @@ export default function Planner() {
   const saving = busy || interest.writing;
   const unavailable = localBlocked && !cloudEntry;
   const failed = edits.drafts.find(d => d.error);
-  const otherDraft = panels.drafts.find(d => d !== panels.active);
+  const [resumeId, setResumeId] = useState("");
+  const draftFocus = useRef<"resume" | "visit" | null>(null);
+  useEffect(() => {
+    const target = draftFocus.current;
+    draftFocus.current = null;
+    if (target === "resume") document.querySelector<HTMLButtonElement>(".paused-drafts button")?.focus();
+    if (target === "visit") document.querySelector<HTMLElement>(
+      ".visit-panel:not([hidden]) form :is(input,textarea,select):enabled",
+    )?.focus();
+  }, [panels.active?.initial.id]);
+  const paused = panels.drafts.filter(d => d !== panels.active);
+  const otherDraft = paused.find(d => d.initial.id === resumeId) ?? paused[0];
+  function draftLabel(d: VisitEditor) {
+    const { category, title, date } = d.initial;
+    const kind = category === "hotel" ? "stay" : category === "transport" ? "journey" : "visit";
+    const person = profiles.length > 1 && d.travelerId && labels.get(d.travelerId);
+    return [kind, title, date && formatDate(date), person].filter(Boolean).join(" · ");
+  }
   const unsaved = !!(edits.drafts.length || panels.drafts.length || entry?.name);
   const unsavedAnywhere = !!group.review || edits.hasPending || panels.sessions.some(s => s.dirty) ||
     Object.values(entriesInProgress).some(e => e?.name);
@@ -1139,7 +1161,8 @@ export default function Planner() {
             <div className="notice" role="alert">
               {edits.find(failed.id)?.name} · {failed.error}
               {edits.find(failed.id) ? <button className="outline-new" onClick={() => {
-                navigate(edits.find(failed.id)?.kind === "hotel" ? "hotel" : "activity"); actions.details(failed.id);
+                navigate(edits.find(failed.id)?.kind === "hotel" ? "hotel" : "activity");
+                panels.switchTo({ kind: "details", id: failed.id, visits: false, focus: "error" });
               }}>Review edits</button> : <button onClick={() => edits.discard(failed.id)}>Discard draft</button>}
             </div>
           )}
@@ -1147,14 +1170,23 @@ export default function Planner() {
             <div className="draft-notice">Unfinished activity
               <button className="activity-link" onClick={() => navigate("activity")}>Resume</button>
             </div>}
-          {otherDraft && <div className="draft-notice">
-            Unsaved {otherDraft.initial.category === "hotel" ? "stay" : otherDraft.initial.category === "transport" ? "journey" : "visit"} · {otherDraft.initial.title || formatDate(otherDraft.initial.date!)}
+          {otherDraft && <div className="draft-notice paused-drafts">
+            {paused.length === 1 ? <span>Unsaved {draftLabel(otherDraft)}</span> : <>
+              <span>{paused.length} unsaved drafts</span>
+              <select aria-label="Unsaved drafts" value={otherDraft.initial.id} onChange={e => setResumeId(e.target.value)}>
+                {paused.map((d, i) => <option key={d.initial.id} value={d.initial.id}>{i + 1}. {draftLabel(d)}</option>)}
+              </select>
+            </>}
             {otherDraft.journeyError && <span role="alert">{otherDraft.journeyError}</span>}
             <button className="activity-link" onClick={() => {
               if (otherDraft.initial.category === "transport") navigate("transport");
               else if (otherDraft.initial.category === "hotel") navigate("hotel");
               else if (tab !== "activity") navigate("agenda");
               agenda.setReview(false);
+              if (otherDraft.travelerId && otherDraft.travelerId !== travelerId &&
+                profiles.some(p => p.id === otherDraft.travelerId)) switchProfile(otherDraft.travelerId);
+              setResumeId("");
+              draftFocus.current = "visit";
               panels.visit(otherDraft);
             }}>Resume</button>
           </div>}
@@ -1192,7 +1224,7 @@ export default function Planner() {
                   {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
                 </button>}
                 <div className="day-pager" ref={setPager} />
-                <h2 aria-label={`Trip agenda · ${workingDayLabel}`}>{workingDayLabel}</h2>
+                <h2 title="Default day for new plans" aria-label={`Trip agenda · ${workingDayLabel} · Default day for new plans`}>{workingDayLabel}</h2>
                 {agenda.now && <button className="outline-new ag-today" title="Today · Go to the current local time"
                   onClick={() => {
                     const day = agenda.now!.day;
@@ -1336,7 +1368,7 @@ export default function Planner() {
             <aside className="activity-panel" role={selected.kind === "hotel" ? "dialog" : undefined}
               aria-label={selected.kind === "hotel" ? "Edit item" : "Activity details"} key={selected.id}>
               <ActivityPanel activity={selected} actions={actions} trip={trip} busy={disabled} entries={entries}
-                focusVisits={panel.visits} close={() => panels.switchTo()}
+                focusVisits={panel.visits} focusField={panel.focus} close={() => panels.switchTo()}
                 interest={renderInterest(selected.id)} edit={v => edit(v.id)} view={showOnAgenda}
                 remove={async () => {
                   await persist(deleteEntry(trip, selected.id));
@@ -1360,6 +1392,12 @@ export default function Planner() {
                 `[data-activity="${CSS.escape(activity.id)}"] .activity-title`,
               )?.focus());
             };
+            const close = () => {
+              if (!editor.dirty) return cancel();
+              panels.switchTo();
+              setResumeId(initial.id);
+              draftFocus.current = "resume";
+            };
             const save = async (draft: Item) => {
               try { await saveItem(draft, editor); }
               catch (e) { panels.update(editor, { failed: true }); throw e; }
@@ -1370,7 +1408,7 @@ export default function Planner() {
                   key={base.id + "/" + initial.id}
                   role="dialog"
                   aria-modal="false"
-                  aria-label={editor.fresh ? "New journey" : "Edit journey"}
+                  aria-label={editor.fresh ? "Add journey" : "Edit journey"}
                   className="activity-panel journey-panel"
                   hidden={editor !== panels.active}
                 >
@@ -1378,7 +1416,7 @@ export default function Planner() {
                     editor={editor}
                     visible={editor === panels.active}
                     busy={disabled}
-                    cancel={cancel}
+                    cancel={cancel} close={close}
                     dirty={(journeyError) => {
                       if (!editor.dirty || editor.journeyError !== journeyError)
                         panels.update(editor, { journeyError });
@@ -1437,7 +1475,7 @@ export default function Planner() {
               role="dialog" aria-modal="false" aria-label={editor.fresh ? "Add itinerary item" : "Edit item"}
               className="activity-panel stay-panel" hidden={editor !== panels.active}>
               <StayEditor editor={editor} visible={editor === panels.active} comparison={comparison}
-                cancel={cancel} busy={disabled} dirty={() => { if (!editor.dirty) panels.update(editor, {}); }}
+                cancel={cancel} close={close} busy={disabled} dirty={() => { if (!editor.dirty) panels.update(editor, {}); }}
                 save={async (next,day) => {
                   try {
                     if (await commitEdit(next,base)) {
@@ -1462,7 +1500,7 @@ export default function Planner() {
                   panels.update(editor, {});
               }}>
               {editor.kind === "picker" ? <>
-                <PanelHeader title={title} close={cancel} disabled={busy}/>
+                <PanelHeader title={title} close={close} dirty={editor.dirty} disabled={busy}/>
                 <ActivityPicker trip={base} initial={initial} busy={busy} onCancel={cancel}
                   onSave={save} onDetails={item => panels.update(editor, { kind: "item", initial: item })} />
               </> : <ItemForm initial={initial} trip={base} isNew={editor.fresh}
@@ -1474,7 +1512,7 @@ export default function Planner() {
                   show({ kind: "split", base, fromVisit: initial.id, mode, splitId: split?.id });
                 }}
                 dirty={editor.dirty}
-                panel={{ title: activity?.name,
+                panel={{ close, title: activity?.name,
                   review: bookingReview?.editorId === initial.id ? bookingDecision : undefined, details: activity && trip.activities.some(a => a.id === activity.id)
                   ? () => actions.details(activity.id) : undefined }}
                 busy={busy} workingDay={workingDay} onCancel={cancel} renderInterest={renderInterest}
@@ -1684,7 +1722,7 @@ export default function Planner() {
               <p>
                 {cloudConfigured
                   ? "Sign in with Google to save trips online and invite friends."
-                  : "Your trips are saved in this browser. Google sign-in is available when Supabase is configured."}
+                  : "Sign-in is unavailable here. You can still plan and save trips in this browser."}
               </p>
               {cloudConfigured && (
                 <button
@@ -1880,7 +1918,7 @@ function Sharing({
               ? "Save a cloud copy to share this trip with friends."
               : cloudConfigured
                 ? "Sign in to create a shared copy of this trip."
-                : "This trip is saved on this device. Cloud sharing requires a configured Supabase project."}
+                : "Sharing is unavailable here. This trip stays in this browser on this device."}
           </p>
           {cloudConfigured && (
             <button

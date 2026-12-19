@@ -74,6 +74,13 @@
   border-right: 1px solid var(--ag-grid);
 }
 
+.ag-day-head[data-working="true"] .ag-date {
+  background: var(--selected);
+  color: var(--action);
+  border-radius: 6px;
+  padding-inline: 5px;
+  margin-inline: -5px 0;
+}
 .ag-day-label {
   display: flex;
   align-items: center;

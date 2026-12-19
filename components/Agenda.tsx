@@ -1,5 +1,6 @@
 "use client";
 
+import { dateRange } from "@/lib/accommodation";
 import { useItineraryNames } from "./ItineraryNames";
 import { createPortal } from "react-dom";
 import {
@@ -16,6 +17,7 @@ import {
 } from "react";
 import {
   BedDouble,
+  BadgeAlert,
   BadgeCheck,
   ChevronDown,
   TrainFront,
@@ -429,6 +431,7 @@ export default function Agenda({
         )
           box.scrollTop += top - inset - 12;
         box.scrollIntoView({ block: "nearest" });
+        match.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
       }
     }
   }, [reveal]);
@@ -729,13 +732,13 @@ export default function Agenda({
       : categoryNames[item.category];
     const description = [
       night && formatDate(night, { weekday: "long", month: "long", day: "numeric" }),
-      item.booked && "Booked",
+      item.reservedStay ? "Check booking · Booked for " + dateRange(item.reservedStay) : item.booked && "Booked",
     ].filter(Boolean).join(" · ");
     const content = (
       <>
         <Icon size={14} aria-hidden="true" />
         <span>{title}</span>
-        {item.booked && <BadgeCheck size={13} aria-hidden="true" />}
+        {item.reservedStay ? <BadgeAlert size={15} className="ag-conflict" aria-hidden="true" /> : item.booked && <BadgeCheck size={13} aria-hidden="true" />}
       </>
     );
     return (
@@ -757,7 +760,7 @@ export default function Agenda({
               if (item.blockId && openRegion === item.blockId) closeStops();
               onEdit?.(item.id);
             }}
-            title={stayAction ? undefined : `${label} · ${title}`}
+            title={item.reservedStay ? description : stayAction ? undefined : `${label} · ${title}`}
           >
             {content}
           </button>
@@ -818,11 +821,23 @@ export default function Agenda({
     const bookedOptions = item.optionBookings
       ?.map((b) => item.options?.find((o) => o.id === b.activityId)?.title)
       .filter(Boolean);
-    const bookingLabel = bookedOptions?.length
+    const reservation = item.mismatchedBookings?.[0]?.ticketTime;
+    const mismatch = !!reservation;
+    const bookingLabel = mismatch
+      ? "Check booking · " + item.mismatchedBookings!.map(b => {
+          const name = item.options?.find(o => o.id === b.activityId)?.title;
+          return (name ? name + " · " : "") + "Booked for " + endpointLabel(b.ticketTime!.start) +
+            " – " + endpointLabel(b.ticketTime!.end);
+        }).join(", ")
+      : bookedOptions?.length
       ? "Booked: " + bookedOptions.join(", ")
       : item.booked
       ? "Booked"
       : "";
+    const reservedStart = reservation && localEndpoint(reservation.start);
+    const compactBooking = reservedStart && !list
+      ? "Booked " + formatDate(reservedStart.date) + " · " + formatTime(reservedStart.time)
+      : bookingLabel;
     const people = interest?.get(item.activityId ?? "")?.map(person => person.name) ?? [];
     const leg = span.legSegment && item.departure && item.arrival
       ? {
@@ -866,7 +881,7 @@ export default function Agenda({
     }
     const content = leg ? (
       <>
-        <CardMarks booking={bookingLabel} conflict={item.conflict} attending={item.unusualAttendance ? item.attendeeIds?.length : undefined} />
+        <CardMarks booking={bookingLabel} mismatch={mismatch} conflict={item.conflict} attending={item.unusualAttendance ? item.attendeeIds?.length : undefined} />
         {(span.endpoint || span.legSegment === "middle") && (
           <span className="ag-event-meta">
             {span.endpoint === "departure" ? "Departs " + item.route?.from
@@ -877,6 +892,7 @@ export default function Agenda({
         <span className="ag-event-name ag-activity-title">
           <Icon size={14} aria-hidden="true" /><span>{leg.route}</span>
         </span>
+        {list && mismatch && <span className="ag-conflict">{bookingLabel}</span>}
         <span className="ag-leg-times">{leg.clocks}<span>{leg.duration}</span></span>
         {leg.differentClocks && (list || end - start >= 80) && (
           <span className="ag-leg-endpoints">
@@ -890,7 +906,7 @@ export default function Agenda({
         category={item.tags?.join(", ") || categoryNames[item.category]}
         duration={durationLabel(end - start)} location={location || item.region}
         attending={item.unusualAttendance ? item.attendeeIds?.length : undefined}
-        conflict={item.conflict || item.crossing} decision={decision} booking={bookingLabel} people={people} />
+        conflict={item.conflict || item.crossing} decision={decision} booking={compactBooking} mismatch={mismatch} people={people} />
     );
     return (
       <article
@@ -1210,7 +1226,8 @@ export default function Agenda({
               {pager ? createPortal(dayButtons, pager) : dayButtons}
             </div>
             {days.map((day) => (
-              <div className="ag-day-head" data-ag-header={day} key={day}>
+              <div className="ag-day-head" data-ag-header={day} data-working={focusDay === day}
+                title={focusDay === day ? "Default day for new plans" : undefined} key={day}>
                 <div className="ag-day-label" aria-current={now?.day === day ? "date" : undefined}>
                   <span className="ag-date">{Number(day.slice(-2))}</span>
                   <span className="ag-weekday">

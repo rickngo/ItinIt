@@ -101,7 +101,7 @@ test("drops transport onto the agenda and saves only a completed leg", async ({ 
   const button = page.getByRole("button", { name: "Add transport", exact: true });
   const drop = () => button.dragTo(day, { targetPosition: { x: 35, y: 20 } });
   await drop();
-  const editor = page.getByRole("dialog", { name: "New journey" });
+  const editor = page.getByRole("dialog", { name: "Add journey" });
   await expect(editor.getByLabel("Departure date")).toHaveValue("2027-04-06");
   await expect(editor.getByLabel("Departure time", { exact: true })).toHaveValue("07:15");
   await expect(editor.getByLabel("Arrival time", { exact: true })).toHaveValue("08:15");
@@ -109,7 +109,11 @@ test("drops transport onto the agenda and saves only a completed leg", async ({ 
   await editor.getByLabel("From", { exact: true }).fill("North gate");
   await editor.getByRole("button", { name: "Add journey" }).click();
   await expect(editor.getByRole("alert")).toHaveText("Enter both the departure and arrival locations.");
-  await editor.getByRole("button", { name: "Close dialog" }).click();
+  await editor.getByRole("button", { name: "Close panel" }).click();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(editor.getByLabel("From", { exact: true })).toHaveValue("North gate");
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await expect(day.getByText("North gate", { exact: false })).toHaveCount(0);
 
   await drop();
@@ -253,9 +257,9 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
   await expect(sidebar.locator(".library-quick-add")).toHaveCount(0);
   await expect(sidebar.getByLabel("Filter by planning status")).toHaveCount(0);
   await expect(sidebar.locator(".column-status, .library-status")).toHaveCount(0);
-  const add = sidebar.locator(".library-tools").getByRole("button", { name: "Add activity with details" });
+  const add = sidebar.getByRole("button", { name: "New activity" });
   await expect(add).toBeVisible();
-  await expect(add).toHaveText("");
+  await expect(add).toHaveText("New activity");
   await expect(page.getByLabel("Jump to day")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Add activity ·/ })).toHaveCount(0);
   const unplanned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
@@ -275,7 +279,7 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
 test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Add transport", exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "New journey" });
+  const editor = page.getByRole("dialog", { name: "Add journey" });
   const mode = editor.getByLabel("Transport mode");
   await expect(mode.locator("optgroup[label='Transport presets'] option")).toHaveText(
     ["Flight", "Train", "Bus", "Car", "Ferry", "Walk", "Taxi"],
@@ -312,7 +316,7 @@ test("keeps leg bookings in the journey list and reusable modes in the editor", 
   await expect(page.locator(".transport-library")).toHaveCount(0);
   await expect(legs.getByRole("button", { name: /Train to Arashiyama/ })).toContainText("Planned");
   await page.getByRole("button",{name:"Add transport",exact:true}).click();
-  const editor = page.getByRole("dialog", { name: "New journey" });
+  const editor = page.getByRole("dialog", { name: "Add journey" });
   await editor.getByLabel("Transport mode").selectOption({label:"Bus"});
   await editor.getByLabel("Departure date").fill("2027-04-09");
   await editor.getByLabel("From", { exact: true }).fill("West gate");

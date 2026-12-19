@@ -44,7 +44,12 @@ function fields(trip: Trip, activity: SavedActivity): Values {
   };
 }
 
+class FieldError extends Error {
+  constructor(readonly field: Field, message: string) { super(message); }
+}
+
 type Draft = {
+  invalid?: Field;
   id: string;
   revision: number;
   changes: Partial<Values>;
@@ -61,19 +66,19 @@ type Receipt = {
 
 function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Values>) {
   const v = { ...fields(trip, activity), ...changes };
-  if (!v.title.trim()) throw Error(activity.kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.");
+  if (!v.title.trim()) throw new FieldError("title", activity.kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.");
   const duration = v.duration ? Number(v.duration) : undefined;
   if (
     duration !== undefined &&
     (!Number.isInteger(duration) || duration < 1 || duration > MAX_SUGGESTED_DURATION)
   )
-    throw Error("Use 1 to 1,439 whole minutes.");
+    throw new FieldError("duration", "Duration must be 1 to 1,439 whole minutes.");
   if (
     changes.url !== undefined &&
     v.url.trim() &&
     (!URL.canParse(v.url) || !/^https?:\/\//i.test(v.url.trim()))
   )
-    throw Error("Start the website with https:// or http://.");
+    throw new FieldError("url", "Start the website with https:// or http://.");
   const item = libraryItem(trip, activity);
   return applyItem(trip, {
     ...item,
@@ -157,6 +162,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
               current && {
                 ...current,
                 error: error instanceof Error ? error.message : "Could not save activity.",
+                invalid: error instanceof FieldError ? error.field : undefined,
                 conflict: error instanceof EditConflict || error instanceof CloudConflictError,
               },
           );

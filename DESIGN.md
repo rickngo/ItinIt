@@ -61,7 +61,7 @@ Use Georgia or a similar installed serif for the brand, trip title and section h
 
 ## Layout
 
-Keep trip identity above the four tabs. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Position Grid / List on the right of the agenda toolbar. Show fewer readable days when panels open. Preserve the working day, selection, scroll position and filter state. Avoid a dedicated destination row.
+Keep trip identity above the four tabs. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place the day count, Focus, Display and Grid / List at the right of the agenda toolbar. Use **Display** for grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Highlight the working date in the grid. Show fewer readable days when panels open. Preserve the working day, selection, scroll position and filter state. Avoid a dedicated destination row.
 
 Let the user complete a common task without configuring the workspace. Use one-step creation for a saved name. Show optional details progressively. Keep the surrounding list or schedule available when editing. On narrow screens, keep actions reachable and give the current task room. The separate phone design is pending.
 
@@ -77,13 +77,15 @@ Use gently rounded controls, compact rectangular event blocks and aligned rows. 
 
 The Phase 1 shell uses [shared tokens and fields](app/globals.css) and [workspace layout](app/workspace.css). The trip header and sidebar use the warm surface. The four section buttons use a teal underline for the current page. Sidebar buttons use a selected surface and pressed state. Keyboard focus uses a two-pixel ring. Disabled actions retain their labels.
 
+Use one labeled creation action above search in each sidebar. Keep the plus beside each date for scheduling on that day. On the agenda, keep a booking mark even when card details are hidden. Use a warning mark when the original reservation differs from the plan. Keep unchanged reservations in neutral text.
+
 Keep save status and Legend together. Show the storage destination after a successful save, identify pending edits, and expose failures with a way to recover. General and Expand have accessible names and visible hints on focus and hover.
 
 For [separate plans](components/SplitEditor.tsx), keep the ordinary visit cards and time axis. Use a quiet tint and a compact header with names and the end time. Reserve the people icon for unusual attendance and show names in the private details pane. Keep the selected traveler’s name visible when travelers have identical schedules. Use anonymous group labels on shared links.
 
 For [group edits](components/GroupEdits.tsx), keep Select quiet until requested. Show the count and relevant actions together on a teal-tinted strip. Keep booking marks visible alongside selection checks. Use the same pressed state on all segments of one itinerary item. The review holds the original booking, proposed schedule and conflicts above reachable actions. Keep [personal Undo and Redo](components/Recovery.tsx) beside save status across tabs. Provide the affected edit and shortcut on focus and hover.
 
-At 730 CSS pixels and below, the sidebar opens in the space occupied by the calendar. Closing it returns to the working day. On desktop, the agenda takes the available width between the sidebar and the reserved editor column. Keep the existing editors until their scheduled phases.
+At 730 CSS pixels and below, the sidebar opens in the space occupied by the calendar. Closing it returns to the working day. On desktop, the agenda takes the available width between the sidebar and the reserved editor column. Closing a changed visit, stay or journey pauses it. Reserve Cancel in the editor for discarding that draft.
 
 ## Do's and Don'ts
 

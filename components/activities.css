@@ -92,6 +92,7 @@ button.activity-link { color: var(--action); font-weight: 600; }
   padding: 0;
   margin: 0;
 }
+.compact-columns-note { display: none; }
 .activity-facets legend { font-weight: 650; padding-bottom: 4px; }
 .activity-facets label, .column-options label { min-height: 28px; cursor: pointer; }
 .activity-facets input, .column-options input { accent-color: var(--action); flex: none; }
@@ -296,6 +297,7 @@ button.activity-link { color: var(--action); font-weight: 600; }
 .visit-panel .form > .popup-interest { margin: 0; }
 .visit-panel .form > .fields { align-items: start; }
 @container (max-width: 850px) {
+  .compact-columns-note { display: block; width: 100%; color: var(--muted); }
   .activity-toolbar .search-input { flex: 1 1 185px; }
   .activity-toolbar .columns-toggle { margin-left: 0; }
   .list .activity-head { display: none; }

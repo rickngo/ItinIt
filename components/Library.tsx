@@ -18,7 +18,7 @@ import { itemIcon, subcategories } from "./itemIcons";
 import { categoryNames } from "./Forms";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
-  stayOptions, stayStatus, staysFor,
+  differentStayDates, stayOptions, stayStatus, staysFor,
   reusableActivities,
   formatDate,
   type Item,
@@ -220,7 +220,8 @@ export default function Library({
             )}
             <span className="column-category">{section === "hotel" ? stays.map(s =>
               formatDate(s.checkIn) + " – " + formatDate(s.checkOut) + " · " +
-              (s.comparing ? "Option" : s.activityId === a.id ? stayStatus(s) : "Backup")).join(" / ") || "Unplanned" : categories}</span>
+              (s.comparing ? "Option" : s.activityId === a.id ? stayStatus(s) : "Backup") +
+              (differentStayDates(s, a.id) ? " · Check booking dates" : "")).join(" / ") || "Unplanned" : categories}</span>
           </>
         )}
       </button>
@@ -366,13 +367,25 @@ export default function Library({
             aria-label={`New ${noun}`}
             onClick={() => onAdd(section)}
           >
-            <Plus size={16} aria-hidden="true" /> New
+            <Plus size={16} aria-hidden="true" /> New hotel
           </button>
         )}
         {full && sortControl}
         {full && layoutToggle}
       </div>
-      {!full && searchField}
+      {!full && <>
+        {creating ? <QuickActivity actions={actions} disabled={disabled}
+          cancel={() => {
+            actions.setEntry();
+            requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#planning-sidebar .sidebar-add")?.focus());
+          }}
+          added={() => actions.setEntry()}/> :
+          <button className="primary sidebar-add" disabled={disabled}
+            onClick={() => groupActivities ? actions.setEntry({name:""}) : onAddStay()}>
+            <Plus size={16} aria-hidden="true" /> {groupActivities ? "New activity" : "Add stay"}
+          </button>}
+        {searchField}
+      </>}
       {groupActivities ? <div className="sidebar-filters">{activityFilters}</div> : <div className="library-filters">
           <select
             aria-label="Filter by region"
@@ -419,22 +432,10 @@ export default function Library({
       </div>}
       {!full && (
         <div className="library-tools">
-          <button
-            type="button"
-            className="library-add-icon"
-            disabled={disabled}
-            aria-label={groupActivities ? "Add activity with details" : "Add stay"}
-            title={groupActivities ? "Add activity with details" : "Add stay"}
-            onClick={() => groupActivities ? actions.setEntry(actions.entry ?? {name:""}) : onAddStay()}
-          >
-            <Plus size={17} aria-hidden="true" />
-          </button>
           {sortControl}
           {layoutToggle}
         </div>
       )}
-      {creating && <QuickActivity actions={actions} disabled={disabled}
-        cancel={() => actions.setEntry()} added={() => actions.setEntry()} />}
       <div className={`idea-list view-${view}`}>
         {full && view === "list" && (
           <div
@@ -476,7 +477,9 @@ export default function Library({
         {!grouped && available.map(renderEntry)}
         {!library.length && (
           <p className="shelf-caption">
-            {hasFilters ? "No matching " : "No "}{(full ? sectionTitles[section] : sidebarTitle).toLowerCase()}.
+            {hasFilters ? "No matching " + sidebarTitle.toLowerCase() + "." :
+              groupActivities ? "Save an idea here, or use + beside a day to schedule it." :
+              "Save a hotel by name or pick a night to plan a stay."}
           </p>
         )}
       </div>

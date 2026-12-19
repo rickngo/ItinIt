@@ -4,7 +4,7 @@ ItinIt is a trip planner organized around a horizontal agenda. Scroll across day
 
 The MVP runs locally with a fictional Kyoto trip. The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [contributor guide](AGENTS.md) explains how to carry those priorities into future work.
 
-For the planned desktop redesign, start with the [implementation handoff](docs/implementation.md). It links the [product context](PRODUCT.md), [design direction](DESIGN.md), [glossary](GLOSSARY.md) and [interactive prototypes and screenshots](docs/design/README.md). These describe the target experience. The existing MVP is still the running application.
+For the desktop beta, start with the [implementation handoff](docs/implementation.md) and [Phase 7 review](docs/desktop-review.md). The [product context](PRODUCT.md), [design direction](DESIGN.md), [glossary](GLOSSARY.md) and [interactive prototypes and screenshots](docs/design/README.md) explain the decisions behind the planner. The separate phone design is pending.
 
 ## Run the planner
 
@@ -16,6 +16,10 @@ npm run dev
 ```
 
 Open [the local app](http://localhost:3000). The starter trip and edits are stored in this browser. Choose **My trips → Create trip** for a separate itinerary. To try the region flow, open Monday afternoon’s Explore Gion block and its possible stops.
+
+In the itinerary sidebar, choose **New activity** and press Enter after typing a name. The details panel opens for optional edits. Use the plus beside a date to put an idea on that day. Switch to **Stays** or **Transport** to add a stay or journey. For grid zoom, planning hours and card appearance, open **Display** beside **Grid / List**.
+
+Close an edited visit, stay or journey with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save changes before reloading the page. If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
 
 Choose **Travelers** in the agenda toolbar to add guests. Once there are several travelers, switch names to view each itinerary. The person-plus button beside the selector opens **Manage travelers**. Viewing a plan leaves your account and access unchanged.
 
