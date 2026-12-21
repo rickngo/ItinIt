@@ -766,6 +766,7 @@ export default function Planner() {
     day: string,
     time?: string,
     blockId?: string,
+    origin?: "drag",
   ) => {
     try {
       const applied = await commitEdit(
@@ -787,7 +788,7 @@ export default function Planner() {
         const placed = agendaItems(applied).find(i => i.id === id ||
           (i.activityId === id && !entries.some(old => old.id === i.id)));
         if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime) agenda.change({ anytime: true });
-        jump(day, placed?.id);
+        if (origin !== "drag") jump(day, placed?.id);
         if (placed?.date) setSavedNotice(placed.title + " · " + formatDate(placed.date) +
           (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") + bookingNotice(placed) + attendanceNotice(placed));
       }

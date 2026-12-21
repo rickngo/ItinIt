@@ -8,6 +8,78 @@ const day = (page: Page, date = "2027-04-05") => page.locator(`[data-ag-day="${d
 const visit = (page: Page, name: string) => page.locator(".ag-event").filter({ hasText: name });
 const grid = (page: Page) => page.getByLabel("Scroll through trip days and hours");
 
+test("keeps the horizontal position when dropping a Library activity or moving its visit", async ({ page }) => {
+  await page.goto("/");
+  const board = grid(page);
+  await expect(button(page, "Next day")).toBeEnabled();
+  await board.evaluate(el => { el.scrollLeft = 45; });
+  const position = await board.evaluate(el => el.scrollLeft);
+  expect(position).toBe(45);
+
+  const name = "Kyoto Railway Museum";
+  const source = page.locator("aside .idea-card").filter({ hasText: name });
+  await source.dragTo(day(page, "2027-04-06"), {
+    sourcePosition: { x: 10, y: 6 },
+    targetPosition: { x: 95, y: 22 },
+  });
+  const scheduled = day(page, "2027-04-06").locator(".ag-event").filter({ hasText: name });
+  await expect(scheduled).toBeVisible();
+  expect(await board.evaluate(el => el.scrollLeft)).toBe(position);
+
+  await scheduled.dragTo(day(page, "2027-04-08"), {
+    sourcePosition: { x: 12, y: 8 },
+    targetPosition: { x: 95, y: 22 },
+  });
+  await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
+  await expect(scheduled).toHaveCount(0);
+  expect(await board.evaluate(el => el.scrollLeft)).toBe(position);
+  await page.reload();
+  await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
+});
+
+test("pans toward either edge during a drag and speeds up closer to the edge", async ({ page }) => {
+  await page.addInitScript(({ key, trip }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([trip]));
+  }, { key: TRIPS_STORAGE_KEY, trip: { ...sampleTrip, endDate: "2027-04-18" } });
+  await page.goto("/");
+  const board = grid(page);
+  await expect(button(page, "Next day")).toBeEnabled();
+  const scrollLeft = () => board.evaluate(el => el.scrollLeft);
+  const { left, right } = await board.evaluate(el => ({
+    left: el.getBoundingClientRect().left + el.querySelector(".ag-pager")!.clientWidth,
+    right: el.getBoundingClientRect().left + el.clientWidth,
+  }));
+  const source = (await page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" }).boundingBox())!;
+  const y = (await day(page).boundingBox())!.y + 25;
+  const aim = async (x: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.move(x + 1, y);
+  };
+  const travel = async (x: number) => {
+    await aim(x);
+    const before = await scrollLeft();
+    await page.waitForTimeout(240);
+    return await scrollLeft() - before;
+  };
+
+  await page.mouse.move(source.x + 10, source.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(source.x + 25, source.y + 6, { steps: 3 });
+  const slower = await travel(right - 59);
+  const faster = await travel(right - 20);
+  expect(slower).toBeGreaterThan(5);
+  expect(faster).toBeGreaterThan(slower * 2);
+  expect(await travel(left + 30)).toBeLessThan(-15);
+  expect(await travel((left + right) / 2)).toBe(0);
+
+  await aim(right - 20);
+  await expect(button(page, "Next day")).toBeDisabled({ timeout: 8000 });
+  await aim(right - 21);
+  await page.mouse.up();
+  await expect(day(page, "2027-04-18").locator(".ag-event").filter({ hasText: "Kyoto Railway Museum" })).toBeVisible();
+  await expect(button(page, "Next day")).toBeDisabled();
+});
+
 test("keeps the date, stay and time axis pinned and restores independent zoom and view settings", async ({ page }) => {
   await page.goto("/");
   const days = page.getByLabel("Visible days");

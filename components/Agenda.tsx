@@ -114,6 +114,7 @@ export type AgendaProps = {
     day: string,
     time?: string,
     blockId?: string,
+    origin?: "drag",
   ) => void;
   onResize?: (id: string, endTime: string) => void;
   onResizeSplit?: (id: string, endTime: string) => void;
@@ -270,12 +271,67 @@ export default function Agenda({
     right: false,
   });
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+  const edgeScroll = useRef({ frame: 0, speed: 0, lastTime: 0, remainder: 0 });
+
+  function scrollWhileDragging(event: DragEvent<HTMLDivElement>) {
+    const types = event.dataTransfer.types;
+    if (!canMove || !(types.includes(ACTIVITY_DRAG_TYPE) || types.includes(ENTRY_DRAG_TYPE))) return;
+    const box = event.currentTarget;
+    const bounds = box.getBoundingClientRect();
+    const left = bounds.left + box.clientLeft + (box.querySelector(".ag-pager")?.clientWidth ?? 0);
+    const right = bounds.left + box.clientLeft + box.clientWidth;
+    const edge = Math.min(72, (right - left) / 3);
+    const state = edgeScroll.current;
+    // The left edge of the days starts after the pinned time gutter.
+    const direction = event.clientX < left + edge ? -1 : 1;
+    const distance = direction < 0 ? event.clientX - left : right - event.clientX;
+    const strength = edge > 0 ? Math.max(0, Math.min(1, 1 - distance / edge)) : 0;
+    const speed = direction * 780 * strength;
+    if (!speed) {
+      stopEdgeScroll();
+      return;
+    }
+    if (Math.sign(speed) !== Math.sign(state.speed)) state.remainder = 0;
+    state.speed = speed;
+    if (state.frame) return;
+
+    function pan(now: number) {
+      const elapsed = Math.min(now - state.lastTime, 32);
+      state.lastTime = now;
+      const distance = state.remainder + state.speed * elapsed / 1000;
+      const step = Math.trunc(distance);
+      state.remainder = distance - step;
+      if (step) box.scrollLeft += step;
+      if (state.speed < 0 ? box.scrollLeft <= 0 : box.scrollLeft + box.clientWidth >= box.scrollWidth - 1) {
+        stopEdgeScroll();
+        return;
+      }
+      state.frame = requestAnimationFrame(pan);
+    }
+    state.lastTime = performance.now();
+    state.frame = requestAnimationFrame(pan);
+  }
+
+  function stopEdgeScroll() {
+    const state = edgeScroll.current;
+    cancelAnimationFrame(state.frame);
+    state.frame = 0;
+    state.speed = 0;
+    state.remainder = 0;
+  }
+
   useEffect(() => {
     function clearDropTarget() {
+      stopEdgeScroll();
       setDropTarget(null);
     }
     window.addEventListener("dragend", clearDropTarget);
-    return () => window.removeEventListener("dragend", clearDropTarget);
+    window.addEventListener("drop", clearDropTarget, true);
+    return () => {
+      stopEdgeScroll();
+      window.removeEventListener("dragend", clearDropTarget);
+      window.removeEventListener("drop", clearDropTarget, true);
+    };
   }, []);
   const [preview, setPreview] = useState<{ id: string; end: number } | null>(
     null,
@@ -639,6 +695,7 @@ export default function Agenda({
       day,
       minute === undefined ? undefined : minuteTime(minute),
       blockId,
+      "drag",
     );
     return true;
   }
@@ -1282,9 +1339,12 @@ export default function Agenda({
         }}
         tabIndex={0}
         aria-label="Scroll through trip days and hours"
+        onDragOverCapture={scrollWhileDragging}
         onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            stopEdgeScroll();
             setDropTarget(null);
+          }
         }}
       >
         <div

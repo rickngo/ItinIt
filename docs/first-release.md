@@ -100,6 +100,8 @@ In the compact list, show the duration of gaps of 15 minutes or more and a subtl
 
 During a drag, preview the proposed start and end, whether the item fits, and the name and overlap duration of any conflicting plan. Travelers can still choose to keep an overlap.
 
+Dropping an activity from the Library or moving one between days keeps the calendar at its current horizontal position. While dragging, holding near the left or right edge of the visible days scrolls in that direction. Scrolling speeds up closer to the edge and stops when the traveler moves away, drops the activity or cancels.
+
 Travelers decide what moves. Leave subsequent plans in place, even if a gap shrinks or an overlap results. Do not automatically rearrange this day or later days to compensate. Support multi-select with Cmd/Ctrl-click, Shift-click and a visible selection mode. Let travelers move the selection to another day, shift it earlier or later, duplicate it or remove it from the itinerary.
 
 Move explicitly selected items together with their relative times intact. A selected region carries its nested visits and a selected split carries all paths. Count each visit once even if both it and its parent are selected. Individual selections still follow containment rules. Unbooked transport can move like other flexible plans. Keep confirmed bookings, including booked transport, fixed unless the traveler explicitly confirms a move after seeing a warning. Moving a plan in ItinIt does not change the external reservation.
