@@ -121,7 +121,6 @@ export function rangeLabel(start: number, end: number) {
 
 // All positions, hit testing and lanes use the same measured pixels per hour.
 export function agendaScale(hourHeight: number) {
-  const regionHeader = 42;
   const minEvent = 19;
   function cardMinimum(span: Span) {
     if (span.endpoint) return 49;
@@ -133,27 +132,10 @@ export function agendaScale(hourHeight: number) {
     return Math.max(span.end, span.start + ((minHeight + 4) / hourHeight) * 60);
   }
 
-  function regionVisitBounds(visit: Span, regionStart: number) {
-    // Leave space for the outing header while keeping the endpoint on the grid when it fits.
-    const top = Math.max(
-      regionHeader,
-      ((visit.start - regionStart) / 60) * hourHeight + 2,
-    );
-    const minHeight = cardMinimum(visit);
-    return {
-      top,
-      bottom: Math.max(
-        top + minHeight,
-        ((visit.end - regionStart) / 60) * hourHeight - 2,
-      ),
-    };
-  }
-
   function allocateLanes<T extends MinuteSpan>(
     spans: T[],
     spanEnd: (span: T) => number,
     spanWidth: (span: T) => number = () => 1,
-    spanStart: (span: T) => number = (span) => span.start,
   ): Positioned<T>[] {
     const positioned: Positioned<T>[] = [];
     let group: Positioned<T>[] = [];
@@ -179,9 +161,9 @@ export function agendaScale(hourHeight: number) {
     }
 
     for (const span of [...spans].sort(
-      (a, b) => spanStart(a) - spanStart(b) || a.start - b.start || b.end - a.end,
+      (a, b) => a.start - b.start || b.end - a.end,
     )) {
-      const start = spanStart(span);
+      const start = span.start;
       if (laneEnds.length && start >= Math.max(...laneEnds)) finishGroup();
       let lane = laneEnds.findIndex((end) => end <= start);
       if (lane < 0) lane = laneEnds.length;
@@ -198,12 +180,13 @@ export function agendaScale(hourHeight: number) {
     from: number,
     minHeight = minEvent,
     gutter = 4,
+    verticalInset = gutter ? 2 : 0,
   ): CSSProperties {
     return {
-      top: ((span.start - from) / 60) * hourHeight + (gutter ? 2 : 0),
+      top: ((span.start - from) / 60) * hourHeight + verticalInset,
       height: Math.max(
         minHeight,
-        ((span.end - span.start) / 60) * hourHeight - (gutter ? 4 : 0),
+        ((span.end - span.start) / 60) * hourHeight - 2 * verticalInset,
       ),
       left: `calc(${(span.lane / span.lanes) * 100}% + ${gutter}px)`,
       width: `calc(${(span.width / span.lanes) * 100}% - ${2 * gutter}px)`,
@@ -228,19 +211,10 @@ export function agendaScale(hourHeight: number) {
           other.start < region.end,
       );
       for (const visit of children) nested.add(visit);
-      const bounds = (visit: Span) => regionVisitBounds(visit, region.start);
-      const visits = allocateLanes(
-        children,
-        (visit) => bounds(visit).bottom,
-        undefined,
-        (visit) => bounds(visit).top,
-      );
+      const visits = allocateLanes(children, visit => visit.end);
       regions.set(region.item.id, {
         visits,
-        height: Math.max(
-          regionHeader,
-          ...visits.map((visit) => bounds(visit).bottom),
-        ) + 4,
+        height: Math.max(0, ...visits.map(visit => visit.end - region.start)) * hourHeight / 60,
         lanes: Math.max(1, ...visits.map((visit) => visit.lanes)),
       });
     }
@@ -270,7 +244,7 @@ export function agendaScale(hourHeight: number) {
     };
   }
 
-  return { layoutDay, placement, regionVisitBounds, cardMinimum };
+  return { layoutDay, placement, cardMinimum };
 }
 
 type Plan = Positioned;

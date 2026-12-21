@@ -870,6 +870,7 @@ test("dismisses possible stops with Escape and an outside click", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Outing details for Explore Gion" }).click();
   const toggle = page.getByRole("button", {
     name: /suggestions for Explore Gion/i,
   });
@@ -890,6 +891,7 @@ test.describe("touch dismissal", () => {
   });
   test("closes possible stops from the panel", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Outing details for Explore Gion" }).tap();
     const toggle = page.getByRole("button", {
       name: /suggestions for Explore Gion/i,
     });

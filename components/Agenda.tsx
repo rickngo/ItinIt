@@ -1,5 +1,6 @@
 "use client";
 
+import { OutingHeader } from "./OutingHeader";
 import { readableDays, timeGutter } from "./workspaceLayout";
 import { dateRange } from "@/lib/accommodation";
 import { useItineraryNames } from "./ItineraryNames";
@@ -211,7 +212,7 @@ export default function Agenda({
   const from = Math.floor(Math.min(planningStart, bounds.start, today ?? Infinity) / 60);
   const until = Math.ceil(Math.max(planningEnd, bounds.end, today === undefined ? 0 : today + 1) / 60);
   const hourHeight = { Compact: 40, Comfortable: 53, Detailed: 86, "Fit day": available / (until - from) }[settings.zoom];
-  const { layoutDay, placement, regionVisitBounds, cardMinimum } =
+  const { layoutDay, placement, cardMinimum } =
     useMemo(() => agendaScale(hourHeight), [hourHeight]);
   const dayAgenda = useMemo(() => days.map(day =>
     layoutDay(day, timed, splitSpans(trip.splits, day, from * 60, until * 60), from * 60),
@@ -408,6 +409,7 @@ export default function Agenda({
         const reserved = header + height
           + (box.querySelector(".ag-clocks")?.clientHeight ?? 0);
         setAvailable(Math.max(120, box.clientHeight - reserved - 3));
+        box.style.setProperty("--ag-pinned-height", (header + (pin ? height : 0)) + "px");
         box.style.scrollPaddingTop = (header + (pin ? height : 0)) + "px";
       }
       lastWidth = -1;
@@ -916,17 +918,9 @@ export default function Agenda({
     ]
       .filter(Boolean)
       .join(", ");
-    const cardStyle = placement(
-      { ...span, end },
-      baseline,
-      cardMinimum(span),
-      4,
-    );
-    if (container) {
-      const bounds = regionVisitBounds({ ...span, end }, baseline);
-      cardStyle.top = bounds.top;
-      cardStyle.height = bounds.bottom - bounds.top;
-    }
+    const cardStyle = container
+      ? placement({ ...span, end }, baseline, 0, 2, 0)
+      : placement({ ...span, end }, baseline, cardMinimum(span));
     const content = leg ? (
       <>
         <CardMarks booking={bookingLabel} mismatch={mismatch} conflict={item.conflict} attending={item.unusualAttendance ? item.attendeeIds?.length : undefined} />
@@ -971,7 +965,8 @@ export default function Agenda({
         data-leg-segment={span.legSegment}
         data-style={cards.style}
         style={{ ...(list ? {} : cardStyle), ...itemColor(item) }}
-        title={label}
+        title={container && !list ? undefined : label}
+        data-moving={!!container && !list && dropTarget?.sourceId === item.id}
         {...(!leg || span.legSegment === "first" || span.legSegment === "only"
           ? dragProps(item)
           : {})}
@@ -987,11 +982,12 @@ export default function Agenda({
             {content}
           </button>
         ) : (
-          <div className="ag-event-title" role="group" aria-label={label} title={overview ? label : undefined}>
+          <div className="ag-event-title" tabIndex={container && !list ? 0 : undefined} role="group" aria-label={label} title={overview ? label : undefined}>
             {content}
             {item.conflict && <span className="ag-sr">Time conflict</span>}
           </div>
         )}
+        {container && !list && <span className="ag-visit-focus">{title} · {time}</span>}
         {canResize && !leg && resizeHandle(span)}
       </article>
     );
@@ -1021,11 +1017,12 @@ export default function Agenda({
       const minute = column ? timeAtDrag(event, column) : start;
       return { day, minute, blockId: item.id };
     };
-    const style = placement(
-      { ...span, end },
-      from * 60,
-      layout.height,
-    );
+    const style = placement({ ...span, end }, from * 60, layout.height, 4, 0);
+    const childStarts = layout.visits
+      .filter(visit => !dropTarget || visit.item.id !== dropTarget.sourceId)
+      .map(visit => visit.start);
+    if (dropTarget?.blockId === item.id && dropTarget.minute !== undefined)
+      childStarts.push(dropTarget.minute);
     const content = (
       <>
         {item.conflict && (
@@ -1039,10 +1036,49 @@ export default function Agenda({
         )}
         <span className="ag-event-name ag-activity-title">
           <Mountain size={13} aria-hidden="true" />
-          {title}
+          <span>{title}</span>
         </span>
         <span className="ag-event-time">{rangeLabel(start, end)}</span>
       </>
+    );
+    const visits = layout.visits.map(visit => visitCard(visit, start, "region"));
+    const header = (
+      <div className="ag-region-header" {...(!list ? dragProps(item) : {})}>
+        {canEdit ? (
+          <button
+            type="button"
+            className="ag-event-title"
+            aria-label={label}
+            {...pick(item.id)}
+            onClick={() => onEdit?.(item.id)}
+          >
+            {content}
+          </button>
+        ) : (
+          <div className="ag-event-title">
+            {content}
+            {item.conflict && <span className="ag-sr">Time conflict</span>}
+          </div>
+        )}
+        <div className="ag-region-controls">
+          {showSuggestions && (
+            <button
+              type="button"
+              className="ag-suggestions-toggle"
+              ref={expanded ? trigger : undefined}
+              aria-controls={summaryId}
+              aria-expanded={expanded}
+              aria-label={`${
+                expanded ? "Hide" : "Show"
+              } suggestions for ${title}`}
+              title="Possible stops"
+              onClick={() => setOpenRegion(expanded ? null : item.id)}
+            >
+              <List size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
     );
     return (
       <article
@@ -1051,50 +1087,32 @@ export default function Agenda({
         data-minute={start}
         className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
         style={list ? undefined : style}
-        title={label}
-        {...dragProps(item)}
+        title={list ? label : undefined}
+        {...(list ? dragProps(item) : {})}
         onDragOver={(event) => allowDrop(event, dropInRegion(event))}
         onDrop={(event) => drop(event, dropInRegion(event))}
       >
-        <div className="ag-region-header">
-          {canEdit ? (
-            <button
-              type="button"
-              className="ag-event-title"
-              aria-label={label}
-              {...pick(item.id)}
-              onClick={() => onEdit?.(item.id)}
-            >
-              {content}
-            </button>
-          ) : (
-            <div className="ag-event-title">
-              {content}
-              {item.conflict && <span className="ag-sr">Time conflict</span>}
-            </div>
-          )}
-          <div className="ag-region-controls">
-            {showSuggestions && (
-              <button
-                type="button"
-                className="ag-suggestions-toggle"
-                ref={expanded ? trigger : undefined}
-                aria-controls={summaryId}
-                aria-expanded={expanded}
-                aria-label={`${
-                  expanded ? "Hide" : "Show"
-                } suggestions for ${title}`}
-                title="Possible stops"
-                onClick={() => setOpenRegion(expanded ? null : item.id)}
-              >
-                <List size={16} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </div>
-        {layout.visits.map((visit) =>
-          visitCard(visit, start, "region"),
+        {list ? header : (
+          <OutingHeader title={title} expanded={expanded} dragging={!!dropTarget}
+            space={(Math.min(...childStarts) - start) / 60 * hourHeight}
+            height={Number(style.height)} canMove={canMove}
+            onEditMove={canMove && canEdit ? () => onEdit?.(item.id) : undefined}
+            drag={dragProps(item)}
+            onTouchMove={(x, y, offset, commit) => {
+              const column = document.elementFromPoint(x, y)?.closest<HTMLElement>(".ag-column");
+              const day = column?.dataset.agDay;
+              if (!column || !day || day < trip.startDate || day > trip.endDate) {
+                setDropTarget(null);
+                return;
+              }
+              const minute = timeAtY(column, y - offset);
+              setDropTarget(commit ? null : { day, minute, sourceId: item.id });
+              if (commit) onMove?.(item.id, day, minuteTime(minute));
+            }}
+            onCancelDrag={() => setDropTarget(null)}
+          >{header}</OutingHeader>
         )}
+        {list ? visits : <div className="ag-outing-visits">{visits}</div>}
         {canResize && resizeHandle(span)}
         {expanded && (
           <div

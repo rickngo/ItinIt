@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { sampleTrip } from "../lib/seed";
+import { TRIPS_STORAGE_KEY } from "../lib/model";
 import { InterestButton } from "../components/ActivityInterest";
 
 async function addTimedActivity(
@@ -152,7 +154,8 @@ test("gives nested visits the outing width while keeping their header and times 
   await childEditor.getByRole("button", { name: "Add item" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const region = page.getByRole("button", { name: new RegExp(`^${title},`) });
-  const card = page.locator(".ag-region").filter({ has: region });
+  const card = page.locator(".ag-region").filter({ hasText: title });
+  await card.getByRole("button", { name: "Outing details for " + title }).click();
   const label = region.locator(".ag-event-name");
   const visit = card.locator(".ag-region-visit").filter({ hasText: "Cooking class" });
   const toggle = card.getByRole("button", { name: `Show suggestions for ${title}` });
@@ -163,8 +166,9 @@ test("gives nested visits the outing width while keeping their header and times 
   const [outer, header, child, icon] = await Promise.all([
     card.boundingBox(), label.boundingBox(), visit.boundingBox(), toggle.boundingBox(),
   ]);
-  expect(child!.width).toBeGreaterThanOrEqual(outer!.width - 14);
-  expect(child!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  expect(child!.width).toBeGreaterThanOrEqual(outer!.width - 30);
+  expect(Math.abs(child!.y - outer!.y)).toBeLessThan(1);
+  expect(header!.y + header!.height).toBeLessThanOrEqual(outer!.y);
   expect(icon!.x + icon!.width).toBeGreaterThanOrEqual(outer!.x + outer!.width - 8);
   expect(icon!.y).toBeLessThanOrEqual(outer!.y + 5);
   for (const [entry, time] of [[region, "6:00–8:00 PM"], [visit, "6:00–7:00 PM"]] as const) {
@@ -367,4 +371,98 @@ test("stacks an outlined viewer heart in front of the interested travelers", asy
   await expect(hearts.nth(1)).toHaveAttribute("data-active", "true");
   await expect(button.getByText("+2", { exact: true })).toBeVisible();
   await expect(button).toHaveAccessibleDescription("Interested Ana Cruz Rui Dias Lea Costa Sam Patel Bea Chen");
+});
+
+test("keeps the Gion walk on its time lines during edits and a canceled drag", async ({ page }) => {
+  await page.goto("/");
+  const outing = page.locator('[data-ag-entry="outing-gion"]');
+  const walk = outing.locator(".ag-region-visit");
+  const heading = outing.locator(".ag-outing-heading");
+  const reveal = outing.getByRole("button", { name: "Outing details for Explore Gion" });
+  const tick = page.locator(".ag-tick").filter({ hasText: /^3 PM$/ });
+  async function schedule(start: string, end: string) {
+    await walk.locator(".ag-event-title").click();
+    const editor = page.getByRole("dialog");
+    await editor.getByLabel("Start time").fill(start);
+    await editor.getByLabel("End time").fill(end);
+    await editor.getByRole("button", { name: "Save changes" }).click();
+    await expect(editor).toHaveCount(0);
+  }
+  async function checkTime(offset: number) {
+    const line = (await tick.boundingBox())!;
+    const card = (await walk.boundingBox())!;
+    expect(Math.abs(card.y - line.y - offset * line.height)).toBeLessThan(1);
+    expect(Math.abs(card.height - line.height / 4)).toBeLessThan(1);
+  }
+
+  await schedule("15:00", "15:15");
+  await checkTime(0);
+  await expect(heading).toBeHidden();
+  await reveal.press("Enter");
+  await expect(heading).toBeVisible();
+  const lifted = (await heading.boundingBox())!;
+  expect(Math.abs(lifted.y + lifted.height - (await walk.boundingBox())!.y)).toBeLessThan(1);
+  await outing.getByRole("button", { name: "Show suggestions for Explore Gion" }).click();
+  await page.keyboard.press("Escape");
+  await expect(heading).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(heading).toBeHidden();
+  await expect(reveal).toBeFocused();
+
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByLabel("Grid zoom").selectOption("Fit day");
+  await expect(walk.locator(".ag-card-copy")).toBeHidden();
+  await walk.hover();
+  await expect(walk.locator(".ag-visit-focus")).toBeVisible();
+  await checkTime(0);
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByLabel("Grid zoom").selectOption("Comfortable");
+  await schedule("15:15", "15:30");
+  await checkTime(0.25);
+  await schedule("16:00", "16:15");
+  await checkTime(1);
+  await expect(heading).toBeVisible();
+
+  await walk.scrollIntoViewIfNeeded();
+  const card = (await walk.boundingBox())!;
+  const target = (await tick.boundingBox())!;
+  const x = card.x + 12;
+  await page.mouse.move(x, card.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(x + 8, card.y + 3, { steps: 3 });
+  await page.mouse.move(x, target.y + 5, { steps: 6 });
+  await page.mouse.move(x + 1, target.y + 5);
+  await expect(heading).toBeHidden();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(heading).toBeVisible();
+  await checkTime(1);
+});
+
+test("a wrapping outing header settles when the column crosses its fit threshold", async ({ page }) => {
+  const trip = structuredClone(sampleTrip);
+  const region = trip.blocks.find(block => block.id === "outing-gion")!;
+  region.title = "Explore Gion Gardens";
+  const visit = trip.visits.find(entry => entry.regionBlockId === region.id)!;
+  visit.time.start.instant = "2027-04-05T06:45:00Z";
+  await page.addInitScript(({ key, trip }) => {
+    localStorage.setItem(key, JSON.stringify([trip]));
+  }, { key: TRIPS_STORAGE_KEY, trip });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const outing = page.locator('[data-ag-entry="outing-gion"]');
+  const heading = outing.locator(".ag-outing-heading");
+  await outing.evaluate(node => node.style.width = "180px");
+  await expect(heading).toBeHidden();
+  await outing.evaluate(node => node.style.width = "210px");
+  await expect(heading).toBeVisible();
+  const states = await heading.evaluate(async node => {
+    const results = [];
+    for (let frame = 0; frame < 8; frame++) {
+      await new Promise(requestAnimationFrame);
+      results.push(node.getAttribute("data-collapsed"));
+    }
+    return results;
+  });
+  expect(states).toEqual(Array(8).fill("false"));
 });
