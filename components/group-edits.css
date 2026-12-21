@@ -57,27 +57,14 @@
 .ag-board :is(.ag-chip-title, .ag-event-title, .ag-plan-header button)[aria-pressed="true"] {
   outline: 2px solid var(--action);
   outline-offset: -2px;
-  background-color: var(--selected);
-  border-radius: 5px;
 }
-.ag-board :is(.ag-chip-title, .ag-event-title, .ag-plan-header button)[aria-pressed="true"]::before {
-  content: "";
-  display: block;
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  width: 15px;
-  height: 15px;
-  background: var(--action);
-  clip-path: polygon(0 40%, 33% 70%, 88% 5%, 100% 20%, 34% 100%, 0 61%);
+.ag-board :is(.ag-chip-title, .ag-event-title, .ag-plan-header button)[aria-pressed="false"]:focus-visible {
+  outline: none;
 }
-.ag-board :is(.ag-chip-title, .ag-event-title, .ag-plan-header button)[aria-pressed="true"] {
-  position: relative;
-  padding-left: 20px;
-}
-.ag-board :is(.ag-chip-title, .ag-event-title, .ag-plan-header button)[aria-pressed="true"]:focus-visible {
-  outline: 3px double var(--ink);
-  outline-offset: -3px;
+/* Draw keyboard focus outside the container so it stays clear of the selection. */
+.ag-board :is(.ag-chip, .ag-event, .ag-region-header, .ag-plan-header):has(> button[aria-pressed]:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
 }
 .dialog:has(.group-edit) {
   width: min(540px, calc(100% - 24px));
