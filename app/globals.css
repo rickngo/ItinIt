@@ -882,7 +882,7 @@ button:disabled {
   padding-right: 49px;
 }
 .interest-row:has(.interest-stack) .idea-card {
-  padding-right: 87px;
+  padding-right: 104px;
 }
 .library-columns.with-interest {
   padding-right: 49px;
@@ -920,45 +920,60 @@ button:disabled {
   isolation: isolate;
 }
 .interest-heart {
-  display: grid;
-  place-items: center;
+  display: flex;
   position: relative;
-  color: #fff;
 }
 .interest-heart + .interest-heart {
-  margin-inline-start: -6px;
+  margin-inline-start: -16px;
 }
-.interest-heart svg {
-  grid-area: 1 / 1;
-  stroke: #8e453a;
-  fill: #a25750;
+.interest-heart:nth-child(2) {
+  z-index: 2;
 }
-.interest-heart[data-current="true"] {
+.interest-heart:nth-child(3) {
   z-index: 1;
 }
-.interest-heart[data-current="true"] svg {
-  fill: #8e453a;
+.interest-heart svg {
+  stroke: var(--paper);
+  stroke-width: 1.3;
+  fill: var(--alert);
 }
-.interest-heart[data-active="false"] {
-  color: var(--alert);
+.interest-heart[data-current="true"] {
+  z-index: 3;
 }
 .interest-heart[data-active="false"] svg {
   stroke: var(--alert);
   fill: var(--paper);
 }
-.interest-heart span {
-  grid-area: 1 / 1;
-  margin-top: -2px;
-  font-size: .625rem;
-  font-weight: 750;
-  line-height: 1;
-  pointer-events: none;
-}
 .interest-extra {
-  margin-inline-start: 2px;
   color: var(--muted);
   font-size: .6875rem;
   font-weight: 650;
+  white-space: nowrap;
+}
+.interest-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  min-width: min(128px, calc(100vw - 16px));
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 4px 14px #0002;
+  font-size: .8125rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.interest-tooltip ul {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
 }
 .popup-interest {
   display: flex;

@@ -223,7 +223,6 @@ export default function ActivityCollection({
   sort,
   colors,
   viewer,
-  viewerName,
   toggle,
   interestDisabled,
   disabled,
@@ -243,7 +242,6 @@ export default function ActivityCollection({
   sort: (key: Column, descending?: boolean) => void;
   colors: Palette;
   viewer: string;
-  viewerName: string;
   toggle: (id: string) => void;
   interestDisabled: boolean;
   disabled: boolean;
@@ -498,9 +496,7 @@ export default function ActivityCollection({
         <InterestButton
           people={people}
           viewer={viewer}
-          viewerName={viewerName}
           name={a.name}
-          showCount={people.length > 0}
           disabled={interestDisabled}
           onToggle={() => toggle(a.id)}
         />

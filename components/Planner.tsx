@@ -282,7 +282,6 @@ export default function Planner() {
     cloudEntry ? account?.id : undefined,
     ready,
   );
-  const interestViewerName = cloudEntry ? account?.name || "You" : "You";
   const interestByActivity = useMemo(() => {
     const groups = new Map<string, ActivityInterest[]>();
     for (const person of interest.rows) {
@@ -814,7 +813,6 @@ export default function Planner() {
         <InterestButton
           people={people}
           viewer={interest.viewer}
-          viewerName={interestViewerName}
           disabled={disabled || interest.disabled}
           onToggle={() => toggleInterest(activityId)}
         />
@@ -921,7 +919,6 @@ export default function Planner() {
       colors={colors}
       interestByActivity={interestByActivity}
       viewer={interest.viewer}
-      viewerName={interestViewerName}
       onToggleInterest={toggleInterest}
       interestDisabled={disabled || interest.disabled}
       onAdd={(kind) => add(null, undefined, kind)}

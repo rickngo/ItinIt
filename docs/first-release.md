@@ -218,7 +218,7 @@ Alternatives share one calendar entry and its start and end. Moving or resizing 
 
 ### Interest in an activity
 
-Let travelers toggle **Interested** from the Activities list or the activity details panel. Interest belongs to the saved activity within the trip and follows it into visits and alternatives. When someone marks interest, show stacked hearts with traveler initials and reveal the interested travelers’ names on hover. Put the current traveler’s heart on top, outlined until they mark interest and filled afterward. Include other travelers who marked interest, with a count for any additional hearts. Travelers can mark multiple options independently of the slot’s choice.
+Let travelers toggle **Interested** from the Activities list or the activity details panel. Interest belongs to the saved activity within the trip and follows it into visits and alternatives. When someone marks interest, stack level, unlettered hearts with a deep overlap and a single fill color. Show the complete list of interested travelers on hover or keyboard focus. Put the current traveler’s heart on top, outlined until they mark interest and filled afterward. Show at most four hearts including the current traveler’s toggle. Use a + count for any additional interested travelers. Travelers can mark multiple options independently of the slot’s choice.
 
 ### Split paths and personal itineraries
 
@@ -262,7 +262,7 @@ Create two trips. In one, save a suggestion, schedule it, move it across days by
 
 - Defer AI-assisted imports from pasted text, email files, PDFs and screenshots to a later phase. Review data handling and verification before enabling imports.
 - [x] Show check-in and checkout in the itinerary’s **Stay** row.
-- [x] Show activity interest as stacked hearts with traveler initials.
+- [x] Show activity interest as stacked hearts with a list of interested travelers on hover and keyboard focus.
 - The agenda’s visual treatment and exact controls are open where the brief gives an experience goal.
 - The phone agenda’s day navigation and its default day after the trip ends are open.
 - [x] Support the five initial Activities fields and the four itinerary selection actions.

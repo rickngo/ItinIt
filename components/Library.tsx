@@ -63,7 +63,6 @@ export default function Library({
   section = "activity",
   interestByActivity,
   viewer,
-  viewerName,
   onToggleInterest,
   interestDisabled,
 }: {
@@ -81,7 +80,6 @@ export default function Library({
   memory: Map<string, LibraryMemory>;
   interestByActivity: Map<string, ActivityInterest[]>;
   viewer: string;
-  viewerName: string;
   onToggleInterest: (id: string) => void;
   interestDisabled: boolean;
   trip: Trip;
@@ -271,10 +269,8 @@ export default function Library({
             {repeat ? <CopyPlus size={16} aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
           </button>}
           {showInterest && !occurrence && <InterestButton
-            showCount={desktop && people.length > 0}
             people={people}
             viewer={viewer}
-            viewerName={viewerName}
             name={a.name}
             disabled={interestDisabled}
             onToggle={() => onToggleInterest(a.id)}
@@ -340,7 +336,7 @@ export default function Library({
   if (groupActivities && full) return (
     <ActivityCollection trip={trip} actions={actions} rows={rows} settings={activities} update={setActivities}
       query={query} view={view} descending={sortOrder === "za"} colors={colors} viewer={viewer}
-      viewerName={viewerName} toggle={onToggleInterest} interestDisabled={interestDisabled} disabled={disabled}
+      toggle={onToggleInterest} interestDisabled={interestDisabled} disabled={disabled}
       search={searchField} layout={layoutToggle} filters={activityFilters}
       sort={(key, descending) => {
         setSortOrder((descending ?? (sort === key && sortOrder === "az")) ? "za" : "az");

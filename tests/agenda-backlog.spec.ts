@@ -345,25 +345,26 @@ test("keeps leg bookings in the journey list and reusable modes in the editor", 
   await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
 });
 
-test("stacks an outlined viewer heart above the interested travelers", async ({ page }) => {
+test("stacks an outlined viewer heart in front of the interested travelers", async ({ page }) => {
   await page.setContent(renderToStaticMarkup(createElement(InterestButton, {
     people: [
       { activityId: "museum", userId: "ana", name: "Ana Cruz" },
       { activityId: "museum", userId: "rui", name: "Rui Dias" },
       { activityId: "museum", userId: "lea", name: "Lea Costa" },
+      { activityId: "museum", userId: "sam", name: "Sam Patel" },
+      { activityId: "museum", userId: "bea", name: "Bea Chen" },
     ],
     viewer: "jo",
-    viewerName: "Jo Silva",
     disabled: false,
     onToggle: () => {},
   })));
   const button = page.getByRole("button", { name: "Interested", exact: true });
   const hearts = button.locator(".interest-heart");
   await expect(button).toHaveAttribute("aria-pressed", "false");
-  await expect(hearts).toHaveText(["JS", "AC", "RD"]);
+  await expect(hearts).toHaveText(["", "", "", ""]);
   await expect(hearts.first()).toHaveAttribute("data-current", "true");
   await expect(hearts.first()).toHaveAttribute("data-active", "false");
   await expect(hearts.nth(1)).toHaveAttribute("data-active", "true");
-  await expect(button.getByText("+1")).toHaveCount(1);
-  await expect(button).toHaveAttribute("title", "Interested: Ana Cruz, Rui Dias, Lea Costa");
+  await expect(button.getByText("+2", { exact: true })).toBeVisible();
+  await expect(button).toHaveAccessibleDescription("Interested Ana Cruz Rui Dias Lea Costa Sam Patel Bea Chen");
 });

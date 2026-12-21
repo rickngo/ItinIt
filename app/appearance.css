@@ -269,10 +269,15 @@
     border-radius: 5px;
     pointer-events: none;
   }
-  #planning-sidebar .interest-row .interest-button { gap: 1px; font-size: .72rem; }
-  #planning-sidebar .interest-heart svg { width: 16px; }
-  #planning-sidebar .interest-row .interest-heart:not([data-current=true]), #planning-sidebar .interest-extra { display: none; }
-  #planning-sidebar .interest-row .interest-stack { margin: 0; }
+  #planning-sidebar .interest-row:has(.interest-heart + .interest-heart) .idea-card { grid-row: 1; }
+  #planning-sidebar .interest-row .interest-button:has(.interest-heart + .interest-heart) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: end;
+    width: auto;
+    height: auto;
+    gap: 4px;
+  }
   #planning-sidebar .view-cards .interest-row { background: var(--paper); padding: 4px; border: 1px solid var(--line); border-radius: var(--radius); }
   #planning-sidebar .view-cards .idea-card { grid-template-columns: 1fr; gap: 4px; padding-inline: 6px; }
   #planning-sidebar .view-cards .library-grip { left: -6px; }

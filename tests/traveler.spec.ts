@@ -442,12 +442,25 @@ test("shares an unscheduled activity's interest between its row and popup", asyn
   await expect(rowToggle.locator(".interest-stack")).toHaveCount(0);
   await rowToggle.click();
   await expect(rowToggle).toHaveAttribute("aria-pressed", "true");
-  await expect(rowToggle.locator(".interest-heart").first()).toHaveText("Y");
+  await expect(rowToggle.locator(".interest-heart").first()).toHaveText("");
   await expect(rowToggle.locator(".interest-heart").first()).toHaveAttribute("data-active", "true");
-  await expect(rowToggle).toHaveAccessibleDescription("Interested: You");
+  await expect(rowToggle).toHaveAccessibleDescription("Interested You");
+  const rowNames = page.locator(".activity-row").filter({ hasText: "Tile museum" }).getByRole("tooltip");
+  await rowToggle.hover();
+  await expect(rowNames.getByRole("listitem")).toHaveText("You");
+  await rowNames.hover();
+  await expect(rowNames).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(rowNames).toBeHidden();
   await activity.click();
   await expect(popupToggle).toHaveAttribute("aria-pressed", "true");
-  await expect(popupToggle).toHaveAttribute("title", "Interested: You");
+  await page.keyboard.press("Tab");
+  await popupToggle.focus();
+  const popupNames = editor.getByRole("tooltip");
+  await expect(popupNames.getByRole("listitem")).toHaveText("You");
+  await page.keyboard.press("Escape");
+  await expect(popupNames).toBeHidden();
+  await expect(editor).toBeVisible();
   await editor.getByRole("button", { name: "Close panel" }).click();
 
   await page.reload();

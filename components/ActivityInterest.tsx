@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import {
   loadActivityInterests,
@@ -133,29 +133,19 @@ export function useActivityInterest(
 }
 
 function InterestHeart({
-  name,
   active,
   current = false,
 }: {
-  name: string;
   active: boolean;
   current?: boolean;
 }) {
-  const initials = name
-    .trim()
-    .split(/\s+/u)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0])
-    .join("")
-    .toLocaleUpperCase();
   return (
     <span
       className="interest-heart"
       data-current={current}
       data-active={active}
     >
-      <Heart size={25} />
-      <span>{initials}</span>
+      <Heart size={23} />
     </span>
   );
 }
@@ -163,55 +153,130 @@ function InterestHeart({
 export function InterestButton({
   people,
   viewer,
-  viewerName,
   name,
   disabled,
   onToggle,
-  showCount,
 }: {
   people: ActivityInterest[];
   viewer: string;
-  viewerName: string;
   name?: string;
   disabled: boolean;
   onToggle: () => void;
-  showCount?: boolean;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const tooltip = useRef<HTMLDivElement>(null);
+  const tooltipId = useId();
+  const [open, setOpen] = useState(false);
   const current = people.find((p) => p.userId === viewer);
   const others = people.filter((p) => p.userId !== viewer);
   const active = Boolean(current);
-  const names = people.map((person) => person.userId === viewer ? "You" : person.name);
-  const description = names.length ? "Interested: " + names.join(", ") : undefined;
+  const hasInterest = people.length > 0;
+  // The front heart is the viewer's toggle, including when it's outlined.
+  const visibleOthers = others.slice(0, 3);
+  const hiddenCount = others.length - visibleOthers.length;
+
+  useLayoutEffect(() => {
+    const anchor = button.current;
+    const panel = tooltip.current;
+    if (!open || !hasInterest || !anchor || !panel) return;
+
+    const edge = 8;
+    const { right, top, bottom } = anchor.getBoundingClientRect();
+    const below = window.innerHeight - bottom - edge;
+    const above = top - edge;
+    panel.showPopover();
+    const placeAbove = panel.offsetHeight > below && above > below;
+    panel.style.maxHeight = Math.max(0, placeAbove ? above : below) + "px";
+    panel.style.top = (placeAbove ? top - panel.offsetHeight : bottom) + "px";
+    panel.style.left = Math.max(edge, Math.min(
+      right - panel.offsetWidth,
+      document.documentElement.clientWidth - panel.offsetWidth - edge,
+    )) + "px";
+
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    }
+    function dismissOnScroll(event: Event) {
+      if (!(event.target instanceof Node) || !panel?.contains(event.target)) setOpen(false);
+    }
+    function dismissOnResize() {
+      setOpen(false);
+    }
+    window.addEventListener("keydown", dismissOnEscape, true);
+    window.addEventListener("scroll", dismissOnScroll, true);
+    window.addEventListener("resize", dismissOnResize);
+    return () => {
+      panel.hidePopover();
+      panel.style.maxHeight = "";
+      window.removeEventListener("keydown", dismissOnEscape, true);
+      window.removeEventListener("scroll", dismissOnScroll, true);
+      window.removeEventListener("resize", dismissOnResize);
+    };
+  }, [hasInterest, open, people.length]);
+
   return (
-    <button
-      type="button"
-      className={"interest-button" + (name ? " compact" : "")}
-      aria-label={name ? "Interested in " + name : "Interested"}
-      aria-pressed={active}
-      aria-description={description}
-      title={description ?? "Mark as interested"}
-      disabled={disabled}
-      onClick={onToggle}
-    >
-      {description ? (
-        <span className="interest-stack" aria-hidden="true">
-          <InterestHeart
-            name={current?.name || viewerName}
-            active={active}
-            current
-          />
-          {others.slice(0, 2).map((person) => (
-            <InterestHeart key={person.userId} name={person.name} active />
-          ))}
-          {others.length > 2 && (
-            <span className="interest-extra">+{others.length - 2}</span>
-          )}
-        </span>
-      ) : (
-        <Heart size={17} aria-hidden="true" />
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={"interest-button" + (name ? " compact" : "")}
+        aria-label={name ? "Interested in " + name : "Interested"}
+        aria-pressed={active}
+        aria-describedby={hasInterest ? tooltipId : undefined}
+        title={hasInterest ? undefined : "Mark as interested"}
+        disabled={disabled}
+        onClick={onToggle}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") setOpen(true);
+        }}
+        onPointerLeave={(event) => {
+          if ((event.relatedTarget instanceof Node && tooltip.current?.contains(event.relatedTarget)) ||
+              event.currentTarget.matches(":focus-visible")) return;
+          setOpen(false);
+        }}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) setOpen(true);
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.matches(":hover") && !tooltip.current?.matches(":hover")) setOpen(false);
+        }}
+      >
+        {hasInterest ? (
+          <span className="interest-stack" aria-hidden="true">
+            <InterestHeart active={active} current />
+            {visibleOthers.map((person) => (
+              <InterestHeart key={person.userId} active />
+            ))}
+          </span>
+        ) : (
+          <Heart size={17} aria-hidden="true" />
+        )}
+        {hiddenCount > 0 && <span className="interest-extra" aria-hidden="true">+{hiddenCount}</span>}
+        {!name && "Interested"}
+      </button>
+      {hasInterest && (
+        <div
+          ref={tooltip}
+          id={tooltipId}
+          popover="manual"
+          role="tooltip"
+          className="interest-tooltip"
+          onPointerLeave={(event) => {
+            if (!(event.relatedTarget instanceof Node && button.current?.contains(event.relatedTarget)) &&
+                !button.current?.matches(":focus-visible")) setOpen(false);
+          }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <strong>Interested</strong>
+          <ul>
+            {current && <li>You</li>}
+            {others.map((person) => <li key={person.userId}>{person.name}</li>)}
+          </ul>
+        </div>
       )}
-      {showCount && people.length}
-      {!name && "Interested"}
-    </button>
+    </>
   );
 }
