@@ -33,7 +33,7 @@ At 1280 × 800 all three themes show five days with the Library open or closed a
 
 ## Verification scope
 
-The optimized build and type check passed. The full Chrome run passed 178 of 180 checks. Two keyboard tests acted while the planner was loading. After the tests waited for the ready state, all 15 checks in the affected suites passed, including both failures.
+The optimized build, type check and all 181 Chrome tests passed. Keyboard tests now wait for the planner to finish loading. A repeat check on the initial preview exposed intermittent focus loss after confirming a booking change followed by an overlap. The planner now waits for the dialog and editor to close and the journey row to become enabled. The [transport regression test](../tests/transport.spec.ts) passed three consecutive runs. The same sequence passed twice per theme in the local browser.
 
 Chrome checks covered grid, list, the three collections, light and dark appearance, and editing across themes. The [desktop tests](../tests/desktop-review.spec.ts) cover keyboard recovery and booking warnings. The full suite exercises two trips, drag and keyboard moves, multi-night stays, split paths and reloading. The [local cloud fixture](../tests/cloudFixture.ts) uses fictional accounts for competing edits, invitation permissions, anonymous reading, private data exclusions and revocation.
 

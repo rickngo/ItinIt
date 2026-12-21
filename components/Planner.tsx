@@ -509,14 +509,6 @@ export default function Planner() {
     }
     open(m);
   };
-  function focusJourney(id?: string) {
-    requestAnimationFrame(() => {
-      const row = id && document.querySelector<HTMLButtonElement>(
-        '.journeys.full [data-journey="' + CSS.escape(id) + '"]',
-      );
-      (row || document.querySelector<HTMLButtonElement>(".journeys.full .library-new"))?.focus();
-    });
-  }
   function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Item["route"]) {
     workspace.closeDrawer();
     setError("");
@@ -944,11 +936,20 @@ export default function Planner() {
   const unavailable = localBlocked && !cloudEntry;
   const failed = edits.drafts.find(d => d.error);
   const [resumeId, setResumeId] = useState("");
-  const draftFocus = useRef<"resume" | "visit" | "retry" | null>(null);
+  const draftFocus = useRef<"resume" | "visit" | "retry" | { journeyId?: string } | null>(null);
   useEffect(() => {
     const target = draftFocus.current;
+    if (!target) return;
+    // The overlap dialog and disabled journey rows can outlive the next animation frame.
+    if (typeof target === "object" && (busy || panels.active || overlap)) return;
     if (target === "retry" && busy) return;
     draftFocus.current = null;
+    if (typeof target === "object") {
+      const row = target.journeyId && document.querySelector<HTMLButtonElement>(
+        '.journeys.full [data-journey="' + CSS.escape(target.journeyId) + '"]',
+      );
+      (row || document.querySelector<HTMLButtonElement>(".journeys.full .library-new"))?.focus();
+    }
     if (target === "resume") document.querySelector<HTMLButtonElement>(".paused-drafts button")?.focus();
     if (target === "visit") document.querySelector<HTMLElement>(
       ".visit-panel:not([hidden]) form :is(input,textarea,select):enabled",
@@ -956,7 +957,7 @@ export default function Planner() {
     // Wait for React to re-enable submit after a failed write.
     if (target === "retry" && document.activeElement === document.body)
       document.querySelector<HTMLButtonElement>(".visit-panel:not([hidden]) form > footer .primary")?.focus();
-  }, [panels.active, busy]);
+  }, [panels.active, busy, overlap]);
   const paused = panels.drafts.filter(d => d !== panels.active);
   const otherDraft = paused.find(d => d.initial.id === resumeId) ?? paused[0];
   function draftLabel(d: VisitEditor) {
@@ -1472,7 +1473,7 @@ export default function Planner() {
             const cancel = () => {
               panels.discard(editor);
               if (tab === "transport" && initial.category === "transport") {
-                focusJourney(initial.id);
+                draftFocus.current = { journeyId: initial.id };
                 return;
               }
               if (tab === "agenda" && initial.kind === "visit" && !editor.fresh) {
@@ -1573,7 +1574,7 @@ export default function Planner() {
                               .filter(Boolean)
                               .join(" · "),
                           );
-                          if (tab === "transport") focusJourney(journey?.id);
+                          if (tab === "transport") draftFocus.current = { journeyId: journey?.id };
                           if (tab === "agenda") {
                             const visible =
                               journey && journeysFor(next, travelerId).find((j) => j.id === journey.id);

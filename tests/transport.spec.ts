@@ -143,6 +143,26 @@ test("names each changed leg, keeps a broken connection across rows and protects
   expect((await read(p)).visits).toHaveLength(0);
 });
 
+test("returns keyboard focus to the journey after booking and overlap confirmations", async ({ page: p }) => {
+  await start(p);
+  await route(leg(p), "Tokyo", "Odawara", "09:00", "09:45");
+  await leg(p).getByText("Notes & booking").click();
+  await leg(p).getByLabel("Booked").check();
+  await btn(p, "Add journey").click();
+  await btn(p, "Add transport").click();
+  await route(leg(p), "Odawara", "Hakone", "10:00", "10:30");
+  await btn(p, "Add journey").click();
+  const journey = p.getByRole("button", { name: /Tokyo → Odawara/ });
+  await journey.press("Enter");
+  await leg(p).getByLabel("Arrival time", { exact: true }).fill("10:05");
+  await btn(p, "Save changes").press("Enter");
+  await btn(p, "Confirm booking edit").press("Enter");
+  await btn(p, "Keep overlap").press("Enter");
+  await expect(editor(p)).toHaveCount(0);
+  await expect(journey).toBeFocused();
+  await expect(journey).toContainText("10:05");
+});
+
 test("assigns passengers per leg, keeps separate arrivals and covers only the overnight passenger", async ({
   page: p,
 }) => {
