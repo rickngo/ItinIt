@@ -147,7 +147,7 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
   });
   await expect(firstVisit).toBeVisible();
   await expect(idea).toHaveCount(0);
-  await page.locator("aside summary").filter({ hasText: /^Planned/ }).click();
+  await page.locator("aside summary").filter({ hasText: /^Scheduled/ }).click();
   await expect(idea).toBeVisible();
 
   await dragToTime(page, idea, secondDay, "10 AM");
@@ -688,7 +688,7 @@ test("organizes library entries by type and keeps a removed visit available", as
   await expect(
     library.getByRole("button", { name: /Castle inn|Airport train/ }),
   ).toHaveCount(0);
-  await library.getByRole("button", { name: "Card view" }).click();
+  await library.getByRole("button", { name: "Gallery view" }).click();
   const walk = savedItem(library, /Castle walk/);
   await expect(library.locator(".activity-row")).toContainText("Unplanned");
   await walk.click();
@@ -781,7 +781,8 @@ test("fills nightly accommodation coverage with a saved hotel", async ({
   await expect(editor.getByLabel("Check-in")).toHaveValue(firstDay);
   await editor.getByLabel("Checkout").fill(thirdDay);
   await editor.getByRole("button", { name: "Add stay" }).click();
-  await expect(page.getByText("Planned", { exact: true })).toHaveCount(2);
+  await expect(page.locator('.night-segment[data-status="Planned"]')).toHaveCount(1);
+  await expect(page.locator('.night-segment[data-status="Planned"] time')).toHaveCount(2);
   await expect(
     page.getByText("Needs accommodation", { exact: true }),
   ).toHaveCount(1);
@@ -799,9 +800,8 @@ test("fills nightly accommodation coverage with a saved hotel", async ({
   await page
     .getByRole("button", { name: "Accommodation", exact: true })
     .click();
-  await expect(
-    page.getByRole("list").getByText("Booked", { exact: true }),
-  ).toHaveCount(2);
+  await expect(page.locator('.night-segment[data-status="Booked"]')).toHaveCount(1);
+  await expect(page.locator('.night-segment[data-status="Booked"] time')).toHaveCount(2);
   await expect(
     page.getByText("Needs accommodation", { exact: true }),
   ).toHaveCount(1);

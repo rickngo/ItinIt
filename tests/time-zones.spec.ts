@@ -141,10 +141,10 @@ test("places a date-line flight and overnight connection and labels each change 
   ).toHaveAccessibleName(/10:00–11:30 PM.*America\/Los_Angeles/);
   await tuesday.getByText("Lands at LAX").click();
   await expect(
-    form.getByText("Departs · Apr 7 · 12:30 AM · Asia/Tokyo"),
+    form.getByText("Departs · Apr 7 · 00:30 · Asia/Tokyo"),
   ).toBeVisible();
   await expect(
-    form.getByText("Arrives · Apr 6 · 6:30 PM · America/Los_Angeles"),
+    form.getByText("Arrives · Apr 6 · 18:30 · America/Los_Angeles"),
   ).toBeVisible();
 });
 

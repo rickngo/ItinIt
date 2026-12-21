@@ -2,6 +2,18 @@
 
 Start with [the implementation plan](../implementation.md). The [brief](../first-release.md) governs behavior and the [design guide](../../DESIGN.md) governs appearance. Use the archives to compare interactions and composition. The existing app remains the baseline for persistence, permissions, time zones, group planning and accessible controls.
 
+## Explorer desktop study
+
+Read the [pre-implementation comparison](explorer-audit.md) for existing capabilities, gaps in the study and the next review scenarios.
+
+Open [Explorer V2](prototypes/explorer.html) locally with its adjacent CSS, JavaScript and repository fonts. Try scheduling an activity, choosing another hotel and editing a journey, then return to Itinerary. Switch between Daybreak and Explorer in the header. Both use separator lines in the Library. The theme stays in this browser when storage is available. Sample trip edits reset on reload. The short Kyoto sample has two booked nights, one gap and two planned nights. Switch trips from the trip title or open [Japan in Spring](prototypes/explorer.html#japan-stays) for 14 days and 13 nights. Open either half of the Kyoto stay, then fill April 14 with Namba Terrace. The [Activities list](prototypes/explorer.html#japan-activities) stacks subregions and subcategories under their parent values. Journey and booking flows are simplified. Try the [grouped Activities view](prototypes/explorer.html#japan-region-activities) and collapse a region using its heading. The [earlier comparison](prototypes/workspace.html) keeps the original navigation and style alternatives available. These studies are separate from the beta.
+
+### Six-traveler calendar study
+
+Open [Singapore & Japan](prototypes/explorer.html#group) or select it from the trip title. The third fixture adds a two-week group example. Open [Transport](prototypes/explorer.html#group-transport) to compare departure times and the overnight arrival. Open [Accommodation](prototypes/explorer.html#group-stays) to find the uncovered night and compare saved hotel statuses. Check the Apr 6 flight, choose among the Tokyo hotels, switch between Mia and Kai on Apr 8, and confirm the lunch stays shared. Try adding an idea to Anytime, assigning a time, switching to List, using Focus and adjusting cards in View. Kyoto in Spring illustrates a single saved region without grouping controls. Switching samples keeps edits in memory until reload.
+
+The overnight flight and separate morning plans are fixed examples. Attendance editing, general time-zone conversion and full comparison and recovery behavior remain with the application. The audit describes the earlier prototype before this calendar study.
+
 ## Phase 7 appearance
 
 Compare the same Kyoto trip at 1280 × 800 in [Daybreak](screenshots/daybreak.png) and [Rosewood](screenshots/rosewood.png). These Chrome captures of the implemented themes supersede the older header, event edges and palette below. Open [Appearance](screenshots/appearance.png) during a visit edit, switch themes, then change color mode. Compare [Daybreak in dark mode](screenshots/daybreak-dark.png) and [Rosewood in dark mode](screenshots/rosewood-dark.png). Check that the place, time, booking status and draft stay intact.

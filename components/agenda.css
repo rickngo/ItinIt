@@ -822,6 +822,16 @@ button.ag-event-title {
 }
 .ag-leg .ag-leg-times span { overflow: hidden; text-overflow: ellipsis; }
 .ag-list .ag-leg-times { flex-wrap: wrap; }
+.ag-landing-time { display: none; }
+@container (height >= 180px) {
+  .ag-leg .ag-landing-time {
+    display: block;
+    margin-top: auto;
+    font-size: .8125rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+}
 @container (height < 48px) {
   .ag-leg .ag-event-title { padding-block: 0; }
   .ag-leg .ag-event-meta { display: none; }
@@ -1090,8 +1100,11 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   .planner .ag-day-head .ag-date { min-width: 31px; height: 31px; font-size: 1.44rem; }
   .planner .ag-event .ag-event-title .ag-event-name { font: var(--compact-place); }
 }
-@container (width < 166px) {
+/* A 176px day has 163px left after header padding and its divider. */
+@container (width < 163px) {
   .planner .ag-day-head .ag-place { display: none; }
+}
+@container (width < 166px) {
   .planner .ag-event .ag-event-title .ag-event-name { font: 635 .78rem/1.16 var(--sans); }
 }
 @container (height >= 70px) and (width >= 159px) {
@@ -1149,4 +1162,44 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 }
 @container (width < 185px) {
   [data-design=rosewood] .ag-day-head .ag-place { font-size: .84rem; }
+}
+
+/* Keep the same time scale and hit targets in the private desktop grid. */
+@media (min-width: 731px) {
+  .planner .ag-pager { font-size: .75rem; color: var(--muted); }
+  .planner .ag-head { border-bottom: 1px solid var(--grid); }
+  .planner .ag-day-head, .planner .ag-gutter { border-right-color: var(--grid); }
+  .planner .ag-stay-cell[data-coverage="Needs accommodation"] {
+    background: color-mix(in srgb, var(--alert) 6%, var(--paper));
+  }
+  .planner .ag-stay-cell[data-coverage="Needs accommodation"] .ag-empty { color: var(--alert); }
+  .planner .ag-stays .ag-chip { background: color-mix(in srgb, var(--action) 9%, var(--paper)); }
+  .planner .ag-anytime { position: sticky; z-index: 10; }
+  .planner [data-overview=true] .ag-surface { --ag-lane-min: clamp(108px, var(--ag-day-min) / 2, 122px); }
+  .planner .ag-anytime .ag-chip { background: transparent; }
+  .planner .ag-anytime .ag-chip-title { color: var(--ink); }
+  .planner .ag-anytime .ag-chip-title svg { color: var(--ag-detail); }
+  .planner .ag-anytime .ag-chip-title:hover { background: var(--selected); }
+  .planner .ag-event .ag-card-copy .ag-event-time,
+  .planner .ag-event .ag-card-copy .ag-event-detail { font-size: .75rem; }
+  .planner .ag-event .ag-card-copy .ag-event-time { font-weight: 550; }
+  .planner .ag-event .ag-card-copy .ag-participants { color: var(--muted); }
+  .planner .ag-list .ag-card-copy .ag-participants { white-space: normal; }
+  .planner .ag-plan-header { background: var(--selected); color: var(--action); }
+  @container (width < 159px) and (height >= 100px) {
+    .planner .ag-event .ag-event-title { justify-content: flex-start; }
+    .planner .ag-event .ag-card-copy :is(.ag-event-time,.ag-event-name span,.ag-participants) {
+      white-space: normal;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+  }
+  @container (height >= 85px) {
+    .planner .ag-event .ag-event-title { padding-top: 8px; }
+    .planner .ag-event .ag-marks { top: 8px; }
+    .planner .ag-event .ag-card-copy { gap: 4px; }
+  }
+}
+@media (max-width: 730px) {
+  .planner .ag-pager > span, .planner .ag-participants { display: none; }
 }

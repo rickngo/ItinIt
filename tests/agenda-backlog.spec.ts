@@ -270,7 +270,7 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
   await expect(page.getByLabel("Jump to day")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Add activity ·/ })).toHaveCount(0);
   const unplanned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
-  const planned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Planned/ }) });
+  const planned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Scheduled/ }) });
   const general = sidebar.getByRole("button", { name: "General", exact: true });
   await expect(unplanned).toHaveAttribute("open", "");
   await expect(planned).not.toHaveAttribute("open");

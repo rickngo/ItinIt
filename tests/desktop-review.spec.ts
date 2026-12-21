@@ -13,10 +13,59 @@ const stored = (p: Page): Promise<Trip> =>
     TRIPS_STORAGE_KEY,
   );
 
+async function openPlanner(page: Page) {
+  await page.goto("/");
+  await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+}
+
+test("retains a visit note across all three themes, a paused draft and a saved reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openPlanner(page);
+  await event(page, "Morning coffee").click();
+  const notes = active(page).getByLabel("Visit notes");
+  const text = "Meet at the north gate";
+  await notes.fill(text);
+  const persisted = () => page.evaluate((key) => localStorage.getItem(key), TRIPS_STORAGE_KEY);
+  const before = await persisted();
+  for (const theme of ["Explorer", "Rosewood", "Daybreak"]) {
+    await button(page, "Appearance").click();
+    await button(page, theme).click();
+    await button(page, "Close appearance").click();
+    await expect(page.locator("html")).toHaveAttribute("data-design", theme.toLowerCase());
+    await expect(notes).toHaveValue(text);
+    await expect(page.locator(".save-state")).toHaveText("Editing");
+  }
+  await button(page, "Close panel").click();
+  await button(page, "Transport").click();
+  await expect(page.locator(".paused-drafts")).toContainText("Morning coffee");
+  expect(await persisted()).toBe(before);
+  await button(page, "Resume").press("Enter");
+  await expect(notes).toHaveValue(text);
+  await button(page, "Save changes").click();
+  await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+  await page.reload();
+  await event(page, "Morning coffee").click();
+  await expect(notes).toHaveValue(text);
+});
+
+test("keeps a right-edge visit visible through Resume and returns keyboard focus on Cancel", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openPlanner(page);
+  const picnic = event(page, "Picnic by the canal").locator(".ag-event-title");
+  await picnic.press("Enter");
+  await expect(picnic).toBeInViewport({ ratio: 0.98 });
+  await active(page).getByLabel("Visit notes").fill("Meet by the bridge");
+  await button(page, "Activities").click();
+  await button(page, "Resume").press("Enter");
+  await expect(picnic).toBeInViewport({ ratio: 0.98 });
+  await button(page, "Cancel").press("Enter");
+  await expect(picnic).toBeFocused();
+});
+
 test("keeps a reference with its own alternative while weighing another booking", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openPlanner(page);
   await event(page, "Pottery studio visit").click();
   const panel = active(page);
   await button(page, "Add alternatives").click();
@@ -72,7 +121,7 @@ test("preserves both saved confirmations after inspecting a booked backup", asyn
     },
     { key: TRIPS_STORAGE_KEY, data: trip },
   );
-  await page.goto("/");
+  await openPlanner(page);
   await event(page, "Birthday outing").click();
   const panel = active(page);
   const choice = panel.getByLabel("Booked alternative");
@@ -93,7 +142,7 @@ test("preserves both saved confirmations after inspecting a booked backup", asyn
 test("keeps all three paused edits reachable, including notes entered before closing", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openPlanner(page);
   for (const title of [
     "Morning coffee",
     "Fushimi Inari hike",
@@ -119,7 +168,7 @@ test("keeps all three paused edits reachable, including notes entered before clo
 test("flags the original reservation in the saved result, both agenda views and Activities", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openPlanner(page);
   const pottery = event(page, "Pottery studio visit").locator(
     ".ag-event-title",
   );
@@ -147,7 +196,7 @@ test("flags the original reservation in the saved result, both agenda views and 
 test("puts keyboard entry and validation recovery on the relevant field", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openPlanner(page);
   await button(page, "New activity").press("Enter");
   const quick = page.locator(".quick-activity input");
   await quick.fill("Kyoto evening market");
@@ -174,9 +223,9 @@ test("keeps Custom keyboard controls above Apply at laptop zoom with the editor 
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
-  await page.goto("/");
+  await openPlanner(page);
   await event(page, "Morning coffee").click();
-  await button(page, "Display").press("Enter");
+  await button(page, "View").press("Enter");
   await button(page, "Card style").press("Enter");
   await button(page, "Custom").press("Enter");
   const fields = page.locator(".ag-fields input");
@@ -191,13 +240,13 @@ test("keeps Custom keyboard controls above Apply at laptop zoom with the editor 
     );
   }
   await page.keyboard.press("Escape");
-  await expect(button(page, "Display")).toBeFocused();
+  await expect(button(page, "View")).toBeFocused();
 });
 
 test("pauses a stay comparison on close and discards it only with Cancel", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openPlanner(page);
   await button(page, "Accommodation").click();
   const night = page
     .locator('[data-night="2027-04-05"]')

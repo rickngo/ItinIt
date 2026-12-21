@@ -26,16 +26,16 @@ test("shares each collection's search and filters without losing the working day
   await expect(button(page, "Next day")).toBeEnabled();
   await button(page, "Next day").press("Enter");
   await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
-  await grid.evaluate(el => el.scrollTo({ top: 285, behavior: "instant" }));
+  await grid.evaluate(el => el.scrollTo({ top: 200, behavior: "instant" }));
   const top = await grid.evaluate(el => el.scrollTop);
-  expect(top).toBe(285);
+  expect(top).toBe(200);
   const x = (await day.boundingBox())!.x;
   for (const [section, tab, query] of [
     ["Activities", "Activities", "Kamo"],
     ["Stays", "Accommodation", "Hana"],
     ["Transport", "Transport", "Train"],
   ]) {
-    await button(page, section + " in sidebar").click();
+    await page.getByLabel("Library type").selectOption({ label: section });
     await expect(button(page, "Itinerary")).toHaveAttribute("aria-current", "page");
     await sidebar.getByRole("textbox").fill(query);
     await button(page, "Expand " + section).press("Enter");
@@ -49,12 +49,12 @@ test("shares each collection's search and filters without losing the working day
     }
     await button(page, "Itinerary").press("Enter");
     await expect(sidebar.getByRole("textbox")).toHaveValue(query);
-    await expect(button(page, section + " in sidebar")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Library type").locator("option:checked")).toHaveText(section);
     await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
     expect((await day.boundingBox())!.x).toBeCloseTo(x, 0);
     expect(await grid.evaluate(el => el.scrollTop)).toBe(top);
   }
-  await button(page, "Activities in sidebar").click();
+  await page.getByLabel("Library type").selectOption("activity");
   await expect(sidebar.getByLabel("Remove Downtown Kyoto")).toBeVisible();
   await expect(sidebar.getByLabel("Remove Outdoors")).toBeVisible();
   await expect(sidebar.getByText("Evening on the Kamo River")).toBeVisible();
@@ -63,11 +63,7 @@ test("shares each collection's search and filters without losing the working day
 test("offers General by keyboard and creates a new routine on every drop", async ({ page }) => {
   await page.goto("/");
   const general = button(page, "General");
-  await button(page, "Activities in sidebar").focus();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(button(page, "New activity")).toBeFocused();
+  await page.getByLabel("Library type").focus();
   await page.keyboard.press("Tab");
   await expect(general).toBeFocused();
   await expect(page.getByText("General", { exact: true })).toBeVisible();
@@ -102,7 +98,7 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await page.goto("/");
   await button(page, "Next day").click();
   await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
-  await button(page, "Stays in sidebar").click();
+  await page.getByLabel("Library type").selectOption("hotel");
   await button(page, "Collapse sidebar").click();
   await button(page, "Appearance").click();
   await button(page, "Dark").click();
@@ -114,7 +110,7 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await expect(button(page, "Show sidebar")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
   await button(page, "Show sidebar").click();
-  await expect(button(page, "Stays in sidebar")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Library type")).toHaveValue("hotel");
   await page.setViewportSize({ width: 390, height: 844 });
   await button(page, "Show sidebar").click();
   await button(page, "Stays in sidebar").press("Escape");
@@ -214,24 +210,94 @@ test("puts sidebar creation before tools and search in visual and keyboard order
     ["Stays", "Add stay"],
     ["Transport", "Add transport"],
   ]) {
-    await button(page, section + " in sidebar").click();
+    await page.getByLabel("Library type").selectOption({ label: section });
     const action = sidebar.getByRole("button", { name, exact: true });
     await expect(action).toBeEnabled();
     const box = (await action.boundingBox())!;
     const search = (await sidebar.locator(".search-input").boundingBox())!;
-    expect(box.x).toBe(search.x);
+    expect(box.x).toBeGreaterThan(search.x);
     expect(box.y + box.height).toBeLessThan(search.y);
     await action.focus();
     if (section === "Activities") {
       await action.press("Enter");
       await sidebar.getByLabel("Activity name", { exact: true }).press("Escape");
       await expect(action).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(sidebar.getByRole("textbox")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Library type")).toBeFocused();
+    if (section === "Activities") {
       await page.keyboard.press("Tab");
       await expect(button(page, "General")).toBeFocused();
     }
     await page.keyboard.press("Tab");
     await expect(button(page, "Expand " + section)).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(sidebar.getByRole("textbox")).toBeFocused();
   }
+});
+
+test("keeps readable days and stable navigation with the sidebar open and closed", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Trip sections" });
+  const grid = page.locator(".ag-scroll");
+  const count = () => grid.evaluate(el => {
+    const { right } = el.getBoundingClientRect();
+    return Array.from(el.querySelectorAll("[data-ag-header]"))
+      .filter(header => header.getBoundingClientRect().right <= right + 0.5).length;
+  });
+  for (const [width, layout, open, closed] of [
+    [1440, "rail", 5, 5], [1280, "rail", 5, 5], [1162, "tabs", 5, 5],
+    [1024, "tabs", 4, 5], [800, "tabs", 3, 4],
+  ] as const) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect(page.locator(".planner")).toHaveAttribute("data-navigation", layout);
+    await expect.poll(count).toBe(open);
+    await expect(page.locator("[data-ag-header]").first().locator("button.ag-place")).toBeVisible();
+    const position = await nav.boundingBox();
+    await button(page, "Collapse sidebar").click();
+    await expect.poll(count).toBe(closed);
+    expect(await nav.boundingBox()).toEqual(position);
+    await button(page, "Show sidebar").click();
+    await expect.poll(count).toBe(open);
+  }
+});
+
+test("labels rail actions on focus and keeps the header accessible with long trip names", async ({ page }) => {
+  await page.goto("/");
+  const name = "Singapore, Japan and a long weekend in Hong Kong with the whole family";
+  await button(page, "Edit trip").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Trip name").fill(name);
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await page.getByRole("link", { name: "ItinIt home" }).focus();
+  for (const label of ["Itinerary", "Activities", "Accommodation", "Transport"]) {
+    await page.keyboard.press("Tab");
+    const action = button(page, label);
+    await expect(action).toBeFocused();
+    await expect(action.locator("span")).toBeInViewport();
+  }
+  for (const width of [1440, 1280, 1024, 800, 390]) {
+    await page.setViewportSize({ width, height: 640 });
+    const switcher = width <= 730 ? "My trips" : name + " · My trips";
+    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Account settings", "Appearance"]) {
+      await expect(button(page, label)).toBeInViewport({ ratio: 0.99 });
+    }
+    await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+    expect(await page.locator(".planner").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+  await button(page, "My trips").click();
+  await expect(dialog.getByRole("button", { name: /Singapore.*This device/ })).toBeVisible();
+});
+
+test("makes room for a fourth day beside a visit without moving navigation on sidebar toggle", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
+  await expect(page.locator(".planner")).toHaveAttribute("data-navigation", "tabs");
+  await expect(page.locator('[data-ag-header="2027-04-08"]')).toBeInViewport({ ratio: 0.99 });
+  await button(page, "Collapse sidebar").click();
+  await expect(page.locator(".planner")).toHaveAttribute("data-navigation", "tabs");
+  await expect(page.locator('[data-ag-header="2027-04-09"]')).toBeInViewport({ ratio: 0.99 });
+  await button(page, "Cancel").click();
+  await expect(page.locator(".planner")).toHaveAttribute("data-navigation", "rail");
 });

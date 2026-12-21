@@ -361,7 +361,7 @@ test("repeated edits unwind in order and keyboard shortcuts leave text entry alo
   await shift(p, "Morning coffee");
   await shift(p, "Morning coffee");
   await btn(p, "Activities").click();
-  const search = p.getByPlaceholder("Search activities or places");
+  const search = p.getByLabel("Search activities", { exact: true });
   await search.pressSequentially("river");
   await search.press("Control+z");
   expect(visit(await read(p), coffee.id).time).toBe("08:30");
@@ -419,7 +419,7 @@ test("phone selection works by touch, limits bulk edits to visible cards and kee
     await btn(p, "Card view").tap();
     await btn(p, "Select").tap();
     await btn(p, "Select all shown").tap();
-    await p.getByPlaceholder("Search activities or places").fill("Bamboo");
+    await p.getByLabel("Search activities", { exact: true }).fill("Bamboo");
     await expect(p.getByText("1 selected")).toBeVisible();
     await btn(p, "Edit activities").tap();
     await d.getByText("Clear region", { exact: true }).tap();
@@ -461,10 +461,10 @@ test("history follows the trip, excludes failed writes, and starts empty after r
   await p.goto("/");
   await expect(p.locator(".save-state")).toHaveText("Saved on this device");
   await shift(p, "Morning coffee");
-  await btn(p, "My trips").click();
+  await btn(p, sampleTrip.title + " · My trips").click();
   await dialog(p).getByText("Second trip").click();
   await expect(btn(p, "Undo")).toBeDisabled();
-  await btn(p, "My trips").click();
+  await btn(p, "Second trip · My trips").click();
   await dialog(p).getByText(sampleTrip.title).click();
   await expect(btn(p, "Undo")).toBeEnabled();
   await p.reload();

@@ -56,11 +56,12 @@ test("saves an untimed train, schedules it by sidebar drag only once and reopens
   await btn(p, "Add journey").click();
   const row = p.getByRole("button", { name: /Tokyo → Kyoto/ });
   await expect(row).toContainText("Anytime");
+  await expect(row).not.toContainText(/Anytime.*Anytime/s);
   const before = await read(p);
   expect(before.visits).toHaveLength(0);
   expect(coverage(before)[0].status).toBe("Needs accommodation");
   await p.reload();
-  await btn(p, "Transport in sidebar").click();
+  await p.getByLabel("Library type").selectOption("transport");
   await expect(row).toHaveAttribute("draggable", "true");
   const day = p.locator('[data-ag-day="2027-04-06"]');
   await row.dragTo(day, { targetPosition: { x: 40, y: 20 } });
@@ -120,14 +121,18 @@ test("names each changed leg, keeps a broken connection across rows and protects
   await expect(editor(p).locator("footer")).toContainText("DEMO-33");
   await btn(p, "Confirm booking edit").click();
   await expect(editor(p)).toHaveCount(0);
+  await expect(journey).toBeFocused();
   await p.reload();
   await btn(p, "Transport").click();
   await expect(journey).toContainText("Check booking times");
+  await expect(journey).toContainText("10m connection");
+  await expect(journey).toContainText("1h 30m");
+  await expect(journey.locator(".booking-warning")).toContainText("09:40");
   await journey.click();
-  await expect(editor(p).locator("footer")).toContainText(/Booked for .*9:40 AM/);
+  await expect(editor(p).locator("footer")).toContainText(/Booked for .*09:40/);
   await expect(arrival(0)).toHaveValue("09:50");
   await expect(arrival(1)).toHaveValue("10:30");
-  await expect(leg(p)).toContainText("9:40 AM");
+  await expect(leg(p)).toContainText("09:40");
   await expect(leg(p)).toContainText("DEMO-33");
   await btn(p, "Delete journey").click();
   await btn(p, "Back to editing").click();
@@ -436,7 +441,7 @@ test("keeps long routes and the save action usable on a small screen and at desk
   await leg(p, 1).getByLabel("To", { exact: true }).fill("Museum entrance");
   await leg(p, 1).getByLabel("Departure time", { exact: true }).fill("08:50");
   await leg(p, 1).getByLabel("Duration (min)").fill("15");
-  await expect(leg(p, 1)).toContainText("Arrive 9:05 AM");
+  await expect(leg(p, 1)).toContainText("Arrive 09:05");
   await expect(leg(p, 1).getByLabel("Arrival time", { exact: true })).toHaveCount(0);
   const save = btn(p, "Add journey");
   for (const [width, height] of [
@@ -460,4 +465,162 @@ test("keeps long routes and the save action usable on a small screen and at desk
   await expect(editor(p)).toHaveCount(0);
   await expect(p.locator(".leg-list")).toContainText("1h 5m");
   expect(await p.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("aligns local departures and the overnight arrival with a same-day return in the correct group", async ({
+  page: p,
+}) => {
+  const t = trip();
+  const transfer = train(t, "airport", "19:00", "20:00");
+  transfer.route = { from: "Katong", to: "Changi Airport" };
+  transfer.departureZone = transfer.arrivalZone = "Asia/Singapore";
+  transfer.time = makeRange(date, "19:00", "20:00", "Asia/Singapore");
+  const flight = train(t, "flight", "23:00", "08:00");
+  flight.mode = { ...flight.mode, id: "air", name: "Flight", subcategory: "Flight" };
+  flight.route = { from: "SIN", to: "HND" };
+  flight.booked = true;
+  flight.service = "Overnight flight";
+  flight.departureZone = "Asia/Singapore";
+  flight.arrivalDate = "2027-04-06";
+  flight.time = {
+    start: ticketEndpoint(date, "23:00", flight.departureZone),
+    end: ticketEndpoint(flight.arrivalDate, "08:00", flight.arrivalZone),
+  };
+  const legs = [flight, transfer];
+  for (const [id, start, end, from, to] of [
+    ["back", "16:00", "17:00", "Nara", "Kyoto"],
+    ["out", "09:00", "10:00", "Kyoto", "Nara"],
+  ]) {
+    const rail = train(t, id, start, end);
+    rail.date = rail.arrivalDate = "2027-04-07";
+    rail.time = makeRange(rail.date, start, end, t.timeZone);
+    rail.route = { from, to };
+    legs.push(rail);
+  }
+  const plan = legs.reduce((current, part) => saveJourney(current, undefined, [part]), t);
+  validateTrip(plan);
+  await start(p, plan);
+  await btn(p, "Cancel").click();
+  const list = p.getByRole("list", { name: "Journeys" });
+  await expect(list.getByRole("heading")).toHaveText([/Apr 5/, /Apr 7/]);
+  await expect(list.locator("strong")).toHaveText([
+    "Katong → Changi Airport",
+    "SIN → HND",
+    "Kyoto → Nara",
+    "Nara → Kyoto",
+  ]);
+  const night = list.getByRole("button", { name: /SIN → HND/ });
+  await expect(night.locator("time")).toHaveText(["23:00", "08:00"]);
+  await expect(night.locator(".journey-date")).toHaveText("Apr 6");
+  await expect(night.locator(".journey-duration")).toContainText("8h");
+  await expect(night).toContainText("Booked");
+  await expect(p.locator(".departure-summary")).toContainText("4 journeys · 1 booked · 3 planned");
+  for (const width of [1440, 1280, 1024, 800, 390]) {
+    await p.setViewportSize({ width, height: 800 });
+    expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    for (const selector of [
+      ".journey-service",
+      ".journey-endpoint:nth-child(2)",
+      ".journey-endpoint:nth-child(4)",
+      ".journey-duration",
+      ".journey-status",
+      ".journey-action",
+    ]) {
+      const starts = await list
+        .locator(selector)
+        .evaluateAll((cells) =>
+          cells.map(
+            (el) =>
+              el.getBoundingClientRect()[
+                el.matches(".journey-action,.journey-status") && innerWidth < 700 ? "right" : "left"
+              ],
+          ),
+        );
+      expect(starts).toHaveLength(4);
+      expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(1);
+    }
+  }
+  await p.setViewportSize({ width: 800, height: 640 });
+  await night.press("Enter");
+  await btn(p, "Cancel").press("Enter");
+  await expect(night).toBeFocused();
+  await p.getByLabel("Search transport").fill("Nara");
+  await expect(list.getByRole("heading")).toHaveCount(1);
+  await expect(list.getByRole("button")).toHaveCount(2);
+  await expect(p.locator(".departure-summary")).toContainText("2 journeys");
+});
+
+test("searches pending connections in the Library and keeps the original leg IDs when setting times", async ({
+  page: p,
+}) => {
+  const t = trip();
+  const first = train(t, "first", "09:00", "09:40");
+  first.route = { from: "Tokyo", to: "Odawara" };
+  first.booked = true;
+  first.reference = "KEEP-123";
+  const second: LegPlan = {
+    ...train(t, "second", "10:00", "10:30"),
+    route: { from: "Odawara", to: "Hakone" },
+    service: "Local express",
+    time: undefined,
+  };
+  const plan = saveJourney(t, undefined, [first, second]);
+  await start(p, plan);
+  await btn(p, "Cancel").click();
+  await expect(p.locator(".departure-day")).toHaveCount(1);
+  await expect(p.locator(".journey-note")).toHaveText(
+    "Change at Odawara · Arrive 09:40 · Local express · Departure pending",
+  );
+  await expect(p.getByText("Needs a time", { exact: true })).toHaveCount(0);
+  await btn(p, "Itinerary").click();
+  await p.getByLabel("Library type").selectOption("transport");
+  await p.getByLabel("Search transport").fill("local express");
+  const routeRow = p.getByRole("list", { name: "Journeys" }).getByRole("button", { name: /Tokyo → Hakone/ });
+  await expect(routeRow).toContainText("Set time");
+  await expect(routeRow).toContainText("Local express");
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await routeRow.press("Enter");
+  const pending = leg(p, 1).getByLabel("Departure time", { exact: true });
+  await expect(pending).toBeFocused();
+  await expect(pending).toBeInViewport({ ratio: 1 });
+  await leg(p, 1).getByLabel("Departure time", { exact: true }).fill("10:00");
+  await leg(p, 1).getByLabel("Arrival time", { exact: true }).fill("10:30");
+  await btn(p, "Save changes").click();
+  await expect(editor(p)).toHaveCount(0);
+  const saved = await read(p);
+  expect(saved.journeys.map((j) => j.id)).toEqual([plan.journeys[0].id]);
+  expect(saved.visits.map((v) => v.id)).toEqual(["first", "second"]);
+  expect(saved.visits[0].bookings).toEqual(plan.visits[0].bookings);
+  await p.reload();
+  await btn(p, "Transport").click();
+  await expect(routeRow).toContainText("20m connection");
+  await expect(routeRow).toContainText("1 of 2 booked");
+  await expect(routeRow).not.toContainText("Set time");
+});
+
+test("warns about route changes in both Transport and the Library, including when the time also changes", async ({
+  page: p,
+}) => {
+  let t = trip();
+  for (const id of ["route-only", "both"]) {
+    const booked = { ...train(t, id, "09:00", "09:40"), booked: true, service: id };
+    t = saveJourney(t, undefined, [booked]);
+    const updated = {
+      ...booked,
+      route: { from: "North", to: "West" },
+      time: id === "both" ? makeRange(date, "09:00", "09:50", t.timeZone) : booked.time,
+    };
+    t = saveJourney(t, t.journeys.at(-1), [updated]);
+  }
+  validateTrip(t);
+  await start(p, t);
+  await btn(p, "Cancel").click();
+  const warnings = p.getByRole("list", { name: "Journeys" }).locator(".booking-warning");
+  await expect(warnings).toHaveText([
+    /Check booked route · Original ticket · North → South/,
+    /Check booking times and route · Original ticket · North → South/,
+  ]);
+  await btn(p, "Itinerary").click();
+  await p.getByLabel("Library type").selectOption("transport");
+  await expect(warnings).toHaveText(["Check booked route", "Check booking times and route"]);
 });

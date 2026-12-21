@@ -58,10 +58,10 @@ test("keeps theme, light level and illustration personal without changing trips 
   await expect(page.getByLabel("Show trip illustration")).not.toBeChecked();
 });
 
-test("recovers a failed theme preference and follows the wrapped navigation order", async ({
+test("recovers a failed theme preference and follows the top navigation order", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 900, height: 710 });
+  await page.setViewportSize({ width: 1024, height: 640 });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-design", "daybreak");
   await page.evaluate(() => {
@@ -84,9 +84,45 @@ test("recovers a failed theme preference and follows the wrapped navigation orde
   await expect(page.locator("#appearance").getByRole("alert")).toHaveCount(0);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-design", "rosewood");
-  await button(page, "Appearance").focus();
+  await page.getByRole("link", { name: "ItinIt home" }).focus();
   await page.keyboard.press("Tab");
   await expect(button(page, "Itinerary")).toBeFocused();
+  for (const label of ["Activities", "Accommodation", "Transport", sampleTrip.title + " · My trips"]) {
+    await page.keyboard.press("Tab");
+    await expect(button(page, label)).toBeFocused();
+  }
+});
+
+test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 640 });
+  await page.goto("/");
+  await expect(button(page, "Edit trip")).toBeEnabled();
+  await button(page, "Legend").focus();
+  for (const label of ["Edit trip", "Share trip", "Account settings", "Appearance"]) {
+    await page.keyboard.press("Tab");
+    const action = button(page, label);
+    await expect(action).toBeFocused();
+    expect(await action.evaluate(el => getComputedStyle(el, "::after").content)).toBe(JSON.stringify(label));
+  }
+});
+
+test("keeps Appearance below its toggle and scrollable on short screens", async ({ page }) => {
+  await page.goto("/");
+  const toggle = button(page, "Appearance");
+  const menu = page.getByRole("dialog", { name: "Appearance" });
+  for (const [width, height] of [[1440, 900], [1024, 640], [800, 420], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await toggle.click();
+    await expect(menu).toBeVisible();
+    const trigger = (await toggle.boundingBox())!;
+    const panel = (await menu.boundingBox())!;
+    expect(panel.y).toBeGreaterThanOrEqual(trigger.y + trigger.height);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(height);
+    await button(page, "Dark").click();
+    await expect(button(page, "Dark")).toBeInViewport();
+    await toggle.click();
+    await expect(menu).toBeHidden();
+  }
 });
 
 test("keeps an open visit draft and the original ticket while switching themes", async ({
@@ -101,6 +137,9 @@ test("keeps an open visit draft and the original ticket while switching themes",
   await day.fill("2027-04-08");
   await button(page, "Appearance").click();
   await button(page, "Rosewood").click();
+  await button(page, "Explorer").press("Space");
+  await expect(page.locator(".trip-art")).toHaveCount(0);
+  await button(page, "Dark").click();
   await button(page, "Close appearance").click();
   await expect(day).toHaveValue("2027-04-08");
   await button(page, "Save changes").click();
@@ -109,6 +148,8 @@ test("keeps an open visit draft and the original ticket while switching themes",
     /Apr 8.*Reserved for Apr 7/,
   );
   await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-design", "explorer");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await explore(page, "2027-04-08").click();
   await expect(
     plans(page).getByRole("button").filter({ hasText: "Pottery studio visit" }),

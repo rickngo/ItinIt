@@ -13,6 +13,7 @@ export const defaults: Record<Category, string> = {
 
 export const designColors = {
   daybreak: { activity: "#51a985", food: "#dc995c", transport: "#6193cf", hotel: "#a58abe" },
+  explorer: { activity: "#36ad89", food: "#f6a447", transport: "#629bf0", hotel: "#a383da" },
   rosewood: { activity: "#ab8da8", food: "#dc926d", transport: "#729fbb", hotel: "#889379" },
 };
 

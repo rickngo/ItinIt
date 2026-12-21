@@ -51,7 +51,7 @@ export function useAgendaSettings(trip: Trip, traveler: string, person?: string)
   const key = traveler + "." + trip.id;
   const agenda = usePreference("itinit.agenda." + key, settings, initialSettings);
   const cards = usePreference("itinit.cards." + traveler, cardSettings, defaultCards);
-  const [review, setReview] = useState(false);
+  const [mode, setReview] = useState<boolean | "everyone">(false);
   const [panel, setPanel] = useState<"display" | "hours" | "style">();
   const [now, setNow] = useState<{ day: string; time: string }>();
   useEffect(() => {
@@ -78,7 +78,7 @@ export function useAgendaSettings(trip: Trip, traveler: string, person?: string)
     };
   }, [trip, person]);
   return {
-    ...agenda.value, cards: cards.value, saveCards: cards.save, now, review, setReview, panel, setPanel,
+    ...agenda.value, cards: cards.value, saveCards: cards.save, now, review: !!mode, everyone: mode === "everyone", setReview, panel, setPanel,
     failedSettings: [agenda.error && "agenda layout", cards.error && "card style"].filter(Boolean).join(" and "),
     retry: () => {
       if (agenda.error) agenda.save(agenda.value);
@@ -98,6 +98,15 @@ export function AgendaControls({ settings: s, onReview, colors, styleRow }: {
 }) {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!s.review) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open], :popover-open"))
+        s.setReview(false);
+    }
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [s.review, s.setReview]);
   function close() {
     s.setPanel(undefined);
     trigger.current?.focus();
@@ -130,18 +139,18 @@ export function AgendaControls({ settings: s, onReview, colors, styleRow }: {
         </select>
       </label>
     </>}
-    <button className="outline-new ag-focus ag-hint" data-hint={s.review ? undefined : "Focus mode"}
-      aria-label={s.review ? "Exit focus mode" : "Focus mode"} aria-pressed={s.review}
+    <button className="outline-new ag-focus"
+      aria-label={s.everyone ? "Exit overview" : s.review ? "Exit focus mode" : "Focus mode"} aria-pressed={s.review}
       onClick={() => { s.setPanel(undefined); onReview(); }}>
-      {s.review ? <><Minimize2 size={15} /> Exit focus</> : <Maximize2 size={15} />}
+      {s.review ? <><Minimize2 size={15} /> {s.everyone ? "Exit overview" : "Exit focus"}</> : <><Maximize2 size={15} /> <span>Focus</span></>}
     </button>
     {!s.review && <div className="ag-display" ref={root}>
       <button className="outline-new" ref={trigger} aria-expanded={!!s.panel}
         onClick={() => s.setPanel(s.panel ? undefined : "display")}>
-        <SlidersHorizontal size={15} /> Display
+        <SlidersHorizontal size={15} /> View
       </button>
       {s.panel === "display" && (
-        <div className="ag-options display-settings" role="group" aria-label="Display settings">
+        <div className="ag-options display-settings" role="group" aria-label="View settings">
           {!s.list && <label>Grid zoom
             <select autoFocus aria-label="Grid zoom" value={s.zoom}
               onChange={e => { s.change({ zoom: e.target.value as AgendaSettings["zoom"] }); close(); }}>

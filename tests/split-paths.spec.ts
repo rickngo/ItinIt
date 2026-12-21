@@ -85,7 +85,18 @@ test("splits from a visit, schedules parallel visits, previews and changes membe
   await button(editor, "Maya").click();
   await button(editor, "Plan separately").click();
   await expect(editor).toHaveCount(0);
-  await expect(profile(page).locator("option")).toHaveCount(3);
+  await expect(profile(page).locator("option")).toHaveText(["You", "Maya", "Jonah", "Everyone · Overview"]);
+  await profile(page).selectOption({ label: "Everyone · Overview" });
+  const overview = page.getByRole("region", { name: /daily agenda/ });
+  for (const name of ["Tile museum", "Riverside walk", "Lunch together"]) {
+    await expect(overview.getByRole("group", { name: new RegExp("^" + name + ",") })).toHaveCount(1);
+  }
+  await expect(overview.locator(".ag-add, .ag-resize, [draggable=true]")).toHaveCount(0);
+  await button(page, "List").click();
+  await expect(overview.getByRole("group", { name: /^Riverside walk,/ })).toBeVisible();
+  await button(page, "Grid").click();
+  await page.keyboard.press("Escape");
+  await expect(profile(page).locator("option:checked")).toHaveText("You");
   await expect(walk).toHaveCount(0);
   await expect(museum).not.toHaveAccessibleName(/Time conflict/);
   await expect(visit(page,"Lunch together")).toBeVisible();
@@ -185,13 +196,13 @@ test("retains working day and zoom across profiles, tabs and reloads but resets 
   await guest(roster,"Maya");
   await button(roster,"Save travelers").click();
   await page.getByLabel("Visible days").selectOption("3");
-  await button(page, "Display").click();
+  await button(page, "View").click();
   await page.getByLabel("Grid zoom").selectOption("Detailed");
   await button(page,"Next day").click();
   await expect(page.locator(".agenda-nav h2")).toContainText("Apr 6");
   await profile(page).selectOption({label:"Maya"});
   await expect(page.locator(".agenda-nav h2")).toContainText("Apr 6");
-  await button(page, "Display").click();
+  await button(page, "View").click();
   await expect(page.getByLabel("Grid zoom")).toHaveValue("Detailed");
   await button(page,"Activities").click();
   await button(page,"Itinerary").click();

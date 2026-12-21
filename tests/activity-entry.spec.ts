@@ -54,17 +54,16 @@ for (const phone of [false, true]) {
         await expect(header.getByRole("group", { name: "Library layout" })).toBeVisible();
         await expect(library.getByLabel("Filter by planning status")).toHaveCount(0);
         await expect(library.locator(".column-status, .library-quick-add")).toHaveCount(0);
-        const filters = library.locator(".library-filters");
-        const controls = await filters
-          .locator("select, input")
-          .evaluateAll((elements) =>
-            elements.map(
-              (element) =>
-                (element.closest(".search-input") ?? element).getBoundingClientRect().top,
-            ),
-          );
-        expect(controls).toHaveLength(3);
-        expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(1);
+        // Search and sort lead the full hotel toolbar. At phone width the
+        // two filters share the next line, below those first two controls.
+        const controls = await library.locator(".hotel-tools")
+          .locator(".search-input, .library-sort, .library-filters select")
+          .evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top));
+        expect(controls).toHaveLength(4);
+        expect(Math.abs(controls[0] - controls[1])).toBeLessThan(1);
+        expect(Math.abs(controls[2] - controls[3])).toBeLessThan(1);
+        if (phone) expect(controls[2]).toBeGreaterThan(controls[0]);
+        else expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(1);
         await add.click();
         const dialog = page.getByRole("dialog", { name: title });
         const name = dialog.getByRole("textbox", { name: "Name", exact: true });
@@ -179,7 +178,7 @@ for (const phone of [false, true]) {
       const library = page.locator(".activity-library.full");
       await expect(row).toHaveCount(1);
       await expect(row.getByText("2 visits")).toBeVisible();
-      await expect(row.getByRole("button", { name: "Schedule Textile studio" })).toBeVisible();
+      await expect(row.getByRole("button", { name: "Add another visit to Textile studio" })).toBeVisible();
       await row.getByText("2 visits").click();
       await expect(page.locator(".visit-line")).toHaveText([/Apr 9.*4:30 PM/, /Apr 9.*Anytime/]);
     });
@@ -279,7 +278,7 @@ test("pins new names once above filtered results and keeps selection, filters an
   await expect(page.locator(".activity-feedback")).toContainText("Name saved");
   await button("Undo").click();
   await expect(names).toHaveText(["Pottery lesson"]);
-  await button("Card view").click();
+  await button("Gallery view").click();
   await button("New activity").click();
   await page.locator(".quick-activity input").fill("Garden");
   await button("Add").click();
@@ -331,7 +330,7 @@ test("two visits keep separate dates, notes, bookings and times across a default
   const panel = page.locator(".activity-panel:visible");
   const day = page.getByLabel("Day", { exact: true });
   await button("Activities").click();
-  await button("Schedule Pottery studio visit").click();
+  await button("Add another visit to Pottery studio visit").click();
   await day.fill("2027-04-09");
   await page.getByLabel("Start time", { exact: true }).fill("17:00");
   await page.getByLabel("Visit notes").fill("Second visit");
@@ -414,7 +413,7 @@ test("schedules directly from the sidebar, recovers a failed visit and undoes ju
   const museum = page
     .locator("#planning-sidebar .idea-card")
     .filter({ hasText: "Kyoto Railway Museum" });
-  await museum.click();
+  await page.getByRole("button", { name: "Schedule Kyoto Railway Museum" }).press("Enter");
   const panel = page.locator(".visit-panel:visible");
   await expect(panel.getByLabel("Start time")).toHaveValue("");
   await panel.getByLabel("Visit notes").fill("Bring sketchbook");
@@ -429,11 +428,12 @@ test("schedules directly from the sidebar, recovers a failed visit and undoes ju
     };
   });
   const save = panel.getByRole("button", { name: "Add visit" });
-  await save.click();
+  await save.press("Enter");
   await expect(panel.getByRole("alert")).toHaveText("Device full");
   await expect(page.locator(".save-state")).toHaveText("Not saved");
+  await expect(save).toBeFocused();
   await expect(panel.getByLabel("Visit notes")).toHaveValue("Bring sketchbook");
-  await save.click();
+  await page.keyboard.press("Enter");
   const placed = page
     .getByRole("region", { name: /daily agenda/ })
     .getByRole("button", { name: "Kyoto Railway Museum", exact: true });

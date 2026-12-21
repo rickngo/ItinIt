@@ -1,6 +1,6 @@
 # ItinIt desktop implementation handoff
 
-**Phase 7 is ready for desktop beta review.** Stop here. Phase 8 has not started. The phone agenda’s day navigation and after-trip default remain open. Production requires separate explicit approval of the reviewed revision.
+**The Explorer desktop is ready for beta review.** See the [integrated review](explorer-stage-6.md) for fixes and verification across all three themes and the [Explorer rollout](explorer-plan.md) for the earlier stages. The Phase 7 handoff below records the previous baseline. Phase 8 has not started. The phone agenda’s day navigation and after-trip default remain open. Production requires separate explicit approval of the reviewed revision.
 
 ## Phase 7 handoff
 
@@ -217,6 +217,6 @@ Design the chronological agenda around today during the trip and the first day b
 
 ## Impeccable
 
-The original checkout has Impeccable 4.13.8 installed at `.agents/skills/impeccable`. The installation stays local. For a new checkout, use the Codex skill installer with [pbakaus/impeccable at the reviewed revision](https://github.com/pbakaus/impeccable/tree/98f0b42c348da5d7beb45b7f438b8cb98d397e90/.agents/skills/impeccable), path `.agents/skills/impeccable`, and the project’s `.agents/skills` as destination. Check launcher execute permissions and verify its version. No automatic hooks are required.
+The original checkout has Impeccable 4.13.8 installed at `.agents/skills/impeccable`. The installation stays local. For a new checkout, use the Codex skill installer with [pbakaus/impeccable at the reviewed revision](https://github.com/pbakaus/impeccable/tree/98f0b42c348da5d7beb45b7f438b8cb98d397e90/.agents/skills/impeccable), path `.agents/skills/impeccable`, and the project’s `.agents/skills` as destination. Check launcher execute permissions and verify its version. Keep automatic hooks disabled.
 
-Use the approved design and the implemented tokens and components in [DESIGN.md](../DESIGN.md). Follow the [phase-scoped review policy](../AGENTS.md#phase-scoped-impeccable-review).
+Use the approved design and the implemented tokens and components in [DESIGN.md](../DESIGN.md). Follow the [phase-scoped review policy](../AGENTS.md#phase-scoped-impeccable-review) for Explorer. The [rollout schedule](explorer-plan.md#impeccable-review-schedule) requires one focused Impeccable critique for each of Stages 1–5 and one comprehensive critique in Stage 6. The original Phase 7 scenarios inform Stage 6 and require no additional critique.

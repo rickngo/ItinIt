@@ -18,11 +18,37 @@ Use spacing, typography and visible labels to make the day, time, activity and o
 
 ### Desktop redesign
 
+#### Approved desktop direction
+
+The [implementation plan](explorer-plan.md) builds on the current beta. The [early Kyoto study](design/prototypes/workspace.html) records earlier visual alternatives. Keep the trip name as the trip switcher and dates beside it when space allows.
+
+Keep date navigation, traveler selection, Grid / List and view settings prominent. Combine saved items in a searchable Library with a type selector, visible drag affordances and explicit scheduling actions. Keep dedicated management pages. Offer quick edits and a full details panel. Preserve booking and draft safeguards in the app.
+
+[Explorer V2](design/prototypes/explorer.html) is the selected direction. Use an icon-only rail with accessible labels and tooltips. Switch to labeled top tabs when the rail would cost a visible day. Keep the same layout and controls across themes. Separate Library rows with thin rules. Default to Daybreak. Use the swallow, compact mountain illustration, warm paper, blue ink and softly tinted visits. Distinguish the italic wordmark from the upright serif trip name. Keep photography out of the planner.
+
+Give each management tab a distinct purpose. Activities supports search, filters and list or gallery browsing. Accommodation shows night coverage and compares stays. Transport puts journeys and their connections in chronological order. Keep the Library focused on scheduling.
+
+Keep Explorer’s distinct wordmark and compact activity rows. Use an accessible calendar-plus icon for scheduling. In Activities, stack region above subregion under **Location** and category above subcategory under **Category**. Use lighter text on the second line and a dash for a missing value. Keep the existing traveler Interest hearts. Return to a dated night strip above saved hotels so travelers can distinguish booked, planned and uncovered nights. Focus Transport on departures the traveler intends to catch and remove the “Needs a time” section.
+
+In Accommodation, selecting **Booked** in Saved hotels opens that reservation’s full stay. Distinguish separate bookings at the same hotel by check-in date. Start the planning shortcut at the earliest uncovered night. Each use advances to the next uncovered night and wraps around. Skip nights in transit or under comparison and hide the shortcut once all nights are covered.
+
+In Transport, group departures by date. Align the mode, departure, duration and connections, arrival, status and action across journeys. Show local times and the arrival date for overnight flights.
+
+Connect consecutive nights at the same hotel in one continuous strip. Show the hotel name, night count and booking status once per stay. Keep individual dates clickable, separate distinct reservations and make uncovered nights easy to spot. The [two-week Japan study](design/prototypes/explorer.html#japan-stays) tests wrapping after seven dates. A stay crossing the row boundary shows its night range on each row and opens the same editor from either row. Use seven dates per row for longer desktop trips. Group saved hotels by their recorded region in collapsible sections with counts. Order groups alphabetically, with missing regions under **Unassigned**. Never infer visit order from hotel locations. Use the existing region, subregion, category and planning status choices in Activities. Default Activities to no grouping and Accommodation to region groups. Remember grouping independently per tab. Provide labeled Expand all and Collapse all controls beside the grouping selector. When grouping by region or category, show only the subregion or subcategory in the corresponding row field.
+
+When all saved entries have one region, omit the redundant regional heading and group controls. Keep the preference for future multi-region views. Show an Unassigned group when both assigned and unassigned records are present.
+
+Preserve the existing app’s capabilities unless a specific removal is agreed. Keep advanced planning actions contextual. Retain Focus and card customization, with a visible Focus shortcut and settings in View. The [six-traveler study](design/prototypes/explorer.html#group) illustrates the calendar and Library together. Transport includes confirmed tickets and departures travelers intend to catch without a reservation.
+
+Open activity details for direct editing. Save changes to existing descriptive fields such as names, categories and notes automatically. Require explicit confirmation in the editor for schedule and booking changes. Show optional confirmation number, booking link, price and cancellation deadline when the traveler marks a visit, stay or journey **Booked**. The existing beta still supports untimed journeys. Use a 176 px minimum day width in Auto. Keep dated hotel comparisons with no three-hotel limit.
+
 Design the desktop planner first and check how each major decision affects phone use. Preserve existing capabilities and confirmed traveler needs. Reconsider the layout, navigation, interactions and visual identity, including the specific controls described below.
 
 Prioritize building the trip before departure. Keep the agenda at the center of planning. Travelers should be able to compare openings, place ideas and revise the schedule quickly. Give dates, times and activities visual priority over destination imagery. Use typography, spacing and color to make a dense itinerary feel welcoming.
 
-Keep the ItinIt name and swallow mark. Lead with places and experiences. Offer two themes in **Appearance**. **Daybreak** uses a mountain print, blue ink and gently tinted visits. **Rosewood** uses a flowering branch, plum type and an open schedule. Both use rounded corners, quieter hour lines and category icons without colored side stripes.
+Keep the ItinIt name and swallow mark. Lead with places and experiences. Keep all three themes in **Appearance**. **Daybreak** uses a mountain print, blue ink and gently tinted visits. **Rosewood** uses a flowering branch, plum type and an open schedule. **Explorer** uses sans-serif labels, teal accents and a compact plain header. All three use rounded corners, quiet hour lines and category icons without colored side stripes.
+
+The visible Daybreak and Explorer switcher belongs only in the comparison prototype. In the app, switch themes through **Appearance** to keep the trip header clear.
 
 Keep the choice personal across trips in this browser. The initial theme is Daybreak. Honor the existing light or dark preference, otherwise start with the device setting. Let the traveler change the theme, color mode and desktop illustration independently. A switch preserves drafts, bookings, per-trip colors and planning settings. Leave shared links and other travelers’ preferences independent.
 

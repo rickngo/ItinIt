@@ -1,14 +1,12 @@
 import { useState } from "react";
 import {
   elapsedTime,
-  endpointLabel,
-  formatTime,
   localEndpoint,
   ticketEndpoint,
   type SavedActivity,
   type TimeRange,
 } from "@/lib/model";
-import { airportZone, TicketSummary } from "./TicketTimes";
+import { airportZone, journeyEndpoint, TicketSummary } from "./TicketTimes";
 import { TimeZoneField } from "./TimeZoneField";
 import { changeDay, type Clock, type LegDraft } from "./journeyDraft";
 import { RequiredLabel } from "./RequiredLabel";
@@ -269,7 +267,7 @@ export default function LegFields({
                 connection,
                 elapsedTime(time.start, time.end),
                 walk &&
-                  "Arrive " + (end.date === l.start.date ? formatTime(end.time) : endpointLabel(time.end)),
+                  "Arrive " + (end.date === l.start.date ? end.time : journeyEndpoint(time.end)),
               ]
                 .filter(Boolean)
                 .join(" · ")
@@ -352,7 +350,7 @@ export default function LegFields({
         </div>
       </details>
       {reservedRoute && <small>Reserved route · {reservedRoute}</small>}
-      {ticket && <TicketSummary ticket={ticket} flight={flight} />}
+      {ticket && <TicketSummary ticket={ticket} flight={flight} label={journeyEndpoint} />}
     </fieldset>
   );
 }

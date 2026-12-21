@@ -34,8 +34,9 @@ import { PanelHeader } from "./ActivityPanel";
 
 function missingAfterEdit(trip: Trip, before: HotelStay, after: HotelStay) {
   const people = trip.travelers.length ? trip.travelers : [{ id: "", name: "" }];
-  return people.flatMap((person) => {
-    if (before.travelerIds && !before.travelerIds.includes(person.id)) return [];
+  const groups = new Map<string, string[]>();
+  for (const person of people) {
+    if (before.travelerIds && !before.travelerIds.includes(person.id)) continue;
     const missing = tripDays({ startDate: before.checkIn, endDate: addDays(before.checkOut, -1) }).filter(
       (day) => {
         if (day === trip.endDate) return false;
@@ -46,9 +47,19 @@ function missingAfterEdit(trip: Trip, before: HotelStay, after: HotelStay) {
         return !covered && nightInfo(trip, day, person.id).status === "Needs accommodation";
       },
     );
-    return missing.length
-      ? [(person.name ? person.name + " · " : "") + missing.map((d) => formatDate(d)).join(", ")]
-      : [];
+    if (!missing.length) continue;
+    const key = missing.join(",");
+    const names = groups.get(key) ?? [];
+    names.push(person.name);
+    groups.set(key, names);
+  }
+  return Array.from(groups, ([key, names]) => {
+    const days = key.split(",");
+    const who = names.length === people.length && people.length > 1 ? "Everyone" : names.join(", ");
+    const dates = days.length > 2 && addDays(days[0], days.length - 1) === days.at(-1)
+      ? formatDate(days[0]) + " – " + formatDate(days.at(-1)!)
+      : days.map((day) => formatDate(day)).join(", ");
+    return who ? who + " · " + dates : dates;
   });
 }
 
@@ -89,7 +100,9 @@ export default function StayEditor({
   const [options, setOptions] = useState<Candidate[]>(() =>
     original
       ? stayOptions(original).map((o) => candidate(hotels.find((a) => a.id === o.activityId)!, original))
-      : [candidate(hotels.find((a) => a.id === initial.activityId) ?? blank())],
+      : editor.stayCandidates
+        ? editor.stayCandidates.map(id => candidate(hotels.find(a => a.id === id)!))
+        : [candidate(hotels.find((a) => a.id === initial.activityId) ?? blank())],
   );
   const drafts = useRef(new Map<string, Candidate>());
   const [index, select] = useState(() =>
@@ -273,6 +286,13 @@ export default function StayEditor({
     />
   );
   const portal = visible && comparison && wide;
+  // The comparison is above the hotel list. Reveal it once on opening, without
+  // moving focus out of the editor or scrolling again on every price edit.
+  useEffect(() => {
+    if (!portal || !multi || override) return;
+    const frame = requestAnimationFrame(() => comparison?.scrollIntoView({ block: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, [portal, multi, override, comparison]);
   return (
     <>
       <PanelHeader

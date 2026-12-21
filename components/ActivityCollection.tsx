@@ -4,6 +4,10 @@ import {
   ArrowUp,
   BadgeCheck,
   CalendarPlus,
+  Check,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   CheckCircle2,
   Square, SquareCheck,
   Columns3,
@@ -21,12 +25,16 @@ import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import { itemIcon } from "./itemIcons";
 import { labels, type ActivityEdits, type Field } from "./useActivityEdits";
 import {
+  activityGroups,
   columns,
   compare,
   durationLabel,
   facets,
+  groupFields,
+  hasMultipleRegions,
   matches,
   placementLabel,
+  type ActivityGroup,
   type ActivityRow,
   type ActivityView,
   type Column,
@@ -195,12 +203,12 @@ export function QuickActivity({
 }
 
 const sizes = {
-  name: "minmax(195px,1.7fr)",
-  region: "minmax(128px,1fr)",
-  category: "minmax(130px,1fr)",
-  duration: "98px",
-  interest: "108px",
-  status: "minmax(154px,1.1fr)",
+  name: "minmax(165px,1.7fr)",
+  region: "minmax(103px,1fr)",
+  category: "minmax(110px,1fr)",
+  duration: "var(--duration-width, 98px)",
+  interest: "var(--interest-width, 108px)",
+  status: "minmax(140px,1.1fr)",
 };
 
 export default function ActivityCollection({
@@ -257,27 +265,92 @@ export default function ActivityCollection({
     const row = scroller.current?.querySelector<HTMLElement>('[data-selected="true"]');
     if (row?.offsetWidth) row.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected, view]);
-  const { group = "", sort: order = "name", widths = {}, hidden = [] } = settings;
+  const { sort: order = "name", widths = {}, hidden = [] } = settings;
+  const preference = "itinit.group.activities." + viewer;
+  const [preferred, setPreferred] = useState<ActivityGroup>("");
+  const [groupError, setGroupError] = useState(false);
+  useLayoutEffect(() => {
+    let saved = "";
+    try { saved = localStorage.getItem(preference) ?? ""; } catch { /* Optional device setting. */ }
+    setPreferred(groupFields.find(field => field === saved) ?? "");
+    setGroupError(false);
+  }, [preference]);
+  function chooseGroup(value: ActivityGroup) {
+    setPreferred(value);
+    try {
+      localStorage.setItem(preference, value);
+      setGroupError(false);
+    } catch {
+      setGroupError(true);
+    }
+  }
   const keys = Object.keys(columns) as Column[];
   const visible = keys.filter((k) => !hidden.includes(k));
   const shown = rows.filter((r) => matches(r, query, settings.filters));
   const matching = new Set(shown.map((r) => r.a.id));
   const pinned = recent.flatMap((id) => rows.filter((row) => row.a.id === id));
-  const rest = shown
-    .filter((r) => !recent.includes(r.a.id))
-    .sort(
-      (a, b) =>
-        (group && compare(a[group], b[group])) ||
-        (descending ? -1 : 1) * compare(a[order], b[order]) ||
-        compare(a.name, b.name),
-    );
+  const rest = shown.filter((r) => !recent.includes(r.a.id));
+  const canGroupRegions = hasMultipleRegions(rows);
+  const group = preferred === "region" && !canGroupRegions ? "" : preferred;
+  const field = group === "region" && !hasMultipleRegions(rest) ? "" : group;
+  function sortValue(row: ActivityRow) {
+    if (order === "region" && field === "region") return row.subRegion;
+    if (order === "category" && field === "category") return row.a.subcategory ?? "";
+    return row[order];
+  }
+  rest.sort((a, b) =>
+    (descending ? -1 : 1) * compare(sortValue(a), sortValue(b)) || compare(a.name, b.name),
+  );
+  const groups = activityGroups(rest, field);
+  // Searching exposes matches without changing which sections were open before.
+  const [folded, setFolded] = useState(new Set<string>());
+  const [searchFolded, setSearchFolded] = useState(new Set<string>());
+  const searching = !!query.trim() || Object.values(settings.filters ?? {}).some(v => v.length);
+  useLayoutEffect(() => {
+    setSearchFolded(new Set());
+    scroller.current?.scrollTo(0, 0);
+  }, [query, settings.filters]);
+  const collapsed = searching ? searchFolded : folded;
+  function fold(keys: string[], close: boolean) {
+    const next = new Set(collapsed);
+    for (const key of keys) {
+      if (close) next.add(key);
+      else next.delete(key);
+    }
+    (searching ? setSearchFolded : setFolded)(next);
+  }
+  const headers = {
+    ...columns,
+    region: field === "region" ? "Subregion" : field === "subRegion" ? "Region" : "Location",
+    category: field === "category" ? "Subcategory" : "Category",
+  };
   const selection = actions.group;
-  const orderIds = [...pinned, ...rest].map(row=>row.a.id);
-  useLayoutEffect(()=>{
-    if (selection.active && !selection.review && selection.ids.some(id=> !orderIds.includes(id)))
-      selection.selectAll(selection.ids.filter(id=>orderIds.includes(id)));
-  },[selection,orderIds]);
-  const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 50px";
+  // Recent exceptions remain individually selectable but are outside filtered bulk operations.
+  const orderIds = [...pinned, ...groups.flatMap(g => collapsed.has(g.key) ? [] : g.items)].map(row => row.a.id);
+  const bulkIds = orderIds.filter(id => matching.has(id));
+  const previousFilter = useRef({ query, filters: settings.filters });
+  useLayoutEffect(() => {
+    const changed = previousFilter.current.query !== query || previousFilter.current.filters !== settings.filters;
+    previousFilter.current = { query, filters: settings.filters };
+    if (!selection.active || selection.review) return;
+    const allowed = new Set(changed ? bulkIds : orderIds);
+    const kept = selection.ids.filter(id => allowed.has(id));
+    if (kept.length !== selection.ids.length) selection.selectAll(kept);
+  }, [query, settings.filters, selection, orderIds, bulkIds]);
+  const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 44px";
+  function quickFilter(key: "category" | "status", label: string) {
+    const values = settings.filters?.[key] ?? [];
+    const options = new Set([...rows.flatMap(r => r.values[key]), ...values]);
+    return <select className="quick-facet" aria-label={"Filter by " + facets[key].toLowerCase()}
+      value={values.length > 1 ? "multiple" : values[0] ?? ""}
+      onChange={e => update({ ...settings, filters: {
+        ...settings.filters, [key]: e.target.value ? [e.target.value] : [],
+      } })}>
+      <option value="">{label}</option>
+      {values.length > 1 && <option disabled value="multiple">{values.length} selected</option>}
+      {[...options].sort(compare).map(value => <option key={value}>{value}</option>)}
+    </select>;
+  }
   // A frame can arrive before React mounts the new row or replaces an inline input.
   const [focusTarget, requestFocus] = useState<{ row: string } | "details">();
   useLayoutEffect(() => {
@@ -297,6 +370,8 @@ export default function ActivityCollection({
   }
   function render(row: ActivityRow) {
     const { a, visits, booked, people } = row;
+    const scheduleAction = visits.length ? "Add another visit" : "Schedule";
+    const scheduleLabel = (visits.length ? "Add another visit to " : "Schedule ") + a.name;
     const mismatch = booked.some(v => v.mismatchedBookings?.some(b => b.activityId === a.id));
     const Icon = itemIcon(a.kind, a.subcategory);
     const active = selection.active ? selection.ids.includes(a.id) : selected === a.id;
@@ -354,7 +429,7 @@ export default function ActivityCollection({
                   if (selection.active || e.shiftKey || e.ctrlKey || e.metaKey) {
                     if (e.key === " " || e.key === "Enter") {
                       e.preventDefault();
-                      selection.pick(a.id,e,orderIds);
+                      selection.pick(a.id,e,bulkIds);
                       return;
                     }
                     if (e.key === "F2") return;
@@ -408,14 +483,14 @@ export default function ActivityCollection({
       ),
       region: (
         <div className="location-cell">
-          {inline("region", row.region)}
-          {inline("subRegion", row.subRegion)}
+          {field !== "region" && inline("region", row.region)}
+          {field !== "subRegion" && inline("subRegion", row.subRegion)}
         </div>
       ),
       category: (
         <div>
-          {inline("category", row.category)}
-          {inline("subcategory", a.subcategory || "General")}
+          {field !== "category" && inline("category", row.category)}
+          {inline("subcategory", a.subcategory)}
         </div>
       ),
       duration: inline("duration", durationLabel(row.duration)),
@@ -425,7 +500,7 @@ export default function ActivityCollection({
           viewer={viewer}
           viewerName={viewerName}
           name={a.name}
-          showCount
+          showCount={people.length > 0}
           disabled={interestDisabled}
           onToggle={() => toggle(a.id)}
         />
@@ -433,9 +508,11 @@ export default function ActivityCollection({
       status: (
         <button
           className="placement"
+          data-planned={visits.length > 0}
           title={visits.length ? "Show all visits for " + a.name : "Schedule " + a.name}
           onClick={() => (visits.length ? details(a.id, true) : schedule(a))}
         >
+          {visits.length > 0 && <Check size={14} aria-hidden="true" />}
           {visits.length > 1
             ? visits.length + " visits"
             : visits.length
@@ -458,7 +535,7 @@ export default function ActivityCollection({
         data-activity={a.id}
         data-selected={active}
         data-selecting={selection.active}
-        {...(!creating && !disabled ? selection.handlers(a.id,()=>orderIds) : {})}
+        {...(!creating && !disabled ? selection.handlers(a.id,()=>bulkIds) : {})}
         onClick={(e) => {
           if (!(e.target as Element).closest("button,input,select")) details(a.id);
         }}
@@ -470,8 +547,10 @@ export default function ActivityCollection({
         ))}
         <button
           className="icon schedule"
-          aria-label={"Schedule " + a.name}
-          title="Add to itinerary"
+          aria-label={scheduleLabel}
+          data-action={scheduleAction}
+          aria-description={[row.region, row.subRegion, a.subcategory, a.address].filter(Boolean).join(" · ") || undefined}
+          disabled={disabled}
           onClick={() => schedule(a)}
         >
           <CalendarPlus size={16} />
@@ -510,21 +589,24 @@ export default function ActivityCollection({
         )}
         <div className="activity-toolbar">
           {search}
+          {quickFilter("category", "All categories")}
+          {quickFilter("status", "All statuses")}
           {filters}
-          <select
-            aria-label="Group by"
-            value={group}
-            onChange={(e) =>
-              update({ ...settings, group: e.target.value as ActivityView["group"] })
-            }
-          >
-            <option value="">No grouping</option>
-            {(["region", "subRegion", "category", "status"] as const).map((k) => (
-              <option key={k} value={k}>
-                {facets[k]}
-              </option>
-            ))}
-          </select>
+          <div className="activity-grouping">
+            <select aria-label="Group by" value={group}
+              onChange={e => chooseGroup(e.target.value as ActivityGroup)}>
+              <option value="">No grouping</option>
+              {groupFields.filter(k => k !== "region" || canGroupRegions).map(k =>
+                <option key={k} value={k}>Group by {facets[k].toLowerCase()}</option>
+              )}
+            </select>
+            {field && groups.length > 0 && <>
+              <button className="icon" title="Expand all" aria-label="Expand all"
+                onClick={() => fold(groups.map(g => g.key), false)}><ChevronsUpDown size={16} /></button>
+              <button className="icon" title="Collapse all" aria-label="Collapse all"
+                onClick={() => fold(groups.map(g => g.key), true)}><ChevronsDownUp size={16} /></button>
+            </>}
+          </div>
           <select
             className="activity-sort"
             aria-label="Sort activities"
@@ -536,7 +618,7 @@ export default function ActivityCollection({
             {keys.flatMap((k) =>
               ["+", "-"].map((d) => (
                 <option key={k + d} value={k + d}>
-                  {columns[k]} {d === "+" ? "↑" : "↓"}
+                  {headers[k]} {d === "+" ? "↑" : "↓"}
                 </option>
               )),
             )}
@@ -551,6 +633,10 @@ export default function ActivityCollection({
             <Columns3 size={16} />
           </button>
           {layout}
+          {groupError && <div className="filter-chips" role="alert">
+            Couldn’t save grouping on this device.
+            <button className="activity-link" onClick={() => chooseGroup(preferred)}>Retry</button>
+          </div>}
           {customize && (
             <div className="column-options">
               {view === "list" && <span className="compact-columns-note">Widen the list to see location, category and duration.</span>}
@@ -566,7 +652,7 @@ export default function ActivityCollection({
                       })
                     }
                   />
-                  {columns[k]}
+                  {headers[k]}
                 </label>
               ))}
               <button
@@ -579,20 +665,20 @@ export default function ActivityCollection({
           )}
         </div>
       </div>
-      <SelectionBar selection={selection} order={orderIds} disabled={disabled || !!edits.drafts.length}/>
+      <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length}/>
       <div className={"activity-scroll " + view} ref={scroller}>
         <div className="activity-table" style={{ gridTemplateColumns: tracks }}>
           {view === "list" && (
             <div className="activity-head">
               {visible.map((k) => (
                 <div key={k}>
-                  <button aria-label={"Sort by " + columns[k]} onClick={() => sort(k)}>
-                    {columns[k]}
+                  <button aria-label={"Sort by " + headers[k]} onClick={() => sort(k)}>
+                    {headers[k]}
                     {order === k && (descending ? <ArrowDown size={14} /> : <ArrowUp size={14} />)}
                   </button>
                   <button
                     className="column-grip"
-                    aria-label={"Resize " + columns[k]}
+                    aria-label={"Resize " + headers[k]}
                     title="Drag or use arrow keys to resize"
                     onKeyDown={(e) => {
                       if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
@@ -634,11 +720,18 @@ export default function ActivityCollection({
               )}
             </>
           )}
-          {rest.map((row, i) =>
-            group && row[group] !== rest[i - 1]?.[group]
-              ? [<h3 key={"g" + row[group]}>{row[group] || "Unassigned"}</h3>, render(row)]
-              : render(row),
-          )}
+          {groups.map(({ key, label, items }) => {
+            const closed = collapsed.has(key);
+            return [
+              field && <h3 className="activity-group" key={key}>
+                <button aria-expanded={!closed} onClick={() => fold([key], !closed)}>
+                  <ChevronRight size={15} aria-hidden="true" />
+                  {label || "Unassigned"} <span>{items.length}</span>
+                </button>
+              </h3>,
+              !closed && items.map(render),
+            ];
+          })}
           {!shown.length && !pinned.length && (
             <p>
               {rows.length ? "No matching activities." : "Add a name to save your first activity."}

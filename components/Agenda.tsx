@@ -1,5 +1,6 @@
 "use client";
 
+import { readableDays, timeGutter } from "./workspaceLayout";
 import { dateRange } from "@/lib/accommodation";
 import { useItineraryNames } from "./ItineraryNames";
 import { createPortal } from "react-dom";
@@ -82,7 +83,9 @@ export type AgendaProps = {
   trip: Trip;
   colors?: Palette;
   readOnly?: boolean;
+  overview?: boolean;
   focusDay?: string;
+  editingDay?: string;
   settings?: AgendaSettings;
   cards?: CardSettings;
   interest?: Map<string, { name: string }[]>;
@@ -143,7 +146,9 @@ export default function Agenda({
   trip,
   colors = {},
   readOnly = false,
+  overview = false,
   focusDay,
+  editingDay,
   settings = initialSettings,
   cards = cardSettings.parse({}),
   interest,
@@ -336,6 +341,7 @@ export default function Agenda({
     };
   }, [openRegion]);
 
+  const [lastVisible, setLastVisible] = useState("");
   const horizontalPosition = useRef(0);
   const alignDay = useEffectEvent((box: HTMLElement, day = focusDay) => {
     if (!day || !box.clientWidth) return;
@@ -347,10 +353,32 @@ export default function Agenda({
     return header;
   });
 
-  useEffect(() => {
+  // Opening an editor can remove the selected column from the visible range.
+  // Move only when necessary and leave the working hour and editor focus alone.
+  const keepVisitVisible = useEffectEvent((box: HTMLElement) => {
+    if (!editingDay || !box.clientWidth || window.innerWidth <= 730) return;
+    const header = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(editingDay)}"]`);
+    if (!header) return;
+    const day = header.getBoundingClientRect();
+    const left = box.getBoundingClientRect().left;
+    if (day.left < left + timeGutter - 1 || day.right > left + box.clientWidth + 1) {
+      alignDay(box, editingDay);
+      onVisibleDay?.(editingDay);
+    }
+  });
+
+  useLayoutEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
+    let lastLeft = -1, lastWidth = -1;
     const update = () => {
+      if (pager && box.clientWidth && (lastLeft !== box.scrollLeft || lastWidth !== box.clientWidth)) {
+        lastLeft = box.scrollLeft;
+        lastWidth = box.clientWidth;
+        const edge = box.getBoundingClientRect().left + box.clientWidth;
+        const headers = Array.from(box.querySelectorAll<HTMLElement>("[data-ag-header]"));
+        setLastVisible(headers.findLast(header => header.getBoundingClientRect().right <= edge + 1)?.dataset.agHeader ?? "");
+      }
       const left = box.scrollLeft > 3;
       const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 3;
       setScrollLimits((previous) =>
@@ -362,31 +390,48 @@ export default function Agenda({
     // Day columns change width when a panel opens or the viewport changes.
     // Ignore a hidden tab so returning at the same width preserves free scrolling.
     let width = box.clientWidth;
-    const observer = new ResizeObserver(() => {
+    const sizeDays = () => {
+      if (pager && width) box.style.setProperty("--auto-days", String(readableDays(width)));
+    };
+    if (pager && !box.style.getPropertyValue("--auto-days")) {
+      sizeDays();
+      alignDay(box);
+    }
+    const measure = () => {
       if (box.clientHeight && pinned.current) {
-        const reserved = pinned.current.offsetHeight + (box.querySelector(".ag-anytime")?.clientHeight ?? 0)
+        const header = pinned.current.offsetHeight;
+        const anytime = box.querySelector<HTMLElement>(".ag-anytime");
+        const height = anytime?.offsetHeight ?? 0;
+        // Keep a short Anytime strip in sight without covering the working hours.
+        const pin = pager && window.innerWidth > 730 && height <= Math.min(90, box.clientHeight / 5);
+        anytime?.style.setProperty("top", pin ? header + "px" : "auto");
+        const reserved = header + height
           + (box.querySelector(".ag-clocks")?.clientHeight ?? 0);
         setAvailable(Math.max(120, box.clientHeight - reserved - 3));
-        box.style.scrollPaddingTop = pinned.current.offsetHeight + "px";
+        box.style.scrollPaddingTop = (header + (pin ? height : 0)) + "px";
       }
+      lastWidth = -1;
       if (box.clientWidth && box.clientWidth !== width) {
         width = box.clientWidth;
+        sizeDays();
         alignDay(box);
+        keepVisitVisible(box);
       }
       update();
-    });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(box);
     if (pinned.current) observer.observe(pinned.current);
     box.querySelectorAll(".ag-anytime,.ag-clocks").forEach(row => observer.observe(row));
     const surface = box.firstElementChild;
     if (surface) observer.observe(surface);
-    update();
     box.addEventListener("scroll", update, { passive: true });
     return () => {
       observer.disconnect();
       box.removeEventListener("scroll", update);
     };
-  }, [days.length, settings.anytime, hasFlexible, landings.length]);
+  }, [days.length, settings.anytime, hasFlexible, landings.length, pager, overview, list]);
 
   // Only align on initial preference load or an explicit jump. Observing a
   // different day during a pan must never snap the user back to a column.
@@ -394,7 +439,7 @@ export default function Agenda({
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (box && hasDay) alignDay(box);
-  }, [hasDay, settings.days, list, travelerId]);
+  }, [hasDay, settings.days, list, travelerId, overview]);
 
   // Preserve the top working time across zoom levels and separate scroll
   // positions for the proportional and chronological views.
@@ -418,7 +463,7 @@ export default function Agenda({
     if (!box || !reveal) return;
     const header = alignDay(box, reveal.day);
     if (!header) return;
-    const inset = pinned.current?.offsetHeight ?? header.offsetHeight;
+    const inset = parseFloat(box.style.scrollPaddingTop) || header.offsetHeight;
     if (reveal.now) {
       const line = box.querySelector<HTMLElement>(".ag-now");
       if (line) box.scrollTop += line.getBoundingClientRect().top - box.getBoundingClientRect().top
@@ -433,16 +478,21 @@ export default function Agenda({
       if (match) {
         const top =
           match.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        const limit = match.closest(".ag-anytime") ? pinned.current?.offsetHeight ?? 0 : inset;
         if (
-          top < inset ||
+          top < limit ||
           top + match.offsetHeight > box.clientHeight
         )
-          box.scrollTop += top - inset - 12;
+          box.scrollTop += top - limit - 12;
         box.scrollIntoView({ block: "nearest" });
         match.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
       }
     }
   }, [reveal]);
+
+  useLayoutEffect(() => {
+    if (scrollRef.current) keepVisitVisible(scrollRef.current);
+  }, [editingDay]);
 
   function page(direction: number) {
     const box = scrollRef.current;
@@ -845,9 +895,12 @@ export default function Agenda({
             localEndpoint(item.departure).date !== localEndpoint(item.arrival).date,
         }
       : undefined;
+    const participants = (item.pathId || item.unusualAttendance) && item.attendeeIds?.length && onEdit
+      ? travelerNames(trip, item.attendeeIds, selfId, labels) : undefined;
     const label = [
       title,
       categoryNames[item.category],
+      participants,
       time,
       location,
       leg && `Departs ${leg.departure}, arrives ${leg.arrival}, ${leg.duration}`,
@@ -895,9 +948,15 @@ export default function Agenda({
             Arrives · {leg.arrival}
           </span>
         )}
+        {!list && landing && span.legSegment === "last" && (
+          <span className="ag-landing-time" aria-hidden="true">
+            {item.route?.to} · {formatTime(localEndpoint(item.arrival!).time)}
+          </span>
+        )}
       </>
     ) : (
       <CardContent settings={cards} icon={Icon} title={title} time={time}
+        participants={participants}
         category={item.tags?.join(", ") || categoryNames[item.category]}
         duration={durationLabel(end - start)} location={location || item.region}
         attending={item.unusualAttendance ? item.attendeeIds?.length : undefined}
@@ -928,7 +987,7 @@ export default function Agenda({
             {content}
           </button>
         ) : (
-          <div className="ag-event-title" role="group" aria-label={label}>
+          <div className="ag-event-title" role="group" aria-label={label} title={overview ? label : undefined}>
             {content}
             {item.conflict && <span className="ag-sr">Time conflict</span>}
           </div>
@@ -1077,7 +1136,7 @@ export default function Agenda({
   function planHeader(span: SplitSpan, pinned = false) {
     const { split, start, end, header } = span;
     const path = pathFor(split, travelerId ?? "") ?? split.paths[0];
-    const names = travelerNames(trip, path.travelerIds, selfId, labels) || path.name;
+    const names = overview ? "Separate plans" : travelerNames(trip, path.travelerIds, selfId, labels) || path.name;
     const finish = preview?.id === split.id && span.last ? preview.end : end;
     const clock = clockFields(split.time);
     const duration = span.last ? rangeLabel(start, finish) :
@@ -1085,7 +1144,7 @@ export default function Agenda({
     const label = names + " · " + duration;
     const short = span.last ? "until " + clockLabel(finish).replace(":00", "") :
       "until " + formatDate(localEndpoint(split.time.end).date);
-    const compact = path.travelerIds.length > 2 ? travelerNames(trip, path.travelerIds.slice(0, 1), selfId, labels) +
+    const compact = !overview && path.travelerIds.length > 2 ? travelerNames(trip, path.travelerIds.slice(0, 1), selfId, labels) +
       " +" + (path.travelerIds.length - 1) : names;
     const content = <><span>{list ? names : compact}</span><span>{list ? duration : short}</span></>;
     return <div key={split.id} className="ag-plan-header" data-ag-entry={split.id} data-minute={start}
@@ -1146,6 +1205,9 @@ export default function Agenda({
     </div>;
   }
 
+  const rangeEnd = focusDay && lastVisible > focusDay && (focusDay.slice(0, 7) === lastVisible.slice(0, 7)
+    ? Number(lastVisible.slice(-2)) : formatDate(lastVisible, { month: "short", day: "numeric" }));
+  const workingDayLabel = focusDay && formatDate(focusDay, { weekday: "short", month: "short", day: "numeric" });
   const dayButtons = (
     <>
       <button
@@ -1164,11 +1226,16 @@ export default function Agenda({
       >
         <ChevronRight size={16} />
       </button>
+      {pager && workingDayLabel && <h2 title="First date is the default day for new plans"
+        aria-label={["Trip agenda", workingDayLabel, rangeEnd && "through " + formatDate(lastVisible), "Default day for new plans"].filter(Boolean).join(" · ")}>
+        {workingDayLabel}
+        {rangeEnd && <span className="agenda-range"> – {rangeEnd}</span>}
+      </h2>}
     </>
   );
 
   return (
-    <section className={`ag-board${list ? " ag-list" : ""}`} data-density={settings.days} aria-label={`${trip.title} daily agenda`}>
+    <section className={`ag-board${list ? " ag-list" : ""}`} data-density={settings.days} data-overview={overview} aria-label={`${trip.title} daily agenda`}>
       <div
         className="ag-scroll"
         ref={scrollRef}
@@ -1218,7 +1285,7 @@ export default function Agenda({
           <div className="ag-pinned" ref={pinned}>
           <div className="ag-row ag-head">
             <div className="ag-gutter ag-pager">
-              {pager ? createPortal(dayButtons, pager) : dayButtons}
+              {pager ? <>{createPortal(dayButtons, pager)}<span>Local</span></> : dayButtons}
             </div>
             {days.map((day) => (
               <div className="ag-day-head" data-ag-header={day} data-working={focusDay === day}
@@ -1284,6 +1351,7 @@ export default function Agenda({
                   key={day}
                   className={`ag-strip-cell ag-stay-cell${hasTransition && hasOngoing ? " ag-stay-mixed" : ""}`}
                   data-ag-overnight={day}
+                  data-coverage={!checkins.length && !hasOngoing ? night?.status : undefined}
                   data-drop={dropTarget?.strip === "stay" && dropTarget.day === day}
                   onDragOver={(event) =>
                     allowDrop(event, { day, strip: "stay" })

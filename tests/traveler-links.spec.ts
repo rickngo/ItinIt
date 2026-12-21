@@ -193,7 +193,7 @@ test.describe("local account sessions", () => {
     await expect(button(p, "Link an account")).toHaveCount(0);
     await expect(button(group(p, "John"), "This is me")).toBeVisible();
     await p.keyboard.press("Escape");
-    await button(p, "My trips").click();
+    await button(p, t.title + " · My trips").click();
     await button(p, "Create trip").click();
     await p.getByLabel("Trip name").fill("Two nights");
     await p.getByLabel("Destination", { exact: true }).fill("Kyoto");

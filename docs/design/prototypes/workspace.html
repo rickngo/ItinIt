@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>ItinIt · Desktop navigation study</title>
+  <style>
+    @font-face {
+      font-family: DM;
+      src: url(../../../app/fonts/dm-sans.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        14px DM,
+        system-ui;
+      color: var(--ink);
+      --ink: #192f30;
+      --accent: #096d63;
+      --wash: #dbf0ea;
+      --side: #f6f9f8;
+      --line: #e2e9e7;
+      --muted: #576d6c;
+      --r: 9px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      min-width: 920px;
+    }
+    body.precision {
+      --ink: #202329;
+      --accent: #292e38;
+      --wash: #e6e8ef;
+      --side: #f7f8fa;
+      --line: #e3e5ea;
+      --muted: #5d6473;
+      --r: 5px;
+      font-family: system-ui;
+      font-size: 13px;
+    }
+    body.atelier {
+      --ink: #342a29;
+      --accent: #994225;
+      --wash: #ffe8d9;
+      --side: #faf7f3;
+      --line: #ebe5de;
+      --muted: #71615b;
+      --r: 14px;
+    }
+    .atelier h2,
+    .atelier .date strong,
+    .atelier .event b {
+      font-family: Georgia;
+      font-weight: 500;
+      font-size: 17px;
+    }
+    .atelier h2 {
+      font-size: 25px;
+    }
+    .atelier .date strong {
+      font-size: 26px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      border-radius: var(--r);
+      padding: 8px 10px;
+    }
+    button,
+    select {
+      cursor: pointer;
+      font-weight: 550;
+    }
+    button,
+    .row,
+    header,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button {
+      justify-content: center;
+      white-space: nowrap;
+    }
+    button:hover,
+    select:hover {
+      background: #8295911c;
+    }
+    button.active {
+      background: var(--wash);
+      color: var(--accent);
+    }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+    svg {
+      flex: none;
+      stroke-width: 1.75;
+    }
+    .primary {
+      background: var(--accent);
+      color: white;
+    }
+    .primary:hover {
+      background: var(--ink);
+    }
+    main,
+    section,
+    article {
+      display: flex;
+      min-height: 0;
+      min-width: 0;
+      flex: 1;
+    }
+    section {
+      flex-direction: column;
+    }
+    header,
+    .bar,
+    .libhead {
+      height: 60px;
+      flex: none;
+      border-bottom: 1px solid var(--line);
+      padding: 0 18px;
+    }
+    header {
+      gap: 16px;
+    }
+    .brand {
+      font-size: 21px;
+      letter-spacing: -1px;
+      font-weight: 850;
+      gap: 5px;
+    }
+    .brand svg {
+      width: 26px;
+      height: 26px;
+      color: var(--accent);
+      stroke-width: 2.5;
+    }
+    nav {
+      width: 88px;
+      border-right: 1px solid var(--line);
+      flex-direction: column;
+      padding: 18px 4px;
+      gap: 9px;
+    }
+    nav .brand {
+      margin-bottom: 20px;
+    }
+    nav button {
+      flex-direction: column;
+      font-size: 11px;
+      width: 100%;
+      gap: 6px;
+      padding: 11px 2px;
+    }
+    nav button svg {
+      width: 20px;
+      height: 20px;
+    }
+    .top nav {
+      width: auto;
+      height: 49px;
+      flex-direction: row;
+      gap: 3px;
+      padding: 0 20px;
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .top nav button {
+      flex-direction: row;
+      width: auto;
+      font-size: 13px;
+      padding: 8px 12px;
+    }
+    .top nav button svg {
+      width: 16px;
+      height: 16px;
+    }
+    .top nav .brand {
+      margin: 0 24px 0 0;
+    }
+    h2,
+    h3 {
+      margin: 0;
+      letter-spacing: -0.6px;
+    }
+    h2 {
+      font-size: 22px;
+    }
+    h3 {
+      font-size: 17px;
+    }
+    small,
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .push {
+      margin-left: auto;
+    }
+    aside {
+      width: 244px;
+      background: var(--side);
+      border-right: 1px solid var(--line);
+      overflow: auto;
+      flex: none;
+    }
+    .libhead,
+    .bar {
+      height: 54px;
+    }
+    .libhead button {
+      padding: 6px;
+    }
+    .pad {
+      padding: 15px;
+    }
+    input,
+    select,
+    .border,
+    .search {
+      background: white;
+      border: 1px solid var(--line);
+    }
+    .search {
+      padding-left: 9px;
+      color: var(--muted);
+    }
+    .search input {
+      border: 0;
+      min-width: 0;
+      width: 100%;
+      color: var(--ink);
+    }
+    #kind {
+      margin: 10px 0;
+      width: 100%;
+      font-size: 13px;
+    }
+    details {
+      margin: 15px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 650;
+      margin-bottom: 9px;
+    }
+    .idea {
+      padding: 11px 6px;
+      gap: 7px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      margin: 6px 0;
+      cursor: grab;
+      font-size: 13px;
+    }
+    .idea:hover {
+      border-color: var(--accent);
+    }
+    .idea button {
+      padding: 4px;
+    }
+    .idea small,
+    .event small {
+      display: block;
+      margin-top: 3px;
+    }
+    .idea > svg:first-child {
+      color: #899794;
+    }
+    .bar {
+      gap: 3px;
+    }
+    .bar b {
+      margin: 0 10px;
+    }
+    .segment {
+      background: var(--side);
+      padding: 3px;
+      border-radius: var(--r);
+      gap: 0;
+      border: 1px solid var(--line);
+    }
+    .segment button {
+      padding: 5px 9px;
+      font-size: 13px;
+    }
+    .segment .active {
+      background: white;
+      box-shadow: 0 1px 4px #10242620;
+    }
+    #scroll {
+      overflow: auto;
+      flex: 1;
+      overscroll-behavior: contain;
+      position: relative;
+      min-height: 0;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: 58px repeat(6, var(--day));
+      width: max-content;
+      --hour: 60px;
+    }
+    .precision #grid {
+      --hour: 54px;
+    }
+    .axis,
+    .column {
+      position: relative;
+      border-right: 1px solid var(--line);
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--hour) - 1px),
+        var(--line) calc(var(--hour) - 1px) var(--hour)
+      );
+      height: calc(15 * var(--hour));
+    }
+    .axis,
+    .corner {
+      position: sticky;
+      left: 0;
+      background: white;
+      z-index: 3;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+    }
+    .corner,
+    .head {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: white;
+      border-right: 1px solid var(--line);
+    }
+    .corner {
+      z-index: 5;
+    }
+    .date {
+      height: 65px;
+      padding: 0 12px;
+      gap: 10px;
+    }
+    .date strong {
+      font-size: 24px;
+      letter-spacing: -1px;
+    }
+    .date small {
+      display: block;
+    }
+    .date b {
+      font-size: 13px;
+    }
+    .date button {
+      padding: 3px;
+      color: var(--muted);
+    }
+    .stay,
+    .free {
+      height: 31px;
+      padding: 0 10px;
+      font-size: 12px;
+      gap: 5px;
+      background: var(--wash);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .free {
+      background: white;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .corner > * {
+      justify-content: center;
+      padding: 0;
+      font-size: 11px;
+    }
+    .axis div {
+      height: var(--hour);
+      padding-top: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .event {
+      position: absolute;
+      left: 5px;
+      right: 5px;
+      padding: 8px 9px;
+      display: block;
+      text-align: left;
+      white-space: normal;
+      overflow: hidden;
+      font-size: 13px;
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+      line-height: 1.22;
+    }
+    .event:hover {
+      filter: brightness(0.97);
+      background: var(--bg);
+    }
+    .event,
+    .tag {
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .event small {
+      color: inherit;
+      font-weight: 450;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .event b {
+      font-weight: 680;
+    }
+    .event svg {
+      vertical-align: -2px;
+      margin-right: 5px;
+      width: 14px;
+      height: 14px;
+    }
+    .precision .event {
+      padding: 5px 7px;
+    }
+    .atelier .event {
+      padding: 6px 8px;
+    }
+    .food {
+      --fg: #884619;
+      --bg: #fff0dd;
+    }
+    .nature {
+      --fg: #135f50;
+      --bg: #ddf3e9;
+    }
+    .art {
+      --fg: #63429a;
+      --bg: #f0eafd;
+    }
+    .ride {
+      --fg: #23578d;
+      --bg: #e4efff;
+    }
+    .tag {
+      padding: 6px;
+      border-radius: 7px;
+      display: flex;
+    }
+    footer {
+      padding: 8px 18px;
+      background: #1b2429;
+      color: white;
+      gap: 16px;
+      font-size: 13px;
+      flex: none;
+    }
+    footer button {
+      color: #d1dcde;
+      font-size: 13px;
+      padding: 6px 10px;
+    }
+    footer button.active {
+      color: #172328;
+      background: #fff;
+    }
+    footer .row {
+      gap: 2px;
+    }
+    footer span {
+      color: #b9c7cb;
+    }
+    #measure {
+      font-variant-numeric: tabular-nums;
+    }
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 16px 70px #10242629;
+      padding: 22px;
+      color: inherit;
+      width: 350px;
+    }
+    dialog::backdrop {
+      background: #15232818;
+    }
+    dialog.full {
+      margin: 0 0 0 auto;
+      height: 100%;
+      max-height: none;
+      border-radius: 0;
+      width: 375px;
+    }
+    dialog input,
+    dialog select {
+      display: block;
+      width: 100%;
+      margin: 6px 0 16px;
+    }
+    dialog p {
+      line-height: 1.6;
+    }
+    dialog .idea {
+      cursor: default;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 1150px) {
+      aside {
+        width: 216px;
+      }
+      .bar,
+      header {
+        padding: 0 9px;
+        gap: 2px;
+      }
+      .optional {
+        display: none;
+      }
+      .bar button {
+        padding: 7px;
+      }
+      .idea {
+        gap: 4px;
+      }
+      .idea > svg:first-child {
+        display: none;
+      }
+    }
+
+    .search {
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+    .search input {
+      padding-left: 2px;
+    }
+    .search:focus-within {
+      outline: 2px solid var(--accent);
+    }
+    .event {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      justify-content: start;
+      gap: 0;
+    }
+    .event b {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 1;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .event.tall b {
+      -webkit-line-clamp: 2;
+    }
+    .event small {
+      white-space: nowrap;
+    }
+    button:disabled {
+      opacity: 0.48;
+      cursor: default;
+    }
+    .head .stay {
+      border: none;
+    }
+    .head:not(.lead) .stay {
+      color: transparent;
+    }
+    .head.lead .stay {
+      overflow: visible;
+      position: relative;
+      z-index: 1;
+    }
+    .head.lead {
+      z-index: 5;
+    }
+    .corner {
+      z-index: 6;
+    }
+    @media (max-width: 1080px) {
+      footer {
+        gap: 6px;
+        padding: 8px;
+      }
+      footer span {
+        display: none;
+      }
+    }
+  </style>
+  <main>
+    <nav id="nav">
+      <div class="row brand"><i data-lucide="compass"></i>ItinIt</div>
+      <button class="active" onclick="home()">
+        <i data-lucide="calendar-days"></i>Itinerary
+      </button>
+      <button onclick="collection(0)">
+        <i data-lucide="map-pin"></i>Activities
+      </button>
+      <button onclick="collection(1)">
+        <i data-lucide="bed-double"></i>Stays
+      </button>
+      <button onclick="collection(2)">
+        <i data-lucide="train-front"></i>Transport
+      </button>
+    </nav>
+    <section id="workspace">
+      <header>
+        <button onclick="trip()">
+          <h2>Kyoto in Spring</h2>
+          ⌄</button
+        ><span class="muted">Apr 5 – 10, 2027</span>
+        <div class="push row muted"><i data-lucide="check"></i>Sample trip</div>
+        <button id="undo" disabled title="Undo" onclick="restore()">
+          <i data-lucide="undo-2"></i> Undo
+        </button>
+        <button class="border" onclick="legend()">
+          <i data-lucide="palette"></i>Legend
+        </button>
+      </header>
+      <article>
+        <aside id="library">
+          <div class="row libhead">
+            <h3>Library</h3>
+            <button class="primary push" onclick="createIdea()">
+              <i data-lucide="plus"></i>New
+            </button>
+          </div>
+          <div class="pad">
+            <div class="row search">
+              <i data-lucide="search"></i
+              ><input
+                type="search"
+                placeholder="Search library"
+                aria-label="Search library"
+                id="query"
+                oninput="renderLibrary()"
+              />
+            </div>
+            <select
+              id="kind"
+              aria-label="Library type"
+              onchange="renderLibrary()"
+            >
+              <option>All types</option>
+              <option>Activities</option>
+              <option>Stays</option>
+              <option>Transport</option>
+            </select>
+            <div id="ideas"></div>
+          </div>
+        </aside>
+        <section>
+          <div class="row bar">
+            <button
+              id="toggle"
+              title="Toggle Library"
+              aria-label="Toggle Library"
+              onclick="library.hidden=!library.hidden;layout()"
+            >
+              <i data-lucide="panel-left-close"></i>
+            </button>
+            <button id="prev" aria-label="Previous day" onclick="move(-1)">
+              <i data-lucide="chevron-left"></i>
+            </button>
+            <button id="next" aria-label="Next day" onclick="move(1)">
+              <i data-lucide="chevron-right"></i>
+            </button>
+            <b id="range"></b><small class="optional">JST</small>
+            <div class="push"></div>
+            <button onclick="travelers()">
+              <i data-lucide="group"></i><span id="person">Everyone</span> ⌄
+            </button>
+            <div class="row segment" id="modes">
+              <button class="active" onclick="setList(false)">Grid</button
+              ><button onclick="setList(true)">List</button>
+            </div>
+            <button onclick="settings()">
+              <i data-lucide="sliders-horizontal"></i>View
+            </button>
+          </div>
+          <div
+            id="scroll"
+            tabindex="0"
+            aria-label="Itinerary, use left and right arrows to move between days"
+          >
+            <div id="grid"></div>
+            <div hidden id="list" class="pad"></div>
+          </div>
+        </section>
+      </article>
+    </section>
+  </main>
+  <footer>
+    <span>Style</span>
+    <div class="row" id="styles">
+      <button>Precision</button><button class="active">Explorer</button
+      ><button>Atelier</button>
+    </div>
+    <span>Navigation</span>
+    <div class="row" id="layouts">
+      <button class="active">Rail</button><button>Top tabs</button
+      ><button>Auto</button>
+    </div>
+    <b class="push" id="measure"></b>
+  </footer>
+  <dialog id="popup"></dialog>
+  <script src="icons.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      sc = $("scroll"),
+      grid = $("grid"),
+      library = $("library"),
+      popup = $("popup");
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      places = [
+        "Higashiyama",
+        "Arashiyama",
+        "Fushimi",
+        "Sakyo",
+        "Uji",
+        "Nakagyo",
+      ];
+    const types = {
+      food: "utensils",
+      nature: "trees",
+      art: "landmark",
+      ride: "train-front",
+    };
+    let events = [
+      [0, 8, 1, "Morning coffee", "food"],
+      [0, 10, 1.5, "Kiyomizu-dera", "nature"],
+      [0, 12.5, 1.5, "Lunch at Nishiki Market", "food"],
+      [0, 15, 3, "Explore Gion", "art"],
+      [1, 8.5, 1, "Train to Arashiyama", "ride"],
+      [1, 10, 1.5, "Bamboo grove walk", "nature"],
+      [1, 12, 1.5, "Riverside soba", "food"],
+      [1, 14, 1.5, "Tenryu-ji gardens", "nature"],
+      [2, 8, 2, "Fushimi Inari hike", "nature"],
+      [2, 11, 1, "Tea and wagashi", "food"],
+      [2, 14, 1.5, "Pottery studio visit", "art", true],
+      [3, 9, 1.5, "Philosopher’s Path", "nature"],
+      [3, 13, 2, "Kyoto City Museum", "art"],
+      [4, 10, 1.5, "Uji tea houses", "nature"],
+      [4, 12, 1, "Matcha lunch", "food"],
+      [4, 14, 2, "Byodo-in Temple", "art"],
+      [5, 9, 1.5, "Farewell brunch", "food"],
+      [5, 12, 1, "Train to Osaka", "ride"],
+    ];
+    const saved = [
+      ["Evening on the Kamo River", "nature", "Downtown Kyoto"],
+      ["Kyoto Railway Museum", "art", "Shimogyo"],
+      ["Sake tasting", "food", "Fushimi"],
+      ["Garden of Fine Arts", "art", "Sakyo"],
+    ];
+    let width = 0,
+      count = 5,
+      first = 0,
+      limit = 5,
+      previous = null,
+      isList = false,
+      filter = 0;
+    const esc = (s) =>
+      String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll('"', "&quot;");
+    const icon = (k) => symbols[types[k] || k] || "";
+    const time = (t) => Math.floor(t) + (t % 1 ? ":30" : ":00");
+    const date = (d) => days[d] + " · Apr " + (5 + d);
+    const visible = (e) =>
+      !filter || e[4] != "art" || (e[0] % 2) + 1 === filter;
+    function layout() {
+      // Base Auto on the open Library so hiding it never moves the navigation.
+      const available =
+        document.body.clientWidth -
+        parseFloat(getComputedStyle(library).width) -
+        58;
+      const fits = (pixels) => Math.min(limit, Math.floor(pixels / 176));
+      const top =
+        navigation === "Top tabs" ||
+        (navigation === "Auto" && fits(available) > fits(available - 88));
+      const host = top ? $("workspace") : document.querySelector("main");
+      if ($("nav").parentNode !== host) {
+        document.body.classList.toggle("top", top);
+        host.prepend($("nav"));
+      }
+      count = Math.max(
+        1,
+        Math.min(limit, Math.floor((sc.clientWidth - 58) / 176)),
+      );
+      width = (sc.clientWidth - 58) / count;
+      grid.style.setProperty("--day", width + "px");
+      first = Math.min(first, 6 - count);
+      sc.scrollLeft = first * width;
+      update();
+    }
+    function update() {
+      grid
+        .querySelectorAll(".head")
+        .forEach((el, d) => el.classList.toggle("lead", d === first));
+      $("range").textContent = isList
+        ? "Apr 5 – 10"
+        : "Apr " + (5 + first) + (count > 1 ? " – " + (4 + first + count) : "");
+      $("prev").disabled = isList || !first;
+      $("next").disabled = isList || first + count >= 6;
+      $("measure").textContent = isList
+        ? "6 days · List"
+        : count +
+          " full days  ·  " +
+          Math.floor(width) +
+          " px/day  ·  " +
+          ($("nav").parentNode === $("workspace") ? "Top tabs" : "88 px rail");
+    }
+    function move(n) {
+      first = Math.min(6 - count, Math.max(0, first + n));
+      sc.scrollLeft = first * width;
+      update();
+    }
+    sc.onscroll = () => {
+      if (!isList && width) {
+        first = Math.round(sc.scrollLeft / width);
+        update();
+      }
+    };
+    sc.onkeydown = (e) => {
+      if (!isList && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        move(e.key === "ArrowLeft" ? -1 : 1);
+      }
+    };
+    function choose(id, fn) {
+      const group = $(id);
+      group.onclick = (e) => {
+        if (e.target.tagName !== "BUTTON") return;
+        group.querySelector(".active").classList.remove("active");
+        e.target.classList.add("active");
+        fn(e.target.textContent);
+        layout();
+      };
+    }
+    let navigation = "Rail";
+    choose("layouts", (v) => (navigation = v));
+    choose("styles", (v) => {
+      for (const name of ["precision", "atelier"])
+        document.body.classList.toggle(name, v.toLowerCase() === name);
+    });
+    function render() {
+      grid.innerHTML =
+        '<div class="corner"><div class="date">JST</div><div class="stay">Stay</div><div class="free">Anytime</div></div>' +
+        days
+          .map(
+            (day, d) =>
+              `<div class="head"><div class="row date"><strong>${5 + d}</strong><div><small>${day} · Apr</small><b>${places[d]}</b></div><button class="push" aria-label="Add on ${day}" onclick="add(${d})">${icon("plus")}</button></div><div class="row stay">${icon("bed-double")} Hana House · 5 nights ${icon("badge-check")}</div><div class="row free">${d === 3 ? "Browse bookshops" : ""}</div></div>`,
+          )
+          .join("") +
+        '<div class="axis">' +
+        Array.from(
+          { length: 15 },
+          (_, i) => "<div>" + time(i + 7) + "</div>",
+        ).join("") +
+        "</div>" +
+        days
+          .map(
+            (_, d) =>
+              `<div class="column" ondragover="event.preventDefault()" ondrop="drop(event,${d})">${events.map((e, i) => (e[0] === d && visible(e) ? `<button draggable="${!e[5]}" ondragstart="drag(event,${i})" onclick="edit(${i})" title="${esc(e[3])}" class="event ${e[4]} ${e[2] > 1 ? "tall" : ""}" style="top:calc(var(--hour)*${e[1] - 7} + 2px);height:calc(var(--hour)*${e[2]} - 4px)"><b>${icon(e[4])}${esc(e[3])}</b><small>${time(e[1])} – ${time(e[1] + e[2])}</small>${e[5] ? "<small>✓ Booked</small>" : ""}</button>` : "")).join("")}</div>`,
+          )
+          .join("");
+      $("list").innerHTML = days
+        .map(
+          (_, d) =>
+            "<h3>" +
+            date(d) +
+            " · " +
+            places[d] +
+            "</h3><p>Hana House</p>" +
+            events
+              .map((e, i) => [e, i])
+              .filter(([e]) => e[0] === d && visible(e))
+              .sort(([a], [b]) => a[1] - b[1])
+              .map(
+                ([e, i]) =>
+                  `<button onclick="edit(${i})">${time(e[1])} – ${time(e[1] + e[2])} ${icon(e[4])} ${esc(e[3])} ${e[5] ? "✓ Booked" : ""}</button>`,
+              )
+              .join("") +
+            "<hr>",
+        )
+        .join("");
+      renderLibrary();
+      layout();
+    }
+    function setList(v) {
+      isList = v;
+      grid.hidden = v;
+      $("list").hidden = !v;
+      [...$("modes").children].forEach((b, i) =>
+        b.classList.toggle("active", i === +v),
+      );
+      sc.scrollTop = 0;
+      layout();
+    }
+    function home() {
+      setList(false);
+      first = 0;
+      layout();
+    }
+  </script>
+  <script>
+    function show(title, body, full = false) {
+      popup.classList.toggle("full", full);
+      popup.innerHTML =
+        `<div class="row"><h3>${esc(title)}</h3><button class="push" aria-label="Close" onclick="popup.close()">${icon("x")}</button></div>` +
+        body;
+      if (!popup.open) popup.showModal();
+    }
+    popup.onclick = (e) => {
+      if (e.target === popup) {
+        const r = popup.getBoundingClientRect();
+        if (
+          e.clientX < r.left ||
+          e.clientX > r.right ||
+          e.clientY < r.top ||
+          e.clientY > r.bottom
+        )
+          popup.close();
+      }
+    };
+    function trip() {
+      show(
+        "My trips",
+        "<p>✓ Kyoto in Spring<br>Apr 5 – 10, 2027</p><small>One fictional trip in this study. Reload to reset your changes.</small>",
+      );
+    }
+    function legend() {
+      show(
+        "Legend",
+        Object.keys(types)
+          .map(
+            (k, i) =>
+              `<p class="row"><span class="tag ${k}">${icon(k)}</span>${["Food & drink", "Outdoors", "Culture", "Transport"][i]}</p>`,
+          )
+          .join(""),
+      );
+    }
+    function settings() {
+      show(
+        "Days in view",
+        "<p>Show up to this many days, keeping each at least 176 px wide.</p>" +
+          [3, 4, 5, 6]
+            .map(
+              (n) =>
+                `<button onclick="limit=${n};popup.close();layout()">${n === limit ? "✓ " : ""}${n} days</button>`,
+            )
+            .join(""),
+      );
+    }
+    function travelers() {
+      show(
+        "Travelers",
+        "<p>Culture visits are split between travelers in this example.</p>" +
+          ["Everyone", "Mia", "Kai"]
+            .map(
+              (s, i) =>
+                `<button onclick="filter=${i};$('person').textContent='${s}';popup.close();render()">${i === filter ? "✓ " : ""}${s}</button>`,
+            )
+            .join(""),
+      );
+    }
+    function items() {
+      return [
+        ...saved,
+        ["Hana House", "bed-double", "Apr 5 – 10"],
+        ...events
+          .filter(
+            (e, i) =>
+              !saved.some((a) => a[0] === e[3]) &&
+              events.findIndex((a) => a[3] === e[3]) === i,
+          )
+          .map((e) => [e[3], e[4], places[e[0]]]),
+      ];
+    }
+    function rows(type, q = "", planned = null) {
+      return (
+        items()
+          .map(([name, k, loc], i) => {
+            const stay = k === "bed-double",
+              found = stay || events.some((e) => e[3] === name);
+            if (
+              (type && type !== (stay ? 2 : k === "ride" ? 3 : 1)) ||
+              !(name + " " + loc).toLowerCase().includes(q) ||
+              (planned !== null && planned !== found)
+            )
+              return "";
+            return `<div class="idea row" draggable="${!stay}" ondragstart="drag(event,${-1 - i})">${stay ? "" : icon("grip-vertical")}<span class="tag ${stay ? "nature" : k}">${icon(k)}</span><div><b>${esc(name)}</b><small>${esc(loc)}</small></div>${stay ? "" : `<button class="push" aria-label="Schedule ${esc(name)}" onclick="schedule(${i})">${icon("plus")}</button>`}</div>`;
+          })
+          .join("") || "<small>No matches</small>"
+      );
+    }
+    function renderLibrary() {
+      $("ideas").innerHTML = [false, true]
+        .map(
+          (p) =>
+            `<details ${!p || $("query").value || $("kind").selectedIndex ? "open" : ""}><summary>${p ? "Planned" : "Unplanned"}</summary>${rows($("kind").selectedIndex, $("query").value.toLowerCase(), p)}</details>`,
+        )
+        .join("");
+    }
+    function collection(i) {
+      show(["Activities", "Stays", "Transport"][i], rows(i + 1), true);
+    }
+    function createIdea() {
+      show(
+        "New activity",
+        '<form onsubmit="event.preventDefault();saveIdea()"><input id="name" placeholder="Activity name" required maxlength="50"><button class="primary">Add to Library</button></form>',
+      );
+      $("name").focus();
+    }
+    function saveIdea() {
+      if (!$("name").value.trim()) return;
+      saved.unshift([$("name").value.trim(), "nature", "Kyoto"]);
+      $("query").value = "";
+      $("kind").selectedIndex = 0;
+      renderLibrary();
+      popup.close();
+    }
+    function drag(e, i) {
+      e.dataTransfer.setData("application/x-itinit", String(i));
+    }
+    function drop(e, d) {
+      e.preventDefault();
+      const data = e.dataTransfer.getData("application/x-itinit");
+      if (!data) return;
+      const i = Number(data),
+        start =
+          7 +
+          Math.floor(
+            ((e.clientY - e.currentTarget.getBoundingClientRect().top) /
+              e.currentTarget.clientHeight) *
+              30,
+          ) /
+            2;
+      if (i < 0) schedule(-1 - i, d, start, true);
+      else if (events[i] && !events[i][5])
+        commit(i, [d, start, ...events[i].slice(2)]);
+    }
+    function schedule(i, d = first, start = 9, instant = false) {
+      const [name, k] = items()[i],
+        entry = [d, start, 1, name, k];
+      if (instant) commit(-1, entry);
+      else edit(-1, false, entry);
+    }
+    function add(d) {
+      edit(-1, false, [d, 9, 1, "", "nature"]);
+    }
+    let draft;
+    function edit(i, full = false, e = events[i]) {
+      draft = e.slice();
+      if (e[5])
+        return show(
+          e[3],
+          "<p>✓ Booked · " +
+            date(e[0]) +
+            "<br>" +
+            time(e[1]) +
+            " – " +
+            time(e[1] + e[2]) +
+            "</p><small>Booked visits are read-only in this study.</small>",
+        );
+      show(
+        i < 0 ? "Schedule activity" : e[3],
+        `<form id="editor">
+ ${full || i < 0 ? `<label>Activity<input id="title" required maxlength="50" value="${esc(e[3])}"></label>` : ""}
+ <label>Day<select id="day">${days.map((_, d) => `<option ${d === e[0] ? "selected" : ""}>${date(d)}</option>`).join("")}</select></label>
+ <div class="row"><label>Start<select id="start">${Array.from({ length: 30 }, (_, j) => `<option value="${7 + j / 2}" ${7 + j / 2 === e[1] ? "selected" : ""}>${time(7 + j / 2)}</option>`).join("")}</select></label>
+ <label>Duration<select id="duration">${[1, 1.5, 2, 2.5, 3].map((n) => `<option value="${n}" ${n === e[2] ? "selected" : ""}>${n} h</option>`).join("")}</select></label></div>
+ ${
+   full
+     ? `<label>Category<select id="category">${Object.keys(types)
+         .map(
+           (k, j) =>
+             `<option value="${k}" ${k === e[4] ? "selected" : ""}>${["Food", "Outdoors", "Culture", "Transport"][j]}</option>`,
+         )
+         .join(
+           "",
+         )}</select></label><label>Notes<input id="notes" value="${esc(e[6] || "")}"></label>`
+     : ""
+ }
+ <div class="row">${full ? "" : `<button type="button" onclick="edit(${i},true,readDraft())">More details</button>`}<button class="primary push">Save</button></div></form>`,
+        full,
+      );
+      $("editor").onsubmit = (ev) => {
+        ev.preventDefault();
+        commit(i, readDraft());
+      };
+    }
+    function readDraft() {
+      return [
+        $("day").selectedIndex,
+        +$("start").value,
+        +$("duration").value,
+        $("title")?.value.trim() || draft[3],
+        $("category")?.value || draft[4],
+        false,
+        $("notes")?.value || "",
+      ];
+    }
+    function commit(i, e) {
+      const [d, t, h] = e;
+      if (
+        !e[3] ||
+        t + h > 22 ||
+        events.some(
+          (a, j) => j !== i && a[0] === d && a[1] < t + h && a[1] + a[2] > t,
+        )
+      ) {
+        alert("Choose a free time between 07:00 and 22:00 for this prototype.");
+        return;
+      }
+      previous = events.slice();
+      $("undo").disabled = false;
+      events[i < 0 ? events.length : i] = e;
+      if (d < first || d >= first + count) first = d;
+      popup.close();
+      render();
+    }
+    function restore() {
+      events = previous;
+      $("undo").disabled = true;
+      render();
+    }
+    lucide.createIcons();
+    render();
+    new ResizeObserver(layout).observe(sc);
+  </script>
+</html>

@@ -4,9 +4,7 @@ import {
   elapsedTime,
   flightLandings,
   formatDate,
-  formatTime,
   journeysFor,
-  endpointLabel,
   pendingArrival,
   makeRange,
   newId,
@@ -25,7 +23,7 @@ import { isCalendarDate } from "@/lib/legacy";
 import { isTimeZone } from "@/lib/timeZones";
 import type { LegPlan } from "@/lib/planning";
 import { transportPresets } from "./itemIcons";
-import { readTicket, ticketInput } from "./TicketTimes";
+import { journeyEndpoint, readTicket, ticketInput } from "./TicketTimes";
 import type { VisitEditor } from "./useVisitPanels";
 
 export type Clock = ReturnType<typeof ticketInput>;
@@ -182,7 +180,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
           throw Error(
             "This connection leaves before the previous arrival." +
               (previous
-                ? " Arrive " + endpointLabel(previous.end) + ", depart " + endpointLabel(time.start) + "."
+                ? " Arrive " + journeyEndpoint(previous.end) + ", depart " + journeyEndpoint(time.start) + "."
                 : " Check the dates."),
           );
         if (previous) connection = elapsedTime(previous.end, time.start) + " connection";
@@ -265,7 +263,7 @@ export function changes(before: LegDraft[], after: LegDraft[]) {
       const clock = (v: Clock) =>
         [
           a.date !== b.date && isCalendarDate(v.date) && formatDate(v.date),
-          v.time ? formatTime(v.time) : "Anytime",
+          v.time || "Anytime",
           a.zone !== b.zone && v.zone,
           v.later && "second occurrence",
         ]

@@ -103,7 +103,7 @@ export function Comparison({
               <h4>{a.name || "New hotel"}</h4>
               <small className="stay-area">{area}</small>
               <div>
-                <b>{price?.total ?? "No quote"}</b>
+                <b>{price?.total ?? "No quote for these dates"}</b>
                 {price && " total"}
               </div>
               {price && (

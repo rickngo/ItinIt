@@ -184,6 +184,14 @@ function clockTime(time: string | null): string {
   return time ? timeString(timeMinutes(time) % 1440) : "";
 }
 
+function splitInterval(time: TimeRange) {
+  const start = localEndpoint(time.start);
+  const end = localEndpoint(time.end);
+  if (start.date !== end.date || start.zone !== end.zone)
+    return endpointLabel(time.start) + " – " + endpointLabel(time.end);
+  return formatDate(start.date) + " · " + formatTime(start.time) + "–" + formatTime(end.time) + " · " + start.zone;
+}
+
 function defaultEnd(start: string): string {
   return timeString(Math.min(timeMinutes(start) + DEFAULT_VISIT_DURATION, 2879));
 }
@@ -275,6 +283,7 @@ export function ItemForm({
   const [late, setLate] = useState(
     Boolean(initial.time && timeMinutes(initial.time) >= 1440),
   );
+  const dayField = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [optionDecision, setOptionDecision] = useState<OptionDecision | null>(
@@ -432,6 +441,17 @@ export function ItemForm({
   const selectedPath = period && travelerId && pathFor(period, travelerId);
   const audience = initial.attendeeIds?.length ? travelerNames(trip, initial.attendeeIds, undefined, labels) : "Everyone";
   const outside = period && occurrenceTime && !fitsSplit(period.time, occurrenceTime);
+  const splitError = period && item.pathId && error.includes("split window");
+  function restoreVisitTime() {
+    change("date", initial.date);
+    setPlacement("timed");
+    setStart(clockTime(initial.time));
+    setEnd(clockTime(initial.endTime));
+    setLate(Boolean(initial.time && timeMinutes(initial.time) >= 1440));
+    setEditTicket(false);
+    setError("");
+    requestAnimationFrame(() => dayField.current?.focus());
+  }
   const separate = (mode: "new" | "attendance") => <button type="button" className="activity-link"
     disabled={dirty || busy} onClick={() => onSeparate?.(mode)}>
     {mode === "new" ? "Plan separately" : "Customize"}
@@ -1132,6 +1152,7 @@ export function ItemForm({
             <RequiredLabel>{stay ? "Check-in" : "Day"}</RequiredLabel>
             <input
               type="date"
+              ref={dayField}
               autoFocus={savedActivity}
               required
               min={trip.startDate}
@@ -1409,7 +1430,12 @@ export function ItemForm({
             </small>}
         </div>
       )}
-      {error && (
+      {splitError && period ? (
+        <div className="error" role="alert">
+          Keep this visit within the separate plan on {splitInterval(period.time)}.
+          {" "}<button type="button" className="activity-link" onClick={restoreVisitTime}>Restore original time</button>
+        </div>
+      ) : error && (
         <p role="alert" className="error">
           {error}
         </p>

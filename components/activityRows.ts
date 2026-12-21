@@ -23,10 +23,11 @@ export const facets = {
 };
 export type Facet = keyof typeof facets;
 export type Filters = Partial<Record<Facet, string[]>>;
+export const groupFields = ["region", "subRegion", "category", "status"] as const;
+export type ActivityGroup = "" | typeof groupFields[number];
 export type ActivityView = {
   filters?: Filters;
   sort?: Column;
-  group?: "" | "region" | "subRegion" | "category" | "status";
   hidden?: Column[];
   widths?: Partial<Record<Column, number>>;
 };
@@ -114,6 +115,27 @@ export function activityRows(
 export type ActivityRow = ReturnType<typeof activityRows>[number];
 export const compare = (a: string | number, b: string | number) =>
   String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+
+const groupKey = (value: string) => value.trim().toLowerCase();
+
+export function hasMultipleRegions(rows: ActivityRow[]) {
+  return new Set(rows.map(row => groupKey(row.region))).size > 1;
+}
+
+// Preserve the current sort within each section. Missing values come last.
+export function activityGroups(rows: ActivityRow[], field: ActivityGroup) {
+  const groups = new Map<string, { key: string; label: string; items: ActivityRow[] }>();
+  for (const row of rows) {
+    const label = field ? row[field].trim() : "";
+    const key = JSON.stringify([field, groupKey(label)]);
+    const section = groups.get(key) ?? { key, label, items: [] };
+    section.items.push(row);
+    groups.set(key, section);
+  }
+  return [...groups.values()].sort((a, b) =>
+    Number(!a.label) - Number(!b.label) || compare(a.label, b.label),
+  );
+}
 
 export function matches(row: ActivityRow, query: string, filters: Filters = {}) {
   return (

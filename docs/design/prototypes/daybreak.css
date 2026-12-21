@@ -1,0 +1,134 @@
+/* Daybreak artwork and swallow from components/TripArtwork.tsx */
+@font-face {
+  font-family: Fraunces;
+  src: url(../../../app/fonts/fraunces.woff2);
+  font-weight: 100 900;
+}
+body {
+  --ink: #1c3448;
+  --muted: #536374;
+  --accent: #255979;
+  --wash: #e9efef;
+  --side: #fbf9f3;
+  --line: #e2e5e4;
+  --art-paper: #faf5ea;
+  --sun: #f19264;
+  --paper: #fffefa;
+  --serif: Fraunces, Georgia, serif;
+  background: var(--paper);
+}
+header {
+  background: var(--art-paper);
+  gap: 10px;
+  height: 68px;
+}
+header::after {
+  content: "";
+  align-self: stretch;
+  flex: 1;
+  order: 1;
+  background: url(daybreak.svg) center bottom / contain no-repeat;
+}
+header .push,
+header .push ~ button {
+  order: 2;
+}
+header h2,
+#desk h1,
+.date strong,
+.libhead h3 {
+  font-family: var(--serif);
+  font-weight: 580;
+}
+header h2 {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+}
+.brand svg {
+  width: 34px;
+}
+.top nav button {
+  border-radius: 24px;
+}
+.axis,
+.corner,
+.head,
+.free,
+.search,
+dialog {
+  background: var(--paper);
+}
+.food {
+  --bg: #f9eddf;
+  --fg: #745038;
+}
+.nature {
+  --bg: #e1efe7;
+  --fg: #235d54;
+}
+.art {
+  --bg: #ede9f4;
+  --fg: #60507b;
+}
+.ride {
+  --bg: #e4edf4;
+  --fg: #31577a;
+}
+.event {
+  border-radius: 12px;
+}
+.event b,
+.idea b,
+.record > button:first-child b,
+.hotel button b,
+.journey b,
+.listEntry b {
+  font: 580 14px/1.22 var(--serif);
+  color: var(--ink);
+}
+.event b svg {
+  color: var(--fg);
+}
+.event.half b {
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  header {
+    gap: 6px;
+  }
+  header h2 {
+    font-size: 21px;
+  }
+}
+#grid:not(.outlined) .event {
+  border-color: transparent;
+}
+.lead .date strong {
+  position: relative;
+  isolation: isolate;
+  color: white;
+}
+.lead .date strong::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: var(--accent);
+  z-index: -1;
+}
+
+.lead .date strong {
+  margin-right: 6px;
+}
+.service b,
+#desk .savedTitle h3,
+.stayName b {
+  font-family: var(--serif);
+  font-weight: 580;
+}
+.service b {
+  font-size: 15px;
+}

@@ -4,6 +4,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   CircleUserRound,
+  CalendarDays,
+  MapPin,
+  BedDouble,
+  Pencil,
+  Share2,
   ChevronDown,
   Plus,
   TrainFront,
@@ -44,12 +49,12 @@ import Agenda from "./Agenda";
 import { AgendaControls, useAgendaSettings } from "./AgendaSettings";
 import { Appearance, useAppearance } from "./Appearance";
 import { Swallow, TripArtwork } from "./TripArtwork";
-import { useWorkspace } from "./useWorkspace";
+import { useWorkspace, useWorkspaceLayout } from "./useWorkspace";
 import { startDraftDrag } from "./agendaDrag";
 import { ColorEditor, designColors, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection, type LibraryMemory } from "./Library";
 import StayEditor from "./StayEditor";
-import { dateRange, sameDates, type Dates } from "@/lib/accommodation";
+import { coverage, dateRange, sameDates, type Dates } from "@/lib/accommodation";
 import JourneyEditor from "./JourneyEditor";
 import Transport from "./Transport";
 import { Accommodation } from "./TripLogistics";
@@ -173,6 +178,7 @@ export default function Planner() {
     [tab, setTab] = useState<"agenda" | LibrarySection>("agenda");
   const appearance = useAppearance();
   const [styleRow, setStyleRow] = useState<HTMLDivElement | null>(null);
+  const stayTrigger = useRef<{button: HTMLButtonElement; day?: string; stay?: string} | null>(null);
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const [pager, setPager] = useState<HTMLDivElement | null>(null);
   const sidebarToggle = useRef<HTMLButtonElement>(null);
@@ -186,13 +192,6 @@ export default function Planner() {
     local.find((t) => t.id === selection) ||
     all[0] ||
     sampleTrip;
-  const workspace = useWorkspace("itinit.workspace." + (account?.id ?? "local") + "." + trip.id);
-  const [journeySearches] = useState(() => new Map<string,string>());
-  const { day: focusDay, focus } = workspace;
-  const workingDay =
-    focusDay >= trip.startDate && focusDay <= trip.endDate
-      ? focusDay
-      : trip.startDate;
   const [reveal, setReveal] = useState<{ day: string; now?: boolean; entry?: string; region?: string }>();
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
@@ -249,6 +248,16 @@ export default function Planner() {
   const planningFor = trip.travelers.find(t => t.id === viewer.id) ?? defaultPerson;
   const travelerId = viewer.id;
   const agenda = useAgendaSettings(trip, account?.id ?? "local",travelerId);
+  const layout = useWorkspaceLayout(agenda.days);
+  const compact = layout.navigation === "compact";
+  const workspace = useWorkspace("itinit.workspace." + (account?.id ?? "local") + "." + trip.id, compact);
+  const [journeySearches] = useState(() => new Map<string,string>());
+  const { day: focusDay, focus } = workspace;
+  const workingDay =
+    focusDay >= trip.startDate && focusDay <= trip.endDate
+      ? focusDay
+      : trip.startDate;
+
   function switchProfile(id: string) {
     group.cancel();
     panels.switchTo();
@@ -495,11 +504,19 @@ export default function Planner() {
     }
     if (m.kind === "picker" || (m.kind === "item" && m.initial.date &&
       m.initial.kind !== "block" && ["activity","food"].includes(m.initial.category))) {
-      panels.visit({ ...m, travelerId });
+      panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
       return;
     }
     open(m);
   };
+  function focusJourney(id?: string) {
+    requestAnimationFrame(() => {
+      const row = id && document.querySelector<HTMLButtonElement>(
+        '.journeys.full [data-journey="' + CSS.escape(id) + '"]',
+      );
+      (row || document.querySelector<HTMLButtonElement>(".journeys.full .library-new"))?.focus();
+    });
+  }
   function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Item["route"]) {
     workspace.closeDrawer();
     setError("");
@@ -512,6 +529,7 @@ export default function Planner() {
       fresh: !journey,
       travelerId: planningFor.id,
       initial: { ...initial, id: journey?.id ?? initial.id, title: first?.label ?? "", route },
+      journeyTimeLeg: !time ? journey?.legs.find((leg) => leg.pending)?.id : undefined,
       journeyDrop:
         journey && time ? { day, time, legId: journey.legs.find((l) => l.pending)?.id } : undefined,
       dirty: !!time || !!route,
@@ -813,11 +831,6 @@ export default function Planner() {
     );
   }
   const days = tripDays(trip);
-  const workingDayLabel = formatDate(workingDay, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
   const dateLabel =
     formatDate(trip.startDate, { month: "short", day: "numeric" }) +
     " – " +
@@ -868,13 +881,29 @@ export default function Planner() {
       });
     },
   };
+  const typePicker = !compact && (
+    <select className="library-type" aria-label="Library type" value={workspace.section}
+      onChange={event => {
+        workspace.select(event.target.value as typeof workspace.section);
+        // Each collection owns its filters and remounts with its saved search.
+        requestAnimationFrame(() => document.querySelector<HTMLSelectElement>("#planning-sidebar .library-type")?.focus());
+      }}>
+      <option value="all">All types</option>
+      <option value="activity">Activities</option>
+      <option value="hotel">Stays</option>
+      <option value="transport">Transport</option>
+    </select>
+  );
   const shelf = (full = false, section: LibrarySection = "activity") => section === "transport" ?
-    <Transport key={trip.id} trip={trip} person={travelerId} searches={journeySearches} disabled={disabled} full={full}
-      drawer={workspace.header === "compact"} profiles={profileSwitch} selected={panels.active?.initial.id} notice={savedNotice} onOpen={openJourney}
+    <Transport key={trip.id} typePicker={!full && typePicker} trip={trip} person={travelerId} searches={journeySearches} disabled={disabled} full={full}
+      drawer={compact} profiles={profileSwitch} selected={panels.active?.initial.id} notice={savedNotice} onOpen={openJourney}
       onExpand={() => {navigate("transport");document.getElementById("tab-transport")?.focus();}}/> : (
     <Library
       actions={actions}
-      key={trip.id + section}
+      key={trip.id + (full ? section : workspace.section)}
+      typePicker={!full && typePicker}
+      mixed={!full && workspace.section === "all"}
+      onJourney={openJourney}
       section={section}
       onExpand={() => {
         navigate(section);
@@ -883,10 +912,19 @@ export default function Planner() {
       entries={entries}
       travelerId={travelerId}
       onAddStay={id => openStay(workingDay,id)}
+      onOpenStay={(id, activityId) => {
+        const existing = entries.find(item => item.id === id);
+        if (existing) openStay(existing.date!, undefined, { ...existing, activityId });
+      }}
+      onCompareHotels={stayCandidates => {
+        const day = coverage(trip, travelerId).find(n => n.status === "Needs accommodation")?.day ?? workingDay;
+        panels.visit({ kind: "item", base: trip, fresh: true, travelerId, dirty: true,
+          initial: blankItem(day, null, "hotel"), stayCandidates });
+      }}
       memory={libraryMemory}
       trip={trip}
       full={full}
-      drawer={workspace.header === "compact"}
+      drawer={compact}
       disabled={disabled}
       colors={colors}
       interestByActivity={interestByActivity}
@@ -906,15 +944,19 @@ export default function Planner() {
   const unavailable = localBlocked && !cloudEntry;
   const failed = edits.drafts.find(d => d.error);
   const [resumeId, setResumeId] = useState("");
-  const draftFocus = useRef<"resume" | "visit" | null>(null);
+  const draftFocus = useRef<"resume" | "visit" | "retry" | null>(null);
   useEffect(() => {
     const target = draftFocus.current;
+    if (target === "retry" && busy) return;
     draftFocus.current = null;
     if (target === "resume") document.querySelector<HTMLButtonElement>(".paused-drafts button")?.focus();
     if (target === "visit") document.querySelector<HTMLElement>(
       ".visit-panel:not([hidden]) form :is(input,textarea,select):enabled",
     )?.focus();
-  }, [panels.active?.initial.id]);
+    // Wait for React to re-enable submit after a failed write.
+    if (target === "retry" && document.activeElement === document.body)
+      document.querySelector<HTMLButtonElement>(".visit-panel:not([hidden]) form > footer .primary")?.focus();
+  }, [panels.active, busy]);
   const paused = panels.drafts.filter(d => d !== panels.active);
   const otherDraft = paused.find(d => d.initial.id === resumeId) ?? paused[0];
   function draftLabel(d: VisitEditor) {
@@ -934,15 +976,29 @@ export default function Planner() {
   }, [unsavedAnywhere]);
   const editing = group.review || editingColors || warning || overlap || unsaved || panels.active ||
     (overlay && ["new", "item", "picker", "split", "trip-settings", "travelers"].includes(overlay.kind));
+  // Overview is a temporary review mode, never a traveler or a saved profile.
+  const overview = agenda.everyone && profiles.length > 1 && tab === "agenda";
+  function review(mode: boolean | "everyone") {
+    panels.switchTo();
+    workspace.closeDrawer();
+    group.cancel();
+    agenda.setPanel(undefined);
+    agenda.setReview(mode);
+  }
   const profileSwitch = (
     <div className="plan-switch">
       {profiles.length > 1 && (
         <label className="day-select">
           <select
             aria-label="Viewing itinerary"
-            title={"Viewing " + (labels.get(viewer.id) ?? viewer.name) + "’s itinerary"}
-            value={travelerId}
-            onChange={(e) => (e.target.value ? switchProfile(e.target.value) : show({ kind: "travelers" }))}
+            title={overview ? "Everyone · Read-only overview" : "Viewing " + (labels.get(viewer.id) ?? viewer.name) + "’s itinerary"}
+            value={overview ? "" : travelerId}
+            onChange={e => {
+              if (e.target.selectedOptions[0].hasAttribute("data-overview")) return review("everyone");
+              if (e.target.selectedOptions[0].hasAttribute("data-manage")) return show({ kind: "travelers" });
+              if (overview) agenda.setReview(false);
+              switchProfile(e.target.value);
+            }}
           >
             {profiles.map((t) => (
               <option key={t.id} value={t.id}>
@@ -950,7 +1006,9 @@ export default function Planner() {
                 {t.id === identity && (labels.get(t.id) ?? t.name) !== "You" ? " (you)" : ""}
               </option>
             ))}
-            {cloudEntry && !agenda.review && !group.active && <option value="">Manage travelers…</option>}
+            {tab === "agenda" && (!compact || overview) &&
+              <option value="" data-overview>Everyone · Overview</option>}
+            {cloudEntry && !agenda.review && !group.active && <option value="manage" data-manage>Manage travelers…</option>}
           </select>
         </label>
       )}
@@ -1019,29 +1077,74 @@ export default function Planner() {
     </ul>
   );
 
-  const heading = (
-    <div className="trip-identity">
-      <h1 title={trip.title}>{trip.title}</h1>
-      <p>{dateLabel} · {days.length} {days.length === 1 ? "day" : "days"} · {trip.destination}</p>
+  const viewTools = (
+    <div className="trip-view-tools">
+      <Recovery
+        key={historyKey}
+        trip={trip}
+        {...history}
+        onFailure={setRecoveryFailed}
+        disabled={
+          disabled ||
+          !!edits.drafts.length ||
+          !!panels.active?.dirty ||
+          group.active ||
+          !!overlay ||
+          !!warning ||
+          !!overlap ||
+          !!bookingReview ||
+          !!attendanceReview ||
+          editingColors ||
+          agenda.review
+        }
+        save={async (next, notice, base) => {
+          await persist(next, false, false, base, { recovery: true });
+          if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
+            panels.switchTo();
+          setResult(notice);
+        }}
+      />
+      <span className="save-state" role="status"
+        data-problem={Boolean(unavailable || error || recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay))}>
+        {!ready || saving ? <LoaderCircle size={15} /> :
+          cloudEntry ? <Cloud size={15} /> : <Laptop size={15} />}
+        {status}
+      </span>
+      <div className="legend-trigger">
+        <button className="legend-settings" onClick={() => show({ kind: "legend" })}>
+          <PaletteIcon size={15} aria-hidden="true" /> Legend
+        </button>
+        {overlay?.kind !== "legend" && (
+          <div className="legend-preview" aria-hidden="true">{categoryKey}</div>
+        )}
+      </div>
     </div>
+  );
+  const dates = dateLabel + " · " + days.length + (days.length === 1 ? " day" : " days");
+  const openTrips = () => show({ kind: "trips" });
+  const brand = (
+    <a className="wordmark" href="/" aria-label="ItinIt home">
+      <Swallow />
+    </a>
   );
   const sections = (
     <nav className="tabs" aria-label="Trip sections">
-      {(
-        [
-          ["agenda", "Itinerary"],
-          ["activity", "Activities"],
-          ["hotel", "Accommodation"],
-          ["transport", "Transport"],
-        ] as const
-      ).map(([key, label]) => (
+      {!compact && brand}
+      {([
+        ["agenda", "Itinerary", CalendarDays],
+        ["activity", "Activities", MapPin],
+        ["hotel", "Accommodation", BedDouble],
+        ["transport", "Transport", TrainFront],
+      ] as const).map(([key, label, Icon]) => (
         <button
           key={key}
           id={"tab-" + key}
+          aria-label={label}
           aria-current={tab === key ? "page" : undefined}
           onClick={() => navigate(key)}
         >
-          {label}
+          {!compact && <Icon size={18} aria-hidden="true" />}
+          <span>{label}</span>
         </button>
       ))}
     </nav>
@@ -1049,22 +1152,33 @@ export default function Planner() {
 
   return (
     <ItineraryNames.Provider value={labels}>
-      <div className="planner">
+      <div className="planner" data-navigation={layout.navigation} style={layout.style}>
+        {!compact && sections}
         <header className="topbar">
-          <a className="wordmark" href="/" aria-label="ItinIt home">
-            <Swallow />
-          </a>
-          {workspace.header === "compact" && heading}
-          {workspace.header === "wide" && sections}
+          {compact && brand}
+          {layout.navigation === "rail" && <span className="wordmark" aria-hidden="true">ItinIt</span>}
+          <div className="trip-identity">
+            <h1 aria-label={trip.title} title={trip.title}>
+              {compact ? trip.title : (
+                <button aria-label={`${trip.title} · My trips`} aria-haspopup="dialog" onClick={openTrips}>
+                  <span>{trip.title}</span><ChevronDown size={14} aria-hidden="true" />
+                </button>
+              )}
+            </h1>
+            <p title={dates + " · " + trip.destination}>{dates}<span> · {trip.destination}</span></p>
+          </div>
+          {!compact && appearance.design !== "explorer" && appearance.illustration && (
+            <TripArtwork design={appearance.design} destination={trip.destination} />
+          )}
+          {!compact && viewTools}
           <div className="trip-actions">
-            <button onClick={() => show({ kind: "trips" })}>
-              My trips <ChevronDown size={13} />
+            {compact && <button onClick={openTrips}>My trips <ChevronDown size={13} /></button>}
+            <button className="edit-trip" aria-label="Edit trip"
+              disabled={disabled} onClick={() => show({ kind: "trip-settings", base: trip })}>
+              {compact ? "Edit trip" : <Pencil size={16} />}
             </button>
-            <button disabled={disabled} onClick={() => show({ kind: "trip-settings", base: trip })}>
-              Edit trip
-            </button>
-            <button className="share-trip" onClick={() => show({ kind: "share" })}>
-              Share trip
+            <button className="share-trip" aria-label="Share trip" onClick={() => show({ kind: "share" })}>
+              {!compact && <Share2 size={15} />}<span>Share trip</span>
             </button>
             <button className="profile" aria-label="Account settings"
               title={account?.email || "Local workspace · Account settings"}
@@ -1073,56 +1187,10 @@ export default function Planner() {
             </button>
             <Appearance settings={appearance} />
           </div>
-          {workspace.header === "wrapped" && sections}
+          {compact && sections}
+          {compact && viewTools}
         </header>
         <main className="workspace">
-          <div className="viewbar">
-            {workspace.header === "compact" ? sections : heading}
-            {workspace.header !== "compact" && appearance.illustration && (
-              <TripArtwork design={appearance.design} destination={trip.destination} />
-            )}
-            <div className="trip-view-tools">
-              <Recovery
-                key={historyKey}
-                trip={trip}
-                {...history}
-                onFailure={setRecoveryFailed}
-                disabled={
-                  disabled ||
-                  !!edits.drafts.length ||
-                  !!panels.active?.dirty ||
-                  group.active ||
-                  !!overlay ||
-                  !!warning ||
-                  !!overlap ||
-                  !!bookingReview ||
-                  !!attendanceReview ||
-                  editingColors ||
-                  agenda.review
-                }
-                save={async (next, notice, base) => {
-                  await persist(next, false, false, base, { recovery: true });
-                  if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
-                    panels.switchTo();
-                  setResult(notice);
-                }}
-              />
-              <span className="save-state" role="status"
-                data-problem={Boolean(unavailable || error || recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay))}>
-                {!ready || saving ? <LoaderCircle size={15} /> :
-                  cloudEntry ? <Cloud size={15} /> : <Laptop size={15} />}
-                {status}
-              </span>
-              <div className="legend-trigger">
-                <button className="legend-settings" onClick={() => show({ kind: "legend" })}>
-                  <PaletteIcon size={15} aria-hidden="true" /> Legend
-                </button>
-                {overlay?.kind !== "legend" && (
-                  <div className="legend-preview" aria-hidden="true">{categoryKey}</div>
-                )}
-              </div>
-            </div>
-          </div>
           {cloudEntry?.automatic && <JoinedTrip entry={cloudEntry} busy={disabled}
             help={() => show({kind:"travelers", helping:true})}
             dismiss={() => void persist(trip,false,false,trip,{traveler:{action:"dismiss"}})
@@ -1173,7 +1241,7 @@ export default function Planner() {
               }}>Review edits</button> : <button onClick={() => edits.discard(failed.id)}>Discard draft</button>}
             </div>
           )}
-          {entry?.name && !(tab === "activity" || (tab === "agenda" && workspace.open && workspace.section === "activity")) &&
+          {entry?.name && !(tab === "activity" || (tab === "agenda" && workspace.open && (workspace.section === "activity" || workspace.section === "all"))) &&
             <div className="draft-notice">Unfinished activity
               <button className="activity-link" onClick={() => navigate("activity")}>Resume</button>
             </div>}
@@ -1188,7 +1256,7 @@ export default function Planner() {
             <button className="activity-link" onClick={() => {
               if (otherDraft.initial.category === "transport") navigate("transport");
               else if (otherDraft.initial.category === "hotel") navigate("hotel");
-              else if (tab !== "activity") navigate("agenda");
+              else if (otherDraft.fromAgenda || tab !== "activity") navigate("agenda");
               agenda.setReview(false);
               if (otherDraft.travelerId && otherDraft.travelerId !== travelerId &&
                 profiles.some(p => p.id === otherDraft.travelerId)) switchProfile(otherDraft.travelerId);
@@ -1199,9 +1267,17 @@ export default function Planner() {
           </div>}
           <div className="activity-stage">
           {tab !== "agenda" && (
-            <div className="collection-view">
+            <div className="collection-view" onClickCapture={event => {
+              if (tab !== "hotel") return;
+              const button = (event.target as Element).closest("button");
+              if (!button || button.closest(".stay-comparison")) return;
+              stayTrigger.current = { button, day: button.closest<HTMLElement>("[data-night]")?.dataset.night,
+                stay: button.closest<HTMLElement>("[data-stay]")?.dataset.stay };
+            }}>
               {tab === "hotel" && (
                 <Accommodation
+                  key={trip.id + "/" + travelerId}
+                  onDeparture={() => { navigate("agenda"); jump(trip.endDate); }}
                   workingDay={workingDay}
                   trip={trip}
                   disabled={disabled}
@@ -1220,7 +1296,8 @@ export default function Planner() {
               {shelf(true, tab)}
             </div>
           )}
-          <div className="itinerary" hidden={tab !== "agenda"}>
+          <div ref={layout.itinerary} className="itinerary" hidden={tab !== "agenda"}>
+            <div className="agenda-tools">
             <div className="board-heading">
               <div className="agenda-nav">
                 {!agenda.review && <button className="icon" ref={sidebarToggle}
@@ -1231,8 +1308,7 @@ export default function Planner() {
                   {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
                 </button>}
                 <div className="day-pager" ref={setPager} />
-                <h2 title="Default day for new plans" aria-label={`Trip agenda · ${workingDayLabel} · Default day for new plans`}>{workingDayLabel}</h2>
-                {agenda.now && <button className="outline-new ag-today" title="Today · Go to the current local time"
+                {agenda.now && !overview && <button className="outline-new ag-today" title="Today · Go to the current local time"
                   onClick={() => {
                     const day = agenda.now!.day;
                     workspace.closeDrawer();
@@ -1247,38 +1323,34 @@ export default function Planner() {
                 </span>
               </div>
               <div className="board-actions">
+                {overview && <span className="overview-label">Read only</span>}
                 {tab === "agenda" && profileSwitch}
                 {!agenda.review && <SelectButton selection={group} disabled={disabled}/>}
                 {!agenda.review && !group.active && <>
                   <button
                     type="button"
-                    className="outline-new"
+                    className="outline-new ag-extra ag-hint" aria-label="Add transport" data-hint="Add transport"
                     disabled={disabled}
                     draggable={!disabled && !agenda.list}
                     title={agenda.list ? undefined : "Click or drag onto the agenda"}
                     onDragStart={(event) => startDraftDrag(event, "transport")}
                     onClick={() => openJourney()}
                   >
-                    <TrainFront size={16} aria-hidden="true" /> Add transport
+                    <TrainFront size={16} aria-hidden="true" /> <span>Add transport</span>
                   </button>
                   <button
                     type="button"
-                    className="outline-new"
+                    className="outline-new ag-extra ag-hint" aria-label="Plan separately" data-hint="Plan separately"
                     disabled={disabled}
                     draggable={!disabled && !agenda.list}
                     title={agenda.list ? undefined : "Click or drag onto the agenda"}
                     onDragStart={(event) => startDraftDrag(event, "split")}
                     onClick={() => show({ kind: "split", base: trip })}
                   >
-                    <Route size={16} aria-hidden="true" /> Plan separately
+                    <Route size={16} aria-hidden="true" /> <span>Plan separately</span>
                   </button>
                 </>}
-                <AgendaControls styleRow={styleRow} settings={agenda} colors={colors} onReview={() => {
-                  panels.switchTo();
-                  workspace.closeDrawer();
-                  group.cancel();
-                  agenda.setReview(!agenda.review);
-                }} />
+                <AgendaControls styleRow={styleRow} settings={agenda} colors={colors} onReview={() => review(!agenda.review)} />
               </div>
             </div>
             {tab === "agenda" && <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length}/>}
@@ -1292,39 +1364,41 @@ export default function Planner() {
                 <Check size={15} /> {savedNotice}
               </p>
             )}
+            </div>
             <div className="board-layout">
               <aside inert={group.active && tab==="agenda"} id="planning-sidebar" aria-label="Planning sidebar" hidden={!workspace.open || agenda.review}
                 onKeyDown={(event) => {
-                  if (event.key === "Escape" && !event.defaultPrevented) {
+                  if (event.key === "Escape" && !event.defaultPrevented && !event.currentTarget.querySelector(":popover-open")) {
                     workspace.toggle();
                     sidebarToggle.current?.focus();
                   }
                 }}>
-                <div className="seg" role="group" aria-label="Sidebar collection">
+                {compact && <div className="seg" role="group" aria-label="Sidebar collection">
                   {([["activity", "Activities"], ["hotel", "Stays"], ["transport", "Transport"]] as const)
                     .map(([section, label]) => (
                       <button key={section} aria-label={label + " in sidebar"}
                         aria-pressed={workspace.section === section}
                         onClick={() => workspace.select(section)}>{label}</button>
                     ))}
-                </div>
-                {tab === "agenda" && workspace.open && shelf(false, workspace.section)}
+                </div>}
+                {tab === "agenda" && workspace.open && shelf(false, workspace.section === "all" ? "activity" : workspace.section)}
               </aside>
               <div className="calendar-wrap">
                 <Agenda
                   key={trip.id}
                   pager={pager}
                   trip={trip}
-                  selection={tab === "agenda" ? group : undefined}
+                  selection={tab === "agenda" && !agenda.review ? group : undefined}
                   readOnly={disabled || agenda.review}
                   settings={agenda}
-                  now={agenda.now}
+                  now={overview ? undefined : agenda.now}
+                  overview={overview}
                   cards={agenda.cards}
                   interest={interestByActivity}
                   onAnytime={() => agenda.change({ anytime: !agenda.anytime })}
                   onTransport={(day,time,from,to) => openJourney(undefined,day,time,{from,to})}
                   colors={colors}
-                  travelerId={travelerId}
+                  travelerId={overview ? undefined : travelerId}
                   selfId={identity}
                   onAddDraft={(kind, day, time, journeyId) => {
                     if (kind === "split")
@@ -1345,6 +1419,8 @@ export default function Planner() {
                     }
                   }}
                   focusDay={workspace.loaded ? workingDay : undefined}
+                  editingDay={tab === "agenda" && panels.active?.initial.kind === "visit"
+                    ? panels.active.initial.date ?? undefined : undefined}
                   reveal={tab === "agenda" ? reveal : undefined}
                   onVisibleDay={(day) => {
                     if (tab === "agenda" && day !== workingDay && days.includes(day)) focus(day);
@@ -1395,9 +1471,39 @@ export default function Planner() {
             }) : editor.fresh ? "Add itinerary item" : "Edit visit";
             const cancel = () => {
               panels.discard(editor);
-              if (activity) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(
-                `[data-activity="${CSS.escape(activity.id)}"] .activity-title`,
-              )?.focus());
+              if (tab === "transport" && initial.category === "transport") {
+                focusJourney(initial.id);
+                return;
+              }
+              if (tab === "agenda" && initial.kind === "visit" && !editor.fresh) {
+                requestAnimationFrame(() => {
+                  const card = document.querySelector<HTMLButtonElement>(
+                    `.ag-board [data-ag-entry="${CSS.escape(initial.id)}"] .ag-event-title`,
+                  );
+                  (card ?? document.querySelector<HTMLElement>(".ag-scroll"))?.focus();
+                });
+                return;
+              }
+              if (tab === "hotel" && initial.category === "hotel") {
+                const trigger = stayTrigger.current;
+                requestAnimationFrame(() => {
+                  // Resizing around the editor can remount the clicked date.
+                  const stay = trigger?.stay ? '[data-stay="' + CSS.escape(trigger.stay) + '"] ' : "";
+                  const date = trigger?.day && document.querySelector<HTMLButtonElement>(
+                    stay + '[data-night="' + CSS.escape(trigger.day) + '"] button',
+                  );
+                  const button = date || trigger?.button;
+                  if (button?.isConnected && !button.disabled) button.focus();
+                  else document.querySelector<HTMLInputElement>(".hotel-library .search-input input")?.focus();
+                });
+                return;
+              }
+              if (activity) requestAnimationFrame(() => {
+                const row = `[data-activity="${CSS.escape(activity.id)}"]`;
+                const target = editor.fresh ? `${row} .library-schedule`
+                  : `[data-occurrence="${CSS.escape(initial.id)}"] .idea-card`;
+                document.querySelector<HTMLButtonElement>(`${row} .activity-title, ${target}`)?.focus();
+              });
             };
             const close = () => {
               if (!editor.dirty) return cancel();
@@ -1407,7 +1513,11 @@ export default function Planner() {
             };
             const save = async (draft: Item) => {
               try { await saveItem(draft, editor); }
-              catch (e) { panels.update(editor, { failed: true }); throw e; }
+              catch (e) {
+                draftFocus.current = "retry";
+                panels.update(editor, { failed: true });
+                throw e;
+              }
             };
             if (initial.category === "transport")
               return (
@@ -1463,6 +1573,7 @@ export default function Planner() {
                               .filter(Boolean)
                               .join(" · "),
                           );
+                          if (tab === "transport") focusJourney(journey?.id);
                           if (tab === "agenda") {
                             const visible =
                               journey && journeysFor(next, travelerId).find((j) => j.id === journey.id);
@@ -1710,7 +1821,7 @@ export default function Planner() {
                   </span>
                   <span>
                     <strong>{t.title}</strong>
-                    <small>{t.destination}</small>
+                    <small>{t.destination} · {cloud.some(c => c.trip.id === t.id) ? "Cloud" : "This device"}</small>
                   </span>
                   {trip.id === t.id && <Check size={17} />}
                 </button>

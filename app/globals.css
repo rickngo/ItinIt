@@ -705,8 +705,11 @@ button:disabled {
   color: var(--muted);
 }
 .library-filters select,
+.hotel-tools .activity-grouping select,
 .activity-toolbar select,
 .editing-cell select,
+.library-type,
+.display-settings select,
 .library-sort,
 .day-select select,
 .form select:not([type="checkbox"]) {

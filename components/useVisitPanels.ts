@@ -7,8 +7,11 @@ export type VisitEditor = {
   fresh: boolean;
   base: Trip;
   travelerId?: string;
+  fromAgenda?: boolean;
+  journeyTimeLeg?: string;
   journeyDrop?: { legId?: string; day: string; time: string };
   journeyError?: string;
+  stayCandidates?: string[];
   stayDates?: { checkIn: string; checkOut: string };
   dirty?: boolean;
   failed?: boolean;

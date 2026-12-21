@@ -35,6 +35,7 @@ type CardContentProps = {
   attending?: number;
   decision?: string;
   conflict?: boolean;
+  participants?: string;
   people?: string[];
 };
 
@@ -62,7 +63,7 @@ export function CardMarks({ booking, mismatch, conflict, attending }: Pick<CardC
 }
 
 export function CardContent({ settings, icon: Icon, title, time, duration, category, location,
-  booking, mismatch, decision, conflict, people, attending }: CardContentProps) {
+  booking, mismatch, decision, conflict, people, participants, attending }: CardContentProps) {
   const custom = settings.style === "Custom";
   const showIcon = !custom || settings.icon;
   const schedule = [(!custom || settings.time) && time, custom && settings.duration && duration].filter(Boolean).join(" · ");
@@ -81,6 +82,7 @@ export function CardContent({ settings, icon: Icon, title, time, duration, categ
       </span>
       {schedule && <span className="ag-event-time">{schedule}</span>}
       {detail && <span className="ag-event-detail">{detail}</span>}
+      {participants && <span className="ag-event-detail ag-participants" title={participants}>{participants}</span>}
       {!custom && !detail && location && <span className="ag-place-detail">{location}</span>}
       {custom && settings.interest && people && <span className="ag-event-detail">
         <Heart size={11} aria-hidden="true" /> {people.length ? people.join(", ") : "No interest yet"}

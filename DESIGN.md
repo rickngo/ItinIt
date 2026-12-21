@@ -73,7 +73,7 @@ components:
 
 ## Overview
 
-The [two approved desktop themes](docs/design/README.md#phase-7-appearance) give the same itinerary two distinct readings. [Daybreak](docs/design/screenshots/daybreak.png) uses a sunrise print and soft blocks of color to show how long each stop takes. [Rosewood](docs/design/screenshots/rosewood.png) pairs an engraved branch with open space and italic place names. Both keep the swallow mark, the same controls and the same time axis. The artwork is optional. Reserve the pagoda for Kyoto.
+The [two existing desktop themes](docs/design/README.md#phase-7-appearance) give the same itinerary two distinct readings. [Daybreak](docs/design/screenshots/daybreak.png) uses a sunrise print and soft blocks of color to show how long each stop takes. [Rosewood](docs/design/screenshots/rosewood.png) pairs an engraved branch with open space and italic place names. Both keep the swallow mark, the same controls and the same time axis. The artwork is optional. Reserve the pagoda for Kyoto. The [approved desktop direction](docs/explorer-plan.md) adds Explorer in Appearance, with teal accents, a compact plain header and DM Sans for headings and place names. Keep the swallow and italic wordmark across all three themes.
 
 Make the schedule easy to read across days. A traveler comparing gaps should see the relative size and position of visits before noticing the controls. Keep the chrome quiet and use warmth in the trip title and navigation. Group related fields and show the impact of edits close to the action that applies them.
 
@@ -83,17 +83,17 @@ Use navy and ivory in Daybreak, plum and warm white in Rosewood. Tint icons from
 
 ## Typography
 
-Use local Fraunces for the wordmark and Daybreak headings. Use Newsreader for Rosewood headings. Set place and experience names in the theme serif, with DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Verify long names, localized dates and zoom.
+Use local Fraunces for the wordmark and Daybreak headings. Use Newsreader for Rosewood headings. In Daybreak and Rosewood, set place and experience names in the theme serif, with DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Verify long names, localized dates and zoom.
 
 ## Layout
 
-At full width, place the four tabs beside the brand, above the trip name. Wrap the tabs below the actions on small laptops. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place the day count, Focus, Display and Grid / List at the right of the agenda toolbar. Use **Display** for grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Highlight the working date in the grid. Show fewer readable days when panels open. Preserve the working day, selection, scroll position and filter state. Show the first place and a count of additional areas under the date when space allows. The place opens a chronological day overview. Give today’s clock priority.
+Use an icon rail with accessible names and tooltips. Switch to labeled top tabs when the rail would cost a readable day. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place the day count, Focus, Display and Grid / List at the right of the agenda toolbar. Use **Display** for grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Highlight the working date in the grid. Show fewer readable days when panels open. Preserve the working day, selection, scroll position and filter state. Show the first place and a count of additional areas under the date when space allows. The place opens a chronological day overview. Give today’s clock priority.
 
 Let the user complete a common task without configuring the workspace. Use one-step creation for a saved name. Show optional details progressively. Keep the surrounding list or schedule available when editing. On narrow screens, keep actions reachable and give the current task room. The separate phone design is pending.
 
 ## Elevation & Depth
 
-Use thin dividers and changes of surface color. Keep the grid flat. Reserve raised surfaces for temporary menus and pickers. Use a visible focus ring and distinct selected state in both themes. Limit motion to showing an interaction’s result and respect reduced motion.
+Use thin dividers and changes of surface color. Keep the grid flat. Reserve raised surfaces for temporary menus and pickers. Use a visible focus ring and distinct selected state in all three themes. Limit motion to showing an interaction’s result and respect reduced motion.
 
 ## Shapes
 

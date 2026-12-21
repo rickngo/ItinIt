@@ -3,6 +3,7 @@ import { Check, ChevronDown, Moon, Paintbrush, Sun, X } from "lucide-react";
 
 const designs = {
   daybreak: { name: "Daybreak", detail: "Mountain print and soft blues" },
+  explorer: { name: "Explorer", detail: "Teal accents and a plain header" },
   rosewood: { name: "Rosewood", detail: "Plum ink and letterpress type" },
 };
 
@@ -23,11 +24,9 @@ function readAppearance(): Preferences {
   const systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
   try {
     const mode = localStorage.getItem(keys.dark);
+    const design = localStorage.getItem(keys.design);
     return {
-      design:
-        localStorage.getItem(keys.design) === "rosewood"
-          ? "rosewood"
-          : "daybreak",
+      design: design === "rosewood" || design === "explorer" ? design : "daybreak",
       dark: mode === "dark" || (mode !== "light" && systemDark),
       illustration: localStorage.getItem(keys.illustration) !== "hidden",
     };
@@ -92,7 +91,6 @@ export function Appearance({
       <button
         className="appearance-toggle"
         aria-label="Appearance"
-        title="Appearance"
         popoverTarget="appearance"
       >
         <Paintbrush size={16} /> <span>Appearance</span>{" "}
@@ -137,14 +135,14 @@ export function Appearance({
             </button>
           ))}
         </div>
-        <label>
+        {design !== "explorer" && <label>
           <input
             type="checkbox"
             checked={illustration}
             onChange={(e) => change({ illustration: e.target.checked })}
           />
           Show trip illustration
-        </label>
+        </label>}
         <div className="appearance-modes" role="group" aria-label="Color mode">
           <button aria-pressed={!dark} onClick={() => change({ dark: false })}>
             <Sun size={16} /> Light
