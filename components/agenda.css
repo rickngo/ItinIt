@@ -617,12 +617,13 @@ button.ag-event-title {
 .ag-suggestions-toggle {
   width: 27px;
   height: 26px;
-  border: 1px solid var(--ag-outline);
-  background: var(--ag-tint);
-  color: var(--ag-detail);
+  border: 1px solid color-mix(in srgb, var(--action) 35%, var(--paper));
+  background: var(--selected);
+  color: var(--action);
 }
-.ag-suggestions-toggle[aria-expanded="true"] {
-  background: rgb(30 72 50 / 10%);
+.ag-suggestions-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--action);
+  background: color-mix(in srgb, var(--action) 20%, var(--paper));
 }
 .ag-suggestions {
   position: absolute;
@@ -1089,8 +1090,6 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 .planner .ag-event:has(.lucide-badge-alert) .ag-event-detail { color: var(--alert); font-weight: 650; }
 .planner .ag-sample { border-radius: var(--radius); }
 .planner .ag-event-title:hover:where(button) { background: color-mix(in srgb, var(--ag-accent) 10%, transparent); }
-[data-design=rosewood] :is(.ag-event, .ag-sample):not([data-style=Outline]) { background: var(--paper); }
-[data-design=rosewood] .ag-event:not([data-style=Outline]):is(:hover,:focus-within) { background: var(--ag-tint); }
 [data-design=rosewood] .ag-region { background: var(--canvas); }
 .planner .ag-list .ag-gap { margin-left: 0; }
 @media (min-width:731px) and (min-height:721px) {

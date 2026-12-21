@@ -186,3 +186,31 @@ test("the day overview names the booked alternative independently of the primary
   await expect(row).toContainText("Booked: Pottery studio visit");
   await expect(row).not.toContainText("Booked: Morning coffee");
 });
+
+test("tints regular visits and matches possible stops to the active theme", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" }).first();
+  const stops = page.getByTitle("Possible stops").first();
+  for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
+    await button(page, "Appearance").click();
+    await button(page, theme).click();
+    for (const mode of ["Light", "Dark"]) {
+      await button(page, mode).click();
+      await page.keyboard.press("Escape");
+      const expected = await event.evaluate((card) => {
+        const probe = document.createElement("span");
+        probe.style.color = "var(--action)";
+        probe.style.backgroundColor = "var(--ag-tint)";
+        card.append(probe);
+        const { color, backgroundColor } = getComputedStyle(probe);
+        probe.remove();
+        return { color, backgroundColor };
+      });
+      await expect(event).toHaveCSS("background-color", expected.backgroundColor);
+      await expect(stops).toHaveCSS("color", expected.color);
+      await stops.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath(theme + "-" + mode + ".png") });
+      if (mode === "Light") await button(page, "Appearance").click();
+    }
+  }
+});
