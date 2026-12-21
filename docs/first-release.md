@@ -218,7 +218,7 @@ Alternatives share one calendar entry and its start and end. Moving or resizing 
 
 ### Interest in an activity
 
-Let travelers toggle **Interested** from the Activities list or the activity details panel. Interest belongs to the saved activity within the trip and follows it into visits and alternatives. When someone marks interest, stack level, unlettered hearts with a deep overlap and a single fill color. Show the complete list of interested travelers on hover or keyboard focus. Put the current traveler’s heart on top, outlined until they mark interest and filled afterward. Show at most four hearts including the current traveler’s toggle. Use a + count for any additional interested travelers. Travelers can mark multiple options independently of the slot’s choice.
+Let travelers toggle **Interested** from the Activities list or the activity details panel. Interest belongs to the saved activity within the trip and follows it into visits and alternatives. When someone marks interest, stack level, unlettered hearts with a deep overlap and a single fill color. Show the complete list of interested travelers on hover or keyboard focus. Put the current traveler’s heart on top, outlined until they mark interest and filled afterward. Use the heart’s fill to indicate interest and keep the button background transparent. Show at most four hearts including the current traveler’s toggle. Use a + count for any additional interested travelers. Travelers can mark multiple options independently of the slot’s choice.
 
 ### Split paths and personal itineraries
 

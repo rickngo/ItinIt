@@ -909,9 +909,7 @@ button:disabled {
   min-width: 32px;
   padding: 2px 3px;
 }
-.interest-button:hover,
-.interest-button[aria-pressed="true"] {
-  background: var(--alert-bg);
+.interest-button:hover {
   color: var(--alert);
 }
 .interest-stack {

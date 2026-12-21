@@ -447,6 +447,7 @@ test("shares an unscheduled activity's interest between its row and popup", asyn
   await expect(rowToggle).toHaveAccessibleDescription("Interested You");
   const rowNames = page.locator(".activity-row").filter({ hasText: "Tile museum" }).getByRole("tooltip");
   await rowToggle.hover();
+  await expect(rowToggle).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(rowNames.getByRole("listitem")).toHaveText("You");
   await rowNames.hover();
   await expect(rowNames).toBeVisible();
