@@ -44,11 +44,15 @@ test("a review of changes calls people by the names on the calendar", { tag: "@r
 
 for (const choice of ["Keep mine", "Use theirs"])
   test(`a visit two people changed can be finished with ${choice}`, async ({ page }) => {
-    await loseSignals(page);
+    // The other change goes unnoticed until the save, or arrives while the draft is open.
+    const unnoticed = choice === "Keep mine";
+    if (unnoticed) await loseSignals(page);
     await open(page);
     await card(page, "Morning coffee").click();
     await panel(page).getByLabel("Visit notes").fill("By the window");
+    const heard = unnoticed ? undefined : page.waitForResponse("**/rpc/itinit_load_trips");
     await write(page, applyItem(await read(page), { ...coffee, time: "08:30", endTime: "09:30" }));
+    await heard;
     await button(page, "Save changes").click();
     const dialog = page.getByRole("dialog", { name: "Someone else changed this too" });
     await expect(dialog).toContainText("8:30");

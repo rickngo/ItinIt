@@ -24,6 +24,12 @@ export default defineConfig([
     rules: { "import/no-cycle": "error" },
   },
   {
+    // A longer file is doing more than one job. Tests may be longer.
+    files: ["**/*.{ts,tsx,js,mjs}"],
+    ignores: ["tests/**"],
+    rules: { "max-lines": ["error", 500] },
+  },
+  {
     // Trip rules stay independent of the screens that use them.
     files: ["lib/**"],
     rules: {

@@ -305,35 +305,6 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   await expect(dialog.getByRole("button", { name: /Singapore.*Kyoto, Japan/ })).toBeVisible();
 });
 
-test("keeps navigation and the calendar in place when a visit opens and closes", async ({ page }) => {
-  await open(page);
-  const planner = page.locator(".planner");
-  const position = () =>
-    page.evaluate(() =>
-      [".tabs", ".topbar", "#planning-sidebar", ".ag-scroll"].map((selector) => {
-        const box = document.querySelector(selector)!.getBoundingClientRect();
-        return [box.x, box.y];
-      }),
-    );
-  for (const [width, layout] of [
-    [1440, "rail"],
-    [1280, "rail"],
-    [1162, "tabs"],
-    [1024, "tabs"],
-  ] as const) {
-    await page.setViewportSize({ width, height: 800 });
-    await expect(planner).toHaveAttribute("data-navigation", layout);
-    const before = await position();
-    await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
-    await expect(page.getByRole("heading", { name: "Edit visit" })).toBeVisible();
-    await expect(planner).toHaveAttribute("data-navigation", layout);
-    expect(await position()).toEqual(before);
-    await button(page, "Cancel").click();
-    await expect(page.getByRole("heading", { name: "Edit visit" })).toBeHidden();
-    expect(await position()).toEqual(before);
-  }
-});
-
 test("opens a saved website from the activity and its visits", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");

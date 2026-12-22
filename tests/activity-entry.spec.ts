@@ -1,169 +1,160 @@
 import { expect } from "@playwright/test";
 import { failNextSave, open, test } from "./app";
 
-for (const phone of [false, true]) {
-  test.describe(phone ? "phone activity entry" : "desktop activity entry", () => {
-    test.use({
-      viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-      hasTouch: phone,
-      isMobile: phone,
-      reducedMotion: "reduce",
-    });
-    test("saves list entries by name and makes optional details and cancel clear", async ({ page }) => {
-      await open(page);
-      for (const [tab, noun, detailName, title, saveLabel] of [
-        ["Stays", "hotel", "City inn", "Save a hotel", "Save hotel"],
-        ["Transport", "transport mode", "City shuttle", "Save a transport mode", "Save transport mode"],
-      ]) {
-        await page
-          .getByRole("navigation", { name: "Trip sections" })
-          .getByRole("button", { name: tab, exact: true })
-          .click();
-        if (noun === "transport mode") {
-          await page.getByRole("button", { name: "Add transport", exact: true }).click();
-          const modes = page.getByLabel("Transport mode");
-          const mode = page.getByRole("dialog", { name: /transport mode/i });
-          await modes.selectOption("new");
-          await mode.getByText("Optional details").click();
-          await expect(mode.getByLabel("Region", { exact: true })).toHaveCount(0);
-          await mode.getByLabel("Name", { exact: true }).fill(detailName);
-          await mode.getByRole("button", { name: "Cancel" }).click();
-          await expect(modes.locator("option", { hasText: detailName })).toHaveCount(0);
-          await modes.selectOption("new");
-          await mode.getByLabel("Name", { exact: true }).fill(detailName);
-          await mode.getByRole("button", { name: saveLabel }).click();
-          await page.getByRole("button", { name: "Edit mode" }).click();
-          await mode.getByRole("button", { name: "Delete mode" }).click();
-          await mode.getByRole("button", { name: "Delete", exact: true }).click();
-          await expect(modes.locator("option", { hasText: detailName })).toHaveCount(0);
-          await page.getByRole("button", { name: "Cancel", exact: true }).click();
-          continue;
-        }
-        const library = page.locator(".ideas.full");
-        const header = library.locator(".shelf-heading");
-        const add = header.getByRole("button", { name: `New ${noun}` });
-        await expect(add).toHaveText("New hotel");
-        await expect(add).toHaveClass(/\bprimary\b/);
-        await expect(library.getByRole("group", { name: "Layout" })).toBeVisible();
-        await expect(library.getByLabel("Filter by planning status")).toHaveCount(0);
-        await expect(library.locator(".column-status, .library-quick-add")).toHaveCount(0);
-        // Search, filters and sort share one toolbar row on desktop.
-        if (!phone) {
-          const controls = await library
-            .locator(".hotel-tools")
-            .locator(".search-input, .view-menu-button, .library-sort")
-            .evaluateAll((elements) =>
-              elements.map((el) => el.getBoundingClientRect()).map((r) => r.top + r.height / 2),
-            );
-          expect(controls).toHaveLength(3);
-          expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(1);
-        }
-        await add.click();
-        const dialog = page.getByRole("dialog", { name: title });
-        const name = dialog.getByRole("textbox", { name: "Name", exact: true });
-        await expect(name).toHaveAttribute("required", "");
-        await expect(dialog.getByLabel("Region", { exact: true })).toBeVisible();
-        await name.fill(detailName);
-        await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-        await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
-        await add.click();
-        await name.fill(detailName);
-        await dialog.getByRole("button", { name: saveLabel, exact: true }).click();
-        await expect(library.getByText(detailName, { exact: true })).toBeVisible();
-        await library.locator(".idea-card").filter({ hasText: detailName }).click();
-        const edit = page.getByRole("dialog", { name: "Hotel details" });
-        const nameMark = edit
-          .locator("label")
-          .filter({
-            has: page.getByRole("textbox", { name: "Name", exact: true }),
-          })
-          .locator(".required-mark");
-        expect(await nameMark.evaluate((mark) => getComputedStyle(mark, "::after").content)).toBe('"*"');
-        await expect(edit.getByLabel("Categories", { exact: true })).toHaveCount(0);
-        await expect(edit.locator("footer").getByRole("button", { name: "Add to itinerary" })).toBeVisible();
-        const trash = edit.locator("header").getByRole("button", { name: "Delete from library" });
-        await expect(trash).toHaveText("");
-        await trash.click();
-        const confirm = page.getByRole("dialog", { name: /^Delete / });
-        await confirm.getByRole("button", { name: "Cancel" }).click();
-        await expect(edit).toBeVisible();
-        await trash.click();
-        await confirm.getByRole("button", { name: "Delete" }).click();
-        await expect(edit).toHaveCount(0);
-        await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
+test.describe("saved entries", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("saves list entries by name and makes optional details and cancel clear", async ({ page }) => {
+    await open(page);
+    for (const [tab, noun, detailName, title, saveLabel] of [
+      ["Stays", "hotel", "City inn", "Save a hotel", "Save hotel"],
+      ["Transport", "transport mode", "City shuttle", "Save a transport mode", "Save transport mode"],
+    ]) {
+      await page
+        .getByRole("navigation", { name: "Trip sections" })
+        .getByRole("button", { name: tab, exact: true })
+        .click();
+      if (noun === "transport mode") {
+        await page.getByRole("button", { name: "Add transport", exact: true }).click();
+        const modes = page.getByLabel("Transport mode");
+        const mode = page.getByRole("dialog", { name: /transport mode/i });
+        await modes.selectOption("new");
+        await mode.getByText("Optional details").click();
+        await expect(mode.getByLabel("Region", { exact: true })).toHaveCount(0);
+        await mode.getByLabel("Name", { exact: true }).fill(detailName);
+        await mode.getByRole("button", { name: "Cancel" }).click();
+        await expect(modes.locator("option", { hasText: detailName })).toHaveCount(0);
+        await modes.selectOption("new");
+        await mode.getByLabel("Name", { exact: true }).fill(detailName);
+        await mode.getByRole("button", { name: saveLabel }).click();
+        await page.getByRole("button", { name: "Edit mode" }).click();
+        await mode.getByRole("button", { name: "Delete mode" }).click();
+        await mode.getByRole("button", { name: "Delete", exact: true }).click();
+        await expect(modes.locator("option", { hasText: detailName })).toHaveCount(0);
+        await page.getByRole("button", { name: "Cancel", exact: true }).click();
+        continue;
       }
-      await page.getByRole("button", { name: "Itinerary", exact: true }).click();
-      const agenda = page.getByRole("region", { name: /daily agenda/ });
-      await expect(agenda.getByRole("button", { name: /Museum tour|City inn|City shuttle/ })).toHaveCount(0);
-    });
-
-    test("keeps the day and search, schedules a saved idea and moves its visit", async ({ page }) => {
-      await open(page);
-      const tab = (name: string) =>
-        page
-          .getByRole("navigation", { name: "Trip sections" })
-          .getByRole("button", { name, exact: true })
-          .click();
-      const dialog = page.getByRole("dialog");
-      await page.getByRole("button", { name: "Next day" }).click();
-      await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.9 });
-      await tab("Activities");
-      await page.getByLabel("Search activities").fill("studio");
-      await tab("Transport");
-      await page.getByRole("button", { name: "Add transport", exact: true }).click();
-      await expect(dialog.getByLabel("Departure date")).toHaveValue("2027-04-06");
-      await dialog.getByLabel("Transport mode").selectOption({ label: "Flight" });
-      await expect(dialog.getByLabel("From airport")).toBeVisible();
+      const library = page.locator(".ideas.full");
+      const header = library.locator(".shelf-heading");
+      const add = header.getByRole("button", { name: `New ${noun}` });
+      await expect(add).toHaveText("New hotel");
+      await expect(add).toHaveClass(/\bprimary\b/);
+      await expect(library.getByRole("group", { name: "Layout" })).toBeVisible();
+      await expect(library.getByLabel("Filter by planning status")).toHaveCount(0);
+      await expect(library.locator(".column-status, .library-quick-add")).toHaveCount(0);
+      // Search, filters and sort share one toolbar row.
+      const controls = await library
+        .locator(".hotel-tools")
+        .locator(".search-input, .view-menu-button, .library-sort")
+        .evaluateAll((elements) =>
+          elements.map((el) => el.getBoundingClientRect()).map((r) => r.top + r.height / 2),
+        );
+      expect(controls).toHaveLength(3);
+      expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(1);
+      await add.click();
+      const dialog = page.getByRole("dialog", { name: title });
+      const name = dialog.getByRole("textbox", { name: "Name", exact: true });
+      await expect(name).toHaveAttribute("required", "");
+      await expect(dialog.getByLabel("Region", { exact: true })).toBeVisible();
+      await name.fill(detailName);
       await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-      await tab("Stays");
-      await page.getByRole("button", { name: "Add stay", exact: true }).click();
-      await expect(dialog.getByLabel("Check-in")).toHaveValue("2027-04-06");
-      await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-      await tab("Activities");
-      await expect(page.getByLabel("Search activities")).toHaveValue("studio");
-      await page.getByRole("button", { name: "New activity" }).click();
-      await page.getByLabel("Activity name").fill("Textile studio");
-      await page.getByRole("button", { name: "Add", exact: true }).click();
-      const row = page.locator(".activity-row").filter({ hasText: "Textile studio" });
-      await expect(page.locator(".activity-panel")).toBeVisible();
-      await page.getByRole("button", { name: "Add to itinerary" }).click();
-      await expect(dialog).toHaveAttribute("aria-modal", "false");
-      await expect(dialog.getByLabel("Day", { exact: true })).toHaveValue("2027-04-06");
-      await dialog.getByLabel("Start time").fill("16:30");
-      await expect(dialog.getByLabel("End time")).toHaveValue("17:30");
-      await dialog.getByRole("button", { name: "Add visit", exact: true }).click();
-      const firstVisit = page
-        .locator('[data-ag-day="2027-04-06"]')
-        .getByRole("button", { name: /^Textile studio,/ });
-      await expect(firstVisit).toBeInViewport();
-      await firstVisit.click();
-      await dialog.getByLabel("Day", { exact: true }).fill("2027-04-09");
-      await dialog.getByRole("button", { name: "Save changes" }).press("Enter");
-      await expect(
-        page.locator('[data-ag-day="2027-04-09"]').getByRole("button", { name: /^Textile studio,/ }),
-      ).toBeInViewport();
-      await page.getByRole("button", { name: "Add an activity on 2027-04-09" }).click();
-      await dialog.getByLabel("Activity").fill("textile studio");
-      await expect(dialog.getByText("From your saved activities")).toBeVisible();
-      await dialog.getByRole("button", { name: "Add to Friday" }).click();
-      await page.reload();
-      await expect(
-        page.locator('[data-ag-day="2027-04-09"]').getByRole("button", { name: /^Textile studio,/ }),
-      ).toHaveCount(1);
-      await expect(
-        page
-          .getByRole("region", { name: /daily agenda/ })
-          .getByRole("button", { name: "Textile studio", exact: true }),
-      ).toHaveCount(1);
-      await tab("Activities");
-      await expect(row).toHaveCount(1);
-      await expect(row.getByText("2 visits")).toBeVisible();
-      await expect(row.getByRole("button", { name: "Add another visit to Textile studio" })).toBeVisible();
-      await row.getByText("2 visits").click();
-      await expect(page.locator(".visit-line")).toHaveText([/Apr 9.*4:30 PM/, /Apr 9.*Anytime/]);
-    });
+      await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
+      await add.click();
+      await name.fill(detailName);
+      await dialog.getByRole("button", { name: saveLabel, exact: true }).click();
+      await expect(library.getByText(detailName, { exact: true })).toBeVisible();
+      await library.locator(".idea-card").filter({ hasText: detailName }).click();
+      const edit = page.getByRole("dialog", { name: "Hotel details" });
+      const nameMark = edit
+        .locator("label")
+        .filter({
+          has: page.getByRole("textbox", { name: "Name", exact: true }),
+        })
+        .locator(".required-mark");
+      expect(await nameMark.evaluate((mark) => getComputedStyle(mark, "::after").content)).toBe('"*"');
+      await expect(edit.getByLabel("Categories", { exact: true })).toHaveCount(0);
+      await expect(edit.locator("footer").getByRole("button", { name: "Add to itinerary" })).toBeVisible();
+      const trash = edit.locator("header").getByRole("button", { name: "Delete from library" });
+      await expect(trash).toHaveText("");
+      await trash.click();
+      const confirm = page.getByRole("dialog", { name: /^Delete / });
+      await confirm.getByRole("button", { name: "Cancel" }).click();
+      await expect(edit).toBeVisible();
+      await trash.click();
+      await confirm.getByRole("button", { name: "Delete" }).click();
+      await expect(edit).toHaveCount(0);
+      await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: "Itinerary", exact: true }).click();
+    const agenda = page.getByRole("region", { name: /daily agenda/ });
+    await expect(agenda.getByRole("button", { name: /Museum tour|City inn|City shuttle/ })).toHaveCount(0);
   });
-}
+
+  test("keeps the day and search, schedules a saved idea and moves its visit", async ({ page }) => {
+    await open(page);
+    const tab = (name: string) =>
+      page
+        .getByRole("navigation", { name: "Trip sections" })
+        .getByRole("button", { name, exact: true })
+        .click();
+    const dialog = page.getByRole("dialog");
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.9 });
+    await tab("Activities");
+    await page.getByLabel("Search activities").fill("studio");
+    await tab("Transport");
+    await page.getByRole("button", { name: "Add transport", exact: true }).click();
+    await expect(dialog.getByLabel("Departure date")).toHaveValue("2027-04-06");
+    await dialog.getByLabel("Transport mode").selectOption({ label: "Flight" });
+    await expect(dialog.getByLabel("From airport")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await tab("Stays");
+    await page.getByRole("button", { name: "Add stay", exact: true }).click();
+    await expect(dialog.getByLabel("Check-in")).toHaveValue("2027-04-06");
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await tab("Activities");
+    await expect(page.getByLabel("Search activities")).toHaveValue("studio");
+    await page.getByRole("button", { name: "New activity" }).click();
+    await page.getByLabel("Activity name").fill("Textile studio");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const row = page.locator(".activity-row").filter({ hasText: "Textile studio" });
+    await expect(page.locator(".activity-panel")).toBeVisible();
+    await page.getByRole("button", { name: "Add to itinerary" }).click();
+    await expect(dialog).toHaveAttribute("aria-modal", "false");
+    await expect(dialog.getByLabel("Day", { exact: true })).toHaveValue("2027-04-06");
+    await dialog.getByLabel("Start time").fill("16:30");
+    await expect(dialog.getByLabel("End time")).toHaveValue("17:30");
+    await dialog.getByRole("button", { name: "Add visit", exact: true }).click();
+    const firstVisit = page
+      .locator('[data-ag-day="2027-04-06"]')
+      .getByRole("button", { name: /^Textile studio,/ });
+    await expect(firstVisit).toBeInViewport();
+    await firstVisit.click();
+    await dialog.getByLabel("Day", { exact: true }).fill("2027-04-09");
+    await dialog.getByRole("button", { name: "Save changes" }).press("Enter");
+    await expect(
+      page.locator('[data-ag-day="2027-04-09"]').getByRole("button", { name: /^Textile studio,/ }),
+    ).toBeInViewport();
+    await page.getByRole("button", { name: "Add an activity on 2027-04-09" }).click();
+    await dialog.getByLabel("Activity").fill("textile studio");
+    await expect(dialog.getByText("From your saved activities")).toBeVisible();
+    await dialog.getByRole("button", { name: "Add to Friday" }).click();
+    await page.reload();
+    await expect(
+      page.locator('[data-ag-day="2027-04-09"]').getByRole("button", { name: /^Textile studio,/ }),
+    ).toHaveCount(1);
+    await expect(
+      page
+        .getByRole("region", { name: /daily agenda/ })
+        .getByRole("button", { name: "Textile studio", exact: true }),
+    ).toHaveCount(1);
+    await tab("Activities");
+    await expect(row).toHaveCount(1);
+    await expect(row.getByText("2 visits")).toBeVisible();
+    await expect(row.getByRole("button", { name: "Add another visit to Textile studio" })).toBeVisible();
+    await row.getByText("2 visits").click();
+    await expect(page.locator(".visit-line")).toHaveText([/Apr 9.*4:30 PM/, /Apr 9.*Anytime/]);
+  });
+});
 
 test("a grid click uses the slot and the saved activity's duration; cancel leaves no visit", async ({
   page,

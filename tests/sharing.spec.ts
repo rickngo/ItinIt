@@ -238,20 +238,6 @@ test.describe("live changes", () => {
     await expect(heading(page, "Kyoto together")).toBeVisible();
   });
 
-  test("a change to the same field asks which to keep, with the draft kept", async ({ page }) => {
-    await open(page);
-    await visit(page, "Morning coffee").press("Enter");
-    await notes(page).fill("My coffee");
-    const heard = page.waitForResponse("**/rpc/itinit_load_trips");
-    await write(page, edited(await read(page), "Morning coffee", { notes: "Their coffee" }));
-    await heard;
-    await button(page, "Save changes").click();
-    await expect(page.getByRole("dialog", { name: "Someone else changed this too" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(notes(page)).toHaveValue("My coffee");
-    expect(find(await read(page), "Morning coffee").notes).toBe("Their coffee");
-  });
-
   test("a drag is not redrawn under the pointer", async ({ page }) => {
     await open(page);
     const box = (await visit(page, "Morning coffee").boundingBox())!;

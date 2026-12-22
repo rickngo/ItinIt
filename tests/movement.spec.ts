@@ -9,7 +9,7 @@ const places = (page: Page) =>
     Object.fromEntries(
       Array.from(
         document.querySelectorAll(
-          ".topbar button, .tabs button, .board-heading :is(button, select), [data-ag-header], .ag-event, .ag-chip, .activity-row, .collection-view :is(h2, .primary)",
+          ".topbar button, .tabs button, .board-heading :is(button, select), #planning-sidebar, .ag-scroll, [data-ag-header], .ag-event, .ag-chip, .activity-row, .collection-view :is(h2, .primary)",
         ),
       )
         .filter((el) => !el.closest(".selection-bar, .quick-activity") && el.getBoundingClientRect().width)
@@ -26,6 +26,8 @@ const places = (page: Page) =>
 for (const [width, theme] of [
   [1440, "Daybreak"],
   [1280, "Explorer"],
+  // The widest window with tabs along the top instead of the rail.
+  [1162, "Daybreak"],
   [1024, "Rosewood"],
 ] as const)
   test(`nothing moves when the panel, selection and filters open at ${width} in ${theme}`, async ({

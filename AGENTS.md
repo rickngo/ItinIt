@@ -14,7 +14,7 @@ For interface work, follow the [implementation guide](docs/implementation.md). R
 
 ## Code rules
 
-- **One job per file.** Split a file or function when it starts doing a second thing.
+- **One job per file.** Split a file or function when it starts doing a second thing. Code files stay under 500 lines, except tests. The linter checks this.
 - **Reuse before writing.** Look for a component, hook or rule that already does it, and extend that.
 - **Remove what you replace.** Old code, styles and tests go in the same change.
 - **Test each bug fix.** Add a test that fails without the fix.

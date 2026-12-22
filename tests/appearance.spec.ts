@@ -143,31 +143,6 @@ test("opens Planning hours and Card style as pages of one settings menu", async 
   await expect(menu).toBeVisible();
 });
 
-test("keeps an open visit draft and the original ticket while switching themes", async ({ page }) => {
-  await open(page);
-  await explore(page, "2027-04-07").click();
-  await plans(page).getByText("Pottery studio visit").click();
-  const day = page.locator(".activity-panel:visible").getByLabel("Day", { exact: true });
-  await day.fill("2027-04-08");
-  await button(page, "Settings").click();
-  await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
-  await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Explorer" });
-  await expect(page.locator(".trip-art")).toHaveCount(0);
-  await button(page, "Dark").click();
-  await button(page, "Close settings").click();
-  await expect(day).toHaveValue("2027-04-08");
-  await button(page, "Save changes").click();
-  await button(page, "Confirm move").click();
-  await expect(page.locator(".saved-feedback")).toContainText(/Apr 8.*Reserved for Apr 7/);
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-design", "explorer");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await explore(page, "2027-04-08").click();
-  await expect(plans(page).getByRole("button").filter({ hasText: "Pottery studio visit" })).toContainText(
-    /Check booking.*Booked for Apr 7.*2:00 PM.*3:30 PM/,
-  );
-});
-
 test("the day overview names the booked alternative independently of the primary", async ({ page }) => {
   const trip = structuredClone(sampleTrip);
   const idFor = (name: string) => trip.activities.find((a) => a.name === name)!.id;

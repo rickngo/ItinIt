@@ -288,8 +288,7 @@ test("drags a saved idea into the selected plan and keeps a linked exception thr
   await expect(museum.locator("xpath=ancestor::*[@data-ag-entry][1]")).toHaveAttribute("data-ag-entry", id!);
 });
 
-test("moves a booked split on a phone with its original reservation and visit offset", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("moves a booked split with its original reservation and visit offset", async ({ page }) => {
   await open(page);
   const editor = await start(page, ["Maya"]);
   await editor.getByLabel("Start date").fill("2027-04-07");

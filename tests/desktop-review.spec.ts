@@ -11,7 +11,9 @@ async function openPlanner(page: Page, trip?: Trip) {
   await expect(page.locator(".save-state")).toHaveText("Saved");
 }
 
-test("retains a visit note across all three themes, a paused draft and a saved reload", async ({ page }) => {
+test("retains a visit note across all three themes, dark mode, a paused draft and a saved reload", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openPlanner(page);
   await event(page, "Morning coffee").click();
@@ -23,6 +25,7 @@ test("retains a visit note across all three themes, a paused draft and a saved r
   for (const theme of ["Explorer", "Rosewood", "Daybreak"]) {
     await button(page, "Settings").click();
     await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
+    await button(page, theme === "Rosewood" ? "Dark" : "Light").click();
     await button(page, "Close settings").click();
     await expect(page.locator("html")).toHaveAttribute("data-design", theme.toLowerCase());
     await expect(notes).toHaveValue(text);
@@ -164,7 +167,7 @@ test("closing a stay leaves nothing behind, and unsaved work or a message never 
   expect([await top(), await undo()]).toEqual(before);
 });
 
-test("flags the original reservation in the saved result, both agenda views and Activities", async ({
+test("flags the original reservation in the saved result, both agenda views, the day overview and Activities", async ({
   page,
 }) => {
   await openPlanner(page);
@@ -180,6 +183,11 @@ test("flags the original reservation in the saved result, both agenda views and 
   const mark = pottery.getByRole("img", { name: /Check booking.*Apr 7/ });
   await mark.hover();
   await expect(page.locator(".hint")).toHaveText(/Check booking.*Apr 7/);
+  await page.locator('[data-ag-header="2027-04-08"] button.ag-place').click();
+  await expect(
+    page.locator(".day-places:popover-open").getByRole("button").filter({ hasText: "Pottery studio visit" }),
+  ).toContainText(/Check booking.*Booked for Apr 7.*2:00 PM.*3:30 PM/);
+  await page.keyboard.press("Escape");
   await button(page, "List").click();
   await expect(mark).toBeVisible();
   await button(page, "Activities").click();

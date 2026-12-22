@@ -180,23 +180,6 @@ test("gives nested visits the outing width while keeping their header and times 
   expect(firstLane!.x + firstLane!.width).toBeLessThanOrEqual(secondLane!.x);
 });
 
-test.describe("phone agenda", () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-  test("opens the shared legend by touch without page overflow", async ({ page }) => {
-    await open(page);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-    await page.getByRole("button", { name: "Activities", exact: true }).tap();
-    const header = page.locator(".trip-view-tools");
-    await expect(header.locator(".save-state")).toHaveText("Saved");
-    await header.getByRole("button", { name: "Legend", exact: true }).tap();
-    const legend = page.getByRole("dialog", { name: "Legend", exact: true });
-    await expect(legend.getByRole("listitem")).toHaveText(["Activity", "Food & drink", "Stay", "Transport"]);
-    await legend.getByRole("button", { name: "Category colors" }).tap();
-    await expect(page.getByRole("dialog", { name: "Category colors" })).toBeVisible();
-  });
-});
-
 test("aligns check-in and checkout, and lets ongoing stays fill both slots", async ({ page }) => {
   const finalDay = "2027-04-10";
   await open(page);

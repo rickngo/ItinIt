@@ -10,7 +10,7 @@ supabase/     database migrations
 tests/        Playwright tests, some of them only for the rules
 ```
 
-Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this and rejects imports that go in circles.
+Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code files under 500 lines.
 
 ## Trip rules
 
@@ -36,7 +36,7 @@ Import from `@/lib/model` and `@/lib/planning`, not from the files inside them.
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [trips](../components/trips/Welcome.tsx) | Accounts, creating and sharing trips, the view link and the offline page |
-| [ui](../components/ui/Dialog.tsx) | Small shared pieces. Look here before writing a new one |
+| [ui](../components/ui/Dialog.tsx) | Small shared pieces, and hooks for settings kept on the device. Look here before writing a new one |
 
 A large form or screen has one hook that holds its state, such as `useStayForm`. Its sections receive what the hook returns as one property.
 

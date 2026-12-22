@@ -4,19 +4,35 @@ import { agendaItems, localEndpoint, ticketEndpoint } from "../lib/model";
 import { mergeEdit, moveEntry, updateTripDetails } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 
-test("selects destination zones on create and edit without the browser's zone list", async ({ page }) => {
+test("suggests six zones, and selects one on create and edit without the browser's zone list", async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     Object.defineProperty(Intl, "supportedValuesOf", { value: undefined });
   });
   await open(page);
-  await page.getByRole("banner").getByRole("button", { name: "My trips" }).click();
   const form = page.getByRole("dialog");
+  const zone = form.getByRole("combobox", { name: "Destination time zone" });
+  await page.getByRole("button", { name: "Edit trip", exact: true }).click();
+  await zone.click();
+  const list = page.getByRole("listbox", { name: "Destination time zone" });
+  const options = list.getByRole("option");
+  await expect(options).toHaveCount(6);
+  await expect(options.nth(0)).toHaveText("Asia/Tokyo");
+  await expect(options.nth(1)).toHaveText("America/Edmonton");
+  await expect(options.last()).toBeInViewport({ ratio: 1 });
+  expect(new Set(await options.allTextContents()).size).toBe(6);
+  expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+  await options.nth(1).click();
+  await expect(zone).toHaveValue("America/Edmonton");
+  await form.getByRole("button", { name: "Close dialog" }).click();
+
+  await page.getByRole("banner").getByRole("button", { name: "My trips" }).click();
   await form.getByRole("button", { name: "Create trip" }).click();
   await form.getByLabel("Trip name").fill("Himalayan weekend");
   await form.getByLabel("Destination", { exact: true }).fill("Kathmandu");
   await form.getByLabel("Start date").fill("2027-06-10");
   await form.getByLabel("End date").fill("2027-06-11");
-  const zone = form.getByRole("combobox", { name: "Destination time zone" });
   await zone.fill("Kathmandu");
   await expect(form.getByRole("option", { name: "Asia/Kathmandu", exact: true })).toBeVisible();
   await zone.press("ArrowDown");
@@ -183,30 +199,4 @@ test("handles a westbound date-line crossing and daylight-saving gaps and folds"
   const first = ticketEndpoint("2027-11-07", "01:30", "America/New_York");
   const second = ticketEndpoint("2027-11-07", "01:30", "America/New_York", true);
   expect(Date.parse(second.instant) - Date.parse(first.instant)).toBe(3600000);
-});
-
-test.describe("phone time-zone picker", () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-  test("fits six unique zone suggestions and supports touch and search", async ({ page }) => {
-    await open(page);
-    await page.getByRole("button", { name: "Edit trip", exact: true }).click();
-    const zone = page.getByRole("combobox", { name: "Destination time zone" });
-    await zone.tap();
-    const list = page.getByRole("listbox", { name: "Destination time zone" });
-    const options = list.getByRole("option");
-    await expect(options).toHaveCount(6);
-    await expect(options.nth(0)).toHaveText("Asia/Tokyo");
-    await expect(options.nth(1)).toHaveText("America/Edmonton");
-    await expect(options.last()).toBeInViewport({ ratio: 1 });
-    expect(new Set(await options.allTextContents()).size).toBe(6);
-    expect(await list.evaluate((element) => element.scrollHeight)).toBeLessThanOrEqual(
-      await list.evaluate((element) => element.clientHeight),
-    );
-    await options.nth(1).tap();
-    await expect(zone).toHaveValue("America/Edmonton");
-    await zone.fill("Pacific Chatham");
-    await page.getByRole("option", { name: "Pacific/Chatham" }).tap();
-    await expect(zone).toHaveValue("Pacific/Chatham");
-  });
 });

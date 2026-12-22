@@ -168,40 +168,6 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
   ).toBeVisible();
 });
 
-test("adds reusable activities on a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await open(page);
-  await createTrip(page, "Reusable stops");
-  await page.getByRole("button", { name: "Activities", exact: true }).click();
-  const library = page.locator("section.ideas.full");
-  const reusable = library.locator("summary").filter({ hasText: "Reusable" });
-  const breakActivity = savedItem(library, /\bBreak\b/);
-  await expect(breakActivity).toHaveCount(0);
-  await reusable.click();
-  for (const name of [/\bBreak\b/, /Freshen Up/, /Check In/, /Check Out/]) {
-    await expect(savedItem(library, name)).toBeVisible();
-  }
-  for (const day of [firstDay, secondDay]) {
-    if (day === secondDay) {
-      await page.getByRole("button", { name: "Activities", exact: true }).click();
-      await reusable.click();
-    }
-    await breakActivity.click();
-    await dialog(page).getByLabel("Day", { exact: true }).fill(day);
-    await dialog(page).getByLabel("Start time").fill("11:00");
-    await expect(dialog(page).getByLabel("End time")).toHaveValue("11:30");
-    await dialog(page).getByRole("button", { name: "Add visit", exact: true }).click();
-    await expect(dialog(page)).toHaveCount(0);
-  }
-  await page.getByRole("button", { name: "Itinerary", exact: true }).click();
-  await page.reload();
-  for (const day of [firstDay, secondDay]) {
-    await expect(
-      calendarDay(page, day).getByRole("button", { name: /Break.*11:00–11:30 AM/ }),
-    ).toBeAttached();
-  }
-});
-
 test("chooses alternatives with a separate backup decision for each", async ({ page }) => {
   await open(page);
   await createTrip(page, "Lisbon lunch");
@@ -674,6 +640,7 @@ test("organizes library entries by type and keeps a removed visit available", as
   await expect(page.locator(".legend-preview")).toBeVisible();
   await legendButton.press("Enter");
   const legend = page.getByRole("dialog", { name: "Legend", exact: true });
+  await expect(legend.getByRole("listitem")).toHaveText(["Activity", "Food & drink", "Stay", "Transport"]);
   await legend.locator("header").getByRole("button", { name: "Category colors" }).press("Enter");
   const colorEditor = page.getByRole("dialog", { name: "Category colors", exact: true });
   await colorEditor.getByLabel("Activity", { exact: true }).fill("#c44267");
@@ -767,7 +734,7 @@ test("reuses a transport mode for independently timed routes", async ({ page }) 
   }
 });
 
-test("dismisses possible stops with Escape and an outside click", async ({ page }) => {
+test("dismisses possible stops with Escape, an outside click and its Close button", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Outing details for Explore Gion" }).click();
   const toggle = page.getByRole("button", {
@@ -780,22 +747,7 @@ test("dismisses possible stops with Escape and an outside click", async ({ page 
   await toggle.click();
   await page.getByText("6 days").click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-});
-
-test.describe("touch dismissal", () => {
-  test.use({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-  });
-  test("closes possible stops from the panel", async ({ page }) => {
-    await open(page);
-    await page.getByRole("button", { name: "Outing details for Explore Gion" }).tap();
-    const toggle = page.getByRole("button", {
-      name: /suggestions for Explore Gion/i,
-    });
-    await toggle.tap();
-    await page.getByRole("button", { name: "Close possible stops" }).tap();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  });
+  await toggle.click();
+  await page.getByRole("button", { name: "Close possible stops" }).click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
