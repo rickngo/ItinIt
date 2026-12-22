@@ -286,9 +286,26 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 .calendar-wrap {
   grid-column: agenda;
+  position: relative;
   min-width: 0;
   container-type: inline-size;
 }
+.agenda-feedback {
+  position: absolute;
+  inset-inline-end: 16px;
+  inset-block-end: 16px;
+  z-index: 11;
+  max-inline-size: min(32rem, calc(100% - 32px));
+  pointer-events: none;
+}
+.agenda-feedback .saved-feedback {
+  flex-wrap: nowrap;
+  background: var(--paper);
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(34 52 42 / 10%);
+}
+.agenda-feedback svg { flex: none; }
 .calendar-wrap .ag-board, .calendar-wrap .ag-scroll {
   height: 100%;
   max-height: none;

@@ -15,6 +15,11 @@ test("keeps the horizontal position when dropping a Library activity or moving i
   await board.evaluate(el => { el.scrollLeft = 45; });
   const position = await board.evaluate(el => el.scrollLeft);
   expect(position).toBe(45);
+  const frame = () => board.evaluate(el => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  const initialFrame = await frame();
 
   const name = "Kyoto Railway Museum";
   const source = page.locator("aside .idea-card").filter({ hasText: name });
@@ -25,14 +30,37 @@ test("keeps the horizontal position when dropping a Library activity or moving i
   const scheduled = day(page, "2027-04-06").locator(".ag-event").filter({ hasText: name });
   await expect(scheduled).toBeVisible();
   expect(await board.evaluate(el => el.scrollLeft)).toBe(position);
+  expect(await frame()).toEqual(initialFrame);
+  const feedback = page.locator(".agenda-feedback");
+  await expect(feedback).toContainText(/Kyoto Railway Museum.*Apr 6/);
 
-  await scheduled.dragTo(day(page, "2027-04-08"), {
-    sourcePosition: { x: 12, y: 8 },
-    targetPosition: { x: 95, y: 22 },
-  });
+  // Hold the workspace lock so the pending layout is visible even on fast devices.
+  const addButton = page.locator('[data-ag-header="2027-04-08"] .ag-add');
+  await addButton.evaluate(el => el.setAttribute("data-test-original", ""));
+  await page.evaluate(() => new Promise<void>(acquired => {
+    void navigator.locks.request("itinit-workspace", async () => {
+      await new Promise<void>(release => {
+        window.addEventListener("release-test-save", () => release(), { once: true });
+        acquired();
+      });
+    });
+  }));
+  try {
+    await scheduled.dragTo(day(page, "2027-04-08"), {
+      sourcePosition: { x: 12, y: 8 },
+      targetPosition: { x: 95, y: 22 },
+    });
+    await expect(page.locator(".ag-board")).toHaveAttribute("aria-busy", "true");
+    await expect(addButton).toHaveAttribute("data-test-original", "");
+    expect(await frame()).toEqual(initialFrame);
+  } finally {
+    await page.evaluate(() => window.dispatchEvent(new Event("release-test-save")));
+  }
   await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
   await expect(scheduled).toHaveCount(0);
+  await expect(feedback).toContainText(/Kyoto Railway Museum.*Apr 8/);
   expect(await board.evaluate(el => el.scrollLeft)).toBe(position);
+  expect(await frame()).toEqual(initialFrame);
   await page.reload();
   await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
 });

@@ -84,6 +84,7 @@ export type AgendaProps = {
   trip: Trip;
   colors?: Palette;
   readOnly?: boolean;
+  saving?: boolean;
   overview?: boolean;
   focusDay?: string;
   editingDay?: string;
@@ -148,6 +149,7 @@ export default function Agenda({
   trip,
   colors = {},
   readOnly = false,
+  saving = false,
   overview = false,
   focusDay,
   editingDay,
@@ -1310,10 +1312,12 @@ export default function Agenda({
   );
 
   return (
-    <section className={`ag-board${list ? " ag-list" : ""}`} data-density={settings.days} data-overview={overview} aria-label={`${trip.title} daily agenda`}>
+    <section className={`ag-board${list ? " ag-list" : ""}`} data-density={settings.days} data-overview={overview}
+      aria-label={`${trip.title} daily agenda`} aria-busy={saving || undefined}>
       <div
         className="ag-scroll"
         ref={scrollRef}
+        inert={saving}
         onScroll={(event) => {
           const box = event.currentTarget;
           if (list) previous.current.listTop = box.scrollTop;

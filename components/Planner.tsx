@@ -195,6 +195,11 @@ export default function Planner() {
   const [reveal, setReveal] = useState<{ day: string; now?: boolean; entry?: string; region?: string }>();
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
+  useEffect(() => {
+    if (tab !== "agenda" || !savedNotice) return;
+    const timeout = window.setTimeout(() => setSavedNotice(""), 6000);
+    return () => window.clearTimeout(timeout);
+  }, [savedNotice, tab]);
   const historyKey = (account?.id ?? "local") + "/" + trip.id;
   const history = usePersonalHistory(historyKey);
   const [deferred, setDeferred] = useState<Set<string>>(() => new Set());
@@ -887,7 +892,7 @@ export default function Planner() {
   );
   const shelf = (full = false, section: LibrarySection = "activity") => section === "transport" ?
     <Transport key={trip.id} typePicker={!full && typePicker} trip={trip} person={travelerId} searches={journeySearches} disabled={disabled} full={full}
-      drawer={compact} profiles={profileSwitch} selected={panels.active?.initial.id} notice={savedNotice} onOpen={openJourney}
+      drawer={compact} profiles={profileSwitch} selected={panels.active?.initial.id} notice={full ? savedNotice : ""} onOpen={openJourney}
       onExpand={() => {navigate("transport");document.getElementById("tab-transport")?.focus();}}/> : (
     <Library
       actions={actions}
@@ -1358,11 +1363,6 @@ export default function Planner() {
               Your {agenda.failedSettings} changed for this session. This device couldn’t save it.
               <button className="outline-new" onClick={agenda.retry}>Retry</button>
             </div>}
-            {savedNotice && (
-              <p className="saved-feedback" role="status">
-                <Check size={15} /> {savedNotice}
-              </p>
-            )}
             </div>
             <div className="board-layout">
               <aside inert={group.active && tab==="agenda"} id="planning-sidebar" aria-label="Planning sidebar" hidden={!workspace.open || agenda.review}
@@ -1388,7 +1388,8 @@ export default function Planner() {
                   pager={pager}
                   trip={trip}
                   selection={tab === "agenda" && !agenda.review ? group : undefined}
-                  readOnly={disabled || agenda.review}
+                  readOnly={!ready || agenda.review}
+                  saving={busy}
                   settings={agenda}
                   now={overview ? undefined : agenda.now}
                   overview={overview}
@@ -1443,6 +1444,13 @@ export default function Planner() {
                     }
                   }}
                 />
+                <div className="agenda-feedback" role="status" aria-atomic="true">
+                  {savedNotice && (
+                    <p className="saved-feedback">
+                      <Check size={15} aria-hidden="true" /> <span>{savedNotice}</span>
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           </div>
