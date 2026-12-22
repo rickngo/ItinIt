@@ -28,6 +28,7 @@ import {
   type Item,
   type SavedActivity,
   type Trip,
+  SplitWindowError,
 } from "@/lib/model";
 import { isCalendarDate } from "@/lib/legacy";
 import { updateTripDetails } from "@/lib/planning";
@@ -127,6 +128,7 @@ export function ItemForm({
   const [late, setLate] = useState(Boolean(initial.time && timeMinutes(initial.time) >= 1440));
   const dayField = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
+  const [outsideSplit, setOutsideSplit] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const askRemove = () => {
     setError("");
@@ -229,7 +231,6 @@ export function ItemForm({
     ? travelerNames(trip, initial.attendeeIds, undefined, labels)
     : "Everyone";
   const outside = period && occurrenceTime && !fitsSplit(period.time, occurrenceTime);
-  const splitError = period && item.pathId && error.includes("split window");
   function restoreVisitTime() {
     change("date", initial.date);
     setPlacement("timed");
@@ -353,6 +354,7 @@ export function ItemForm({
     event.preventDefault();
     if (busy || optionDecision) return;
     setError("");
+    setOutsideSplit(false);
 
     if (timed && !enteringTicket && !start) return setError("Enter a start time for this visit.");
     const title = item.title.trim();
@@ -442,6 +444,7 @@ export function ItemForm({
       });
     } catch (failure) {
       setError(message(failure, "Couldn’t save this item. Try again."));
+      setOutsideSplit(failure instanceof SplitWindowError);
     }
   }
 
@@ -921,7 +924,7 @@ export function ItemForm({
               )}
           </div>
         )}
-        {splitError && period ? (
+        {error && outsideSplit && period && item.pathId ? (
           <div className="error" role="alert">
             Keep this visit within the separate plan on {splitInterval(period.time)}.{" "}
             <button type="button" className="activity-link" onClick={restoreVisitTime}>

@@ -27,6 +27,7 @@ import { Hints } from "./Hints";
 import ActivityPanel, { ManageGeneral, PanelHeader } from "./ActivityPanel";
 import type { ActivityActions } from "./ActivityCollection";
 import { useActivityEdits } from "./useActivityEdits";
+import { BookingQuestion, EditQuestionDialog, useEditQuestions } from "./EditQuestions";
 import { changeReview } from "./changeReview";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 import "./activities.css";
@@ -49,7 +50,7 @@ import { startDraftDrag } from "./agendaDrag";
 import { ColorEditor, designColors, type Palette } from "./CategoryColors";
 import Library, { type LibrarySection, type LibraryMemory } from "./Library";
 import StayEditor from "./StayEditor";
-import { coverage, dateRange, sameDates, type Dates } from "@/lib/accommodation";
+import { coverage, dateRange, type Dates } from "@/lib/accommodation";
 import JourneyEditor from "./JourneyEditor";
 import Transport from "./Transport";
 import { Accommodation } from "./TripLogistics";
@@ -75,22 +76,17 @@ import {
   type Journey,
   travelerNames,
   itineraryNames,
-  samePeople,
   timeOverlaps,
   newRow,
-  addDays,
   tripDays,
   formatDate,
   formatTime,
-  timeMinutes,
   newId,
   agendaItems,
   libraryItem,
   reusableActivities,
   clockFields,
-  localEndpoint,
   type TravelerAction,
-  type TimeRange,
   validateTrip,
   type Trip,
   type Item,
@@ -101,7 +97,6 @@ import {
   saveCloudTrip,
   changeCloudTraveler,
   getWarningPreference,
-  setWarningPreference,
   CloudConflictError,
   TripAccessError,
   type Account,
@@ -109,7 +104,7 @@ import {
   type ActivityInterest,
 } from "@/lib/cloud";
 import { eraseOffline, keepOffline } from "@/lib/offline";
-import { zoneName } from "@/lib/timeZones";
+import { commitmentName, editQuestions } from "@/lib/editQuestions";
 import { useTrips, type TripsStore } from "./useTrips";
 import { EarlierEditError, useSaveQueue } from "./useSaveQueue";
 import { useOfflineShell } from "./useOfflineShell";
@@ -135,6 +130,14 @@ type SaveOptions = {
 type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "shown"> & {
   theirs?: () => void;
 };
+type CommitOptions = EditOptions & {
+  /** Opens the entry whose time overlaps, for the traveler to change. */
+  adjust?: (visit: Item) => void;
+  /** The open form that shows its own booking question. */
+  editorId?: string;
+  /** The transport form already showed what happens to its bookings. */
+  reviewedJourney?: boolean;
+};
 type Overlay =
   | {
       kind: "split";
@@ -148,51 +151,14 @@ type Overlay =
   | { kind: "trip-settings"; base: Trip }
   | { kind: "travelers"; joining?: boolean; helping?: boolean }
   | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" };
+const focusSave = () =>
+  document.querySelector<HTMLButtonElement>(".visit-panel:not([hidden]) form > footer .primary")?.focus();
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
 /** Names what stayed as it was, with a way to try again once the change could be sent. */
 const failure = (what: string, e: unknown, retry?: () => void) => ({
   text: "Couldn’t " + what + ". " + message(e).replace(/^Couldn’t connect\. | and try again(?=\.$)/g, ""),
   retry,
 });
-
-function commitmentName(item: Item) {
-  return item.route ? item.route.from + " → " + item.route.to : item.title;
-}
-function commitmentTime(item: Item) {
-  if (item.departure && item.arrival)
-    return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
-  if (!item.date || !item.time || !item.endTime) return null;
-  const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
-  const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
-  const endDate = startDay === endDay ? "" : formatDate(endDay) + " · ";
-  return `${formatDate(startDay)} · ${formatTime(item.time)} – ${endDate}${formatTime(item.endTime)}`;
-}
-
-type BookingChange = { name: string; reservation: TimeRange; plan: Item };
-
-function BookingComparison({ change }: { change: BookingChange }) {
-  const { name, reservation, plan } = change;
-  const start = localEndpoint(reservation.start);
-  const end = localEndpoint(reservation.end);
-  const sameZone = start.zone === end.zone && start.zone === plan.agendaZone;
-  return (
-    <div className="booking-comparison">
-      <strong>{name}</strong>
-      <div>
-        <b>Reserved for</b> {formatDate(start.date)} · {formatTime(start.time)}
-        {start.zone !== end.zone && " · " + zoneName(start.zone)} –{" "}
-        {start.date !== end.date && formatDate(end.date) + " · "}
-        {formatTime(end.time)}
-        {!sameZone && " · " + zoneName(end.zone)}
-      </div>
-      <div>
-        <b>New plan</b> {commitmentTime(plan)}
-        {!sameZone && !plan.departure && " · " + zoneName(plan.agendaZone!)}
-      </div>
-      {sameZone && <small>{zoneName(start.zone)}</small>}
-    </div>
-  );
-}
 
 export default function Planner() {
   const store = useTrips();
@@ -369,28 +335,7 @@ function Workspace({
       setPalette(null);
     }
   }, [colorKey]);
-  const [warning, setWarning] = useState<{
-    count: number;
-    booked: number;
-    changes: BookingChange[];
-    resolve: (yes: boolean) => void;
-  } | null>(null);
-  const [bookingReview, setBookingReview] = useState<{
-    changes: BookingChange[];
-    editorId?: string;
-    resolve: (ok: boolean) => void;
-    stay?: { name: string; current: string; proposed: string; reservations: string[] };
-  }>();
-  const [attendanceReview, setAttendanceReview] = useState<{
-    bookings: string[];
-    resolve: (yes: boolean) => void;
-  }>();
-  const [skipWarning, setSkipWarning] = useState(false);
-  const [overlap, setOverlap] = useState<{
-    visit: Item;
-    commitments: Item[];
-    resolve: (decision: "adjust" | "keep" | "cancel") => void;
-  } | null>(null);
+  const { asking, ask, answer } = useEditQuestions();
   const [clash, setClash] = useState<{ theirs: string[]; resolve: (choice?: "mine" | "theirs") => void }>();
   const deferKey = "itinit.defer." + historyKey;
   useEffect(() => {
@@ -583,175 +528,20 @@ function Workspace({
       fresh: true,
       base: trip,
     });
+  /** Asks about whatever an edit would affect, one question at a time, and saves it once each is confirmed. */
   async function commitEdit(
     next: Trip,
     base: Trip,
-    adjust?: (visit: Item) => void,
-    editorId?: string,
-    reviewedJourney = false,
-    options: EditOptions = {},
+    { adjust, editorId, reviewedJourney, ...options }: CommitOptions = {},
   ) {
     validateTrip(next);
-    const previous = new Map(base.visits.map((v) => [v.id, v]));
-    const changed = next.visits.filter((v) => {
-      const before = previous.get(v.id);
-      return (
-        !before ||
-        before.time.start.instant !== v.time.start.instant ||
-        before.time.end.instant !== v.time.end.instant
-      );
-    });
-    const planned = agendaItems(next);
-    const changes = changed.flatMap((v) => {
-      const original = previous.get(v.id);
-      if (!original || (reviewedJourney && v.route)) return [];
-      return original.bookings.map((booking) => {
-        const reservation = booking.ticketTime ?? original.flightTime ?? original.time;
-        const name = base.activities.find((a) => a.id === booking.activityId)?.name;
-        const destination = planned.find((item) => item.id === v.id)!;
-        return {
-          name: v.route ? commitmentName(destination) : (name ?? destination.title),
-          reservation,
-          plan: destination,
-        };
-      });
-    });
-    const moved = base.blocks.find((b) => {
-      const after = next.blocks.find((i) => i.id === b.id);
-      return after && after.time.start.instant !== b.time.start.instant;
-    });
-    for (const stay of base.stays) {
-      if (!stay.bookings.length) continue;
-      const after = next.stays.find((row) => row.id === stay.id);
-      if (!after) continue; // Removal has its own confirmation with every reference.
-      const reservationChange = stay.bookings.some(
-        (b) => !after.bookings.some((a) => a.activityId === b.activityId && a.reference === b.reference),
-      );
-      if (
-        !reservationChange &&
-        sameDates(stay, after) &&
-        stay.activityId === after.activityId &&
-        !!stay.comparing === !!after.comparing &&
-        samePeople(stay.travelerIds ?? [], after.travelerIds ?? [])
-      )
-        continue;
-      const reservations = stay.bookings.map((b) => {
-        const name = base.activities.find((a) => a.id === b.activityId)?.name;
-        const kept = after.bookings.some((a) => a.activityId === b.activityId);
-        return [name, b.reference, dateRange(b.reserved ?? stay), kept ? "Reserved" : "Remove confirmation"]
-          .filter(Boolean)
-          .join(" · ");
-      });
-      const name = agendaItems(base).find((i) => i.id === stay.id)!.title;
-      const proposed = planned.find((i) => i.id === stay.id)!.title;
-      const ok = await new Promise<boolean>((resolve) =>
-        setBookingReview({
-          changes: [],
-          stay: {
-            name,
-            reservations,
-            current: dateRange(stay),
-            proposed:
-              proposed +
-              " · " +
-              dateRange(after) +
-              (next.travelers.length
-                ? " · " +
-                  (after.travelerIds ? travelerNames(next, after.travelerIds, undefined, labels) : "Everyone")
-                : ""),
-          },
-          resolve,
-        }),
-      );
-      if (!ok) return false;
+    for (const question of editQuestions(base, next, { labels, selfId: identity, reviewedJourney })) {
+      if (question.kind === "outing" && !question.changes.length && (await getWarningPreference())) continue;
+      const reply = await ask(question, editorId);
+      if (reply === "adjust" && question.kind === "overlap") adjust?.(question.visit);
+      if (reply !== "confirm") return false;
     }
-    const beforePlan = agendaItems(base);
-    const affected = planned.filter((item) => {
-      if (item.kind !== "visit" || !previous.has(item.id)) return false;
-      const old = beforePlan.find((row) => row.id === item.id)!;
-      const prior = base.travelers.length ? old.attendeeIds! : next.travelers.map((p) => p.id);
-      return !samePeople(prior, item.attendeeIds!);
-    });
-    const bookings = affected
-      .filter((row) => row.booked && !(reviewedJourney && row.route))
-      .map((row) => row.title + " · " + travelerNames(next, row.attendeeIds!, identity, labels));
-    if (base.travelers.length && next.travelers.length > base.travelers.length) {
-      for (const stay of next.stays.filter((s) => !s.travelerIds))
-        for (const b of stay.bookings)
-          bookings.push(
-            next.activities.find((a) => a.id === b.activityId)!.name + " · " + formatDate(stay.checkIn),
-          );
-      for (const leg of next.journeys.flatMap((j) => j.legs))
-        if (leg.pending?.booking && !leg.travelerIds)
-          bookings.push(transportLeg(next, leg).label + " · " + formatDate(leg.pending.date));
-    }
-    if (bookings.length) {
-      const ok = await new Promise<boolean>((resolve) => setAttendanceReview({ bookings, resolve }));
-      if (!ok) return false;
-    }
-    if (changes.length && !moved) {
-      const ok = await new Promise<boolean>((resolve) => setBookingReview({ changes, resolve, editorId }));
-      if (!ok) return false;
-    }
-    if (moved) {
-      const children = base.visits.filter((v) => v.regionBlockId === moved.id);
-      const skip = !changes.length && (await getWarningPreference());
-      if (children.length && !skip) {
-        setSkipWarning(false);
-        const ok = await new Promise<boolean>((resolve) =>
-          setWarning({
-            count: children.length,
-            booked: children.filter((v) => v.bookings.length).length,
-            changes,
-            resolve,
-          }),
-        );
-        if (!ok) return false;
-      }
-    }
-    const changedBlocks = next.blocks.filter((block) => {
-      const old = base.blocks.find((row) => row.id === block.id);
-      return (
-        !old ||
-        old.time.start.instant !== block.time.start.instant ||
-        old.time.end.instant !== block.time.end.instant
-      );
-    });
-    const reviewed = new Set<string>();
-    const newConflicts = affected.filter(
-      (item) =>
-        !changed.some((row) => row.id === item.id) &&
-        item.conflictIds?.some(
-          (id) => !beforePlan.find((row) => row.id === item.id)?.conflictIds?.includes(id),
-        ),
-    );
-    const reviewedPairs = new Set<string>();
-    for (const movedEntry of [...changed, ...changedBlocks, ...newConflicts]) {
-      const visit = planned.find((item) => item.id === movedEntry.id);
-      if (!visit?.conflictIds?.length) continue;
-      // A region and the visits it carries can hit the same commitment.
-      // Review that commitment once, retaining any region-only conflicts.
-      const conflictIds = new Set(
-        visit.conflictIds.filter((id) => {
-          const pair = JSON.stringify([id, visit.id].sort());
-          if (reviewedPairs.has(pair) || (visit.kind === "block" && reviewed.has(id))) return false;
-          reviewedPairs.add(pair);
-          return true;
-        }),
-      );
-      if (conflictIds.size) {
-        if (visit.blockId === moved?.id) conflictIds.forEach((id) => reviewed.add(id));
-        const commitments = planned
-          .filter((item) => conflictIds.has(item.id))
-          .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
-        const decision = await new Promise<"adjust" | "keep" | "cancel">((resolve) =>
-          setOverlap({ visit, commitments, resolve }),
-        );
-        if (decision === "adjust") adjust?.(visit);
-        if (decision !== "keep") return false;
-      }
-    }
-    return await settle(next, base, options);
+    return settle(next, base, options);
   }
   async function changeTraveler(action: TravelerAction) {
     if (action.action === "dismiss") {
@@ -775,14 +565,9 @@ function Workspace({
     }
     const saved =
       action.action === "create"
-        ? await commitEdit(
-            addTravelers(trip, [{ ...newRow(trip), name: action.name }]),
-            trip,
-            undefined,
-            undefined,
-            false,
-            { traveler: action },
-          )
+        ? await commitEdit(addTravelers(trip, [{ ...newRow(trip), name: action.name }]), trip, {
+            traveler: action,
+          })
         : await persist(trip, false, trip, { traveler: action });
     if (!saved) return;
     open(null);
@@ -825,7 +610,8 @@ function Workspace({
       if (occurrence) showOnAgenda(occurrence);
       else if (item.date) jump(item.date);
     };
-    const saved = await commitEdit(next, base, undefined, editor?.initial.id, false, {
+    const saved = await commitEdit(next, base, {
+      editorId: editor?.initial.id,
       editor,
       shown: editor && reveal,
       theirs: () => (editor ? panels.discard(editor) : open(null)),
@@ -875,10 +661,8 @@ function Workspace({
       const placed = agendaItems(next).find(
         (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
       );
-      const applied = await commitEdit(
-        next,
-        trip,
-        (visit) => {
+      const applied = await commitEdit(next, trip, {
+        adjust: (visit) => {
           const original = entries.find((item) => item.id === id);
           if (original?.kind === "block" || original?.departure) return edit(id);
           const fromIdea = original?.kind === "idea";
@@ -889,17 +673,12 @@ function Workspace({
             base: trip,
           });
         },
-        undefined,
-        false,
-        {
-          background: true,
-          shown: () => {
-            if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime)
-              agenda.change({ anytime: true });
-            if (origin !== "drag") jump(day, placed?.id);
-          },
+        background: true,
+        shown: () => {
+          if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime) agenda.change({ anytime: true });
+          if (origin !== "drag") jump(day, placed?.id);
         },
-      );
+      });
       if (applied && placed?.date)
         setResult(
           placed.title +
@@ -920,14 +699,10 @@ function Workspace({
     try {
       const next = applyItem(trip, { ...item, endTime });
       retry = () => void resize(id, endTime);
-      const saved = await commitEdit(
-        next,
-        trip,
-        (visit) => show({ kind: "item", initial: visit, fresh: false, base: trip }),
-        undefined,
-        false,
-        { background: true },
-      );
+      const saved = await commitEdit(next, trip, {
+        adjust: (visit) => show({ kind: "item", initial: visit, fresh: false, base: trip }),
+        background: true,
+      });
       if (saved && item.unusualAttendance) setResult(item.title + attendanceNotice(item));
     } catch (e) {
       report("change " + commitmentName(item), e, retry);
@@ -938,7 +713,7 @@ function Workspace({
     try {
       const next = resizeSplit(trip, id, endTime);
       retry = () => void resizePlans(id, endTime);
-      await commitEdit(next, trip, undefined, undefined, false, { background: true });
+      await commitEdit(next, trip, { background: true });
     } catch (e) {
       report("change the separate plans", e, retry);
     }
@@ -1157,8 +932,8 @@ function Workspace({
   useEffect(() => {
     const target = draftFocus.current;
     if (!target) return;
-    // The overlap dialog and disabled journey rows can outlive the next animation frame.
-    if (typeof target === "object" && (busy || panels.active || overlap)) return;
+    // A question and disabled journey rows can outlive the next animation frame.
+    if (typeof target === "object" && (busy || panels.active || asking)) return;
     if (target === "retry" && busy) return;
     draftFocus.current = null;
     if (typeof target === "object") {
@@ -1175,9 +950,8 @@ function Workspace({
         .querySelector<HTMLElement>(".visit-panel:not([hidden]) form :is(input,textarea,select):enabled")
         ?.focus();
     // Wait for React to re-enable submit after a failed write.
-    if (target === "retry" && document.activeElement === document.body)
-      document.querySelector<HTMLButtonElement>(".visit-panel:not([hidden]) form > footer .primary")?.focus();
-  }, [panels.active, busy, overlap]);
+    if (target === "retry" && document.activeElement === document.body) focusSave();
+  }, [panels.active, busy, asking]);
   const paused = panels.drafts.filter((d) => d !== panels.active);
   const otherDraft = paused.find((d) => d.initial.id === resumeId) ?? paused[0];
   function draftLabel(d: VisitEditor) {
@@ -1290,10 +1064,7 @@ function Workspace({
     (writing ||
       group.active ||
       editingColors ||
-      !!warning ||
-      !!overlap ||
-      !!bookingReview ||
-      !!attendanceReview ||
+      !!asking ||
       edits.drafts.some((d) => !d.error) ||
       (!!overlay && ["item", "split", "trip-settings", "travelers"].includes(overlay.kind)) ||
       // A draft for a trip that is gone stays readable until it is discarded.
@@ -1339,8 +1110,7 @@ function Workspace({
   const editing =
     group.review ||
     editingColors ||
-    warning ||
-    overlap ||
+    asking ||
     unsaved ||
     panels.active ||
     (overlay && ["new", "item", "picker", "split", "trip-settings", "travelers"].includes(overlay.kind));
@@ -1419,45 +1189,15 @@ function Workspace({
               ? "Editing"
               : "Saved";
 
-  function finishReview(ok: boolean) {
-    if (!ok && bookingReview?.editorId)
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLButtonElement>(".visit-panel:not([hidden]) form > footer .primary")
-          ?.focus(),
-      );
-    bookingReview?.resolve(ok);
-    setBookingReview(undefined);
-  }
-  const bookingDecision = bookingReview && (
-    <div className="form booking-decision">
-      {bookingReview.stay && (
-        <>
-          <strong>{bookingReview.stay.name}</strong>
-          {bookingReview.stay.reservations.map((r) => (
-            <span key={r}>{r}</span>
-          ))}
-          <span>Current plan · {bookingReview.stay.current}</span>
-          <span>New plan · {bookingReview.stay.proposed}</span>
-        </>
-      )}
-      {bookingReview.changes.map((change, i) => (
-        <BookingComparison key={i} change={change} />
-      ))}
-      <strong>Your booking won’t change.</strong>
-      <footer>
-        <button autoFocus onClick={() => finishReview(false)}>
-          Cancel
-        </button>
-        <button className="primary" onClick={() => finishReview(true)}>
-          Confirm move
-        </button>
-      </footer>
-    </div>
-  );
+  // The visit form shows its own booking question. Leaving the form answers it.
+  const formQuestion =
+    asking?.editorId && asking.question.kind === "bookings"
+      ? { editorId: asking.editorId, question: asking.question }
+      : undefined;
+  const leftFormQuestion = !!formQuestion && formQuestion.editorId !== panels.active?.initial.id;
   useEffect(() => {
-    if (bookingReview?.editorId && bookingReview.editorId !== panels.active?.initial.id) finishReview(false);
-  }, [bookingReview, panels.active]);
+    if (leftFormQuestion) answer("cancel");
+  }, [leftFormQuestion, answer]);
   const categoryKey = (
     <ul className="legend-categories" aria-label="Category key">
       {Object.entries(categoryNames).map(([id, name]) => (
@@ -1529,10 +1269,7 @@ function Workspace({
           !!panels.active?.dirty ||
           group.active ||
           !!overlay ||
-          !!warning ||
-          !!overlap ||
-          !!bookingReview ||
-          !!attendanceReview ||
+          !!asking ||
           editingColors ||
           agenda.review
         }
@@ -2130,7 +1867,8 @@ function Workspace({
                                 jump(timed ? transportLeg(next, timed).date : day, timed?.id ?? id);
                               };
                               if (
-                                await commitEdit(next, base, undefined, undefined, true, {
+                                await commitEdit(next, base, {
+                                  reviewedJourney: true,
                                   editor,
                                   shown: reveal,
                                   theirs: () => panels.discard(editor),
@@ -2184,7 +1922,7 @@ function Workspace({
                           save={async (next, day) => {
                             try {
                               if (
-                                await commitEdit(next, base, undefined, undefined, false, {
+                                await commitEdit(next, base, {
                                   editor,
                                   shown: () => jump(day),
                                   theirs: () => panels.discard(editor),
@@ -2275,7 +2013,15 @@ function Workspace({
                           panel={{
                             close,
                             title: activity?.name,
-                            review: bookingReview?.editorId === initial.id ? bookingDecision : undefined,
+                            review: formQuestion?.editorId === initial.id && (
+                              <BookingQuestion
+                                question={formQuestion.question}
+                                answer={(reply) => {
+                                  if (reply === "cancel") requestAnimationFrame(focusSave);
+                                  answer(reply);
+                                }}
+                              />
+                            ),
                             details:
                               activity && trip.activities.some((a) => a.id === activity.id)
                                 ? () => actions.details(activity.id)
@@ -2391,7 +2137,7 @@ function Workspace({
           mode={overlay.mode}
           onSave={async (next, notice) => {
             if (
-              !(await commitEdit(next, overlay.base, undefined, undefined, false, {
+              !(await commitEdit(next, overlay.base, {
                 theirs: () => open(null),
               }))
             )
@@ -2413,43 +2159,6 @@ function Workspace({
             setResult(notice);
           }}
         />
-      )}
-      {attendanceReview && (
-        <Dialog
-          title="Review confirmed bookings"
-          onClose={() => {
-            attendanceReview.resolve(false);
-            setAttendanceReview(undefined);
-          }}
-        >
-          <div className="form">
-            <p>Your booking won’t change. Check the group size with the venue.</p>
-            <ul>
-              {attendanceReview.bookings.map((text, i) => (
-                <li key={i}>{text}</li>
-              ))}
-            </ul>
-            <footer>
-              <button
-                onClick={() => {
-                  attendanceReview.resolve(false);
-                  setAttendanceReview(undefined);
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                className="primary"
-                onClick={() => {
-                  attendanceReview.resolve(true);
-                  setAttendanceReview(undefined);
-                }}
-              >
-                Confirm attendance
-              </button>
-            </footer>
-          </div>
-        </Dialog>
       )}
       {overlay?.kind === "account" && (
         <AccountSettings
@@ -2587,14 +2296,6 @@ function Workspace({
             )}
           </Dialog>
         )}
-      {bookingReview && !bookingReview.editorId && (
-        <Dialog
-          title={bookingReview.stay ? "Change a booked stay?" : "Move a booked visit?"}
-          onClose={() => finishReview(false)}
-        >
-          {bookingDecision}
-        </Dialog>
-      )}
       {clash && (
         <Dialog title="Someone else changed this too" onClose={() => clash.resolve()}>
           <div className="form">
@@ -2619,99 +2320,13 @@ function Workspace({
           </div>
         </Dialog>
       )}
-      {overlap && (
-        <Dialog
-          title={commitmentName(overlap.visit) + " overlaps"}
-          onClose={() => {
-            overlap.resolve("cancel");
-            setOverlap(null);
-          }}
-        >
-          <div className="form">
-            <ul className="overlap-commitments">
-              {overlap.commitments.map((item) => (
-                <li key={item.id}>
-                  <strong>{commitmentName(item)}</strong>
-                  <span>{commitmentTime(item)}</span>
-                </li>
-              ))}
-            </ul>
-            <footer>
-              <button
-                type="button"
-                onClick={() => {
-                  overlap.resolve("adjust");
-                  setOverlap(null);
-                }}
-              >
-                Adjust time
-              </button>
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  overlap.resolve("keep");
-                  setOverlap(null);
-                }}
-              >
-                Keep overlap
-              </button>
-            </footer>
-          </div>
-        </Dialog>
-      )}
-      {warning && (
-        <Dialog
-          title="Move outing?"
-          onClose={() => {
-            warning.resolve(false);
-            setWarning(null);
-          }}
-        >
-          <div className="form">
-            <p>
-              Moves {warning.count} {warning.count === 1 ? "visit" : "visits"} with it
-              {warning.booked > 0 && ". " + warning.booked + " booked: check the time with the venue"}.
-            </p>
-            {warning.changes.map((change, i) => (
-              <BookingComparison key={i} change={change} />
-            ))}
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={skipWarning}
-                onChange={(e) => setSkipWarning(e.target.checked)}
-              />
-              Don’t warn me again for moves without bookings
-            </label>
-            <footer>
-              <button
-                onClick={() => {
-                  warning.resolve(false);
-                  setWarning(null);
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                className="primary"
-                onClick={async () => {
-                  try {
-                    if (skipWarning) await setWarningPreference();
-                    warning.resolve(true);
-                  } catch (e) {
-                    setError({ text: message(e) });
-                    warning.resolve(false);
-                  } finally {
-                    setWarning(null);
-                  }
-                }}
-              >
-                Move outing
-              </button>
-            </footer>
-          </div>
-        </Dialog>
+      {asking && !formQuestion && (
+        <EditQuestionDialog
+          key={asking.question.kind}
+          question={asking.question}
+          answer={answer}
+          onError={(e) => setError({ text: message(e) })}
+        />
       )}
     </ItineraryNames.Provider>
   );

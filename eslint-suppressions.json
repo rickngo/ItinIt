@@ -42,13 +42,13 @@
       "count": 1
     },
     "react-hooks/exhaustive-deps": {
-      "count": 2
+      "count": 1
     },
     "react-hooks/immutability": {
       "count": 2
     },
     "react-hooks/set-state-in-effect": {
-      "count": 6
+      "count": 5
     }
   },
   "components/RemoveTrip.tsx": {

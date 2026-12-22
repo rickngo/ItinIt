@@ -1,0 +1,220 @@
+import { dateRange, sameDates } from "./accommodation";
+import {
+  agendaItems,
+  formatDate,
+  samePeople,
+  transportLeg,
+  travelerNames,
+  type Item,
+  type TimedVisit,
+  type TimeRange,
+  type Trip,
+} from "./model";
+
+/** A booked visit whose plan moves away from what was reserved. */
+export type BookingChange = { name: string; reservation: TimeRange; plan: Item };
+
+/** Something an edit affects that the traveler confirms before it is saved. */
+export type EditQuestion =
+  | { kind: "stay"; name: string; current: string; proposed: string; reservations: string[] }
+  | { kind: "attendance"; bookings: string[] }
+  | { kind: "bookings"; changes: BookingChange[] }
+  | { kind: "outing"; count: number; booked: number; changes: BookingChange[] }
+  | { kind: "overlap"; visit: Item; commitments: Item[] };
+
+type Context = {
+  /** The names that the itinerary shows for its travelers. */
+  labels?: Map<string, string>;
+  /** The signed-in traveler, who is called "You". */
+  selfId?: string;
+  /** The transport form already showed what happens to its bookings. */
+  reviewedJourney?: boolean;
+};
+
+type Timed = { id: string; time: TimeRange };
+
+/** Both versions of a trip, with the entries that moved between them. */
+type Edit = Context & {
+  base: Trip;
+  next: Trip;
+  before: Item[];
+  planned: Item[];
+  movedVisits: TimedVisit[];
+  /** Visits that kept their place in the trip but gained or lost a traveler. */
+  regrouped: Item[];
+};
+
+export const commitmentName = (item: Item) =>
+  item.route ? item.route.from + " → " + item.route.to : item.title;
+
+const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row) => row.id === id);
+
+/** New entries, and those whose start or end changed. */
+function retimed<T extends Timed>(before: T[], after: T[]) {
+  const old = new Map(before.map((row) => [row.id, row.time]));
+  return after.filter(({ id, time }) => {
+    const was = old.get(id);
+    return !was || was.start.instant !== time.start.instant || was.end.instant !== time.end.instant;
+  });
+}
+
+/**
+ * What the traveler should confirm before `next` replaces `base`, in the order to ask:
+ * booked stays, attendance, booked visits, a moved outing, then overlaps.
+ */
+export function editQuestions(base: Trip, next: Trip, context: Context = {}): EditQuestion[] {
+  const before = agendaItems(base);
+  const planned = agendaItems(next);
+  const edit: Edit = {
+    ...context,
+    base,
+    next,
+    before,
+    planned,
+    movedVisits: retimed(base.visits, next.visits),
+    regrouped: planned.filter((item) => {
+      const old = item.kind === "visit" && byId(base.visits, item.id) && byId(before, item.id);
+      if (!old) return false;
+      const attended = base.travelers.length ? old.attendeeIds! : next.travelers.map((p) => p.id);
+      return !samePeople(attended, item.attendeeIds!);
+    }),
+  };
+  const outing = base.blocks.find((block) => {
+    const after = byId(next.blocks, block.id);
+    return after && after.time.start.instant !== block.time.start.instant;
+  });
+  const changes = bookingChanges(edit);
+  return [
+    ...stayQuestions(edit),
+    ...attendanceQuestions(edit),
+    // Moving an outing asks about its bookings in the same question.
+    ...(outing ? outingQuestions(edit, outing.id, changes) : []),
+    ...(!outing && changes.length ? [{ kind: "bookings", changes } as const] : []),
+    ...overlapQuestions(edit, outing?.id),
+  ];
+}
+
+function bookingChanges({ base, planned, movedVisits, reviewedJourney }: Edit): BookingChange[] {
+  return movedVisits.flatMap((visit) => {
+    const original = byId(base.visits, visit.id);
+    if (!original || (reviewedJourney && visit.route)) return [];
+    const plan = byId(planned, visit.id)!;
+    return original.bookings.map((booking) => ({
+      name: visit.route
+        ? commitmentName(plan)
+        : (byId(base.activities, booking.activityId)?.name ?? plan.title),
+      reservation: booking.ticketTime ?? original.flightTime ?? original.time,
+      plan,
+    }));
+  });
+}
+
+function stayQuestions({ base, next, before, planned, labels }: Edit): EditQuestion[] {
+  return base.stays.flatMap((stay) => {
+    const after = byId(next.stays, stay.id);
+    // Removal has its own confirmation with every reference.
+    if (!stay.bookings.length || !after) return [];
+    const reservationKept = stay.bookings.every((b) =>
+      after.bookings.some((a) => a.activityId === b.activityId && a.reference === b.reference),
+    );
+    if (
+      reservationKept &&
+      sameDates(stay, after) &&
+      stay.activityId === after.activityId &&
+      !!stay.comparing === !!after.comparing &&
+      samePeople(stay.travelerIds ?? [], after.travelerIds ?? [])
+    )
+      return [];
+    const guests = after.travelerIds ? travelerNames(next, after.travelerIds, undefined, labels) : "Everyone";
+    return {
+      kind: "stay",
+      name: byId(before, stay.id)!.title,
+      current: dateRange(stay),
+      proposed: [
+        byId(planned, stay.id)!.title,
+        dateRange(after),
+        ...(next.travelers.length ? [guests] : []),
+      ].join(" · "),
+      reservations: stay.bookings.map((b) =>
+        [
+          byId(base.activities, b.activityId)?.name,
+          b.reference,
+          dateRange(b.reserved ?? stay),
+          after.bookings.some((a) => a.activityId === b.activityId) ? "Reserved" : "Remove confirmation",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+    };
+  });
+}
+
+function attendanceQuestions({
+  base,
+  next,
+  regrouped,
+  labels,
+  selfId,
+  reviewedJourney,
+}: Edit): EditQuestion[] {
+  const bookings = regrouped
+    .filter((item) => item.booked && !(reviewedJourney && item.route))
+    .map((item) => item.title + " · " + travelerNames(next, item.attendeeIds!, selfId, labels));
+  // A new traveler joins every stay and journey that is planned for everyone.
+  if (base.travelers.length && next.travelers.length > base.travelers.length) {
+    for (const stay of next.stays.filter((s) => !s.travelerIds))
+      for (const b of stay.bookings)
+        bookings.push(byId(next.activities, b.activityId)!.name + " · " + formatDate(stay.checkIn));
+    for (const leg of next.journeys.flatMap((j) => j.legs))
+      if (leg.pending?.booking && !leg.travelerIds)
+        bookings.push(transportLeg(next, leg).label + " · " + formatDate(leg.pending.date));
+  }
+  return bookings.length ? [{ kind: "attendance", bookings }] : [];
+}
+
+function outingQuestions({ base }: Edit, outingId: string, changes: BookingChange[]): EditQuestion[] {
+  const visits = base.visits.filter((v) => v.regionBlockId === outingId);
+  if (!visits.length) return [];
+  return [
+    {
+      kind: "outing",
+      count: visits.length,
+      booked: visits.filter((v) => v.bookings.length).length,
+      changes,
+    },
+  ];
+}
+
+function overlapQuestions(edit: Edit, outingId?: string): EditQuestion[] {
+  const { base, next, before, planned, movedVisits, regrouped } = edit;
+  // A change of travelers can make a visit overlap without moving it.
+  const newlyOverlapping = regrouped.filter(
+    (item) =>
+      !byId(movedVisits, item.id) &&
+      item.conflictIds?.some((id) => !byId(before, item.id)?.conflictIds?.includes(id)),
+  );
+  const askedForOuting = new Set<string>();
+  const askedPairs = new Set<string>();
+  const questions: EditQuestion[] = [];
+  for (const { id } of [...movedVisits, ...retimed(base.blocks, next.blocks), ...newlyOverlapping]) {
+    const visit = byId(planned, id);
+    // An outing and the visits it carries can overlap the same commitment.
+    // Ask about it once, and still ask about what only the outing overlaps.
+    const conflictIds = (visit?.conflictIds ?? []).filter((other) => {
+      const pair = JSON.stringify([other, id].sort());
+      if (askedPairs.has(pair) || (visit?.kind === "block" && askedForOuting.has(other))) return false;
+      askedPairs.add(pair);
+      return true;
+    });
+    if (!visit || !conflictIds.length) continue;
+    if (visit.blockId === outingId) conflictIds.forEach((other) => askedForOuting.add(other));
+    questions.push({
+      kind: "overlap",
+      visit,
+      commitments: planned
+        .filter((item) => conflictIds.includes(item.id))
+        .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)),
+    });
+  }
+  return questions;
+}

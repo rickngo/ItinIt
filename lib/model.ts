@@ -641,6 +641,14 @@ export function activityVisit(trip: Trip, visit: TimedVisit) {
   );
 }
 
+/** A visit in separate plans no longer fits their time. */
+export class SplitWindowError extends Error {
+  constructor() {
+    super("Keep this visit in the split window, adjust the split or share the visit with everyone first.");
+    this.name = "SplitWindowError";
+  }
+}
+
 function validateSplits(t: Trip, recordIds: Set<string>) {
   const travelerIds = new Set(t.travelers.map((traveler) => traveler.id));
   const visits = new Map(t.visits.map((visit) => [visit.id, visit]));
@@ -674,9 +682,7 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
           (!fitsSplit(split.time, visit.time) &&
             !(visit.attendance?.crossing && timeOverlaps(split.time, visit.time)))
         )
-          throw Error(
-            "Keep this visit in the split window, adjust the split or share the visit with everyone first.",
-          );
+          throw new SplitWindowError();
         if (visit.attendance) {
           const { include, exclude } = visit.attendance;
           const ids = [...include, ...exclude];
