@@ -7,7 +7,7 @@ For interface work, follow the [implementation guide](docs/implementation.md). R
 ## UI rules
 
 - **Consistent everywhere.** The same thing looks and behaves the same on every screen and in every state. Reuse the shared components and the sizes in [DESIGN.md](DESIGN.md), including corner sizes.
-- **Ask before a special case.** Avoid custom UI for special situations. If one seems needed, tell the user it is a special case and get a decision before building it.
+- **Ask before a special case.** Reuse what exists. Ask before adding a one-off component, a size or color outside [DESIGN.md](DESIGN.md), or behavior that differs from the same control elsewhere. Fixes that bring a screen back in line with DESIGN.md need no approval.
 - **Nothing jumps.** Controls and content stay where they are when the user clicks, drags, or opens and closes panels. Only the thing being dragged moves.
 - **Less text.** Prefer the shorter wording, or none when the meaning is already clear. Toolbar actions can be icon buttons with an accessible name and a hint on hover and focus.
 - **Desktop first.** Design and judge the UI on desktop. Phone design is on hold. Keep the phone version usable, without letting it hold back desktop decisions.
@@ -22,7 +22,7 @@ For interface work, follow the [implementation guide](docs/implementation.md). R
 
 Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. Review what the user asked for, whether that is one component or the whole app. Read completed reviews first so settled points are not raised again. The [Explorer rollout](docs/history/explorer-plan.md#impeccable-review-schedule) records the completed reviews.
 
-When you change the interface, compare browser screenshots with the approved references, run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Discuss significant subjective design changes with the user before applying them.
+When you change the interface, compare browser screenshots with the approved references, run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Ask before changing a screen’s layout, navigation, theme or an approved reference. Fix spacing, alignment, wrapping and contrast defects without asking, and list them in your summary.
 
 ## Release workflow
 
