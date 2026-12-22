@@ -6,6 +6,7 @@ import type { Trip } from "@/lib/model";
 import { Dialog } from "./Forms";
 import { Impact, ConfirmChange, saveError, type Review } from "./GroupEdits";
 import { changeReview } from "./changeReview";
+import { useItineraryNames } from "./ItineraryNames";
 
 type Direction = "Undo" | "Redo";
 type History = Record<Direction, PersonalEdit[]>;
@@ -49,6 +50,7 @@ export function Recovery({
   disabled: boolean;
   save: (next: Trip, notice: string, base: Trip) => Promise<void>;
 } & ReturnType<typeof usePersonalHistory>) {
+  const labels = useItineraryNames();
   const [decision, show] = useState<Decision>();
   const [conflict, block] = useState<Direction>();
   const [sending, setSending] = useState(false);
@@ -86,7 +88,7 @@ export function Recovery({
     if (!step || sending || disabled || decision || conflict) return;
     try {
       const next = reverseEdit(step, trip);
-      const review = changeReview(trip, next);
+      const review = changeReview(trip, next, labels);
       const proposal = { base: trip, direction, next, review };
       if (review.bookings.length || review.overlaps.length) show(proposal);
       else void commit(proposal);

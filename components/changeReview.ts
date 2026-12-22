@@ -31,7 +31,7 @@ function name(item: Item) {
 
 // Build both the group confirmation and personal recovery warnings from the
 // actual proposed trip, including other travelers' paths and backup bookings.
-export function changeReview(base: Trip, next: Trip) {
+export function changeReview(base: Trip, next: Trip, labels?: Map<string, string>) {
   const before = new Map(agendaItems(base).map((i) => [i.id, i]));
   const after = new Map(agendaItems(next).map((i) => [i.id, i]));
   const changed = new Set([
@@ -71,7 +71,7 @@ export function changeReview(base: Trip, next: Trip) {
     const old = before.get(id);
     const planned = after.get(id);
     const item = planned ?? old!;
-    const people = item.attendeeIds?.length ? travelerNames(planned ? next : base, item.attendeeIds) : "";
+    const people = item.attendeeIds?.length ? travelerNames(planned ? next : base, item.attendeeIds, undefined, labels) : "";
     const from = old && when(old);
     const to = planned ? when(planned) : "Remove";
     const detail = from && from !== to ? from + " → " + to : to;
@@ -151,11 +151,12 @@ export function changeReview(base: Trip, next: Trip) {
     )
   ) {
     for (const person of next.travelers.length ? next.travelers : [undefined]) {
+      const who = person && (labels?.get(person.id) ?? person.name);
       const current = new Map(coverage(base, person?.id).map((n) => [n.day, n.status]));
       for (const { day, status } of coverage(next, person?.id)) {
         if (status !== current.get(day))
           nights.push(
-            [person?.name, formatDate(day), [current.get(day), status].filter(Boolean).join(" → ")]
+            [who, formatDate(day), [current.get(day), status].filter(Boolean).join(" → ")]
               .filter(Boolean)
               .join(" · "),
           );
@@ -163,7 +164,7 @@ export function changeReview(base: Trip, next: Trip) {
       }
       for (const [day, status] of current)
         nights.push(
-          [person?.name, formatDate(day), status + " → No longer covered"].filter(Boolean).join(" · "),
+          [who, formatDate(day), status + " → No longer covered"].filter(Boolean).join(" · "),
         );
     }
   }

@@ -95,12 +95,12 @@ Both are in **Edit trip**. Deleting is permanent right away. The confirmation na
 
 | | Beta | Production |
 | --- | --- | --- |
-| Site | Preview deployment of `codex/beta`, behind Vercel sign-in | `main` |
+| Site | Preview deployment of `codex/beta`, open to anyone with the address | `main` |
 | Supabase | A project used only for beta | Planned: its own project. Not connected as of December 22, 2026 |
 | Vercel variables | Preview only, limited to the `codex/beta` branch | Not set |
 | Google | One client in the ItinIt Google Cloud project | Planned: a second client in the same Google Cloud project |
 
-Friends cannot open beta because of Vercel sign-in. Testing with real friends needs production.
+Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with the address can open beta and sign in with Google, and sees only their own trips. Beta is for testing. Real trips belong on production.
 
 ## Known limits
 
@@ -133,7 +133,7 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 
 ## Plan
 
-Rick confirmed this plan on December 22, 2026. Work happens on beta until step 4. Steps 1 and 2 are built. For step 3, the made-up owner and friend passed on beta: live changes both ways, two saves at once, a dropped connection, the offline copy, the view link, leaving and deleting. Still to check with a real account: Google sign-in and saving through beta's own address. Production still runs an older version, and releasing this one before step 4 would leave the live site without a way to sign in.
+Rick confirmed this plan on December 22, 2026. Work happens on beta until step 4. Steps 1 and 2 are built. For step 3, the made-up owner and friend passed on beta: live changes both ways, two saves at once, a dropped connection, the offline copy, the view link, leaving and deleting. Saving through beta's own address passed with them too. Rick checked Google sign-in with a real account. Production still runs an older version, and releasing this one before step 4 would leave the live site without a way to sign in.
 
 1. **Database changes, together.** The lasting view link, the live signal, deleting a trip and leaving a trip all need new migrations. Finishing them before launch means the live database starts in its final shape for this release.
 2. **App changes.** Cloud-only trips, the empty start for new accounts, clearer invitations and applying live changes safely. The read-only offline copy needed no migration.
