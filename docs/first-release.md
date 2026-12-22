@@ -294,9 +294,9 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 
 **Planning with friends**
 
-- [ ] Show friends' changes without a page reload. The trip loads once, when the page opens.
-- [ ] Keep the read-only link available after closing **Share trip**. Creating another link currently disables the one already sent to friends.
-- [ ] Show which invited editors have joined and which are still pending.
+- [x] Show friends' changes without a page reload.
+- [x] Keep the read-only link available after closing **Share trip**. Each trip has one lasting link, and only **Reset link** replaces it.
+- [x] Show which invited editors have joined and which are still pending.
 - [x] Offer a choice when two people edit the same thing. A visit, stay, journey or activity shows the other version with **Keep mine** and **Use theirs**.
 
 **Creating and planning a trip**
@@ -322,4 +322,4 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 
 **Code**
 
-- [ ] Split up the largest files, [Planner](../components/planner/Planner.tsx), [Agenda](../components/agenda/Agenda.tsx) and [Forms](../components/Forms.tsx), with no change in behavior. While doing it, move the booking, attendance and overlap checks (`commitEdit` in Planner) into their own file. Do it in a new session. The UI review fixes that had to land first are done.
+- [x] Split up the largest files, with no change in behavior. The [code map](code-map.md) shows where everything is now.

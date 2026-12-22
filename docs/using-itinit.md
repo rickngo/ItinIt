@@ -1,0 +1,55 @@
+# Using the planner
+
+What a traveler can do and where to find it. See [sharing](sharing.md) for who can see and change a trip.
+
+## Looks and layout
+
+Open the gear in the top bar and use **Theme** to choose **Daybreak**, **Explorer** or **Rosewood**. All three support light and dark mode. Explorer uses a plain header. You can hide the desktop illustration in Daybreak and Rosewood. This browser remembers the choices across trips. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
+
+Open the gear and use **View** for visible days, grid zoom, planning hours and card appearance. **Focus** gives the itinerary more room. On a group trip, select **Everyone · Overview** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
+
+## Library and Activities
+
+In the desktop **Library**, choose the plus beside the heading and press Enter after typing a name. Open a row for details or use its calendar button to schedule it. Leave the time blank to put the visit in **Anytime**. Open its dated row to give it a time, or choose **Add another visit** to repeat it. Open the heading to choose **Stays**, **Transport** or **All types** and change what you can search and add.
+
+In **Activities**, switch between **List** and **Gallery**. Group by region, subregion, category or planning status. Your browser remembers the grouping. Search reveals matches inside collapsed groups. Clear the search to restore the groups you had open. **Select all shown** includes only visible matches. You can select a recently added idea outside the current filters individually. Open an itinerary date to review existing visits or use the calendar-plus button to add a visit.
+
+In **Activities**, choose **Select → Edit activities** for shared categories, subcategories, regions, subregions and suggested durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
+
+## Editing visits
+
+Close an edited visit, stay or journey with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save changes before reloading the page. If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
+
+Use **Select** on Itinerary to move plans to another day, shift their times, duplicate them or remove them together. Cmd/Ctrl-click toggles individual items and Shift-click includes a range. Review the affected plans before applying. Confirmed bookings stay with their originals. A change in ItinIt never updates a reservation with a provider.
+
+The **Undo** and **Redo** icons cover your own saved trip changes in this open page. Use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside text fields. Each group edit is one step. A new edit clears Redo. If someone else changed the same item, review their latest work or skip the blocked step. Reloading clears history.
+
+## Travelers and accounts
+
+Choose **Travelers** in the agenda toolbar to add guests. Once there are several travelers, switch names to view each itinerary. The people button beside the selector opens **Manage travelers**. Viewing a plan leaves your account and access unchanged.
+
+Open **Account settings** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
+
+Creating a trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
+
+Use **Manage travelers → This is me** to claim an available profile later. Owners can also use **Link an account** to correct an association for someone already on the trip. Review who will be unlinked before confirming. All profiles and plans stay intact. Use **Share trip** to invite or revoke access and to copy the view link. **Edit trip** also has **Delete trip** for the owner and **Leave trip** for editors.
+
+Owners and editors can **Delete traveler** only for an unlinked person. Review which plans stay and which disappear. Confirmed bookings require an extra acknowledgment. Contact the provider to change a reservation. Account links and permanent deletion are outside Undo and Redo.
+
+## Separate plans
+
+Start a split with **Plan separately**. Open the tinted interval to preview other plans or change who goes together. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
+
+## Stays
+
+Open **Stays** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The date fields and **Move entire stay** offer the same changes by keyboard or touch. Review the affected nights before saving.
+
+Use **Plan** to cycle through uncovered nights. In **Saved hotels**, select **Booked** to reopen a reservation by check-in date. Select two or more hotels and choose **Compare** to start a dated comparison. The region grouping preference is separate from Activities.
+
+Use **Staying** to select guests independently of separate plans. **Compare hotels** keeps quotes and confirmations with each property. A comparison can stay undecided. Choosing an unbooked hotel leaves it planned. Open a night without a hotel to override automatic overnight coverage or add an explanation.
+
+## Transport
+
+Open **Transport → Add transport** to save a route on the working day. Leave both times blank for an undecided schedule. Reopen the journey or drag it from the sidebar to set a time. Choose a mode to see its fields. Use **Add connection** to continue from the last stop. Review the transfer time and any booking or overnight changes before saving.
+
+On group trips, use **Passengers** on each leg to change who goes. Switch travelers to see their journeys, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.

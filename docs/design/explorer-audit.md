@@ -113,12 +113,12 @@ Evidence — [journey list](../../components/transport/Transport.tsx), [journey 
 | Parallel plans | Missing | Start from the toolbar or a visit. Support overlapping paths, shared or copied events, explicit attendance, independent copies without tickets, previews, changes to membership, another split, moving and resizing. Ending a split retains visits by default. |
 | Shared writing | Missing | Merge independent changes, surface same-record conflicts, retain failed drafts and prevent stale actions from overwriting newer edits. Keep permissions and projection at the data boundary. |
 
-Evidence — [travelers](../../components/travelers/Travelers.tsx), [split editor](../../components/travelers/SplitEditor.tsx), [planning operations](../../lib/planning.ts), [cloud operations](../../lib/cloud.ts), [split tests](../../tests/split-paths.spec.ts), [attendance tests](../../tests/attendance.spec.ts), [account and public-link tests](../../tests/traveler-links.spec.ts) and [deletion tests](../../tests/traveler-deletion.spec.ts).
+Evidence — [travelers](../../components/travelers/Travelers.tsx), [split editor](../../components/travelers/SplitEditor.tsx), [planning operations](../../lib/planning/index.ts), [cloud operations](../../lib/cloud.ts), [split tests](../../tests/split-paths.spec.ts), [attendance tests](../../tests/attendance.spec.ts), [account and public-link tests](../../tests/traveler-links.spec.ts) and [deletion tests](../../tests/traveler-deletion.spec.ts).
 
 ## What should stay in the application layer
 
-- **Identity and migration.** Keep [model normalization and validation](../../lib/model.ts) and [legacy conversion](../../lib/legacy.ts). Explorer’s names, array positions, sample dates and hard-coded clocks are presentation fixtures. Never use those to identify users, activities, bookings, legs, visits or trip boundaries.
-- **Transactions.** Keep [planning operations](../../lib/planning.ts), reviewed moves, edit conflicts, history and autosave recovery. A redesigned component should issue the same action as its predecessor.
+- **Identity and migration.** Keep [model normalization and validation](../../lib/model/index.ts). Explorer’s names, array positions, sample dates and hard-coded clocks are presentation fixtures. Never use those to identify users, activities, bookings, legs, visits or trip boundaries.
+- **Transactions.** Keep [planning operations](../../lib/planning/index.ts), reviewed moves, edit conflicts, history and autosave recovery. A redesigned component should issue the same action as its predecessor.
 - **Access.** Keep local and account storage separate. Preserve server-checked ownership, editor access and revocable public links. Public, invited-editor and owner views need different controls and data. The prototype is not a permission test.
 - **Separate future work.** AI imports, maps, a new whole-trip overview, bulk data entry and the dedicated phone redesign remain open or deferred. They are not lost beta features. Preserve the phone workflows that already exist.
 

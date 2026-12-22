@@ -62,7 +62,7 @@ git status --short --branch
 
 ## Development
 
-Use React and TypeScript. Follow the recommended application and database boundaries in the README. Keep normalization, reference validation and legacy migration in lib/model.ts. Apply edits and resolve concurrent changes through lib/planning.ts. Use the README for development and verification commands.
+Use React and TypeScript. Follow the recommended application and database boundaries in the README. Find your way with the [code map](docs/code-map.md), and update it when a folder changes its purpose. Keep normalization, reference validation and reading older trips in lib/model. Apply edits and resolve concurrent changes through lib/planning. Use the README for development and verification commands.
 
 Test the traveler’s experience through ordinary actions. Create two trips, schedule an idea, move it between days by drag and by keyboard, and edit a multi-night stay. Reopen the trip and check that the plan survived. For changes to collaboration, also check competing edits, an anonymous viewer, an invited editor and a revoked view link. For split planning changes, verify that parallel paths can overlap, personal views retain shared events, and removing a split keeps its visits on the agenda.
 

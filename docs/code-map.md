@@ -1,0 +1,52 @@
+# Code map
+
+Where things are and which way they depend on each other. The [README](../README.md) covers running and checking the app.
+
+```
+app/          pages, the API route that saves, and the global styles
+components/   what a traveler sees, one folder per part of the planner
+lib/          trip rules, without any screens
+supabase/     database migrations
+tests/        Playwright tests, some of them only for the rules
+```
+
+Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this and rejects imports that go in circles.
+
+## Trip rules
+
+| Where | What |
+| --- | --- |
+| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for trips saved before later additions, `items` for what the agenda shows, `time`, `dates`, `people` and `journeys` |
+| [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, and `history` is behind Undo |
+| [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |
+| [lib/cloud.ts](../lib/cloud.ts) | Calls to Supabase: accounts, loading, saving and sharing |
+
+Import from `@/lib/model` and `@/lib/planning`, not from the files inside them.
+
+## Components
+
+| Folder | What |
+| --- | --- |
+| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels |
+| [agenda](../components/agenda/Agenda.tsx) | The calendar. `useAgenda` puts together its layout, dragging, resizing and scrolling |
+| [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full |
+| [visits](../components/visits/ItemForm.tsx) | The form for a visit, idea or outing |
+| [stays](../components/stays/StayEditor.tsx) | Hotels and nights |
+| [transport](../components/transport/JourneyEditor.tsx) | Journeys and their legs |
+| [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
+| [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
+| [trips](../components/trips/Welcome.tsx) | Accounts, creating and sharing trips, the view link and the offline page |
+| [ui](../components/ui/Dialog.tsx) | Small shared pieces. Look here before writing a new one |
+
+A large form or screen has one hook that holds its state, such as `useStayForm`. Its sections receive what the hook returns as one property.
+
+## How an edit is saved
+
+1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/useTripSaves.ts), which asks any questions first.
+2. The change shows at once and joins a queue, [useSaveQueue](../components/planner/useSaveQueue.ts).
+3. [The API route](../app/api/trips/route.ts) merges it with what others saved and writes it through the database's own permission checks.
+4. If the save fails, the change is taken back and the form returns.
+
+## Styles
+
+[Planner.tsx](../components/planner/Planner.tsx) imports the planner's styles in one list. Their order decides which rule wins, so add a new file there and keep the order.
