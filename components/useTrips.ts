@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cloudConfigured,
-  getAccount,
+  openAccount,
   loadCloudTrips,
   onSignedOut,
   watchTrips,
@@ -45,6 +45,8 @@ export function useTrips() {
   const writes = useRef(0);
   const loading = useRef(false);
   const wanted = useRef(false);
+  // Signals that arrived while the planner was writing, by trip. Most are about its own saves.
+  const heard = useRef(new Map<string, number>());
 
   const refresh = useCallback(async () => {
     wanted.current = true;
@@ -74,10 +76,9 @@ export function useTrips() {
     // traveler waiting when there is something to read.
     const waiting = copy && window.setTimeout(() => setOffline(copy), 5000);
     try {
-      const user = await getAccount();
-      const rows = user ? await loadCloudTrips() : [];
+      const { account, trips: rows } = await openAccount();
       if (!rows.length) eraseOffline();
-      setAccount(user);
+      setAccount(account);
       setTrips(rows);
       setLoadedAt(Date.now());
       setOffline(null);
@@ -107,9 +108,11 @@ export function useTrips() {
       accountId,
       ({ event, trip, revision }) => {
         if (event === "interest") return setInterestSignal((n) => n + 1);
-        const entry = known.current.find((c) => c.trip.id === trip);
         // Our own saves come back too. Only load what we don't have.
-        if (!lock.current && entry && revision !== null && entry.revision >= revision) return;
+        if (lock.current && revision !== null)
+          return void heard.current.set(trip, Math.max(revision, heard.current.get(trip) ?? 0));
+        const entry = known.current.find((c) => c.trip.id === trip);
+        if (entry && revision !== null && entry.revision >= revision) return;
         void refresh();
       },
       () => {
@@ -155,18 +158,30 @@ export function useTrips() {
     open,
     refresh,
     loadedAt,
-    lock,
     incoming,
     interestSignal,
+    /** The trip as this device last saw it saved, also between a save and the next render. */
+    latest: (id: string) => known.current.find((c) => c.trip.id === id)?.trip,
     /** Record a finished write, so that an older list can't replace it. */
-    wrote: () => {
+    wrote: (saved?: CloudTrip) => {
       writes.current++;
+      if (saved) known.current = known.current.map((c) => (c.trip.id === saved.trip.id ? saved : c));
       // The waiting list may hold news about another trip.
       if (incoming) wanted.current = true;
       setIncoming(undefined);
     },
-    /** Run after releasing the lock, to pick up signals that arrived during a save. */
+    /** Hold lists from the server back until the planner has finished writing. */
+    begin: () => {
+      lock.current = true;
+    },
+    /** The planner has finished writing. Pick up signals that arrived meanwhile. */
     settle: () => {
+      lock.current = false;
+      for (const [id, revision] of heard.current) {
+        const entry = known.current.find((c) => c.trip.id === id);
+        if (!entry || entry.revision < revision) wanted.current = true;
+      }
+      heard.current.clear();
       if (wanted.current) void refresh();
     },
     apply: (rows: CloudTrip[]) => {

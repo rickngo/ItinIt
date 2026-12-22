@@ -751,7 +751,11 @@ export default function StayEditor({
           }
           busy={busy}
           close={() => setDeleting(false)}
-          remove={() => save(deleteEntry(trip, original.id), original.checkIn)}
+          remove={async () => {
+            // The panel leaves the screen while this saves, so its question goes first.
+            setDeleting(false);
+            await save(deleteEntry(trip, original.id), original.checkIn).catch((e) => setError(e.message));
+          }}
         >
           <p>{dateRange(original)}</p>
           {original.bookings.map((b) => (

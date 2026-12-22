@@ -104,7 +104,7 @@ During a drag, preview the proposed start and end, whether the item fits, and th
 
 Dropping an activity from the Library or moving one between days keeps the calendar at its current horizontal position. While dragging, holding near the left or right edge of the visible days scrolls in that direction. Scrolling speeds up closer to the edge and stops when the traveler moves away, drops the activity or cancels.
 
-Keep the calendar layout in place while a move saves. Show the confirmation without shifting the grid.
+Show a move, resize, Undo or saved visit, stay or transport at once, and save it in the background. Travelers can keep planning meanwhile. When a save fails, put the plan back, say what stayed as it was and offer **Retry**, or reopen the form with everything typed. Keep the calendar layout in place while a move saves. Show the confirmation without shifting the grid.
 
 Travelers decide what moves. Leave subsequent plans in place, even if a gap shrinks or an overlap results. Do not automatically rearrange this day or later days to compensate. Support multi-select with Cmd/Ctrl-click, Shift-click and a visible selection mode. Let travelers move the selection to another day, shift it earlier or later, duplicate it or remove it from the itinerary.
 

@@ -109,8 +109,8 @@ export function activityRows(trip: Trip, entries: Item[], interests: Map<string,
     });
 }
 export type ActivityRow = ReturnType<typeof activityRows>[number];
-export const compare = (a: string | number, b: string | number) =>
-  String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+export const compare = (a: string | number, b: string | number) => collator.compare(String(a), String(b));
 
 const groupKey = (value: string) => value.trim().toLowerCase();
 

@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Undo2, Redo2 } from "lucide-react";
 import { CloudConflictError } from "@/lib/cloud";
 import { EditConflict, reverseEdit, type PersonalEdit } from "@/lib/planning";
 import type { Trip } from "@/lib/model";
 import { Dialog } from "./Dialog";
+import { EarlierEditError } from "./useSaveQueue";
 import { Impact, ConfirmChange, saveError, type Review } from "./GroupEdits";
 import { changeReview } from "./changeReview";
 import { useItineraryNames } from "./ItineraryNames";
@@ -11,7 +12,12 @@ import { useItineraryNames } from "./ItineraryNames";
 type Direction = "Undo" | "Redo";
 type History = Record<Direction, PersonalEdit[]>;
 export function usePersonalHistory(key: string) {
-  const [histories, update] = useState<Record<string, History>>({});
+  const [histories, setHistories] = useState<Record<string, History>>({});
+  const latest = useRef(histories);
+  function update(change: (all: Record<string, History>) => Record<string, History>) {
+    latest.current = change(latest.current);
+    setHistories(latest.current);
+  }
   const history = histories[key] ?? { Undo: [], Redo: [] };
   function record(step: PersonalEdit) {
     update((all) => ({ ...all, [key]: { Undo: [...(all[key]?.Undo ?? []), step], Redo: [] } }));
@@ -33,7 +39,12 @@ export function usePersonalHistory(key: string) {
       };
     });
   }
-  return { history, record, finish };
+  /** Remembers the history as it is now, and returns a way back to it. */
+  function snapshot() {
+    const before = latest.current[key] ?? { Undo: [], Redo: [] };
+    return () => update((all) => ({ ...all, [key]: before }));
+  }
+  return { history, record, finish, snapshot };
 }
 
 type Decision = { base: Trip; direction: Direction; next: Trip; review: Review; error?: string };
@@ -48,44 +59,42 @@ export function Recovery({
   onFailure: (failed: boolean) => void;
   trip: Trip;
   disabled: boolean;
-  save: (next: Trip, notice: string, base: Trip) => Promise<void>;
-} & ReturnType<typeof usePersonalHistory>) {
+  save: (next: Trip, notice: string, base: Trip, shown: () => void) => Promise<void>;
+} & Pick<ReturnType<typeof usePersonalHistory>, "history" | "finish">) {
   const labels = useItineraryNames();
   const [decision, show] = useState<Decision>();
   const [conflict, block] = useState<Direction>();
-  const [sending, setSending] = useState(false);
   useEffect(() => {
     onFailure(!!decision?.error);
   }, [onFailure, decision?.error]);
   const label = (direction: Direction) => history[direction].at(-1)?.label;
   async function commit(proposal: Decision) {
-    if (sending || disabled) return;
+    if (disabled) return;
     const { direction, next } = proposal;
-    setSending(true);
+    show(undefined);
     try {
       await save(
         next,
         (direction === "Undo" ? "Undone" : "Redone") + " · " + label(direction),
         proposal.base,
+        () => {
+          finish(direction);
+          requestAnimationFrame(() => {
+            if (document.activeElement === document.body)
+              document.querySelector<HTMLButtonElement>(".recovery button:enabled")?.focus();
+          });
+        },
       );
-      finish(direction);
-      requestAnimationFrame(() => {
-        if (document.activeElement === document.body)
-          document.querySelector<HTMLButtonElement>(".recovery button:enabled")?.focus();
-      });
-      show(undefined);
     } catch (e) {
-      if (e instanceof EditConflict || e instanceof CloudConflictError) {
-        show(undefined);
-        block(direction);
-      } else show({ ...proposal, error: saveError(e) });
-    } finally {
-      setSending(false);
+      // The change to reverse was never saved, so there is nothing left to do.
+      if (e instanceof EarlierEditError) return;
+      if (e instanceof EditConflict || e instanceof CloudConflictError) block(direction);
+      else show({ ...proposal, error: saveError(e) });
     }
   }
   function perform(direction: Direction) {
     const step = history[direction].at(-1);
-    if (!step || sending || disabled || decision || conflict) return;
+    if (!step || disabled || decision || conflict) return;
     try {
       const next = reverseEdit(step, trip);
       const review = changeReview(trip, next, labels);
@@ -139,7 +148,7 @@ export function Recovery({
                   ? direction + " " + step + " · " + keys
                   : "No changes to " + direction.toLowerCase() + " this session"
               }
-              disabled={!step || disabled || sending}
+              disabled={!step || disabled}
               onClick={() => perform(direction)}
             >
               <Icon size={16} />
@@ -150,9 +159,7 @@ export function Recovery({
       {decision && (
         <Dialog
           title={decision.direction + " · " + label(decision.direction)}
-          onClose={() => {
-            if (!sending) show(undefined);
-          }}
+          onClose={() => show(undefined)}
         >
           <div className="form group-edit">
             <div className="group-body">
@@ -161,10 +168,8 @@ export function Recovery({
             <ConfirmChange
               review={decision.review}
               button={decision.direction + " change"}
-              disabled={disabled || sending}
-              close={() => {
-                if (!sending) show(undefined);
-              }}
+              disabled={disabled}
+              close={() => show(undefined)}
               submit={() => commit(decision)}
               error={decision.error}
             />

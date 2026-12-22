@@ -64,7 +64,10 @@ test("keeps the horizontal position when dropping a Library activity or moving i
       sourcePosition: { x: 12, y: 8 },
       targetPosition: { x: 95, y: 22 },
     });
-    await expect(page.locator(".ag-board")).toHaveAttribute("aria-busy", "true");
+    // The visit is in its new place while the save is still on its way.
+    await expect(page.locator(".save-state")).toContainText("Saving…");
+    await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
+    await expect(scheduled).toHaveCount(0);
     await expect(addButton).toHaveAttribute("data-test-original", "");
     expect(await frame()).toEqual(initialFrame);
   } finally {

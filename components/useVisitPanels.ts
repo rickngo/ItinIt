@@ -15,6 +15,8 @@ export type VisitEditor = {
   stayDates?: { checkIn: string; checkOut: string };
   dirty?: boolean;
   failed?: boolean;
+  /** Sent and out of sight. The form stays mounted, so a failed save brings it back as it was. */
+  saving?: boolean;
   /** Remounts the form when a clean panel reopens on newer plans. */
   serial?: number;
 };
@@ -31,8 +33,9 @@ export function useVisitPanels(tripId: string) {
   const opened = useRef(0);
   const belongs = (s: VisitEditor, id: string) => s.base.id === tripId && s.initial.id === id;
   const visible = sessions.filter((s) => s.base.id === tripId);
-  const active = panel?.kind === "visit" ? visible.find((s) => s.initial.id === panel.id) : undefined;
-  const drafts = visible.filter((s) => s.dirty);
+  const open = visible.filter((s) => !s.saving);
+  const active = panel?.kind === "visit" ? open.find((s) => s.initial.id === panel.id) : undefined;
+  const drafts = open.filter((s) => s.dirty);
   function switchTo(next?: Panel) {
     setSessions((all) => all.filter((s) => s.dirty || (next?.kind === "visit" && belongs(s, next.id))));
     select(next);
@@ -56,20 +59,35 @@ export function useVisitPanels(tripId: string) {
     setSessions((all) => [...all.filter((s) => s.dirty), { ...editor, serial: ++opened.current }]);
     select({ kind: "visit", id });
   }
+  // The same visit can be opened again while its earlier form is saving.
+  const same = (s: VisitEditor, editor: VisitEditor) =>
+    belongs(s, editor.initial.id) && s.serial === editor.serial;
   function update(editor: VisitEditor, changes: Partial<VisitEditor>) {
-    setSessions((all) =>
-      all.map((s) => (belongs(s, editor.initial.id) ? { ...s, ...changes, dirty: true } : s)),
-    );
+    setSessions((all) => all.map((s) => (same(s, editor) ? { ...s, ...changes, dirty: true } : s)));
   }
-  function discard(editor: VisitEditor) {
-    setSessions((all) => all.filter((s) => !belongs(s, editor.initial.id)));
+  function deselect(editor: VisitEditor) {
     select((current) =>
       current?.kind === "visit" && current.id === editor.initial.id ? undefined : current,
     );
+  }
+  function discard(editor: VisitEditor) {
+    setSessions((all) => all.filter((s) => !same(s, editor)));
+    // A form that was already out of sight leaves the open panel alone.
+    if (!editor.saving) deselect(editor);
+  }
+  function send(editor: VisitEditor) {
+    update(editor, { saving: true, failed: false });
+    deselect(editor);
+  }
+  /** Shows a sent form again, unless another panel is open by now. Then it waits as a draft. */
+  function bringBack(editor: VisitEditor) {
+    setSessions((all) => all.filter((s) => same(s, editor) || !belongs(s, editor.initial.id) || s.dirty));
+    update(editor, { saving: false });
+    select((current) => current ?? { kind: "visit", id: editor.initial.id });
   }
   // Drafts of a trip that is gone can never be saved.
   function forget(id: string) {
     setSessions((all) => all.filter((s) => s.base.id !== id));
   }
-  return { forget, panel, active, drafts, sessions, switchTo, visit, update, discard };
+  return { forget, panel, active, drafts, sessions, switchTo, visit, update, discard, send, bringBack };
 }

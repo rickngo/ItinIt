@@ -108,13 +108,12 @@ export function NoTrips({ account, store }: { account: Account; store: TripsStor
             busy={busy}
             onSave={async (trip) => {
               setBusy(true);
-              store.lock.current = true;
+              store.begin();
               try {
                 const saved = await saveCloudTrip(trip, null);
                 store.wrote();
                 store.setTrips([saved]);
               } finally {
-                store.lock.current = false;
                 setBusy(false);
                 store.settle();
               }

@@ -62,14 +62,19 @@ export function tripDays(trip: Pick<Trip, "startDate" | "endDate">): string[] {
   return Array.from({ length }, (_, index) => addDays(trip.startDate, index));
 }
 
+// Building a formatter costs far more than using one, and every card shows a date.
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
 export function formatDate(
   date: string,
   options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" },
 ): string {
-  return calendarDay(date).toLocaleDateString("en-US", {
-    ...options,
-    timeZone: "UTC",
-  });
+  const key = JSON.stringify(options);
+  let format = dateFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
+    dateFormats.set(key, format);
+  }
+  return format.format(calendarDay(date));
 }
 
 export function timeMinutes(time: string): number {

@@ -49,7 +49,7 @@ export type ActivityActions = {
   selected?: string;
   details: (id: string, visits?: boolean) => void;
   schedule: (activity: SavedActivity) => void;
-  create: (name: string) => Promise<string>;
+  create: (name: string, added: (id: string) => void) => Promise<void>;
   manage: () => void;
   entry?: { name: string; error?: string };
   setEntry: (entry?: { name: string; error?: string }) => void;
@@ -119,7 +119,7 @@ export function QuickActivity({
         e.preventDefault();
         if (!name.trim() || disabled) return;
         try {
-          added(await actions.create(name.trim()));
+          await actions.create(name.trim(), added);
         } catch (failure) {
           actions.setEntry({
             name,

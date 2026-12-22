@@ -1,4 +1,4 @@
-import { test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 import { collections, decodeTrip, newId, type Trip } from "../lib/model";
 import { rpc, session, uid } from "./cloudFixture";
 import { sampleTrip } from "../lib/sampleTrip";
@@ -61,9 +61,14 @@ export async function open(page: Page, trip: Trip = sampleTrip) {
   await signIn(page, person.id);
 }
 
+/** Changes show before they are saved. Wait for the last one to arrive. */
+export const saved = (page: Page) =>
+  expect(page.locator(".save-state", { hasText: "Saving…" })).toHaveCount(0);
+
 /** The trip as the database has it now, under the test's own IDs and in its order. */
 export async function read(page: Page): Promise<Trip> {
   const person = planner(page);
+  await saved(page);
   const { trip } = await row(person.n, person.id);
   const copy = decodeTrip(
     JSON.parse(JSON.stringify(trip).replaceAll(person.id, person.trip!.id).replaceAll(self(person.n), me)),

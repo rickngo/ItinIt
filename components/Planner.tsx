@@ -58,10 +58,12 @@ import {
   addTravelers,
   saveMode,
   deleteEntry,
+  foreseeEdit,
   keepMine,
   moveEntry,
   personalEdit,
   resizeSplit,
+  sameTrip,
 } from "@/lib/planning";
 import { Dialog } from "./Dialog";
 import { ItemForm, TripForm } from "./Forms";
@@ -109,6 +111,7 @@ import {
 import { eraseOffline, keepOffline } from "@/lib/offline";
 import { zoneName } from "@/lib/timeZones";
 import { useTrips, type TripsStore } from "./useTrips";
+import { EarlierEditError, useSaveQueue } from "./useSaveQueue";
 import { useOfflineShell } from "./useOfflineShell";
 import { useOnline, useQuiet } from "./useQuiet";
 import { hasRecord, sameRecord } from "./liveChanges";
@@ -116,6 +119,22 @@ import { NoTrips, Opening, SignIn, Unavailable } from "./Welcome";
 import { OfflineTrip } from "./OfflineTrip";
 import { Sharing } from "./Sharing";
 import { RemoveTrip } from "./RemoveTrip";
+type SaveOptions = {
+  recovery?: boolean;
+  label?: string;
+  reviewed?: string[];
+  traveler?: TravelerAction;
+  /** Shows the change right away and saves it while the planner stays usable. */
+  background?: boolean;
+  /** Also saves in the background. The form leaves the screen, and returns if its save fails. */
+  editor?: VisitEditor;
+  /** Runs once the change is on screen. */
+  shown?: () => void;
+};
+/** What happens when the traveler prefers the version that was saved first. */
+type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "shown"> & {
+  theirs?: () => void;
+};
 type Overlay =
   | {
       kind: "split";
@@ -213,9 +232,10 @@ function Workspace({
   cloud: CloudTrip[];
   appearance: ReturnType<typeof useAppearance>;
 }) {
-  const { setAccount, setTrips: setCloud, lock, incoming } = store;
+  const { setAccount, setTrips: setCloud, incoming } = store;
   const [selection, select] = useState(() => openingTrip(cloud));
-  const [busy, setBusy] = useState(false);
+  const saves = useSaveQueue(store);
+  const { busy, writing } = saves;
   const online = useOnline();
   const [overlay, open] = useState<Overlay | null>(null),
     [error, setError] = useState<{ text: string; retry?: () => void } | null>(null),
@@ -224,7 +244,7 @@ function Workspace({
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const sidebarToggle = useRef<HTMLButtonElement>(null);
   const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0];
-  const trip = cloudEntry.trip;
+  const trip = saves.shown(cloudEntry.trip);
   const [reveal, setReveal] = useState<{ day: string; now?: boolean; entry?: string; region?: string }>();
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
   const historyKey = account.id + "/" + trip.id;
@@ -397,63 +417,81 @@ function Workspace({
     setReveal(undefined);
     setTab("agenda");
   };
-  async function persist(
-    next: Trip,
-    create = false,
-    base = trip,
-    options: { recovery?: boolean; label?: string; reviewed?: string[]; traveler?: TravelerAction } = {},
-  ) {
-    if (lock.current) throw Error("Please wait for the current change to finish.");
-    lock.current = true;
-    setBusy(true);
+  async function persist(next: Trip, create = false, base = trip, options: SaveOptions = {}) {
+    const { traveler, editor } = options;
+    const background = !!(options.background || editor);
+    let plan: Trip | undefined;
+    if (background)
+      try {
+        plan = foreseeEdit(base, next, saves.current(cloudEntry.trip), options.reviewed);
+      } catch {
+        // The server has the last word, and its answer explains the conflict.
+      }
+    const step = !create && !options.recovery && !traveler && personalEdit(base, next, options.label);
+    const restoreHistory = history.snapshot();
+    const sent = saves.run(trip.id, write, background, plan);
     setFailedEdit(null);
     setResult("");
     setError(null);
-    try {
-      const step =
-        !create && !options.recovery && !options.traveler && personalEdit(base, next, options.label);
-      const saved = options.traveler
-        ? await changeCloudTraveler(cloudEntry, options.traveler)
-        : await saveCloudTrip(
-            next,
-            create ? null : cloudEntry.revision,
-            create ? undefined : base,
-            options.reviewed,
-          );
-      store.wrote();
-      setCloud((prev = []) => [saved, ...prev.filter((c) => c.trip.id !== next.id)]);
+    const shown = () => {
       if (step) history.record(step);
+      options.shown?.();
+    };
+    if (editor) panels.send(editor);
+    if (plan) shown();
+    try {
+      const saved = await sent;
+      if (!plan) shown();
       return saved.trip;
     } catch (e) {
+      // An edit that was waiting is already gone from the history that the failed one restored.
+      if (plan && !(e instanceof EarlierEditError)) restoreHistory();
+      if (editor) panels.bringBack(editor);
       setFailedEdit(overlay);
-      if (e instanceof CloudConflictError || e instanceof TripAccessError || options.traveler) {
-        const latest = await store.reload();
-        const refreshed = latest.find((row) => row.trip.id === trip.id);
-        // Without the trip, wait for any draft to be copied or discarded.
-        if (!refreshed) {
-          store.hold(latest);
-          throw new TripAccessError();
-        }
-        store.apply(latest);
-        // Never carry an override or a switch confirmation onto a newer review.
-        if (options.traveler && refreshed.revision !== cloudEntry.revision) throw new CloudConflictError();
-        if (e instanceof CloudConflictError) e.latest = refreshed.trip;
-      }
       throw e;
-    } finally {
-      lock.current = false;
-      setBusy(false);
-      store.settle();
+    }
+
+    async function write() {
+      try {
+        const saved = traveler
+          ? await changeCloudTraveler(cloudEntry, traveler)
+          : await saveCloudTrip(
+              next,
+              create ? null : cloudEntry.revision,
+              create ? undefined : base,
+              options.reviewed,
+            );
+        // Keep the plan on screen when the server agrees, so that nothing is drawn again.
+        if (plan && sameTrip(plan, saved.trip)) saved.trip = plan;
+        store.wrote(saved);
+        setCloud((prev = []) => [saved, ...prev.filter((c) => c.trip.id !== next.id)]);
+        return saved;
+      } catch (e) {
+        if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) {
+          const latest = await store.reload();
+          const refreshed = latest.find((row) => row.trip.id === trip.id);
+          // Without the trip, wait for any draft to be copied or discarded.
+          if (!refreshed) {
+            store.hold(latest);
+            throw new TripAccessError();
+          }
+          store.apply(latest);
+          // Never carry an override or a switch confirmation onto a newer review.
+          if (traveler && refreshed.revision !== cloudEntry.revision) throw new CloudConflictError();
+          if (e instanceof CloudConflictError) e.latest = refreshed.trip;
+        }
+        throw e;
+      }
     }
   }
   /** Saves an edit. When someone else changed the same thing first, the traveler picks a version. */
   async function settle(
     next: Trip,
     base: Trip,
-    options: { traveler?: TravelerAction; theirs?: () => void } = {},
+    { theirs, ...options }: EditOptions = {},
   ): Promise<Trip | undefined> {
     try {
-      return await persist(next, false, base, { traveler: options.traveler });
+      return await persist(next, false, base, options);
     } catch (e) {
       if (!(e instanceof CloudConflictError) || !e.latest || options.traveler) throw e;
       const { latest } = e;
@@ -467,11 +505,11 @@ function Workspace({
         setClash({ theirs: changeReview(mine, latest, labels).rows, resolve }),
       );
       setClash(undefined);
-      if (choice === "theirs") options.theirs?.();
-      return choice === "mine" ? settle(mine, latest, options) : undefined;
+      if (choice === "theirs") theirs?.();
+      return choice === "mine" ? settle(mine, latest, { theirs, ...options }) : undefined;
     }
   }
-  const edits = useActivityEdits(trip, busy, persist);
+  const edits = useActivityEdits(trip, writing, (next) => persist(next, false, trip, { background: true }));
   function openStay(day: string, property?: string, existing?: Item, dates?: Dates, name = "") {
     workspace.closeDrawer();
     const initial = existing ?? {
@@ -551,7 +589,7 @@ function Workspace({
     adjust?: (visit: Item) => void,
     editorId?: string,
     reviewedJourney = false,
-    { traveler, theirs }: { traveler?: TravelerAction; theirs?: () => void } = {},
+    options: EditOptions = {},
   ) {
     validateTrip(next);
     const previous = new Map(base.visits.map((v) => [v.id, v]));
@@ -713,7 +751,7 @@ function Workspace({
         if (decision !== "keep") return false;
       }
     }
-    return await settle(next, base, { traveler, theirs });
+    return await settle(next, base, options);
   }
   async function changeTraveler(action: TravelerAction) {
     if (action.action === "dismiss") {
@@ -773,33 +811,58 @@ function Workspace({
   const saveItem = async (item: Item, editor?: VisitEditor) => {
     const base = editor?.base ?? (overlay?.kind === "item" ? overlay.base : trip);
     const next = applyItem(base, item, editor?.travelerId ?? travelerId);
-    const saved = await commitEdit(next, base, undefined, editor?.initial.id, false, {
-      theirs: () => (editor ? panels.discard(editor) : open(null)),
-    });
-    if (!saved) return;
-    if (editor) panels.discard(editor);
-    open(null);
+    let occurrence: Item | undefined;
     if (item.date) {
       const previous = new Set(
         [...base.visits, ...base.dayIdeas, ...base.stays, ...base.blocks].map((row) => row.id),
       );
-      const occurrence = agendaItems(next).find((row) => row.id === item.id || !previous.has(row.id));
-      if (occurrence && (tab === "agenda" || item.category === "activity" || item.category === "food")) {
-        showOnAgenda(occurrence);
-        setResult(
-          `${item.title} · ${formatDate(occurrence.date!)}${
-            occurrence.time
-              ? " · " + formatTime(occurrence.time)
-              : item.category === "hotel"
-                ? " · Overnight stay"
-                : " · Anytime"
-          }` +
-            bookingNotice(occurrence) +
-            attendanceNotice(occurrence),
-        );
-      } else jump(item.date);
+      occurrence = agendaItems(next).find((row) => row.id === item.id || !previous.has(row.id));
+      if (tab !== "agenda" && item.category !== "activity" && item.category !== "food")
+        occurrence = undefined;
     }
+    const reveal = () => {
+      open(null);
+      if (occurrence) showOnAgenda(occurrence);
+      else if (item.date) jump(item.date);
+    };
+    const saved = await commitEdit(next, base, undefined, editor?.initial.id, false, {
+      editor,
+      shown: editor && reveal,
+      theirs: () => (editor ? panels.discard(editor) : open(null)),
+    });
+    if (!saved) return;
+    if (editor) sentForm(editor);
+    else reveal();
+    if (occurrence)
+      setResult(
+        `${item.title} · ${formatDate(occurrence.date!)}${
+          occurrence.time
+            ? " · " + formatTime(occurrence.time)
+            : item.category === "hotel"
+              ? " · Overnight stay"
+              : " · Anytime"
+        }` +
+          bookingNotice(occurrence) +
+          attendanceNotice(occurrence),
+      );
   };
+  /** A saved form is no longer needed. Leave whatever was opened since alone. */
+  const sentForm = (editor: VisitEditor) => panels.discard({ ...editor, saving: true });
+  /** Tells what stayed as it was. Edits that were waiting for a failed one join its message. */
+  function report(what: string, e: unknown, retry?: () => void) {
+    const problem = failure(what, e, retry);
+    setError((shown) =>
+      shown && e instanceof EarlierEditError
+        ? {
+            text: shown.text + " " + problem.text,
+            retry: () => {
+              shown.retry?.();
+              problem.retry?.();
+            },
+          }
+        : problem,
+    );
+  }
   const move = async (id: string, day: string, time?: string, blockId?: string, origin?: "drag") => {
     const planned = entries.find((item) => item.id === id);
     const name = planned
@@ -809,35 +872,45 @@ function Workspace({
     try {
       const next = moveEntry(trip, id, day, time, blockId, undefined, travelerId);
       retry = () => void move(id, day, time, blockId, origin);
-      const applied = await commitEdit(next, trip, (visit) => {
-        const original = entries.find((item) => item.id === id);
-        if (original?.kind === "block" || original?.departure) return edit(id);
-        const fromIdea = original?.kind === "idea";
-        show({
-          kind: "item",
-          initial: { ...visit, id },
-          fresh: !fromIdea && !trip.visits.some((v) => v.id === id),
-          base: trip,
-        });
-      });
-      if (applied) {
-        const placed = agendaItems(applied).find(
-          (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
+      const placed = agendaItems(next).find(
+        (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
+      );
+      const applied = await commitEdit(
+        next,
+        trip,
+        (visit) => {
+          const original = entries.find((item) => item.id === id);
+          if (original?.kind === "block" || original?.departure) return edit(id);
+          const fromIdea = original?.kind === "idea";
+          show({
+            kind: "item",
+            initial: { ...visit, id },
+            fresh: !fromIdea && !trip.visits.some((v) => v.id === id),
+            base: trip,
+          });
+        },
+        undefined,
+        false,
+        {
+          background: true,
+          shown: () => {
+            if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime)
+              agenda.change({ anytime: true });
+            if (origin !== "drag") jump(day, placed?.id);
+          },
+        },
+      );
+      if (applied && placed?.date)
+        setResult(
+          placed.title +
+            " · " +
+            formatDate(placed.date) +
+            (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") +
+            bookingNotice(placed) +
+            attendanceNotice(placed),
         );
-        if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime) agenda.change({ anytime: true });
-        if (origin !== "drag") jump(day, placed?.id);
-        if (placed?.date)
-          setResult(
-            placed.title +
-              " · " +
-              formatDate(placed.date) +
-              (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") +
-              bookingNotice(placed) +
-              attendanceNotice(placed),
-          );
-      }
     } catch (e) {
-      setError(failure((planned ? "move " : "schedule ") + name, e, retry));
+      report((planned ? "move " : "schedule ") + name, e, retry);
     }
   };
   const resize = async (id: string, endTime: string) => {
@@ -847,12 +920,17 @@ function Workspace({
     try {
       const next = applyItem(trip, { ...item, endTime });
       retry = () => void resize(id, endTime);
-      const saved = await commitEdit(next, trip, (visit) =>
-        show({ kind: "item", initial: visit, fresh: false, base: trip }),
+      const saved = await commitEdit(
+        next,
+        trip,
+        (visit) => show({ kind: "item", initial: visit, fresh: false, base: trip }),
+        undefined,
+        false,
+        { background: true },
       );
       if (saved && item.unusualAttendance) setResult(item.title + attendanceNotice(item));
     } catch (e) {
-      setError(failure("change " + commitmentName(item), e, retry));
+      report("change " + commitmentName(item), e, retry);
     }
   };
   const resizePlans = async (id: string, endTime: string) => {
@@ -860,9 +938,9 @@ function Workspace({
     try {
       const next = resizeSplit(trip, id, endTime);
       retry = () => void resizePlans(id, endTime);
-      await commitEdit(next, trip);
+      await commitEdit(next, trip, undefined, undefined, false, { background: true });
     } catch (e) {
-      setError(failure("change the separate plans", e, retry));
+      report("change the separate plans", e, retry);
     }
   };
   const disabled = busy;
@@ -925,12 +1003,26 @@ function Workspace({
     selected: selected?.id ?? panels.active?.initial.activityId,
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
     manage: () => panels.switchTo({ kind: "general" }),
-    create: async (name) => {
+    create: async (name, added) => {
       const next = applyItem(trip, { ...blankItem(null, null, "activity"), title: name });
       const id = next.activities.at(-1)!.id;
-      await persist(next);
-      panels.switchTo({ kind: "details", id, visits: false, focus: tab === "agenda" ? "name" : undefined });
-      return id;
+      try {
+        await persist(next, false, trip, {
+          background: true,
+          shown: () => {
+            panels.switchTo({
+              kind: "details",
+              id,
+              visits: false,
+              focus: tab === "agenda" ? "name" : undefined,
+            });
+            added(id);
+          },
+        });
+      } catch (e) {
+        edits.discard(id);
+        throw e;
+      }
     },
     schedule: (a) => {
       if (a.kind === "hotel") return openStay(workingDay, a.id);
@@ -1041,7 +1133,7 @@ function Workspace({
         }}
       />
     );
-  const saving = busy || interest.writing;
+  const saving = writing || interest.writing;
   // Escape closes the details panel, keeping a draft like its close button does.
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -1159,7 +1251,7 @@ function Workspace({
       panelWasOpen.current = true;
       return;
     }
-    if (!panelWasOpen.current || saving) return;
+    if (!panelWasOpen.current || busy) return;
     panelWasOpen.current = false;
     // Two frames, so that a panel's own choice of focus wins.
     requestAnimationFrame(() =>
@@ -1175,9 +1267,10 @@ function Workspace({
         });
       }),
     );
-  }, [sideOpen, saving]);
+  }, [sideOpen, busy]);
   const unsaved = !!(edits.drafts.length || panels.drafts.length || entry?.name);
   const unsavedAnywhere =
+    writing ||
     !!group.review ||
     edits.hasPending ||
     panels.sessions.some((s) => s.dirty) ||
@@ -1194,7 +1287,7 @@ function Workspace({
   const gone = !!incoming && !incoming.some((c) => c.trip.id === trip.id);
   const held =
     !!incoming &&
-    (busy ||
+    (writing ||
       group.active ||
       editingColors ||
       !!warning ||
@@ -1227,10 +1320,12 @@ function Workspace({
   // An untouched panel follows the plan it shows. Leave it alone once a field is in use.
   const shown = useRef(trip);
   useEffect(() => {
+    // A form's own save ends with closing it.
+    if (busy) return;
     const before = shown.current;
     shown.current = trip;
     const panel = panels.active;
-    if (before === trip || before.id !== trip.id || !panel || panel.dirty || panel.fresh || busy) return;
+    if (before === trip || before.id !== trip.id || !panel || panel.dirty || panel.fresh) return;
     const { id } = panel.initial;
     if (sameRecord(before, trip, id)) return;
     if (!hasRecord(trip, id)) return panels.discard(panel);
@@ -1441,10 +1536,16 @@ function Workspace({
           editingColors ||
           agenda.review
         }
-        save={async (next, notice, base) => {
-          await persist(next, false, base, { recovery: true });
-          if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
-            panels.switchTo();
+        save={async (next, notice, base, shown) => {
+          await persist(next, false, base, {
+            recovery: true,
+            background: true,
+            shown: () => {
+              shown();
+              if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
+                panels.switchTo();
+            },
+          });
           setResult(notice);
         }}
       />
@@ -1919,6 +2020,9 @@ function Workspace({
                         : "Edit visit";
                   const cancel = () => {
                     panels.discard(editor);
+                    leave();
+                  };
+                  const leave = () => {
                     if (tab === "transport" && initial.category === "transport") {
                       draftFocus.current = { journeyId: initial.id };
                       return;
@@ -1992,7 +2096,7 @@ function Workspace({
                         <JourneyEditor
                           editor={editor}
                           visible={editor === panels.active}
-                          busy={disabled}
+                          busy={disabled || !!editor.saving}
                           cancel={cancel}
                           close={close}
                           dirty={(journeyError) => {
@@ -2014,15 +2118,25 @@ function Workspace({
                           }}
                           save={async (next, day, id) => {
                             try {
+                              const journey = next.journeys.find(
+                                (j) => j.id === initial.id || !base.journeys.some((b) => b.id === j.id),
+                              );
+                              const reveal = () => {
+                                if (tab === "transport") draftFocus.current = { journeyId: journey?.id };
+                                if (tab !== "agenda") return;
+                                const visible =
+                                  journey && journeysFor(next, travelerId).find((j) => j.id === journey.id);
+                                const timed = visible?.legs.find((l) => !l.pending);
+                                jump(timed ? transportLeg(next, timed).date : day, timed?.id ?? id);
+                              };
                               if (
                                 await commitEdit(next, base, undefined, undefined, true, {
+                                  editor,
+                                  shown: reveal,
                                   theirs: () => panels.discard(editor),
                                 })
                               ) {
-                                panels.discard(editor);
-                                const journey = next.journeys.find(
-                                  (j) => j.id === initial.id || !base.journeys.some((b) => b.id === j.id),
-                                );
+                                sentForm(editor);
                                 const first = journey && transportLeg(next, journey.legs[0]);
                                 const last = journey && transportLeg(next, journey.legs.at(-1)!);
                                 const route =
@@ -2038,13 +2152,6 @@ function Workspace({
                                     .filter(Boolean)
                                     .join(" · "),
                                 );
-                                if (tab === "transport") draftFocus.current = { journeyId: journey?.id };
-                                if (tab === "agenda") {
-                                  const visible =
-                                    journey && journeysFor(next, travelerId).find((j) => j.id === journey.id);
-                                  const timed = visible?.legs.find((l) => !l.pending);
-                                  jump(timed ? transportLeg(next, timed).date : day, timed?.id ?? id);
-                                }
                               }
                             } catch (e) {
                               panels.update(editor, { failed: true });
@@ -2070,7 +2177,7 @@ function Workspace({
                           comparison={comparison}
                           cancel={cancel}
                           close={close}
-                          busy={disabled}
+                          busy={disabled || !!editor.saving}
                           dirty={() => {
                             if (!editor.dirty) panels.update(editor, {});
                           }}
@@ -2078,11 +2185,12 @@ function Workspace({
                             try {
                               if (
                                 await commitEdit(next, base, undefined, undefined, false, {
+                                  editor,
+                                  shown: () => jump(day),
                                   theirs: () => panels.discard(editor),
                                 })
                               ) {
-                                panels.discard(editor);
-                                jump(day);
+                                sentForm(editor);
                                 setResult("Stay saved · " + formatDate(day));
                               }
                             } catch (e) {
@@ -2138,7 +2246,7 @@ function Workspace({
                           <ActivityPicker
                             trip={base}
                             initial={initial}
-                            busy={busy}
+                            busy={disabled || !!editor.saving}
                             onCancel={cancel}
                             onSave={save}
                             onDetails={(item) => panels.update(editor, { kind: "item", initial: item })}
@@ -2173,7 +2281,7 @@ function Workspace({
                                 ? () => actions.details(activity.id)
                                 : undefined,
                           }}
-                          busy={busy}
+                          busy={disabled || !!editor.saving}
                           workingDay={workingDay}
                           onCancel={cancel}
                           renderInterest={renderInterest}
@@ -2181,10 +2289,12 @@ function Workspace({
                           onDelete={async () => {
                             if (
                               await settle(deleteEntry(base, initial.id), base, {
+                                editor,
+                                shown: leave,
                                 theirs: () => panels.discard(editor),
                               })
                             )
-                              cancel();
+                              sentForm(editor);
                           }}
                         />
                       )}
@@ -2254,7 +2364,7 @@ function Workspace({
           joining={!!overlay.joining}
           helping={!!overlay.helping}
           refresh={async () => store.apply(await store.reload())}
-          busy={busy}
+          busy={writing}
           accountName={account.name}
           close={() => open(null)}
           change={changeTraveler}

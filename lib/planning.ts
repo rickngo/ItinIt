@@ -1322,7 +1322,7 @@ function stable(value: unknown): string {
       "{" +
       Object.entries(value)
         .filter(([, v]) => v !== undefined)
-        .sort(([a], [b]) => a.localeCompare(b))
+        .sort(([a], [b]) => (a < b ? -1 : 1))
         .map(([k, v]) => JSON.stringify(k) + ":" + stable(v))
         .join(",") +
       "}"
@@ -1352,6 +1352,17 @@ export function keepMine(base: Trip, next: Trip, latest: Trip): Trip {
   validateTrip(result);
   return result;
 }
+
+/** The plan as the server will save it when nobody else has changed it, so that it can be shown before the reply. */
+export function foreseeEdit(base: Trip, next: Trip, latest: Trip, reviewed?: string[]): Trip {
+  const result = mergeEdit(base, next, latest, reviewed);
+  // The database returns records by ID. Use its order now, so that nothing moves when the reply arrives.
+  for (const key of collections)
+    if (result[key].length !== latest[key].length) result[key].sort((a, b) => a.id.localeCompare(b.id));
+  return result;
+}
+
+export const sameTrip = (a: Trip, b: Trip) => stable(a) === stable(b);
 
 export function mergeEdit(base: Trip, next: Trip, latest: Trip, reviewed: string[] = []): Trip {
   // Ordinary saves may append guests. Deletion requires its own fresh review.

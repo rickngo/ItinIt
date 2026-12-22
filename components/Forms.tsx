@@ -1001,6 +1001,16 @@ export function ItemForm({
     if (!busy) onCancel();
   };
 
+  // The panel leaves the screen while this saves, so its question goes first.
+  async function removeFromPanel() {
+    setConfirmDelete(false);
+    try {
+      await onDelete();
+    } catch (failure) {
+      setError(message(failure, "Couldn’t remove this. Try again."));
+    }
+  }
+
   const content = (
     <>
       {editor}
@@ -1010,7 +1020,7 @@ export function ItemForm({
           name={initial.title}
           busy={busy}
           close={() => setConfirmDelete(false)}
-          remove={onDelete}
+          remove={panel ? removeFromPanel : onDelete}
         >
           {initial.unusualAttendance && <p>Removes the linked visit for {audience}.</p>}
           {initial.booked && <p>Your booking won’t be canceled.</p>}

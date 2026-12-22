@@ -45,7 +45,7 @@
       "count": 2
     },
     "react-hooks/immutability": {
-      "count": 6
+      "count": 2
     },
     "react-hooks/set-state-in-effect": {
       "count": 6
@@ -78,11 +78,6 @@
   },
   "components/TripLogistics.tsx": {
     "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "components/Welcome.tsx": {
-    "react-hooks/immutability": {
       "count": 1
     }
   },

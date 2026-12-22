@@ -431,23 +431,33 @@ export function makeRange(
     ...(timeMinutes(clock) >= 1440 ? { displayDay: day } : {}),
   };
 }
+// The agenda asks for the same few hundred local times on every redraw, and
+// each conversion is slow. The answer for an instant in a zone never changes.
+const localTimes = new Map<string, { date: string; time: string }>();
+function localTime(instant: string, zone: string) {
+  const key = instant + zone;
+  let known = localTimes.get(key);
+  if (!known) {
+    const local = Temporal.Instant.from(instant).toZonedDateTimeISO(zone);
+    known = {
+      date: local.toPlainDate().toString(),
+      time: local.toPlainTime().toString({ smallestUnit: "minute" }),
+    };
+    if (localTimes.size >= 5000) localTimes.clear();
+    localTimes.set(key, known);
+  }
+  return known;
+}
 export function clockFields(t: TimeRange) {
-  const start = Temporal.Instant.from(t.start.instant).toZonedDateTimeISO(t.start.zone);
-  const end = Temporal.Instant.from(t.end.instant).toZonedDateTimeISO(t.start.zone);
-  const day = t.displayDay ?? start.toPlainDate().toString();
-  const clock = (d: typeof start) =>
-    String(daysBetween(day, d.toPlainDate().toString()) * 24 + d.hour).padStart(2, "0") +
-    ":" +
-    String(d.minute).padStart(2, "0");
+  const start = localTime(t.start.instant, t.start.zone);
+  const end = localTime(t.end.instant, t.start.zone);
+  const day = t.displayDay ?? start.date;
+  const clock = ({ date, time }: typeof start) =>
+    String(daysBetween(day, date) * 24 + Number(time.slice(0, 2))).padStart(2, "0") + time.slice(2);
   return { date: day, time: clock(start), endTime: clock(end) };
 }
 export function localEndpoint(endpoint: TimeRange["start"]) {
-  const local = Temporal.Instant.from(endpoint.instant).toZonedDateTimeISO(endpoint.zone);
-  return {
-    date: local.toPlainDate().toString(),
-    time: local.toPlainTime().toString({ smallestUnit: "minute" }),
-    zone: endpoint.zone,
-  };
+  return { ...localTime(endpoint.instant, endpoint.zone), zone: endpoint.zone };
 }
 
 export function endpointLabel(endpoint: TimeRange["start"]) {
@@ -871,6 +881,14 @@ export function libraryItem(t: Trip, a: SavedActivity): Item {
   };
 }
 export function agendaItems(t: Trip, travelerId?: string): Item[] {
+  // Every entry is compared with every other one, so read each time once.
+  const spans = new Map<TimeRange, [number, number]>();
+  const span = (t: TimeRange) => {
+    let known = spans.get(t);
+    if (!known) spans.set(t, (known = [Date.parse(t.start.instant), Date.parse(t.end.instant)]));
+    return known;
+  };
+  const overlaps = (a: TimeRange, b: TimeRange) => span(a)[0] < span(b)[1] && span(b)[0] < span(a)[1];
   const visitPaths = new Map<string, Split["paths"][number]>();
   for (const split of t.splits)
     for (const path of split.paths) for (const id of path.visitIds) visitPaths.set(id, path);
@@ -911,22 +929,22 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
   }
   const personal = travelerId ? clocks.get(travelerId) : undefined;
   function visitsOverlap(a: TimedVisit, b: TimedVisit) {
-    if (!projected.size) return timeOverlaps(a.time, b.time);
+    if (!projected.size) return overlaps(a.time, b.time);
     const common = travelerId
       ? [travelerId]
       : attendance.get(a.id)!.filter((id) => attendance.get(b.id)!.includes(id));
-    if (!common.length) return timeOverlaps(a.time, b.time);
+    if (!common.length) return overlaps(a.time, b.time);
     return common.some((person) => {
       const times = projected.get(person);
-      return timeOverlaps(times?.get(a.id) ?? a.time, times?.get(b.id) ?? b.time);
+      return overlaps(times?.get(a.id) ?? a.time, times?.get(b.id) ?? b.time);
     });
   }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
   const regionItems = t.blocks.map((b): Item => {
     const conflictIds = [
-      ...t.blocks.filter((o) => o.id !== b.id && timeOverlaps(o.time, b.time)),
-      ...visibleVisits.filter((v) => v.regionBlockId !== b.id && timeOverlaps(v.time, b.time)),
+      ...t.blocks.filter((o) => o.id !== b.id && overlaps(o.time, b.time)),
+      ...visibleVisits.filter((v) => v.regionBlockId !== b.id && overlaps(v.time, b.time)),
     ].map((row) => row.id);
     return {
       id: b.id,
@@ -962,7 +980,7 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
     const aid = p.kind === "activity" ? p.activityId : p.primaryActivityId || p.candidateActivityIds[0];
     const path = visitPaths.get(v.id);
     const attendeeIds = attendance.get(v.id)!;
-    const split = t.splits.find((s) => timeOverlaps(s.time, v.time));
+    const split = t.splits.find((s) => overlaps(s.time, v.time));
     const separate = split && activityVisit(t, v);
     const usual = split && travelerId ? pathFor(split, travelerId) : path;
     const overlappingVisits = visibleVisits.filter((o) => {
@@ -976,9 +994,7 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
         visitsOverlap(o, v)
       );
     });
-    const overlappingBlocks = t.blocks.filter(
-      (b) => b.id !== v.regionBlockId && timeOverlaps(b.time, v.time),
-    );
+    const overlappingBlocks = t.blocks.filter((b) => b.id !== v.regionBlockId && overlaps(b.time, v.time));
     const conflictIds = [...overlappingVisits, ...overlappingBlocks].map((entry) => entry.id);
     const saved = base(aid);
     const transport = p.kind === "activity" && saved.category === "transport";

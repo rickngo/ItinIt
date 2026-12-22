@@ -245,7 +245,7 @@ export function SaveFeedback({
   return (
     <div className="activity-feedback" role="status">
       {d ? <Pencil size={14} /> : <Check size={16} />}
-      {d ? (busy ? "Saving…" : "Editing…") : (receipt?.message ?? "Changes save automatically")}
+      {d ? "Editing…" : (receipt?.message ?? "Changes save automatically")}
     </div>
   );
 }

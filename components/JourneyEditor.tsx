@@ -388,7 +388,14 @@ export default function JourneyEditor({
           name={legs.map(routeName).join(", ")}
           busy={busy}
           close={() => remove(false)}
-          remove={() => save(proposal([]), editor.initial.date!)}
+          remove={async () => {
+            // The panel leaves the screen while this saves, so its question goes first.
+            remove(false);
+            await save(proposal([]), editor.initial.date!).catch((e) => {
+              fail(e.message);
+              dirty(e.message);
+            });
+          }}
         >
           {nightChanges([]).map((text, i) => (
             <p key={i}>{text}</p>

@@ -64,7 +64,9 @@ export function useActivityInterest(
     setWriting(true);
     const request = ++generation.current;
     try {
-      const interested = !rows.some((r) => r.activityId === activityId && r.userId === viewer);
+      const others = rows.filter((r) => r.activityId !== activityId || r.userId !== viewer);
+      const interested = others.length === rows.length;
+      setState({ scope, rows: interested ? [...rows, { activityId, userId: viewer, name: "" }] : others });
       await prepareCloud?.();
       const next = await setActivityInterest(tripId, activityId, interested);
       if (request === generation.current) setState({ scope, rows: next });

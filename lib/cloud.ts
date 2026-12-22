@@ -75,7 +75,8 @@ function browserClient() {
 
 export type Account = AccountName & { id: string; email: string };
 
-export async function getAccount(): Promise<Account | null> {
+/** Runs `load` beside the account checks, so that opening the app waits once and not for each in turn. */
+async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; loaded: T } | null> {
   if (!cloudConfigured) return null;
   const auth = browserClient().auth;
   const {
@@ -87,6 +88,9 @@ export async function getAccount(): Promise<Account | null> {
     return null;
   }
   if (!session) return null;
+  const rest = Promise.all([rpc("itinit_account_name"), load()]);
+  // Whether the account still exists comes first. Its answer explains a failure here.
+  rest.catch(() => {});
   const { data, error } = await auth.getUser();
   if (error) {
     // The account was removed or signed out elsewhere. Offline is not that.
@@ -97,7 +101,17 @@ export async function getAccount(): Promise<Account | null> {
     throw readable(error);
   }
   const { id, email = "" } = data.user;
-  return { id, email, ...accountName.parse(await rpc("itinit_account_name")) };
+  const [name, loaded] = await rest;
+  return { account: { id, email, ...accountName.parse(name) }, loaded };
+}
+
+export async function getAccount(): Promise<Account | null> {
+  return (await signedIn(async () => {}))?.account ?? null;
+}
+
+export async function openAccount(): Promise<{ account: Account | null; trips: CloudTrip[] }> {
+  const opened = await signedIn(loadCloudTrips);
+  return { account: opened?.account ?? null, trips: opened?.loaded ?? [] };
 }
 
 export async function saveAccountName(account: Account, first: string, last: string, preferred: string) {
@@ -320,9 +334,10 @@ export function onSignedOut(run: () => void) {
 }
 
 export async function getWarningPreference(): Promise<boolean> {
-  const { data, error } = await browserClient().auth.getUser();
+  // The copy on this device. Asking the server would delay every outing that is moved.
+  const { data, error } = await browserClient().auth.getSession();
   if (error) throw readable(error);
-  return data.user?.user_metadata?.skipRegionMoveWarning === true;
+  return data.session?.user.user_metadata?.skipRegionMoveWarning === true;
 }
 export async function setWarningPreference() {
   const { error } = await browserClient().auth.updateUser({
