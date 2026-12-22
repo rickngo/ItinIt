@@ -340,7 +340,7 @@ test("keeps area names visible in narrow day columns", async ({ page }) => {
 test("lists every area of a day on hover and keyboard focus", async ({ page }) => {
   await open(page);
   const area = (day: string) => page.locator(`[data-ag-header="${day}"] button.ag-place`);
-  const list = page.locator(".area-tooltip:popover-open");
+  const list = page.locator(".expanding-names:popover-open");
   await area("2027-04-05").hover();
   await expect(list.getByText("Higashiyama", { exact: true })).toBeVisible();
   expect(await list.locator("li").count()).toBe(3);

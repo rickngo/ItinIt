@@ -1202,16 +1202,34 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 .ag-outing-heading[data-collapsed=true] {
   inset: auto 0 100%;
   visibility: hidden;
-  background: var(--ag-tint);
-  border-radius: var(--radius) var(--radius) 0 0;
 }
+/* The card grows upward around its title. Nothing else moves. */
 .ag-outing-heading[data-lifted=true] {
   visibility: visible;
-  box-shadow: 0 -3px 12px light-dark(
+  animation: outing-title .14s ease-out;
+}
+.ag-outing-frame {
+  position: absolute;
+  inset: calc(-1 * var(--outing-lift)) 0 0;
+  border-radius: inherit;
+  background: inherit;
+  outline: 1px dashed var(--ag-outline);
+  outline-offset: -1px;
+  box-shadow: 0 2px 12px light-dark(
     color-mix(in srgb, var(--ink) 16%, transparent),
     color-mix(in srgb, var(--paper) 85%, transparent)
   );
+  pointer-events: none;
+  animation: outing-grow .14s ease-out;
 }
+@keyframes outing-grow { from { top: 0; } }
+@keyframes outing-title { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .ag-outing-frame, .ag-outing-heading[data-lifted=true] { animation: none; }
+}
+.ag-board:not(.ag-list) .ag-region:has(.ag-outing-frame) { outline: none; }
+.ag-region:has(.ag-outing-frame) .ag-outing-edge button { background: transparent; }
+.ag-region:has(.ag-outing-frame) .ag-outing-edge svg { opacity: 0; }
 .ag-region:has(.ag-outing-heading[data-lifted=true]) { z-index: 8; }
 .ag-region:has(.ag-outing-heading[data-lifted=true]) > .ag-suggestions { top: 0; }
 .ag-outing-heading[data-compact=true]:not(:focus-within) {
@@ -1244,16 +1262,6 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   z-index: 3;
 }
 .ag-outing-edge button:is(:hover, [aria-expanded=true]) { background: var(--ag-outline); }
-.ag-outing-move {
-  margin: 2px 6px 5px;
-  padding: 4px 8px;
-  border: 1px solid var(--ag-outline);
-  border-radius: 8px;
-  background: var(--paper);
-  color: var(--action);
-  font: 600 .75rem/1.25 var(--sans);
-}
-.ag-outing-move:is(:hover, :focus-visible) { background: var(--selected); }
 .ag-visit-focus { display: none; }
 .ag-outing-visits .ag-region-visit:has(:focus-visible),
 .ag-outing-visits .ag-region-visit:hover {

@@ -974,14 +974,14 @@ button:disabled {
   padding: 0;
   list-style: none;
 }
-.area-tooltip { min-width: 0; padding: 3px 9px 7px; line-height: 1.2; pointer-events: none; animation: area-expand .14s ease-out; }
-.area-tooltip ul { margin: 0; gap: 7px; }
-@keyframes area-expand {
+.expanding-names { min-width: 0; padding: 3px 9px 7px; line-height: 1.2; pointer-events: none; animation: expand-names .14s ease-out; }
+.expanding-names ul { margin: 0; gap: 7px; }
+@keyframes expand-names {
   from { clip-path: inset(0 35% 65% 0 round 8px); }
   to { clip-path: inset(-20px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .area-tooltip { animation: none; }
+  .expanding-names { animation: none; }
 }
 .popup-interest {
   display: flex;

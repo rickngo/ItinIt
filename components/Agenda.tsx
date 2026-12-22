@@ -1139,7 +1139,6 @@ export default function Agenda({
           <OutingHeader title={title} expanded={expanded} dragging={!!dropTarget}
             space={(Math.min(...childStarts) - start) / 60 * hourHeight}
             height={Number(style.height)} canMove={canMove}
-            onEditMove={canMove && canEdit ? () => onEdit?.(item.id) : undefined}
             drag={dragProps(item)}
             onTouchMove={(x, y, offset, commit) => {
               const column = document.elementFromPoint(x, y)?.closest<HTMLElement>(".ag-column");
