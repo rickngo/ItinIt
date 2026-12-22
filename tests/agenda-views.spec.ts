@@ -84,7 +84,7 @@ test("pans toward either edge during a drag and speeds up closer to the edge", a
   const source = (await page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" }).boundingBox())!;
   const y = (await day(page).boundingBox())!.y + 25;
   const aim = async (x: number) => {
-    await page.mouse.move(x, y);
+    await page.mouse.move(x, y, { steps: 4 });
     await page.mouse.move(x + 1, y);
   };
   const travel = async (x: number) => {
@@ -107,9 +107,10 @@ test("pans toward either edge during a drag and speeds up closer to the edge", a
   await aim(right - 20);
   await expect(button(page, "Next day")).toBeDisabled({ timeout: 8000 });
   await aim(right - 21);
+  const beforeDrop = await scrollLeft();
   await page.mouse.up();
   await expect(day(page, "2027-04-18").locator(".ag-event").filter({ hasText: "Kyoto Railway Museum" })).toBeVisible();
-  await expect(button(page, "Next day")).toBeDisabled();
+  expect(Math.abs(await scrollLeft() - beforeDrop)).toBeLessThanOrEqual(4);
 });
 
 test("keeps the date, stay and time axis pinned and restores independent zoom and view settings", async ({ page }) => {
