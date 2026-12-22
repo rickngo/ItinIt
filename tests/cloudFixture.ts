@@ -49,6 +49,7 @@ export async function login(page: Page, n: number, trip: string) {
 
 const methods = {
   load_trips: [],
+  load_trip: ["id"],
   account_name: [],
   save_name: ["first", "last", "preferred", "revision"],
   assign_traveler: ["id", "revision", "traveler", "account"],

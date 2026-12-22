@@ -49,9 +49,8 @@ export async function POST(request: Request) {
     let revision = null;
     let trip = next;
     if (base) {
-      const { data: rows, error } = await db.rpc("itinit_load_trips");
+      const { data: latest, error } = await db.rpc("itinit_load_trip", { p_id: trip.id });
       if (error) return failed(error, error.code === "42501" ? 403 : 502);
-      const latest = rows.find((row: { trip: { id: string } }) => row.trip.id === trip.id);
       if (!latest) return Response.json({ error: "Trip access required." }, { status: 403 });
       try {
         trip = mergeEdit(base, trip, decodeTrip(latest.trip), input.reviewed);
@@ -95,9 +94,8 @@ async function changeTraveler(
   let id = "id" in change ? change.id : null;
   let trip: Trip | undefined;
   if (change.action === "delete" || change.action === "create") {
-    const { data, error } = await db.rpc("itinit_load_trips");
-    const row = !error && data.find((r: { trip: Trip }) => r.trip.id === input.id);
-    if (!row) return Response.json({ error: "Trip edit access required." }, { status: 403 });
+    const { data: row, error } = await db.rpc("itinit_load_trip", { p_id: input.id });
+    if (error || !row) return Response.json({ error: "Trip edit access required." }, { status: 403 });
     if (row.revision !== input.revision) return conflict();
     try {
       const current = decodeTrip(row.trip);

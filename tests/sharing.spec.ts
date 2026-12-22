@@ -303,6 +303,25 @@ test.describe("live changes", () => {
   });
 });
 
+test("a save reads one trip, and only for its members", { tag: "@rules" }, async () => {
+  const db = await database();
+  await db.upgrade();
+  const trip = copyTrip(sampleTrip);
+  await db.rpc(1, "save_trip", trip, null);
+  await db.rpc(1, "save_trip", copyTrip(sampleTrip), null);
+  const load = (n: number) => db.rpc(n, "load_trip", trip.id);
+  expect(await load(1)).toEqual(
+    (await db.rpc(1, "load_trips")).find((r: { trip: Trip }) => r.trip.id === trip.id),
+  );
+  await db.rpc(1, "invite_editor", trip.id, email(2));
+  expect(await load(2)).toBeNull();
+  await db.rpc(2, "load_trips");
+  expect(await load(2)).toMatchObject({ role: "editor", trip: { id: trip.id } });
+  await db.rpc(1, "remove_editor", trip.id, email(2));
+  expect(await load(2)).toBeNull();
+  await expect(load(0)).rejects.toThrow(/permission denied/);
+});
+
 test("signals reach current members only, and carry no plans", { tag: "@rules" }, async () => {
   const db = await database();
   await db.upgrade();

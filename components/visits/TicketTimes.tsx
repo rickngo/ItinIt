@@ -1,13 +1,7 @@
 import { endpointLabel, localEndpoint, ticketEndpoint, type TimeRange } from "@/lib/model";
 import { isTimeZone } from "@/lib/timeZones";
-import airports from "@/lib/data/airport-zones.json";
 import { RequiredLabel } from "../ui/RequiredLabel";
 import { TimeZoneField } from "../ui/TimeZoneField";
-
-export function airportZone(location: string) {
-  const code = location.trim().toUpperCase();
-  return Object.hasOwn(airports, code) ? airports[code as keyof typeof airports] : "";
-}
 
 type LocalTime = ReturnType<typeof localEndpoint> & { later?: boolean };
 

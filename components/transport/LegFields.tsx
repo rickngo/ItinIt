@@ -9,10 +9,11 @@ import {
   type TimeRange,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
-import { airportZone, TicketSummary } from "../visits/TicketTimes";
+import { TicketSummary } from "../visits/TicketTimes";
 import { TimeZoneField } from "../ui/TimeZoneField";
 import { RequiredLabel } from "../ui/RequiredLabel";
-import { changeDay, type Clock, type LegDraft } from "./journeyDraft";
+import { airportCode, changeDay, type Clock, type LegDraft } from "./journeyDraft";
+import { useAirportZones } from "./useAirportZones";
 
 function Repeated({ value, label, onChange }: { value: Clock; label: string; onChange: (v: Clock) => void }) {
   try {
@@ -93,12 +94,22 @@ export default function LegFields({
     Taxi: ["Pick-up location", "Drop-off location"],
     Walking: ["Start walking at", "Walk to"],
   };
+  const { ready, airportZone } = useAirportZones(() => {
+    if (!flight) return;
+    // Codes entered before the list arrived left their time zone empty.
+    const start = l.start.zone || airportZone(l.from);
+    const end = l.end.zone || airportZone(l.to);
+    if (start !== l.start.zone || end !== l.end.zone)
+      update({ start: { ...l.start, zone: start }, end: { ...l.end, zone: end } });
+  });
+  const unknown = (location: string) => !ready && airportCode(location);
   const setMode = (id: string) => {
     const mode = [...presets, ...custom].find((m) => m.id === id);
     if (!mode) return manage();
     const air = mode.subcategory === "Flight";
-    const startZone = air ? airportZone(l.from) || l.start.zone : flight ? zone : l.start.zone;
-    const endZone = air ? airportZone(l.to) || l.end.zone : flight ? startZone : l.end.zone;
+    const zoneAt = (place: string, current: string) => airportZone(place) || (unknown(place) ? "" : current);
+    const startZone = air ? zoneAt(l.from, l.start.zone) : flight ? zone : l.start.zone;
+    const endZone = air ? zoneAt(l.to, l.end.zone) : flight ? startZone : l.end.zone;
     update({
       mode,
       start: { ...l.start, zone: startZone },

@@ -99,6 +99,26 @@ test("converts a booking across midnight and keeps the confirmation when the vis
   await expect(form.getByText("Starts · Apr 4 · 6:30 PM · London time")).toBeVisible();
 });
 
+test("fills in the time zones of airports entered before their list arrives", async ({ page }) => {
+  await open(page);
+  let arrive = () => {};
+  const wait = new Promise<void>((resolve) => (arrive = resolve));
+  await page.getByRole("button", { name: "Transport", exact: true }).click();
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Add transport", exact: true }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Transport mode").selectOption({ label: "Flight" });
+  await form.getByLabel("From airport").fill("HND");
+  await form.getByLabel("To airport").fill("LAX");
+  await expect(form.getByLabel("Departure time zone")).toHaveValue("");
+  arrive();
+  await expect(form.getByLabel("Departure time zone")).toHaveValue("Asia/Tokyo");
+  await expect(form.getByLabel("Arrival time zone")).toHaveValue("America/Los_Angeles");
+});
+
 test("places a date-line flight and overnight connection and labels each change of clock", async ({
   page,
 }) => {

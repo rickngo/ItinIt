@@ -186,7 +186,8 @@ function legTime(l: LegDraft): TimeRange | undefined {
   return blame("arrivalTime", () => readTicket(l.start, l.end));
 }
 
-const airportCode = (code: string) => /^[a-z]{3}$/i.test(code.trim());
+/** Whether this could be an airport, such as HND. */
+export const airportCode = (code: string) => /^[a-z]{3}$/i.test(code.trim());
 
 export function routeName(l: LegDraft) {
   return (l.from.trim() || "From") + " → " + (l.to.trim() || "To");
