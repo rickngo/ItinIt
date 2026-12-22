@@ -42,7 +42,7 @@ for (const phone of [false, true]) {
           await mode.getByRole("button",{name:saveLabel}).click();
           await page.getByRole("button",{name:"Edit mode"}).click();
           await mode.getByRole("button",{name:"Delete mode"}).click();
-          await mode.getByRole("button",{name:"Confirm deletion"}).click();
+          await mode.getByRole("button",{name:"Delete",exact:true}).click();
           await expect(modes.locator("option",{hasText:detailName})).toHaveCount(0);
           await page.getByRole("button",{name:"Cancel",exact:true}).click();
           continue;
@@ -52,24 +52,21 @@ for (const phone of [false, true]) {
         const add = header.getByRole("button", { name: `New ${noun}` });
         await expect(add).toHaveText("New hotel");
         await expect(add).toHaveClass(/\bprimary\b/);
-        await expect(header.getByRole("group", { name: "Library layout" })).toBeVisible();
+        await expect(library.getByRole("group", { name: "Layout" })).toBeVisible();
         await expect(library.getByLabel("Filter by planning status")).toHaveCount(0);
         await expect(library.locator(".column-status, .library-quick-add")).toHaveCount(0);
-        // Search and sort lead the full hotel toolbar. At phone width the
-        // two filters share the next line, below those first two controls.
-        const controls = await library.locator(".hotel-tools")
-          .locator(".search-input, .library-sort, .library-filters select")
-          .evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top));
-        expect(controls).toHaveLength(4);
-        expect(Math.abs(controls[0] - controls[1])).toBeLessThan(1);
-        expect(Math.abs(controls[2] - controls[3])).toBeLessThan(1);
-        if (phone) expect(controls[2]).toBeGreaterThan(controls[0]);
-        else expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(1);
+        // Search, filters and sort share one toolbar row on desktop.
+        if (!phone) {
+          const controls = await library.locator(".hotel-tools")
+            .locator(".search-input, .view-menu-button, .library-sort")
+            .evaluateAll(elements => elements.map(el => el.getBoundingClientRect()).map(r => r.top + r.height / 2));
+          expect(controls).toHaveLength(3);
+          expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(1);
+        }
         await add.click();
         const dialog = page.getByRole("dialog", { name: title });
         const name = dialog.getByRole("textbox", { name: "Name", exact: true });
         await expect(name).toHaveAttribute("required", "");
-        await dialog.getByText("Optional details", { exact: true }).click();
         await expect(dialog.getByLabel("Region", { exact: true })).toBeVisible();
         await name.fill(detailName);
         await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -79,7 +76,7 @@ for (const phone of [false, true]) {
         await dialog.getByRole("button", { name: saveLabel, exact: true }).click();
         await expect(library.getByText(detailName, { exact: true })).toBeVisible();
         await library.locator(".idea-card").filter({ hasText: detailName }).click();
-        const edit = page.getByRole("dialog", { name: "Edit item" });
+        const edit = page.getByRole("dialog", { name: "Hotel details" });
         const nameMark = edit
           .locator("label")
           .filter({
@@ -96,11 +93,11 @@ for (const phone of [false, true]) {
         const trash = edit.locator("header").getByRole("button", { name: "Delete from library" });
         await expect(trash).toHaveText("");
         await trash.click();
-        const confirm = page.getByRole("dialog", { name: "Delete from library" });
+        const confirm = page.getByRole("dialog", { name: /^Delete / });
         await confirm.getByRole("button", { name: "Cancel" }).click();
         await expect(edit).toBeVisible();
         await trash.click();
-        await confirm.getByRole("button", { name: "Confirm delete" }).click();
+        await confirm.getByRole("button", { name: "Delete" }).click();
         await expect(edit).toHaveCount(0);
         await expect(library.getByText(detailName, { exact: true })).toHaveCount(0);
       }
@@ -129,7 +126,7 @@ for (const phone of [false, true]) {
       await page.getByRole("button", { name: "Add transport", exact: true }).click();
       await expect(dialog.getByLabel("Departure date")).toHaveValue("2027-04-06");
       await dialog.getByLabel("Transport mode").selectOption({ label: "Flight" });
-      await expect(dialog.getByLabel("Departure airport (IATA code)")).toBeVisible();
+      await expect(dialog.getByLabel("From airport")).toBeVisible();
       await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
       await tab("Stays");
       await page.getByRole("button", { name: "Add stay", exact: true }).click();
@@ -161,7 +158,7 @@ for (const phone of [false, true]) {
           .getByRole("button", { name: /^Textile studio,/ }),
       ).toBeInViewport();
       await page.getByRole("button", { name: "Add an activity on 2027-04-09" }).click();
-      await dialog.getByLabel("Find a saved activity or enter a new name").fill("textile studio");
+      await dialog.getByLabel("Activity").fill("textile studio");
       await expect(dialog.getByText("From your saved activities")).toBeVisible();
       await dialog.getByRole("button", { name: "Add to Friday" }).click();
       await page.reload();
@@ -205,7 +202,7 @@ test("a grid click uses the slot and the saved activity's duration; cancel leave
   await page.mouse.click(dayBox.x + 14, tickBox.y + 4);
   await expect(dialog.getByLabel("Set a time")).toBeChecked();
   await expect(dialog.getByLabel("Start time")).toHaveValue("16:00");
-  await dialog.getByLabel("Find a saved activity or enter a new name").fill("Garden draw");
+  await dialog.getByLabel("Activity").fill("Garden draw");
   await dialog.getByRole("button", { name: "Garden drawing", exact: true }).click();
   await expect(dialog.getByLabel("End time")).toHaveValue("16:45");
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -218,7 +215,7 @@ test("typing a new name when scheduling an existing idea leaves the saved idea u
   await open(page);
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  const name = dialog.getByLabel("Find a saved activity or enter a new name");
+  const name = dialog.getByLabel("Activity");
   await name.fill("Kyoto Railway Museum");
   await expect(dialog.getByText("From your saved activities")).toBeVisible();
   await name.fill("Garden visit");
@@ -254,12 +251,12 @@ test("pins new names once above filtered results and keeps selection, filters an
     else await input.press("Enter");
     await expect(input).toHaveCount(0);
     const details = page.getByRole("complementary", { name: "Activity details" });
-    await expect(details.getByLabel("Activity name", { exact: true })).toHaveValue(name);
+    await expect(details.getByLabel("Name", { exact: true })).toHaveValue(name);
   }
   await expect(names).toHaveText(["Tea ceremony", "Pottery lesson", "Evening on the Kamo River"]);
   await expect(page.getByText("Outside current filters")).toHaveCount(2);
   await page.locator(".activity-title").first().press("ArrowDown");
-  await expect(page.getByLabel("Activity name")).toHaveValue("Pottery lesson");
+  await expect(page.locator(".activity-panel:visible").getByLabel("Name", { exact: true })).toHaveValue("Pottery lesson");
   await page.getByLabel("Address", { exact: true }).fill("Near the river");
   await page.locator(".activity-title").nth(1).press("ArrowUp");
   await page.getByLabel("Address", { exact: true }).fill("By the park");
@@ -283,7 +280,7 @@ test("pins new names once above filtered results and keeps selection, filters an
   await button("Undo").click();
   await expect(names).toHaveText(["Pottery lesson"]);
   await button("Close panel").click();
-  await button("Gallery view").click();
+  await button("Card view").click();
   await button("New activity").click();
   await page.locator(".quick-activity input").fill("Garden");
   await button("Add").click();
@@ -438,15 +435,15 @@ test("edits a General routine without moving existing visits or adding it to res
 }) => {
   await open(page);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.locator("#planning-sidebar summary").filter({ hasText: /^General/ }).click();
+  await page.locator("#planning-sidebar summary").filter({ hasText: /^Reusable/ }).click();
   await button("Manage").click();
   const panel = page.locator(".activity-panel");
-  await panel.getByLabel("Activity name").first().fill("Rest");
+  await panel.getByLabel("Name", { exact: true }).first().fill("Rest");
   await panel.getByLabel("Duration (min)").first().fill("40");
   await expect(panel.getByText(/Default duration saved/)).toBeVisible();
   await button("Close panel").click();
   await page.reload();
-  await page.locator("#planning-sidebar summary").filter({ hasText: /^General/ }).click();
+  await page.locator("#planning-sidebar summary").filter({ hasText: /^Reusable/ }).click();
   await page.getByRole("button", { name: /Rest.*40 min/ }).click();
   await expect(page.getByLabel("End time")).toHaveValue("09:40");
   await button("Cancel").click();
@@ -462,7 +459,7 @@ test("keeps keyboard focus and booking impact visible above the laptop footer", 
   await page.getByRole("button", { name: "Activities", exact: true }).click();
   await page.locator(".activity-title").filter({ hasText: "Pottery studio" }).press("Enter");
   const panel = page.locator(".activity-panel:visible");
-  await expect(panel.getByLabel("Activity name")).toBeFocused();
+  await expect(panel.getByLabel("Name", { exact: true })).toBeFocused();
   await panel.getByLabel("Notes · shared across visits").focus();
   for (const key of ["Tab", "Tab", "Tab", "Shift+Tab"]) {
     await page.keyboard.press(key);
@@ -498,7 +495,7 @@ test("keeps keyboard focus and booking impact visible above the laptop footer", 
   await name.fill("Temple garden");
   await name.press("Enter");
   await expect(page.locator(".activity-title").filter({ hasText: "Temple garden" })).toBeFocused();
-  const field = panel.getByLabel("Activity name");
+  const field = panel.getByLabel("Name", { exact: true });
   await field.clear();
   await expect(field).not.toHaveAttribute("placeholder", "Optional");
   await expect(panel.getByRole("alert")).toContainText("Enter an activity name");
@@ -524,7 +521,7 @@ test("cancels a quick name and requires confirmation to delete a saved activity"
   await page.getByRole("dialog").getByText("Cancel").click();
   await expect(row).toBeVisible();
   await button("Delete from library").click();
-  await button("Confirm delete").click();
+  await button("Delete").click();
   await expect(row).toHaveCount(0);
   await page.reload();
   await button("Activities").click();

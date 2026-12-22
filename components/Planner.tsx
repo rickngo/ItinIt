@@ -25,6 +25,7 @@ import {
   InterestButton,
   useActivityInterest,
 } from "./ActivityInterest";
+import { Hints } from "./Hints";
 import ActivityPanel, { ManageGeneral, PanelHeader } from "./ActivityPanel";
 import type { ActivityActions } from "./ActivityCollection";
 import { useActivityEdits } from "./useActivityEdits";
@@ -103,6 +104,7 @@ import {
   type ActivityInterest,
 } from "@/lib/cloud";
 import { eraseOffline, keepOffline } from "@/lib/offline";
+import { zoneName } from "@/lib/timeZones";
 import { useTrips, type TripsStore } from "./useTrips";
 import { useOfflineShell } from "./useOfflineShell";
 import { useOnline, useQuiet } from "./useQuiet";
@@ -154,10 +156,10 @@ function BookingComparison({ change }: { change: BookingChange }) {
   return <div className="booking-comparison">
     <strong>{name}</strong>
     <div><b>Reserved for</b> {formatDate(start.date)} · {formatTime(start.time)}
-      {start.zone !== end.zone && " · " + start.zone} – {start.date !== end.date && formatDate(end.date) + " · "}
-      {formatTime(end.time)}{!sameZone && " · " + end.zone}</div>
-    <div><b>New plan</b> {commitmentTime(plan)}{!sameZone && !plan.departure && " · " + plan.agendaZone}</div>
-    {sameZone && <small>{start.zone}</small>}
+      {start.zone !== end.zone && " · " + zoneName(start.zone)} – {start.date !== end.date && formatDate(end.date) + " · "}
+      {formatTime(end.time)}{!sameZone && " · " + zoneName(end.zone)}</div>
+    <div><b>New plan</b> {commitmentTime(plan)}{!sameZone && !plan.departure && " · " + zoneName(plan.agendaZone!)}</div>
+    {sameZone && <small>{zoneName(start.zone)}</small>}
   </div>;
 }
 
@@ -210,12 +212,6 @@ function Workspace({
   const trip = cloudEntry.trip;
   const [reveal, setReveal] = useState<{ day: string; now?: boolean; entry?: string; region?: string }>();
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
-  const [savedNotice, setSavedNotice] = useState("");
-  useEffect(() => {
-    if (tab !== "agenda" || !savedNotice) return;
-    const timeout = window.setTimeout(() => setSavedNotice(""), 6000);
-    return () => window.clearTimeout(timeout);
-  }, [savedNotice, tab]);
   const historyKey = account.id + "/" + trip.id;
   const history = usePersonalHistory(historyKey);
   const [deferred, setDeferred] = useState<Set<string>>(() => new Set());
@@ -232,7 +228,6 @@ function Workspace({
     panels.switchTo();
     workspace.closeDrawer();
     agenda.setPanel(undefined);
-    setSavedNotice("");
     setResult("");
   });
   const [libraryMemory] = useState(() => new Map<string, LibraryMemory>());
@@ -288,7 +283,6 @@ function Workspace({
     group.cancel();
     panels.switchTo();
     open(null);
-    setSavedNotice("");
     setResult("");
     setView({ key: viewKey, id });
     try { sessionStorage.setItem(viewKey, id); } catch { /* The current tab can still switch. */ }
@@ -383,7 +377,6 @@ function Workspace({
     } catch {}
     workspace.closeDrawer();
     setReveal(undefined);
-    setSavedNotice("");
     setTab("agenda");
   };
   async function persist(
@@ -396,7 +389,6 @@ function Workspace({
     lock.current = true;
     setBusy(true);
     setFailedEdit(null);
-    setSavedNotice("");
     setResult("");
     setError(null);
     try {
@@ -461,10 +453,10 @@ function Workspace({
     }
   }
   const edits = useActivityEdits(trip, busy, persist);
-  function openStay(day: string, property?: string, existing?: Item, dates?: Dates) {
+  function openStay(day: string, property?: string, existing?: Item, dates?: Dates, name = "") {
     workspace.closeDrawer();
     const initial = existing ?? { ...blankItem(day,null,"hotel"), activityId:property,
-      title:trip.activities.find(a => a.id === property)?.name ?? "" };
+      title:trip.activities.find(a => a.id === property)?.name ?? name };
     panels.visit({ kind:"item", base:trip, fresh:!existing, initial, travelerId,
       stayDates:dates, dirty:!!dates });
   }
@@ -489,7 +481,7 @@ function Workspace({
   function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Item["route"]) {
     workspace.closeDrawer();
     setError(null);
-    setSavedNotice("");
+    setResult("");
     const first = journey && transportLeg(trip, journey.legs[0]);
     const initial = blankItem(first?.date ?? day, time ?? null, "transport");
     panels.visit({
@@ -727,7 +719,7 @@ function Workspace({
           item.category === "food")
       ) {
         showOnAgenda(occurrence);
-        setSavedNotice(
+        setResult(
           `${item.title} · ${formatDate(occurrence.date!)}${
             occurrence.time
               ? " · " + formatTime(occurrence.time)
@@ -772,7 +764,7 @@ function Workspace({
           (i.activityId === id && !entries.some(old => old.id === i.id)));
         if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime) agenda.change({ anytime: true });
         if (origin !== "drag") jump(day, placed?.id);
-        if (placed?.date) setSavedNotice(placed.title + " · " + formatDate(placed.date) +
+        if (placed?.date) setResult(placed.title + " · " + formatDate(placed.date) +
           (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") + bookingNotice(placed) + attendanceNotice(placed));
       }
     } catch (e) {
@@ -788,7 +780,7 @@ function Workspace({
       retry = () => void resize(id, endTime);
       const saved = await commitEdit(next, trip,
         visit => show({ kind: "item", initial: visit, fresh: false, base: trip }));
-      if (saved && item.unusualAttendance) setSavedNotice(item.title + attendanceNotice(item));
+      if (saved && item.unusualAttendance) setResult(item.title + attendanceNotice(item));
     } catch (e) {
       setError(failure("change " + commitmentName(item), e, retry));
     }
@@ -845,7 +837,6 @@ function Workspace({
     agenda.setPanel(undefined);
     agenda.setReview(false);
     setTab(next);
-    setSavedNotice("");
     workspace.closeDrawer();
     if (tab === "agenda") setReveal(undefined);
   }
@@ -894,7 +885,7 @@ function Workspace({
   );
   const shelf = (full = false, section: LibrarySection = "activity") => section === "transport" ?
     <Transport key={trip.id} typePicker={!full && typePicker} trip={trip} person={travelerId} searches={journeySearches} disabled={disabled} full={full}
-      drawer={compact} profiles={profileSwitch} selected={panels.active?.initial.id} notice={full ? savedNotice : ""} onOpen={openJourney}
+      drawer={compact} profiles={profileSwitch} selected={panels.active?.initial.id} onOpen={openJourney}
       onExpand={() => {navigate("transport");document.getElementById("tab-transport")?.focus();}}/> : (
     <Library
       actions={actions}
@@ -976,7 +967,7 @@ function Workspace({
   const otherDraft = paused.find(d => d.initial.id === resumeId) ?? paused[0];
   function draftLabel(d: VisitEditor) {
     const { category, title, date } = d.initial;
-    const kind = category === "hotel" ? "stay" : category === "transport" ? "journey" : "visit";
+    const kind = category === "hotel" ? "stay" : category === "transport" ? "transport" : "visit";
     const person = profiles.length > 1 && d.travelerId && labels.get(d.travelerId);
     return [kind, title, date && formatDate(date), person].filter(Boolean).join(" · ");
   }
@@ -1007,6 +998,31 @@ function Workspace({
   );
   // With no panel open, unsaved work is one icon in the header. Nothing on the page moves.
   const resumable = sideOpen ? undefined : otherDraft;
+  // Closing a panel returns keyboard focus to whatever opened it, unless the panel already chose a place.
+  const beforePanel = useRef<HTMLElement | null>(null);
+  const panelWasOpen = useRef(false);
+  useEffect(() => {
+    const remember = (event: FocusEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest(".activity-panel, dialog, [popover]")) beforePanel.current = target;
+    };
+    document.addEventListener("focusin", remember);
+    return () => document.removeEventListener("focusin", remember);
+  }, []);
+  useEffect(() => {
+    if (sideOpen) { panelWasOpen.current = true; return; }
+    if (!panelWasOpen.current || saving) return;
+    panelWasOpen.current = false;
+    // Two frames, so that a panel's own choice of focus wins.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const before = beforePanel.current;
+      const entry = before?.closest<HTMLElement>("[data-ag-entry]")?.dataset.agEntry;
+      const target = before?.isConnected ? before
+        : entry && document.querySelector<HTMLElement>(`[data-ag-entry="${CSS.escape(entry)}"] button`);
+      (target || document.querySelector<HTMLElement>('[role=tab][aria-selected=true]'))?.focus({ preventScroll: true });
+    }));
+  }, [sideOpen, saving]);
   const unsaved = !!(edits.drafts.length || panels.drafts.length || entry?.name);
   const unsavedAnywhere = !!group.review || edits.hasPending || panels.sessions.some(s => s.dirty) ||
     Object.values(entriesInProgress).some(e => e?.name);
@@ -1036,11 +1052,11 @@ function Workspace({
       open(null);
       if (incoming.length) {
         setActive(incoming[0].trip.id);
-        setSavedNotice("“" + title + "” was deleted or is no longer shared with you");
+        setResult("“" + title + "” was deleted or is no longer shared with you");
       } else eraseOffline();
     } else {
       const added = incoming.find((c) => c.role === "editor" && !cloud.some((old) => old.trip.id === c.trip.id));
-      if (added) setSavedNotice("“" + added.trip.title + "” is now in My trips");
+      if (added) setResult("“" + added.trip.title + "” is now in My trips");
     }
     store.apply(incoming);
   });
@@ -1078,7 +1094,6 @@ function Workspace({
         <label className="day-select">
           <select
             aria-label="Viewing itinerary"
-            title={overview ? "Everyone · Read-only overview" : "Viewing " + (labels.get(viewer.id) ?? viewer.name) + "’s itinerary"}
             value={overview ? "" : travelerId}
             onChange={e => {
               if (e.target.selectedOptions[0].hasAttribute("data-overview")) return review("everyone");
@@ -1102,9 +1117,9 @@ function Workspace({
       {(tab !== "agenda" || !agenda.review) && (
         <button
           type="button"
-          className={profiles.length > 1 ? "icon" : "outline-new"}
+          className="icon"
           aria-label="Manage travelers"
-          title="Manage travelers"
+          data-hint="Manage travelers"
           disabled={disabled || group.active}
           onClick={() => show({ kind: "travelers" })}
         >
@@ -1135,7 +1150,7 @@ function Workspace({
       <span>New plan · {bookingReview.stay.proposed}</span>
     </>}
     {bookingReview.changes.map((change,i) => <BookingComparison key={i} change={change} />)}
-    <strong>Moving the plan won’t change your reservation.</strong>
+    <strong>Your booking won’t change.</strong>
     <footer>
       <button autoFocus onClick={() => finishReview(false)}>Cancel</button>
       <button className="primary" onClick={() => finishReview(true)}>Confirm move</button>
@@ -1168,12 +1183,12 @@ function Workspace({
     <div className="trip-view-tools">
       {/* These come and go, so they sit first and leave the other buttons in place. */}
       <span className="save-state" role="status"
-        data-problem={saveProblem} data-offline={status === "Offline"} title={status}>
+        data-problem={saveProblem} data-offline={status === "Offline"} data-hint={status}>
         {saving ? <LoaderCircle size={15} /> : saveProblem ? <TriangleAlert size={15} /> : null}
         <span className="save-state-message">{status}</span>
       </span>
       {(resumable || (unfinished && !sideOpen)) && (
-        <button type="button" className="icon resume-draft ag-hint" aria-label="Resume"
+        <button type="button" className="icon resume-draft" aria-label="Resume"
           aria-description={resumeLabel} data-hint={resumeLabel}
           onClick={() => resumable ? resume(resumable) : navigate("activity")}>
           <FilePen size={16} aria-hidden="true" />
@@ -1205,7 +1220,7 @@ function Workspace({
         }}
       />
       <div className="legend-trigger">
-        <button className="legend-settings" aria-label="Legend" title="Legend" onClick={() => show({ kind: "legend" })}>
+        <button className="legend-settings" aria-label="Legend" data-hint="Legend" onClick={() => show({ kind: "legend" })}>
           <PaletteIcon size={16} aria-hidden="true" />
         </button>
         {overlay?.kind !== "legend" && (
@@ -1252,14 +1267,14 @@ function Workspace({
           {compact && brand}
           {layout.navigation === "rail" && <span className="wordmark" aria-hidden="true">ItinIt</span>}
           <div className="trip-identity">
-            <h1 aria-label={trip.title} title={trip.title}>
+            <h1 aria-label={trip.title}>
               {compact ? trip.title : (
                 <button aria-label={`${trip.title} · My trips`} aria-haspopup="dialog" onClick={openTrips}>
                   <span>{trip.title}</span><ChevronDown size={14} aria-hidden="true" />
                 </button>
               )}
             </h1>
-            <p title={dates + " · " + trip.destination}>{dates}<span> · {trip.destination}</span></p>
+            <p>{dates}<span> · {trip.destination}</span></p>
           </div>
           {!compact && appearance.design !== "explorer" && appearance.illustration && (
             <TripArtwork design={appearance.design} destination={trip.destination} />
@@ -1267,15 +1282,15 @@ function Workspace({
           {!compact && viewTools}
           <div className="trip-actions">
             {compact && <button onClick={openTrips}>My trips <ChevronDown size={13} /></button>}
-            <button className="edit-trip" aria-label="Edit trip"
+            <button className="edit-trip" aria-label="Edit trip" data-hint="Edit trip"
               disabled={disabled} onClick={() => show({ kind: "trip-settings", base: trip })}>
               {compact ? "Edit trip" : <Pencil size={16} />}
             </button>
-            <button className="share-trip" aria-label="Share trip" onClick={() => show({ kind: "share" })}>
+            {cloudEntry.role === "owner" && <button className="share-trip" aria-label="Share trip" data-hint="Share trip" onClick={() => show({ kind: "share" })}>
               <Share2 size={16} aria-hidden="true" />
-            </button>
+            </button>}
             <button className="profile" aria-label="Account settings"
-              title={account.email}
+              data-hint="Account settings"
               onClick={() => show({ kind: "account" })}>
               <span className="initial">{(account.email || "T")[0].toUpperCase()}</span>
             </button>
@@ -1287,6 +1302,7 @@ function Workspace({
           {compact && sections}
           {compact && viewTools}
         </header>
+        <Hints />
         <main className="workspace">
           <div className="workspace-messages">
           {cloudEntry.automatic && <JoinedTrip entry={cloudEntry} busy={disabled}
@@ -1309,10 +1325,11 @@ function Workspace({
           {gone && unsaved && <div className="notice" role="alert">
             You no longer have access to this trip. Copy anything you need, then discard your unsaved changes.
           </div>}
-          {result && <div className="saved-feedback group-result" role="status">
-            <Check size={15}/><span>{result}</span>
-            <button className="icon" aria-label="Dismiss update" onClick={()=>setResult("")}><X size={14}/></button>
-          </div>}
+          <div role="status" aria-atomic="true">
+            {result && <p className="saved-feedback">
+              <Check size={15} aria-hidden="true" /> <span>{result}</span>
+            </p>}
+          </div>
           {error && (
             <div className="notice" role="alert">
               {error.text}
@@ -1368,7 +1385,6 @@ function Workspace({
                   person={travelerId}
                   profiles={profileSwitch}
                   selected={panels.active?.initial.id}
-                  editing={panels.active?.dirty && panels.active.initial.category === "hotel"}
                   comparisonRef={setComparison}
                   onEdit={(id,dates) => {
                     const existing = entries.find(i => i.id === id)!;
@@ -1386,12 +1402,12 @@ function Workspace({
               <div className="agenda-nav">
                 {!agenda.review && <button className="icon" ref={sidebarToggle}
                   aria-label={workspace.open ? "Collapse sidebar" : "Show sidebar"}
-                  title={workspace.open ? "Collapse sidebar" : "Show sidebar"}
+                  data-hint={workspace.open ? "Collapse sidebar" : "Show sidebar"}
                   aria-expanded={workspace.open} aria-controls="planning-sidebar"
                   onClick={()=>{group.cancel();workspace.toggle();}}>
                   {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
                 </button>}
-                {agenda.now && !overview && <button className="outline-new ag-today" aria-label="Now" title="Today · Go to the current local time"
+                {agenda.now && !overview && <button className="outline-new ag-today" aria-label="Now" data-hint="Now"
                   onClick={() => {
                     const day = agenda.now!.day;
                     workspace.closeDrawer();
@@ -1407,10 +1423,9 @@ function Workspace({
                 {!agenda.review && <>
                   <button
                     type="button"
-                    className="outline-new ag-extra ag-hint" aria-label="Add transport" data-hint="Add transport"
+                    className="outline-new ag-extra" aria-label="Add transport" data-hint="Add transport"
                     disabled={disabled || group.active}
                     draggable={!disabled && !group.active && !agenda.list}
-                    title={agenda.list ? undefined : "Click or drag onto the agenda"}
                     onDragStart={(event) => startDraftDrag(event, "transport")}
                     onClick={() => openJourney()}
                   >
@@ -1418,10 +1433,9 @@ function Workspace({
                   </button>
                   <button
                     type="button"
-                    className="outline-new ag-extra ag-hint" aria-label="Plan separately" data-hint="Plan separately"
+                    className="outline-new ag-extra" aria-label="Plan separately" data-hint="Plan separately"
                     disabled={disabled || group.active}
                     draggable={!disabled && !group.active && !agenda.list}
-                    title={agenda.list ? undefined : "Click or drag onto the agenda"}
                     onDragStart={(event) => startDraftDrag(event, "split")}
                     onClick={() => show({ kind: "split", base: trip })}
                   >
@@ -1492,19 +1506,12 @@ function Workspace({
                   onMove={move}
                   onResize={resize}
                 />
-                <div className="agenda-feedback" role="status" aria-atomic="true">
-                  {savedNotice && (
-                    <p className="saved-feedback">
-                      <Check size={15} aria-hidden="true" /> <span>{savedNotice}</span>
-                    </p>
-                  )}
-                </div>
               </div>
             </div>
           </div>
           {selected && panel?.kind === "details" && (
             <aside className="activity-panel" role={selected.kind === "hotel" ? "dialog" : undefined}
-              aria-label={selected.kind === "hotel" ? "Edit item" : "Activity details"} key={selected.id}>
+              aria-label={selected.kind === "hotel" ? "Hotel details" : "Activity details"} key={selected.id}>
               <ActivityPanel activity={selected} actions={actions} trip={trip} busy={disabled} entries={entries}
                 focusVisits={panel.visits} focusField={panel.focus} close={() => panels.switchTo()}
                 interest={renderInterest(selected.id)} edit={v => edit(v.id)} view={showOnAgenda}
@@ -1515,7 +1522,7 @@ function Workspace({
                 }} />
             </aside>
           )}
-          {panel?.kind === "general" && <aside className="activity-panel" aria-label="General activities">
+          {panel?.kind === "general" && <aside className="activity-panel" aria-label="Reusable activities">
             <ManageGeneral trip={trip} actions={actions} busy={disabled} close={() => panels.switchTo()}/>
           </aside>}
           {panels.sessions.map(editor => {
@@ -1523,7 +1530,7 @@ function Workspace({
             const activity = initial.activityId ? edits.find(initial.activityId) : undefined;
             const title = editor.kind === "picker" ? "Add to " + formatDate(initial.date!, {
               weekday: "long", month: "short", day: "numeric",
-            }) : editor.fresh ? "Add itinerary item" : "Edit visit";
+            }) : editor.fresh ? "Add to itinerary" : "Edit visit";
             const cancel = () => {
               panels.discard(editor);
               if (tab === "transport" && initial.category === "transport") {
@@ -1580,7 +1587,7 @@ function Workspace({
                   key={base.id + "/" + initial.id + "/" + editor.serial}
                   role="dialog"
                   aria-modal="false"
-                  aria-label={editor.fresh ? "Add journey" : "Edit journey"}
+                  aria-label={editor.fresh ? "Add transport" : "Edit transport"}
                   className="activity-panel journey-panel"
                   hidden={editor !== panels.active}
                 >
@@ -1623,8 +1630,8 @@ function Workspace({
                             journey?.legs.length === 1 &&
                             first?.travelerIds &&
                             travelerNames(next, first.travelerIds, identity, labels);
-                          setSavedNotice(
-                            [first ? "Saved " + route : "Journey removed", formatDate(day), who]
+                          setResult(
+                            [first ? "Saved " + route : "Transport removed", formatDate(day), who]
                               .filter(Boolean)
                               .join(" · "),
                           );
@@ -1645,7 +1652,7 @@ function Workspace({
                 </section>
               );
             if (initial.category === "hotel") return <section key={base.id + "/" + initial.id + "/" + editor.serial}
-              role="dialog" aria-modal="false" aria-label={editor.fresh ? "Add itinerary item" : "Edit item"}
+              role="dialog" aria-modal="false" aria-label={editor.fresh ? "Add stay" : "Edit stay"}
               className="activity-panel stay-panel" hidden={editor !== panels.active}>
               <StayEditor editor={editor} visible={editor === panels.active} comparison={comparison}
                 cancel={cancel} close={close} busy={disabled} dirty={() => { if (!editor.dirty) panels.update(editor, {}); }}
@@ -1654,7 +1661,7 @@ function Workspace({
                     if (await commitEdit(next, base, undefined, undefined, false, { theirs: () => panels.discard(editor) })) {
                       panels.discard(editor);
                       jump(day);
-                      if (tab === "agenda") setSavedNotice("Overnight plan updated · " + formatDate(day));
+                      setResult("Stay saved · " + formatDate(day));
                     }
                   } catch (e) { panels.update(editor,{failed:true}); throw e; }
                 }}
@@ -1681,6 +1688,10 @@ function Workspace({
                 onTransport={(day, time, started) => {
                   if (!started) panels.discard(editor);
                   openJourney(undefined, day, time);
+                }}
+                onStay={(day, name) => {
+                  panels.discard(editor);
+                  openStay(day, undefined, undefined, undefined, name);
                 }}
                 onSeparate={mode => {
                   const visit = base.visits.find(v => v.id === initial.id);
@@ -1787,7 +1798,7 @@ function Workspace({
               !overlay.base.splits.some(old => old.id === s.id));
             if (split && !overlay.base.splits.some(s => s.id === split.id &&
               split.time.start.instant === s.time.start.instant)) jump(clockFields(split.time).date, split.id);
-            setSavedNotice(notice);
+            setResult(notice);
           }}
         />
       )}
@@ -1796,7 +1807,7 @@ function Workspace({
           attendanceReview.resolve(false); setAttendanceReview(undefined);
         }}>
           <div className="form">
-            <p>Attendance is changing. Check the group size with each provider. Reservations stay unchanged.</p>
+            <p>Your booking won’t change. Check the group size with the venue.</p>
             <ul>{attendanceReview.bookings.map((text,i) => <li key={i}>{text}</li>)}</ul>
             <footer>
               <button onClick={() => { attendanceReview.resolve(false); setAttendanceReview(undefined); }}>Cancel</button>
@@ -1893,7 +1904,7 @@ function Workspace({
                   </span>
                   <span>
                     <strong>{t.title}</strong>
-                    <small>{t.destination}</small>
+                    <small>{dateRange({ checkIn: t.startDate, checkOut: t.endDate })} · {t.destination}</small>
                   </span>
                   {trip.id === t.id && <Check size={17} />}
                 </button>
@@ -1933,19 +1944,13 @@ function Workspace({
       )}
       {overlap && (
         <Dialog
-          title="Overlapping commitments"
+          title={commitmentName(overlap.visit) + " overlaps"}
           onClose={() => {
             overlap.resolve("cancel");
             setOverlap(null);
           }}
         >
           <div className="form">
-            <p>
-              <strong>{commitmentName(overlap.visit)}</strong> overlaps{" "}
-              {overlap.commitments.length === 1
-                ? "this commitment."
-                : "these commitments."}
-            </p>
             <ul className="overlap-commitments">
               {overlap.commitments.map((item) => (
                 <li key={item.id}>
@@ -1980,7 +1985,7 @@ function Workspace({
       )}
       {warning && (
         <Dialog
-          title="Move region block?"
+          title="Move outing?"
           onClose={() => {
             warning.resolve(false);
             setWarning(null);
@@ -1988,11 +1993,8 @@ function Workspace({
         >
           <div className="form">
             <p>
-              Move this region and {warning.count} timed{" "}
-              {warning.count === 1 ? "visit" : "visits"} together?{" "}
-              {warning.booked > 0 &&
-                warning.booked +
-                  " booked. Check the reservation time with the venue."}
+              Moves {warning.count} {warning.count === 1 ? "visit" : "visits"} with it
+              {warning.booked > 0 && ". " + warning.booked + " booked: check the time with the venue"}.
             </p>
             {warning.changes.map((change,i) => <BookingComparison key={i} change={change} />)}
             <label className="check">
@@ -2026,7 +2028,7 @@ function Workspace({
                   }
                 }}
               >
-                Move block
+                Move outing
               </button>
             </footer>
           </div>

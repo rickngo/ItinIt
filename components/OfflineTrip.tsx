@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   agendaItems,
   addDays,
@@ -20,9 +20,8 @@ import { designColors } from "./CategoryColors";
 import type { Design } from "./Appearance";
 import { Dialog } from "./Forms";
 import { ItineraryNames } from "./ItineraryNames";
-import { timeGutter } from "./workspaceLayout";
+import { ReadOnlyTrip } from "./ReadOnlyTrip";
 import { WebsiteLink } from "./WebsiteLink";
-import "./welcome.css";
 
 function when(item: Item) {
   if (item.kind === "stay") return dateRange({ checkIn: item.date!, checkOut: item.endDate! });
@@ -90,42 +89,34 @@ export function OfflineTrip({ copy, design }: { copy: OfflineCopy; design: Desig
   });
   return (
     <ItineraryNames.Provider value={labels}>
-      <main className="planner offline-trip" style={{ "--time-gutter": timeGutter + "px" } as CSSProperties}>
-        <header>
-          <h1>{trip.title}</h1>
-          <p>
-            {dateRange({ checkIn: trip.startDate, checkOut: trip.endDate })} · {trip.destination}
-          </p>
-          {trip.travelers.length > 1 && (
-            <label className="day-select">
-              <select aria-label="Viewing itinerary" value={person} onChange={(e) => choose(e.target.value)}>
-                {trip.travelers.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {labels.get(t.id) ?? t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </header>
-        <div className="notice" role="status">
-          <strong>Offline</strong> Read-only copy from {formatDate(saved.date)}, {formatTime(saved.time)}.
-        </div>
-        <div className="calendar-wrap">
-          <Agenda
-            workspaceAgenda
-            trip={trip}
-            settings={settings}
-            now={settings.now}
-            focusDay={settings.now?.day ?? trip.startDate}
-            colors={designColors[design]}
-            cards={settings.cards}
-            travelerId={person}
-            selfId={access.selfId ?? undefined}
-            onEdit={select}
-          />
-        </div>
-      </main>
+      <ReadOnlyTrip
+        trip={trip}
+        aside={trip.travelers.length > 1 && (
+          <label className="day-select">
+            <select aria-label="Viewing itinerary" value={person} onChange={(e) => choose(e.target.value)}>
+              {trip.travelers.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {labels.get(t.id) ?? t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        notice={<><strong>Offline</strong> Read-only copy from {formatDate(saved.date)}, {formatTime(saved.time)}.</>}
+      >
+        <Agenda
+          workspaceAgenda
+          trip={trip}
+          settings={settings}
+          now={settings.now}
+          focusDay={settings.now?.day ?? trip.startDate}
+          colors={designColors[design]}
+          cards={settings.cards}
+          travelerId={person}
+          selfId={access.selfId ?? undefined}
+          onEdit={select}
+        />
+      </ReadOnlyTrip>
       {item && <Details trip={trip} item={item} labels={labels} close={() => select(undefined)} />}
     </ItineraryNames.Provider>
   );

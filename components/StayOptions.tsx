@@ -189,7 +189,7 @@ export function OptionFields({
     <>
       <div className="fields stay-price">
         <label>
-          Price · optional
+          Price
           <input
             disabled={!validDates}
             name="price"

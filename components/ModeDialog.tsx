@@ -88,7 +88,7 @@ export default function ModeDialog({
             </label>
           </div>
         </details>
-        {mode && <small>Changes to this mode apply to all its journeys.</small>}
+        {mode && <small>Changes apply everywhere this mode is used.</small>}
         {error && (
           <div role="alert" className="error">
             {error}
@@ -104,7 +104,7 @@ export default function ModeDialog({
             Cancel
           </button>
           <button className={remove ? "confirm-delete" : "primary"} disabled={busy}>
-            {remove ? "Confirm deletion" : "Save transport mode"}
+            {remove ? "Delete" : "Save transport mode"}
           </button>
         </footer>
       </form>

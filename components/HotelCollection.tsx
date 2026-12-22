@@ -181,7 +181,6 @@ export function HotelCollection({
                   aria-label={
                     "Open " + a.name + " stay starting " + formatDate(stay.checkIn) + " · " + status
                   }
-                  title={dateRange(stay)}
                   onClick={() => onOpen(stay.id, a.id)}
                 >
                   {booked && <BadgeCheck size={15} />}
@@ -233,11 +232,10 @@ export function HotelCollection({
         action="New hotel"
         disabled={disabled}
         onCreate={onCreate}
-      >
-        {layout}
-      </CollectionHeading>
+      />
       <div className="hotel-tools">
         {search}
+        {filters}
         {canGroup && (
           <div className="activity-grouping">
             <select
@@ -252,7 +250,7 @@ export function HotelCollection({
               <>
                 <button
                   className="icon"
-                  title="Expand all"
+                  data-hint="Expand all"
                   aria-label="Expand all"
                   onClick={() => setCollapsed(new Set())}
                 >
@@ -260,7 +258,7 @@ export function HotelCollection({
                 </button>
                 <button
                   className="icon"
-                  title="Collapse all"
+                  data-hint="Collapse all"
                   aria-label="Collapse all"
                   onClick={() => setCollapsed(new Set(groups.keys()))}
                 >
@@ -282,7 +280,7 @@ export function HotelCollection({
           <option value="price">Lowest price</option>
           <option value="area">Subregion</option>
         </select>
-        {filters}
+        {layout}
         {canCompare && (
           <div className="hotel-compare">
             {selected.length < 2 && <span>Select {selected.length ? "one more" : "2 or more"}</span>}
@@ -352,7 +350,7 @@ export function HotelCollection({
         })}
         {!rows.length && (
           <p className="shelf-caption">
-            {searching ? "No matching hotels." : "Save a hotel by name or pick a night to plan a stay."}
+            {searching ? "No matching hotels." : "No saved hotels yet"}
           </p>
         )}
       </div>

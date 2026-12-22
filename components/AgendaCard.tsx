@@ -78,11 +78,11 @@ export function CardContent({ settings, icon: Icon, title, time, duration, categ
     <CardMarks booking={booking} mismatch={mismatch} conflict={conflict} attending={attending} />
     <span className="ag-card-copy" data-icon={showIcon}>
       <span className="ag-event-name ag-activity-title">
-        {showIcon && <Icon size={14} aria-hidden="true" />}<span>{title}</span>
+        {showIcon && <Icon size={14} aria-hidden="true" />}<span data-name>{title}</span>
       </span>
       {schedule && <span className="ag-event-time">{schedule}</span>}
       {detail && <span className="ag-event-detail">{detail}</span>}
-      {participants && <span className="ag-event-detail ag-participants" title={participants}>{participants}</span>}
+      {participants && <span className="ag-event-detail ag-participants" data-hint={participants}>{participants}</span>}
       {!custom && !detail && location && <span className="ag-place-detail">{location}</span>}
       {custom && settings.interest && people && <span className="ag-event-detail">
         <Heart size={11} aria-hidden="true" /> {people.length ? people.join(", ") : "No interest yet"}

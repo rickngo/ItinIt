@@ -45,7 +45,6 @@ import {
   flightLandings,
   localEndpoint,
   zoneAtInstant,
-  zoneForClock,
   daysBetween,
   formatDate,
   formatTime,
@@ -56,7 +55,9 @@ import {
   type Item,
   type Trip,
 } from "@/lib/model";
-import { nightInfo } from "@/lib/accommodation";
+import { nightInfo, stayWord } from "@/lib/accommodation";
+import { useExpandingCardNames } from "./ExpandingNames";
+import { zoneName, zonePlace } from "@/lib/timeZones";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
   ACTIVITY_DRAG_TYPE,
@@ -295,6 +296,8 @@ export default function Agenda({
     left: false,
     right: false,
   });
+  const board = useRef<HTMLElement>(null);
+  const cardName = useExpandingCardNames(board);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
   const edgeScroll = useRef({ frame: 0, speed: 0, lastTime: 0, remainder: 0 });
 
@@ -828,7 +831,6 @@ export default function Agenda({
         className="ag-resize"
         type="button"
         aria-label={`Resize ${title}`}
-        title="Drag or use the arrow keys to change the end time"
         onDragStart={(event) => event.preventDefault()}
         onPointerDown={(event) => beginResize(event, id, span.end, minimumEnd)}
         onPointerMove={(event) => {
@@ -901,9 +903,6 @@ export default function Agenda({
           ? LogOut
           : itemIcon(item.category, item.subcategory);
     const title = itemTitle(item);
-    const label = item.kind === "idea" && item.blockId
-      ? "Suggestion"
-      : categoryNames[item.category];
     const description = [
       night && formatDate(night, { weekday: "long", month: "long", day: "numeric" }),
       item.reservedStay ? "Check booking · Booked for " + dateRange(item.reservedStay) : item.booked && "Booked",
@@ -911,7 +910,7 @@ export default function Agenda({
     const content = (
       <>
         <Icon size={14} aria-hidden="true" />
-        <span>{title}</span>
+        <span data-name>{title}</span>
         {item.reservedStay ? <BadgeAlert size={15} className="ag-conflict" aria-hidden="true" /> : item.booked && <BadgeCheck size={13} aria-hidden="true" />}
       </>
     );
@@ -928,25 +927,22 @@ export default function Agenda({
             type="button"
             {...pick(item.id)}
             className="ag-chip-title"
+            data-hint={stayAction}
             aria-label={stayAction ? `${stayAction} ${title}` : undefined}
             aria-description={description || undefined}
             onClick={() => {
               if (item.blockId && openRegion === item.blockId) closeStops();
               onEdit?.(item.id);
             }}
-            title={item.reservedStay ? description : stayAction ? undefined : `${label} · ${title}`}
           >
             {content}
           </button>
         ) : (
-          <div className="ag-chip-title">
+          <div className="ag-chip-title" data-hint={stayAction}>
             {stayAction && <span className="ag-sr">{stayAction}</span>}
             {content}
             {description && <span className="ag-sr">{description}</span>}
           </div>
-        )}
-        {stayAction && (
-          <span className="ag-stay-tooltip" aria-hidden="true">{stayAction}</span>
         )}
       </div>
     );
@@ -975,7 +971,7 @@ export default function Agenda({
         : undefined;
     const clockChange =
       beforeLanding && beforeLanding !== cardZone
-        ? `Clock changes from ${beforeLanding} to ${cardZone}`
+        ? `Clock changes from ${zoneName(beforeLanding)} to ${zoneName(cardZone!)}`
         : "";
     const title = itemTitle(item);
     const count = item.options?.length ?? 0;
@@ -1023,7 +1019,7 @@ export default function Agenda({
       decision,
       bookingLabel,
       span.endpoint,
-      landings.length > 0 && cardZone,
+      landings.length > 0 && cardZone && zoneName(cardZone),
       clockChange,
       item.conflict && "Time conflict",
       item.unusualAttendance && item.attendeeIds?.length && item.attendeeIds.length + " attending",
@@ -1046,7 +1042,7 @@ export default function Agenda({
           </span>
         )}
         <span className="ag-event-name ag-activity-title">
-          <Icon size={14} aria-hidden="true" /><span>{leg.route}</span>
+          <Icon size={14} aria-hidden="true" /><span data-name>{leg.route}</span>
         </span>
         {list && mismatch && <span className="ag-conflict">{bookingLabel}</span>}
         <span className="ag-leg-times">{leg.clocks}<span>{leg.duration}</span></span>
@@ -1079,7 +1075,6 @@ export default function Agenda({
         data-leg-segment={span.legSegment}
         data-style={cards.style}
         style={{ ...(list ? {} : cardStyle), ...itemColor(item) }}
-        title={container && !list ? undefined : label}
         data-moving={!!container && !list && dropTarget?.sourceId === item.id}
         {...(!leg || span.legSegment === "first" || span.legSegment === "only"
           ? dragProps(item)
@@ -1096,7 +1091,7 @@ export default function Agenda({
             {content}
           </button>
         ) : (
-          <div className="ag-event-title" tabIndex={container && !list ? 0 : undefined} role="group" aria-label={label} title={overview ? label : undefined}>
+          <div className="ag-event-title" tabIndex={container && !list ? 0 : undefined} role="group" aria-label={label}>
             {content}
             {item.conflict && <span className="ag-sr">Time conflict</span>}
           </div>
@@ -1185,7 +1180,7 @@ export default function Agenda({
               aria-label={`${
                 expanded ? "Hide" : "Show"
               } suggestions for ${title}`}
-              title="Possible stops"
+              data-hint="Possible stops"
               onClick={() => setOpenRegion(expanded ? null : item.id)}
             >
               <List size={16} aria-hidden="true" />
@@ -1201,7 +1196,6 @@ export default function Agenda({
         data-minute={start}
         className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
         style={list ? undefined : style}
-        title={list ? label : undefined}
         {...(list ? dragProps(item) : {})}
         onDragOver={(event) => allowDrop(event, dropInRegion(event))}
         onDrop={(event) => drop(event, dropInRegion(event))}
@@ -1285,11 +1279,11 @@ export default function Agenda({
         <select aria-label={"View plan on " + span.day} value={publicGroups?.[split.id] ?? 0}
           onChange={e => onPublicGroup(split.id, Number(e.target.value))}>
           {split.paths.map((p, i) => <option key={i} value={i}>{p.name}</option>)}
-        </select><span title={duration}>{list ? duration : short}</span>
+        </select><span>{list ? duration : short}</span>
       </> : !readOnly && onEditSplit ?
-        <button type="button" title={label} aria-label={"Separate plans for " + label}
+        <button type="button" aria-label={"Separate plans for " + label}
           {...pick(split.id)} onClick={() => onEditSplit(split.id)}>{content}<ChevronDown size={14} /></button> :
-        <div title={label}>{content}</div>}
+        <div>{content}</div>}
     </div>;
   }
 
@@ -1301,7 +1295,6 @@ export default function Agenda({
     const duration = durationLabel(minutes);
     const short = minutes < 15;
     const label = separate ? "" : openLabel(gap);
-    const clock = rangeLabel(start, end);
     const content = list ? label || duration + " gap" : duration + " · Add activity";
     return <div key={"gap" + start} className="ag-gap" data-separate={separate} data-minute={start} data-short={short}
       onPointerMove={list ? undefined : event => {
@@ -1316,7 +1309,6 @@ export default function Agenda({
       {editable ? <>
         <button type="button" className="ag-add-gap" disabled={!canAdd}
           aria-label={`Add activity on ${day} at ${clockLabel(start)} · ${duration} gap`}
-          title={clock + " · Add activity"}
           onClick={e => {
             if (dismissOnGridClick.current) return;
             const column = e.currentTarget.closest("[data-ag-day]");
@@ -1329,7 +1321,6 @@ export default function Agenda({
         </button>
         {before && after && onTransport && <button type="button" className="ag-transport-gap" disabled={!canAdd}
           aria-label={`Add transport on ${day} at ${clockLabel(start)}`}
-          title={"Add transport · " + clock}
           onClick={() => onTransport(day, minuteTime(start), gapLocation(before, "to"), gapLocation(after, "from"))}>
           <TrainFront size={14} /><span>Add transport</span>
         </button>}
@@ -1341,7 +1332,7 @@ export default function Agenda({
     <>
       <button
         type="button"
-        aria-label="Previous day" title="Previous day"
+        aria-label="Previous day" data-hint="Previous day"
         onClick={() => page(-1)}
         disabled={!scrollLimits.left}
       >
@@ -1349,7 +1340,7 @@ export default function Agenda({
       </button>
       <button
         type="button"
-        aria-label="Next day" title="Next day"
+        aria-label="Next day" data-hint="Next day"
         onClick={() => page(1)}
         disabled={!scrollLimits.right}
       >
@@ -1359,7 +1350,7 @@ export default function Agenda({
   );
 
   return (
-    <section className={`ag-board${list ? " ag-list" : ""}`} data-density={settings.days} data-overview={overview}
+    <section ref={board} className={`ag-board${list ? " ag-list" : ""}`} data-density={settings.days} data-overview={overview}
       aria-label={`${trip.title} daily agenda`} aria-busy={saving || undefined}>
       <div
         className="ag-scroll"
@@ -1415,7 +1406,7 @@ export default function Agenda({
             </div>
             {days.map((day) => (
               <div className="ag-day-head" data-ag-header={day} data-working={focusDay === day}
-                title={focusDay === day && canAdd ? "Default day for new plans" : undefined} key={day}>
+                key={day}>
                 <div className="ag-day-label" aria-current={now?.day === day ? "date" : undefined}>
                   <span className="ag-date">{Number(day.slice(-2))}</span>
                   <div className="ag-weekday">
@@ -1432,7 +1423,7 @@ export default function Agenda({
                     className="ag-add"
                     disabled={!canAdd}
                     aria-label={`Add an activity on ${day}`}
-                    title="Add an activity"
+                    data-hint="Add activity"
                     onClick={() => onAdd?.(day)}
                   >
                     <Plus size={17} />
@@ -1498,10 +1489,10 @@ export default function Agenda({
                             disabled={!canAdd}
                             onClick={() => onAdd?.(day, undefined, "hotel")}
                           >
-                            {night.status === "Needs accommodation" ? <><Plus size={13} aria-hidden="true" /> Add stay</> : night.status}
+                            {night.status === "Needs accommodation" ? <><Plus size={13} aria-hidden="true" /> Add stay</> : stayWord(night.status)}
                           </button>
                         ) : (
-                          <span className="ag-dash">{night.status === "Needs accommodation" ? "—" : night.status}</span>
+                          <span className="ag-dash">{night.status === "Needs accommodation" ? "—" : stayWord(night.status)}</span>
                         )}
                       </div>
                     )}
@@ -1517,7 +1508,7 @@ export default function Agenda({
             >
               <div className="ag-gutter ag-label">
                 <Clock3 size={15} />
-                <span>Local clock</span>
+                <span>Clock</span>
               </div>
               {days.map((day) => {
                 const changes = landings.filter(
@@ -1525,8 +1516,7 @@ export default function Agenda({
                 );
                 return (
                   <div className="ag-strip-cell ag-clock-changes" key={day}>
-                    {changes.length
-                      ? changes.map((end, index) => {
+                    {changes.map((end, index) => {
                           const local = localEndpoint(end);
                           const before = zoneAtInstant(
                             trip.timeZone,
@@ -1537,13 +1527,10 @@ export default function Agenda({
                             <div key={index}>
                               <strong>{formatTime(local.time)} landing</strong>
                               <br />
-                              {before === end.zone
-                                ? end.zone
-                                : before + " → " + end.zone}
+                              {before === end.zone ? zoneName(end.zone) : zonePlace(before) + " → " + zoneName(end.zone)}
                             </div>
                           );
-                        })
-                      : zoneForClock(trip, day, "12:00", landings)}
+                        })}
                   </div>
                 );
               })}
@@ -1684,6 +1671,7 @@ export default function Agenda({
           </div>
         </div>
       </div>
+      {cardName}
     </section>
   );
 }

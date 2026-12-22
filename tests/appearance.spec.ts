@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import { account, open, read, test, tripId } from "./app";
 import { uid } from "./cloudFixture";
@@ -100,7 +101,8 @@ test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
     await page.keyboard.press("Tab");
     const action = button(page, label);
     await expect(action).toBeFocused();
-    expect(await action.evaluate(el => getComputedStyle(el, "::after").content)).toBe(JSON.stringify(label));
+    await expect(page.locator(".hint")).toBeVisible();
+    await expect(page.locator(".hint")).toHaveText(label);
   }
 });
 
@@ -203,7 +205,7 @@ test("the day overview names the booked alternative independently of the primary
 test("tints regular visits and matches possible stops to the active theme", async ({ page }, testInfo) => {
   await open(page);
   const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" }).first();
-  const stops = page.getByTitle("Possible stops").first();
+  const stops = page.locator('[data-hint="Possible stops"]').first();
   for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
     await button(page, "Settings").click();
     await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
@@ -260,5 +262,21 @@ test("uses two corner sizes and the same shapes in every theme", async ({ page }
     expect(first.length, view).toBeGreaterThan(0);
     for (const other of others) expect(other, view).toEqual(first);
     for (const shape of first) expect(shape, view).toMatch(/ (?:(?:0px|8px|14px)(?: |$))+$| 50%$/);
+  }
+});
+
+test("uses only the text sizes and hint style listed in DESIGN.md", () => {
+  const files = ["app", "components"].flatMap(folder =>
+    readdirSync(folder).filter(name => /\.(css|tsx)$/.test(name)).map(name => folder + "/" + name));
+  const sizes = new Set([".6875rem", ".75rem", ".8125rem", ".875rem", "1rem", "1.25rem", "1.5rem", "2rem"]);
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    if (file.endsWith(".tsx")) {
+      expect(text.match(/<(?:button|span|a|i|b|small|div|select)\b[^>]*\stitle=/g), file).toBeNull();
+      continue;
+    }
+    const used = [...text.matchAll(/font-size:\s*([^;}]+)|(?:font|--[\w-]*place):[^;}]*?([\d.]+(?:rem|px|em))(?=[/\s])/g)]
+      .map(match => (match[1] ?? match[2]).trim()).filter(size => /^[\d.]/.test(size));
+    expect(used.filter(size => !sizes.has(size)), file).toEqual([]);
   }
 });

@@ -51,7 +51,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: bold 1.3125rem var(--serif);
+  font: bold 1.25rem var(--serif);
   letter-spacing: -.04em;
   color: var(--action);
   text-decoration: none;
@@ -92,25 +92,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   background: var(--selected);
   color: var(--action);
 }
-.trip-actions > button { position: relative; }
-.trip-actions:not(:has(:focus-visible)) > button:hover::after,
-.trip-actions > button:focus-visible::after {
-  content: var(--action-hint, none);
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 20;
-  padding: 7px 10px;
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--paper);
-  white-space: nowrap;
-  font-size: .8125rem;
-  font-weight: 550;
-  pointer-events: none;
-}
 .trip-actions .profile {
-  --action-hint: attr(aria-label);
   border: 2px solid var(--paper);
   width: 32px;
   border-radius: 50%;
@@ -241,7 +223,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 @media (min-width: 731px) and (max-width: 1370px) {
   .topbar { gap: 8px; padding-inline: 12px; }
-  .trip-identity h1 { font-size: 1.3rem; }
+  .trip-identity h1 { font-size: 1.25rem; }
   .trip-view-tools, .trip-actions { gap: 3px; }
   .topbar .recovery .activity-link span { display: none; }
 }
@@ -259,15 +241,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 .zone { margin-left: 8px; }
 .zone svg { flex: none; }
-.board-actions :is(.outline-new, .day-select) {
+.board-actions :is(.outline-new, .day-select), .plan-switch .day-select {
   color: var(--warm-ink);
   font-weight: 500;
   font-size: .8125rem;
   border: 1px solid var(--line);
-  min-height: 31px;
+  min-height: 32px;
   padding: 5px 8px;
 }
-.agenda-nav .icon { color: var(--warm-muted); width: 29px; height: 31px; }
+.agenda-nav .icon { color: var(--warm-muted); width: 29px; height: 32px; }
 
 /* An empty editor track takes no space until a collection supplies a panel. */
 .board-layout {
@@ -281,22 +263,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   min-width: 0;
   container-type: inline-size;
 }
-.agenda-feedback {
-  position: absolute;
-  inset-inline-end: calc(var(--panel-cover, 0px) + 16px);
-  inset-block-end: 16px;
-  z-index: 11;
-  max-inline-size: min(32rem, calc(100% - var(--panel-cover, 0px) - 32px));
-  pointer-events: none;
-}
-.agenda-feedback .saved-feedback {
-  flex-wrap: nowrap;
-  background: var(--paper);
-  border: 1px solid var(--grid);
-  border-radius: var(--radius);
-  box-shadow: 0 2px 8px rgb(34 52 42 / 10%);
-}
-.agenda-feedback svg { flex: none; }
 /* Messages float over the page, so one appearing never moves the calendar. */
 .workspace { position: relative; }
 .workspace-messages {
@@ -309,6 +275,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   gap: 8px;
   pointer-events: none;
 }
+.workspace:has(.activity-panel:not([hidden])) .workspace-messages { inset-inline-end: calc(var(--panel-width) + 16px); }
 .workspace-messages > * {
   margin: 0;
   max-inline-size: min(36rem, 100%);
@@ -318,7 +285,10 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   box-shadow: 0 2px 8px rgb(34 52 42 / 10%);
 }
 .workspace-messages > .notice { border-color: var(--alert); }
-.workspace-messages > .saved-feedback { background: var(--paper); }
+.workspace-messages > [role=status]:not(.notice) { background: var(--paper); }
+.workspace-messages > [role=status]:empty { border: 0; box-shadow: none; }
+.workspace-messages .saved-feedback { flex-wrap: nowrap; }
+.workspace-messages .saved-feedback svg { flex: none; }
 .calendar-wrap .ag-board, .calendar-wrap .ag-scroll {
   height: 100%;
   max-height: none;
@@ -364,18 +334,16 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 #planning-sidebar .seg button[aria-pressed="false"]:hover { background: var(--selected); }
 #planning-sidebar .shelf-heading { margin: 14px 0 8px; }
-#planning-sidebar .shelf-heading h2 { font-size: .9375rem; }
+#planning-sidebar .shelf-heading h2 { font-size: 1rem; }
 #planning-sidebar .search-input { margin-top: 0; }
-#planning-sidebar .sidebar-add { width: 100%; margin-bottom: 8px; min-height: 34px; }
+#planning-sidebar .sidebar-add { width: 100%; margin-bottom: 8px; min-height: 36px; }
 .planner .booking-warning { color: var(--alert); font-weight: 600; display: block; }
 .planner .stay-impact strong.reservation-detail { color: var(--muted); font-weight: 500; }
 .activity-panel .paused-drafts { flex-wrap: wrap; padding-inline: 0; }
 .paused-drafts :is(span, select) { flex: 1; min-width: 0; font-size: inherit; overflow-wrap: anywhere; }
 .paused-drafts [role="alert"] { color: var(--alert); }
-#planning-sidebar :is(.search-input, select) {
-  min-height: 32px;
-  border-color: var(--line);
-}
+#planning-sidebar :is(.search-input, select) { min-height: 32px; }
+#planning-sidebar select { border-color: var(--line); }
 #planning-sidebar select {
   padding-inline: 5px 18px;
   background-position: right 2px center;
@@ -414,20 +382,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   padding: 0;
   color: var(--warm-ink);
 }
-.shelf-actions .hint {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + 4px);
-  right: 0;
-  display: none;
-  padding: 4px 7px;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: var(--radius);
-  font-size: .75rem;
-  pointer-events: none;
-}
-.icon:is(:hover,:focus-visible) + .hint { display: block; }
 .general .activity-submenu-items button {
   display: flex;
   align-items: center;
@@ -496,27 +450,26 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   max-width: 100%;
 }
 .board-heading .board-actions { flex-shrink: 1; justify-content: flex-end; }
-.board-heading .day-select { gap: 4px; padding-inline: 6px; }
+.plan-switch .day-select { gap: 4px; padding-inline: 6px; }
 .board-heading .ag-today { min-height: 30px; padding: 3px 7px; }
 .board-heading .board-actions > button.outline-new {
   border-color: transparent;
   padding-inline: 5px;
 }
 .agenda-controls .outline-new[aria-expanded="true"] { color: var(--action); background: var(--selected); }
-.ag-hint { position: relative; }
-.ag-hint[data-hint]:not([aria-expanded="true"]):is(:hover,:focus-visible)::after {
-  content: attr(data-hint);
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 4px 7px;
+.hint {
+  position: fixed;
+  inset: auto;
+  max-width: min(18rem, 80vw);
+  margin: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--radius);
   background: var(--ink);
   color: var(--paper);
-  border-radius: var(--radius);
   font-size: .75rem;
-  white-space: nowrap;
+  font-weight: 500;
+  overflow-wrap: anywhere;
   pointer-events: none;
 }
 .agenda-controls .ag-views { padding: 2px; gap: 1px; }
@@ -551,7 +504,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 .ag-options footer { margin-top: 9px; }
 .ag-options footer > span { color: var(--muted); font-size: .75rem; margin-right: auto; }
-.ag-options footer .primary { min-height: 31px; padding: 5px 10px; }
+.ag-options footer .primary { min-height: 32px; padding: 5px 10px; }
 .ag-hours { width: 348px; }
 .ag-hours > div { margin-top: 6px; }
 .ag-hours label { flex: 1; font-size: .75rem; }
@@ -576,7 +529,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   max-height: min(42dvh, 320px);
 }
 .ag-style-content { overflow: auto; padding: 5px; scroll-padding: 5px; }
-.ag-styles footer :is(.primary,.outline-new) { min-height: 31px; padding: 5px 10px; }
+.ag-styles footer :is(.primary,.outline-new) { min-height: 32px; padding: 5px 10px; }
 @media (max-height: 680px) {
   .ag-styles { max-height: 34dvh; padding-block: 4px 8px; }
   .ag-styles footer { margin-top: 4px; }
@@ -628,8 +581,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .agenda-tools .agenda-controls { padding-left: 5px; }
   .agenda-tools .overview-label { color: var(--muted); font-size: .8125rem; }
   .agenda-tools .ag-extra { min-width: 30px; }
-  .agenda-tools .plan-switch select { field-sizing: content; min-width: 56px; }
-  .agenda-tools .plan-switch .day-select:has([data-overview]:checked) select { max-width: 155px; }
+  .plan-switch select { field-sizing: content; min-width: 56px; }
+  .plan-switch .day-select:has([data-overview]:checked) select { max-width: 155px; }
   .ag-extra span { display: none; }
   /* Sizes depend on the window alone, so opening the Library never moves a control. */
   .agenda-tools .board-heading .board-actions button { padding-inline: 5px; }
@@ -648,7 +601,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 @media (max-width: 730px) {
   [data-navigation=compact] .ag-focus span { display: none; }
-  .agenda-controls .ag-views button { min-height: 30px; }
+  .agenda-controls .ag-views button { min-height: 32px; }
   .board-heading .board-actions { margin-block: 1px; }
   .agenda-controls { justify-content: end; }
 }

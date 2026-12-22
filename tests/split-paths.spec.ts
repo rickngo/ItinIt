@@ -34,12 +34,12 @@ async function addVisit(
     .getByRole("button", { name: `Add an activity on ${firstDay}` })
     .click();
   await page.getByRole("button", { name: "More options" }).click();
-  const editor = page.getByRole("dialog", { name: "Add itinerary item" });
+  const editor = page.getByRole("dialog", { name: "Add to itinerary" });
   await editor.getByLabel("Name", { exact: true }).fill(name);
   await editor.getByRole("button", { name: "Timed", exact: true }).click();
   await editor.getByLabel("Start time").fill(start);
   await editor.getByLabel("End time").fill(end);
-  await editor.getByRole("button", { name: "Add item" }).click();
+  await editor.getByRole("button", { name: "Add to itinerary" }).click();
   if (overlaps)
     await page.getByRole("button", { name: "Keep overlap" }).click();
   await expect(editor).toHaveCount(0);

@@ -96,8 +96,7 @@ export function AccountSettings({
             />
           </label>
           <p>
-            On your itineraries, you’ll appear as <strong>{preferred.trim() || first.trim() || "…"}</strong>.
-            We add a last initial when names match. Saved traveler profiles keep their names.
+            You’ll appear as <strong>{preferred.trim() || first.trim() || "…"}</strong>.
           </p>
         </div>
         <footer>

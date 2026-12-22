@@ -24,13 +24,13 @@
 }
 .welcome-body h1 {
   margin: 0;
-  font: 560 2.125rem/1.18 var(--serif);
+  font: 560 2rem/1.18 var(--serif);
   letter-spacing: -.035em;
   text-wrap: balance;
 }
 .welcome-body p {
   margin: 0;
-  font-size: .9375rem;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 .welcome-body small {
@@ -46,13 +46,13 @@
   color: var(--muted);
 }
 
-/* The offline copy reuses the agenda, without the planner's tools. */
-.offline-trip {
+/* The offline copy and view links reuse the agenda, without the planner's tools. */
+.read-only-trip {
   display: flex;
   flex-direction: column;
   height: 100dvh;
 }
-.offline-trip > header {
+.read-only-trip > header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -61,28 +61,35 @@
   color: var(--frame-ink);
   background: var(--frame);
 }
-.offline-trip h1 {
+.read-only-trip h1 {
   margin: 0;
   font: 560 1.5rem/1.18 var(--serif);
 }
-.offline-trip > header p {
+.read-only-trip > header p {
   margin: 0;
   color: var(--frame-muted);
 }
-.offline-trip > header .day-select {
+.read-only-aside {
+  display: flex;
+  align-items: center;
+  gap: 18px;
   margin-left: auto;
+  color: var(--frame-muted);
 }
-.offline-trip > .notice {
+.read-only-aside .wordmark {
+  color: var(--frame-ink);
+}
+.read-only-trip > .notice {
   flex: none;
   justify-content: flex-start;
   border-color: var(--line);
   color: var(--ink);
   background: var(--canvas);
 }
-.offline-trip > .notice strong {
+.read-only-trip > .notice strong {
   white-space: nowrap;
 }
-.offline-trip > .calendar-wrap {
+.read-only-trip > .calendar-wrap {
   flex: 1;
   min-height: 0;
 }

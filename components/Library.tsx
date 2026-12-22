@@ -5,15 +5,13 @@ import {
   CopyPlus,
   ChevronRight,
   GripVertical,
-  List,
-  LayoutGrid,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
 import { HotelCollection, type HotelOrder } from "./HotelCollection";
-import { ViewMenu } from "./ViewMenu";
+import { Facets, FilterMenu, LayoutToggle, ViewMenu, type FacetList } from "./ViewMenu";
 import { SidebarHeading } from "./CollectionHeading";
-import ActivityCollection, { ActivityFilters, FilterFacets, QuickActivity, filterCount, type ActivityActions } from "./ActivityCollection";
+import ActivityCollection, { activityFacets, QuickActivity, type ActivityActions } from "./ActivityCollection";
 import { activityRows, matches, compare, type ActivityView } from "./activityRows";
 import { JourneyList, journeyRow } from "./Transport";
 import { InterestButton } from "./ActivityInterest";
@@ -33,12 +31,12 @@ import {
   type Trip,
 } from "@/lib/model";
 export type LibrarySection = "activity" | "hotel" | "transport";
+type HotelFilters = Record<"region" | "category", string[]>;
 export type LibraryMemory = {
   activities?: ActivityView;
   hotelOrder?: HotelOrder;
   query: string;
-  region: string;
-  tag: string;
+  hotels: HotelFilters;
   view: "list" | "cards";
   sortOrder: "az" | "za";
 };
@@ -96,8 +94,7 @@ export default function Library({
   const memoryKey = trip.id + "/" + (mixed ? "all" : section);
   const previous = memory.get(memoryKey);
   const [query, search] = useState(previous?.query || ""),
-    [region, chooseRegion] = useState(previous?.region ?? ""),
-    [tag, chooseTag] = useState(previous?.tag ?? "");
+    [hotelFilters, chooseHotels] = useState(previous?.hotels ?? { region: [], category: [] });
   const creating = section === "activity" && !!actions.entry;
   const [activities, setActivities] = useState<ActivityView>(previous?.activities ?? {});
   const [view, setView] = useState<"list" | "cards">(previous?.view || "list");
@@ -106,15 +103,15 @@ export default function Library({
     previous?.sortOrder || "az",
   );
   useEffect(() => {
-    memory.set(memoryKey, { query, region, tag, view, sortOrder, hotelOrder, activities });
-  }, [memory, memoryKey, query, region, tag, view, sortOrder, hotelOrder, activities]);
+    memory.set(memoryKey, { query, hotels: hotelFilters, view, sortOrder, hotelOrder, activities });
+  }, [memory, memoryKey, query, hotelFilters, view, sortOrder, hotelOrder, activities]);
   const createButton = useRef<HTMLButtonElement>(null);
   const groupActivities = section === "activity";
   const sidebarTitle = section === "hotel" ? "Stays" : "Activities";
   const rows = groupActivities ? activityRows(trip, entries, interestByActivity) : [];
   const { filters, sort = "name" } = activities;
   const matching = new Map(rows.filter(r => matches(r, query, filters)).map(r => [r.a.id, r]));
-  const hasFilters = Boolean(query.trim() || region || tag || Object.values(filters ?? {}).some(f => f.length));
+  const hasFilters = Boolean(query.trim() || hotelFilters.region.length || hotelFilters.category.length || Object.values(filters ?? {}).some(f => f.length));
   const reusable = section === "activity" ? reusableActivities(trip) : [];
   const reusableIds = new Set(reusable.map((a) => a.id));
   const sectionItems = trip.activities.filter(a =>
@@ -153,11 +150,9 @@ export default function Library({
             .join(" ")
             .toLowerCase()
             .includes(query.trim().toLowerCase())) &&
-        (!region || a.regionId === region) &&
-        (!tag ||
-          a.kind === tag ||
-          a.categoryIds.includes(tag) ||
-          tag === "sub:" + a.subcategory),
+        (!hotelFilters.region.length || hotelFilters.region.includes(a.regionId ?? "")) &&
+        (!hotelFilters.category.length ||
+          hotelFilters.category.some((c) => a.categoryIds.includes(c) || c === "sub:" + a.subcategory)),
     );
   const sortedLibrary = [...library].sort((x, y) => {
     const order = compare(matching.get(x.a.id)?.[sort] ?? x.a.name, matching.get(y.a.id)?.[sort] ?? y.a.name);
@@ -202,7 +197,6 @@ export default function Library({
         key={a.id}
         className="idea-card"
         aria-label={occurrence ? "Edit " + a.name + " · " + detail : undefined}
-        title={desktop ? (occurrence ? "Edit " : "Details for ") + a.name + " · " + detail : undefined}
         onClick={() => {
           if (occurrence) onEdit(occurrence.id);
           else if (desktop) actions.details(a.id);
@@ -221,7 +215,6 @@ export default function Library({
           className="category-icon library-swatch"
           role="img"
           aria-label={a.subcategory || categoryNames[a.kind]}
-          title={a.subcategory || categoryNames[a.kind]}
           style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
         >
           <Icon size={17} />
@@ -283,26 +276,34 @@ export default function Library({
       />
     </label>
   );
-  const layoutToggle = (
-    <div className="library-layout" role="group" aria-label="Library layout">
-      <button
-        type="button"
-        aria-label="List view"
-        aria-pressed={view === "list"}
-        onClick={() => setView("list")}
-      >
-        <List size={16} />{full && groupActivities && !drawer && "List"}
-      </button>
-      <button
-        type="button"
-        aria-label={full && groupActivities && !drawer ? "Gallery view" : "Card view"}
-        aria-pressed={view === "cards"}
-        onClick={() => setView("cards")}
-      >
-        <LayoutGrid size={15} />{full && groupActivities && !drawer && "Gallery"}
-      </button>
-    </div>
-  );
+  const layoutToggle = <LayoutToggle view={view} change={setView} />;
+  const toggle = (key: keyof HotelFilters) => (value: string) =>
+    chooseHotels({
+      ...hotelFilters,
+      [key]: hotelFilters[key].includes(value)
+        ? hotelFilters[key].filter((v) => v !== value)
+        : [...hotelFilters[key], value],
+    });
+  const areas = trip.regions.filter((r) => sectionItems.some((a) => a.regionId === r.id));
+  const hotelFacets: FacetList = [
+    ...(areas.length ? [{
+      key: "region",
+      label: "Region",
+      choices: areas.map((r) => ({ value: r.id, label: r.name })),
+      chosen: hotelFilters.region,
+      toggle: toggle("region"),
+    }] : []),
+    {
+      key: "category",
+      label: "Category",
+      choices: [
+        ...subcategories.hotel.map((sub) => ({ value: "sub:" + sub, label: sub })),
+        ...trip.categories.map((c) => ({ value: c.id, label: c.name })),
+      ],
+      chosen: hotelFilters.category,
+      toggle: toggle("category"),
+    },
+  ];
   const sortControl = (
     <select
       className="library-sort"
@@ -319,17 +320,23 @@ export default function Library({
     </select>
   );
 
+  const list = groupActivities
+    ? activityFacets({ rows, viewer, filters: filters ?? {}, update: (filters) => setActivities({ ...activities, filters }) })
+    : mixed ? [] : hotelFacets;
   const filterProps = {
-    rows, viewer, filters: filters ?? {},
-    update: (filters: NonNullable<ActivityView["filters"]>) => setActivities({ ...activities, filters }),
-    clear: () => { search(""); setActivities({ ...activities, filters: {} }); },
+    facets: list,
+    clear: () => {
+      search("");
+      chooseHotels({ region: [], category: [] });
+      setActivities({ ...activities, filters: {} });
+    },
   };
-  const activityFilters = groupActivities && <ActivityFilters {...filterProps} />;
+  const filterMenu = <FilterMenu {...filterProps} />;
   if (groupActivities && full) return (
     <ActivityCollection trip={trip} actions={actions} rows={rows} settings={activities} update={setActivities}
       query={query} view={view} descending={sortOrder === "za"} colors={colors} viewer={viewer}
       toggle={onToggleInterest} interestDisabled={interestDisabled} disabled={disabled}
-      search={searchField} layout={layoutToggle} filters={activityFilters}
+      search={searchField} layout={layoutToggle} filters={filterMenu}
       sort={(key, descending) => {
         setSortOrder((descending ?? (sort === key && sortOrder === "az")) ? "za" : "az");
         setActivities({ ...activities, sort: key });
@@ -341,66 +348,20 @@ export default function Library({
       </details>}
     />
   );
-  const hotelFilters = !mixed && !groupActivities && (
-    <div className="library-filters">
-      <select
-        aria-label="Filter by region"
-        value={region}
-        onChange={(e) => chooseRegion(e.target.value)}
-      >
-        <option value="">All regions</option>
-        {trip.regions.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name}
-          </option>
-        ))}
-      </select>
-      <select
-        aria-label="Filter by category"
-        value={tag}
-        onChange={(e) => chooseTag(e.target.value)}
-      >
-        <option value="">Categories</option>
-        {Object.entries(categoryNames)
-          .filter(
-            ([key]) =>
-              key === section,
-          )
-          .map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        <optgroup label="Subcategories">
-          {subcategories[section].map((sub) => (
-            <option key={sub} value={"sub:" + sub}>
-              {sub}
-            </option>
-          ))}
-        </optgroup>
-        {trip.categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
   if (full) return (
     <HotelCollection
       key={travelerId} viewer={viewer} hotels={sectionItems} rows={library} disabled={disabled}
-      search={searchField} filters={hotelFilters} layout={layoutToggle} cards={view === "cards"}
-      searching={hasFilters} filterKey={JSON.stringify([query.trim(), region, tag])} order={hotelOrder} sort={setHotelOrder}
+      search={searchField} filters={filterMenu} layout={layoutToggle} cards={view === "cards"}
+      searching={hasFilters} filterKey={JSON.stringify([query.trim(), hotelFilters])} order={hotelOrder} sort={setHotelOrder}
       onCreate={() => onAdd("hotel")} onEdit={onEdit} onAdd={onAddStay}
       onOpen={onOpenStay} onCompare={onCompareHotels}
     />
   );
-  const chosen = filterCount(filters) + Number(!!region) + Number(!!tag);
   // One menu keeps the Library's filters, order and layout beside its search.
   const viewOptions = desktop && !mixed && <>
     <ViewMenu label="Filter and sort" icon={<SlidersHorizontal size={16} aria-hidden="true" />}
-      count={chosen} className="icon library-options">
-      {groupActivities ? <FilterFacets {...filterProps} /> : hotelFilters}
+      count={list.reduce((sum, f) => sum + f.chosen.length, 0)} className="icon library-options">
+      <Facets {...filterProps} />
       <div className="library-view-row"><span>Sort</span>{sortControl}</div>
       <div className="library-view-row"><span>Show as</span>{layoutToggle}</div>
     </ViewMenu>
@@ -432,7 +393,7 @@ export default function Library({
         onExpand={onExpand}
       />
       {!desktop && <>
-        {groupActivities ? <div className="sidebar-filters">{activityFilters}</div> : hotelFilters}
+        {!mixed && <div className="sidebar-filters">{filterMenu}</div>}
         <div className="library-tools">
           {sortControl}
           {layoutToggle}
@@ -471,8 +432,8 @@ export default function Library({
         {!grouped && available.map(row => renderEntry(row))}
         {groupActivities && !mixed && (
           <details className="activity-submenu general">
-            <summary>General <span className="count">{reusable.length}</span></summary>
-            <div className="activity-submenu-items" role="group" aria-label="General activities">
+            <summary>Reusable <span className="count">{reusable.length}</span></summary>
+            <div className="activity-submenu-items" role="group" aria-label="Reusable activities">
               {reusable.map(a => (
                 <button key={a.id} disabled={disabled} draggable={!disabled}
                   onDragStart={event => startActivityDrag(event, a.id)}

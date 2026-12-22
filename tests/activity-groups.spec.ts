@@ -30,7 +30,7 @@ test("regional folds, search, Gallery and group preference follow the visible re
   await search.clear();
   await expect(page.locator(".activity-row")).toHaveCount(0);
   await button(page, "Expand all").press("Enter");
-  await button(page, "Gallery view").press("Enter");
+  await button(page, "Card view").press("Enter");
   await expect(page.locator(".activity-row")).toHaveCount(17);
   await expect(page.locator(".activity-col-region").first()).toHaveText("—");
   await group(page).selectOption("category");
@@ -88,7 +88,7 @@ test("calendar-plus schedules the chosen duplicate in a grouped gallery", async 
   first.name = second.name = "Print studio";
   await start(page, trip);
   await group(page).selectOption("region");
-  await button(page, "Gallery view").click();
+  await button(page, "Card view").click();
   const schedule = page.locator(`[data-activity="${second.id}"]`).getByRole("button", { name: "Schedule Print studio" });
   await expect(schedule).toHaveAccessibleDescription(/Downtown Kyoto/);
   await schedule.press("Enter");
@@ -193,7 +193,7 @@ test("search starts at the top and keyboard hints distinguish group and repeat a
   await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBe(0);
   const repeat = button(page, "Add another visit to Bamboo grove walk");
   await repeat.focus();
-  await expect.poll(() => repeat.evaluate(el => getComputedStyle(el, "::after").content)).toContain("Add another visit");
+  await expect(page.locator(".hint")).toHaveText("Add another visit");
   await repeat.press("Enter");
   await expect(button(page, "Add visit")).toBeVisible();
   await expect(page.getByLabel("Visit notes")).toHaveValue("");

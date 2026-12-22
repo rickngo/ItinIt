@@ -1,3 +1,4 @@
+"use client";
 import { useState, type ReactNode } from "react";
 import { LoaderCircle, Plus } from "lucide-react";
 import { cloudConfigured, saveCloudTrip, signInGoogle, signOut, type Account } from "@/lib/cloud";
@@ -8,7 +9,7 @@ import "./welcome.css";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
-function Welcome({ children }: { children: ReactNode }) {
+export function Welcome({ children }: { children: ReactNode }) {
   return (
     <main className="planner welcome">
       <div className="wordmark">

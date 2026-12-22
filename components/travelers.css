@@ -21,7 +21,7 @@
   display: block;
   color: var(--muted);
   margin-top: 3px;
-  font-size: 0.75rem;
+  font-size: .75rem;
 }
 .traveler-body li small,
 .traveler-body .plan-remove {
@@ -65,10 +65,10 @@
 .traveler-choices strong {
   flex: 1;
   min-width: 0;
-  font-size: 0.9rem;
+  font-size: .875rem;
 }
 .traveler-row .outline-new {
-  min-height: 34px;
+  min-height: 36px;
   padding: 6px 10px;
 }
 .traveler-choices button {

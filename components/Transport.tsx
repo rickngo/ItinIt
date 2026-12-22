@@ -22,6 +22,7 @@ import {
   type Trip,
   type Journey,
 } from "@/lib/model";
+import { zoneName } from "@/lib/timeZones";
 import { startDraftDrag } from "./agendaDrag";
 import { itemIcon } from "./itemIcons";
 import "./transport.css";
@@ -49,20 +50,29 @@ export function journeyRow(trip: Trip, journey: Journey) {
   const different = start && end && start.zone !== end.zone;
   const dates = [
     formatDate(first.date),
-    start && formatTime(start.time) + (different ? " · " + start.zone : ""),
+    start && formatTime(start.time) + (different ? " · " + zoneName(start.zone) : ""),
     end &&
       (end.date !== first.date ? formatDate(end.date) + " · " : "") +
         formatTime(end.time) +
-        (different ? " · " + end.zone : ""),
+        (different ? " · " + zoneName(end.zone) : ""),
   ];
   const elapsed = timed && adjacent.every(Boolean) ? elapsedTime(first.departure!, last.arrival!) : undefined;
-  const remaining = timed ? "Separate legs" : legs.every((l) => l.pending) ? "Anytime" : "Times pending";
+  const remaining = timed ? "Separate parts" : legs.every((l) => l.pending) ? "Anytime" : "Times pending";
   const schedule = [
     start && end
       ? dates[0] + " · " + dates[1] + " → " + dates[2]
       : [dates[0], start && "Depart " + dates[1], end && "Arrive " + dates[2]].filter(Boolean).join(" · "),
     elapsed ?? remaining,
-    legs.length > 1 && legs.length + " legs",
+    legs.length > 1 && legs.length + " parts",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // One line for the Library, in each place's own time.
+  const when = [
+    formatDate(first.date),
+    start && (timed && end ? formatTime(start.time) + " → " + formatTime(end.time) : formatTime(start.time)),
+    !timed && "Set time",
+    status !== "Planned" && status,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -89,6 +99,7 @@ export function journeyRow(trip: Trip, journey: Journey) {
     title,
     modes,
     schedule,
+    when,
     status,
     warning,
     search,
@@ -118,7 +129,6 @@ function JourneySummary({ rows }: { rows: Row[] }) {
     <div className="departure-summary">
       <span>
         {[
-          rows.length + (rows.length === 1 ? " journey" : " journeys"),
           booked + " booked",
           planned + " planned",
           partial && partial + " partly booked",
@@ -128,7 +138,7 @@ function JourneySummary({ rows }: { rows: Row[] }) {
       </span>
       <span>
         <Clock3 size={15} aria-hidden="true" />
-        {zones.size === 1 ? "Local time · " + [...zones][0] : "Local departure and arrival times"}
+        {zones.size === 1 ? zoneName([...zones][0]!) : "Local times"}
       </span>
     </div>
   );
@@ -146,7 +156,6 @@ export default function Transport({
   onExpand,
   onOpen,
   searches,
-  notice,
 }: {
   trip: Trip;
   person: string;
@@ -159,7 +168,6 @@ export default function Transport({
   onExpand: () => void;
   onOpen: (journey?: Journey) => void;
   searches: Map<string, string>;
-  notice: string;
 }) {
   const [query, search] = useState(searches.get(trip.id) ?? "");
   const rows = useMemo(
@@ -201,15 +209,10 @@ export default function Transport({
       {full ? (
         <>
           <CollectionHeading {...heading}>
-            {profiles}
             {field}
+            {profiles}
           </CollectionHeading>
           {!!visible.length && <JourneySummary rows={visible} />}
-          {notice && (
-            <p className="journey-caption" role="status">
-              {notice}
-            </p>
-          )}
         </>
       ) : (
         <>
@@ -225,7 +228,7 @@ export default function Transport({
       )}
       {!visible.length && (
         <p className="shelf-caption">
-          {query ? "No matching journeys." : "Add a route now. You can fill in times later."}
+          {query ? "No matching transport." : "No transport yet"}
         </p>
       )}
       <JourneyList rows={visible} full={full} selected={selected} disabled={disabled} onOpen={onOpen} />
@@ -297,10 +300,10 @@ function Endpoint({
       <span className="journey-clock">
         {local && point ? (
           <>
-            <time dateTime={point.instant} title={local.zone}>
+            <time dateTime={point.instant}>
               {formatTime(local.time)}
             </time>
-            {zones && <span title={local.zone}>{offset(point)}</span>}
+            {zones && <span data-hint={zoneName(local.zone)}>{offset(point)}</span>}
           </>
         ) : (
           <span>{label}</span>
@@ -387,7 +390,7 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
           ? "Direct"
           : adjacent.every(Boolean)
             ? changes + (changes === 1 ? " change" : " changes")
-            : legs.length + " legs"}
+            : legs.length + " parts"}
       </span>
       <Endpoint
         label="Arrive"
@@ -450,14 +453,15 @@ export function JourneyList({
   }, [selected]);
   const zones = full && journeyZones(rows).size > 1;
   return (
-    <ol aria-label="Journeys" className="leg-list">
+    <ol aria-label="Transport" className={full ? "leg-list" : "idea-list view-list"}>
       {rows.map((row, index) => {
-        const { journey, first, title, modes, schedule, status, warning, timed, legs } = row;
+        const { journey, first, title, modes, schedule, warning, timed } = row;
+        const Icon = itemIcon("transport", first.mode.subcategory);
         const active = selected === journey.id;
         const drag = !full && !disabled && !timed;
         const heading = full && first.date !== rows[index - 1]?.first.date;
         return (
-          <li key={journey.id}>
+          <li key={journey.id} className={full ? undefined : "interest-row"}>
             {heading && (
               <h3 className="departure-day">
                 <time dateTime={first.date}>
@@ -466,14 +470,15 @@ export function JourneyList({
               </h3>
             )}
             <button
+              className={full ? undefined : "idea-card"}
               disabled={disabled}
               data-journey={journey.id}
               aria-pressed={active}
-              aria-description={full ? schedule : undefined}
+              aria-description={schedule}
               ref={active ? current : undefined}
               onClick={() => onOpen(journey)}
               draggable={drag}
-              title={drag ? "Drag onto a time or open to set times" : undefined}
+              data-hint={drag ? "Drag to a time" : undefined}
               onDragStart={(event) => {
                 startDraftDrag(event, "transport");
                 event.dataTransfer.setData("application/x-itinit-journey", journey.id);
@@ -483,18 +488,13 @@ export function JourneyList({
                 <Departure row={row} zones={!!zones} />
               ) : (
                 <>
-                  {drag && <GripVertical size={14} />}
-                  <span>
-                    <strong>{title}</strong>
-                    <small>{schedule}</small>
+                  {drag && <GripVertical className="library-grip" size={13} aria-hidden="true" />}
+                  <span className="category-icon library-swatch" role="img" aria-label={modes}>
+                    <Icon size={17} />
                   </span>
-                  <span className="leg-time">
-                    {[
-                      modes,
-                      ...legs.map((leg) => leg.service).filter((service) => service && service !== modes),
-                    ].join(" · ")}
-                    <small>{status}</small>
-                    {!timed && <small className="set-time">Set time</small>}
+                  <span className="library-name">
+                    <strong>{title}</strong>
+                    <small className="compact-meta">{row.when}</small>
                     {warning && <small className="booking-warning">{warning}</small>}
                   </span>
                 </>

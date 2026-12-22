@@ -1,6 +1,7 @@
 import { Temporal } from "@js-temporal/polyfill";
 import { z } from "zod";
 import * as legacy from "./legacy";
+import { zoneName } from "./timeZones";
 
 export const {
   newId,
@@ -475,7 +476,7 @@ export function localEndpoint(endpoint: TimeRange["start"]) {
 
 export function endpointLabel(endpoint: TimeRange["start"]) {
   const { date, time, zone } = localEndpoint(endpoint);
-  return `${formatDate(date)} · ${formatTime(time)} · ${zone}`;
+  return `${formatDate(date)} · ${formatTime(time)} · ${zoneName(zone)}`;
 }
 
 export function elapsedTime(start: TimeRange["start"], end: TimeRange["end"]) {
@@ -721,7 +722,7 @@ export function pendingArrival(
   const arrive = Math.max(depart + 60_000, midnight(leg.arrivalDate,leg.arrivalZone));
   if (depart >= midnight(addDays(leg.date,1),leg.departureZone) ||
       arrive >= midnight(addDays(leg.arrivalDate,1),leg.arrivalZone))
-    throw Error("These dates leave no time for this leg. Check the departure and arrival dates.");
+    throw Error("These dates leave no time for this trip. Check the departure and arrival dates.");
   return arrive;
 }
 
@@ -756,7 +757,7 @@ export function validateTrip(t: Trip) {
       throw Error("Unknown region or category.");
   for (const b of t.blocks)
     if (!regions.has(b.regionId) || !dayOk(clockFields(b.time).date))
-      throw Error("Check the region block's day and region.");
+      throw Error("Check the outing’s day and region.");
   for (const i of t.dayIdeas)
     if (
       !activities.has(i.activityId) ||
@@ -774,7 +775,7 @@ export function validateTrip(t: Trip) {
           (a) => a.id === p.activityId && a.kind === "transport",
         ))
     )
-      throw Error("A route must belong to a transport leg.");
+      throw Error("A route must belong to transport.");
     if (v.flightTime && (!v.route || p.kind !== "activity"))
       throw Error("Flight times need a transport route.");
     if (v.flightTime && !dayOk(localEndpoint(v.time.end).date))
@@ -806,7 +807,7 @@ export function validateTrip(t: Trip) {
       !dayOk(v.route && v.time.start.localZone ? localEndpoint({ ...v.time.start, zone:v.time.start.localZone }).date : clockFields(v.time).date)
     )
       throw Error(
-        "This visit falls outside its trip or has an unknown region block.",
+        "This visit falls outside its trip or has an unknown outing.",
       );
   }
   const people = ids("travelers");
@@ -819,8 +820,8 @@ export function validateTrip(t: Trip) {
         (new Set(leg.travelerIds).size !== leg.travelerIds.length ||
           leg.travelerIds.some((id) => !people.has(id)))
       )
-        throw Error("Check the passengers on this leg.");
-      if (assigned.has(leg.id)) throw Error("A leg can belong to only one journey.");
+        throw Error("Check who’s on this transport.");
+      if (assigned.has(leg.id)) throw Error("Each part can belong to only one route.");
       assigned.add(leg.id);
       const pending = leg.pending;
       if (pending) {
@@ -833,14 +834,14 @@ export function validateTrip(t: Trip) {
           pending.arrivalDate > addDays(t.endDate, mode.subcategory === "Flight" ? 0 : 1) ||
           (pending.booking && pending.booking.activityId !== pending.activityId)
         )
-          throw Error("Check the date, mode and booking for this untimed leg.");
+          throw Error("Check the date, mode and booking for this untimed transport.");
         earliest = pendingArrival(earliest, pending);
         seen.add(leg.id);
         continue;
       }
       const visit = t.visits.find((v) => v.id === leg.id);
       if (!visit?.route || visit.regionBlockId || visitPath(t, leg.id))
-        throw Error("Choose a scheduled transport leg for this journey.");
+        throw Error("Choose scheduled transport for this route.");
       if (Date.parse(visit.time.start.instant) < earliest)
         throw Error(visit.route.from + " → " + visit.route.to + " leaves before the previous arrival.");
       earliest = Date.parse(visit.time.end.instant);
@@ -1114,7 +1115,7 @@ export function migrateTrip(old: legacy.Trip): Trip {
       );
       source.notes = [
         source.notes,
-        choices.length ? "Alternatives: " + choices.join(", ") : "",
+        choices.length ? "Options: " + choices.join(", ") : "",
         i.booked && i.category !== "hotel" ? "Previously marked booked" : "",
       ]
         .filter(Boolean)

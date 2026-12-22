@@ -15,7 +15,7 @@
 .plan-form button { overflow-wrap: anywhere; }
 .plan-form .activity-link, .visit-attendance .activity-link {
   justify-self: start;
-  min-height: 30px;
+  min-height: 32px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -60,7 +60,7 @@
 }
 .visit-attendance { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .visit-attendance + .check { color: var(--action); }
-.board-actions .plan-switch { display: inline-flex; align-items: center; gap: 2px; }
+.plan-switch { display: inline-flex; align-items: center; gap: 2px; }
 .plan-switch select { max-width: 112px; text-overflow: ellipsis; }
 @media (pointer: coarse) {
   .plan-form :is(button, .outline-new, .activity-link), .visit-attendance .activity-link { min-height: 44px; }

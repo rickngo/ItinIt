@@ -21,3 +21,11 @@ export function isTimeZone(value: string) {
     return false;
   }
 }
+
+/** "Asia/Tokyo" reads as "Tokyo time". */
+export function zoneName(zone: string) {
+  return zone.includes("/") ? zonePlace(zone) + " time" : zone;
+}
+export function zonePlace(zone: string) {
+  return zone.split("/").at(-1)!.replaceAll("_", " ");
+}

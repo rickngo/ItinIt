@@ -18,11 +18,13 @@ export function CollectionHeading({
   buttonRef,
   count,
   children,
-}: HeadingProps & { count?: number }) {
+}: HeadingProps & { count?: number | string }) {
   return (
     <header className="shelf-heading collection-heading">
-      <h2>{title}</h2>
-      {count !== undefined && <span className="count">{count}</span>}
+      <div className="collection-title">
+        <h2>{title}</h2>
+        {count !== undefined && <span className="count">{count}</span>}
+      </div>
       <button
         ref={buttonRef}
         type="button"
@@ -69,6 +71,7 @@ export function SidebarHeading({
       type="button"
       className={drawer ? "primary sidebar-add" : "icon sidebar-add"}
       aria-label={action}
+      data-hint={action}
       disabled={disabled || creating}
       onClick={createMenu ? undefined : onCreate}
       popoverTarget={createMenu ? "library-create" : undefined}
@@ -83,10 +86,9 @@ export function SidebarHeading({
       <div className="shelf-heading">
         <h2>{title}</h2>
         <div className="shelf-actions">
-          <button type="button" className="icon" aria-label={"Expand " + title} onClick={onExpand}>
+          <button type="button" className="icon" aria-label={"Expand " + title} data-hint="Expand" onClick={onExpand}>
             <Maximize2 size={15} />
           </button>
-          <span className="hint" aria-hidden="true">Expand</span>
         </div>
       </div>
       {add}
@@ -97,7 +99,6 @@ export function SidebarHeading({
       <header className="library-heading">
         {typePicker}
         {add}
-        <span className="hint" aria-hidden="true">{action}</span>
         {createMenu}
       </header>
       <div className="library-search">

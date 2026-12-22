@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BadgeCheck, CalendarDays, ChevronRight, GripVertical, Moon, Plus } from "lucide-react";
+import { BadgeCheck, CalendarDays, ChevronRight, Columns2, GripVertical, Moon, Plus, TrainFront } from "lucide-react";
 import { CollectionHeading } from "./CollectionHeading";
 import {
   addDays,
@@ -12,6 +12,7 @@ import {
   type HotelStay,
 } from "@/lib/model";
 import {
+  stayWord,
   coverage,
   dateRange,
   nightCount,
@@ -56,7 +57,6 @@ export function Accommodation({
   workingDay,
   disabled,
   selected,
-  editing,
   onEdit,
   onAdd,
   comparisonRef,
@@ -68,7 +68,6 @@ export function Accommodation({
   workingDay: string;
   disabled: boolean;
   selected?: string;
-  editing?: boolean;
   onEdit: (id: string, dates?: Dates) => void;
   onAdd: (day: string, property?: string) => void;
   onDeparture: () => void;
@@ -100,11 +99,7 @@ export function Accommodation({
   const drag = useRef<{ stay: HotelStay; edge: "start" | "end" | "move"; day: string } | null>(null);
   const counts = new Map<string, number>();
   for (const { status } of nights) {
-    const label = status.startsWith("Comparing")
-      ? "comparing"
-      : status === "Needs accommodation"
-        ? "uncovered"
-        : status.toLowerCase();
+    const label = status.startsWith("Comparing") ? "comparing" : stayWord(status).toLowerCase();
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: trip.timeZone }).format(new Date());
@@ -130,7 +125,7 @@ export function Accommodation({
       !disabled && (
         <span
           className={"night-handle " + edge}
-          title={edge === "start" ? "Drag to change first night" : "Drag to change last night"}
+          data-hint={edge === "start" ? "Change first night" : "Change last night"}
           draggable
           onDragStart={(e) => {
             e.dataTransfer.setData("text/plain", stay.id);
@@ -183,7 +178,6 @@ export function Accommodation({
           aria-description={[formatDate(day), status, !stay && override?.reason, stay && dateRange(stay)]
             .filter(Boolean)
             .join(" · ")}
-          title={stay ? dateRange(stay) + " · Edit dates or drag to move" : status}
           onClick={() => (stay ? onEdit(stay.id) : onAdd(day))}
           draggable={!!stay && !disabled}
           onDragStart={(e) => {
@@ -195,16 +189,12 @@ export function Accommodation({
           <time dateTime={day}>{formatDate(day, { weekday: "short", month: "short", day: "numeric" })}</time>
           {!stay && (
             <span className="night-copy">
-              <b>{gap ? "Choose hotel" : status}</b>
-              {gap && (
-                <span>
-                  <Plus size={15} />
-                  {status}
-                </span>
-              )}
-              {override?.reason ||
-                (!gap &&
-                  (status === "In transit" && leg?.route ? leg.route.from + " → " + leg.route.to : "Change"))}
+              <b>{gap ? "Add stay" : stayWord(status)}</b>
+              <span>
+                {gap ? <Plus size={15} /> : status === "In transit" ? <TrainFront size={15} /> : <Moon size={15} />}
+                {gap ? stayWord(status) : override?.reason ||
+                  (status === "In transit" && leg?.route ? leg.route.from + " → " + leg.route.to : "Change")}
+              </span>
             </span>
           )}
         </button>
@@ -216,7 +206,7 @@ export function Accommodation({
   return (
     <section className="logistics accommodation">
       <CollectionHeading
-        title="Nightly stays"
+        title="Stays"
         action="Add stay"
         disabled={disabled}
         onCreate={() => onAdd(workingDay)}
@@ -224,32 +214,31 @@ export function Accommodation({
         {profiles}
       </CollectionHeading>
       <div className="night-summary">
-        {editing && <span>Saved coverage</span>}
         {nights.length ? (
           <>
             <h3>
               {nights.length} {nights.length === 1 ? "night" : "nights"}
             </h3>
             <span>
-              {["booked", "planned", "comparing", "in transit", "no accommodation needed", "uncovered"]
+              {["booked", "planned", "comparing", "in transit", "no stay needed", "no stay yet"]
                 .filter((label) => counts.has(label))
                 .map((label) => counts.get(label) + " " + label)
                 .join(" · ")}
             </span>
           </>
         ) : (
-          "No overnight stay expected for this day trip."
+          "No nights on this trip"
         )}
         {next && (
           <button
-            className="gap-link"
+            className="outline-new gap-link"
             disabled={disabled}
             onClick={() => {
               setLastGap(next.day);
               onAdd(next.day);
             }}
           >
-            <Moon size={15} /> Plan {formatDate(next.day)}
+            <Plus size={15} /> {formatDate(next.day)}
             {gaps.length > 1 && (
               <span>
                 {gaps.indexOf(next) + 1} of {gaps.length}
@@ -260,7 +249,7 @@ export function Accommodation({
         )}
       </div>
       {!!deadlines.length && <div className="deadlines">Upcoming cancellation deadlines {deadlines}</div>}
-      <div ref={strip} className="night-strip" aria-label="Overnight coverage" role="group">
+      <div ref={strip} className="night-strip" aria-label="Nights" role="group">
         {Array.from({ length: Math.ceil(length / columns) }, (_, i) => {
           const week = nights.slice(i * columns, (i + 1) * columns);
           return (
@@ -277,7 +266,7 @@ export function Accommodation({
                     (o) => trip.activities.find((a) => a.id === o.activityId)?.regionId === area?.id,
                   );
                 const quote = options?.find((o) => o.activityId === stay?.activityId)?.quote;
-                const Icon = status === "Booked" ? BadgeCheck : CalendarDays;
+                const Icon = stay?.comparing ? Columns2 : status === "Booked" ? BadgeCheck : CalendarDays;
                 return (
                   <li
                     key={stay?.id ?? night.day}
@@ -300,7 +289,7 @@ export function Accommodation({
                           {!stay.comparing && area && <small>{area.name}</small>}
                         </b>
                         <span>
-                          {!stay.comparing && <Icon size={15} />}
+                          <Icon size={15} />
                           {segmentStatus(stay, dates)}
                         </span>
                         {!stay.comparing && differentStayDates(stay) && (

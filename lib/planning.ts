@@ -1,4 +1,4 @@
-import { dateRange, datesOf, defaultGuests } from "./accommodation";
+import { dateRange, datesOf, defaultGuests, stayWord } from "./accommodation";
 import {
   addDays,
   agendaItems,
@@ -213,7 +213,7 @@ export function travelerPlans(trip: Trip, id: string) {
     }
   }
   for (const night of trip.nightOverrides.filter(n => n.travelerId === id))
-    rows.push({id: night.id, label: night.status + " · " + formatDate(night.day), exclusive: true, bookings: []});
+    rows.push({id: night.id, label: stayWord(night.status) + " · " + formatDate(night.day), exclusive: true, bookings: []});
   return rows;
 }
 
@@ -697,7 +697,7 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
     ...(draft.options ?? []),
     ...(draft.libraryOnlyOptions ?? []),
   ]) {
-    if (!o.title.trim()) throw Error("Give each alternative a name.");
+    if (!o.title.trim()) throw Error("Name each option.");
     const existing = t.activities.find((a) => a.id === o.id);
     if (!existing)
       t.activities.push({
@@ -883,7 +883,7 @@ export function moveEntry(
     (v.bookings.length || v.plan.kind === "choice" || v.notes || v.route)
   )
     throw Error(
-      "Use the visit editor to change the placement of a booked visit or a visit with notes or alternatives.",
+      "Use the visit editor to change the placement of a booked visit or a visit with notes or options.",
     );
   let endTime: string | null = null;
   if (pathId && time && item.suggestedDuration === undefined) {
@@ -1539,8 +1539,8 @@ export function personalEdit(before: Trip, after: Trip, label?: string): Persona
   if (!keys.length && tripDetailKeys.every((k) => before[k] === after[k])) return;
   if (!label) {
     if (keys.includes("splits")) label = "Separate plans";
-    else if (keys.includes("journeys")) label = "Journey";
-    else if (keys.includes("nightOverrides")) label = "Overnight coverage";
+    else if (keys.includes("journeys")) label = "Transport";
+    else if (keys.includes("nightOverrides")) label = "Stay";
     else if (keys.length) {
       const priority: Collection[] = ["blocks", "visits", "dayIdeas", "stays", "activities", "travelers"];
       const k = priority.find((k) => keys.includes(k));

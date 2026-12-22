@@ -106,6 +106,7 @@ export function SettingsMenu({
       <button
         className="settings-toggle"
         aria-label="Settings"
+        data-hint="Settings"
         popoverTarget="settings-menu"
       >
         <Settings size={16} aria-hidden="true" />

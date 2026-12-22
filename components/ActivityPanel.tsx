@@ -2,24 +2,25 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BadgeCheck, CalendarPlus, X } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
 import { differentStayDates, stayOptions, stayStatus, reusableActivities, type Item, type SavedActivity, type Trip } from "@/lib/model";
-import { DeleteDialogAction, Dialog } from "./Forms";
-import { ActivityField, SaveFeedback } from "./ActivityFields";
+import { DeleteDialogAction } from "./Forms";
+import { RemoveDialog } from "./RemoveDialog";
+import { ActivityField, ActivityFieldSet, SaveFeedback } from "./ActivityFields";
 import { placementLabel } from "./activityRows";
 import { PausedDraftsRow } from "./PausedDrafts";
-import { WebsiteLink } from "./WebsiteLink";
 import type { ActivityActions } from "./ActivityCollection";
-import type { Field } from "./useActivityEdits";
 
 export function PanelHeader({
   title,
   close,
   remove,
+  removeLabel = "Remove from itinerary",
   dirty,
   disabled,
 }: {
   title: string;
   close: () => void;
   remove?: () => void;
+  removeLabel?: string;
   dirty?: boolean;
   disabled: boolean;
 }) {
@@ -28,13 +29,13 @@ export function PanelHeader({
     <header className="panel-heading">
       <h2>{title}</h2>
       {remove && (
-        <DeleteDialogAction label="Delete from library" disabled={disabled} onClick={remove} />
+        <DeleteDialogAction label={removeLabel} disabled={disabled} onClick={remove} />
       )}
       <button
         type="button"
         className="icon"
         aria-label="Close panel"
-        title={dirty ? "Keep draft and close" : "Close panel"}
+        data-hint={dirty ? "Close and keep draft" : "Close"}
         disabled={disabled}
         onClick={close}
       >
@@ -74,7 +75,6 @@ export default function ActivityPanel({
   interest: ReactNode;
 }) {
   const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState("");
   const { edits } = actions;
   const id = activity.id;
   const hotel = activity.kind === "hotel";
@@ -92,80 +92,20 @@ export default function ActivityPanel({
       (invalid ?? fields.current?.parentElement?.querySelector<HTMLButtonElement>(".activity-problem button"))?.focus();
     }
   }, [focusVisits, focusField]);
-  const field = (field: Field) => <ActivityField {...{ field, trip, activity, edits }} />;
   return (
     <>
       <PanelHeader
         title={hotel ? "Hotel details" : "Activity details"}
         close={close}
         remove={() => setDeleting(true)}
+        removeLabel="Delete from library"
         disabled={busy}
       />
       <SaveFeedback activity={activity} edits={edits} busy={busy} />
       <div className="form activity-fields" ref={fields}>
-        {field("title")}
-        <div className="fields">
-          {field("region")}
-          {field("subRegion")}
-        </div>
-        {hotel ? <>
-          {field("subcategory")}
-          <div className="fields">{field("policyIn")}{field("policyOut")}</div>
-          <small>Hotel policy only. Set your arrival and departure on each stay.</small>
-        </> : <>
-        <div className="fields">
-          {field("category")}
-          {field("subcategory")}
-        </div>
-        <div className="fields">
-          {field("duration")}
-          {interest}
-        </div>
-        <small>New visits use this duration. Existing times stay the same.</small></>}
-        {field("location")}
-        {field("activityNotes")}
-        <details
-          open={
-            !!activity.website || !!edits.draft(id)?.changes.url || !!activity.categoryIds.length || !!edits.draft(id)?.changes.tags
-          }
-        >
-          <summary>Website & custom categories</summary>
-          <div className="extra">
-            {field("url")}
-            <WebsiteLink url={edits.values(activity).url} />
-            {field("tags")}
-            {trip.categories.length > 0 && (
-              <div className="buttons">
-                {trip.categories.map((c) => {
-                  const names = edits
-                    .values(activity)
-                    .tags.split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean);
-                  const selected = names.includes(c.name);
-                  return (
-                    <button
-                      key={c.id}
-                      className="filter-chip"
-                      aria-pressed={selected}
-                      onClick={() =>
-                        edits.change(
-                          activity,
-                          "tags",
-                          (selected ? names.filter((n) => n !== c.name) : [...names, c.name]).join(
-                            ", ",
-                          ),
-                        )
-                      }
-                    >
-                      {c.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </details>
+        <div className="panel-inputs">
+        <ActivityField {...{ field: "title", trip, activity, edits }} />
+        <ActivityFieldSet {...{ trip, activity, edits, interest }} />
         <div ref={list} tabIndex={-1} className="visit-list">
           {hotel ? <>
             <h3>Stays · {stays.length}</h3>
@@ -186,7 +126,7 @@ export default function ActivityPanel({
                   {placementLabel(visit, true)}
                   {visit.options && (
                     <small>
-                      {visit.primaryOptionId === id ? "Chosen" : "Alternative"} · {visit.title}
+                      {visit.primaryOptionId === id ? "Chosen" : "Option"} · {visit.title}
                     </small>
                   )}
                   {visit.mismatchedBookings?.some(b => b.activityId === id) && <small className="booking-warning">Check booking time</small>}
@@ -214,6 +154,7 @@ export default function ActivityPanel({
             );
           })}</>}
         </div>
+        </div>
         <footer>
           <button
             className="primary"
@@ -225,39 +166,10 @@ export default function ActivityPanel({
         </footer>
       </div>
       {deleting && (
-        <Dialog title="Delete from library" onClose={() => setDeleting(false)}>
-          <div className="form">
-            <p>Delete “{activity.name}” from {hotel ? "saved accommodation" : "saved activities"}?</p>
-            {stays.length > 0 ? <p>Remove this hotel from its stays and comparisons first.</p> : visits.length > 0 && (
-              <p>Remove its visits and suggestions first. All bookings will stay in place.</p>
-            )}
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <footer>
-              <button disabled={busy} onClick={() => setDeleting(false)}>
-                Cancel
-              </button>
-              <button
-                className="danger confirm-delete"
-                disabled={busy || !!visits.length || !!stays.length}
-                onClick={async () => {
-                  try {
-                    await remove();
-                  } catch (failure) {
-                    setError(
-                      failure instanceof Error ? failure.message : "Couldn’t delete activity.",
-                    );
-                  }
-                }}
-              >
-                Confirm delete
-              </button>
-            </footer>
-          </div>
-        </Dialog>
+        <RemoveDialog verb="Delete" name={activity.name} busy={busy} blocked={!!visits.length || !!stays.length}
+          close={() => setDeleting(false)} remove={remove}>
+          {stays.length > 0 ? <p>Remove its stays first.</p> : visits.length > 0 && <p>Remove its visits first.</p>}
+        </RemoveDialog>
       )}
     </>
   );
@@ -277,11 +189,10 @@ export function ManageGeneral({
   const { edits } = actions;
   return (
     <>
-      <PanelHeader title="General activities" close={close} disabled={busy} />
+      <PanelHeader title="Reusable activities" close={close} disabled={busy} />
       <div className="form activity-fields">
-        <small>
-          Set names and default durations for this trip. Existing visit times stay the same.
-        </small>
+        <div className="panel-inputs">
+        <small>For new visits in this trip</small>
         {reusableActivities(trip).map((activity) => (
           <div key={activity.id}>
             <div className="fields">
@@ -291,6 +202,7 @@ export function ManageGeneral({
             <SaveFeedback activity={activity} edits={edits} busy={busy} />
           </div>
         ))}
+        </div>
       </div>
     </>
   );

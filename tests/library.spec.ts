@@ -89,5 +89,5 @@ test("searches across types and offers the corresponding creation actions", asyn
   await button(page, "Cancel").click();
   await type.selectOption("transport");
   await library.getByRole("button", { name: "Add transport" }).press("Enter");
-  await expect(page.getByRole("dialog", { name: "Add journey" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Add transport" })).toBeVisible();
 });

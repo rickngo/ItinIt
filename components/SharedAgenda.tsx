@@ -3,6 +3,9 @@
 import { useState } from "react";
 import type { SharedPlan, Trip } from "@/lib/model";
 import Agenda from "./Agenda";
+import { useAgendaSettings } from "./AgendaSettings";
+import { designColors } from "./CategoryColors";
+import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
 // Choices apply only to their own period. The server sends anonymous schedules,
 // never profiles. Shared visits fall through to every view.
@@ -22,6 +25,22 @@ export default function SharedAgenda({ trip, plans }: { trip: Trip; plans: Share
       })),
     };
   });
-  return <Agenda readOnly trip={{ ...trip, splits, visits: trip.visits.filter(v => !hidden.has(v.id)) }}
-    publicGroups={selection} onPublicGroup={(id, group) => select({ ...selection, [id]: group })} />;
+  const shown = { ...trip, splits, visits: trip.visits.filter(v => !hidden.has(v.id)) };
+  const settings = useAgendaSettings(trip, "share");
+  return (
+    <ReadOnlyTrip trip={trip} aside={<>View only <a className="wordmark" href="/">ItinIt</a></>}>
+      <Agenda
+        readOnly
+        workspaceAgenda
+        trip={shown}
+        settings={settings}
+        now={settings.now}
+        focusDay={settings.now?.day ?? trip.startDate}
+        colors={designColors.daybreak}
+        cards={settings.cards}
+        publicGroups={selection}
+        onPublicGroup={(id, group) => select({ ...selection, [id]: group })}
+      />
+    </ReadOnlyTrip>
+  );
 }

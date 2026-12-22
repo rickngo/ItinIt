@@ -95,7 +95,7 @@
   .ag-today-clock span { display: none; }
 }
 .ag-weekday { color: var(--muted); font-size: .75rem; }
-.ag-date { font-size: 1.3125rem; line-height: 1.2; font-weight: 660; }
+.ag-date { font-size: 1.25rem; line-height: 1.2; font-weight: 660; }
 .ag-pager {
   display: flex;
   justify-content: center;
@@ -208,29 +208,6 @@
 .ag-stay-group .ag-chip-title {
   align-self: stretch;
 }
-.ag-stay-tooltip {
-  display: none;
-  position: absolute;
-  z-index: 8;
-  inset-block-start: calc(100% + 3px);
-  inset-inline-start: 0;
-  padding: 3px 6px;
-  border-radius: var(--radius);
-  background: var(--ag-ink);
-  color: var(--paper);
-  font-size: 11px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.ag-chip-title:focus-visible + .ag-stay-tooltip {
-  display: block;
-}
-@media (hover: hover) {
-  .ag-chip:hover > .ag-stay-tooltip {
-    display: block;
-  }
-}
-
 .ag-chip {
   display: flex;
   align-items: center;
@@ -296,7 +273,7 @@ button.ag-event-title {
   border: 0;
   border-radius: var(--radius);
   color: var(--muted);
-  font-size: 11px;
+  font-size: .6875rem;
   text-align: left;
   cursor: pointer;
 }
@@ -308,7 +285,7 @@ button.ag-event-title {
 .ag-dash {
   padding: 0 6px;
   color: var(--ag-muted);
-  font-size: 12px;
+  font-size: .75rem;
 }
 
 .ag-activity {
@@ -355,7 +332,7 @@ button.ag-event-title {
 
 .ag-tick small {
   display: block;
-  font-size: 9px;
+  font-size: .6875rem;
 }
 
 .ag-column {
@@ -458,7 +435,7 @@ button.ag-event-title {
   border: 1px solid rgb(255 255 255 / 60%);
   border-radius: var(--radius);
   box-shadow: 0 1px 4px rgb(16 40 24 / 16%);
-  font-size: 11px;
+  font-size: .6875rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -511,7 +488,7 @@ button.ag-event-title {
   gap: 4px;
   flex: none;
   color: var(--ag-detail);
-  font-size: 10px;
+  font-size: .6875rem;
   font-weight: 660;
   font-variant-numeric: tabular-nums;
 }
@@ -665,7 +642,7 @@ button.ag-event-title {
 .ag-stops-heading strong {
   padding: 2px;
   color: var(--action);
-  font-size: 11px;
+  font-size: .6875rem;
   font-weight: 680;
 }
 .ag-sr {
@@ -692,7 +669,7 @@ button.ag-event-title {
     padding: 8px 10px;
   }
   .ag-date {
-    font-size: 19px;
+    font-size: 1.25rem;
   }
   .ag-pager {
     gap: 0;
@@ -709,7 +686,7 @@ button.ag-event-title {
     padding-right: 6px;
   }
   .ag-event-name {
-    font-size: 14px;
+    font-size: .875rem;
   }
   .ag-suggestions-toggle {
     height: 28px;
@@ -721,7 +698,7 @@ button.ag-event-title {
   display: grid;
   align-content: center;
   gap: .3rem;
-  font-size: .76rem;
+  font-size: .75rem;
   overflow-wrap: anywhere;
   color: var(--action);
 }
@@ -1009,7 +986,7 @@ button.ag-event-title {
   font-weight: 660;
   line-height: 1.2;
 }
-.ag-place small, .ag-place svg { flex: none; color: var(--muted); font: 510 .7rem var(--sans); }
+.ag-place small, .ag-place svg { flex: none; color: var(--muted); font: 510 .6875rem var(--sans); }
 button.ag-place:hover > span { text-decoration: underline; text-underline-offset: 3px; }
 .day-places:popover-open {
   position: fixed;
@@ -1026,7 +1003,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   background: var(--paper);
   box-shadow: 0 6px 32px rgb(16 32 51 / 18%);
 }
-.day-places h3 { font: 610 1.125rem/1.25 var(--serif); margin: 3px 0 12px; }
+.day-places h3 { font: 610 1.25rem/1.25 var(--serif); margin: 3px 0 12px; }
 .day-places button {
   display: grid;
   grid-template-columns: 66px 1fr 15px;
@@ -1043,7 +1020,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 }
 .day-places button:hover { background: var(--selected); }
 .day-places b { font: var(--place); }
-.day-places button > span:first-child, .day-places small { display: block; color: var(--muted); font: 500 .8rem/1.4 var(--sans); }
+.day-places button > span:first-child, .day-places small { display: block; color: var(--muted); font: 500 .8125rem/1.4 var(--sans); }
 .day-places svg { color: var(--action); }
 .ag-place-detail { display: none; }
 .planner .ag-list .ag-place-detail { display: block; }
@@ -1058,12 +1035,12 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   place-items: center;
   min-width: 34px;
   height: 34px;
-  font: 540 1.55rem/1 var(--serif);
+  font: 540 1.5rem/1 var(--serif);
   letter-spacing: -.04em;
 }
 .planner .ag-day-head[data-working=true] { box-shadow: inset 0 -2px var(--action); }
 .planner .ag-day-head[data-working=true] .ag-date { color: var(--action); }
-[data-design=rosewood] .ag-day-head .ag-place { font: 640 .91rem/1.1 var(--serif); }
+[data-design=rosewood] .ag-day-head .ag-place { font-family: var(--serif); }
 .planner .ag-day-head .ag-add { border: 0; background: transparent; color: var(--muted); }
 .planner .ag-day-head .ag-add:hover { color: var(--action); background: var(--selected); }
 .planner .ag-gutter { border-right-color: transparent; }
@@ -1071,7 +1048,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 .planner .ag-stays .ag-label { flex-direction: row; gap: 4px; }
 .planner .ag-anytime { background: var(--paper); }
 .planner .ag-anytime .ag-chip { border: 0; border-radius: var(--radius); }
-.planner .ag-tick { font-size: .72rem; }
+.planner .ag-tick { font-size: .75rem; }
 .planner :is(.ag-card-copy,.ag-leg) .ag-event-name { font: var(--place); letter-spacing: -.016em; min-width: 0; }
 .planner .ag-card-copy .ag-event-time, .planner .ag-card-copy .ag-event-detail { font-size: .75rem; line-height: 1.2; }
 .planner .ag-card-copy .ag-event-time { font-weight: 510; }
@@ -1080,7 +1057,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   color: color-mix(in srgb, var(--ag-accent) 60%, var(--ink));
 }
 .ag-place-detail { color: var(--muted); font-size: .75rem; line-height: 1.25; }
-[data-design=rosewood] .ag-place-detail { font: italic 520 .875rem/1.1 var(--serif); }
+[data-design=rosewood] .ag-place-detail { font-family: var(--serif); font-style: italic; }
 .planner .ag-marks .lucide-badge-check { width: 17px; height: 17px; fill: var(--booked); stroke: var(--paper); }
 .planner .ag-event:has(.lucide-badge-check) .ag-event-detail:not(.ag-participants) { color: var(--booked); font-weight: 650; }
 .planner .ag-card-copy .ag-event-name + span { margin-top: 1px; }
@@ -1093,7 +1070,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   .planner .ag-day-head { min-height: 60px; }
 }
 @container (width < 200px) {
-  .planner .ag-day-head .ag-date { min-width: 31px; height: 31px; font-size: 1.44rem; }
+  .planner .ag-day-head .ag-date { min-width: 31px; height: 31px; font-size: 1.5rem; }
   .planner .ag-event .ag-event-title .ag-event-name { font: var(--compact-place); }
 }
 /* A 176px day has 163px left after header padding and its divider. */
@@ -1105,7 +1082,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   .planner .ag-day-head .ag-place svg { display: none; }
 }
 @container (width < 166px) {
-  .planner .ag-event .ag-event-title .ag-event-name { font: 635 .78rem/1.16 var(--sans); }
+  .planner .ag-event .ag-event-title .ag-event-name { font: 635 .75rem/1.16 var(--sans); }
 }
 @container (height >= 42px) {
   .planner .ag-event .ag-event-title { justify-content: flex-start; padding-block: 6px; }
@@ -1125,10 +1102,6 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 }
 @container (height < 42px) {
   .planner .ag-event .ag-event-title .ag-event-name { font: 630 .8125rem/1.1 var(--sans); }
-}
-
-@container (width < 185px) {
-  [data-design=rosewood] .ag-day-head .ag-place { font-size: .84rem; }
 }
 
 /* Keep the same time scale and hit targets in the private desktop grid. */

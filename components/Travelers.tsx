@@ -162,10 +162,6 @@ export function Travelers({
     return dialog(
       "Which traveler are you?",
       <>
-        <p>
-          Choose your name to link your account on <strong>{trip.title}</strong>. You can decide later in
-          Manage travelers.
-        </p>
         <div className="traveler-choices">
           {choices.map((t) => (
             <button key={t.id} disabled={locked} onClick={() => submit({ action: "claim", id: t.id })}>
@@ -320,11 +316,7 @@ export function Travelers({
   return dialog(
     "Manage travelers",
     <>
-      <p>
-        {trip.travelers.length
-          ? "Viewing another itinerary won’t change your account link or access."
-          : "Add travelers by name to plan for a group. You can help plan without joining the trip."}
-      </p>
+      {!trip.travelers.length && <p>Add everyone who’s coming.</p>}
       {entry.role === "owner" && trip.travelers.length > 0 && (
         <button
           className="outline-new"
@@ -419,7 +411,7 @@ export function Travelers({
           add={(name) => setGuests([...guests, { ...newRow(trip), name }])}
         />
         <small>
-          Guests join the original group in separate plans. Adding a name gives no account access.
+          Guests can’t sign in.
         </small>
       </div>
     </>,

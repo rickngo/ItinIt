@@ -72,8 +72,8 @@ test("converts a booking across midnight and keeps the confirmation when the vis
   await form.getByLabel("Booking start time zone").fill("Europe/London");
   await form.getByLabel("Booking end date").fill("2027-04-04");
   await form.getByLabel("Booking end time", { exact: true }).fill("19:30");
-  await expect(form.getByText(/Apr 5 · 2:30 AM · Asia\/Tokyo/)).toBeVisible();
-  await form.getByRole("button", { name: "Add item" }).click();
+  await expect(form.getByText(/Apr 5 · 2:30 AM · Tokyo time/)).toBeVisible();
+  await form.getByRole("button", { name: "Add to itinerary" }).click();
   const card = page
     .locator('[data-ag-day="2027-04-05"]')
     .getByRole("button", { name: /^Gallery opening/ });
@@ -81,7 +81,7 @@ test("converts a booking across midnight and keeps the confirmation when the vis
   await card.click();
   await form.getByLabel("Day", { exact: true }).fill("2027-04-06");
   await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(form.locator(".booking-comparison")).toContainText(/Reserved for.*Europe\/London.*New plan/);
+  await expect(form.locator(".booking-comparison")).toContainText(/Reserved for.*London time.*New plan/);
   await form.getByRole("button", { name: "Confirm move" }).click();
   await expect(form).toHaveCount(0);
   await page.reload();
@@ -90,7 +90,7 @@ test("converts a booking across midnight and keeps the confirmation when the vis
     .getByRole("button", { name: /^Gallery opening/ })
     .click();
   await expect(
-    form.getByText("Starts · Apr 4 · 6:30 PM · Europe/London"),
+    form.getByText("Starts · Apr 4 · 6:30 PM · London time"),
   ).toBeVisible();
 });
 
@@ -106,15 +106,15 @@ test("places a date-line flight and overnight connection and labels each change 
   ]) {
     await page.getByRole("button", { name: "Add transport", exact:true }).click();
     await form.getByLabel("Transport mode").selectOption({ label: "Flight" });
-    await form.getByLabel("Departure airport (IATA code)").fill(from);
-    await form.getByLabel("Arrival airport (IATA code)").fill(to);
+    await form.getByLabel("From airport").fill(from);
+    await form.getByLabel("To airport").fill(to);
     await form.getByLabel("Departure date").fill(day);
     await form.getByLabel("Departure time", { exact: true }).fill(departure);
     await form.getByLabel("Arrival date").fill(arrivalDay);
     await form.getByLabel("Arrival time", { exact: true }).fill(arrival);
-    await form.getByRole("button", { name: "Add journey" }).click();
+    await form.getByRole("button", { name: "Add transport" }).click();
     const warning = page.getByRole("dialog", {
-      name: "Overlapping commitments",
+      name: /overlaps$/,
     });
     if (await warning.count())
       await warning.getByRole("button", { name: "Keep overlap" }).click();
@@ -130,23 +130,23 @@ test("places a date-line flight and overnight connection and labels each change 
   await expect(wednesday.getByText("Departs HND")).toBeVisible();
   await expect(wednesday.getByText("Lands at JFK")).toBeVisible();
   await expect(
-    page.getByText("Asia/Tokyo → America/Los_Angeles"),
+    page.getByText("Tokyo → Los Angeles time"),
   ).toBeVisible();
   await expect(
-    page.getByText("America/Los_Angeles → America/New_York"),
+    page.getByText("Los Angeles → New York time"),
   ).toBeVisible();
   await expect(
     wednesday.getByRole("button", { name: /^Fushimi Inari hike/ }),
-  ).toHaveAccessibleName(/8:00–10:00 AM.*America\/New_York/);
+  ).toHaveAccessibleName(/8:00–10:00 AM.*New York time/);
   await expect(
     tuesday.getByRole("button", { name: /^Pottery studio visit/ }),
-  ).toHaveAccessibleName(/10:00–11:30 PM.*America\/Los_Angeles/);
+  ).toHaveAccessibleName(/10:00–11:30 PM.*Los Angeles time/);
   await tuesday.getByText("Lands at LAX").click();
   await expect(
-    form.getByText("Departs · Apr 7 · 12:30 AM · Asia/Tokyo"),
+    form.getByText("Departs · Apr 7 · 12:30 AM · Tokyo time"),
   ).toBeVisible();
   await expect(
-    form.getByText("Arrives · Apr 6 · 6:30 PM · America/Los_Angeles"),
+    form.getByText("Arrives · Apr 6 · 6:30 PM · Los Angeles time"),
   ).toBeVisible();
 });
 

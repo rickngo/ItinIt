@@ -14,7 +14,7 @@ async function addTimedActivity(
 ) {
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
-  const editor = page.getByRole("dialog", { name: "Add itinerary item" });
+  const editor = page.getByRole("dialog", { name: "Add to itinerary" });
   await editor.getByLabel("Name", { exact: true }).fill(name);
   await editor.getByRole("button", { name: "Timed", exact: true }).click();
   await editor.getByLabel("Start time").fill(start);
@@ -27,8 +27,8 @@ test("names overlapping commitments and preserves the draft for adjustment", asy
 }) => {
   await open(page);
   const editor = await addTimedActivity(page, "Market tasting", "13:15", "15:15");
-  await editor.getByRole("button", { name: "Add item" }).click();
-  const warning = page.getByRole("dialog", { name: "Overlapping commitments" });
+  await editor.getByRole("button", { name: "Add to itinerary" }).click();
+  const warning = page.getByRole("dialog", { name: /overlaps$/ });
   await expect(warning.getByRole("listitem")).toHaveText([
     /Lunch at Nishiki Market/,
     /Explore Gion/,
@@ -41,7 +41,7 @@ test("names overlapping commitments and preserves the draft for adjustment", asy
   await expect(editor.getByLabel("Start time")).toHaveValue("13:15");
   await editor.getByLabel("Start time").fill("15:00");
   await editor.getByLabel("End time").fill("15:25");
-  await editor.getByRole("button", { name: "Add item" }).click();
+  await editor.getByRole("button", { name: "Add to itinerary" }).click();
   await expect(warning.getByRole("listitem")).toHaveText([/Explore Gion/]);
   await warning.getByRole("button", { name: "Keep overlap" }).click();
   await expect(editor).toHaveCount(0);
@@ -63,10 +63,10 @@ test("opens a timed draft when adjusting an overlapping drop from the library", 
     sourcePosition: { x: 10, y: 6 },
     targetPosition: { x: 35, y: (10 - 7) * hour + 12 },
   });
-  const warning = page.getByRole("dialog", { name: "Overlapping commitments" });
+  const warning = page.getByRole("dialog", { name: /overlaps$/ });
   await expect(warning.getByRole("listitem")).toHaveText([/Kiyomizu-dera/]);
   await warning.getByRole("button", { name: "Adjust time" }).click();
-  const editor = page.getByRole("dialog", { name: "Add itinerary item" });
+  const editor = page.getByRole("dialog", { name: "Add to itinerary" });
   await expect(editor.getByRole("heading", { name: "Kyoto Railway Museum" })).toBeVisible();
   await expect(editor.getByLabel("Start time")).toHaveValue("10:00");
   await editor.getByLabel("Start time").fill("11:30");
@@ -105,13 +105,13 @@ test("drops transport onto the agenda and saves only a completed leg", async ({ 
   const button = page.getByRole("button", { name: "Add transport", exact: true });
   const drop = () => button.dragTo(day, { targetPosition: { x: 35, y: 20 } });
   await drop();
-  const editor = page.getByRole("dialog", { name: "Add journey" });
+  const editor = page.getByRole("dialog", { name: "Add transport" });
   await expect(editor.getByLabel("Departure date")).toHaveValue("2027-04-06");
   await expect(editor.getByLabel("Departure time", { exact: true })).toHaveValue("07:15");
   await expect(editor.getByLabel("Arrival time", { exact: true })).toHaveValue("08:15");
   await editor.getByLabel("Transport mode").selectOption({ label: "Walk" });
   await editor.getByLabel("From", { exact: true }).fill("North gate");
-  await editor.getByRole("button", { name: "Add journey" }).click();
+  await editor.getByRole("button", { name: "Add transport" }).click();
   await expect(editor.getByRole("alert")).toHaveText("Enter both the departure and arrival locations.");
   await editor.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Resume", exact: true }).click();
@@ -125,7 +125,7 @@ test("drops transport onto the agenda and saves only a completed leg", async ({ 
   await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
   await editor.getByLabel("From", { exact: true }).fill("North gate");
   await editor.getByLabel("To", { exact: true }).fill("South gate");
-  await editor.getByRole("button", { name: "Add journey" }).click();
+  await editor.getByRole("button", { name: "Add transport" }).click();
   await expect(editor).toHaveCount(0);
   await page.reload();
   await expect(day.getByRole("button", { name: /North gate → South gate.*7:15 AM/ })).toBeVisible();
@@ -139,21 +139,21 @@ test("gives nested visits the outing width while keeping their header and times 
   const title = "Afternoon around the old market";
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
-  const editor = page.getByRole("dialog", { name: "Add itinerary item" });
+  const editor = page.getByRole("dialog", { name: "Add to itinerary" });
   await editor.getByLabel("Name", { exact: true }).fill(title);
   await editor.getByRole("combobox", { name: "Type", exact: true }).selectOption({
-    label: "Region block",
+    label: "Outing",
   });
   await editor.getByLabel("Region", { exact: true }).fill("Shimogyo");
   await editor.getByLabel("Start time").fill("18:00");
   await editor.getByLabel("End time").fill("20:00");
-  await editor.getByRole("button", { name: "Add item" }).click();
+  await editor.getByRole("button", { name: "Add to itinerary" }).click();
 
   const childEditor = await addTimedActivity(page, "Cooking class", "18:00", "19:00");
-  await childEditor.getByRole("combobox", { name: "Region outing", exact: true }).selectOption({
+  await childEditor.getByRole("combobox", { name: "Outing", exact: true }).selectOption({
     label: title,
   });
-  await childEditor.getByRole("button", { name: "Add item" }).click();
+  await childEditor.getByRole("button", { name: "Add to itinerary" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const region = page.getByRole("button", { name: new RegExp(`^${title},`) });
   const card = page.locator(".ag-region").filter({ hasText: title });
@@ -182,8 +182,8 @@ test("gives nested visits the outing width while keeping their header and times 
   }
 
   const overlap = await addTimedActivity(page, "Market walk", "18:30", "19:30");
-  await overlap.getByRole("combobox", { name: "Region outing", exact: true }).selectOption({ label: title });
-  await overlap.getByRole("button", { name: "Add item" }).click();
+  await overlap.getByRole("combobox", { name: "Outing", exact: true }).selectOption({ label: title });
+  await overlap.getByRole("button", { name: "Add to itinerary" }).click();
   await page.getByRole("button", { name: "Keep overlap" }).click();
   const second = card.locator(".ag-region-visit").filter({ hasText: "Market walk" });
   await expect(second).toBeVisible();
@@ -204,7 +204,7 @@ test.describe("phone agenda", () => {
     await expect(header.locator(".save-state")).toHaveText("Saved");
     await header.getByRole("button", { name: "Legend", exact: true }).tap();
     const legend = page.getByRole("dialog", { name: "Legend", exact: true });
-    await expect(legend.getByRole("listitem")).toHaveText(["Activity", "Food & drink", "Hotel stay", "Transport"]);
+    await expect(legend.getByRole("listitem")).toHaveText(["Activity", "Food & drink", "Stay", "Transport"]);
     await legend.getByRole("button", { name: "Category colors" }).tap();
     await expect(page.getByRole("dialog", { name: "Category colors" })).toBeVisible();
   });
@@ -235,16 +235,15 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
   expect((await row.boundingBox())!.height).toBe(height);
   await page.getByRole("button", { name: "Select", exact: true }).click();
 
-  const checkoutLabel = finalNight.getByText("Check out", { exact: true });
-  await expect(checkoutLabel).toBeHidden();
+  const hint = page.locator(".hint");
+  await expect(hint).toBeHidden();
   await checkout.hover();
-  await expect(checkoutLabel).toBeVisible();
+  await expect(hint).toHaveText("Check out");
   await checkin.hover();
-  await expect(page.locator('[data-ag-overnight="2027-04-05"]')
-    .getByText("Check in", { exact: true })).toBeVisible();
+  await expect(hint).toHaveText("Check in");
   await page.getByRole("button", { name: "Stays", exact: true }).click();
   await page.getByRole("button", { name: "Add stay", exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "Add itinerary item" });
+  const editor = page.getByRole("dialog", { name: "Add stay" });
   await editor.getByLabel("Name", { exact: true }).fill("Airport hotel");
   await editor.getByLabel("Check-in").fill(finalDay);
   await editor.getByRole("button", { name: "Add stay" }).click();
@@ -264,7 +263,7 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
   await expect(finalNight.locator(".ag-stay-checkin")
     .getByRole("button", { name: "Check in Airport hotel", exact: true })).toBeVisible();
   await checkout.click();
-  await expect(page.getByRole("dialog", { name: "Edit item" }).getByLabel("Checkout")).toHaveValue(finalDay);
+  await expect(page.getByRole("dialog", { name: "Edit stay" }).getByLabel("Checkout")).toHaveValue(finalDay);
 });
 
 test("keeps activity sidebar groups independently expandable", async ({ page }) => {
@@ -279,7 +278,7 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
   await expect(page.getByRole("button", { name: /^Add activity ·/ })).toHaveCount(0);
   const unplanned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
   const planned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Scheduled/ }) });
-  const general = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^General/ }) });
+  const general = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Reusable/ }) });
   await expect(unplanned).toHaveAttribute("open", "");
   await expect(planned).not.toHaveAttribute("open");
   await expect(general).not.toHaveAttribute("open");
@@ -294,7 +293,7 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
 test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Add transport", exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "Add journey" });
+  const editor = page.getByRole("dialog", { name: "Add transport" });
   const mode = editor.getByLabel("Transport mode");
   await expect(mode.locator("optgroup[label='Transport presets'] option")).toHaveText(
     ["Flight", "Train", "Bus", "Car", "Ferry", "Walk", "Taxi"],
@@ -309,7 +308,7 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
   await editor.getByLabel("To", { exact: true }).fill("South station");
   await editor.getByLabel("Departure time", { exact: true }).fill("23:00");
   await editor.getByLabel("Duration (min)").fill("180");
-  await editor.getByRole("button", { name: "Add journey" }).click();
+  await editor.getByRole("button", { name: "Add transport" }).click();
   await expect(editor).toHaveCount(0);
 
   await page.reload();
@@ -327,11 +326,11 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
 test("keeps leg bookings in the journey list and reusable modes in the editor", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Transport", exact: true }).click();
-  const legs = page.getByRole("list",{name:"Journeys"});
+  const legs = page.getByRole("list",{name:"Transport"});
   await expect(page.locator(".transport-library")).toHaveCount(0);
   await expect(legs.getByRole("button", { name: /Train to Arashiyama/ })).toContainText("Planned");
   await page.getByRole("button",{name:"Add transport",exact:true}).click();
-  const editor = page.getByRole("dialog", { name: "Add journey" });
+  const editor = page.getByRole("dialog", { name: "Add transport" });
   await editor.getByLabel("Transport mode").selectOption({label:"Bus"});
   await editor.getByLabel("Departure date").fill("2027-04-09");
   await editor.getByLabel("From", { exact: true }).fill("West gate");
@@ -340,7 +339,7 @@ test("keeps leg bookings in the journey list and reusable modes in the editor", 
   await editor.getByLabel("Arrival time", { exact: true }).fill("16:45");
   await editor.getByText("Notes & booking", { exact: true }).click();
   await editor.getByRole("checkbox", { name: "Booked", exact: true }).check();
-  await editor.getByRole("button", { name: "Add journey" }).click();
+  await editor.getByRole("button", { name: "Add transport" }).click();
   await expect(editor).toHaveCount(0);
   await page.reload();
   await page.getByRole("button", { name: "Transport", exact: true }).click();

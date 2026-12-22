@@ -69,8 +69,7 @@ export function ColorEditor({
         }}
       >
         <p>
-          Choose the colors you see in this trip on this device. A custom
-          category color takes priority over the item type.
+          Only you see these colors.
         </p>
         {categories.map(([id, name]) => (
           <label key={id}>
@@ -86,11 +85,12 @@ export function ColorEditor({
         <footer>
           <button
             type="button"
-            className="outline-new"
+            className="activity-link footer-leading"
             onClick={() => setDraft({})}
           >
             Reset colors
           </button>
+          <button type="button" className="outline-new" onClick={onClose}>Cancel</button>
           <button className="primary">Save colors</button>
         </footer>
       </form>

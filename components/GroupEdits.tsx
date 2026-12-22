@@ -21,11 +21,10 @@ export function SelectButton({ selection, disabled }: { selection: Selection; di
     <button
       className="outline-new select-plans"
       aria-label="Select"
-      title="Select"
       disabled={disabled}
       aria-pressed={selection.active}
       aria-description="⌘ or Ctrl-click to toggle. Shift-click for a range."
-      data-hint="⌘/Ctrl-click to toggle · Shift-click for a range"
+      data-hint="Select"
       onClick={selection.active ? selection.cancel : selection.begin}
     >
       <CheckSquare size={15} />
@@ -54,7 +53,7 @@ export function SelectionBar({
   function action(task: Task, icon: ReactNode) {
     return (
       <button
-        className="activity-link ag-hint"
+        className="activity-link"
         aria-label={verbs[task]}
         data-hint={verbs[task]}
         disabled={disabled || !count}
@@ -113,7 +112,7 @@ export function Impact({ review }: { review: Review }) {
       {!!review.bookings.length && (
         <div className="group-warning">
           <Lines title="Confirmed bookings" rows={review.bookings} />
-          <strong>External reservations won’t change.</strong>
+          <strong>Your booking won’t change.</strong>
         </div>
       )}
       {!!review.overlaps.length && (
@@ -121,7 +120,7 @@ export function Impact({ review }: { review: Review }) {
           <Lines title="Overlapping plans" rows={review.overlaps} />
         </div>
       )}
-      <Lines title="Overnight changes" rows={review.nights} />
+      <Lines title="Stay changes" rows={review.nights} />
       <Lines title="Connections" rows={review.connections} />
       <Lines title="Itinerary changes" rows={review.rows} />
     </>
@@ -412,7 +411,7 @@ function PlanChanges({
           )}
           {task === "remove" && (
             <p>
-              This removes itinerary entries and their visit notes. Saved activities stay in the collection.
+              Activities stay in your library.
             </p>
           )}
           {!!scope.blocks.length && (
@@ -425,7 +424,7 @@ function PlanChanges({
             (task === "remove" ? (
               <>
                 <p>
-                  Ending separate plans keeps visits together on the agenda. Linked visits, alternatives and
+                  Ending separate plans keeps visits together on the agenda. Linked visits, options and
                   confirmed bookings always stay.
                 </p>
                 <label className="check">

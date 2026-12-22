@@ -1,4 +1,4 @@
-/* Render Daybreak before hydration. Shared links keep their own palette. */
+/* Render Daybreak before hydration. View links stay in Daybreak. */
 :root:has(.planner) {
   --paper: light-dark(#fff, #14202b);
   --canvas: light-dark(#f3f5f4, #1b2935);
@@ -11,7 +11,7 @@
   --booked: light-dark(#146550, #86dbc3);
   --warm-ink: var(--ink);
   --warm-muted: var(--muted);
-  --field: color-mix(in srgb, var(--ink) 28%, var(--paper));
+  --field: light-dark(color-mix(in srgb, var(--ink) 55%, var(--paper)), color-mix(in srgb, var(--ink) 40%, var(--paper)));
   --selected: color-mix(in srgb, var(--action) 9%, var(--paper));
   --line: color-mix(in srgb, var(--ink) 13%, var(--paper));
   --grid: color-mix(in srgb, var(--ink) 9%, var(--paper));
@@ -60,8 +60,8 @@
   --action-hover: light-dark(#712543, #ffcdd7);
   --sidebar: var(--paper);
   --serif: var(--newsreader), Georgia, serif;
-  --place: 625 1.03rem/1.12 var(--serif);
-  --compact-place: 625 0.96rem/1.12 var(--serif);
+  --place: 625 .875rem/1.2 var(--serif);
+  --compact-place: 625 .8125rem/1.2 var(--serif);
   --art-paper: var(--paper);
   --petal: light-dark(#ffe2dd, #673850);
   --branch: light-dark(#d8adac, #8c6276);
@@ -81,8 +81,8 @@
   --line: light-dark(#e2e9e7, #344b4a);
   --grid: var(--line);
   --serif: var(--sans);
-  --place: 680 .875rem/1.22 var(--sans);
-  --compact-place: 660 .8125rem/1.22 var(--sans);
+  --place: 680 .875rem/1.2 var(--sans);
+  --compact-place: 660 .8125rem/1.2 var(--sans);
 }
 
 /* Reserve space for the tabs when CSS anchor positioning is unavailable. */
@@ -108,7 +108,7 @@
   font: .8125rem/1.35 var(--sans);
 }
 #settings-menu > header { display: flex; align-items: center; gap: 4px; min-height: 32px; }
-#settings-menu > header h2 { flex: 1; margin: 0; font: 610 1.2rem/1.2 var(--serif); }
+#settings-menu > header h2 { flex: 1; margin: 0; font: 610 1.25rem/1.2 var(--serif); }
 #settings-menu > header button {
   display: grid;
   place-items: center;
@@ -185,13 +185,13 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
 /* Leave the focus ring unclipped. */
 #settings-menu .ag-hours { overflow: visible; }
 #settings-menu .ag-hours > div { margin: 0; }
-#settings-menu .ag-hours input { min-height: 34px; margin-top: 4px; border-radius: var(--radius); }
+#settings-menu .ag-hours input { min-height: 36px; margin-top: 4px; border-radius: var(--radius); }
 #settings-menu .ag-options footer { margin-top: 12px; }
 #settings-menu .ag-options footer button { min-height: 32px; padding: 5px 12px; border-radius: var(--radius); font-size: .8125rem; }
 #settings-menu .ag-styles { max-height: min(60dvh, 420px); }
 #settings-menu .ag-samples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-.wordmark { font: italic 780 1.5625rem/1 var(--fraunces), serif; letter-spacing: -.05em; flex: none; }
+.wordmark { font: italic 780 1.5rem/1 var(--fraunces), serif; letter-spacing: -.05em; flex: none; }
 .wordmark svg { width: 34px; height: 30px; }
 .trip-art { position: relative; align-self: stretch; flex: 1 1 0; min-width: 0; color: var(--action); }
 .trip-art svg {
@@ -202,8 +202,8 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   mask-image: linear-gradient(90deg,transparent,#000 20%,#000 82%,transparent);
 }
 @media (min-width: 731px) {
-  [data-design=explorer] .trip-identity h1 { font: 650 1.25rem/1.25 var(--sans); }
-  [data-design=rosewood] .trip-identity h1 { font: italic 580 1.65rem/1.1 var(--serif); }
+  [data-design=explorer] .trip-identity h1 { font-weight: 650; }
+  [data-design=rosewood] .trip-identity h1 { font-style: italic; }
   .board-heading { min-height: 48px; padding: 7px 15px; }
   .board-heading .agenda-controls :is(.day-select,.ag-focus,.ag-display>.outline-new,.ag-views) {
     border: 0;
@@ -213,7 +213,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   .board-heading .ag-views button[aria-pressed=true] { background: var(--paper); color: var(--action); }
 }
 @media (max-width: 730px) {
-  .wordmark { font-size: 1.35rem; }
+  .wordmark { font-size: 1.5rem; }
   .wordmark svg { width: 26px; }
   #settings-menu { --menu-top: 100px; }
 }
@@ -243,14 +243,14 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     border-radius: var(--radius);
     background-color: transparent;
     color: var(--ink);
-    font: 680 .9375rem/1.3 var(--sans);
+    font: 680 1rem/1.3 var(--sans);
     cursor: pointer;
   }
   #planning-sidebar .library-type:hover { background-color: var(--selected); }
   #planning-sidebar :is(.sidebar-add, .library-options) {
     flex: none;
     width: 30px;
-    height: 30px;
+    height: 32px;
     min-height: 0;
     margin: 0;
     padding: 0;
@@ -261,21 +261,6 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   }
   #planning-sidebar .sidebar-add { margin-right: -6px; anchor-name: --library-new; }
   #planning-sidebar :is(.sidebar-add, .library-options):enabled:hover { background: var(--selected); color: var(--action); }
-  #planning-sidebar :is(.library-heading, .library-search) .hint {
-    position: absolute;
-    z-index: 3;
-    top: calc(100% - 6px);
-    right: 0;
-    padding: 5px 8px;
-    border-radius: var(--radius);
-    background: var(--ink);
-    color: var(--paper);
-    font-size: .75rem;
-    white-space: nowrap;
-    pointer-events: none;
-  }
-  #planning-sidebar .hint:not(.icon:is(:hover, :focus-visible) + .hint),
-  #planning-sidebar .hint:has(+ :popover-open) { display: none; }
   #planning-sidebar .library-search:has(.library-options) .search-input { padding-right: 38px; }
   #planning-sidebar .library-options {
     position: absolute;
@@ -297,7 +282,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     left: anchor(left);
     margin: 0;
     padding: 4px;
-    border: 1px solid var(--field);
+    border: 1px solid var(--line);
     border-radius: var(--radius-popup);
     background: var(--paper);
     box-shadow: 0 6px 20px #0002;
@@ -344,19 +329,6 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   @media (hover: hover) {
     #planning-sidebar .interest-row:not(:hover, :focus-within) :is(.library-grip, .interest-button:not(:has(.interest-stack))) { opacity: 0; }
   }
-  #planning-sidebar .library-schedule:is(:hover,:focus-visible)::after {
-    content: attr(data-hint);
-    position: absolute;
-    z-index: 2;
-    bottom: calc(100% + 3px);
-    right: 0;
-    padding: 5px 8px;
-    background: var(--ink);
-    color: var(--paper);
-    font-size: .75rem;
-    border-radius: var(--radius);
-    pointer-events: none;
-  }
   #planning-sidebar .interest-row:has(.interest-heart + .interest-heart) .idea-card { grid-row: 1; }
   #planning-sidebar .interest-row .interest-button:has(.interest-heart + .interest-heart) {
     grid-column: 1 / -1;
@@ -373,13 +345,13 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     #planning-sidebar .library-heading { margin-inline: -9px; padding-inline: 9px; }
     #planning-sidebar .library-grip { width: 10px; left: -9px; }
   }
-  #planning-sidebar .search-input { border-radius: var(--radius); min-height: 35px; }
+  #planning-sidebar .search-input { border-radius: var(--radius); min-height: 36px; }
   #planning-sidebar .idea-card small { font-size: .75rem; margin-top: 3px; }
   .planner .activity-row .activity-title strong, .planner .idea-card strong, .planner .leg-list strong { font: var(--place); letter-spacing: -.01em; }
   .planner .activity-title .library-swatch, .planner .idea-card .library-swatch, .planner .journeys .leg-icon { background: transparent; border: 0; }
   .planner .journeys .leg-icon { color: var(--action); }
   .planner .activity-panel { background: var(--sidebar); border-radius: var(--radius) 0 0; }
-  .planner .panel-heading h2 { font: 600 1.4rem/1.18 var(--serif); }
+  .planner .panel-heading h2 { font: 600 1.25rem/1.2 var(--serif); }
 }
 
 @media (min-width:731px) and (max-width:1100px) {
@@ -394,6 +366,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
 /* The header and agenda toolbar share one icon button. Only its state changes its look. */
 @media (min-width: 731px) {
   .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button),
+  .collection-heading :is(.plan-switch > button, .select-plans),
   .agenda-tools .board-heading :is(.agenda-nav .icon, .ag-today, .plan-switch > button, .select-plans, .ag-extra, .ag-focus) {
     display: inline-flex;
     align-items: center;
@@ -410,6 +383,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     color: var(--ink);
     box-shadow: none;
   }
+  .collection-heading :is(.plan-switch > button, .select-plans):is(:enabled:hover, [aria-pressed=true]),
   .agenda-tools .board-heading :is(.agenda-nav .icon, .ag-today, .plan-switch > button, .select-plans, .ag-extra, .ag-focus):is(:enabled:hover, [aria-pressed=true]) {
     background: var(--selected);
     color: var(--action);
@@ -424,8 +398,6 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   .topbar :is(.trip-actions, .trip-view-tools, .recovery), .agenda-tools :is(.board-actions, .agenda-controls, .plan-switch) { gap: 4px; }
   .topbar .trip-view-tools { margin-right: -10px; }
   .topbar .recovery { border-color: var(--frame-line); padding-right: 8px; margin-right: 4px; }
-  .trip-actions > button { --action-hint: attr(aria-label); }
-  .trip-actions > .settings-toggle:has(+ #settings-menu:popover-open) { --action-hint: none; }
   .profile .initial {
     display: grid;
     place-items: center;

@@ -1,10 +1,10 @@
-import Link from "next/link";
+import { Welcome } from "@/components/Welcome";
+
 export default function MissingItinerary() {
   return (
-    <main style={{ maxWidth: 540, margin: "15vh auto", padding: 24 }}>
-      <h1>Itinerary unavailable</h1>
-      <p>Ask the trip owner for a current view link.</p>
-      <Link href="/">Open ItinIt</Link>
-    </main>
+    <Welcome>
+      <h1>This link no longer works</h1>
+      <p>Ask the trip’s owner for the current one.</p>
+    </Welcome>
   );
 }

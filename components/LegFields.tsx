@@ -8,6 +8,7 @@ import {
   type SavedActivity,
   type TimeRange,
 } from "@/lib/model";
+import { zoneName } from "@/lib/timeZones";
 import { airportZone, TicketSummary } from "./TicketTimes";
 import { TimeZoneField } from "./TimeZoneField";
 import { changeDay, type Clock, type LegDraft } from "./journeyDraft";
@@ -153,10 +154,10 @@ export default function LegFields({
   );
   const end = time && localEndpoint(time.end);
   return (
-    <fieldset className="journey-leg" aria-label={"Leg " + (index + 1)}>
+    <fieldset className="journey-leg" aria-label={"Part " + (index + 1)}>
       {multiple && (
         <div className="journey-leg-heading">
-          <b>Leg {index + 1}</b>
+          <b>Part {index + 1}</b>
           <button type="button" className="activity-link" onClick={remove}>
             Remove
           </button>
@@ -200,7 +201,7 @@ export default function LegFields({
           return (
             <label key={field}>
               <RequiredLabel>
-                {flight ? (i ? "Arrival" : "Departure") + " airport (IATA code)" : i ? "To" : "From"}
+                {(i ? "To" : "From") + (flight ? " airport" : "")}
               </RequiredLabel>
               <input
                 required
@@ -227,7 +228,7 @@ export default function LegFields({
       </div>
       <div className="fields">
         <label>
-          {!walk && l.end.time ? "Depart" : "Depart · optional"}
+          {!walk && l.end.time ? <RequiredLabel>Depart</RequiredLabel> : "Depart"}
           <input
             aria-label="Departure time"
             type="time"
@@ -248,7 +249,7 @@ export default function LegFields({
           </label>
         ) : (
           <label>
-            {l.start.time ? "Arrive" : "Arrive · optional"}
+            {l.start.time ? <RequiredLabel>Arrive</RequiredLabel> : "Arrive"}
             <input
               aria-label="Arrival time"
               type="time"
@@ -300,8 +301,8 @@ export default function LegFields({
       {!flight && (
         <details className="leg-zones">
           <summary>
-            Time zones · {l.start.zone}
-            {!walk && l.start.zone !== l.end.zone && " → " + l.end.zone}
+            {zoneName(l.start.zone)}
+            {!walk && l.start.zone !== l.end.zone && " → " + zoneName(l.end.zone)}
           </summary>
           {zoneFields}
         </details>
@@ -337,7 +338,7 @@ export default function LegFields({
           </label>
           {l.booked && (
             <label>
-              Reference · optional
+              Reference
               <input
                 aria-label="Booking reference"
                 value={l.reference}

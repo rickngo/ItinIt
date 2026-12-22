@@ -173,7 +173,7 @@ export default function SplitEditor(props: Props) {
         <p>{remaining.length ? names(remaining) + " will keep the original" + (booked ? " and its reservation." : ".") :
           "Leave at least one attendee on the original visit."}</p>
       </>}
-      {booked && <small>Confirmed booking · Attendance changes won’t update the reservation.</small>}
+      {booked && <small>Your booking won’t change.</small>}
       {!fitsSplit(initial.time, visit.time) && <small>This visit crosses the split. Your choice applies to the entire visit.</small>}
       {!copy && attending.length > 1 && !samePeople(attending, selected) &&
         <small>Save your attendance changes before making a separate copy.</small>}
@@ -229,7 +229,7 @@ export default function SplitEditor(props: Props) {
     return dialog("Move split", <>
       {fields}
       <p>{rows.length} {rows.length === 1 ? "visit moves" : "visits move"} with the split. Each keeps its duration.</p>
-      {rows.some(v => v.bookings.length) && <small>Review confirmed times before moving. Reservations stay unchanged.</small>}
+      {rows.some(v => v.bookings.length) && <small>Your bookings won’t change.</small>}
     </>, "Move split", saving(() => moveSplit(trip, initial.id, start.date, start.time), "Separate plans moved"),
     !start.time || !start.date);
   }

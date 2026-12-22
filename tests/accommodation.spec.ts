@@ -167,7 +167,6 @@ test("compares three hotels, keeps the booked backup and quotes, and restores a 
   }
   const compare = page.getByLabel("Compare hotels", { exact: true });
   await expect(compare.locator("article")).toHaveCount(3);
-  await expect(page.locator(".accommodation")).toContainText("Saved coverage");
   await expect(compare).toContainText("36,000");
   await edit.getByRole("button", { name: "Add stay" }).click();
   await expect(segment(page)).toContainText("Comparing · 3 options");
@@ -177,7 +176,7 @@ test("compares three hotels, keeps the booked backup and quotes, and restores a 
   await edit.getByLabel("Move entire stay").selectOption("2027-04-07");
   await expect(edit.getByLabel("Checkout")).toHaveValue("2027-04-09");
   await edit.getByLabel("Checkout").fill("2027-04-08");
-  await expect(edit.locator(".stay-impact")).toContainText("Needs accommodation · Alex · Apr 5, Apr 6");
+  await expect(edit.locator(".stay-impact")).toContainText("No stay yet · Alex · Apr 5, Apr 6");
   await expect(edit.locator(".stay-impact")).toContainText("Original quote");
   await button(page, "Itinerary").click();
   await expect(page.locator(".save-state")).toContainText("Editing");
@@ -220,14 +219,14 @@ test("shows a different hotel and missing nights only to the affected traveler, 
     await expect(segment(page)).toContainText(name);
     if (!i) await page.getByRole("combobox", { name: "Viewing itinerary" }).selectOption({ label: "Maya" });
   }
-  await expect(night(page, 1)).toContainText("Needs accommodation");
-  await expect(page.locator(".gap-link")).toContainText("Plan Apr 6");
+  await expect(night(page, 1)).toContainText("No stay yet");
+  await expect(page.locator(".gap-link")).toContainText("Apr 6");
   await night(page, 1).getByRole("button").click();
-  await button(page, "No accommodation needed?").click();
+  await button(page, "No stay needed?").click();
   await edit.getByLabel("Explanation").fill("With friends");
-  await button(page, "Save coverage").click();
+  await button(page, "Save changes").click();
   await expect(night(page, 1)).toContainText("With friends");
-  await expect(page.locator(".gap-link")).toContainText("Plan Apr 7");
+  await expect(page.locator(".gap-link")).toContainText("Apr 7");
   await button(page, "Itinerary").click();
   await expect(page.locator(".ag-stays")).toContainText("Nara Lodge");
   await expect(page.locator(".ag-stays")).not.toContainText("Kyoto Inn");
@@ -254,19 +253,19 @@ test("overrides a real overnight leg, restores automatic coverage, and never rep
   });
   await openStays(page, t);
   await expect(night(page)).toContainText("In transit");
-  await expect(page.locator(".gap-link")).toContainText("Plan Apr 6");
+  await expect(page.locator(".gap-link")).toContainText("Apr 6");
   for (const status of ["Needs accommodation", ""]) {
     await night(page).getByRole("button").click();
     await panel(page)
-      .getByRole("button", { name: /Change coverage|No accommodation needed/ })
+      .getByRole("button", { name: /Change|No stay needed/ })
       .click();
-    await panel(page).getByLabel("Overnight status").selectOption(status);
-    await button(page, "Save coverage").click();
-    await expect(night(page)).toContainText(status || "In transit");
-    await expect(page.locator(".gap-link")).toContainText(status ? "Plan Apr 5" : "Plan Apr 6");
+    await panel(page).getByLabel("Night").selectOption(status);
+    await button(page, "Save changes").click();
+    await expect(night(page)).toContainText(status ? "No stay yet" : "In transit");
+    await expect(page.locator(".gap-link")).toContainText(status ? "Apr 5" : "Apr 6");
   }
   await night(page).getByRole("button").click();
-  await panel(page).getByLabel("Saved accommodation").selectOption({ label: "Hana House" });
+  await panel(page).getByLabel("Saved hotel").selectOption({ label: "Hana House" });
   await panel(page).getByRole("button", { name: "Add stay" }).click();
   await expect(segment(page)).toContainText("Hana House");
 });
@@ -322,11 +321,11 @@ test("keeps confirmation drafts separate, preserves quote dates on fee edits and
   await booking.click();
   await edit.getByLabel("Booked", { exact: true }).check();
   await edit.getByLabel("Confirmation number").fill("L1234");
-  await edit.getByLabel("Saved accommodation").selectOption({ label: "Hana House" });
+  await edit.getByLabel("Saved hotel").selectOption({ label: "Hana House" });
   await expect(edit.getByLabel("Price")).toHaveValue("");
   await booking.click();
   await expect(edit.getByLabel("Booked", { exact: true })).not.toBeChecked();
-  await edit.getByLabel("Saved accommodation").selectOption("");
+  await edit.getByLabel("Saved hotel").selectOption("");
   await booking.click();
   await expect(edit.getByLabel("Confirmation number")).toHaveValue("L1234");
   await edit.getByLabel("Booking link").fill("ftp://example.test");
@@ -456,13 +455,13 @@ test("cycles uncovered nights, wraps, skips overrides and hides Plan when filled
     await button(page, "Cancel").click();
   }
   for (let n = 0; n < 5; n++) {
-    await expect(shortcut).toContainText("Plan Apr " + (5 + n));
+    await expect(shortcut).toContainText("Apr " + (5 + n));
     await shortcut.click();
     if (n === 0) {
-      await button(page, "No accommodation needed?").click();
-      await button(page, "Save coverage").click();
+      await button(page, "No stay needed?").click();
+      await button(page, "Save changes").click();
     } else {
-      await panel(page).getByLabel("Saved accommodation").selectOption({ label: "Hana House" });
+      await panel(page).getByLabel("Saved hotel").selectOption({ label: "Hana House" });
       await panel(page).getByRole("button", { name: "Add stay" }).click();
     }
     await expect(panel(page)).toHaveCount(0);
@@ -518,7 +517,7 @@ test("keeps hotel grouping personal and starts a dated comparison with four save
   await panel(page).getByLabel("Checkout").fill(addDays(day, 3));
   await panel(page).getByRole("button", { name: "Add stay" }).click();
   await expect(segment(page)).toContainText("Comparing · 4 options");
-  await expect(page.locator(".gap-link")).toContainText("Plan Apr 8");
+  await expect(page.locator(".gap-link")).toContainText("Apr 8");
   await page.reload();
   await button(page, "Stays").click();
   await night(page, 2).getByRole("button").click();

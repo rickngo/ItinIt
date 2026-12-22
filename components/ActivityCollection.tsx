@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Square, SquareCheck,
   Columns3,
-  ListFilter,
   Pencil,
   X,
 } from "lucide-react";
@@ -20,7 +19,7 @@ import { CollectionHeading } from "./CollectionHeading";
 import { InterestButton } from "./ActivityInterest";
 import type {Selection} from "./selection";
 import {SelectButton,SelectionBar} from "./GroupEdits";
-import { ViewMenu } from "./ViewMenu";
+import { ViewMenu, type FacetList } from "./ViewMenu";
 import { ActivityField } from "./ActivityFields";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import { itemIcon } from "./itemIcons";
@@ -60,50 +59,8 @@ type FilterProps = {
   filters: Filters;
   update: (filters: Filters) => void;
   viewer: string;
-  clear: () => void;
 };
 const facetKeys = Object.keys(facets) as Facet[];
-
-function filterTools({ rows, filters, update, viewer }: Omit<FilterProps, "clear">) {
-  const people = new Map(rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)));
-  return {
-    label(key: Facet, value: string) {
-      if (key === "people") return value === viewer ? "My interest" : people.get(value) || "Traveler";
-      if (key === "count") return value + " interested";
-      return value || "No " + facets[key].toLowerCase();
-    },
-    toggle(key: Facet, value: string) {
-      const selected = filters[key] ?? [];
-      update({
-        ...filters,
-        [key]: selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value],
-      });
-    },
-  };
-}
-
-function FacetChoices({ facet, ...props }: FilterProps & { facet: Facet }) {
-  const [expanded, setExpanded] = useState(false);
-  const { label, toggle } = filterTools(props);
-  const { rows, filters, viewer } = props;
-  const choices = facetChoices(facet, rows, filters, viewer);
-  return <>
-    {choices.slice(0, expanded ? undefined : 6).map((value) => (
-      <label key={value}>
-        <input
-          type="checkbox"
-          checked={filters[facet]?.includes(value) ?? false}
-          onChange={() => toggle(facet, value)}
-        />
-        {label(facet, value)}
-      </label>
-    ))}
-    {choices.length > 6 && <button type="button" className="activity-link"
-      aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-      {expanded ? "Show fewer" : "Show all " + choices.length}
-    </button>}
-  </>;
-}
 
 function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewer: string) {
   const choices = new Set([...rows.flatMap((r) => r.values[facet]), ...(filters[facet] ?? [])]);
@@ -112,33 +69,30 @@ function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewe
   return [...choices].sort(compare);
 }
 
-/** Every filter as a row that opens in place, with what is chosen beside its name. */
-export function FilterFacets(props: FilterProps) {
-  const group = useId();
-  const { rows, filters, viewer } = props;
-  const { label } = filterTools(props);
-  return <>
-    {facetKeys.filter((k) => facetChoices(k, rows, filters, viewer).length > 0).map((k) => {
-      const chosen = filters[k] ?? [];
-      return <details key={k} name={group}>
-        <summary className="library-view-row">
-          <span>{facets[k]}</span>
-          <b>{chosen.length > 1 ? chosen.length + " selected" : chosen.length ? label(k, chosen[0]) : "All"}</b>
-        </summary>
-        <div className="library-facet" role="group" aria-label={facets[k]}><FacetChoices {...props} facet={k} /></div>
-      </details>;
-    })}
-    <button type="button" className="activity-link" disabled={!filterCount(filters)} onClick={props.clear}>Clear all</button>
-  </>;
+export function activityFacets({ rows, filters, update, viewer }: FilterProps): FacetList {
+  const people = new Map(rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)));
+  const label = (key: Facet, value: string) => {
+    if (key === "people") return value === viewer ? "My interest" : people.get(value) || "Traveler";
+    if (key === "count") return value + " interested";
+    return value || "No " + facets[key].toLowerCase();
+  };
+  return facetKeys.flatMap((key) => {
+    const choices = facetChoices(key, rows, filters, viewer);
+    const chosen = filters[key] ?? [];
+    return choices.length ? [{
+      key,
+      label: facets[key],
+      choices: choices.map((value) => ({ value, label: label(key, value) })),
+      chosen,
+      toggle: (value: string) => update({
+        ...filters,
+        [key]: chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value],
+      }),
+    }] : [];
+  });
 }
 
 export const filterCount = (filters: Filters = {}) => Object.values(filters).flat().length;
-
-export function ActivityFilters(props: FilterProps) {
-  return <ViewMenu label="Filters" text="Filters" icon={<ListFilter size={15} />} count={filterCount(props.filters)}>
-    <FilterFacets {...props} />
-  </ViewMenu>;
-}
 
 export function QuickActivity({
   actions,
@@ -388,7 +342,6 @@ export default function ActivityCollection({
         <button
           tabIndex={selection.active?-1:undefined}
           className="inline-value"
-          title={"Edit " + labels[field].toLowerCase()}
           aria-label={"Edit " + labels[field].toLowerCase() + " for " + a.name}
           onClick={() => start(field)}
         >
@@ -454,7 +407,7 @@ export default function ActivityCollection({
               <button
                 className="icon rename"
                 aria-label={"Rename " + a.name}
-                title="Rename (F2)"
+                data-hint="Rename · F2"
                 onClick={() => start("title")}
               >
                 <Pencil size={13} />
@@ -489,7 +442,6 @@ export default function ActivityCollection({
         <button
           className="placement"
           data-planned={visits.length > 0}
-          title={visits.length ? "Show all visits for " + a.name : "Schedule " + a.name}
           onClick={() => (visits.length ? details(a.id, true) : schedule(a))}
         >
           {visits.length > 0 && <Check size={14} aria-hidden="true" />}
@@ -498,7 +450,7 @@ export default function ActivityCollection({
             : visits.length
               ? placementLabel(visits[0])
               : "Unplanned"}
-          {visits.some((v) => v.options) && <small>Alternative</small>}
+          {visits.some((v) => v.options) && <small>Option</small>}
           {booked.length > 0 && (
             <small className={mismatch ? "booking-warning" : "is-booked"}>
               {mismatch ? "Check booking · " : <BadgeCheck size={13} />}
@@ -527,8 +479,8 @@ export default function ActivityCollection({
         ))}
         <button
           className="icon schedule"
+          data-hint={scheduleAction}
           aria-label={scheduleLabel}
-          data-action={scheduleAction}
           aria-description={[row.region, row.subRegion, a.subcategory, a.address].filter(Boolean).join(" · ") || undefined}
           disabled={disabled}
           onClick={() => schedule(a)}
@@ -543,12 +495,12 @@ export default function ActivityCollection({
       <div className="activity-controls">
         <CollectionHeading
           title="Activities"
+          count={shown.length === rows.length ? rows.length : shown.length + " of " + rows.length}
           action="New activity"
           buttonRef={createButton}
           disabled={disabled || creating || selection.active}
           onCreate={() => actions.setEntry({ name: "" })}
         >
-          <small>{shown.length} of {rows.length} matching</small>
           <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length}/>
           <SelectButton selection={selection} disabled={disabled || creating} />
         </CollectionHeading>
@@ -579,9 +531,9 @@ export default function ActivityCollection({
               )}
             </select>
             <>
-              <button className="icon" title="Expand all" aria-label="Expand all" disabled={!field}
+              <button className="icon" data-hint="Expand all" aria-label="Expand all" disabled={!field}
                 onClick={() => fold(groups.map(g => g.key), false)}><ChevronsUpDown size={16} /></button>
-              <button className="icon" title="Collapse all" aria-label="Collapse all" disabled={!field}
+              <button className="icon" data-hint="Collapse all" aria-label="Collapse all" disabled={!field}
                 onClick={() => fold(groups.map(g => g.key), true)}><ChevronsDownUp size={16} /></button>
             </>
           </div>
@@ -642,7 +594,7 @@ export default function ActivityCollection({
                   <button
                     className="column-grip"
                     aria-label={"Resize " + headers[k]}
-                    title="Drag or use arrow keys to resize"
+                    data-hint="Drag to resize"
                     onKeyDown={(e) => {
                       if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
                         e.preventDefault();

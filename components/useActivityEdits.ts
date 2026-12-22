@@ -24,7 +24,7 @@ export const labels = {
   policyOut: "Hotel checkout",
 };
 export type Field = keyof typeof labels;
-type Values = Record<Field, string>;
+export type Values = Record<Field, string>;
 
 function fields(trip: Trip, activity: SavedActivity): Values {
   const item = libraryItem(trip, activity);

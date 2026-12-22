@@ -1,8 +1,7 @@
-import { PausedDraftsRow } from "./PausedDrafts";
 import { useItineraryNames } from "./ItineraryNames";
 import { useId, useEffect, useRef, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
-import { coverage } from "@/lib/accommodation";
+import { Plus } from "lucide-react";
+import { coverage, stayWord } from "@/lib/accommodation";
 import {
   differentTicketTime,
   elapsedTime,
@@ -20,6 +19,8 @@ import type { VisitEditor } from "./useVisitPanels";
 import { blankLeg, changes, inspectLegs, openJourney, routeName, type LegDraft } from "./journeyDraft";
 import LegFields from "./LegFields";
 import ModeDialog from "./ModeDialog";
+import { PanelHeader } from "./ActivityPanel";
+import { RemoveDialog } from "./RemoveDialog";
 
 export default function JourneyEditor({
   editor,
@@ -103,14 +104,34 @@ export default function JourneyEditor({
           .join(" · "),
       ];
     }) ?? [];
-  const needsReview = removing || protectedLegs.length > 0;
+  const needsReview = protectedLegs.length > 0;
   const outstanding = original?.legs.flatMap(link => {
     const { booking, ticket, departure, arrival, label } = transportLeg(t, link);
     if (!booking || !ticket || (departure && arrival && !differentTicketTime(ticket, {start: departure, end: arrival}))) return [];
     return [label + " · Booked for " + endpointLabel(ticket.start) + " – " + endpointLabel(ticket.end)];
   });
-  const proposal = () => saveJourney(t, original, removing ? [] : checks.map((c) => c.plan));
-  const nights: string[] = [];
+  const proposal = (plans = checks.map((c) => c.plan)) => saveJourney(t, original, plans);
+  /** How each night's stay changes with these plans. */
+  function nightChanges(plans?: Parameters<typeof proposal>[0]) {
+    const nights: string[] = [];
+    try {
+      const next = proposal(plans);
+      for (const who of t.travelers.length ? t.travelers : [undefined]) {
+        const after = coverage(next, who?.id);
+        for (const [i, night] of coverage(t, who?.id).entries()) {
+          if (night.status !== after[i]?.status)
+            nights.push(
+              [who?.name, formatDate(night.day), stayWord(night.status) + " → " + stayWord(after[i]?.status ?? "")]
+                .filter(Boolean)
+                .join(" · "),
+            );
+        }
+      }
+    } catch {
+      /* Submit reports the model's validation error. */
+    }
+    return nights;
+  }
   // Notes, route spelling and service details cannot change a night's coverage.
   const scheduleChanged =
     checks.some(({ time, plan }) => {
@@ -123,24 +144,7 @@ export default function JourneyEditor({
         time?.end.instant !== before?.arrival?.instant
       );
     }) || original?.legs.some((l) => !l.pending && !legs.some((next) => next.id === l.id));
-  if (removing || (!invalid && scheduleChanged)) {
-    try {
-      const next = proposal();
-      for (const who of t.travelers.length ? t.travelers : [undefined]) {
-        const after = coverage(next, who?.id);
-        for (const [i, night] of coverage(t, who?.id).entries()) {
-          if (night.status !== after[i]?.status)
-            nights.push(
-              [who?.name, formatDate(night.day), night.status + " → " + after[i]?.status]
-                .filter(Boolean)
-                .join(" · "),
-            );
-        }
-      }
-    } catch {
-      /* Submit reports the model's validation error. */
-    }
-  }
+  const nights = !invalid && scheduleChanged ? nightChanges() : [];
   useEffect(() => {
     if (!visible) return;
     const index = initial.draft.findIndex((leg) => leg.id === editor.journeyTimeLeg);
@@ -164,14 +168,13 @@ export default function JourneyEditor({
     dirty();
     fail("");
     confirm(false);
-    remove(false);
   }
   function update(index: number, patch: Partial<LegDraft>) {
     change(legs.map((l, i) => (i === index ? { ...l, ...patch } : l)));
   }
   async function submit() {
     attempt(true);
-    if (!removing && invalid) {
+    if (invalid) {
       const fieldset = form.current?.querySelectorAll("fieldset")[invalid.index];
       const l = legs[invalid.index];
       const selector =
@@ -207,8 +210,8 @@ export default function JourneyEditor({
       }
       await save(
         next,
-        removing ? editor.initial.date! : legs[0].start.date,
-        removing ? undefined : checks.find((c) => c.time)?.plan.id,
+        legs[0].start.date,
+        checks.find((c) => c.time)?.plan.id,
       );
     } catch (e) {
       fail((e as Error).message);
@@ -217,27 +220,13 @@ export default function JourneyEditor({
   }
   return (
     <>
-      <header className="panel-heading">
-        <h2>{original ? "Edit journey" : "Add journey"}</h2>
-        {original && (
-          <button
-            className="icon"
-            disabled={busy}
-            aria-label="Delete journey"
-            onClick={() => {
-              remove(true);
-              confirm(true);
-              fail("");
-            }}
-          >
-            <Trash2 size={16} />
-          </button>
-        )}
-        <button className="icon" disabled={busy} aria-label="Close panel" title={editor.dirty ? "Keep draft and close" : "Close panel"} onClick={close}>
-          <X size={17} />
-        </button>
-      </header>
-      <PausedDraftsRow />
+      <PanelHeader
+        title={original ? "Edit transport" : "Add transport"}
+        close={close}
+        dirty={editor.dirty}
+        remove={original && (() => remove(true))}
+        disabled={busy}
+      />
       <form
         ref={form}
         noValidate
@@ -247,7 +236,7 @@ export default function JourneyEditor({
           void submit();
         }}
       >
-        <div className="journey-scroll">
+        <div className="panel-inputs">
           {legs.map((l, i) => {
             const link = original?.legs.find((link) => link.id === l.id);
             const reserved = link?.reservedRoute;
@@ -350,69 +339,66 @@ export default function JourneyEditor({
           </button>
         </div>
         <footer>
-          <div className="journey-review" role="status">
-            {removing ? (
-              <strong>Delete {legs.map(routeName).join(", ")} from this itinerary?</strong>
-            ) : (
-              <>
-                {checks.map(
-                  ({ connection, index }) =>
-                    connection && (
-                      <strong key={index}>
-                        {legs[index].from} · {connection}
-                      </strong>
-                    ),
-                )}
-                {total && <strong>Total journey · {total}</strong>}
-                {summary.map((text, i) => (
-                  <div key={i}>{text}</div>
-                ))}
-              </>
+          <div className="panel-summary journey-review" role="status">
+            {checks.map(
+              ({ connection, index }) =>
+                connection && (
+                  <strong key={index}>
+                    {legs[index].from} · {connection}
+                  </strong>
+                ),
             )}
+            {total && <strong>Total · {total}</strong>}
+            {summary.map((text, i) => (
+              <div key={i}>{text}</div>
+            ))}
             {nights.map((text, i) => (
               <div key={i}>{text}</div>
             ))}
             {!confirming && outstanding?.map((text, i) => <strong key={i} className="booking-warning">{text}</strong>)}
-            {confirming && !!protectedLegs.length && (
+            {confirming && (
               <>
-                <b>Check the original booking</b>
                 {protectedLegs.map((text, i) => (
                   <div key={i}>{text}</div>
                 ))}
+                <strong className="booking-warning">Your booking won’t change.</strong>
               </>
             )}
           </div>
-          {confirming && !!protectedLegs.length && (
-            <strong className="journey-warning">Changing this plan won’t change your reservation.</strong>
-          )}
-          {(error || (!removing && problem)) && (
+          {(error || problem) && (
             <div id={errorId} role="alert" className="error">
               {error || problem}
             </div>
           )}
           <button
             type="button"
+            className="outline-new"
             disabled={busy}
-            title={!confirming && editor.dirty ? "Discard unsaved changes" : undefined}
-            onClick={() => {
-              if (!confirming) return cancel();
-              confirm(false);
-              remove(false);
-            }}
+            data-hint={!confirming && editor.dirty ? "Discard unsaved changes" : undefined}
+            onClick={() => (confirming ? confirm(false) : cancel())}
           >
             {confirming ? "Back to editing" : "Cancel"}
           </button>
-          <button disabled={busy} type="submit" className={removing ? "confirm-delete" : "primary"}>
-            {removing
-              ? "Confirm deletion"
-              : confirming
-                ? "Confirm booking edit"
-                : original
-                  ? "Save changes"
-                  : "Add journey"}
+          <button disabled={busy} type="submit" className="primary">
+            {confirming ? "Save anyway" : original ? "Save changes" : "Add transport"}
           </button>
         </footer>
       </form>
+      {removing && original && (
+        <RemoveDialog
+          name={legs.map(routeName).join(", ")}
+          busy={busy}
+          close={() => remove(false)}
+          remove={() => save(proposal([]), editor.initial.date!)}
+        >
+          {nightChanges([]).map((text, i) => (
+            <p key={i}>{text}</p>
+          ))}
+          {protectedLegs.map((text, i) => (
+            <strong key={i}>{text}. Your booking won’t be canceled.</strong>
+          ))}
+        </RemoveDialog>
+      )}
       {manage && visible && (
         <ModeDialog
           mode={manage.mode}

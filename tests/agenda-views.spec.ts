@@ -36,7 +36,7 @@ test("keeps the horizontal position when dropping a Library activity or moving i
   await expect(scheduled).toBeVisible();
   expect(await board.evaluate(el => el.scrollLeft)).toBe(position);
   expect(await frame()).toEqual(initialFrame);
-  const feedback = page.locator(".agenda-feedback");
+  const feedback = page.locator(".saved-feedback");
   await expect(feedback).toContainText(/Kyoto Railway Museum.*Apr 6/);
 
   // Hold the save so the pending layout is visible even on fast devices.
@@ -219,7 +219,7 @@ test("selects a gap by keyboard and proposes an editable transport route between
   await button(page, "Cancel").click();
   await button(page, "List").click();
   await expect(gap).toHaveText("1h gap");
-  await expect(day(page)).toContainText("Evening open");
+  await expect(day(page)).toContainText("Free from ");
   await expect(day(page)).toContainText("Walk through Gion");
   await button(page, "Add transport on 2027-04-05 at 11:30 AM").press("Enter");
   const dialog = page.getByRole("dialog");
@@ -229,7 +229,7 @@ test("selects a gap by keyboard and proposes an editable transport route between
   await dialog.getByLabel("Transport mode").selectOption({ label: "Walk" });
   await dialog.getByLabel("To", { exact: true }).fill("Market entrance");
   await dialog.getByLabel("Duration (min)").fill("50");
-  await button(page, "Add journey").click();
+  await dialog.getByRole("button", { name: "Add transport", exact: true }).click();
   await expect(day(page)).toContainText("Market entrance");
   const separator = day(page).locator('.ag-gap[data-short=true]');
   await expect(separator).toHaveCount(1);
@@ -259,7 +259,7 @@ test("includes early trains and late-night visits in both views even outside cus
   await form.getByLabel("To", { exact: true }).fill("Nara");
   await form.getByLabel("Departure time", { exact: true }).fill("05:00");
   await form.getByLabel("Arrival time", { exact: true }).fill("06:00");
-  await button(page, "Add journey").click();
+  await form.getByRole("button", { name: "Add transport", exact: true }).click();
   await button(page, "Add an activity on 2027-04-05").click();
   await button(page, "More options").click();
   const long = "Midnight lantern walk along the river with a local guide";
@@ -268,7 +268,7 @@ test("includes early trains and late-night visits in both views even outside cus
   await form.getByLabel("Start time").fill("00:30");
   await form.getByLabel("End time").fill("00:45");
   await form.getByLabel("Starts after midnight").check();
-  await button(page, "Add item").click();
+  await button(page, "Add to itinerary").click();
   const late = visit(page, long);
   await expect(late).toBeInViewport();
   await expect(late.locator(".ag-event-title")).toHaveAccessibleName(/12:30 AM \+1.*12:45 AM \+1/);
@@ -368,7 +368,7 @@ test("keeps small Fit day openings clickable and Now clear of a booked activity"
   await button(page, "List").click();
   await expect(day(page, "2027-04-07").locator(".ag-now + article")).toContainText("Pottery studio visit");
   await expect(train.locator(".ag-leg-endpoints")).toHaveCount(0);
-  await expect(train.locator("button")).toHaveAccessibleName(/Asia\/Tokyo/);
+  await expect(train.locator("button")).toHaveAccessibleName(/Tokyo time/);
   await button(page, "Focus mode").click();
   await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(/Check out.*Hana House.*April 10.*Booked/);
 });

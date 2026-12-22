@@ -14,6 +14,7 @@ import {
   type Item,
   type Trip,
 } from "@/lib/model";
+import { zoneName } from "@/lib/timeZones";
 
 function clock(minutes: number) {
   return (
@@ -124,15 +125,16 @@ export default function ActivityPicker({
         }
       }}
     >
+      <div className="panel-inputs">
       <label>
-        <RequiredLabel>Find a saved activity or enter a new name</RequiredLabel>
+        <RequiredLabel>Activity</RequiredLabel>
         <input
           data-autofocus
           autoFocus
           required
           aria-describedby={hint}
           value={name}
-          placeholder="Activity name"
+          placeholder="Saved or new"
           onChange={(e) => {
             setName(e.target.value);
             select(undefined);
@@ -204,7 +206,7 @@ export default function ActivityPicker({
             </label>
           </div>
           <small>
-            {zone}
+            {zoneName(zone)}
             {offset ? " · Starts after midnight" : ""}
             {nextDay ? " · Ends the following day" : ""}
           </small>
@@ -224,12 +226,13 @@ export default function ActivityPicker({
       >
         More options
       </button>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      </div>
       <footer>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
         <button
           type="button"
           className="outline-new"

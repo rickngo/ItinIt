@@ -1,7 +1,7 @@
 import { useItineraryNames } from "./ItineraryNames";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CalendarPlus, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, Plus } from "lucide-react";
 import {
   addDays,
   formatDate,
@@ -25,11 +25,12 @@ import {
   nightsLabel,
   quoteAmounts,
   sameDates,
+  stayWord,
   type Dates,
 } from "@/lib/accommodation";
 import { changeNight, deleteEntry, saveStay } from "@/lib/planning";
 import type { VisitEditor } from "./useVisitPanels";
-import { Dialog } from "./Forms";
+import { RemoveDialog } from "./RemoveDialog";
 import { candidate, Comparison, money, OptionFields, type Candidate } from "./StayOptions";
 import { PanelHeader } from "./ActivityPanel";
 
@@ -93,7 +94,7 @@ export default function StayEditor({
     .sort((a, b) => a.name.localeCompare(b.name));
   const blank = (): SavedActivity => ({
     ...newRow(trip),
-    name: "",
+    name: initial.activityId ? "" : initial.title,
     kind: "hotel",
     regionId: null,
     categoryIds: [],
@@ -297,9 +298,10 @@ export default function StayEditor({
   return (
     <>
       <PanelHeader
-        title={override ? "Overnight coverage" : original ? "Edit stay" : "Add stay"}
+        title={override ? "Edit night" : original ? "Edit stay" : "Add stay"}
         close={close}
         dirty={editor.dirty}
+        remove={original && (() => setDeleting(true))}
         disabled={busy}
       />
       <form
@@ -314,7 +316,7 @@ export default function StayEditor({
           setError("");
         }}
       >
-        <div className="stay-inputs">
+        <div className="panel-inputs stay-inputs">
           {!original && (
             <div>
               <button
@@ -326,10 +328,10 @@ export default function StayEditor({
                 }}
               >
                 {override
-                  ? "Plan a hotel stay"
+                  ? "Add a stay instead"
                   : info.status === "Needs accommodation" && !info.override
-                    ? "No accommodation needed?"
-                    : info.status + " · Change coverage"}
+                    ? "No stay needed?"
+                    : stayWord(info.status) + " · Change"}
               </button>
             </div>
           )}
@@ -340,11 +342,11 @@ export default function StayEditor({
                 {info.override && !info.override.travelerId ? "Everyone" : (person ? labels.get(person.id) ?? person.name : "Your night")}
               </h3>
               <label>
-                Overnight status
+                Night
                 <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-                  <option value="">Automatic · {info.automatic}</option>
-                  <option>No accommodation needed</option>
-                  <option>Needs accommodation</option>
+                  <option value="">Automatic · {stayWord(info.automatic)}</option>
+                  <option value="No accommodation needed">{stayWord("No accommodation needed")}</option>
+                  <option value="Needs accommodation">{stayWord("Needs accommodation")}</option>
                   <option>In transit</option>
                 </select>
               </label>
@@ -356,7 +358,7 @@ export default function StayEditor({
               )}
               {status && (
                 <label>
-                  Explanation · optional
+                  Explanation
                   <input value={reason} onChange={(e) => setReason(e.target.value)} />
                 </label>
               )}
@@ -368,7 +370,7 @@ export default function StayEditor({
                 <>
                   {!!hotels.length && (
                     <label>
-                      Saved accommodation
+                      Saved hotel
                       <select
                         value={pending.length ? "" : property.id}
                         onChange={(e) => {
@@ -605,7 +607,7 @@ export default function StayEditor({
                         type="button"
                         className="outline-new"
                         disabled={!original || changed}
-                        title={!original || changed ? "Save the stay first" : undefined}
+                        data-hint={!original || changed ? "Save the stay first" : undefined}
                         onClick={() =>
                           schedule(
                             dates.checkIn,
@@ -623,7 +625,7 @@ export default function StayEditor({
                           type="button"
                           className="outline-new"
                           disabled={!original || changed}
-                          title={!original || changed ? "Save the stay first" : undefined}
+                          data-hint={!original || changed ? "Save the stay first" : undefined}
                           onClick={() =>
                             schedule(
                               dates.checkOut,
@@ -645,18 +647,12 @@ export default function StayEditor({
                   </label>
                 </div>
               </details>
-              {original && (
-                <button className="activity-link remove-stay" type="button" onClick={() => setDeleting(true)}>
-                  <Trash2 size={14} />
-                  Remove from itinerary
-                </button>
-              )}
             </>
           )}
         </div>
         <footer>
           {!override && (
-            <div className="stay-impact" role="status">
+            <div className="panel-summary stay-impact" role="status">
               {validDates ? (
                 <>
                   {original && !sameDates(original, dates) && <span>{dateRange(original)} → </span>}
@@ -673,7 +669,7 @@ export default function StayEditor({
                     !samePeople(original.travelerIds ?? trip.travelers.map((t) => t.id), guests) && (
                       <div>Staying · {travelerNames(trip, guests, undefined, labels) || "Choose travelers"}</div>
                     )}
-                  {!!missing.length && <strong>Needs accommodation · {missing.join(" / ")}</strong>}
+                  {!!missing.length && <strong>No stay yet · {missing.join(" / ")}</strong>}
                   {stale
                     .filter(
                       (o) =>
@@ -696,7 +692,7 @@ export default function StayEditor({
                         stay.bookings.find(row => row.activityId === b.activityId)?.reference === b.reference
                           ? "reservation-detail" : undefined}>
                         {name} · {keeping ? "Reserved" : "Removing confirmation"} ·{" "}
-                        {dateRange(b.reserved ?? original)}. External booking unchanged.
+                        {dateRange(b.reserved ?? original)}. Your booking won’t change.
                       </strong>
                     );
                   })}
@@ -713,43 +709,25 @@ export default function StayEditor({
               {error}
             </span>
           )}
-          <button type="button" disabled={busy} onClick={cancel} title={editor.dirty ? "Discard unsaved changes" : undefined}>
+          <button type="button" className="outline-new" disabled={busy} onClick={cancel} data-hint={editor.dirty ? "Discard unsaved changes" : undefined}>
             Cancel
           </button>
           <button className="primary" disabled={busy || (!override && adding)}>
-            {override ? "Save coverage" : original ? "Save changes" : "Add stay"}
+            {override ? "Save changes" : original ? "Save changes" : "Add stay"}
           </button>
         </footer>
       </form>
       {deleting && original && (
-        <Dialog title="Remove stay?" onClose={() => setDeleting(false)}>
-          <div className="form">
-            <p>{dateRange(original)} · Remove this stay and its quotes? Saved hotels remain available.</p>
-            {original.bookings.map((b) => (
-              <strong key={b.activityId}>
-                {hotels.find((a) => a.id === b.activityId)?.name} · {b.reference} · This removes the
-                confirmation here only. Cancel directly with the hotel.
-              </strong>
-            ))}
-            {error && <span role="alert">{error}</span>}
-            <footer>
-              <button onClick={() => setDeleting(false)}>Cancel</button>
-              <button
-                className="danger"
-                disabled={busy}
-                onClick={async () => {
-                  try {
-                    await save(deleteEntry(trip, original.id), original.checkIn);
-                  } catch (e) {
-                    setError(e instanceof Error ? e.message : "Couldn’t remove stay.");
-                  }
-                }}
-              >
-                Remove stay
-              </button>
-            </footer>
-          </div>
-        </Dialog>
+        <RemoveDialog name={original.comparing ? "stay" : hotels.find((a) => a.id === original.activityId)?.name ?? "stay"}
+          busy={busy} close={() => setDeleting(false)}
+          remove={() => save(deleteEntry(trip, original.id), original.checkIn)}>
+          <p>{dateRange(original)}</p>
+          {original.bookings.map((b) => (
+            <strong key={b.activityId}>
+              {hotels.find((a) => a.id === b.activityId)?.name} · {b.reference} · Your booking won’t be canceled.
+            </strong>
+          ))}
+        </RemoveDialog>
       )}
     </>
   );

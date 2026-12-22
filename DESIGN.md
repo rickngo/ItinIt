@@ -23,21 +23,21 @@ colors:
 typography:
   trip-title:
     fontFamily: 'Fraunces, Georgia, serif'
-    fontSize: "2.125rem"
+    fontSize: "2rem"
     lineHeight: 1.18
     letterSpacing: "-0.035em"
   rosewood-title:
     fontFamily: 'Newsreader, Georgia, serif'
-    fontSize: "2.5rem"
-    lineHeight: 1.15
+    fontSize: "2rem"
+    lineHeight: 1.18
   place:
     fontFamily: '"DM Sans", system-ui, sans-serif'
     fontSize: "0.875rem"
     lineHeight: 1.2
   rosewood-place:
     fontFamily: 'Newsreader, Georgia, serif'
-    fontSize: "1.03rem"
-    lineHeight: 1.12
+    fontSize: "0.875rem"
+    lineHeight: 1.2
   body:
     fontFamily: '"DM Sans", system-ui, sans-serif'
     fontSize: "0.8125rem"
@@ -77,15 +77,15 @@ Make the schedule easy to read across days. A traveler comparing gaps should see
 
 ## Colors
 
-Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint icons from the traveler’s category colors. Fill visits with a light tint in every theme. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Check contrast in both light and dark modes with custom colors.
+Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint icons from the traveler’s category colors. Fill visits with a light tint in every theme. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Keep stay cards neutral and mark their status with an icon and a word. Check contrast in both light and dark modes with custom colors.
 
 ## Typography
 
-Use local Fraunces for the wordmark, trip title, dates and headings in Daybreak. Use Newsreader for Rosewood headings. Set place and experience names in DM Sans in Daybreak and in the theme serif in Rosewood. Use DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Verify long names, localized dates and zoom.
+Use local Fraunces for the wordmark, trip title, dates and headings in Daybreak. Use Newsreader for Rosewood headings. Set place and experience names in DM Sans in Daybreak and in the theme serif in Rosewood. Use DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Use eight text sizes in every theme: .6875, .75, .8125, .875, 1, 1.25, 1.5 and 2rem. Never write another size. Verify long names, localized dates and zoom.
 
 ## Layout
 
-Use a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a readable day. Decide from the window width alone, so navigation stays in place when panels open. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place Focus and Grid / List at the right of the agenda toolbar. Use **View** in the settings menu for visible days, grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Underline the working date in the grid. The days make room for the Library. The details panel slides over the calendar, below the toolbar. A day it would cover moves into view, and the calendar returns when the panel closes. Preserve the working day, selection, scroll position and filter state. Show the first place and a count of additional areas under the date when space allows. The place opens a chronological day overview. Give today’s clock priority.
+Use a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a readable day. Decide from the window width alone, so navigation stays in place when panels open. Use the same navigation, save status, Legend and traveler menu on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place Focus and Grid / List at the right of the agenda toolbar. Use **View** in the settings menu for visible days, grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Underline the working date in the grid. The days make room for the Library. The details panel slides over the calendar, below the toolbar. A day it would cover moves into view, and the calendar returns when the panel closes. Preserve the working day, selection, scroll position and filter state. Show the first place and a count of additional areas under the date when space allows. The place opens a chronological day overview. Give today’s clock priority.
 
 Let the user complete a common task without configuring the workspace. Use one-step creation for a saved name. Show optional details progressively. Keep the surrounding list or schedule available when editing. On narrow screens, keep actions reachable and give the current task room. The separate phone design is pending.
 
@@ -100,6 +100,12 @@ Use two corner sizes in every theme. Controls, cards, fields, hints and messages
 ## Components
 
 Follow the [UI rules](AGENTS.md#ui-rules) on consistency, special cases and movement.
+
+Use two control heights: 36px for buttons and fields, 32px in toolbars and rows. Fields people type in have a border with at least 3:1 contrast (`--field`). Buttons and toolbar menus use the lighter `--line`.
+
+Build every side panel the same way: [a header](components/ActivityPanel.tsx) with the title, a trash button and close, then the fields, then a fixed footer with a short summary, Cancel and one main action. Confirm removals in [one dialog](components/RemoveDialog.tsx). **Remove** takes something out of the itinerary and **Delete** erases it from the library.
+
+Give an element a hint with `data-hint`, shown by [one shared hint](components/Hints.tsx). Never use `title` or a custom hint. Confirm a finished action with one short message at the bottom. It disappears by itself.
 
 Use the [theme tokens](app/appearance.css) with the [shared fields](app/globals.css) and [workspace layout](app/workspace.css). Show the active tab with a soft fill. Use a short underline for the sidebar selection and a two-pixel ring for keyboard focus. Disabled actions retain their labels. **Appearance** in the settings menu changes the whole workspace in this browser. **View** controls the agenda. **Legend** holds personal trip colors.
 

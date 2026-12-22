@@ -102,15 +102,15 @@ export function AgendaControls({ settings: s, onReview }: { settings: Controls; 
   }, [s.review, s.setReview]);
   const focus = s.everyone ? "Exit overview" : s.review ? "Exit focus mode" : "Focus mode";
   return <div className="agenda-controls">
-    <button className="outline-new ag-focus" aria-label={focus} title={focus} aria-pressed={s.review}
+    <button className="outline-new ag-focus" aria-label={focus} data-hint={focus} aria-pressed={s.review}
       onClick={() => { s.setPanel(undefined); onReview(); }}>
       {s.review ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
     </button>
     <div className="seg ag-views" role="group" aria-label="Agenda view">
-      <button aria-label="Grid" title="Grid" aria-pressed={!s.list} onClick={() => s.change({ list: false })}>
+      <button aria-label="Grid" data-hint="Grid" aria-pressed={!s.list} onClick={() => s.change({ list: false })}>
         <CalendarDays size={14} />
       </button>
-      <button aria-label="List" title="List" aria-pressed={s.list} onClick={() => s.change({ list: true })}>
+      <button aria-label="List" data-hint="List" aria-pressed={s.list} onClick={() => s.change({ list: true })}>
         <List size={14} />
       </button>
     </div>
@@ -216,6 +216,6 @@ function Styles({ initial, colors, close, apply }: {
             onChange={e => setDraft({ ...draft, [key]: e.target.checked })} /> {fields[key]}</label>)}
       </div>}
     </div>
-    <Actions close={close}>For all your trips on this device. The booking mark always stays visible.</Actions>
+    <Actions close={close}>Applies to all your trips</Actions>
   </form>;
 }

@@ -14,7 +14,7 @@
   --action: light-dark(#006c64, #73d6c7);
   --action-hover: light-dark(#00534e, #94e9db);
   --selected: color-mix(in srgb, var(--action) 10%, var(--paper));
-  --field: light-dark(#c8bfb5, #71675e);
+  --field: light-dark(#857b70, #7d736a);
   --alert: light-dark(#8a3128, #ffb6aa);
   --alert-bg: light-dark(#fbede8, #462922);
   /* The only two corner sizes. Pop-ups are dialogs, menus and pickers. */
@@ -72,7 +72,7 @@ button:disabled {
   border-radius: var(--radius);
   color: var(--warm-muted);
   background: var(--selected);
-  font-size: 0.69rem;
+  font-size: .6875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -95,11 +95,11 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 39px;
+  min-height: 36px;
   padding: 7px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius);
-  font-size: 0.82rem;
+  font-size: .8125rem;
   font-weight: 650;
   text-align: center;
 }
@@ -152,7 +152,7 @@ button:disabled {
   display: inline-grid;
   flex: none;
   width: 34px;
-  height: 34px;
+  height: 36px;
   place-items: center;
   padding: 0;
   border-radius: var(--radius);
@@ -176,7 +176,7 @@ button:disabled {
 }
 .shelf-heading h2 {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.023em;
   overflow-wrap: anywhere;
@@ -189,18 +189,19 @@ button:disabled {
   min-height: 36px;
   padding: 5px 14px 5px 10px;
 }
+.collection-title { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .collection-heading > :is(.select-plans, .plan-switch, .library-sort) {
   margin-inline-start: auto;
 }
 @media (min-width: 731px) {
   /* The first action stays put when switching between collection tabs. */
-  .collection-heading h2 { min-width: 9.25rem; }
+  .collection-title { min-width: 11rem; }
   .collection-heading .library-new { min-width: 8.75rem; }
 }
 .shelf-caption {
   margin: 8px 0 13px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: .8125rem;
 }
 
 .search-input,
@@ -208,13 +209,13 @@ button:disabled {
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 35px;
+  min-height: 36px;
   padding: 6px 7px;
   color: var(--ink);
   background-color: var(--paper);
   border: 1px solid var(--field);
   border-radius: var(--radius);
-  font-size: 0.75rem;
+  font-size: .75rem;
 }
 .search-input {
   display: flex;
@@ -250,7 +251,7 @@ button:disabled {
 .library-filters label {
   min-width: 0;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: .75rem;
 }
 
 .idea-list {
@@ -279,7 +280,7 @@ button:disabled {
   min-height: 38px;
   padding: 9px 8px;
   color: var(--action);
-  font-size: 0.8rem;
+  font-size: .8125rem;
   font-weight: 650;
   cursor: pointer;
 }
@@ -324,7 +325,7 @@ button:disabled {
 .idea-card strong,
 .trip-row strong {
   display: block;
-  font-size: 0.81rem;
+  font-size: .8125rem;
   font-weight: 680;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -334,7 +335,7 @@ button:disabled {
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   line-height: 1.26;
   overflow-wrap: anywhere;
 }
@@ -360,7 +361,7 @@ button:disabled {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: .875rem;
 }
 .legend-categories i {
   width: 11px;
@@ -378,7 +379,7 @@ button:disabled {
   border-radius: var(--radius);
   background: transparent;
   color: var(--warm-muted);
-  font-size: 0.76rem;
+  font-size: .75rem;
   font-weight: 650;
 }
 .legend-settings:hover {
@@ -393,7 +394,7 @@ button:disabled {
 .overlap-commitments span {
   display: block;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: .8125rem;
 }
 .notice {
   display: flex;
@@ -422,7 +423,7 @@ button:disabled {
 }
 
 .dialog::backdrop {
-  background: rgb(18 30 22 / 53%);
+  background: rgb(15 25 35 / 50%);
 }
 .dialog > header {
   display: flex;
@@ -438,7 +439,7 @@ button:disabled {
 }
 .dialog > header h2 {
   margin: 0;
-  font: 500 1.65rem/1.15 var(--serif);
+  font: 500 1.5rem/1.15 var(--serif);
   letter-spacing: -0.028em;
 }
 .dialog-header-actions {
@@ -471,19 +472,19 @@ button:disabled {
 }
 .form p {
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: .875rem;
 }
 .form label {
   display: grid;
   gap: 4px;
   min-width: 0;
-  font-size: 0.84rem;
+  font-size: .8125rem;
   font-weight: 650;
 }
 .form :is(input, select, textarea):not([type="checkbox"]) {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
+  min-height: 36px;
   padding: 7px 8px;
   color: var(--ink);
   background: var(--paper);
@@ -524,7 +525,7 @@ button:disabled {
 .form summary {
   padding-block: 4px;
   color: var(--action);
-  font-size: 0.84rem;
+  font-size: .8125rem;
   font-weight: 650;
   cursor: pointer;
 }
@@ -624,13 +625,13 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 33px;
+  min-height: 32px;
   padding: 4px 5px;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: .75rem;
   font-weight: 650;
 }
 .seg button[aria-pressed="true"] {
@@ -641,10 +642,10 @@ button:disabled {
 
 @media (max-width: 540px) {
   .form :is(input, select, textarea):not([type="checkbox"]) {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .search-input > input {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .dialog > header,
   .form {
@@ -667,9 +668,9 @@ button:disabled {
   background: transparent;
   border: 0;
   border-radius: var(--radius);
-  min-height: 30px;
+  min-height: 32px;
   padding: 4px 7px;
-  font-size: 0.76rem;
+  font-size: .75rem;
 }
 .library-tools {
   justify-content: flex-end;
@@ -722,7 +723,7 @@ button:disabled {
 }
 .palette-form p {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: .875rem;
   color: var(--muted);
 }
 .library-filters select,
@@ -761,7 +762,7 @@ button:disabled {
   border-radius: var(--radius);
   color: var(--action);
   background-color: var(--paper);
-  font-size: 0.74rem;
+  font-size: .75rem;
 }
 @media (max-width: 500px) {
   .full .shelf-heading .library-new {
@@ -772,7 +773,7 @@ button:disabled {
   }
 }
 @media (max-width: 365px) {
-  .full .shelf-heading > .count {
+  .full .shelf-heading .count {
     display: none;
   }
 }
@@ -800,7 +801,7 @@ button:disabled {
 }
 .idea-card :is(.column-region, .column-subregion, .column-category) {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: .75rem;
   overflow-wrap: anywhere;
 }
 .logistics {
@@ -810,12 +811,13 @@ button:disabled {
 }
 .logistics h2, .full .shelf-heading h2 {
   margin: 0;
-  font: 1.5rem/1.2 var(--serif);
+  font: 600 1.5rem/1.2 var(--serif);
+  letter-spacing: -.03em;
 }
 .logistics p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.83rem;
+  font-size: .8125rem;
 }
 .leg-list {
   list-style: none;
@@ -833,7 +835,7 @@ button:disabled {
 }
 .leg-list strong {
   display: block;
-  font-size: 0.85rem;
+  font-size: .875rem;
 }
 .leg-list li + li {
   border-top: 1px solid var(--line);
@@ -857,7 +859,7 @@ button:disabled {
 .leg-list small {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: .75rem;
 }
 .leg-time {
   text-align: right;
@@ -901,7 +903,7 @@ button:disabled {
   padding: 4px 9px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: .8125rem;
 }
 .interest-button.compact {
   position: absolute;
@@ -990,7 +992,7 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 0.8rem;
+  font-size: .8125rem;
   color: var(--muted);
 }
 
@@ -1004,14 +1006,14 @@ button:disabled {
   gap: .5rem;
 }
 .ticket-fields legend, .ticket-summary strong { font-weight: 600; }
-.ticket-summary { font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.ticket-summary { font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 
 /* Short entry forms keep the current day and the next action together. */
 .activity-picker { gap: 12px; }
 .activity-picker small { color: var(--muted); }
 .activity-suggestions, .saved-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .activity-suggestions button { white-space: normal; text-align: left; }
-.picker-suggestions { align-content: start; height: 5rem; overflow-y: auto; scrollbar-width: thin; }
+.picker-suggestions { align-content: start; height: calc(2 * 36px + 2 * 8px + 1.25rem); overflow-y: auto; scrollbar-width: thin; }
 .detail-link { color: var(--action); background: transparent; border: none; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; font: inherit; }
 .detail-link { justify-self: start; align-self: start; }
 .saved-feedback { color: var(--action); padding: 5px 12px; margin: 0; overflow-wrap: anywhere; }

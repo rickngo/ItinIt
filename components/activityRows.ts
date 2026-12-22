@@ -84,7 +84,7 @@ export function activityRows(
         subcategory: [a.subcategory || ""],
         status: [
           status,
-          ...visits.map((v) => (v.options ? "Alternative" : v.time ? "Timed" : "Anytime")),
+          ...visits.map((v) => (v.options ? "Option" : v.time ? "Timed" : "Anytime")),
           ...(booked.length ? ["Booked"] : []),
           ...(visits.length > 1 ? ["Multiple visits"] : []),
         ],

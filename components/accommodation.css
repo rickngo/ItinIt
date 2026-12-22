@@ -1,9 +1,5 @@
 .accommodation, .hotel-library.full { font-variant-numeric: tabular-nums; }
-.accommodation {
-  --gap-ink: light-dark(#914306, #ffd390);
-  --gap-paper: light-dark(#fff3dc, #473219);
-}
-.night-summary, .gap-link, .night-copy > span, .hotel-tools, .hotel-compare,
+.night-summary, .night-copy > span, .hotel-tools, .hotel-compare,
 .hotel-compare button, .hotel-results button:not(.hotel-name) {
   display: flex;
   align-items: center;
@@ -16,19 +12,9 @@
   min-height: 36px;
   margin: 10px 0;
 }
-.night-summary h3 { font: 620 1.0625rem var(--serif); margin: 0; color: var(--ink); }
-.gap-link {
-  margin-left: auto;
-  min-height: 35px;
-  padding: 6px 12px;
-  color: var(--gap-ink);
-  font-weight: 650;
-  background: var(--gap-paper);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-}
+.night-summary h3 { font: 620 1rem var(--serif); margin: 0; color: var(--ink); }
+.gap-link { margin-left: auto; }
 .gap-link span { font-weight: 500; }
-.gap-link:hover { border-color: currentColor; }
 .night-strip ol {
   display: grid;
   gap: 8px 6px;
@@ -41,29 +27,17 @@
   container-type: inline-size;
   display: grid;
   min-width: 0;
-  background: light-dark(#eff4fb, #233549);
-  color: light-dark(#305888, #bad9ff);
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-.night-segment[data-status="Booked"] {
-  background: light-dark(#e3f5ee, #103831);
-  color: var(--booked);
-}
-.night-segment[data-status^="Comparing"] {
-  color: light-dark(#64459a, #dbc9ff);
-  background: light-dark(#f0ebfa, #382b50);
-}
-.night-segment[data-status="In transit"] { background: light-dark(#dfeefd,#173b60); }
-.night-segment[data-status="Needs accommodation"] {
-  border: 1px dashed color-mix(in srgb, var(--gap-ink) 60%, transparent);
-  background: var(--gap-paper);
-  color: var(--gap-ink);
-}
-.night-segment:is(.departure,[data-status="No accommodation needed"]) {
-  color: var(--muted);
-  background: var(--canvas);
-}
+/* The icon and word say what a night is. Colors stay free for the Legend's types. */
+.night-segment .night-copy > span { color: var(--muted); }
+.night-segment[data-status="Booked"] .night-copy > span:has(svg) { color: var(--booked); }
+.night-segment[data-status="Needs accommodation"] { border-style: dashed; border-color: var(--field); }
+.night-segment[data-status="Needs accommodation"] .night-copy b { color: var(--action); }
+.night-segment:is(.departure,[data-status="No accommodation needed"],[data-status="In transit"]) { background: var(--canvas); }
 .night-cells, .night-segment > .night-copy { grid-area: 1 / 1; }
 .night-cells { display: grid; min-width: 0; border-radius: inherit; }
 .night-cells > div { position: relative; min-width: 0; border-radius: inherit; }
@@ -121,12 +95,11 @@
 .stay-inputs > strong { color: var(--action); }
 
 .hotel-library.full { container-type: inline-size; }
-.hotel-library.full .shelf-heading h2 { min-width: 0; font: 600 1.15rem var(--serif); }
-.hotel-library .library-layout { margin-left: auto; }
+.hotel-library.full .shelf-heading h2 { font-size: 1.25rem; }
 .hotel-tools { flex-wrap: wrap; margin-block: 10px; }
 .hotel-tools .search-input { flex: 1 1 190px; max-width: 320px; margin: 0; }
-.hotel-tools .library-filters { flex: 1 1 215px; grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 300px; margin: 0; }
 .hotel-tools .activity-grouping select { width: 142px; }
+.hotel-tools select { border-color: var(--line); }
 .hotel-tools .library-sort { width: 124px; padding-right: 24px; }
 .hotel-compare { margin-left: auto; color: var(--muted); font-size: .75rem; }
 .hotel-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -145,7 +118,7 @@
 .hotel-picks button:hover { text-decoration: underline; }
 .hotel-picks button:last-child { background: transparent; }
 .hotel-compare button {
-  border: 1px solid var(--field);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 6px 10px;
   min-height: 36px;
@@ -254,7 +227,7 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
-.stay-comparison h3 { font: 1.2rem var(--serif); margin: 0 auto 0 0; }
+.stay-comparison h3 { font: 1.25rem var(--serif); margin: 0 auto 0 0; }
 .stay-options { display: flex; overflow-x: auto; padding: 4px; gap: 8px; margin: 7px -4px 0; }
 .stay-options article {
   position: relative;
@@ -270,20 +243,17 @@
 }
 .stay-options article[data-active=true] { border-color: var(--action); }
 .stay-options article .activity-link { position: absolute; top: 7px; right: 7px; }
-.stay-options h4 { margin: 0 55px 5px 0; font-size: .92rem; }
+.stay-options h4 { margin: 0 55px 5px 0; font-size: 1rem; }
 .stay-options small, .stay-options strong { font-size: .75rem; color: var(--warm-muted); }
-.stay-options b { font-size: 1.06rem; }
+.stay-options b { font-size: 1rem; }
 .stay-options article > button:last-child { margin-top: auto; }
 .stay-form .stay-move { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--action); }
 .stay-form .stay-move label { display: flex; flex-direction: row; align-items: center; gap: 6px; }
-.stay-panel .stay-form .stay-move select { width: auto; min-height: 31px; padding-right: 28px; }
+.stay-panel .stay-form .stay-move select { width: auto; min-height: 32px; padding-right: 28px; }
 .stay-form .fields.stay-price { grid-template-columns: 1.2fr 1fr .9fr; }
 .stay-form .stay-guests .buttons { margin-top: 7px; }
 .stay-form .activity-link { justify-self: start; }
-.stay-form .remove-stay { color: var(--alert); }
-.stay-impact { background: var(--paper); padding: 10px; border-radius: var(--radius); font-size: .78rem; }
-.stay-impact strong { display: block; color: var(--alert); margin-top: 3px; }
-.stay-form footer .primary { flex: 1; }
+.stay-impact strong { color: var(--alert); }
 @media (max-width: 850px) {
   .stay-form .stay-move label { display: grid; }
   .stay-form .stay-comparison { padding: 0; border: 0; }
@@ -291,26 +261,9 @@
   .stay-form .fields.stay-price { gap: 5px; }
 }
 
-.stay-form footer { flex-wrap: wrap; }
-.stay-form footer .stay-impact, .stay-form footer .error { flex: 1 0 100%; max-height: 18vh; overflow: auto; }
-/* Keep focused controls out from behind the change summary, even at high zoom. */
-.stay-panel:not([hidden]) { display: flex; flex-direction: column; }
-.stay-panel > .stay-form { min-height: 0; grid-template-rows: minmax(0,1fr) auto; }
-.stay-panel > .stay-form > footer { position: static; }
-.stay-inputs {
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  align-content: start;
-  gap: 11px;
-  padding: 4px;
-  margin: -4px;
-  overflow: auto;
-  scrollbar-width: thin;
-  scroll-padding-block: 10px;
-}
 .stay-area { min-height: 1.05rem; }
 
 .stay-inputs > :is(details,button) { scroll-margin-block: 8px; }
 .stay-form .fields > label { min-width: 0; }
 .stay-form .fields input { min-width: 0; }
-.stay-panel .stay-form .stay-impact { overflow-wrap: anywhere; }
+

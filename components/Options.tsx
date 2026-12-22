@@ -62,7 +62,7 @@ export default function Options({
   }
 
   return (
-    <section className="extra" aria-label="Alternatives">
+    <section className="extra" aria-label="Options">
       {options.map((option, index) => {
         const activity = saved.get(option.id);
         return (
@@ -163,11 +163,11 @@ export function OptionReview({
       ? option.id !== decision.chosenId
       : option.id === decision.optionId,
   );
-  const place = item.title.trim() || "this slot";
+  const place = item.title.trim() || "this plan";
   const question = choosing
     ? remaining.length === 1
       ? `Keep ${remaining[0].title.trim() || "the other option"} as a backup for ${place}?`
-      : `Which alternatives should stay as backups for ${place}?`
+      : `Which options should stay as backups for ${place}?`
     : `Remove ${remaining[0]?.title || "this option"} from ${place}?`;
 
   return (
@@ -186,7 +186,7 @@ export function OptionReview({
                 <p className="option-booking">
                   Booked{booking.reference && ` · ${booking.reference}`}
                   {removing &&
-                    ". Removing this option will remove its booking from the slot."}
+                    ". Its booking details go with it."}
                 </p>
               )}
               {choosing && (
@@ -205,7 +205,7 @@ export function OptionReview({
                   }}
                 >
                   <option value="keep">Keep as backup</option>
-                  <option value="remove">Remove from this slot</option>
+                  <option value="remove">Remove</option>
                 </select>
               )}
             </li>
@@ -221,7 +221,7 @@ export function OptionReview({
           className="primary"
           onClick={() => onConfirm(choosing ? removeIds : [decision.optionId])}
         >
-          {choosing ? "Confirm choice" : "Remove from this slot"}
+          {choosing ? "Confirm choice" : "Remove"}
         </button>
       </footer>
     </div>

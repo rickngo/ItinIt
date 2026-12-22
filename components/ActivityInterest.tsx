@@ -161,7 +161,7 @@ export function InterestButton({
         aria-label={name ? "Interested in " + name : "Interested"}
         aria-pressed={active}
         aria-describedby={hasInterest ? tooltipId : undefined}
-        title={hasInterest ? undefined : "Mark as interested"}
+        data-hint={name && !hasInterest ? "Interested" : undefined}
         disabled={disabled}
         onClick={onToggle}
         onPointerEnter={(event) => {

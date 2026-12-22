@@ -70,7 +70,7 @@ test("switching a new plan to transport leaves no empty draft", async ({ page })
   await page.getByRole("button", { name: /^Add an activity on/ }).first().click();
   await button(page, "More options").click();
   await page.getByRole("combobox", { name: /^Type/ }).selectOption("transport");
-  await expect(page.getByRole("dialog", { name: "Add journey" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Add transport" })).toBeVisible();
   await panel(page).getByRole("button", { name: "Cancel" }).click();
   await expect(panel(page)).toHaveCount(0);
   await expect(button(page, "Resume")).toHaveCount(0);

@@ -282,9 +282,6 @@ export function dayGaps(plans: Plan[], start: number, end: number, periods: Minu
 
 export function openLabel(gap: Gap) {
   if (gap.divided || (gap.before && gap.after)) return "";
-  if (!gap.before && !gap.after) return "Day open";
-  if (gap.start < 12 * 60 && gap.end >= 12 * 60) return "Morning open";
-  if (gap.start < 17 * 60 && gap.end >= 17 * 60) return "Afternoon open";
-  if (gap.start < 20 * 60 && gap.end >= 21 * 60) return "Evening open";
-  return "";
+  if (!gap.before && !gap.after) return "Free all day";
+  return gap.after ? "Free until " + clockLabel(gap.end) : "Free from " + clockLabel(gap.start);
 }

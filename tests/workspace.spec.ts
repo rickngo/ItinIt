@@ -53,9 +53,9 @@ test("shares each collection's search and filters without losing the working day
 
 test("offers General by keyboard and creates a new routine on every drop", async ({ page }) => {
   await open(page);
-  const general = page.locator("#planning-sidebar summary").filter({ hasText: /^General/ });
+  const general = page.locator("#planning-sidebar summary").filter({ hasText: /^Reusable/ });
   await general.press("Enter");
-  const routines = page.getByRole("group", { name: "General activities" });
+  const routines = page.getByRole("group", { name: "Reusable activities" });
   await expect(routines.getByRole("button")).toHaveText([
     /Break\s*30 min/, /Freshen Up\s*30 min/, /Check In\s*15 min/, /Check Out\s*15 min/, /Manage/,
   ]);
@@ -382,6 +382,6 @@ test("gives every side panel the same width", async ({ page }) => {
   await expect(panel.getByRole("heading", { name: "Edit stay" })).toBeVisible();
   expect(await width()).toBe(visit);
   await page.getByRole("button", { name: /^Train to Arashiyama/ }).first().press("Enter");
-  await expect(panel.getByRole("heading", { name: "Edit journey" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Edit transport" })).toBeVisible();
   expect(await width()).toBe(visit);
 });

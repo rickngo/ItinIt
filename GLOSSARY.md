@@ -49,20 +49,24 @@ A saved idea for something to do on a **Trip**, including a meal. Its name, loca
 **Visit**:
 One occurrence of an **Activity** in an **Itinerary**. Each visit has its own schedule, notes and booking details.
 
+**Outing**:
+A block of time in one area that can hold **Visits** and possible stops.
+_Avoid_: Region block
+
 **Confirmed booking**:
 A reservation made with a provider. Its confirmed date, time and time zone can differ from the current plan in the **Itinerary**.
 
 **Accommodation**:
-A place the group can stay, such as a hotel. Saving a place does not commit the group to dates.
+A place the group can stay, such as a hotel. Saving a place does not commit the group to dates. The app says **hotel**.
 
 **Stay**:
 A period at one **Accommodation**, from check-in through the night before checkout. A stay can be planned before it has a **Confirmed booking**.
 
 **Journey**:
-Travel from an origin to a destination across one or more **Legs**. A journey can be assigned to a day before the traveler knows the times.
+Travel from an origin to a destination across one or more **Legs**. A journey can be assigned to a day before the traveler knows the times. The app says **transport**.
 
 **Leg**:
-One segment of a **Journey** with its own departure, arrival, mode of transport, passengers and optional booking.
+One segment of a **Journey** with its own departure, arrival, mode of transport, passengers and optional booking. The app says **part**.
 
 **Split**:
 A period of a **Trip** when travelers follow two or more parallel **Paths**. It can last part of a day or span several days.
@@ -74,4 +78,4 @@ The plan followed by one traveler or several travelers together during a **Split
 A single **Visit** shared across separate plans. Participants share its schedule, visit notes and any **Confirmed booking**, subject to their access.
 
 **Alternative**:
-One of several options being considered for the same place in the **Itinerary**. Choosing between alternatives is a separate decision from dividing travelers into **Paths**.
+One of several options being considered for the same place in the **Itinerary**. Choosing between alternatives is a separate decision from dividing travelers into **Paths**. The app says **option**.

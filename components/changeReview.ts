@@ -75,7 +75,9 @@ export function changeReview(base: Trip, next: Trip) {
     const from = old && when(old);
     const to = planned ? when(planned) : "Remove";
     const detail = from && from !== to ? from + " → " + to : to;
-    rows.push([name(item), detail, people].filter(Boolean).join(" · "));
+    // Without this, a change to the notes alone would look like no change at all.
+    const notes = old && planned && old.notes !== planned.notes && "Notes: " + (planned.notes || "none");
+    rows.push([name(item), detail, people, notes].filter(Boolean).join(" · "));
     if (planned) {
       for (const other of planned.conflictIds ?? []) {
         const key = JSON.stringify([other, id].sort());

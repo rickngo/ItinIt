@@ -63,12 +63,12 @@ test("keeps a reference with its own alternative while weighing another booking"
   await openPlanner(page);
   await event(page, "Pottery studio visit").click();
   const panel = active(page);
-  await button(page, "Add alternatives").click();
+  await button(page, "Add options").click();
   await panel
     .getByLabel("Add a saved activity")
     .selectOption({ label: "Morning coffee" });
   await panel.getByText("Notes & booking", { exact: true }).click();
-  const choice = panel.getByLabel("Booked alternative");
+  const choice = panel.getByLabel("Booked option");
   const reference = panel.getByLabel("Booking reference");
   await reference.fill("STUDIO-42");
   await choice.selectOption({ label: "Morning coffee" });
@@ -112,7 +112,7 @@ test("preserves both saved confirmations after inspecting a booked backup", asyn
   await openPlanner(page, trip);
   await event(page, "Birthday outing").click();
   const panel = active(page);
-  const choice = panel.getByLabel("Booked alternative");
+  const choice = panel.getByLabel("Booked option");
   if (!(await choice.isVisible()))
     await panel.getByText("Notes & booking", { exact: true }).click();
   await choice.selectOption({ label: "Morning coffee" });
@@ -217,7 +217,7 @@ test("puts keyboard entry and validation recovery on the relevant field", async 
   await quick.fill("Kyoto evening market");
   await quick.press("Enter");
   const form = active(page);
-  await expect(form.getByLabel("Activity name")).toBeFocused();
+  await expect(form.getByLabel("Name", { exact: true })).toBeFocused();
   const duration = form.getByLabel("Duration (min)");
   await duration.fill("0");
   await expect(duration).toHaveAccessibleDescription(/Duration must be/);

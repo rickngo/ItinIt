@@ -125,7 +125,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
             <button
               disabled={pending}
               aria-label={"Remove " + ed.email}
-              title="Remove access"
+              data-hint="Remove access"
               className="icon"
               onClick={() =>
                 void run(async () => {
@@ -143,7 +143,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
       })}
       <hr />
       <h3>View link</h3>
-      <p>Anyone with the link can see the schedule and the hotel’s address. They can’t change anything.</p>
+      <p>Anyone with the link can see the schedule and hotel address.</p>
       {url && (
         <input readOnly aria-label="View link" value={url} onFocus={(e) => e.target.select()} />
       )}
