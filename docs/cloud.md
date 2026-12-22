@@ -1,5 +1,7 @@
 # Google sign-in and shared trips
 
+This page covers setup and database rules. [How sign-in and sharing work](sharing.md) explains the design in plain terms, including its limits and open questions.
+
 The agenda and activity library work with browser storage immediately. To enable cloud trips, use a Supabase project and credentials for a Google OAuth web client.
 
 1. Apply the SQL files in `supabase/migrations` to the selected project in filename order. The first migration creates trips and editor access. The second stores activities and agenda entries in individually versioned rows. The third exposes transport endpoints and subcategory icons on public itineraries. The fourth stores each traveler's interest in a saved activity. The fifth validates group splits. The sixth, [separate plans](../supabase/migrations/202612170001_separate_plans.sql), supports multi-day periods, validates attendance exceptions and projects anonymous schedules. The seventh, [accommodation](../supabase/migrations/202612170002_accommodation.sql), validates stay guests, options and private overnight overrides. The eighth, [transport](../supabase/migrations/202612180001_transport.sql), validates journeys, local dates, connections and per-leg passengers. The ninth, [traveler links](../supabase/migrations/202612180002_traveler_links.sql), adds private account associations and protects the roster. The tenth, [joining and owner corrections](../supabase/migrations/202612180003_joining.sql), adds account names, first-join behavior and owner reassignment. Apply all ten before enabling this client for cloud planning. Older projections can show a candidate as the chosen hotel or expose private group labels. Existing cloud trips upgrade on their next edit.
@@ -8,6 +10,31 @@ The agenda and activity library work with browser storage immediately. To enable
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the project's ignored `.env.local`. See [.env.example](../.env.example). Restart the development server or rebuild the deployment.
 5. Open the account menu and sign in with Google. New trips are saved to the account. To share a device-local trip, choose **Share trip → Save a cloud copy**. The owner can grant editor access by verified Google email. Send the app URL to the invited person. Signing in with that account opens the shared workspace on their next load.
 6. A read-only link shows scheduled plans and excludes private booking details, candidate lists and library-only activities. Creating a new link replaces the previous link; disabling it takes effect on future reads.
+
+## Beta setup
+
+Beta uses its own Supabase project, holding only test data. Set it up in this order. Never commit the Google client secret, the database password or a Supabase secret key.
+
+1. **Database.** Apply the migrations as described above. Beta's were applied through the Supabase connector, which records its own timestamps. Apply new files there the same way. `supabase db push` would try to run the existing files again.
+2. **Google Cloud.** Use an **External** audience and only the `openid`, `userinfo.email` and `userinfo.profile` scopes. Create a **Web application** client for beta.
+   - Authorized JavaScript origin: the beta site origin.
+   - Authorized redirect URI: `https://<beta-project-ref>.supabase.co/auth/v1/callback`.
+3. **Supabase Auth.** Enable Google with that client's ID and secret. Set the Site URL to the beta origin. Add `<beta-origin>/**` to the redirect URLs, and `http://localhost:3000/**` for local work. If email sign-in is enabled for test accounts, keep **Confirm email** on.
+4. **Vercel.** Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for **Preview** only, limited to the `codex/beta` branch. Leave **Production** unticked. Redeploy, because these values are fixed when the site is built.
+5. **Check.** Sign in, save a cloud copy and reload. Invite a second account. Open a view link signed out, disable it and check that it stops working.
+
+## Production order
+
+Production is not connected as of December 22, 2026. This is the proposed order. It is [not yet confirmed](sharing.md#open-questions), and every production step needs the user's approval.
+
+1. Finish the checks on beta.
+2. Create a second Supabase project and apply the same migrations.
+3. Create a second client in the same Google Cloud project, with the production origin and the new project's callback address.
+4. Set the production Site URL and redirect URL in the new Supabase project. Enable Google only. Do not add localhost or beta addresses.
+5. Add the two variables in Vercel for **Production** only, then release.
+6. Repeat the checks on the live site, then invite friends. Accounts and trips do not carry over from beta.
+
+## Collaboration and database rules
 
 Updates to separate records can merge across editors. Concurrent changes to the same record are reported for review. A region move commits the outing and its timed visits together. The warning preference belongs to the signed-in account or the local browser when signed out.
 

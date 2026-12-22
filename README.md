@@ -55,7 +55,7 @@ In **Activities**, choose **Select → Edit activities** for shared categories, 
 
 The **Undo** and **Redo** icons cover your own saved trip changes in this open page. Use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside text fields. Each group edit is one step. A new edit clears Redo. If someone else changed the same item, review their latest work or skip the blocked step. Reloading clears history.
 
-Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md).
+Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md). See [how sign-in and sharing work](docs/sharing.md) for who can see and change what.
 
 ## Verify changes
 
