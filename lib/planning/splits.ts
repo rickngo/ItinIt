@@ -1,9 +1,5 @@
 /** Separate plans: splitting the group, moving the period and ending it. */
 import {
-  type Path,
-  type TimeRange,
-  type Traveler,
-  type Trip,
   activityVisit,
   addDays,
   attendees,
@@ -14,9 +10,13 @@ import {
   instantAt,
   newId,
   newRow,
+  type Path,
   pathFor,
   shiftRange,
   timeOverlaps,
+  type TimeRange,
+  type Traveler,
+  type Trip,
   validateTrip,
   visitPath,
   zoneForClock,

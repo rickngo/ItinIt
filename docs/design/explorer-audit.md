@@ -46,7 +46,7 @@ These are defects or shortcuts in the study. They are not findings against the b
 | Public itinerary | Missing | Retain a separate read-only view, anonymous group switching and the restricted server projection. Exclude unscheduled ideas, candidate lists, Interest, identities and private notes or confirmations. Test revoked links. |
 | Device and responsive state | Partial | Explorer remembers grouping where browser storage works. It has a 920 px minimum and resets example plans on reload. Keep existing narrow-screen and touch access, logical focus, keyboard moves, zoom, reachable actions and browser preference recovery. |
 
-Evidence — [Planner](../../components/Planner.tsx), [draft handling](../../components/useVisitPanels.ts), [workspace state](../../components/useWorkspace.ts), [recovery](../../components/Recovery.tsx), [account controls](../../components/Account.tsx), [public reader](../../components/SharedAgenda.tsx), [cloud setup](../cloud.md), [workspace tests](../../tests/workspace.spec.ts), [desktop review tests](../../tests/desktop-review.spec.ts) and [appearance tests](../../tests/appearance.spec.ts).
+Evidence — [Planner](../../components/planner/Planner.tsx), [draft handling](../../components/planner/useVisitPanels.ts), [workspace state](../../components/planner/useWorkspace.ts), [recovery](../../components/planner/Recovery.tsx), [account controls](../../components/trips/Account.tsx), [public reader](../../components/trips/SharedAgenda.tsx), [cloud setup](../cloud.md), [workspace tests](../../tests/workspace.spec.ts), [desktop review tests](../../tests/desktop-review.spec.ts) and [appearance tests](../../tests/appearance.spec.ts).
 
 ### Itinerary and Library
 
@@ -63,7 +63,7 @@ Evidence — [Planner](../../components/Planner.tsx), [draft handling](../../com
 | Alternatives, removal and repeat use | Missing | Preserve undecided slots, choosing a primary, per-option bookings and backup decisions. Unscheduling should keep the saved idea. Deleting research requires dependency checks. |
 | Multi-select and history | Missing | Restore Select, range and toggle selection, move day, shift time, duplicate and remove, including booking and overlap review. Never copy private ticket details. |
 
-Evidence — [agenda](../../components/Agenda.tsx), [settings](../../components/AgendaSettings.tsx), [drag](../../components/agendaDrag.ts), [Library](../../components/Library.tsx), [alternatives](../../components/Options.tsx), [group actions](../../components/GroupEdits.tsx), [agenda tests](../../tests/agenda-views.spec.ts), [interaction tests](../../tests/agenda-backlog.spec.ts), [traveler tests](../../tests/traveler.spec.ts) and [group edit tests](../../tests/group-edits.spec.ts).
+Evidence — [agenda](../../components/agenda/Agenda.tsx), [settings](../../components/agenda/AgendaSettings.tsx), [drag](../../components/agenda/agendaDrag.ts), [Library](../../components/library/Library.tsx), [alternatives](../../components/visits/Options.tsx), [group actions](../../components/selection/GroupEdits.tsx), [agenda tests](../../tests/agenda-views.spec.ts), [interaction tests](../../tests/agenda-backlog.spec.ts), [traveler tests](../../tests/traveler.spec.ts) and [group edit tests](../../tests/group-edits.spec.ts).
 
 ### Activities
 
@@ -76,7 +76,7 @@ Evidence — [agenda](../../components/Agenda.tsx), [settings](../../components/
 | Placements | Partial | Go beyond date ticks. Show each visit with exact range, Anytime, nested or alternative status, bookings, mismatches, and actions to edit or locate it on the agenda. |
 | Bulk activity edits | Missing | Restore Select all shown and edits to category, subcategory, region, subregion and suggested duration. Existing visit times remain unchanged. |
 
-Evidence — [collection](../../components/ActivityCollection.tsx), [columns and facets](../../components/activityRows.ts), [fields](../../components/ActivityFields.tsx), [details](../../components/ActivityPanel.tsx), [Interest](../../components/ActivityInterest.tsx) and [activity tests](../../tests/activity-entry.spec.ts).
+Evidence — [collection](../../components/library/ActivityCollection.tsx), [columns and facets](../../components/library/activityRows.ts), [fields](../../components/library/ActivityFields.tsx), [details](../../components/library/ActivityPanel.tsx), [Interest](../../components/library/ActivityInterest.tsx) and [activity tests](../../tests/activity-entry.spec.ts).
 
 ### Accommodation
 
@@ -90,7 +90,7 @@ Evidence — [collection](../../components/ActivityCollection.tsx), [columns and
 | Exceptional nights | Missing | Restore automatic in-transit coverage for the relevant passenger, no accommodation needed, manual overrides, reasons and return to automatic coverage. Never erase another stay. |
 | Cancellation reminders | Partial | A text policy and deadline field do not surface the beta’s seven-day alerts. Keep the deadline tied to the actual booking, including a backup. |
 
-Evidence — [night strip](../../components/TripLogistics.tsx), [stay editor](../../components/StayEditor.tsx), [comparison](../../components/StayOptions.tsx), [coverage](../../lib/accommodation.ts) and [stay tests](../../tests/accommodation.spec.ts).
+Evidence — [night strip](../../components/stays/Accommodation.tsx), [stay editor](../../components/stays/StayEditor.tsx), [comparison](../../components/stays/StayOptions.tsx), [coverage](../../lib/accommodation.ts) and [stay tests](../../tests/accommodation.spec.ts).
 
 ### Transport and local time
 
@@ -102,7 +102,7 @@ Evidence — [night strip](../../components/TripLogistics.tsx), [stay editor](..
 | Dates, zones and elapsed time | Partial | The demo accepts minute precision on a single JST day. Retain independent departure and arrival dates and zones, time-zone suggestions from airport codes, overnight legs, daylight-saving ambiguity, date-line crossing, and clock changes for actual passengers. |
 | Passengers and tickets | Partial | A journey-level checkbox cannot represent distinct passengers, confirmations, seats, references, notes or original times on separate legs. Keep each ticket with its leg and each passenger with their clock and coverage. |
 
-Evidence — [journey list](../../components/Transport.tsx), [journey editor](../../components/JourneyEditor.tsx), [leg fields](../../components/LegFields.tsx), [time logic](../../lib/timeZones.ts), [transport tests](../../tests/transport.spec.ts) and [zone tests](../../tests/time-zones.spec.ts).
+Evidence — [journey list](../../components/transport/Transport.tsx), [journey editor](../../components/transport/JourneyEditor.tsx), [leg fields](../../components/transport/LegFields.tsx), [time logic](../../lib/timeZones.ts), [transport tests](../../tests/transport.spec.ts) and [zone tests](../../tests/time-zones.spec.ts).
 
 ### Travelers, collaboration and privacy
 
@@ -113,7 +113,7 @@ Evidence — [journey list](../../components/Transport.tsx), [journey editor](..
 | Parallel plans | Missing | Start from the toolbar or a visit. Support overlapping paths, shared or copied events, explicit attendance, independent copies without tickets, previews, changes to membership, another split, moving and resizing. Ending a split retains visits by default. |
 | Shared writing | Missing | Merge independent changes, surface same-record conflicts, retain failed drafts and prevent stale actions from overwriting newer edits. Keep permissions and projection at the data boundary. |
 
-Evidence — [travelers](../../components/Travelers.tsx), [split editor](../../components/SplitEditor.tsx), [planning operations](../../lib/planning.ts), [cloud operations](../../lib/cloud.ts), [split tests](../../tests/split-paths.spec.ts), [attendance tests](../../tests/attendance.spec.ts), [account and public-link tests](../../tests/traveler-links.spec.ts) and [deletion tests](../../tests/traveler-deletion.spec.ts).
+Evidence — [travelers](../../components/travelers/Travelers.tsx), [split editor](../../components/travelers/SplitEditor.tsx), [planning operations](../../lib/planning.ts), [cloud operations](../../lib/cloud.ts), [split tests](../../tests/split-paths.spec.ts), [attendance tests](../../tests/attendance.spec.ts), [account and public-link tests](../../tests/traveler-links.spec.ts) and [deletion tests](../../tests/traveler-deletion.spec.ts).
 
 ## What should stay in the application layer
 

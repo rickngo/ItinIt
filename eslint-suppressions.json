@@ -1,15 +1,15 @@
 {
-  "components/ActivityCollection.tsx": {
+  "components/library/ActivityCollection.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 3
     }
   },
-  "components/ActivityInterest.tsx": {
+  "components/library/ActivityInterest.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "components/AgendaSettings.tsx": {
+  "components/agenda/AgendaSettings.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
@@ -17,82 +17,82 @@
       "count": 2
     }
   },
-  "components/Appearance.tsx": {
+  "components/planner/Appearance.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
-  "components/HotelCollection.tsx": {
+  "components/library/HotelCollection.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 2
     }
   },
-  "components/OutingHeader.tsx": {
+  "components/agenda/OutingHeader.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "components/RemoveTrip.tsx": {
+  "components/trips/RemoveTrip.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
-  "components/SharedAgenda.tsx": {
+  "components/trips/SharedAgenda.tsx": {
     "@next/next/no-html-link-for-pages": {
       "count": 1
     }
   },
-  "components/TimeZoneField.tsx": {
+  "components/ui/TimeZoneField.tsx": {
     "react-hooks/use-memo": {
       "count": 1
     }
   },
-  "components/Transport.tsx": {
+  "components/transport/Transport.tsx": {
     "react-hooks/static-components": {
       "count": 1
     }
   },
-  "components/TripHeader.tsx": {
+  "components/planner/TripHeader.tsx": {
     "@next/next/no-html-link-for-pages": {
       "count": 1
     }
   },
-  "components/TripLogistics.tsx": {
+  "components/stays/Accommodation.tsx": {
     "react-hooks/refs": {
       "count": 1
     }
   },
-  "components/useActivityEdits.ts": {
+  "components/library/useActivityEdits.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "components/useStayForm.ts": {
+  "components/stays/useStayForm.ts": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
-  "components/useTooltip.ts": {
+  "components/ui/useTooltip.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "components/useTravelerChanges.ts": {
+  "components/travelers/useTravelerChanges.ts": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
-  "components/useTripColors.ts": {
+  "components/planner/useTripColors.ts": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
-  "components/useTripView.ts": {
+  "components/planner/useTripView.ts": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
-  "components/useTrips.ts": {
+  "components/trips/useTrips.ts": {
     "react-hooks/refs": {
       "count": 1
     },
@@ -100,7 +100,7 @@
       "count": 1
     }
   },
-  "components/useWorkspace.ts": {
+  "components/planner/useWorkspace.ts": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }

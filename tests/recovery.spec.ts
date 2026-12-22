@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { changeReview } from "../components/changeReview";
+import { changeReview } from "../components/selection/changeReview";
 import { agendaItems, itineraryNames } from "../lib/model";
 import { databaseMessage } from "../lib/cloud";
 import { applyItem, keepMine } from "../lib/planning";

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
-import SharedAgenda from "@/components/SharedAgenda";
+import SharedAgenda from "@/components/trips/SharedAgenda";
 import { cloudConfigured, supabaseUrl, supabaseKey } from "@/lib/cloud";
 import { decodeSharedTrip } from "@/lib/model";
 

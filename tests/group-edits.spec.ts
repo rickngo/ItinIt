@@ -14,7 +14,7 @@ import {
   saveJourney,
   selectionScope,
 } from "../lib/planning";
-import { changeReview } from "../components/changeReview";
+import { changeReview } from "../components/selection/changeReview";
 
 const btn = (p: Page | Locator, name: string) => p.getByRole("button", { name, exact: true });
 const card = (p: Page, text: string) => p.locator("button.ag-event-title").filter({ hasText: text }).first();

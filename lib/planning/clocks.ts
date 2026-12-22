@@ -1,11 +1,11 @@
 /** Keeping plans at the right local time when the trip's zone or a flight changes. */
 import {
-  type TimeRange,
-  type Trip,
   clockFields,
   flightLandings,
   makeRange,
   shiftRange,
+  type TimeRange,
+  type Trip,
   validateTrip,
   zoneAtInstant,
   zoneForClock,

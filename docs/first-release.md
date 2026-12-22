@@ -322,4 +322,4 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 
 **Code**
 
-- [ ] Split up the largest files, [Planner](../components/Planner.tsx), [Agenda](../components/Agenda.tsx) and [Forms](../components/Forms.tsx), with no change in behavior. While doing it, move the booking, attendance and overlap checks (`commitEdit` in Planner) into their own file. Do it in a new session. The UI review fixes that had to land first are done.
+- [ ] Split up the largest files, [Planner](../components/planner/Planner.tsx), [Agenda](../components/agenda/Agenda.tsx) and [Forms](../components/Forms.tsx), with no change in behavior. While doing it, move the booking, attendance and overlap checks (`commitEdit` in Planner) into their own file. Do it in a new session. The UI review fixes that had to land first are done.

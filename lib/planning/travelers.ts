@@ -1,19 +1,19 @@
 /** Adding and removing travelers. */
 import { dateRange, stayWord } from "../accommodation";
 import {
-  type HotelStay,
-  type TimedVisit,
-  type Traveler,
-  type Trip,
   agendaItems,
   attendees,
   formatDate,
   formatTime,
+  type HotelStay,
   localEndpoint,
   passengers,
   pathFor,
   stayOptions,
+  type TimedVisit,
   transportLeg,
+  type Traveler,
+  type Trip,
   visitPath,
 } from "../model";
 import { assignVisit } from "./attendance";

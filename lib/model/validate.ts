@@ -2,7 +2,7 @@
 import { addDays, formatDate } from "./dates";
 import { pendingArrival } from "./journeys";
 import { attendees, visitPath } from "./people";
-import { type Collection, type Trip, collections, tripSchema } from "./schema";
+import { type Collection, collections, type Trip, tripSchema } from "./schema";
 import { clockFields, fitsSplit, localEndpoint, timeOverlaps } from "./time";
 import { stayOptions } from "./trip";
 

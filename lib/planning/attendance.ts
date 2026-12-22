@@ -1,16 +1,16 @@
 /** Who goes to which visit, and which separate plan it belongs to. */
 import {
-  type Path,
-  type Split,
-  type TimeRange,
-  type TimedVisit,
-  type Trip,
   activityVisit,
   attendees,
   fitsSplit,
+  type Path,
   pathFor,
   samePeople,
+  type Split,
+  type TimedVisit,
   timeOverlaps,
+  type TimeRange,
+  type Trip,
   validateTrip,
   visitPath,
 } from "../model";

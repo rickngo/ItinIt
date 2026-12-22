@@ -1,10 +1,6 @@
 /** Adding, editing, moving and deleting single plans and saved activities. */
 import { defaultGuests } from "../accommodation";
 import {
-  type Item,
-  type TimeRange,
-  type TimedVisit,
-  type Trip,
   activityVisit,
   addDays,
   agendaItems,
@@ -12,6 +8,7 @@ import {
   daysBetween,
   fitsSplit,
   flightLandings,
+  type Item,
   libraryItem,
   makeRange,
   newId,
@@ -20,6 +17,9 @@ import {
   reusableActivities,
   shiftRange,
   stayOptions,
+  type TimedVisit,
+  type TimeRange,
+  type Trip,
   visitPath,
   zoneAtInstant,
   zoneForClock,

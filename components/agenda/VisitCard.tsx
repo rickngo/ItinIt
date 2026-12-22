@@ -1,0 +1,166 @@
+"use client";
+
+import type { LucideIcon } from "lucide-react";
+import { formatTime, localEndpoint } from "@/lib/model";
+import { itemIcon } from "../ui/itemIcons";
+import { categoryNames } from "../ui/items";
+import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
+import { ResizeHandle } from "./ResizeHandle";
+import type { Positioned } from "./agendaLayout";
+import { itemColor } from "./itemColor";
+import type { AgendaState } from "./useAgenda";
+import { visitDetails, type VisitDetails } from "./visitDetails";
+
+/** A flight, train or other leg: both clocks, and where it leaves and lands. */
+function LegContent({
+  list,
+  span,
+  end,
+  details,
+  icon: Icon,
+}: {
+  list: boolean;
+  span: Positioned;
+  end: number;
+  details: VisitDetails;
+  icon: LucideIcon;
+}) {
+  const { item, start } = span;
+  const { bookingLabel, landing, leg, mismatch } = details;
+  if (!leg) return null;
+  return (
+    <>
+      <CardMarks
+        booking={bookingLabel}
+        mismatch={mismatch}
+        conflict={item.conflict}
+        attending={item.unusualAttendance ? item.attendeeIds?.length : undefined}
+      />
+      {(span.endpoint || span.legSegment === "middle") && (
+        <span className="ag-event-meta">
+          {span.endpoint === "departure"
+            ? "Departs " + item.route?.from
+            : landing
+              ? (item.landing ? "Lands at " : "Arrives at ") + item.route?.to
+              : "In transit"}
+        </span>
+      )}
+      <span className="ag-event-name ag-activity-title">
+        <Icon size={14} aria-hidden="true" />
+        <span data-name>{leg.route}</span>
+      </span>
+      <span className="ag-leg-times">
+        {leg.clocks}
+        <span>{leg.duration}</span>
+      </span>
+      {leg.differentClocks && (list || end - start >= 80) && (
+        <span className="ag-leg-endpoints">
+          Departs · {leg.departure}
+          <br />
+          Arrives · {leg.arrival}
+        </span>
+      )}
+      {!list && landing && span.legSegment === "last" && (
+        <span className="ag-landing-time" aria-hidden="true">
+          {item.route?.to} · {formatTime(localEndpoint(item.arrival!).time)}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** One visit or journey leg on the calendar, on its own or inside an outing. */
+export function VisitCard({
+  agenda,
+  span,
+  baseline,
+  container,
+}: {
+  agenda: AgendaState;
+  span: Positioned;
+  baseline: number;
+  container?: "region";
+}) {
+  const {
+    canEdit,
+    canResize,
+    cardMinimum,
+    cards,
+    dragProps,
+    dropTarget,
+    list,
+    onEdit,
+    placement,
+    preview,
+    pick,
+  } = agenda;
+  const { item, start } = span;
+  const end = preview?.id === item.id ? preview.end : span.end;
+  const details = visitDetails(agenda, span, end);
+  const { title, time, location, decision, bookingLabel, mismatch, people, participants, leg, label } =
+    details;
+  const cardStyle = container
+    ? placement({ ...span, end }, baseline, 0, 2, 0)
+    : placement({ ...span, end }, baseline, cardMinimum(span));
+  const icon = itemIcon(item.category, item.subcategory);
+  const content = leg ? (
+    <LegContent list={list} span={span} end={end} details={details} icon={icon} />
+  ) : (
+    <CardContent
+      settings={cards}
+      icon={icon}
+      title={title}
+      time={time}
+      participants={participants}
+      category={item.tags?.join(", ") || categoryNames[item.category]}
+      duration={durationLabel(end - start)}
+      location={location || item.region}
+      attending={item.unusualAttendance ? item.attendeeIds?.length : undefined}
+      conflict={item.conflict || item.crossing}
+      decision={decision}
+      booking={bookingLabel}
+      mismatch={mismatch}
+      people={people}
+    />
+  );
+  return (
+    <article
+      data-ag-entry={item.id}
+      className={`ag-event ag-${item.category}${leg ? " ag-leg" : ""}${container === "region" ? " ag-region-visit" : ""}`}
+      data-minute={start}
+      data-leg-segment={span.legSegment}
+      data-style={cards.style}
+      style={{ ...(list ? {} : cardStyle), ...itemColor(agenda, item) }}
+      data-moving={!!container && !list && dropTarget?.sourceId === item.id}
+      {...(!leg || span.legSegment === "first" || span.legSegment === "only" ? dragProps(item) : {})}
+    >
+      {canEdit ? (
+        <button
+          type="button"
+          className="ag-event-title"
+          aria-label={label}
+          {...pick(item.id)}
+          onClick={() => onEdit?.(item.id)}
+        >
+          {content}
+        </button>
+      ) : (
+        <div
+          className="ag-event-title"
+          tabIndex={container && !list ? 0 : undefined}
+          role="group"
+          aria-label={label}
+        >
+          {content}
+          {item.conflict && <span className="ag-sr">Time conflict</span>}
+        </div>
+      )}
+      {container && !list && (
+        <span className="ag-visit-focus">
+          {title} · {time}
+        </span>
+      )}
+      {canResize && !leg && <ResizeHandle agenda={agenda} span={span} />}
+    </article>
+  );
+}

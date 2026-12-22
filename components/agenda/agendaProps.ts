@@ -1,0 +1,43 @@
+import type { Category, Trip } from "@/lib/model";
+import type { Selection } from "../selection/selection";
+import type { Palette } from "../ui/CategoryColors";
+import type { CardSettings } from "./AgendaCard";
+import type { AgendaSettings } from "./AgendaSettings";
+import type { DraftKind } from "./agendaDrag";
+
+export type AgendaProps = {
+  selection?: Selection;
+  trip: Trip;
+  colors?: Palette;
+  readOnly?: boolean;
+  saving?: boolean;
+  overview?: boolean;
+  focusDay?: string;
+  editingDay?: string;
+  /** Whether a side panel covers the last days. */
+  panelOpen?: boolean;
+  settings?: AgendaSettings;
+  cards?: CardSettings;
+  interest?: Map<string, { name: string }[]>;
+  now?: { day: string; time: string };
+  onAnytime?: () => void;
+  onTransport?: (day: string, time: string, from: string, to: string) => void;
+  workspaceAgenda?: boolean;
+  reveal?: { day: string; now?: boolean; entry?: string; region?: string };
+  onVisibleDay?: (day: string) => void;
+  travelerId?: string;
+  onEdit?: (id: string) => void;
+  selfId?: string;
+  onEditSplit?: (id: string) => void;
+  publicGroups?: Record<string, number>;
+  onPublicGroup?: (id: string, group: number) => void;
+  onAddDraft?: (kind: DraftKind, day: string, time: string, journeyId?: string) => void;
+  onAdd?: (day: string, time?: string, category?: Category, blockId?: string) => void;
+  onMove?: (id: string, day: string, time?: string, blockId?: string, origin?: "drag") => void;
+  onResize?: (id: string, endTime: string) => void;
+  onResizeSplit?: (id: string, endTime: string) => void;
+};
+
+/** The same, once what was left out has its usual value. */
+export type AgendaOptions = AgendaProps &
+  Required<Pick<AgendaProps, "colors" | "readOnly" | "saving" | "overview" | "settings" | "cards">>;

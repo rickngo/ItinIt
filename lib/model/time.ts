@@ -1,7 +1,7 @@
 /** Moments, time zones and the clock times that the agenda shows. */
-import { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes } from "./dates";
 import { Temporal } from "@js-temporal/polyfill";
 import { zoneName } from "../timeZones";
+import { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes } from "./dates";
 import { passengers } from "./people";
 import { DEFAULT_VISIT_DURATION, type TimeRange, type Trip } from "./schema";
 

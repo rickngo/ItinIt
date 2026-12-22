@@ -2,10 +2,10 @@
 import { datesOf } from "../accommodation";
 import {
   type HotelStay,
+  newRow,
   type NightOverride,
   type SavedActivity,
   type Trip,
-  newRow,
   validateTrip,
 } from "../model";
 

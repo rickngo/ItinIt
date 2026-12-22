@@ -1,8 +1,8 @@
 /** What one person changed, for Undo and Redo. */
-import { type Collection, type Trip, agendaItems, collections } from "../model";
+import { agendaItems, type Collection, collections, type Trip } from "../model";
 import { tripDetailKeys } from "./clocks";
 import { EditConflict, mergeEdit } from "./merging";
-import { type RecordRow, changedRecords, sameRecord } from "./records";
+import { changedRecords, type RecordRow, sameRecord } from "./records";
 import { addTravelers } from "./travelers";
 
 // Keep only the writer's intent in history. A successful server response can

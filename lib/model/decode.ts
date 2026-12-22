@@ -1,7 +1,7 @@
 /** Reading a trip from the database, including trips saved before later additions. */
 import { z } from "zod";
 import { pathFor } from "./people";
-import { type Trip, id, range, tripSchema } from "./schema";
+import { id, range, type Trip, tripSchema } from "./schema";
 import { isTrip } from "./validate";
 
 export function decodeTrip(value: unknown): Trip {

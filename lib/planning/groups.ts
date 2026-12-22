@@ -1,7 +1,5 @@
 /** Changing several activities or plans at once. */
 import {
-  MAX_SUGGESTED_DURATION,
-  type Trip,
   activityVisit,
   addDays,
   clockFields,
@@ -10,9 +8,11 @@ import {
   flightLandings,
   instantAt,
   localEndpoint,
+  MAX_SUGGESTED_DURATION,
   newId,
   newRow,
   shiftRange,
+  type Trip,
   validateTrip,
   visitPath,
   zoneAtInstant,

@@ -1,16 +1,16 @@
 /** Combining an edit with what others saved in the meantime. */
 import {
-  type Collection,
-  type Trip,
   agendaItems,
+  type Collection,
   collections,
   flightLandings,
   timeOverlaps,
+  type Trip,
   validateTrip,
 } from "../model";
 import { splitVisits } from "./attendance";
 import { tripDetailKeys } from "./clocks";
-import { type RecordRow, changedRecords, sameRecord, stable, timedCollections } from "./records";
+import { changedRecords, type RecordRow, sameRecord, stable, timedCollections } from "./records";
 
 export class EditConflict extends Error {
   constructor() {

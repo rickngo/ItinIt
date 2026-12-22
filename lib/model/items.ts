@@ -1,6 +1,6 @@
 /** The entries that the agenda and the Library show, read from a trip. */
 import { attendees, pathFor, samePeople } from "./people";
-import type { Item, SavedActivity, Split, TimeRange, TimedVisit, Trip } from "./schema";
+import type { Item, SavedActivity, Split, TimedVisit, TimeRange, Trip } from "./schema";
 import {
   clockFields,
   differentTicketTime,
@@ -10,7 +10,7 @@ import {
   zoneAtInstant,
   zoneForClock,
 } from "./time";
-import { differentStayDates, stayStatus, staysFor } from "./trip";
+import { differentStayDates, staysFor, stayStatus } from "./trip";
 
 export function activityVisit(trip: Trip, visit: TimedVisit) {
   const plan = visit.plan;

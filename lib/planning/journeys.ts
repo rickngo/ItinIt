@@ -3,11 +3,11 @@ import {
   type Item,
   type Journey,
   type JourneyLeg,
+  newRow,
   type SavedActivity,
   type TimeRange,
-  type Trip,
-  newRow,
   transportLeg,
+  type Trip,
   validateTrip,
 } from "../model";
 import { setVisitPath } from "./attendance";

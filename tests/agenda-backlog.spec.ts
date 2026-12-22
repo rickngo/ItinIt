@@ -1,10 +1,9 @@
-import { expect, type Page } from "@playwright/test";
-import { open, test } from "./app";
 import { createElement } from "react";
+import { expect, type Page } from "@playwright/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { sampleTrip } from "../lib/sampleTrip";
-import {} from "../lib/model";
-import { InterestButton } from "../components/ActivityInterest";
+import { InterestButton } from "../components/library/ActivityInterest";
+import { open, test } from "./app";
 
 async function addTimedActivity(page: Page, name: string, start: string, end: string) {
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
