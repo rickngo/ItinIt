@@ -121,7 +121,7 @@ At 730 CSS pixels and below, the sidebar opens in the space occupied by the cale
 - **Do** put the subcategory icon immediately before the title and preserve a booking indicator in every card style.
 - **Do** show draft, saving, saved and failed states accurately. Place a change summary and explicit action beside consequential edits.
 - **Do** offer keyboard and touch alternatives to drag, resize and hover.
-- **Do** compare real app screenshots with the archived examples, then run Impeccable on the implemented flows.
+- **Do** compare real app screenshots with the archived examples. Use Impeccable only when the user explicitly asks for it.
 
 ### Don't
 

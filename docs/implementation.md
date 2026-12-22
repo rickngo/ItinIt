@@ -193,7 +193,7 @@ Follow [Linking an account to a traveler](first-release.md#linking-an-account-to
 
 - Enforce permissions and unique links per trip at the data boundary. Test competing claims, failed switches, self and owner unlinking, revocation and reclaiming. Verify other trips and editing rights remain unchanged. Keep account links and private identities out of public responses.
 - Exercise joining as an existing traveler, a new traveler or a planning-only editor, deferring and returning later. Verify switching keeps both plans intact. Test protected linked profiles, permanent deletion with shared and exclusive visits, splits, hotel nights, individual journey legs and booking overrides. Ensure stale edits and history cannot restore deleted profiles or change account associations.
-- Verify owner, invited editor and read-only behavior. Record which checks ran against hosted services and which used local fixtures. Include any migration and rollout requirements in the handoff. Run one scoped Impeccable review of the new flows before beta delivery.
+- Verify owner, invited editor and read-only behavior. Record which checks ran against hosted services and which used local fixtures. Include any migration and rollout requirements in the handoff.
 
 #### Joining and owner corrections
 
@@ -203,7 +203,7 @@ Test simultaneous loads, retries, identical names, existing guest selection, opt
 
 ### 7. Integrated review
 
-Run Impeccable critique against the working desktop after implementation. Give it a real route and fictional data. Walk through a simple weekend and a complex multi-city trip. Prioritize lost edits, misleading save states, inaccessible actions and booking integrity. Review the [known prototype gaps](design/README.md#prototype-limitations-to-test-explicitly) and compare screenshots. Record findings separately from approved requirements.
+Review the working desktop after implementation using a real route and fictional data. Walk through a simple weekend and a complex multi-city trip. Prioritize lost edits, misleading save states, inaccessible actions and booking integrity. Review the [known prototype gaps](design/README.md#prototype-limitations-to-test-explicitly) and compare screenshots. Record findings separately from approved requirements.
 
 ### 8. Phone experience
 
@@ -219,4 +219,4 @@ Design the chronological agenda around today during the trip and the first day b
 
 The original checkout has Impeccable 4.13.8 installed at `.agents/skills/impeccable`. The installation stays local. For a new checkout, use the Codex skill installer with [pbakaus/impeccable at the reviewed revision](https://github.com/pbakaus/impeccable/tree/98f0b42c348da5d7beb45b7f438b8cb98d397e90/.agents/skills/impeccable), path `.agents/skills/impeccable`, and the project’s `.agents/skills` as destination. Check launcher execute permissions and verify its version. Keep automatic hooks disabled.
 
-Use the approved design and the implemented tokens and components in [DESIGN.md](../DESIGN.md). Follow the [phase-scoped review policy](../AGENTS.md#phase-scoped-impeccable-review) for Explorer. The [rollout schedule](explorer-plan.md#impeccable-review-schedule) requires one focused Impeccable critique for each of Stages 1–5 and one comprehensive critique in Stage 6. The original Phase 7 scenarios inform Stage 6 and require no additional critique.
+Set `policy.allow_implicit_invocation` to `false` in the installed skill’s `agents/openai.yaml`. Use Impeccable only when the user explicitly requests it. Follow the [phase-scoped review policy](../AGENTS.md#phase-scoped-impeccable-review) and use the approved design and implemented tokens and components in [DESIGN.md](../DESIGN.md). The [rollout schedule](explorer-plan.md#impeccable-review-schedule) links to the completed critiques.

@@ -13,7 +13,7 @@ The first review should answer one question. Can a traveler see as many readable
 
 ### Impeccable review schedule
 
-Follow the [phase-scoped review policy](../AGENTS.md#phase-scoped-impeccable-review). Run one focused Impeccable critique per implementation stage, limited to the components changed in that stage. Keep automatic hooks disabled.
+The completed critiques are listed below. Follow the [phase-scoped review policy](../AGENTS.md#phase-scoped-impeccable-review) when the user explicitly requests Impeccable.
 
 | Stage | Review |
 | --- | --- |

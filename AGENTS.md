@@ -6,7 +6,7 @@ For desktop redesign work, follow the [implementation handoff](docs/implementati
 
 ## Phase-scoped Impeccable review
 
-After each desktop implementation phase, run one focused Impeccable critique of the newly implemented components. Exclude legacy interfaces awaiting redesign. For the [Explorer rollout](docs/explorer-plan.md#impeccable-review-schedule), review Stages 1–5 individually and reserve Stage 6 for one comprehensive critique of integrated flows across all three themes. Reuse completed reviews across sessions. Keep automatic hooks disabled.
+Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. When requested for a desktop implementation phase, scope the critique to newly implemented components. Reuse completed reviews across sessions. The [Explorer rollout](docs/explorer-plan.md#impeccable-review-schedule) records the completed reviews.
 
 At every stage, compare browser screenshots with the approved references, run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Discuss significant subjective design changes with the user before applying them.
 
