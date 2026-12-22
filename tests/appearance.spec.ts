@@ -276,7 +276,7 @@ test("uses only the text sizes and hint style listed in DESIGN.md", { tag: "@rul
       continue;
     }
     const used = [...text.matchAll(/font-size:\s*([^;}]+)|(?:font|--[\w-]*place):[^;}]*?([\d.]+(?:rem|px|em))(?=[/\s])/g)]
-      .map(match => (match[1] ?? match[2]).trim()).filter(size => /^[\d.]/.test(size));
+      .map(match => (match[1] ?? match[2]).trim().replace(/^0\./, ".")).filter(size => /^[\d.]/.test(size));
     expect(used.filter(size => !sizes.has(size)), file).toEqual([]);
   }
 });
