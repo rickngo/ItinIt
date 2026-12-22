@@ -312,7 +312,12 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 - [ ] Make **Add transport**, **Plan separately** and **Select** easier to recognize while keeping text light. **Add transport** has the same icon as the Transport tab.
 - [x] Use a neutral color for **Add stay** on a new trip. Every night started out red.
 - [x] Choose one clock format. Times read as AM/PM throughout.
+- [ ] Open and close the Library and the details panel without moving anything. The toolbar buttons and day columns still shift.
 
 **Tests**
 
 - [ ] Watch the edge-scrolling drag test in [agenda-views](../tests/agenda-views.spec.ts). It failed once in a full run, then passed five repeat runs.
+
+**Code**
+
+- [ ] Split up the largest files, [Planner](../components/Planner.tsx), [Agenda](../components/Agenda.tsx) and [Forms](../components/Forms.tsx), with no change in behavior. Do this after the fixes from the UI review, which touch the same files.
