@@ -17,7 +17,9 @@
   --field: light-dark(#c8bfb5, #71675e);
   --alert: light-dark(#8a3128, #ffb6aa);
   --alert-bg: light-dark(#fbede8, #462922);
+  /* The only two corner sizes. Pop-ups are dialogs, menus and pickers. */
   --radius: 8px;
+  --radius-popup: 14px;
   --serif: Georgia, "Times New Roman", serif;
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -67,7 +69,7 @@ button:disabled {
   place-items: center;
   min-width: 20px;
   padding: 1px 5px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   color: var(--warm-muted);
   background: var(--selected);
   font-size: 0.69rem;
@@ -96,7 +98,7 @@ button:disabled {
   min-height: 39px;
   padding: 7px 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius);
   font-size: 0.82rem;
   font-weight: 650;
   text-align: center;
@@ -153,7 +155,7 @@ button:disabled {
   height: 34px;
   place-items: center;
   padding: 0;
-  border-radius: 7px;
+  border-radius: var(--radius);
   border: 0;
   color: var(--action);
   background: transparent;
@@ -300,7 +302,7 @@ button:disabled {
   width: 100%;
   padding: 7px 8px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   text-align: left;
@@ -344,7 +346,7 @@ button:disabled {
 .category-icon {
   width: 30px;
   height: 30px;
-  border-radius: 7px;
+  border-radius: var(--radius);
 }
 .legend-categories {
   display: flex;
@@ -364,7 +366,7 @@ button:disabled {
   width: 11px;
   height: 11px;
   border: 1px solid currentColor;
-  border-radius: 3px;
+  border-radius: 50%;
 }
 .legend-settings {
   display: inline-flex;
@@ -373,7 +375,7 @@ button:disabled {
   min-height: 32px;
   padding: 2px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--warm-muted);
   font-size: 0.76rem;
@@ -402,7 +404,7 @@ button:disabled {
   padding: 5px 9px 5px 13px;
   border: 1px solid var(--alert);
   background: var(--alert-bg);
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--alert);
   overflow-wrap: anywhere;
 }
@@ -414,7 +416,7 @@ button:disabled {
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: var(--radius-popup);
   box-shadow: 0 22px 80px rgb(20 39 28 / 27%);
   overscroll-behavior: contain;
 }
@@ -562,7 +564,7 @@ button:disabled {
   color: var(--alert);
   background: var(--alert-bg);
   padding: 7px 9px;
-  border-radius: 7px;
+  border-radius: var(--radius);
 }
 .form hr {
   border: 0;
@@ -613,7 +615,7 @@ button:disabled {
   gap: 3px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--canvas);
 }
 .seg button {
@@ -625,7 +627,7 @@ button:disabled {
   min-height: 33px;
   padding: 4px 5px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--muted);
   font-size: 0.78rem;
@@ -664,7 +666,7 @@ button:disabled {
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius);
   min-height: 30px;
   padding: 4px 7px;
   font-size: 0.76rem;
@@ -676,7 +678,7 @@ button:disabled {
 .library-layout {
   border: 1px solid var(--line);
   padding: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 .library-layout button[aria-pressed="true"],
 .library-layout button:hover {
@@ -827,7 +829,7 @@ button:disabled {
   width: 28px;
   background: var(--canvas);
   color: var(--muted);
-  border-radius: 50%;
+  border-radius: var(--radius);
 }
 .leg-list strong {
   display: block;
@@ -895,7 +897,7 @@ button:disabled {
   gap: 7px;
   min-height: 32px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius);
   padding: 4px 9px;
   background: transparent;
   color: var(--muted);
@@ -958,7 +960,7 @@ button:disabled {
   max-width: min(240px, calc(100vw - 16px));
   padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-popup);
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 4px 14px #0002;
@@ -990,7 +992,7 @@ button:disabled {
   margin: 0;
   padding: .7rem .85rem;
   border: 1px solid var(--line);
-  border-radius: .65rem;
+  border-radius: var(--radius);
   display: grid;
   gap: .5rem;
 }
@@ -1022,7 +1024,7 @@ button:disabled {
   width: min(250px, calc(100vw - 32px));
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-popup);
   background: var(--paper);
   box-shadow: 0 6px 18px #142a221f;
 }

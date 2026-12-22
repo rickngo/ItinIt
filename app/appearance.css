@@ -17,7 +17,6 @@
   --grid: color-mix(in srgb, var(--ink) 9%, var(--paper));
   --sidebar: var(--canvas);
   --tint-strength: 17%;
-  --radius: 6px;
   --sans: var(--dm-sans), system-ui, sans-serif;
   --serif: var(--fraunces), Georgia, serif;
   --place: 640 .875rem/1.2 var(--sans);
@@ -60,7 +59,6 @@
   --action: light-dark(#8f3657, #ffa6bb);
   --action-hover: light-dark(#712543, #ffcdd7);
   --sidebar: var(--paper);
-  --radius: 12px;
   --serif: var(--newsreader), Georgia, serif;
   --place: 625 1.03rem/1.12 var(--serif);
   --compact-place: 625 0.96rem/1.12 var(--serif);
@@ -85,7 +83,6 @@
   --serif: var(--sans);
   --place: 680 .875rem/1.22 var(--sans);
   --compact-place: 660 .8125rem/1.22 var(--sans);
-  --radius: 9px;
 }
 
 /* Reserve space for the tabs when CSS anchor positioning is unavailable. */
@@ -106,7 +103,7 @@
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-popup);
   box-shadow: 0 10px 40px rgb(15 24 35 / 18%);
   font: .8125rem/1.35 var(--sans);
 }
@@ -119,7 +116,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--ink);
 }
@@ -145,7 +142,7 @@
 }
 :is(label, button).settings-row { cursor: pointer; }
 .settings-row > :last-child { flex: none; }
-.settings-row > select, .settings-modes { width: 158px; height: 32px; border-radius: 8px; }
+.settings-row > select, .settings-modes { width: 158px; height: 32px; border-radius: var(--radius); }
 .settings-row > select {
   padding: 4px 28px 4px 10px;
   border: 1px solid var(--field);
@@ -165,7 +162,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   gap: 5px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -188,9 +185,9 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
 /* Leave the focus ring unclipped. */
 #settings-menu .ag-hours { overflow: visible; }
 #settings-menu .ag-hours > div { margin: 0; }
-#settings-menu .ag-hours input { min-height: 34px; margin-top: 4px; border-radius: 8px; }
+#settings-menu .ag-hours input { min-height: 34px; margin-top: 4px; border-radius: var(--radius); }
 #settings-menu .ag-options footer { margin-top: 12px; }
-#settings-menu .ag-options footer button { min-height: 32px; padding: 5px 12px; border-radius: 8px; font-size: .8125rem; }
+#settings-menu .ag-options footer button { min-height: 32px; padding: 5px 12px; border-radius: var(--radius); font-size: .8125rem; }
 #settings-menu .ag-styles { max-height: min(60dvh, 420px); }
 #settings-menu .ag-samples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -205,10 +202,8 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   mask-image: linear-gradient(90deg,transparent,#000 20%,#000 82%,transparent);
 }
 @media (min-width: 731px) {
-  [data-design=explorer] .topbar { min-height: 60px; }
   [data-design=explorer] .trip-identity h1 { font: 650 1.25rem/1.25 var(--sans); }
   [data-design=rosewood] .trip-identity h1 { font: italic 580 1.65rem/1.1 var(--serif); }
-  [data-design=rosewood] .tabs button[aria-current] { background: transparent; border-bottom: 2px solid; border-radius: 0; }
   .board-heading { min-height: 48px; padding: 7px 15px; }
   .board-heading .agenda-controls :is(.day-select,.ag-focus,.ag-display>.outline-new,.ag-views) {
     border: 0;
@@ -272,7 +267,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     top: calc(100% - 6px);
     right: 0;
     padding: 5px 8px;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: var(--ink);
     color: var(--paper);
     font-size: .75rem;
@@ -310,7 +305,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     overflow: auto;
     overscroll-behavior: contain;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-popup);
     background: var(--paper);
     color: var(--ink);
     box-shadow: 0 8px 28px rgb(15 28 40 / 19%);
@@ -347,11 +342,11 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     margin: 0;
     padding: 4px;
     border: 1px solid var(--field);
-    border-radius: var(--radius);
+    border-radius: var(--radius-popup);
     background: var(--paper);
     box-shadow: 0 6px 20px #0002;
   }
-  #library-create button { display: block; width: 100%; padding: 8px 12px; background: transparent; border: 0; text-align: left; color: var(--ink); }
+  #library-create button { display: block; width: 100%; padding: 8px 12px; background: transparent; border: 0; border-radius: var(--radius); text-align: left; color: var(--ink); }
   #library-create button:hover { background: var(--selected); }
   #planning-sidebar .idea-list { margin-top: 6px; }
   #planning-sidebar .activity-submenu { border: 0; }
@@ -403,7 +398,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     background: var(--ink);
     color: var(--paper);
     font-size: .75rem;
-    border-radius: 5px;
+    border-radius: var(--radius);
     pointer-events: none;
   }
   #planning-sidebar .interest-row:has(.interest-heart + .interest-heart) .idea-card { grid-row: 1; }
@@ -454,7 +449,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     min-height: 0;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--ink);
     box-shadow: none;
