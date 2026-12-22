@@ -172,7 +172,7 @@ export function Recovery({
         <Dialog title="A newer edit needs review" onClose={() => block(undefined)}>
           <div className="form">
             <p>
-              <strong>{label(conflict)}</strong> or a related plan changed in another session. {conflict}{" "}
+              <strong>{label(conflict)}</strong> or a related plan was changed by someone else. {conflict}{" "}
               stopped to protect the newer work. Nothing was changed.
             </p>
             <p>Review the latest plan or skip this step to reach your other edits.</p>

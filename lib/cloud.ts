@@ -32,8 +32,10 @@ export interface ActivityInterest {
 }
 
 export class CloudConflictError extends Error {
+  /** The trip as it now stands, once it has been loaded. */
+  latest?: Trip;
   constructor(
-    message = "This trip changed in another session. Reload the latest plan before retrying your edit.",
+    message = "Someone else changed this too.",
   ) {
     super(message);
     this.name = "CloudConflictError";

@@ -661,7 +661,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .ag-sample { padding: 4px; }
 }
 
-.save-state:not(:has(svg)), .save-state-message {
+.save-state:not(:has(svg)), .save-state:not([data-offline=true]) .save-state-message {
   position: absolute;
   width: 1px;
   height: 1px;

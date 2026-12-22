@@ -33,7 +33,7 @@ test("linked edits affect every attendee once and preserve explicit guests throu
   expect(view(left,ids[0],temple.id)).toHaveLength(0);
   expect(view(left,"Amy",lunch.id)).toHaveLength(0);
   const stale = mergeEdit(linked, joined, linked);
-  expect(() => mergeEdit(linked, edited, stale)).toThrow(/another session/);
+  expect(() => mergeEdit(linked, edited, stale)).toThrow(/Someone else changed/);
   const unrelated = applyItem(linked, { ...view(linked, "Sam", coffee.id)[0], notes: "Meet at the door" });
   const merged = mergeEdit(linked, unrelated, stale);
   expect(view(merged, "Sam", coffee.id)[0].notes).toBe("Meet at the door");

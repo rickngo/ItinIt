@@ -164,12 +164,12 @@ test("history rebases only the writer’s intent and rejects stale reviews and n
     changeSelection(saved, [temple.id], { kind: "shift", minutes: 5 }),
     saved,
   );
-  expect(() => reverseEdit(personalEdit(sampleTrip, next)!, concurrent)).toThrow(/another session/);
+  expect(() => reverseEdit(personalEdit(sampleTrip, next)!, concurrent)).toThrow(/Someone else changed/);
   const copied = changeSelection(sampleTrip, ids, { kind: "duplicate", date: "2027-04-10" });
-  expect(() => mergeEdit(sampleTrip, copied, saved, ids)).toThrow(/another session/);
+  expect(() => mergeEdit(sampleTrip, copied, saved, ids)).toThrow(/Someone else changed/);
   const conflict = changeSelection(sampleTrip, [lunch.id], { kind: "shift", minutes: -45 });
   expect(() => mergeEdit(sampleTrip, next, mergeEdit(sampleTrip, conflict, sampleTrip))).toThrow(
-    /another session/,
+    /Someone else changed/,
   );
 });
 
@@ -357,6 +357,7 @@ test("repeated edits unwind in order and keyboard shortcuts leave text entry alo
   await btn(p, "Undo").click();
   await expect(btn(p, "Undo")).toBeDisabled();
   await expect.poll(async () => visit(await read(p), coffee.id).time).toBe("08:00");
+  await expect(btn(p, "Redo")).toBeEnabled();
   await p.keyboard.press("Meta+Shift+z");
   await expect(btn(p, "Undo")).toBeEnabled();
   await p.keyboard.press("Control+y");

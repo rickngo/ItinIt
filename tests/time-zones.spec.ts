@@ -50,11 +50,11 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
 
   const existing = sampleTrip.visits[0];
   const moved = moveEntry(sampleTrip, existing.id, sampleTrip.startDate, "18:00");
-  expect(() => mergeEdit(sampleTrip, moved, saved)).toThrow(/another session/);
-  expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, moved, sampleTrip))).toThrow(/another session/);
+  expect(() => mergeEdit(sampleTrip, moved, saved)).toThrow(/Someone else changed/);
+  expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, moved, sampleTrip))).toThrow(/Someone else changed/);
 
   const added = moveEntry(sampleTrip, sampleTrip.activities[0].id, sampleTrip.startDate, "18:00");
-  expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, added, sampleTrip))).toThrow(/another session/);
+  expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, added, sampleTrip))).toThrow(/Someone else changed/);
 });
 
 test("converts a booking across midnight and keeps the confirmation when the visit moves", async ({

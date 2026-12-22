@@ -248,7 +248,7 @@ export default function ActivityPanel({
                     await remove();
                   } catch (failure) {
                     setError(
-                      failure instanceof Error ? failure.message : "Could not delete activity.",
+                      failure instanceof Error ? failure.message : "Couldn’t delete activity.",
                     );
                   }
                 }}

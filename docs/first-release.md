@@ -130,7 +130,7 @@ Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the curr
 - **Schedule a visit.** A day’s plus button starts an anytime idea. Selecting a grid time starts a timed visit. Both let travelers pick a saved activity or enter a new name. **More options** opens the editor for bookings, alternatives and region outings. **Add to itinerary** from another tab starts on the working day. Every timed visit has a start and end, using the activity’s suggested duration or one hour by default.
 - **Start a split or transport leg.** Click **Plan separately** to start parallel planning on the working day or **Add transport** to open the journey editor. Drag either onto the timed agenda to use the dropped day and start time. Save a leg once the required details are complete.
 - **Move a visit.** A sidebar drop creates another occurrence. Dragging an existing visit moves it and preserves its duration. Snap its top edge to the grid and preview the start in a translucent badge above the drop line. Travelers can also move by date or time using touch or keyboard, or edit or resize a timed visit. After scheduling or moving, show the destination day and make the saved result clear. Keep input available if saving fails.
-- **Pause an edit.** Closing a changed visit, stay or journey with **×** keeps the draft in the open page. **Resume** reopens it, from an icon in the header or from the top of another open side panel. Let travelers choose among all paused drafts for this trip in the panel. Opening something without changing it never creates a draft. **Cancel** in the editor discards that draft. Closing an unchanged panel leaves no draft. Shared activity details continue to save automatically.
+- **Pause an edit.** Closing a changed visit, stay or journey with **×** keeps the draft in the open page. **Resume** reopens it, from an icon in the header or from the top of another open side panel. Let travelers choose among all paused drafts for this trip in the panel. Opening something without changing it never creates a draft. **Cancel** in the editor discards that draft. Closing an unchanged panel leaves no draft. **Escape** closes the panel the same way. Shared activity details continue to save automatically.
 - **Check a reservation.** When the itinerary and the confirmation disagree, flag the difference after saving and reopening. Keep the original times or nights available in the private plan. Switching back to a booked alternative while editing restores its own confirmation.
 - **Schedule an activity again.** The saved activity holds its name, address, region, categories, suggested duration and **Notes** for research. Each visit holds its own times, booking details and visit notes. Removing a visit leaves the saved activity available.
 
@@ -150,7 +150,7 @@ In the itinerary’s Activities sidebar, list **General** as a collapsed group a
 
 Replace the Activities modal with a right-hand details panel. Leave the list usable and preserve its filters and scroll position. Selecting another activity updates the same panel. Support keyboard navigation between activities. Offer a direct scheduling action on each row and use a separate panel for visit details.
 
-Use labeled, clearly editable fields with visible focus feedback. Keep failed edits available for retry. Support Undo. Require explicit confirmation when scheduling a visit or taking a destructive action.
+Use labeled, clearly editable fields with visible focus feedback. Keep failed edits available for retry, and name what didn’t change. When two people change the same thing, offer **Keep mine** and **Use theirs**. Support Undo. Require explicit confirmation when scheduling a visit or taking a destructive action.
 
 Autosave shared activity details and show which fields were saved. Keep a failed edit available when the traveler switches rows. Leave the start time blank to schedule an Anytime visit. Save visit times and visit notes together on confirmation. Let travelers resume unfinished visits during the session. Show the original reservation alongside the proposed itinerary before confirming a booked move.
 
@@ -297,7 +297,7 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 - [ ] Show friends' changes without a page reload. The trip loads once, when the page opens.
 - [ ] Keep the read-only link available after closing **Share trip**. Creating another link currently disables the one already sent to friends.
 - [ ] Show which invited editors have joined and which are still pending.
-- [ ] Reword the message shown when two people edit the same field. It says to reload, but the latest value is already shown with **Apply my edits** and **Discard edits**.
+- [x] Offer a choice when two people edit the same thing. A visit, stay, journey or activity shows the other version with **Keep mine** and **Use theirs**.
 
 **Creating and planning a trip**
 

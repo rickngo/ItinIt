@@ -101,7 +101,7 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
   );
   const changed = saveStay(first, { ...s, notes: "Updated" });
   const latest = mergeEdit(first, changed, first);
-  expect(() => mergeEdit(first, moveEntry(first, s.id, addDays(day, 1)), latest)).toThrow(/another session/);
+  expect(() => mergeEdit(first, moveEntry(first, s.id, addDays(day, 1)), latest)).toThrow(/Someone else changed/);
   expect(mergeEdit(first, saved, latest).stays[0].notes).toBe("Updated");
   expect(() => saveStay(first, { ...s, travelerIds: ["other"] })).toThrow(/travelers/);
   expect(() => changeNight(first, day, "other", "In transit")).toThrow(/traveler/);

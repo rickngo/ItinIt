@@ -606,6 +606,7 @@ export default function Agenda({
     }
   }, [reveal]);
 
+  const paging = useRef<number>(undefined);
   function page(direction: number) {
     const box = scrollRef.current;
     if (!box) return;
@@ -613,12 +614,16 @@ export default function Agenda({
     const starts = headers.map(
       (header) => header.offsetLeft - headers[0].offsetLeft,
     );
+    // Quick clicks count from the day the calendar is still moving to.
+    const from = paging.current ?? box.scrollLeft;
     const next =
       direction > 0
-        ? starts.find((start) => start > box.scrollLeft + 3)
-        : starts.findLast((start) => start < box.scrollLeft - 3);
+        ? starts.find((start) => start > from + 3)
+        : starts.findLast((start) => start < from - 3);
+    const left = Math.min(next ?? (direction > 0 ? box.scrollWidth : 0), box.scrollWidth - box.clientWidth);
+    paging.current = left;
     box.scrollTo({
-      left: next ?? (direction > 0 ? box.scrollWidth : 0),
+      left,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
@@ -1372,6 +1377,11 @@ export default function Agenda({
           horizontalPosition.current = box.scrollLeft;
           firstDay.current = nearestDay(box);
           if (firstDay.current) onVisibleDay(firstDay.current);
+        }}
+        onScrollEnd={() => paging.current = undefined}
+        onWheel={() => paging.current = undefined}
+        onPointerDown={(event) => {
+          if (!(event.target as Element).closest(".ag-pager")) paging.current = undefined;
         }}
         onClickCapture={rememberClickedDay}
         tabIndex={0}

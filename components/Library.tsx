@@ -274,6 +274,11 @@ export default function Library({
         aria-label={searchLabel}
         value={query}
         onChange={(e) => search(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !query) return;
+          e.preventDefault();
+          search("");
+        }}
         placeholder={full ? groupActivities ? "Search activities" : "Search hotel or area" : desktop ? "Search library" : searchLabel}
       />
     </label>

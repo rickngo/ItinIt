@@ -1338,10 +1338,29 @@ function stable(value: unknown): string {
 export class EditConflict extends Error {
   constructor() {
     super(
-      "This plan changed in another session. Reopen the item to review the latest version.",
+      "Someone else changed this too. Reopen it to see their version.",
     );
   }
 }
+/** Everything one writer changed since `base`, laid over a newer trip where both changed the same records. */
+export function keepMine(base: Trip, next: Trip, latest: Trip): Trip {
+  const result = { ...structuredClone(latest) };
+  for (const key of tripDetailKeys) if (base[key] !== next[key]) result[key] = next[key];
+  for (const key of collections) {
+    const rows = result[key] as RecordRow[];
+    for (const id of changedRecords<RecordRow>(base[key], next[key])) {
+      const mine = (next[key] as RecordRow[]).find((row) => row.id === id);
+      const index = rows.findIndex((row) => row.id === id);
+      if (index < 0) {
+        if (mine) rows.push(structuredClone(mine));
+      } else if (mine) rows[index] = { ...structuredClone(mine), revision: rows[index].revision };
+      else rows.splice(index, 1);
+    }
+  }
+  validateTrip(result);
+  return result;
+}
+
 export function mergeEdit(base: Trip, next: Trip, latest: Trip, reviewed: string[] = []): Trip {
   // Ordinary saves may append guests. Deletion requires its own fresh review.
   if (

@@ -512,5 +512,5 @@ export function GroupEdits({
 export function saveError(error: unknown) {
   if (error instanceof DOMException && error.name === "QuotaExceededError")
     return "This device is out of storage. Free up space and try again.";
-  return error instanceof Error ? error.message : "Could not save. Try again.";
+  return error instanceof Error ? error.message : "Couldn’t save. Try again.";
 }

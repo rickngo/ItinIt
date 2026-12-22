@@ -266,7 +266,7 @@ export default function StayEditor({
         dates.checkIn,
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save this stay.");
+      setError(e instanceof Error ? e.message : "Couldn’t save this stay.");
     }
   }
   const compare = multi && !override && (
@@ -741,7 +741,7 @@ export default function StayEditor({
                   try {
                     await save(deleteEntry(trip, original.id), original.checkIn);
                   } catch (e) {
-                    setError(e instanceof Error ? e.message : "Could not remove stay.");
+                    setError(e instanceof Error ? e.message : "Couldn’t remove stay.");
                   }
                 }}
               >

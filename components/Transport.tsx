@@ -187,6 +187,12 @@ export default function Transport({
           search(e.target.value);
           searches.set(trip.id, e.target.value);
         }}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !query) return;
+          e.preventDefault();
+          search("");
+          searches.set(trip.id, "");
+        }}
       />
     </label>
   );

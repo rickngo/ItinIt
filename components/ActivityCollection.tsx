@@ -163,7 +163,7 @@ export function QuickActivity({
         } catch (failure) {
           actions.setEntry({
             name,
-            error: failure instanceof Error ? failure.message : "Could not save activity.",
+            error: failure instanceof Error ? failure.message : "Couldn’t save activity.",
           });
         }
       }}

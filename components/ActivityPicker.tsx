@@ -119,7 +119,7 @@ export default function ActivityPicker({
           setError(
             failure instanceof Error
               ? failure.message
-              : "Could not save this visit.",
+              : "Couldn’t save this visit.",
           );
         }
       }}

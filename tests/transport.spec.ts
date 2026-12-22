@@ -262,7 +262,7 @@ test("requires a single overnight leg, preserves overrides, and rejects broken o
   expect(() => saveJourney(t, undefined, [{ ...first, travelerIds: ["missing"] }])).toThrow(/passengers/);
   const moved = moveEntry(saved, "two", "2027-04-06", "04:00");
   const other = saveJourney(saved, saved.journeys[0], [{ ...first, notes: "private" }, second]);
-  expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/another session/);
+  expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/Someone else changed/);
   const bad = structuredClone(saved);
   bad.journeys[0].legs.push({ id: "one" });
   expect(() => validateTrip(bad)).toThrow(/only one/);

@@ -525,7 +525,7 @@ test("preserves a newer edit and keeps the competing draft available", async ({
   await page.getByLabel("Activity name").fill("Sunset viewpoint");
   await expect(page.locator(".activity-feedback")).toContainText("Name saved");
   await other.getByLabel("Activity name").fill("Morning viewpoint");
-  await expect(other.getByRole("main").getByRole("alert")).toContainText(/changed in another/i);
+  await expect(other.getByRole("main").getByRole("alert")).toContainText("Someone else changed this too");
   await expect(other.getByLabel("Activity name")).toHaveValue("Morning viewpoint");
   await other.reload();
   await expect(

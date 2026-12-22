@@ -60,7 +60,7 @@ test("independent schedule edits merge and a stale edit of the same visit gets r
     "2027-04-07",
     "2027-04-08",
   ]);
-  expect(() => mergeEdit(base, a, both)).toThrow(/another session/);
+  expect(() => mergeEdit(base, a, both)).toThrow(/Someone else changed/);
 });
 
 test("a date-only visit edit preserves elapsed duration across daylight saving", () => {

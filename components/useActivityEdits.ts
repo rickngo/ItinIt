@@ -161,7 +161,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
             (current) =>
               current && {
                 ...current,
-                error: error instanceof Error ? error.message : "Could not save activity.",
+                error: error instanceof Error ? error.message : "Couldn’t save activity.",
                 invalid: error instanceof FieldError ? error.field : undefined,
                 conflict: error instanceof EditConflict || error instanceof CloudConflictError,
               },

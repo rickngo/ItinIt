@@ -138,7 +138,7 @@ export function SaveFeedback({
         <span id={"field-error-" + activity.id}>{d.error}</span>
         {d.conflict && (
           <div>
-            Latest saved values ·{" "}
+            Theirs ·{" "}
             {Object.keys(d.changes)
               .map(
                 (k) =>
@@ -149,14 +149,14 @@ export function SaveFeedback({
         )}
         <div className="buttons">
           {!d.invalid && <button className="outline-new" disabled={busy} onClick={() => edits.retry(activity)}>
-            {d.conflict ? "Apply my edits" : "Retry"}
+            {d.conflict ? "Keep mine" : "Retry"}
           </button>}
           <button
             className="outline-new"
             disabled={busy}
             onClick={() => edits.discard(activity.id)}
           >
-            Discard edits
+            {d.conflict ? "Use theirs" : "Discard edits"}
           </button>
         </div>
       </div>

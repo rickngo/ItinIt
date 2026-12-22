@@ -228,7 +228,7 @@ test.describe("live changes", () => {
     await expect(heading(page, "Kyoto together")).toBeVisible();
   });
 
-  test("a change to the same field is refused, with the draft kept", async ({ page }) => {
+  test("a change to the same field asks which to keep, with the draft kept", async ({ page }) => {
     await open(page);
     await visit(page, "Morning coffee").press("Enter");
     await notes(page).fill("My coffee");
@@ -236,7 +236,8 @@ test.describe("live changes", () => {
     await write(page, edited(await read(page), "Morning coffee", { notes: "Their coffee" }));
     await heard;
     await button(page, "Save changes").click();
-    await expect(status(page)).toHaveText("Not saved");
+    await expect(page.getByRole("dialog", { name: "Someone else changed this too" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(notes(page)).toHaveValue("My coffee");
     expect(find(await read(page), "Morning coffee").notes).toBe("Their coffee");
   });

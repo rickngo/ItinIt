@@ -44,7 +44,7 @@ export function useActivityInterest(
             error:
               err instanceof Error
                 ? err.message
-                : "Could not load activity interest.",
+                : "Couldn’t load activity interest.",
           }));
         }
       }
@@ -87,7 +87,7 @@ export function useActivityInterest(
           error:
             err instanceof Error
               ? err.message
-              : "Could not save activity interest.",
+              : "Couldn’t save activity interest.",
         });
     } finally {
       if (request === generation.current) {

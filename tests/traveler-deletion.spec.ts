@@ -162,12 +162,12 @@ test("a stale delete, ordinary removal, and personal history cannot recreate a t
   const t = plans();
   const newer = structuredClone(t);
   newer.visits[1].notes = "Changed";
-  expect(() => deleteTraveler(t, "Amy", true, [], newer)).toThrow(/another session/);
+  expect(() => deleteTraveler(t, "Amy", true, [], newer)).toThrow(/Someone else changed/);
   const gone = deleteTraveler(t, "Amy", true, []);
-  expect(() => mergeEdit(t, gone, t)).toThrow(/another session/);
+  expect(() => mergeEdit(t, gone, t)).toThrow(/Someone else changed/);
   expect(personalEdit(t, gone)).toBeUndefined();
-  expect(() => reverseEdit({ before: t, after: gone, label: "Old edit" }, gone)).toThrow(/another session/);
-  expect(() => reverseEdit(personalEdit(t, newer)!, gone)).toThrow(/another session/);
+  expect(() => reverseEdit({ before: t, after: gone, label: "Old edit" }, gone)).toThrow(/Someone else changed/);
+  expect(() => reverseEdit(personalEdit(t, newer)!, gone)).toThrow(/Someone else changed/);
   const edited = { ...t, title: "Latest title" };
   const saved = mergeEdit(t, edited, gone);
   expect(saved.travelers).toEqual(gone.travelers);
@@ -192,7 +192,7 @@ test("undo of a split started with guests preserves the roster and Redo cannot r
   expect(undo.splits).toEqual([]);
   const deleted = deleteTraveler(undo, "Amy", true, []);
   expect(() => reverseEdit({ ...step, before: step.after, after: step.before }, deleted)).toThrow(
-    /another session/,
+    /Someone else changed/,
   );
 });
 

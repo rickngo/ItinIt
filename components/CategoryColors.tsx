@@ -64,7 +64,7 @@ export function ColorEditor({
             onSave(draft);
             onClose();
           } catch {
-            setError("Could not save colors on this device.");
+            setError("Couldn’t save colors on this device.");
           }
         }}
       >

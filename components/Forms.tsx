@@ -246,7 +246,7 @@ export function ItemForm({
 }: {
   initial: Item;
   workingDay: string;
-  onTransport?: (day:string,time?:string)=>void;
+  onTransport?: (day: string, time: string | undefined, started: boolean) => void;
   onSeparate?: (mode: "new" | "attendance") => void;
   travelerId?: string;
   dirty?: boolean;
@@ -718,7 +718,7 @@ export function ItemForm({
         primaryOptionId: choice ? item.primaryOptionId ?? null : undefined,
       });
     } catch (failure) {
-      setError(message(failure, "Could not save this item. Please try again."));
+      setError(message(failure, "Couldn’t save this item. Try again."));
     }
   }
 
@@ -728,7 +728,7 @@ export function ItemForm({
       await onDelete();
     } catch (failure) {
       setError(
-        message(failure, "Could not delete this item. Please try again."),
+        message(failure, "Couldn’t delete this item. Try again."),
       );
     }
   }
@@ -974,7 +974,8 @@ export function ItemForm({
             }
             onChange={(event) => {
               const next = event.target.value;
-              if (next === "transport" && onTransport) return onTransport(date, timed ? startWithOffset || undefined : undefined);
+              if (next === "transport" && onTransport) return onTransport(date, timed ? startWithOffset || undefined : undefined,
+                Boolean(item.title.trim() || item.notes?.trim()));
               change(
                 "category",
                 next === "hotel" || next === "transport" ? next : "activity",
@@ -1638,7 +1639,7 @@ export function TripForm({
       await onSave(await build());
     } catch (failure) {
       setError(
-        message(failure, "Could not save this trip. Please try again."),
+        message(failure, "Couldn’t save this trip. Try again."),
       );
     }
   }
