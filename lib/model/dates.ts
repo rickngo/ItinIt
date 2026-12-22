@@ -43,7 +43,7 @@ export function formatDate(
 }
 
 export function timeMinutes(time: string): number {
-  const [hour, minute] = time.split(":").map(Number);
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
   return hour * 60 + minute;
 }
 

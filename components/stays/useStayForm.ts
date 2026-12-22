@@ -41,8 +41,8 @@ function missingAfterEdit(trip: Trip, before: HotelStay, after: HotelStay) {
     const days = key.split(",");
     const who = names.length === people.length && people.length > 1 ? "Everyone" : names.join(", ");
     const dates =
-      days.length > 2 && addDays(days[0], days.length - 1) === days.at(-1)
-        ? formatDate(days[0]) + " – " + formatDate(days.at(-1)!)
+      days.length > 2 && addDays(days[0]!, days.length - 1) === days.at(-1)
+        ? formatDate(days[0]!) + " – " + formatDate(days.at(-1)!)
         : days.map((day) => formatDate(day)).join(", ");
     return who ? who + " · " + dates : dates;
   });
@@ -116,11 +116,11 @@ export function useStayForm(props: StayFormProps) {
   const [name, setName] = useState("");
   const [wide, setWide] = useState(false);
   const formElement = useRef<HTMLFormElement>(null);
-  const active = options[index];
+  const active = options[index]!;
   const property = active.property;
   const multi = options.length > 1;
   const primary = multi ? options.find((o) => o.activityId === chosen) : options[0];
-  const current = primary ?? options[0];
+  const current = primary ?? options[0]!;
   const validDates =
     !!dates.checkIn &&
     dates.checkIn >= trip.startDate &&

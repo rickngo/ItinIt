@@ -166,8 +166,8 @@ export function agendaScale(hourHeight: number) {
         total += width;
       }
       group.forEach((span) => {
-        span.width = laneWidths[span.lane];
-        span.lane = starts[span.lane];
+        span.width = laneWidths[span.lane]!;
+        span.lane = starts[span.lane]!;
         span.lanes = total;
       });
       positioned.push(...group);
@@ -292,7 +292,7 @@ export function dayGaps(plans: Plan[], start: number, end: number, periods: Minu
   const boundaries = periods.flatMap((p) => [p.start, p.end]);
   return gaps.flatMap((gap) => {
     const cuts = [gap.start, ...new Set(boundaries.filter((m) => gap.start < m && m < gap.end)), gap.end];
-    return cuts.slice(1).map((end, i) => ({ ...gap, start: cuts[i], end, divided: cuts.length > 2 }));
+    return cuts.slice(1).map((end, i) => ({ ...gap, start: cuts[i]!, end, divided: cuts.length > 2 }));
   });
 }
 

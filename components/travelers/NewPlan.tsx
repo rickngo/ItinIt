@@ -189,7 +189,7 @@ export function NewPlan({ form }: { form: SplitFormState }) {
             <small key={v.id}>
               {label(v.id)}
               {v.bookings.length > 0 && " · Booked"}
-              {crossing.includes(v) && " · Crosses the split"} · {actions[choices[v.id]]}
+              {crossing.includes(v) && " · Crosses the split"} · {actions[choices[v.id]!]}
             </small>
           ))}
           <button className="activity-link" onClick={() => setChoices({})}>

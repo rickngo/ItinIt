@@ -54,7 +54,7 @@ export function DayPlaces({
         .filter(Boolean),
     ),
   );
-  const first = plans[0];
+  const first = plans[0]!;
   const label = areas[0] || (!undecided(first) && first.location) || "Day plan";
 
   const names = areas.length ? areas : [label];

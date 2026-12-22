@@ -56,7 +56,7 @@ export default function JourneyEditor({
   const [confirming, confirm] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const checks = inspectLegs(t, legs, person);
-  const first = checks[0];
+  const first = checks[0]!;
   const everyone = t.travelers.map((p) => p.id);
   const summary = changes(original ? initial.legs : [], legs);
   const passengerChanges = new Set<string>();
@@ -65,7 +65,7 @@ export default function JourneyEditor({
     if (!samePeople(plan.travelerIds ?? everyone, previous?.travelerIds ?? everyone)) {
       passengerChanges.add(plan.id);
       summary.push(
-        routeName(legs[index]) +
+        routeName(legs[index]!) +
           " · " +
           (plan.travelerIds
             ? travelerNames(t, plan.travelerIds, undefined, labels) || "No passengers"
@@ -76,10 +76,10 @@ export default function JourneyEditor({
   const invalid = checks.find((c) => c.error);
   // Places start empty, so say they are missing only after a try to save.
   const blankPlace =
-    (invalid?.field === "from" || invalid?.field === "to") && !legs[invalid.index][invalid.field].trim();
+    (invalid?.field === "from" || invalid?.field === "to") && !legs[invalid.index]![invalid.field].trim();
   const problem =
     invalid && (attempted || !blankPlace)
-      ? (legs.length > 1 ? routeName(legs[invalid.index]) + " · " : "") + invalid.error
+      ? (legs.length > 1 ? routeName(legs[invalid.index]!) + " · " : "") + invalid.error
       : "";
   const last = checks.at(-1)!;
   const total =
@@ -95,7 +95,7 @@ export default function JourneyEditor({
         !removing &&
         !passengerChanges.has(link.id) &&
         current &&
-        !changes([initial.legs[i]], [{ ...current, notes: initial.legs[i].notes }]).length
+        !changes([initial.legs[i]!], [{ ...current, notes: initial.legs[i]!.notes }]).length
       )
         return [];
       return [
@@ -205,7 +205,7 @@ export default function JourneyEditor({
         confirm(true);
         return;
       }
-      await save(next, legs[0].start.date, checks.find((c) => c.time)?.plan.id);
+      await save(next, legs[0]!.start.date, checks.find((c) => c.time)?.plan.id);
     } catch (e) {
       fail((e as Error).message);
       dirty((e as Error).message);
@@ -233,7 +233,8 @@ export default function JourneyEditor({
           {legs.map((l, i) => {
             const link = original?.legs.find((link) => link.id === l.id);
             const reserved = link?.reservedRoute;
-            const ids = checks[i].plan.travelerIds;
+            const check = checks[i]!;
+            const ids = check.plan.travelerIds;
             const passengers = ids ?? everyone;
             return (
               <LegFields
@@ -286,8 +287,8 @@ export default function JourneyEditor({
                 custom={custom}
                 manage={(mode) => setManage({ index: i, mode })}
                 zone={t.timeZone}
-                time={checks[i].time}
-                connection={checks[i].connection}
+                time={check.time}
+                connection={check.connection}
                 ticket={link && transportLeg(t, link).ticket}
                 reservedRoute={
                   reserved && (l.from !== reserved.from || l.to !== reserved.to)
@@ -338,7 +339,7 @@ export default function JourneyEditor({
               ({ connection, index }) =>
                 connection && (
                   <strong key={index}>
-                    {legs[index].from} · {connection}
+                    {legs[index]!.from} · {connection}
                   </strong>
                 ),
             )}

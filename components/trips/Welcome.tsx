@@ -86,7 +86,7 @@ export function NoTrips({ account, store }: { account: Account; store: TripsStor
         </p>
         {invited && (
           <button className="primary" onClick={() => store.apply(invited)}>
-            Open {invited[0].trip.title}
+            Open {invited[0]!.trip.title}
           </button>
         )}
         <button className={invited ? "outline-new" : "primary"} onClick={() => create(true)}>

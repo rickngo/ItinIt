@@ -91,7 +91,7 @@ export function panelOpeners({
     workspace.closeDrawer();
     setError(null);
     setResult("");
-    const first = journey && transportLeg(trip, journey.legs[0]);
+    const first = journey && transportLeg(trip, journey.legs[0]!);
     const initial = blankItem(first?.date ?? day, time ?? null, "transport");
     panels.visit({
       kind: "item",

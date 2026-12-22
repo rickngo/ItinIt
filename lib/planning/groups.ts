@@ -110,7 +110,7 @@ function scopeForIds(trip: Trip, ids: Set<string>) {
         : clockFields(trip.blocks.find((b) => b.id === placement.blockId)!.time).date,
     ),
   ];
-  return { ids, splits, blocks, visits, ideas, stays, timed, firstDay: dates.sort()[0] };
+  return { ids, splits, blocks, visits, ideas, stays, timed, firstDay: dates.sort()[0]! };
 }
 
 function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unschedule = false) {
@@ -122,7 +122,7 @@ function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unsc
       if (
         !unschedule ||
         !host ||
-        host.id === split.paths[0].id ||
+        host.id === split.paths[0]!.id ||
         v.bookings.length ||
         v.attendance?.include.length ||
         v.plan.kind !== "activity" ||
@@ -222,7 +222,7 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
     // all paths, clocks and nights. Never snap each child independently.
     let offset = action.kind === "shift" ? action.minutes * 60000 : 0;
     if (days && moving.timed.length) {
-      const { start } = moving.timed[0].time;
+      const { start } = moving.timed[0]!.time;
       const local = localEndpoint({ ...start, zone: start.localZone ?? start.zone });
       const day = addDays(local.date, days);
       const zone = start.localZone ?? zoneForClock(next, day, local.time, landings);

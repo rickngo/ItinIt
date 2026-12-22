@@ -32,7 +32,7 @@ export function PlanHeader({
     pick,
   } = agenda;
   const { split, start, end, header } = span;
-  const path = pathFor(split, travelerId ?? "") ?? split.paths[0];
+  const path = pathFor(split, travelerId ?? "") ?? split.paths[0]!;
   const names = overview
     ? "Separate plans"
     : travelerNames(trip, path.travelerIds, selfId, labels) || path.name;

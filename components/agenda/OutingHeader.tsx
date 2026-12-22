@@ -296,8 +296,9 @@ function useOutingHold(
     function start(e: TouchEvent) {
       if (e.touches.length !== 1) return cancel();
       if ((e.target as Element).closest("button")) return;
-      x = e.touches[0].clientX;
-      y = e.touches[0].clientY;
+      const touch = e.touches[0]!;
+      x = touch.clientX;
+      y = touch.clientY;
       offset = y - rail.getBoundingClientRect().top;
       hold = setTimeout(() => {
         armed = true;
@@ -305,7 +306,7 @@ function useOutingHold(
       }, 400);
     }
     function move(e: TouchEvent) {
-      const t = e.touches[0];
+      const t = e.touches[0]!;
       if (!armed) {
         if (Math.hypot(t.clientX - x, t.clientY - y) > 5) clearTimeout(hold);
         return;
@@ -317,7 +318,7 @@ function useOutingHold(
     function end(e: TouchEvent) {
       if (moved) {
         e.preventDefault();
-        const t = e.changedTouches[0];
+        const t = e.changedTouches[0]!;
         moveOuting(t.clientX, t.clientY, offset, true);
         moved = false;
       }

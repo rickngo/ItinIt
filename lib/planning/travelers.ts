@@ -29,7 +29,7 @@ export function addTravelers(trip: Trip, people: Traveler[]) {
     )
       throw Error("Give each traveler a distinct name.");
     t.travelers.push({ ...person, name: person.name.trim() });
-    for (const split of t.splits) split.paths[0].travelerIds.push(person.id);
+    for (const split of t.splits) split.paths[0]!.travelerIds.push(person.id);
   }
   return t;
 }
@@ -136,7 +136,7 @@ export function deleteTraveler(
       // Reuse the vacated path for that subset so nobody gains another visit.
       const subset = visits.map(remaining).find((ids) => ids.length && ids.length < next.travelers.length);
       if (subset) {
-        split.paths[0].travelerIds = split.paths[0].travelerIds.filter((i) => !subset.includes(i));
+        split.paths[0]!.travelerIds = split.paths[0]!.travelerIds.filter((i) => !subset.includes(i));
         split.paths.push({ ...emptied!, travelerIds: subset, visitIds: [] });
       } else {
         for (const v of visits) delete v.attendance;
@@ -160,7 +160,7 @@ export function deleteTraveler(
       if (!people.length) continue; // Legacy unstaffed path.
       const host =
         split.paths.find((p) => p.visitIds.includes(v.id) && p.travelerIds.some((i) => people.includes(i))) ??
-        pathFor(split, people[0])!;
+        pathFor(split, people[0]!)!;
       assignVisit(next, v, split, host, people, !!v.attendance?.crossing, v.attendance?.include);
     }
   }

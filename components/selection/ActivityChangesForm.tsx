@@ -21,7 +21,7 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
   const [fields, set] = useState<ActivityChanges>({});
   const activities = base.activities.filter((a) => ids.includes(a.id));
   const kinds = new Set(activities.map((a) => a.kind));
-  const kind = fields.category ?? (kinds.size === 1 ? activities[0].kind : undefined);
+  const kind = fields.category ?? (kinds.size === 1 ? activities[0]!.kind : undefined);
   const general = activities.some((a) => fields.category && a.kind !== fields.category && a.subcategory);
   const next = useMemo(() => {
     try {

@@ -26,7 +26,7 @@ export function usePersonalHistory(key: string) {
   function finish(direction: Direction, skip = false) {
     const other = direction === "Undo" ? "Redo" : "Undo";
     update((all) => {
-      const current = all[key];
+      const current = all[key]!;
       const step = current[direction].at(-1)!;
       return {
         ...all,

@@ -125,10 +125,10 @@ export function openJourney({ initial, base, travelerId, fresh, journeyDrop }: V
       })
     : [blankLeg(train, day, zone, initial.route)];
   const draft = legs.slice();
-  if (initial.time && fresh) draft[0] = place(legs[0], day, initial.time);
+  if (initial.time && fresh) draft[0] = place(legs[0]!, day, initial.time);
   if (journeyDrop) {
     const i = legs.findIndex((l) => l.id === journeyDrop.legId);
-    if (i >= 0) draft[i] = place(legs[i], journeyDrop.day, journeyDrop.time);
+    if (i >= 0) draft[i] = place(legs[i]!, journeyDrop.day, journeyDrop.time);
   }
   return { presets, custom, original, legs, draft };
 }

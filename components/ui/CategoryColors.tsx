@@ -18,9 +18,9 @@ export const designColors = {
   rosewood: { activity: "#ab8da8", food: "#dc926d", transport: "#729fbb", hotel: "#889379" },
 };
 
-export function categoryColor(kind: Category, categoryIds: string[], colors: Palette) {
-  const custom = categoryIds.find((id) => colors[id]);
-  return custom ? colors[custom] : colors[kind] || defaults[kind];
+export function categoryColor(kind: Category, categoryIds: string[], colors: Palette): string {
+  const custom = categoryIds.map((id) => colors[id]).find(Boolean);
+  return custom || colors[kind] || defaults[kind];
 }
 
 export function colorStyle(color: string): CSSProperties {
@@ -47,7 +47,10 @@ export function ColorEditor({
 }) {
   const [draft, setDraft] = useState(colors);
   const [error, setError] = useState("");
-  const categories = [...Object.entries(categoryNames), ...trip.categories.map((c) => [c.id, c.name])];
+  const categories = [
+    ...Object.entries(categoryNames),
+    ...trip.categories.map((c): [string, string] => [c.id, c.name]),
+  ];
   return (
     <Dialog title="Category colors" onClose={onClose}>
       <form

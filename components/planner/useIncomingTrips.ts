@@ -56,7 +56,7 @@ export function useIncomingTrips({
       edits.forget(trip.id);
       panels.forget(trip.id);
       open(null);
-      if (incoming.length) {
+      if (incoming[0]) {
         openTrip(incoming[0].trip.id);
         setResult("“" + title + "” was deleted or is no longer shared with you");
       } else eraseOffline();

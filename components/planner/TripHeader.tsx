@@ -237,7 +237,7 @@ export function TripHeader({ planner }: { planner: Planner }) {
             data-hint="Account settings"
             onClick={() => show({ kind: "account" })}
           >
-            <span className="initial">{account.name[0].toUpperCase()}</span>
+            <span className="initial">{account.name.charAt(0).toUpperCase()}</span>
           </button>
           <SettingsMenu
             appearance={appearance}

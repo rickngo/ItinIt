@@ -90,7 +90,7 @@ export function changeAttendance(
   const crossing = !fitsSplit(split.time, v.time);
   const bestPlan = (people: string[]) =>
     split.paths.find((p) => samePeople(p.travelerIds, people)) ??
-    (host && host.travelerIds.some((id) => people.includes(id)) ? host : pathFor(split, people[0])!);
+    (host && host.travelerIds.some((id) => people.includes(id)) ? host : pathFor(split, people[0]!)!);
   if (independent) {
     const before = attendees(t, v, host);
     const remaining = before.filter((id) => !ids.includes(id));

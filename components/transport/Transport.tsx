@@ -20,7 +20,7 @@ import { ItemIcon } from "../ui/ItemIcon";
 
 export function journeyRow(trip: Trip, journey: Journey) {
   const legs = journey.legs.map((l) => transportLeg(trip, l));
-  const first = legs[0],
+  const first = legs[0]!,
     last = legs.at(-1)!;
   const title = first.route && last.route ? first.route.from + " → " + last.route.to : first.label;
   const modes = [
@@ -32,7 +32,7 @@ export function journeyRow(trip: Trip, journey: Journey) {
   const original = trip.journeys.find((j) => j.id === journey.id)?.legs ?? journey.legs;
   const adjacent = legs
     .slice(1)
-    .map((leg, i) => original[original.findIndex((l) => l.id === leg.id) - 1]?.id === legs[i].id);
+    .map((leg, i) => original[original.findIndex((l) => l.id === leg.id) - 1]?.id === legs[i]!.id);
   const status =
     bookings === legs.length ? "Booked" : bookings ? bookings + " of " + legs.length + " booked" : "Planned";
   const timed = legs.every((l) => l.departure);
@@ -393,7 +393,7 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
         const warning = bookingWarning([leg]);
         return (
           <Fragment key={leg.id}>
-            {i > 0 && <Connection previous={legs[i - 1]} next={leg} adjacent={adjacent[i - 1]} />}
+            {i > 0 && <Connection previous={legs[i - 1]!} next={leg} adjacent={!!adjacent[i - 1]} />}
             {warning && (
               <span className="journey-note booking-warning">
                 <Ticket size={16} aria-hidden="true" />

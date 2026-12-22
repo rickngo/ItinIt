@@ -80,7 +80,7 @@ export function useAgendaScroll(
     const header = headers.find((h) => h.dataset.agHeader === day);
     if (!header || dayVisible(box, header)) return;
     const before = box.scrollLeft;
-    const start = (h: HTMLElement) => h.offsetLeft - headers[0].offsetLeft;
+    const start = (h: HTMLElement) => h.offsetLeft - headers[0]!.offsetLeft;
     const room = box.clientWidth - timeGutter - panelCover(box);
     // The earliest first column that still shows the whole day.
     const target =
@@ -227,7 +227,7 @@ export function useAgendaScroll(
     const box = scrollRef.current;
     if (!box) return;
     const headers = dayHeaders(box);
-    const starts = headers.map((header) => header.offsetLeft - headers[0].offsetLeft);
+    const starts = headers.map((header) => header.offsetLeft - headers[0]!.offsetLeft);
     // Quick clicks count from the day the calendar is still moving to.
     const from = paging.current ?? box.scrollLeft;
     const next =

@@ -208,7 +208,7 @@ export function CollectionRow({
         {visits.length > 1
           ? visits.length + " visits"
           : visits.length
-            ? placementLabel(visits[0])
+            ? placementLabel(visits[0]!)
             : "Unplanned"}
         {visits.some(isOption) && <small>Option</small>}
         {booked.length > 0 && (

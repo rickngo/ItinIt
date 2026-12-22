@@ -121,7 +121,7 @@ export function changeMembers(trip: Trip, splitId: string, pathId: string, ids: 
   if (path === split.paths[0] || !ids.length)
     throw Error("Remove the separate plan to return everyone to the original plan.");
   const leaving = path.travelerIds.filter((id) => !ids.includes(id));
-  split.paths[0].travelerIds.push(...leaving);
+  split.paths[0]!.travelerIds.push(...leaving);
   for (const other of split.paths) {
     if (other === path) continue;
     const previous = other.travelerIds;
@@ -164,7 +164,7 @@ export function removePlan(trip: Trip, splitId: string, pathId: string, unschedu
   }
   if (last) t.splits = t.splits.filter((s) => s !== split);
   else {
-    split.paths[0].travelerIds.push(...path.travelerIds);
+    split.paths[0]!.travelerIds.push(...path.travelerIds);
     split.paths = split.paths.filter((p) => p !== path);
   }
   validateTrip(t);

@@ -131,7 +131,7 @@ export function DayColumn({
           <Fragment key={key}>
             {list &&
               periods
-                .filter((w) => w.start <= span.start && (!index || w.start > rows[index - 1].start))
+                .filter((w) => w.start <= span.start && (!index || w.start > rows[index - 1]!.start))
                 .map((w) => <PlanHeader key={w.split.id} agenda={agenda} span={w} />)}
             {active === span && nowLine}
             {isOuting(span) && <RegionCard agenda={agenda} span={span} layout={regions.get(span.item.id)!} />}

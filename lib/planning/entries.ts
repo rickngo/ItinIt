@@ -161,8 +161,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
         primaryActivityId: draft.primaryOptionId ?? null,
       }
     : { kind: "activity", activityId: source.id };
-  const bookedActivityId =
-    draft.bookedActivityId || draft.primaryOptionId || (ids.length ? ids[0] : source.id);
+  const bookedActivityId = draft.bookedActivityId || draft.primaryOptionId || (ids[0] ?? source.id);
   const flight =
     draft.category === "transport" && source.subcategory === "Flight" && !!draft.route && !choice;
   const localTransport = draft.category === "transport" && !!draft.route && !choice;

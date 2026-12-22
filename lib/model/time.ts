@@ -127,7 +127,7 @@ export function zoneAtInstant(initialZone: string, landings: TimeRange["end"][],
 export function zoneForClock(trip: Trip, date: string, time: string, landings = flightLandings(trip)) {
   // On a repeated local date, the most recent applicable landing owns the clock.
   for (let i = landings.length - 1; i >= 0; i--) {
-    const end = landings[i];
+    const end = landings[i]!;
     if (Date.parse(instantAt(date, time, end.zone)) >= Date.parse(end.instant)) return end.zone;
   }
   return trip.timeZone;

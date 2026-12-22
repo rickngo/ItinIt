@@ -30,7 +30,7 @@ export function keepMine(base: Trip, next: Trip, latest: Trip): Trip {
       const index = rows.findIndex((row) => row.id === id);
       if (index < 0) {
         if (mine) rows.push(structuredClone(mine));
-      } else if (mine) rows[index] = { ...structuredClone(mine), revision: rows[index].revision };
+      } else if (mine) rows[index] = { ...structuredClone(mine), revision: rows[index]!.revision };
       else rows.splice(index, 1);
     }
   }
@@ -165,7 +165,8 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
       const edited = next[key].find((r) => r.id === previous.id);
       if (edited && stable({ ...previous, revision: 0 }) === stable({ ...edited, revision: 0 })) continue;
       const index = rows.findIndex((r) => r.id === previous.id);
-      if (index < 0 || rows[index].revision !== previous.revision || !sameRecord(rows[index], previous))
+      const current = rows[index];
+      if (!current || current.revision !== previous.revision || !sameRecord(current, previous))
         throw new EditConflict();
       if (edited) rows[index] = { ...edited, revision: previous.revision + 1 };
       else rows.splice(index, 1);

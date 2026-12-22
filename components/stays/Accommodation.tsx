@@ -41,7 +41,7 @@ function segmentStatus(stay: HotelStay, dates: string[]) {
   const status = stayStatus(stay);
   const count = nightCount(stay);
   if (count === dates.length) return stay.comparing ? status : status + " · " + nightsLabel(stay);
-  const start = daysBetween(stay.checkIn, dates[0]) + 1;
+  const start = daysBetween(stay.checkIn, dates[0]!) + 1;
   const range = dates.length === 1 ? "Night " + start : "Nights " + start + "–" + (start + dates.length - 1);
   return status + " · " + range + " of " + count;
 }
@@ -164,7 +164,7 @@ export function Accommodation({
           return (
             <ol key={i} style={{ gridTemplateColumns: "repeat(" + width + ", minmax(0, 1fr))" }}>
               {segments(week).map(({ column, dates, stay }) => {
-                const night = week[column];
+                const night = week[column]!;
                 const status = stay ? stayStatus(stay) : night.status;
                 const property = stay && trip.activities.find((a) => a.id === stay.activityId);
                 const options = stay && stayOptions(stay);

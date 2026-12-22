@@ -45,7 +45,7 @@ function openingTrip(cloud: CloudTrip[]) {
   return (
     cloud.find((c) => c.trip.id === last) ??
     cloud.find((c) => c.access.prompt || c.automatic) ??
-    cloud[0]
+    cloud[0]!
   ).trip.id;
 }
 
@@ -60,7 +60,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const notices = useNotices();
   const { setError, setResult } = notices;
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
-  const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0];
+  const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0]!;
   const trip = queue.shown(cloudEntry.trip);
   const [reveal, setReveal] = useState<{ day: string; now?: boolean; entry?: string; region?: string }>();
   const historyKey = account.id + "/" + trip.id;

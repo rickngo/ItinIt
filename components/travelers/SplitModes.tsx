@@ -133,7 +133,7 @@ export function PlansPreview({ form, initial }: { form: SplitFormState; initial:
               if (!group.length && (p.travelerIds.length || !p.visitIds.includes(v.id))) return [];
               return [{ v, group, shared: all.includes(viewer.id) }];
             });
-          const links = new Set(rows.flatMap((row) => (row.group.length ? [row.group[0]] : [])));
+          const links = new Set(rows.flatMap((row) => row.group.slice(0, 1)));
           if (!links.size) links.add(p.travelerIds[0] ?? p.id);
           return (
             <section key={p.id} className="plan-preview">
@@ -195,7 +195,7 @@ export function RemovePlan({
   initial: Split;
   path: Split["paths"][number];
 }) {
-  const { label, pathId, planName, saving, setMode, setUnschedule, trip, unschedule } = form;
+  const { label, planName, saving, setMode, setUnschedule, trip, unschedule } = form;
   const last = initial.paths.length === 2;
   const removable = trip.visits.filter(
     (v) =>
@@ -211,7 +211,7 @@ export function RemovePlan({
       title={last ? "End separate plans?" : "Remove separate plan?"}
       confirm={last ? "End separate plans" : "Remove plan"}
       submit={saving(
-        () => removePlan(trip, initial.id, pathId, unschedule),
+        () => removePlan(trip, initial.id, path.id, unschedule),
         last ? "Everyone is together again" : "Separate plan removed",
       )}
       cancel={() => setMode("edit")}
@@ -255,7 +255,6 @@ export function EditPlans({
 }) {
   const {
     members,
-    pathId,
     people,
     planName,
     saving,
@@ -280,7 +279,10 @@ export function EditPlans({
       form={form}
       title="Edit separate plans"
       confirm="Save changes"
-      submit={saving(() => changeMembers(trip, initial.id, pathId, members, time!), "Separate plans updated")}
+      submit={saving(
+        () => changeMembers(trip, initial.id, path.id, members, time!),
+        "Separate plans updated",
+      )}
       disabled={!time || !members.length || !!empty}
     >
       <PeriodFields form={form} />
@@ -288,7 +290,7 @@ export function EditPlans({
         <label>
           Separate plan
           <select
-            value={pathId}
+            value={path.id}
             onChange={(e) => {
               setPathId(e.target.value);
               setMembers(separate.find((p) => p.id === e.target.value)!.travelerIds);

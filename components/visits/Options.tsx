@@ -155,7 +155,7 @@ export function OptionReview({
   const place = item.title.trim() || "this plan";
   const question = choosing
     ? remaining.length === 1
-      ? `Keep ${remaining[0].title.trim() || "the other option"} as a backup for ${place}?`
+      ? `Keep ${remaining[0]!.title.trim() || "the other option"} as a backup for ${place}?`
       : `Which options should stay as backups for ${place}?`
     : `Remove ${remaining[0]?.title || "this option"} from ${place}?`;
 

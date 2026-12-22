@@ -18,7 +18,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
   const days = useMemo(() => {
     const dates = timed.map((span) => span.item.date);
     return tripDays({
-      startDate: [trip.startDate, ...dates].sort()[0],
+      startDate: [trip.startDate, ...dates].sort()[0]!,
       endDate: [trip.endDate, ...dates].sort().at(-1)!,
     });
   }, [timed, trip.startDate, trip.endDate]);

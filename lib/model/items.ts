@@ -157,7 +157,7 @@ export function agendaItems(t: Trip, travelerId?: string): AgendaItem[] {
     });
   const visits = visibleVisits.map((v): VisitItem => {
     const p = v.plan;
-    const aid = p.kind === "activity" ? p.activityId : p.primaryActivityId || p.candidateActivityIds[0];
+    const aid = p.kind === "activity" ? p.activityId : p.primaryActivityId || p.candidateActivityIds[0]!;
     const path = visitPaths.get(v.id);
     const attendeeIds = attendance.get(v.id)!;
     const split = t.splits.find((s) => overlaps(s.time, v.time));

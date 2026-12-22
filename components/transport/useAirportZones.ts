@@ -11,7 +11,7 @@ const code = (location: string) => location.trim().toUpperCase();
 
 /** The time zone at an airport, or nothing when it isn't one. */
 function airportZone(location: string) {
-  return zones && Object.hasOwn(zones, code(location)) ? zones[code(location)] : "";
+  return (zones && Object.hasOwn(zones, code(location)) && zones[code(location)]) || "";
 }
 
 /** Looks up time zones by airport code. `arrived` runs once if the list had to load first. */

@@ -28,8 +28,9 @@ export function ProfileSwitch({ planner }: { planner: Planner }) {
             aria-label="Viewing itinerary"
             value={overview ? "" : travelerId}
             onChange={(e) => {
-              if (e.target.selectedOptions[0].hasAttribute("data-overview")) return review("everyone");
-              if (e.target.selectedOptions[0].hasAttribute("data-manage")) return show({ kind: "travelers" });
+              if (e.target.selectedOptions[0]!.hasAttribute("data-overview")) return review("everyone");
+              if (e.target.selectedOptions[0]!.hasAttribute("data-manage"))
+                return show({ kind: "travelers" });
               if (overview) agenda.setReview(false);
               switchProfile(e.target.value);
             }}

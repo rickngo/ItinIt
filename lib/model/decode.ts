@@ -13,7 +13,7 @@ export function decodeTrip(value: unknown): Trip {
       const trip = structuredClone(normalized);
       for (const split of trip.splits) {
         for (const person of trip.travelers)
-          if (!pathFor(split, person.id)) split.paths[0].travelerIds.push(person.id);
+          if (!pathFor(split, person.id)) split.paths[0]!.travelerIds.push(person.id);
       }
       return trip;
     }

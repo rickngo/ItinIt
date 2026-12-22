@@ -6,7 +6,7 @@ export const dayHeaders = (box: Element) => Array.from(box.querySelectorAll<HTML
 /** The day whose column starts closest to the left edge. */
 export function nearestDay(box: HTMLElement) {
   const headers = dayHeaders(box);
-  const distance = (h: HTMLElement) => Math.abs(h.offsetLeft - headers[0].offsetLeft - box.scrollLeft);
+  const distance = (h: HTMLElement) => Math.abs(h.offsetLeft - headers[0]!.offsetLeft - box.scrollLeft);
   return headers.length
     ? headers.reduce((a, b) => (distance(b) < distance(a) ? b : a)).dataset.agHeader
     : undefined;

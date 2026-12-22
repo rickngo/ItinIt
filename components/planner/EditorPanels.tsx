@@ -100,7 +100,7 @@ function JourneyPanel({ planner, editor, close, cancel }: PanelProps) {
               })
             ) {
               sentForm(editor);
-              const first = journey && transportLeg(next, journey.legs[0]);
+              const first = journey && transportLeg(next, journey.legs[0]!);
               const last = journey && transportLeg(next, journey.legs.at(-1)!);
               const route =
                 first?.route && last?.route ? first.route.from + " → " + last.route.to : first?.label;

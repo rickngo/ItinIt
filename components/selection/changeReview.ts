@@ -141,8 +141,8 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
     )
       continue;
     for (let i = 1; i < j.legs.length; i++) {
-      const a = transportLeg(next, j.legs[i - 1]),
-        b = transportLeg(next, j.legs[i]);
+      const a = transportLeg(next, j.legs[i - 1]!),
+        b = transportLeg(next, j.legs[i]!);
       if (a.arrival && b.departure)
         connections.push(
           a.label +
