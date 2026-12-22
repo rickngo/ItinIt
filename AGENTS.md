@@ -12,6 +12,10 @@ For interface work, follow the [implementation guide](docs/implementation.md). R
 - **Less text.** Prefer the shorter wording, or none when the meaning is already clear. Toolbar actions can be icon buttons with an accessible name and a hint on hover and focus.
 - **Desktop first.** Design and judge the UI on desktop. Phone design is on hold. Keep the phone version usable, without letting it hold back desktop decisions.
 
+## Deciding what to do
+
+Never make decisions based on time, such as deadlines, the trip date or how long work takes. Choose what is best for the project.
+
 ## Database rules
 
 - Try every change on the beta database first.

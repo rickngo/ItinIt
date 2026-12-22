@@ -62,6 +62,7 @@ Friends’ changes appear without a reload. The last trip opened stays readable 
 ```sh
 npm run typecheck
 npm run lint
+npm run format:check
 npm run test:rules
 npx playwright install chromium
 npm test
