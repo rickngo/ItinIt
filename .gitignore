@@ -5,12 +5,10 @@
 node_modules/
 .next/
 *.tsbuildinfo
+.DS_Store
 test-results/
 playwright-report/
 
-# Project-local Impeccable installation and transient review server state
+# Project-local Impeccable installation, mockups and review notes
 /.agents/skills/impeccable/
-/.impeccable/live/server.json
-/.impeccable/live/sessions/
-/.impeccable/live/annotations/
-/.impeccable/config.local.json
+/.impeccable/

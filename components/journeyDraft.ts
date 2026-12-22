@@ -43,7 +43,7 @@ export type LegDraft = {
   seat: string;
 };
 
-export function modeChoices(trip: Trip) {
+function modeChoices(trip: Trip) {
   const modes = savedTransportModes(trip);
   const presets = transportPresets.map(
     ([name, subcategory]) =>
@@ -132,7 +132,7 @@ export function openJourney({ initial, base, travelerId, fresh, journeyDrop }: V
   return { presets, custom, original, legs, draft };
 }
 
-export function legTime(l: LegDraft): TimeRange | undefined {
+function legTime(l: LegDraft): TimeRange | undefined {
   if (!l.start.time && (!l.end.time || l.mode.subcategory === "Walking")) return;
   if (l.mode.subcategory === "Walking") {
     const minutes = Number(l.duration);
@@ -224,7 +224,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
   });
 }
 
-export function defaultPassengers(t: Trip, person?: string, departure?: TimeRange["start"]) {
+function defaultPassengers(t: Trip, person?: string, departure?: TimeRange["start"]) {
   if (!person || !departure) return;
   const split = t.splits.find(
     (s) =>

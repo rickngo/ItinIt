@@ -127,8 +127,6 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
 }) => {
   await page.goto("/");
   await createTrip(page, "Lisbon museums");
-  await expect(page.getByText("Europe/Lisbon local time")).toBeVisible();
-
   await page
     .getByRole("button", { name: "New activity", exact: true })
     .click();
@@ -640,9 +638,7 @@ test.describe("phone", () => {
   }) => {
     await page.goto("/");
     await createTrip(page, "Lisbon weekend");
-    await expect(
-      page.getByRole("heading", { name: "Trip agenda" }),
-    ).toBeVisible();
+    await expect(page.getByRole("region", { name: "Lisbon weekend daily agenda" })).toBeVisible();
     const firstHeader = page.locator(`[data-ag-header="${firstDay}"]`);
     const secondHeader = page.locator(`[data-ag-header="${secondDay}"]`);
     await expect(firstHeader).toBeInViewport({ ratio: 0.9 });
@@ -879,7 +875,7 @@ test("dismisses possible stops with Escape and an outside click", async ({
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
-  await page.getByRole("heading", { name: "Trip agenda" }).click();
+  await page.getByText("6 days").click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 

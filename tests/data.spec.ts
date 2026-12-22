@@ -66,7 +66,7 @@ test("independent schedule edits merge and a stale edit of the same visit gets r
 test("a date-only visit edit preserves elapsed duration across daylight saving", () => {
   const trip = migrateTrip({
     ...old,
-    timeZone: "America/Edmonton",
+    timeZone: "America/New_York",
     startDate: "2027-03-13",
     endDate: "2027-03-14",
     items: [

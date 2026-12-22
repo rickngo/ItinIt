@@ -45,7 +45,7 @@ export function splitSpans(splits: Split[], day: string, from: number, until: nu
   }).sort((a, b) => a.start - b.start);
 }
 
-export function getSpan(item: TimedItem): Span {
+function getSpan(item: TimedItem): Span {
   const start = timeMinutes(item.time);
   const end = item.endTime ? timeMinutes(item.endTime) : start + 60;
   return {

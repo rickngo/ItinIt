@@ -84,7 +84,7 @@ Keep the date and overnight stay visible while scrolling. When space allows, sho
 
 Default to **Essentials**. Put the subcategory icon immediately to the left of the activity name and the exact time range below. Use the category icon if no subcategory icon is available. Omit category text by default and keep it available in details and the legend. Prioritize the title when space is tight and keep the full time range accessible.
 
-Keep the day count, **Focus mode** and **Grid / List** directly available on desktop. Group grid zoom, **Planning hours** and **Card style** under **Display** beside the view switch. Show zoom only in Grid. Show live samples for **Essentials**, **Outline**, **With category** and **Custom**. In **Custom**, let travelers independently show or hide the activity icon, time range, duration, category name, location or region, **Booked** label and traveler interest. Update the sample as each setting changes.
+Keep **Focus mode** and **Grid / List** in the agenda toolbar on desktop. Group visible days, grid zoom, **Planning hours** and **Card style** under **View** in the settings menu. Show zoom only in Grid. Show live samples for **Essentials**, **Outline**, **With category** and **Custom**. In **Custom**, let travelers independently show or hide the activity icon, time range, duration, category name, location or region, **Booked** label and traveler interest. Update the sample as each setting changes.
 
 Always show a small, accessible booking indicator in the upper-right corner of a confirmed visit, even when the **Booked** label is hidden. Remember card appearance across the traveler’s trips on this device without changing collaborators’ views. Category colors remain specific to each trip.
 
@@ -267,7 +267,7 @@ For existing visits offer **Start fresh** (default, leave visits with the others
 
 Stays and journeys can have their own travelers even outside a split. Default to everyone or the selected traveler's group during a split. For a new stay, determine that group at the intended arrival time, falling back to the hotel’s check-in time and then 3 pm local time. Travelers can change the guest list independently of a split. Show each traveler's stays, missing nights, journeys and in-transit coverage in their itinerary. Only passengers on the leg covering the full overnight window qualify for automatic in-transit coverage.
 
-**Current planning controls.** Open **Manage travelers** with **Travelers** when the selector is hidden, or with the person-plus button beside it. On cloud trips the selector also offers **Manage travelers**. Add guests independently of a split. Undoing a split keeps any guests added with it.
+**Current planning controls.** Open **Manage travelers** with **Travelers** when the selector is hidden, or with the people button beside it. On cloud trips the selector also offers **Manage travelers**. Add guests independently of a split. Undoing a split keeps any guests added with it.
 
 Start a split from the toolbar or an existing timed visit. Select the interval header to preview the other plans, edit who goes together, plan separately again or move the period. Moving the period carries each visit in it once, preserving offsets, durations and reservations. Region outings and their nested stops stay together. Change the end with the date and time fields or the grid handle. Keep assigned visits inside the period or explicitly share them with everyone before moving them out.
 
@@ -315,5 +315,4 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 
 **Tests**
 
-- [ ] Update four tests that expect the removed "Trip agenda" heading and "local time" label. One is in [time-zones](../tests/time-zones.spec.ts) and three are in [traveler](../tests/traveler.spec.ts).
 - [ ] Watch the edge-scrolling drag test in [agenda-views](../tests/agenda-views.spec.ts). It failed once in a full run, then passed five repeat runs.

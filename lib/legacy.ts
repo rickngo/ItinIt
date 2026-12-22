@@ -99,24 +99,6 @@ export function formatTime(time: string): string {
   );
 }
 
-export function occupiesNight(item: Item, date: string): boolean {
-  return (
-    item.category === "hotel" &&
-    item.date !== null &&
-    item.date <= date &&
-    date < (item.endDate || addDays(item.date, 1))
-  );
-}
-
-export function moveItemToDate(item: Item, date: string | null): Item {
-  if (!date)
-    return { ...item, date: null, time: null, endTime: null, endDate: null };
-  if (item.category !== "hotel") return { ...item, date };
-  const nights =
-    item.date && item.endDate ? daysBetween(item.date, item.endDate) : 1;
-  return { ...item, date, endDate: addDays(date, Math.max(1, nights)) };
-}
-
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }

@@ -10,7 +10,6 @@ export const {
   tripDays,
   daysBetween,
   addDays,
-  occupiesNight,
   itemTitle,
 } = legacy;
 export type Category = legacy.Category;
@@ -91,7 +90,7 @@ export function itineraryNames(trip: Trip, labels: WorkspaceIdentity["labels"] =
 }
 
 // Returned alongside a private trip, never part of its editable document.
-export const travelerAccess = z.object({
+const travelerAccess = z.object({
   selfId: id.nullable(),
   linkedIds: z.array(id),
   prompt: z.boolean(),
@@ -116,9 +115,13 @@ export const travelerAction = z.discriminatedUnion("action", [
 export type TravelerAction = z.infer<typeof travelerAction>;
 
 const date = z.iso.date();
+// Creating a formatter is slow, and a trip repeats the same few zones.
+const knownZones = new Set<string>();
 const zone = text.refine((s) => {
+  if (knownZones.has(s)) return true;
   try {
     new Intl.DateTimeFormat("en", { timeZone: s });
+    knownZones.add(s);
     return true;
   } catch {
     return false;
@@ -300,9 +303,7 @@ const tripSchema = z.object({
   splits: z.array(split),
 });
 export type SavedActivity = z.infer<typeof activity>;
-export type DayIdea = z.infer<typeof idea>;
 export type TimedVisit = z.infer<typeof visit>;
-export type RegionBlock = z.infer<typeof block>;
 export type HotelStay = z.infer<typeof stay>;
 
 export function stayOptions(s: HotelStay): StayOption[] {

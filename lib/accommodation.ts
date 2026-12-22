@@ -34,7 +34,7 @@ export function defaultGuests(trip: Trip, person: string | undefined, day: strin
 
 // A night belongs to the preceding evening. Convert BOTH bounds independently
 // so the elapsed interval can be four or six hours on a clock-change night.
-export function overnightLeg(trip: Trip, day: string, person?: string) {
+function overnightLeg(trip: Trip, day: string, person?: string) {
   const morning = addDays(day, 1);
   return trip.visits.find((v) => {
     const plan = v.plan;
