@@ -12,14 +12,16 @@ At every stage, compare browser screenshots with the approved references, run re
 
 ## Release workflow
 
-1. Commit and push changes on `codex/beta` first. A general request to commit or push targets this branch. Fetch `origin` before pushing so any new beta commits can be incorporated while preserving local edits.
-2. After the push, run the sync check below from the user's workspace checkout. An ahead/behind count of `0 0` confirms that the local beta commit matches GitHub. If you prepared the commit in another checkout, bring the workspace branch forward to that revision while preserving any uncommitted edits. Report any remaining working tree changes that could make localhost look different.
-3. Verify that the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/) serves the same commit and check the change there. Give the user the preview link and commit for review.
-4. Wait for the user's explicit approval to release that revision to production. This applies to pushes or merges into `main`, which Vercel deploys automatically, and to direct production deployments or promotions in Vercel. If the revision changes after review, repeat the sync and preview checks.
+1. When a code or docs change is finished, commit it and push it straight to `codex/beta` without asking. Do not leave finished work uncommitted on the Mac or waiting in another branch. If you were asked only to review or suggest, report first and change nothing.
+2. Check the change before pushing. Run type checking and the relevant tests. Commit only the files that belong to the change and leave other people's edits alone. The repository is public, so keep credentials and personal travel details out of it.
+3. Several threads push to this branch. Fetch and merge the latest `origin/codex/beta` before pushing. If the push is rejected, fetch, merge and push again. Never force-push.
+4. After the push, run the sync check below from the checkout you pushed from. An ahead/behind count of `0 0` confirms that the commit matches GitHub. If you pushed from another checkout, bring the user's workspace branch forward when you can do so without touching uncommitted edits. Otherwise say that it is behind.
+5. Verify that the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/) serves the same commit and check the change there. If you cannot open the preview, say so. Give the user the preview link and commit.
+6. **Production always needs the user's explicit approval, each time.** This applies to pushes or merges into `main`, which Vercel deploys automatically, and to direct production deployments or promotions in Vercel. Approval covers only the revision the user reviewed. If it changes, repeat the sync and preview checks and ask again.
 
 ```sh
 git fetch origin
-git rev-list --left-right --count codex/beta...origin/codex/beta
+git rev-list --left-right --count HEAD...origin/codex/beta
 git status --short --branch
 ```
 
