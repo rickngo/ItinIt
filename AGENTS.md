@@ -1,8 +1,8 @@
 # Working on ItinIt
 
-Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack recommendation. The MVP is implemented in the workspace. Record confirmed decisions in the brief and leave unresolved product choices visible.
+Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack recommendation. The MVP is implemented in the workspace. Record confirmed product decisions in the brief, and sharing and account decisions in [docs/sharing.md](docs/sharing.md#decisions). Leave unresolved product choices visible. Do not create separate decision records (ADRs) in `docs/adr/`, even when a skill offers them.
 
-For desktop redesign work, follow the [implementation guide](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
+For interface work, follow the [implementation guide](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
 
 ## UI rules
 
@@ -22,7 +22,7 @@ For desktop redesign work, follow the [implementation guide](docs/implementation
 
 Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. Review what the user asked for, whether that is one component or the whole app. Read completed reviews first so settled points are not raised again. The [Explorer rollout](docs/history/explorer-plan.md#impeccable-review-schedule) records the completed reviews.
 
-At every stage, compare browser screenshots with the approved references, run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Discuss significant subjective design changes with the user before applying them.
+When you change the interface, compare browser screenshots with the approved references, run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Discuss significant subjective design changes with the user before applying them.
 
 ## Release workflow
 
@@ -45,7 +45,7 @@ git status --short --branch
 - Every timed visit has a start and an end. A new visit dropped on the grid lasts one hour by default. Sidebar drops create visits and calendar moves preserve the existing visit.
 - Follow the [region move rules](docs/first-release.md#how-the-planner-should-feel) for nested visits, booking warnings and the traveler’s saved warning preference.
 - Make the agenda the first thing a traveler can use. Keep the date, time, activity and overnight stay easy to scan. Provide a move action for travelers using touch or a keyboard.
-- Each itinerary is a separate trip. A group weighing alternatives can leave its choice undecided until it selects a primary.
+- Each itinerary is a separate trip. A group weighing alternatives can leave its choice undecided until an editor marks an option **Chosen**.
 - Use destination-local dates and times. Account for late-night activities and hotel stays spanning several nights.
 - Anyone with an active public link can read the shared plan. Enforce editing permissions at the data boundary. Keep fictional examples in the repository because the reference sheet contains personal travel information.
 
