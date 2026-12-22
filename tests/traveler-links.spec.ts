@@ -411,11 +411,12 @@ test.describe("local account sessions", () => {
     page: p,
   }) => {
     const t = await setup(fixture(), 2);
-    await login(p, 2, t.id);
-    await expect(join(p)).toBeVisible();
+    // Set up first. A route added just before the save can miss it, and the server then saves it.
     await p.route("**/api/trips", (route) => route.fulfill({ status: 503, json: { error: "Save failed" } }), {
       times: 1,
     });
+    await login(p, 2, t.id);
+    await expect(join(p)).toBeVisible();
     await p.keyboard.press("Escape");
     await expect(join(p)).toHaveCount(0);
     await p.reload();
