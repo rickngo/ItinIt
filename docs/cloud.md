@@ -25,7 +25,7 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
 
 ## Production order
 
-Production is not connected as of December 22, 2026. This is the proposed order. It is [not yet confirmed](sharing.md#open-questions), and every production step needs the user's approval.
+Production is not connected as of December 22, 2026. Separate Supabase projects and Google clients are [decided](sharing.md#decisions). The order below is proposed, and every production step needs the user's approval.
 
 1. Finish the checks on beta.
 2. Create a second Supabase project and apply the same migrations.

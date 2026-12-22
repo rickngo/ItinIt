@@ -83,9 +83,9 @@ The link contains a long random token. The database stores only a hash of it, so
 | | Beta | Production |
 | --- | --- | --- |
 | Site | Preview deployment of `codex/beta`, behind Vercel sign-in | `main` |
-| Supabase | A project used only for beta | Not connected as of December 22, 2026 |
+| Supabase | A project used only for beta | Planned: its own project. Not connected as of December 22, 2026 |
 | Vercel variables | Preview only, limited to the `codex/beta` branch | Not set |
-| Google | One client in the ItinIt Google Cloud project | Proposed: a second client in the same Google Cloud project |
+| Google | One client in the ItinIt Google Cloud project | Planned: a second client in the same Google Cloud project |
 
 Friends cannot open beta because of Vercel sign-in. Testing with real friends needs production.
 
@@ -103,15 +103,25 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 
 - **Every invited friend can edit the whole trip** (Rick, December 22, 2026). The group is small and plans together. Anyone who should only look gets the view link. A signed-in, view-only role and owner approval of each change were considered and set aside.
 - **No restore points for now** (Rick, December 22, 2026). If somebody removes plans by mistake, that person can undo it until they reload. After that the group enters the plans again by hand. Daily copies of each trip inside ItinIt were considered and set aside.
+- **Beta and production are separate** (Rick, December 22, 2026). Each site has its own Supabase project. Both use one Google Cloud project, with a client for each site. A test or a bad change on beta cannot reach real trips.
+- **Anyone with a Google account can sign in to the live site** (Rick, December 22, 2026). A stranger sees only their own trips. The owner does not approve accounts.
+- **Google's screen can show the Supabase address for the February trip** (Rick, December 22, 2026). Changing it needs a custom domain. Tell friends to expect it.
+
+Decided, but not built yet. The sections above still describe the app as it is.
+
+- **One lasting view link per trip** (Rick, December 22, 2026). The owner can copy it again at any time. Only **Reset link** replaces it. The database will have to store the link itself instead of a hash, so anyone with full access to the database could read it.
+- **Clearer invitations** (Rick, December 22, 2026). Inviting somebody gives the owner a message to send. A friend with no trips sees which Google address they are signed in with.
+- **Trips live only in the cloud** (Rick, December 22, 2026). Browser-only trips go away. What signed-out visitors see, what happens to trips already in a browser and what works offline are still open.
 
 ## Open questions
 
 These are being reviewed with Rick. Nothing in this list is decided.
 
-- Should beta and production use separate Supabase projects, and one Google Cloud project with a client for each site?
-- Should an existing view link stay available, and should it show the hotel address?
-- Are reloads enough for February, or are live updates needed first?
-- Who may create an account on production?
+- Should the view link show the hotel's name and address?
+- Should friends' changes appear live, or through regular checks?
+- What does a signed-out visitor see once trips live only in the cloud?
+- What happens to trips already saved in a browser?
+- Should a trip be readable without a connection?
 - Is Supabase's free plan enough for the real trip, given that it pauses and has no automatic backups?
-- When does the real trip move to production, and what happens to browser copies?
-- How should a friend who signs in with the wrong Google account be told?
+- Can an owner delete a trip, and can an editor leave one?
+- What must be ready before the real trip moves to production?
