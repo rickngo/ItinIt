@@ -20,7 +20,7 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
    - Authorized JavaScript origin: the beta site origin.
    - Authorized redirect URI: `https://<beta-project-ref>.supabase.co/auth/v1/callback`.
 3. **Supabase Auth.** Enable Google with that client's ID and secret. Set the Site URL to the beta origin. Add `<beta-origin>/**` to the redirect URLs, and `http://localhost:3000/**` for local work. If email sign-in is enabled for test accounts, keep **Confirm email** on.
-4. **Vercel.** Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for **Preview** only, limited to the `codex/beta` branch. Leave **Production** unticked. Redeploy, because these values are fixed when the site is built.
+4. **Vercel.** Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for **Preview** only, limited to the `codex/beta` branch. Leave **Production** unticked. Redeploy, because these values are fixed when the site is built. `regions` in `vercel.json` runs saves in Portland, next to beta's database in Oregon. Keep the two together, because each save asks the database twice.
 5. **Check.** Sign in, create a trip and reload. Invite a second account and change the trip in both browsers. Open the view link signed out, turn it off and check that it stops working.
 
 ## Production order
@@ -28,7 +28,7 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
 Production is not connected as of December 22, 2026. Separate Supabase projects and Google clients are [decided](sharing.md#decisions). The order below is proposed, and every production step needs the user's approval.
 
 1. Check the [sharing plan](sharing.md#plan) on beta.
-2. Create a second Supabase project and apply the same migrations.
+2. Create a second Supabase project in the same region (West US, Oregon) and apply the same migrations.
 3. Create a second client in the same Google Cloud project, with the production origin and the new project's callback address.
 4. Set the production Site URL and redirect URL in the new Supabase project. Enable Google only. Do not add localhost or beta addresses.
 5. Add the two variables in Vercel for **Production** only, then release.
