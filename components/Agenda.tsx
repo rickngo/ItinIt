@@ -234,12 +234,6 @@ export default function Agenda({
   );
   const selecting = selection?.active;
   const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
-  const firstStay = stays[0];
-  // A single, uninterrupted reservation can share a label. Each night
-  // keeps its actual check-in, checkout, keyboard and drag targets.
-  const continuousStay = !selecting && onEdit && stays.length === 1 && days.length > 2 &&
-    firstStay.date === days[0] && firstStay.endDate === days.at(-1) &&
-    !firstStay.comparing && !firstStay.reservedStay;
   function pick(id:string) {
     if (!selection || readOnly) return {};
     return {
@@ -1387,16 +1381,6 @@ export default function Agenda({
                 .map(w => planHeader(w, true))}</div>)}
             </div>}
           <div className="ag-row ag-strip ag-stays">
-            {continuousStay && (
-              <div className="stay-summary" aria-hidden="true">
-                <div>
-                  <strong>{itemTitle(firstStay)}</strong>
-                  <span>{formatDate(days[0])} – {formatDate(days[days.length - 1])}</span>
-                  <span>{days.length - 1} nights</span>
-                  {firstStay.booked && <span className="stay-booked"><BadgeCheck size={14} /> Booked</span>}
-                </div>
-              </div>
-            )}
             <div className="ag-gutter ag-label">
               <BedDouble size={15} aria-hidden="true" />
               <span>Stay</span>
@@ -1416,7 +1400,6 @@ export default function Agenda({
                   key={day}
                   className={`ag-strip-cell ag-stay-cell${hasTransition && hasOngoing ? " ag-stay-mixed" : ""}`}
                   data-ag-overnight={day}
-                  data-coverage={!checkins.length && !hasOngoing ? night?.status : undefined}
                   data-drop={dropTarget?.strip === "stay" && dropTarget.day === day}
                   onDragOver={(event) =>
                     allowDrop(event, { day, strip: "stay" })

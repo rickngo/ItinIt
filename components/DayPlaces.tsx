@@ -69,6 +69,7 @@ export function DayPlaces({
       <button
         type="button"
         className="ag-place"
+        title={areas.join(", ") || label}
         aria-label={
           "Explore " + formatDate(day) + " · " + (areas.join(", ") || label)
         }

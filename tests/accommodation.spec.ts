@@ -298,7 +298,7 @@ test("drops a saved property, moves and resizes both edges, and schedules a visi
   await button(page, "Save changes").click();
   await night(page, 1).getByRole("button").click();
   await edit.getByText(/Arrival, departure/).click();
-  await expect(edit).toContainText("Hotel policy · In 14:00 · Out 10:00");
+  await expect(edit).toContainText("Hotel policy · In 2:00 PM · Out 10:00 AM");
   await button(page, "Schedule check-in").click();
   await expect(page.getByLabel("Start time")).toHaveValue("17:30");
   await expect(page.getByLabel("End time")).toHaveValue("17:45");

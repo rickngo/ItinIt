@@ -260,7 +260,7 @@ function Workspace({
   const planningFor = trip.travelers.find(t => t.id === viewer.id) ?? defaultPerson;
   const travelerId = viewer.id;
   const agenda = useAgendaSettings(trip, account.id,travelerId);
-  const layout = useWorkspaceLayout(agenda.days);
+  const layout = useWorkspaceLayout();
   const compact = layout.navigation === "compact";
   const workspace = useWorkspace("itinit.workspace." + account.id + "." + trip.id, compact);
   const [journeySearches] = useState(() => new Map<string,string>());
@@ -1278,7 +1278,7 @@ function Workspace({
               {shelf(true, tab)}
             </div>
           )}
-          <div ref={layout.itinerary} className="itinerary" hidden={tab !== "agenda"}>
+          <div className="itinerary" hidden={tab !== "agenda"}>
             <div className="agenda-tools">
             <div className="board-heading">
               <div className="agenda-nav">

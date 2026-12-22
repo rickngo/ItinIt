@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { failNextSave, open, test } from "./app";
+import { failNextSave, open, read, test } from "./app";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -280,14 +280,59 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   await expect(dialog.getByRole("button", { name: /Singapore.*Kyoto, Japan/ })).toBeVisible();
 });
 
-test("makes room for a fourth day beside a visit without moving navigation on sidebar toggle", async ({ page }) => {
+test("keeps navigation and the calendar in place when a visit opens and closes", async ({ page }) => {
+  await open(page);
+  const planner = page.locator(".planner");
+  const position = () => page.evaluate(() => [".tabs", ".topbar", "#planning-sidebar", ".ag-scroll"].map(selector => {
+    const box = document.querySelector(selector)!.getBoundingClientRect();
+    return [box.x, box.y];
+  }));
+  for (const [width, layout] of [[1440, "rail"], [1280, "rail"], [1162, "tabs"], [1024, "tabs"]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(planner).toHaveAttribute("data-navigation", layout);
+    const before = await position();
+    await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Edit visit" })).toBeVisible();
+    await expect(planner).toHaveAttribute("data-navigation", layout);
+    expect(await position()).toEqual(before);
+    await button(page, "Cancel").click();
+    await expect(page.getByRole("heading", { name: "Edit visit" })).toBeHidden();
+    expect(await position()).toEqual(before);
+  }
+});
+
+test("opens a saved website from the activity and its visits", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
-  await expect(page.locator(".planner")).toHaveAttribute("data-navigation", "tabs");
-  await expect(page.locator('[data-ag-header="2027-04-08"]')).toBeInViewport({ ratio: 0.99 });
-  await button(page, "Collapse sidebar").click();
-  await expect(page.locator(".planner")).toHaveAttribute("data-navigation", "tabs");
-  await expect(page.locator('[data-ag-header="2027-04-09"]')).toBeInViewport({ ratio: 0.99 });
-  await button(page, "Cancel").click();
-  await expect(page.locator(".planner")).toHaveAttribute("data-navigation", "rail");
+  const link = page.getByRole("link", { name: "Open website" });
+  await expect(link).toHaveCount(0);
+  await button(page, "Activity details").click();
+  await page.getByText("Website & custom categories").click();
+  const website = page.getByLabel("Website", { exact: true });
+  await website.fill("javascript:alert(1)");
+  await expect(link).toHaveCount(0);
+  await website.fill("https://example.com/coffee");
+  await expect(link).toHaveAttribute("href", "https://example.com/coffee");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await website.blur();
+  await expect.poll(async () => JSON.stringify(await read(page)).includes("example.com/coffee")).toBe(true);
+  await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Edit visit" })).toBeVisible();
+  await expect(link).toHaveAttribute("href", "https://example.com/coffee");
+});
+
+test("keeps area names visible in narrow day columns", async ({ page }) => {
+  await open(page);
+  await button(page, "Settings").click();
+  await page.getByLabel("Visible days").selectOption("7");
+  await page.keyboard.press("Escape");
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    const header = page.locator('[data-ag-header="2027-04-05"]');
+    await expect(header.locator("button.ag-place")).toBeVisible();
+    const name = (await header.locator(".ag-place > span").boundingBox())!;
+    const add = (await header.locator(".ag-add").boundingBox())!;
+    expect(name.width).toBeGreaterThan(50);
+    expect(add.y + add.height).toBeLessThanOrEqual(name.y + 1);
+  }
 });

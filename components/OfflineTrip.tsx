@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   agendaItems,
   addDays,
@@ -21,6 +21,7 @@ import type { Design } from "./Appearance";
 import { Dialog } from "./Forms";
 import { ItineraryNames } from "./ItineraryNames";
 import { timeGutter } from "./workspaceLayout";
+import { WebsiteLink } from "./WebsiteLink";
 import "./welcome.css";
 
 function when(item: Item) {
@@ -41,7 +42,7 @@ function Details({ trip, item, labels, close }: {
   const name = (id: string) => trip.activities.find((a) => a.id === id)?.name;
   const bookings = (record?.bookings ?? []).map((b) =>
     [record!.bookings.length > 1 && name(b.activityId), b.reference || "Booked"].filter(Boolean).join(" · "));
-  const rows: [string, string | undefined | false][] = [
+  const rows: [string, ReactNode][] = [
     ["When", when(item)],
     ["Route", item.route && item.route.from + " → " + item.route.to],
     ["Address", item.location],
@@ -56,7 +57,7 @@ function Details({ trip, item, labels, close }: {
     ["Options", item.options?.map((o) => o.title).join("\n")],
     ["Notes", item.notes],
     ["About", activity?.notes],
-    ["Website", item.url],
+    ["Website", item.url && <WebsiteLink url={item.url} />],
   ];
   return (
     <Dialog title={item.title} onClose={close}>

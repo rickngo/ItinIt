@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Check } from "lucide-react";
 import {
   formatDate,
+  formatTime,
   stayOptions,
   type StayOption,
   type HotelStay,
@@ -117,7 +118,7 @@ export function Comparison({
               )}
               {(a.policyIn || a.policyOut) && (
                 <span>
-                  In {a.policyIn || "—"} · Out {a.policyOut || "—"}
+                  In {a.policyIn ? formatTime(a.policyIn) : "—"} · Out {a.policyOut ? formatTime(a.policyOut) : "—"}
                 </span>
               )}
               {o.deadline && <span>Cancel by {formatDate(o.deadline)}</span>}

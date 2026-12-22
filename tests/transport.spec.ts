@@ -121,12 +121,12 @@ test("names each changed leg, keeps a broken connection across rows and protects
   await expect(journey).toContainText("Check booking times");
   await expect(journey).toContainText("10m connection");
   await expect(journey).toContainText("1h 30m");
-  await expect(journey.locator(".booking-warning")).toContainText("09:40");
+  await expect(journey.locator(".booking-warning")).toContainText("9:40 AM");
   await journey.click();
-  await expect(editor(p).locator("footer")).toContainText(/Booked for .*09:40/);
+  await expect(editor(p).locator("footer")).toContainText(/Booked for .*9:40 AM/);
   await expect(arrival(0)).toHaveValue("09:50");
   await expect(arrival(1)).toHaveValue("10:30");
-  await expect(leg(p)).toContainText("09:40");
+  await expect(leg(p)).toContainText("9:40 AM");
   await expect(leg(p)).toContainText("DEMO-33");
   await btn(p, "Delete journey").click();
   await btn(p, "Back to editing").click();
@@ -155,7 +155,7 @@ test("returns keyboard focus to the journey after booking and overlap confirmati
   await btn(p, "Keep overlap").press("Enter");
   await expect(editor(p)).toHaveCount(0);
   await expect(journey).toBeFocused();
-  await expect(journey).toContainText("10:05");
+  await expect(journey).toContainText("10:05 AM");
 });
 
 test("assigns passengers per leg, keeps separate arrivals and covers only the overnight passenger", async ({
@@ -445,7 +445,7 @@ test("keeps long routes and the save action usable on a small screen and at desk
   await leg(p, 1).getByLabel("To", { exact: true }).fill("Museum entrance");
   await leg(p, 1).getByLabel("Departure time", { exact: true }).fill("08:50");
   await leg(p, 1).getByLabel("Duration (min)").fill("15");
-  await expect(leg(p, 1)).toContainText("Arrive 09:05");
+  await expect(leg(p, 1)).toContainText("Arrive 9:05 AM");
   await expect(leg(p, 1).getByLabel("Arrival time", { exact: true })).toHaveCount(0);
   const save = btn(p, "Add journey");
   for (const [width, height] of [
@@ -514,7 +514,7 @@ test("aligns local departures and the overnight arrival with a same-day return i
     "Nara → Kyoto",
   ]);
   const night = list.getByRole("button", { name: /SIN → HND/ });
-  await expect(night.locator("time")).toHaveText(["23:00", "08:00"]);
+  await expect(night.locator("time")).toHaveText(["11:00 PM", "8:00 AM"]);
   await expect(night.locator(".journey-date")).toHaveText("Apr 6");
   await expect(night.locator(".journey-duration")).toContainText("8h");
   await expect(night).toContainText("Booked");
@@ -573,7 +573,7 @@ test("searches pending connections in the Library and keeps the original leg IDs
   await btn(p, "Cancel").click();
   await expect(p.locator(".departure-day")).toHaveCount(1);
   await expect(p.locator(".journey-note")).toHaveText(
-    "Change at Odawara · Arrive 09:40 · Local express · Departure pending",
+    "Change at Odawara · Arrive 9:40 AM · Local express · Departure pending",
   );
   await expect(p.getByText("Needs a time", { exact: true })).toHaveCount(0);
   await btn(p, "Itinerary").click();

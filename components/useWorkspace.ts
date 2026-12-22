@@ -1,32 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { isCalendarDate } from "@/lib/legacy";
 import type { LibrarySection } from "./Library";
 import { libraryWidth, navigation, railWidth, timeGutter } from "./workspaceLayout";
 
-export function useWorkspaceLayout(density: string) {
-  const itinerary = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, editor: 0 });
+export function useWorkspaceLayout() {
+  const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
-    const board = itinerary.current;
-    const stage = board?.parentElement;
-    if (!board || !stage) return;
-    const measure = () => {
-      const width = document.documentElement.clientWidth;
-      // Both measurements exclude the rail. The board includes the Library.
-      const editor = board.clientWidth ? stage.clientWidth - board.clientWidth : 0;
-      setSize(prev => prev.width === width && prev.editor === editor ? prev : { width, editor });
-    };
+    const page = document.documentElement;
+    const measure = () => setWidth(page.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(stage);
-    observer.observe(board);
+    observer.observe(page);
     return () => observer.disconnect();
   }, []);
   return {
-    itinerary,
-    navigation: navigation(size.width, density, size.editor),
+    navigation: navigation(width),
     style: {
-      "--library-width": libraryWidth(size.width) + "px",
+      "--library-width": libraryWidth(width) + "px",
       "--rail-width": railWidth + "px",
       "--time-gutter": timeGutter + "px",
     } as React.CSSProperties,
