@@ -13,7 +13,7 @@ for (const phone of [false, true]) {
     }) => {
       await page.goto("/");
       for (const [tab, noun, detailName, title, saveLabel] of [
-        ["Accommodation", "hotel", "City inn", "Save a hotel", "Save hotel"],
+        ["Stays", "hotel", "City inn", "Save a hotel", "Save hotel"],
         [
           "Transport",
           "transport mode",
@@ -130,7 +130,7 @@ for (const phone of [false, true]) {
       await dialog.getByLabel("Transport mode").selectOption({ label: "Flight" });
       await expect(dialog.getByLabel("Departure airport (IATA code)")).toBeVisible();
       await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-      await tab("Accommodation");
+      await tab("Stays");
       await page.getByRole("button", { name: "Add stay", exact: true }).click();
       await expect(dialog.getByLabel("Check-in")).toHaveValue("2027-04-06");
       await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -448,7 +448,7 @@ test("edits a General routine without moving existing visits or adding it to res
 }) => {
   await page.goto("/");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  await button("General").click();
+  await page.locator("#planning-sidebar summary").filter({ hasText: /^General/ }).click();
   await button("Manage").click();
   const panel = page.locator(".activity-panel");
   await panel.getByLabel("Activity name").first().fill("Rest");
@@ -456,7 +456,7 @@ test("edits a General routine without moving existing visits or adding it to res
   await expect(panel.getByText(/Default duration saved/)).toBeVisible();
   await button("Close panel").click();
   await page.reload();
-  await button("General").click();
+  await page.locator("#planning-sidebar summary").filter({ hasText: /^General/ }).click();
   await page.getByRole("button", { name: /Rest.*40 min/ }).click();
   await expect(page.getByLabel("End time")).toHaveValue("09:40");
   await button("Cancel").click();

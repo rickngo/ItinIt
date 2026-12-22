@@ -187,7 +187,7 @@ test("assigns passengers per leg, keeps separate arrivals and covers only the ov
   await leg(p).getByText("Passengers · Everyone").click();
   await btn(leg(p), "You").click();
   await btn(p, "Add journey").click();
-  await btn(p, "Accommodation").click();
+  await btn(p, "Stays").click();
   const night = p.locator('[data-night="2027-04-05"]');
   await expect(night).toContainText("Needs accommodation");
   await profile.selectOption({ label: "You" });

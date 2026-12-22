@@ -49,58 +49,63 @@ export function SidebarHeading({
   onDragStart,
   typePicker,
   search,
+  options,
   entry,
   createMenu,
-  children,
 }: HeadingProps & {
   drawer: boolean;
   typePicker?: ReactNode;
   search: ReactNode;
+  options?: ReactNode;
   entry?: ReactNode;
   createMenu?: ReactNode;
   creating?: boolean;
-  onExpand?: () => void;
+  onExpand: () => void;
   onDragStart?: DragEventHandler<HTMLButtonElement>;
 }) {
   const add = !creating && (
     <button
       ref={buttonRef}
       type="button"
-      className="primary sidebar-add"
+      className={drawer ? "primary sidebar-add" : "icon sidebar-add"}
+      aria-label={action}
       disabled={disabled}
       onClick={createMenu ? undefined : onCreate}
       popoverTarget={createMenu ? "library-create" : undefined}
       draggable={!!onDragStart && !disabled}
       onDragStart={onDragStart}
     >
-      <Plus size={16} aria-hidden="true" /> {action}
+      <Plus size={drawer ? 16 : 18} aria-hidden="true" />{drawer && " " + action}
     </button>
   );
-  const tools = (
-    <div className="shelf-heading">
-      {drawer && <h2>{title}</h2>}
-      {typePicker}
-      <div className="shelf-actions">
-        {children}
-        {onExpand && <>
+  return drawer ? (
+    <>
+      <div className="shelf-heading">
+        <h2>{title}</h2>
+        <div className="shelf-actions">
           <button type="button" className="icon" aria-label={"Expand " + title} onClick={onExpand}>
             <Maximize2 size={15} />
           </button>
           <span className="hint" aria-hidden="true">Expand</span>
-        </>}
+        </div>
       </div>
-    </div>
-  );
-  return drawer ? <>{tools}{add}{entry}{search}</> : (
+      {add}
+      {entry}
+      {search}
+    </>
+  ) : (
     <>
       <header className="library-heading">
-        <h2>Library</h2>
+        {typePicker}
         {add}
+        {add && <span className="hint" aria-hidden="true">{action}</span>}
         {createMenu}
       </header>
       {entry}
-      {search}
-      {tools}
+      <div className="library-search">
+        {search}
+        {options}
+      </div>
     </>
   );
 }

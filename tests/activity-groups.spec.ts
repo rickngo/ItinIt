@@ -41,7 +41,7 @@ test("regional folds, search, Gallery and group preference follow the visible re
   await expect(page.locator(".activity-col-region").first()).toHaveText("—");
   await group(page).selectOption("category");
   await expect(page.locator(".activity-col-category").first()).toHaveText("Outdoors");
-  await button(page, "Accommodation").click();
+  await button(page, "Stays").click();
   await button(page, "Activities").click();
   await expect(group(page)).toHaveValue("category");
   await page.reload();

@@ -1134,7 +1134,7 @@ export default function Planner() {
       {([
         ["agenda", "Itinerary", CalendarDays],
         ["activity", "Activities", MapPin],
-        ["hotel", "Accommodation", BedDouble],
+        ["hotel", "Stays", BedDouble],
         ["transport", "Transport", TrainFront],
       ] as const).map(([key, label, Icon]) => (
         <button

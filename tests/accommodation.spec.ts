@@ -34,7 +34,7 @@ async function open(p: Page, trip?: Trip) {
         localStorage.setItem("itinit.trips.v2", JSON.stringify([value]));
     }, trip);
   await p.goto("/");
-  await button(p, "Accommodation").click();
+  await button(p, "Stays").click();
 }
 const bare: Trip = { ...sampleTrip, stays: [] };
 const people = addTravelers(
@@ -209,7 +209,7 @@ test("compares three hotels, keeps the booked backup and quotes, and restores a 
   await button(page, "Confirm move").click();
   await expect(segment(page, 2)).toContainText("Garden Hotel");
   await page.reload();
-  await button(page, "Accommodation").click();
+  await button(page, "Stays").click();
   await expect(segment(page, 2)).toContainText("Planned");
   await night(page, 2).getByRole("button").click();
   await expect(compare).toContainText("18,000");
@@ -252,7 +252,7 @@ test("shows a different hotel and missing nights only to the affected traveler, 
   await expect(page.locator(".ag-stays")).toContainText("Kyoto Inn");
   await expect(page.locator(".ag-stays")).not.toContainText("Nara Lodge");
   await page.reload();
-  await button(page, "Accommodation").click();
+  await button(page, "Stays").click();
   await expect(segment(page, 1)).toContainText("Kyoto Inn");
 });
 
@@ -516,7 +516,7 @@ test("keeps hotel grouping personal and starts a dated comparison with four save
   await button(page, "Activities").click();
   await page.getByLabel("Group by", { exact: true }).selectOption("region");
   await page.reload();
-  await button(page, "Accommodation").click();
+  await button(page, "Stays").click();
   await expect(group).toHaveValue("");
   await group.selectOption("region");
   for (const name of ["Garden", "Hana House", "River House", "Inn"])
@@ -537,7 +537,7 @@ test("keeps hotel grouping personal and starts a dated comparison with four save
   await expect(segment(page)).toContainText("Comparing · 4 options");
   await expect(page.locator(".gap-link")).toContainText("Plan Apr 8");
   await page.reload();
-  await button(page, "Accommodation").click();
+  await button(page, "Stays").click();
   await night(page, 2).getByRole("button").click();
   await expect(page.locator(".stay-options article")).toHaveCount(4);
 });

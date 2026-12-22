@@ -687,7 +687,7 @@ test("organizes library entries by type and keeps a removed visit available", as
   const editor = dialog(page);
   for (const [section, noun, title] of [
     ["Activities", "activity", "Castle walk"],
-    ["Accommodation", "hotel", "Castle inn"],
+    ["Stays", "hotel", "Castle inn"],
     ["Transport", "transport mode", "Airport train"],
   ] as const) {
     await page.getByRole("button", { name: section, exact: true }).click();
@@ -777,7 +777,7 @@ test("fills nightly accommodation coverage with a saved hotel", async ({
   await page.goto("/");
   await createTrip(page, "Lisbon hotel coverage");
   await page
-    .getByRole("button", { name: "Accommodation", exact: true })
+    .getByRole("button", { name: "Stays", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Nightly stays" }),
@@ -812,7 +812,7 @@ test("fills nightly accommodation coverage with a saved hotel", async ({
   await expect(editor).toHaveCount(0);
   await page.reload();
   await page
-    .getByRole("button", { name: "Accommodation", exact: true })
+    .getByRole("button", { name: "Stays", exact: true })
     .click();
   await expect(page.locator('.night-segment[data-status="Booked"]')).toHaveCount(1);
   await expect(page.locator('.night-segment[data-status="Booked"] time')).toHaveCount(2);

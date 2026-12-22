@@ -109,7 +109,6 @@ button.activity-link { color: var(--action); font-weight: 600; }
 .sidebar-filters { margin-block: 7px; }
 .sidebar-filters .outline-new { width: 100%; min-height: 30px; font-size: .75rem; border-color: var(--line); }
 .sidebar-filters .filter-chips { margin-top: 5px; }
-#general-activities button.manage-general { color: var(--action); font-weight: 650; cursor: pointer; }
 
 .activity-scroll {
   flex: 1;
@@ -162,7 +161,7 @@ button.activity-link { color: var(--action); font-weight: 600; }
   color: var(--ink);
 }
 .activity-title:hover strong, .activity-row[data-selected=true] strong { color: var(--action); }
-.activity-title .library-swatch { width: 31px; height: 31px; border-radius: 9px; }
+.activity-title .library-swatch { width: 31px; height: 31px; border-radius: var(--radius); }
 .activity-name .rename { width: 27px; color: var(--muted); }
 @media (hover:hover) {
   .activity-row:not(:hover,:focus-within,[data-selected=true]) .rename { opacity: 0; }

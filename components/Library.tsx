@@ -4,15 +4,15 @@ import {
   CalendarPlus,
   CopyPlus,
   ChevronRight,
-  Shapes,
   GripVertical,
   List,
   LayoutGrid,
   Search,
+  SlidersHorizontal,
 } from "lucide-react";
 import { HotelCollection, type HotelOrder } from "./HotelCollection";
 import { SidebarHeading } from "./CollectionHeading";
-import ActivityCollection, { ActivityFilters, QuickActivity, type ActivityActions } from "./ActivityCollection";
+import ActivityCollection, { ActivityFilters, FilterChips, FilterFacets, QuickActivity, type ActivityActions } from "./ActivityCollection";
 import { activityRows, matches, compare, type ActivityView } from "./activityRows";
 import { JourneyList, journeyRow } from "./Transport";
 import { InterestButton } from "./ActivityInterest";
@@ -93,21 +93,6 @@ export default function Library({
 }) {
   const desktop = !full && !drawer;
   const memoryKey = trip.id + "/" + (mixed ? "all" : section);
-  const [generalOpen, setGeneralOpen] = useState(false);
-  const general = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!generalOpen) return;
-    function closeOutside(event: Event) {
-      if (!general.current?.contains(event.target as Node)) setGeneralOpen(false);
-    }
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("focusin", closeOutside);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("focusin", closeOutside);
-    };
-  }, [generalOpen]);
   const previous = memory.get(memoryKey);
   const [query, search] = useState(previous?.query || ""),
     [region, chooseRegion] = useState(previous?.region ?? ""),
@@ -328,11 +313,12 @@ export default function Library({
     </select>
   );
 
-  const activityFilters = groupActivities && (
-    <ActivityFilters rows={rows} filters={filters ?? {}} viewer={viewer}
-      update={filters => setActivities({ ...activities, filters })}
-      clear={() => { search(""); setActivities({ ...activities, filters: {} }); }} />
-  );
+  const filterProps = {
+    rows, viewer, filters: filters ?? {},
+    update: (filters: NonNullable<ActivityView["filters"]>) => setActivities({ ...activities, filters }),
+    clear: () => { search(""); setActivities({ ...activities, filters: {} }); },
+  };
+  const activityFilters = groupActivities && <ActivityFilters {...filterProps} />;
   if (groupActivities && full) return (
     <ActivityCollection trip={trip} actions={actions} rows={rows} settings={activities} update={setActivities}
       query={query} view={view} descending={sortOrder === "za"} colors={colors} viewer={viewer}
@@ -403,12 +389,29 @@ export default function Library({
       onOpen={onOpenStay} onCompare={onCompareHotels}
     />
   );
+  const filterCount = Object.values(filters ?? {}).flat().length + Number(!!region) + Number(!!tag);
+  // One menu keeps the Library's filters, order and layout beside its search.
+  const viewOptions = desktop && !mixed && <>
+    <button type="button" className="icon library-options" popoverTarget="library-view"
+      aria-label={"View options" + (filterCount ? " · " + filterCount + (filterCount === 1 ? " filter" : " filters") : "")}
+      data-active={filterCount > 0}>
+      <SlidersHorizontal size={16} aria-hidden="true" />
+      {filterCount > 0 && <span aria-hidden="true">{filterCount}</span>}
+    </button>
+    <span className="hint" aria-hidden="true">Filter and sort</span>
+    <div popover="auto" id="library-view" role="group" aria-label="View options">
+      {groupActivities ? <FilterFacets {...filterProps} /> : hotelFilters}
+      <div className="library-view-row"><span>Sort</span>{sortControl}</div>
+      <div className="library-view-row"><span>Show as</span>{layoutToggle}</div>
+    </div>
+  </>;
   return (
     <section className={"ideas " + section + "-library"}>
       <SidebarHeading
         title={sidebarTitle}
         action={mixed ? "New" : groupActivities ? "New activity" : "Add stay"}
         search={searchField}
+        options={viewOptions}
         typePicker={typePicker}
         createMenu={mixed && <div popover="auto" id="library-create" onClick={e => e.currentTarget.hidePopover()}>
           <button onClick={() => actions.setEntry({ name: "" })}>New activity</button>
@@ -426,47 +429,15 @@ export default function Library({
         creating={creating}
         disabled={disabled}
         onCreate={() => groupActivities ? actions.setEntry({ name: "" }) : onAddStay()}
-        onExpand={mixed ? undefined : onExpand}
-      >
-        {groupActivities && (
-          <div className="general" ref={general} onKeyDown={event => {
-            if (generalOpen && event.key === "Escape") {
-              event.preventDefault();
-              setGeneralOpen(false);
-              trigger.current?.focus();
-            }
-          }}>
-            <button className="icon" ref={trigger} aria-label="General" aria-expanded={generalOpen}
-              aria-controls="general-activities" onClick={() => setGeneralOpen(!generalOpen)}>
-              <Shapes size={16} />
-            </button>
-            {!generalOpen && <span className="hint" aria-hidden="true">General</span>}
-            <div id="general-activities" role="group" aria-label="General activities" hidden={!generalOpen}>
-              {reusable.map(a => (
-                <button key={a.id} disabled={disabled} draggable={!disabled}
-                  onDragStart={event => startActivityDrag(event, a.id)}
-                  onDragEnd={() => { endActivityDrag(); setGeneralOpen(false); }}
-                  onClick={() => {
-                    setGeneralOpen(false);
-                    trigger.current?.focus();
-                    onUseReusable(a.id);
-                  }}>
-                  <GripVertical size={14} />{a.name}
-                  <small>{a.suggestedDuration} min</small>
-                </button>
-              ))}
-              <button className="manage-general" onClick={() => { setGeneralOpen(false); actions.manage(); }}>Manage</button>
-            </div>
-          </div>
-        )}
-      </SidebarHeading>
-      {mixed ? null : groupActivities ? <div className="sidebar-filters">{activityFilters}</div> : hotelFilters}
-      {!mixed && (
+        onExpand={onExpand}
+      />
+      {desktop ? groupActivities && <FilterChips {...filterProps} /> : <>
+        {groupActivities ? <div className="sidebar-filters">{activityFilters}</div> : hotelFilters}
         <div className="library-tools">
           {sortControl}
           {layoutToggle}
         </div>
-      )}
+      </>}
       <div className={`idea-list view-${view}`}>
         {grouped && (!desktop || available.length > 0) && (
           <details className="activity-submenu" open>
@@ -498,6 +469,23 @@ export default function Library({
           </details>
         )}
         {!grouped && available.map(row => renderEntry(row))}
+        {groupActivities && !mixed && (
+          <details className="activity-submenu general">
+            <summary>General <span className="count">{reusable.length}</span></summary>
+            <div className="activity-submenu-items" role="group" aria-label="General activities">
+              {reusable.map(a => (
+                <button key={a.id} disabled={disabled} draggable={!disabled}
+                  onDragStart={event => startActivityDrag(event, a.id)}
+                  onDragEnd={endActivityDrag}
+                  onClick={() => onUseReusable(a.id)}>
+                  <GripVertical size={14} aria-hidden="true" />{a.name}
+                  <small>{a.suggestedDuration} min</small>
+                </button>
+              ))}
+              <button className="manage-general" onClick={actions.manage}>Manage</button>
+            </div>
+          </details>
+        )}
         {journeys.length > 0 && <details className="activity-submenu journeys" open>
           <summary>Transport <span className="count">{journeys.length}</span></summary>
           <JourneyList rows={journeys} disabled={disabled} onOpen={onJourney} />

@@ -1,9 +1,9 @@
 /* Render Daybreak before hydration. Shared links keep their own palette. */
 :root:has(.planner) {
-  --paper: light-dark(#fffefa, #101e2a);
-  --canvas: light-dark(#faf5ea, #182635);
-  --ink: light-dark(#1c3448, #eff3f5);
-  --muted: light-dark(#536374, #b3c4d2);
+  --paper: light-dark(#fff, #14202b);
+  --canvas: light-dark(#f3f5f4, #1b2935);
+  --ink: light-dark(#142a3a, #eff3f5);
+  --muted: light-dark(#526370, #b3c4d2);
   --action: light-dark(#255979, #95c9ea);
   --action-hover: light-dark(#15415e, #bedff4);
   --alert: light-dark(#a02c20, #ffab9d);
@@ -15,20 +15,42 @@
   --selected: color-mix(in srgb, var(--action) 9%, var(--paper));
   --line: color-mix(in srgb, var(--ink) 13%, var(--paper));
   --grid: color-mix(in srgb, var(--ink) 9%, var(--paper));
-  --sidebar: color-mix(in srgb, var(--canvas) 63%, var(--paper));
+  --sidebar: var(--canvas);
   --tint-strength: 17%;
-  --radius: 12px;
+  --radius: 6px;
   --sans: var(--dm-sans), system-ui, sans-serif;
   --serif: var(--fraunces), Georgia, serif;
-  --place: 580 0.91rem/1.22 var(--serif);
-  --compact-place: 580 0.85rem/1.22 var(--serif);
+  --place: 640 .875rem/1.2 var(--sans);
+  --compact-place: 620 .8125rem/1.2 var(--sans);
   --art-paper: var(--canvas);
   --sun: light-dark(#f19264, #ffb071);
-  --haze: light-dark(#efe2c7, #37465a);
-  --ridge: light-dark(#b4c7ca, #556779);
-  --mist: light-dark(#e4e6d9, #283e51);
-  --slate: light-dark(#52788a, #89a8b9);
-  --forest: light-dark(#224762, #142331);
+  /* The header and navigation. Themes without a colored frame match the page. */
+  --frame: var(--paper);
+  --frame-ink: var(--ink);
+  --frame-muted: var(--muted);
+  --frame-action: var(--action);
+  --frame-selected: var(--selected);
+  --frame-line: var(--line);
+  --frame-alert: var(--alert);
+}
+/* Daybreak frames the desktop workspace in the swallow's deep blue. */
+@media (min-width: 731px) {
+  :root:not([data-design=rosewood], [data-design=explorer]):has(.planner) {
+    --frame: light-dark(#173a52, #0f2b3f);
+    --frame-ink: #fff;
+    --frame-muted: #b9cbd8;
+    --frame-action: #fff;
+    --frame-selected: rgb(255 255 255 / 14%);
+    --frame-line: rgb(255 255 255 / 18%);
+    --frame-alert: #ffb8ac;
+    --art-paper: var(--frame);
+    --sun: #ee8a5b;
+    --haze: light-dark(#214a64, #183a52);
+    --ridge: light-dark(#28536e, #1f4560);
+    --mist: light-dark(#1f4761, #17384e);
+    --slate: light-dark(#5b88a3, #4c7690);
+    --forest: light-dark(#0f2b3f, #081d2c);
+  }
 }
 :root[data-design=rosewood] {
   --paper: light-dark(#fffdf9, #251d28);
@@ -38,6 +60,7 @@
   --action: light-dark(#8f3657, #ffa6bb);
   --action-hover: light-dark(#712543, #ffcdd7);
   --sidebar: var(--paper);
+  --radius: 12px;
   --serif: var(--newsreader), Georgia, serif;
   --place: 625 1.03rem/1.12 var(--serif);
   --compact-place: 625 0.96rem/1.12 var(--serif);
@@ -193,7 +216,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     border: 0;
     box-shadow: none;
   }
-  .board-heading .agenda-controls .ag-views { background: var(--selected); border-radius: 16px; }
+  .board-heading .agenda-controls .ag-views { background: var(--selected); border-radius: var(--radius); }
   .board-heading .ag-views button[aria-pressed=true] { background: var(--paper); color: var(--action); }
 }
 @media (max-width: 730px) {
@@ -215,16 +238,109 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     padding: 6px 14px;
     border-bottom: 1px solid var(--line);
   }
-  #planning-sidebar .library-heading h2 { margin: 0; font: 620 1.08rem/1.2 var(--serif); }
-  #planning-sidebar .library-heading .sidebar-add {
+  #planning-sidebar :is(.library-heading, .library-search) { position: relative; }
+  #planning-sidebar .library-type {
+    field-sizing: content;
     width: auto;
-    min-height: 32px;
-    margin: 0;
-    padding: 5px 8px;
-    font-size: .78rem;
-    gap: 4px;
-    anchor-name: --library-new;
+    min-width: 0;
+    max-width: calc(100% - 36px);
+    margin-left: -6px;
+    padding: 4px 22px 4px 6px;
+    border-color: transparent;
+    border-radius: var(--radius);
+    background-color: transparent;
+    color: var(--ink);
+    font: 680 .9375rem/1.3 var(--sans);
+    cursor: pointer;
   }
+  #planning-sidebar .library-type:hover { background-color: var(--selected); }
+  #planning-sidebar :is(.sidebar-add, .library-options) {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--ink);
+  }
+  #planning-sidebar .sidebar-add { margin-right: -6px; anchor-name: --library-new; }
+  #planning-sidebar :is(.sidebar-add, .library-options):enabled:hover { background: var(--selected); color: var(--action); }
+  #planning-sidebar :is(.library-heading, .library-search) .hint {
+    position: absolute;
+    z-index: 3;
+    top: calc(100% - 6px);
+    right: 0;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: .75rem;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  #planning-sidebar .library-search .hint { top: calc(100% + 4px); }
+  #planning-sidebar .hint:not(.icon:is(:hover, :focus-visible) + .hint),
+  #planning-sidebar .hint:has(+ :popover-open) { display: none; }
+  #planning-sidebar .library-search:has(.library-options) .search-input { padding-right: 38px; }
+  #planning-sidebar .library-options {
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    translate: 0 -50%;
+    gap: 3px;
+    font-size: .75rem;
+    font-weight: 650;
+  }
+  #planning-sidebar .library-options[data-active=true] { width: auto; min-width: 30px; padding-inline: 6px; background: var(--selected); color: var(--action); }
+  #planning-sidebar .library-search:has([data-active=true]) .search-input { padding-right: 50px; }
+  #planning-sidebar .library-search { anchor-name: --library-search; }
+  #planning-sidebar > .ideas > .filter-chips { margin-top: 8px; }
+  #library-view {
+    inset: 175px auto auto 86px;
+    position-anchor: --library-search;
+    top: calc(anchor(bottom) + 6px);
+    left: anchor(left);
+    box-sizing: border-box;
+    width: 212px;
+    width: anchor-size(width, 212px);
+    max-height: min(480px, calc(100dvh - 190px));
+    margin: 0;
+    padding: 6px 12px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 8px 28px rgb(15 28 40 / 19%);
+    font-size: .8125rem;
+  }
+  #planning-sidebar #library-view .library-view-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 34px;
+    padding: 0;
+    color: var(--muted);
+    font-size: .8125rem;
+    font-weight: 500;
+    list-style: none;
+  }
+  #library-view summary.library-view-row { cursor: pointer; }
+  #library-view summary.library-view-row::-webkit-details-marker { display: none; }
+  #library-view summary.library-view-row:hover { color: var(--action); }
+  #library-view .library-view-row b { color: var(--ink); font-weight: 600; }
+  #library-view > :not(.library-view-row) + .library-view-row { margin-top: 4px; border-top: 1px solid var(--line); padding-top: 4px; }
+  #library-view .library-facet { padding: 0 0 8px 2px; }
+  #library-view .library-facet label { display: flex; align-items: center; gap: 8px; min-height: 28px; overflow-wrap: anywhere; cursor: pointer; }
+  #library-view .library-facet input { flex: none; margin: 0; accent-color: var(--action); }
+  #library-view .library-filters { margin: 6px 0; }
+  #planning-sidebar #library-view :is(.library-sort, .library-layout) { width: auto; margin: 0; border: 0; background-color: transparent; }
+  #planning-sidebar #library-view .library-sort { padding-left: 6px; color: var(--ink); font-size: .8125rem; font-weight: 600; }
   #library-create {
     inset: 135px auto auto 24px;
     position-anchor: --library-new;
@@ -239,14 +355,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   }
   #library-create button { display: block; width: 100%; padding: 8px 12px; background: transparent; border: 0; text-align: left; color: var(--ink); }
   #library-create button:hover { background: var(--selected); }
-  #planning-sidebar .shelf-heading { margin: 8px 0 0; gap: 4px; }
-  #planning-sidebar .library-type { flex: 1; min-width: 0; border-radius: var(--radius); background-color: var(--paper); color: var(--ink); font-size: .8125rem; font-weight: 600; }
-  #planning-sidebar .library-tools { gap: 1px; margin: 4px 0; }
-  #planning-sidebar .sidebar-filters:not(:has(.filter-chip)) { float: left; margin: 4px 0; }
-  #planning-sidebar .sidebar-filters:not(:has(.filter-chip)) + .library-tools { justify-content: flex-end; }
-  #planning-sidebar .library-layout button { width: 27px; padding: 3px; }
-  #planning-sidebar .library-sort { width: 65px; padding-left: 2px; font-size: .75rem; }
-  #planning-sidebar .idea-list { clear: both; margin-top: 4px; }
+  #planning-sidebar .idea-list { margin-top: 6px; }
   #planning-sidebar .activity-submenu { border: 0; }
   #planning-sidebar summary { color: var(--ink); min-height: 34px; padding: 9px 0 5px; font-size: .8125rem; }
   #planning-sidebar .count { background: transparent; padding: 0; color: var(--muted); }
@@ -259,18 +368,16 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   #planning-sidebar .interest-row:hover { background: var(--selected); }
   #planning-sidebar .interest-row .idea-card {
     grid-row: 1 / 3;
-    grid-template-columns: 26px minmax(0, 1fr) auto;
-    gap: 6px;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 8px;
     padding: 9px 0;
     border: 0;
     background: transparent;
     position: relative;
   }
   #planning-sidebar .idea-card .library-swatch {
-    width: 26px;
-    height: 28px;
-    border-radius: 7px;
-    background: var(--ag-tint);
+    width: 20px;
+    height: 20px;
   }
   #planning-sidebar .library-grip { position: absolute; left: -13px; color: var(--muted); }
   #planning-sidebar .interest-row .library-schedule,
@@ -284,6 +391,10 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     transform: none;
   }
   #planning-sidebar .interest-row .library-schedule { color: var(--action); }
+  /* Names lead. Dragging and liking appear on approach, and existing interest stays in view. */
+  @media (hover: hover) {
+    #planning-sidebar .interest-row:not(:hover, :focus-within) :is(.library-grip, .interest-button:not(:has(.interest-stack))) { opacity: 0; }
+  }
   #planning-sidebar .library-schedule:is(:hover,:focus-visible)::after {
     content: attr(data-hint);
     position: absolute;
@@ -313,15 +424,12 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     #planning-sidebar .library-heading { margin-inline: -9px; padding-inline: 9px; }
     #planning-sidebar .library-grip { width: 10px; left: -9px; }
   }
-  #planning-sidebar .shelf-actions button { background: transparent; border: 0; }
   #planning-sidebar .search-input { border-radius: var(--radius); min-height: 35px; }
-  #planning-sidebar :is(.library-sort,.library-layout,.sidebar-filters>.outline-new) { border: 0; background: transparent; }
-  #planning-sidebar .sidebar-filters>.outline-new { justify-content: start; padding-inline: 4px; color: var(--muted); }
   #planning-sidebar .idea-card small { font-size: .75rem; margin-top: 3px; }
   .planner .activity-row .activity-title strong, .planner .idea-card strong, .planner .leg-list strong { font: var(--place); letter-spacing: -.01em; }
   .planner .activity-title .library-swatch, .planner .idea-card .library-swatch, .planner .journeys .leg-icon { background: transparent; border: 0; }
   .planner .journeys .leg-icon { color: var(--action); }
-  .planner .activity-panel { background: var(--sidebar); border-radius: 18px 0 0; }
+  .planner .activity-panel { background: var(--sidebar); border-radius: var(--radius) 0 0; }
   .planner .panel-heading h2 { font: 600 1.4rem/1.18 var(--serif); }
 }
 
@@ -353,16 +461,20 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     color: var(--ink);
     box-shadow: none;
   }
-  .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button):enabled:hover,
-  .topbar .settings-toggle:has(+ #settings-menu:popover-open),
   .agenda-tools .board-heading :is(.agenda-nav .icon, .ag-today, .plan-switch > button, .select-plans, .ag-extra, .ag-focus):is(:enabled:hover, [aria-pressed=true]) {
     background: var(--selected);
     color: var(--action);
   }
-  .topbar .recovery .activity-link:disabled { color: var(--muted); opacity: .6; }
+  .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) { color: var(--frame-ink); }
+  .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button):enabled:hover,
+  .topbar .settings-toggle:has(+ #settings-menu:popover-open) {
+    background: var(--frame-selected);
+    color: var(--frame-action);
+  }
+  .topbar .recovery .activity-link:disabled { color: var(--frame-muted); opacity: .6; }
   .topbar :is(.trip-actions, .trip-view-tools, .recovery), .agenda-tools :is(.board-actions, .agenda-controls, .plan-switch) { gap: 4px; }
   .topbar .trip-view-tools { margin-right: -10px; }
-  .topbar .recovery { padding-right: 8px; margin-right: 4px; }
+  .topbar .recovery { border-color: var(--frame-line); padding-right: 8px; margin-right: 4px; }
   .trip-actions > button { --action-hint: attr(aria-label); }
   .trip-actions > .settings-toggle:has(+ #settings-menu:popover-open) { --action-hint: none; }
   .profile .initial {
@@ -371,8 +483,8 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: var(--action);
-    color: var(--paper);
+    background: var(--frame-action);
+    color: var(--frame);
     font-size: .75rem;
     font-weight: 650;
   }

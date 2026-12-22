@@ -1,5 +1,5 @@
 // CSS pixels shared by the private workspace and its agenda.
-export const railWidth = 64;
+export const railWidth = 72;
 export const timeGutter = 58;
 export const libraryWidth = (width: number) => width >= 1320 ? 241 : width <= 850 ? 214 : 224;
 

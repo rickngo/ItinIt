@@ -233,6 +233,7 @@ export default function Agenda({
     (item) => item.date && !item.blockId && item.kind === "idea",
   );
   const selecting = selection?.active;
+  const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
   const firstStay = stays[0];
   // A single, uninterrupted reservation can share a label. Each night
   // keeps its actual check-in, checkout, keyboard and drag targets.
@@ -1357,7 +1358,7 @@ export default function Agenda({
                 <div className="ag-day-label" aria-current={now?.day === day ? "date" : undefined}>
                   <span className="ag-date">{Number(day.slice(-2))}</span>
                   <div className="ag-weekday">
-                    {formatDate(day, { weekday: "short" })} · {formatDate(day, { month: "short" })}
+                    {formatDate(day, { weekday: "short" })}{severalMonths && " · " + formatDate(day, { month: "short" })}
                     {onEdit && now?.day !== day && places.has(day) && (
                       <DayPlaces day={day} plans={places.get(day)!} edit={canEdit && !selecting ? onEdit : undefined} />
                     )}

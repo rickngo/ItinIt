@@ -54,37 +54,37 @@ export type ActivityActions = {
   setEntry: (entry?: { name: string; error?: string }) => void;
 };
 
-export function ActivityFilters({
-  rows,
-  filters,
-  update,
-  viewer,
-  clear,
-}: {
+type FilterProps = {
   rows: ActivityRow[];
   filters: Filters;
   update: (filters: Filters) => void;
   viewer: string;
   clear: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState<Partial<Record<Facet, boolean>>>({});
-  const keys = Object.keys(facets) as Facet[];
+};
+const facetKeys = Object.keys(facets) as Facet[];
+
+function filterTools({ rows, filters, update, viewer }: Omit<FilterProps, "clear">) {
   const people = new Map(rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)));
-  function label(key: Facet, value: string) {
-    if (key === "people") return value === viewer ? "My interest" : people.get(value) || "Traveler";
-    if (key === "count") return value + " interested";
-    return value || "No " + facets[key].toLowerCase();
-  }
-  function toggle(key: Facet, value: string) {
-    const selected = filters[key] ?? [];
-    update({
-      ...filters,
-      [key]: selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value],
-    });
-  }
-  const chips = keys.flatMap((k) =>
-    (filters[k] ?? []).map((value) => (
+  return {
+    label(key: Facet, value: string) {
+      if (key === "people") return value === viewer ? "My interest" : people.get(value) || "Traveler";
+      if (key === "count") return value + " interested";
+      return value || "No " + facets[key].toLowerCase();
+    },
+    toggle(key: Facet, value: string) {
+      const selected = filters[key] ?? [];
+      update({
+        ...filters,
+        [key]: selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value],
+      });
+    },
+  };
+}
+
+export function FilterChips(props: FilterProps) {
+  const { label, toggle } = filterTools(props);
+  const chips = facetKeys.flatMap((k) =>
+    (props.filters[k] ?? []).map((value) => (
       <button
         key={k + value}
         className="filter-chip"
@@ -95,47 +95,78 @@ export function ActivityFilters({
       </button>
     )),
   );
+  return chips.length > 0 && (
+    <div className="filter-chips">
+      {chips}
+      <button className="activity-link" onClick={props.clear}>
+        Clear all
+      </button>
+    </div>
+  );
+}
+
+function FacetChoices({ facet, ...props }: FilterProps & { facet: Facet }) {
+  const [expanded, setExpanded] = useState(false);
+  const { label, toggle } = filterTools(props);
+  const { rows, filters, viewer } = props;
+  const choices = facetChoices(facet, rows, filters, viewer);
+  return <>
+    {choices.slice(0, expanded ? undefined : 6).map((value) => (
+      <label key={value}>
+        <input
+          type="checkbox"
+          checked={filters[facet]?.includes(value) ?? false}
+          onChange={() => toggle(facet, value)}
+        />
+        {label(facet, value)}
+      </label>
+    ))}
+    {choices.length > 6 && <button type="button" className="activity-link"
+      aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {expanded ? "Show fewer" : "Show all " + choices.length}
+    </button>}
+  </>;
+}
+
+function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewer: string) {
+  const choices = new Set([...rows.flatMap((r) => r.values[facet]), ...(filters[facet] ?? [])]);
+  if (facet === "people") choices.add(viewer);
+  if (facet === "status") ["Unplanned", "Planned", "Booked"].forEach((s) => choices.add(s));
+  return [...choices].sort(compare);
+}
+
+/** Filters as collapsed rows, for the Library's narrow menu. */
+export function FilterFacets(props: FilterProps) {
+  const { rows, filters, viewer } = props;
+  return facetKeys.filter((k) => facetChoices(k, rows, filters, viewer).length > 0).map((k) => (
+    <details key={k} name="library-facet">
+      <summary className="library-view-row">
+        <span>{facets[k]}</span>
+        <b>{filters[k]?.length ? filters[k].length + " selected" : "All"}</b>
+      </summary>
+      <div className="library-facet" role="group" aria-label={facets[k]}><FacetChoices {...props} facet={k} /></div>
+    </details>
+  ));
+}
+
+export function ActivityFilters(props: FilterProps) {
+  const [open, setOpen] = useState(false);
+  const { rows, filters, viewer } = props;
+  const count = Object.values(filters).flat().length;
   return (
     <>
       <button className="outline-new" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <ListFilter size={15} /> Filters{chips.length ? " · " + chips.length : ""}
+        <ListFilter size={15} /> Filters{count ? " · " + count : ""}
       </button>
-      {chips.length > 0 && (
-        <div className="filter-chips">
-          {chips}
-          <button className="activity-link" onClick={clear}>
-            Clear all
-          </button>
-        </div>
-      )}
+      <FilterChips {...props} />
       {open && (
         <div className="activity-facets" role="group" aria-label="Activity filters">
-          {keys.map((k) => {
-            const choices = new Set([...rows.flatMap((r) => r.values[k]), ...(filters[k] ?? [])]);
-            if (k === "people") choices.add(viewer);
-            if (k === "status") ["Unplanned", "Planned", "Booked"].forEach((s) => choices.add(s));
-            return (
-              choices.size > 0 && (
-                <fieldset key={k}>
-                  <legend>{facets[k]}</legend>
-                  {[...choices].sort(compare).slice(0, expanded[k] ? undefined : 6).map((value) => (
-                    <label key={value}>
-                      <input
-                        type="checkbox"
-                        checked={filters[k]?.includes(value) ?? false}
-                        onChange={() => toggle(k, value)}
-                      />
-                      {label(k, value)}
-                    </label>
-                  ))}
-                  {choices.size > 6 && <button type="button" className="activity-link"
-                    aria-expanded={!!expanded[k]} onClick={() => setExpanded({ ...expanded, [k]: !expanded[k] })}>
-                    {expanded[k] ? "Show fewer" : "Show all " + choices.size}
-                  </button>}
-                </fieldset>
-              )
-            );
-          })}
+          {facetKeys.filter((k) => facetChoices(k, rows, filters, viewer).length > 0).map((k) => (
+            <fieldset key={k}>
+              <legend>{facets[k]}</legend>
+              <FacetChoices {...props} facet={k} />
+            </fieldset>
+          ))}
         </div>
       )}
     </>

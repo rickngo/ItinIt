@@ -84,7 +84,7 @@ test("recovers a failed theme preference and follows the top navigation order", 
   await page.getByRole("link", { name: "ItinIt home" }).focus();
   await page.keyboard.press("Tab");
   await expect(button(page, "Itinerary")).toBeFocused();
-  for (const label of ["Activities", "Accommodation", "Transport", sampleTrip.title + " · My trips"]) {
+  for (const label of ["Activities", "Stays", "Transport", sampleTrip.title + " · My trips"]) {
     await page.keyboard.press("Tab");
     await expect(button(page, label)).toBeFocused();
   }

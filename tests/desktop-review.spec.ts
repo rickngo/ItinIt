@@ -206,7 +206,7 @@ test("puts keyboard entry and validation recovery on the relevant field", async 
   const duration = form.getByLabel("Duration (min)");
   await duration.fill("0");
   await expect(duration).toHaveAccessibleDescription(/Duration must be/);
-  await button(page, "Accommodation").click();
+  await button(page, "Stays").click();
   await button(page, "Review edits").click();
   await expect(duration).toBeFocused();
   await duration.fill("75");
@@ -247,7 +247,7 @@ test("pauses a stay comparison on close and discards it only with Cancel", async
   page,
 }) => {
   await openPlanner(page);
-  await button(page, "Accommodation").click();
+  await button(page, "Stays").click();
   const night = page
     .locator('[data-night="2027-04-05"]')
     .getByRole("button")

@@ -237,7 +237,7 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
   await checkin.hover();
   await expect(page.locator('[data-ag-overnight="2027-04-05"]')
     .getByText("Check in", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Accommodation", exact: true }).click();
+  await page.getByRole("button", { name: "Stays", exact: true }).click();
   await page.getByRole("button", { name: "Add stay", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add itinerary item" });
   await editor.getByLabel("Name", { exact: true }).fill("Airport hotel");
@@ -270,20 +270,19 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
   await expect(sidebar.locator(".column-status, .library-status")).toHaveCount(0);
   const add = sidebar.getByRole("button", { name: "New activity" });
   await expect(add).toBeVisible();
-  await expect(add).toHaveText("New activity");
   await expect(page.getByLabel("Jump to day")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Add activity ·/ })).toHaveCount(0);
   const unplanned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
   const planned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Scheduled/ }) });
-  const general = sidebar.getByRole("button", { name: "General", exact: true });
+  const general = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^General/ }) });
   await expect(unplanned).toHaveAttribute("open", "");
   await expect(planned).not.toHaveAttribute("open");
-  await expect(general).toHaveAttribute("aria-expanded", "false");
+  await expect(general).not.toHaveAttribute("open");
   await unplanned.locator("summary").press("Enter");
   await planned.locator("summary").click();
   await expect(unplanned).not.toHaveAttribute("open");
   await expect(planned.getByRole("button", { name: /^Heritage Kiyomizu-dera/ })).toBeVisible();
-  await general.press("Enter");
+  await general.locator("summary").press("Enter");
   await expect(sidebar.getByRole("button", { name: /Freshen Up/ })).toBeVisible();
 });
 

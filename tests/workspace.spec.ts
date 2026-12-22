@@ -32,13 +32,13 @@ test("shares each collection's search and filters without losing the working day
   const x = (await day.boundingBox())!.x;
   for (const [section, tab, query] of [
     ["Activities", "Activities", "Kamo"],
-    ["Stays", "Accommodation", "Hana"],
+    ["Stays", "Stays", "Hana"],
     ["Transport", "Transport", "Train"],
   ]) {
     await page.getByLabel("Library type").selectOption({ label: section });
     await expect(button(page, "Itinerary")).toHaveAttribute("aria-current", "page");
     await sidebar.getByRole("textbox").fill(query);
-    await button(page, "Expand " + section).press("Enter");
+    await button(page, tab).press("Enter");
     await expect(button(page, tab)).toBeFocused();
     await expect(button(page, tab)).toHaveAttribute("aria-current", "page");
     await expect(page.locator(".ideas.full").getByRole("textbox")).toHaveValue(query);
@@ -62,26 +62,19 @@ test("shares each collection's search and filters without losing the working day
 
 test("offers General by keyboard and creates a new routine on every drop", async ({ page }) => {
   await page.goto("/");
-  const general = button(page, "General");
-  await page.getByLabel("Library type").focus();
-  await page.keyboard.press("Tab");
-  await expect(general).toBeFocused();
-  await expect(page.getByText("General", { exact: true })).toBeVisible();
+  const general = page.locator("#planning-sidebar summary").filter({ hasText: /^General/ });
   await general.press("Enter");
   const routines = page.getByRole("group", { name: "General activities" });
   await expect(routines.getByRole("button")).toHaveText([
     /Break\s*30 min/, /Freshen Up\s*30 min/, /Check In\s*15 min/, /Check Out\s*15 min/, /Manage/,
   ]);
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Escape");
-  await expect(general).toBeFocused();
+  await general.press("Enter");
   await expect(routines).toBeHidden();
   await general.press("Enter");
   await routines.getByRole("button", { name: /Check In/ }).press("Enter");
   await expect(page.getByLabel("End time")).toHaveValue("09:15");
   await button(page, "Cancel").click();
   for (const date of ["2027-04-05", "2027-04-06"]) {
-    await general.click();
     const column = page.locator('[data-ag-day="' + date + '"]');
     await routines.getByRole("button", { name: /Break/ }).dragTo(column, {
       sourcePosition: { x: 8, y: 8 },
@@ -164,7 +157,7 @@ test("keeps creation in the same left-hand position across the three desktop tab
     const positions = [];
     for (const [tab, name] of [
       ["Activities", "New activity"],
-      ["Accommodation", "Add stay"],
+      ["Stays", "Add stay"],
       ["Transport", "Add transport"],
     ]) {
       await button(page, tab).click();
@@ -185,7 +178,7 @@ test("keeps creation in the same left-hand position across the three desktop tab
         await input.press("Escape");
         await expect(action).toBeFocused();
       }
-      if (tab === "Accommodation") {
+      if (tab === "Stays") {
         const hotel = view.getByRole("button", { name: "New hotel" });
         const sort = view.locator(".library-sort");
         const saved = (await hotel.boundingBox())!;
@@ -202,7 +195,7 @@ test("keeps creation in the same left-hand position across the three desktop tab
   }
 });
 
-test("puts sidebar creation before tools and search in visual and keyboard order", async ({ page }) => {
+test("follows the sidebar heading, search and view options in visual and keyboard order", async ({ page }) => {
   await page.goto("/");
   const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
   for (const [section, name] of [
@@ -225,14 +218,22 @@ test("puts sidebar creation before tools and search in visual and keyboard order
     }
     await page.keyboard.press("Tab");
     await expect(sidebar.getByRole("textbox")).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Library type")).toBeFocused();
-    if (section === "Activities") {
-      await page.keyboard.press("Tab");
-      await expect(button(page, "General")).toBeFocused();
+    const options = button(page, "View options");
+    if (section === "Transport") {
+      await expect(options).toHaveCount(0);
+      continue;
     }
     await page.keyboard.press("Tab");
-    await expect(button(page, "Expand " + section)).toBeFocused();
+    await expect(options).toBeFocused();
+    await expect(sidebar.getByText("Filter and sort", { exact: true })).toBeVisible();
+    await options.press("Enter");
+    const menu = page.getByRole("group", { name: "View options" });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await menu.getByRole("button", { name: "Card view" }).click();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(options).toBeFocused();
+    await expect(sidebar.locator(".idea-list")).toHaveClass(/view-cards/);
   }
 });
 
@@ -271,7 +272,7 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await page.getByRole("link", { name: "ItinIt home" }).focus();
-  for (const label of ["Itinerary", "Activities", "Accommodation", "Transport"]) {
+  for (const label of ["Itinerary", "Activities", "Stays", "Transport"]) {
     await page.keyboard.press("Tab");
     const action = button(page, label);
     await expect(action).toBeFocused();

@@ -76,7 +76,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   margin-left: auto;
   flex-shrink: 0;
 }
-.trip-actions > button, .tabs button, .day-pager button, .general button {
+.trip-actions > button, .tabs button, .day-pager button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -90,7 +90,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   font-weight: 500;
 }
 .trip-actions > button:is(:hover,:focus-visible), .tabs button:hover,
-.day-pager button:enabled:hover, .general button:hover {
+.day-pager button:enabled:hover {
   background: var(--selected);
   color: var(--action);
 }
@@ -154,56 +154,54 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
   }
   .tabs {
-    background: var(--paper);
+    background: var(--frame);
     padding: 7px 20px;
     gap: 6px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--frame-line);
     z-index: 15;
   }
   .tabs button {
     font-size: .8125rem;
-    color: var(--ink);
+    color: var(--frame-muted);
     border: 0;
     padding: 7px 12px;
     border-radius: var(--radius);
   }
-  .tabs button[aria-current] { background: var(--selected); color: var(--action); }
+  .tabs button:hover { background: var(--frame-selected); color: var(--frame-action); }
+  .tabs button[aria-current] { background: var(--frame-selected); color: var(--frame-action); }
+  .planner .wordmark { color: var(--frame-action); }
+  /* Popovers opened from the header keep the page's own focus color. */
+  :is(.tabs, .topbar) :is(a, button):focus-visible:not([popover] *) { outline-color: var(--frame-action); }
   [data-navigation=tabs] .tabs .wordmark { margin-right: 18px; }
-  [data-navigation=tabs] .tabs button { border-radius: 20px; }
   [data-navigation=tabs] .tabs button svg { width: 15px; }
   [data-navigation=rail] .tabs {
     grid-row: 1 / -1;
     flex-direction: column;
-    gap: 10px;
+    gap: 4px;
     padding: 16px 0;
     border: 0;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--frame-line);
   }
   [data-navigation=rail] .tabs .wordmark { margin-bottom: 16px; }
   [data-navigation=rail] .tabs .wordmark span { display: none; }
   [data-navigation=rail] .tabs button {
-    width: 44px;
-    height: 44px;
-    position: relative;
+    flex-direction: column;
+    gap: 4px;
+    width: 64px;
+    height: 54px;
+    padding: 0;
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1;
   }
-  [data-navigation=rail] .tabs button span {
-    display: none;
-    position: absolute;
-    left: calc(100% + 8px);
-    padding: 7px 10px;
-    border-radius: 6px;
-    background: var(--ink);
-    color: var(--paper);
-    pointer-events: none;
-    font-weight: 550;
-  }
-  [data-navigation=rail] .tabs button:is(:hover,:focus-visible) span { display: block; }
   .topbar {
     padding: 0 18px;
     gap: 12px;
-    background: var(--art-paper);
+    background: var(--frame);
+    border-color: var(--frame-line);
+    color: var(--frame-ink);
   }
-  .topbar .wordmark { padding-right: 20px; border-right: 1px solid var(--line); }
+  .topbar .wordmark { padding-right: 20px; border-right: 1px solid var(--frame-line); }
   .trip-identity {
     display: flex;
     align-items: center;
@@ -229,7 +227,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     color: inherit;
     letter-spacing: inherit;
   }
-  .trip-identity button:hover { background: var(--selected); }
+  .trip-identity button:hover { background: var(--frame-selected); }
+  .topbar :is(.trip-identity p, .save-state) { color: var(--frame-muted); }
+  .topbar .save-state[data-problem="true"] { color: var(--frame-alert); }
   .trip-identity button span { overflow: hidden; text-overflow: ellipsis; }
   .trip-identity button svg, .save-state svg { flex: none; }
   .trip-identity p { flex: none; max-width: 100%; font-weight: 500; }
@@ -390,7 +390,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 #planning-sidebar .idea-card strong { font-weight: 500; }
 #planning-sidebar .idea-card small { color: var(--warm-muted); }
 #planning-sidebar .interest-button.compact { right: 0; }
-.shelf-actions, .general { position: relative; }
+.shelf-actions { position: relative; }
 .shelf-actions { gap: 2px; }
 .shelf-actions .icon {
   width: 28px;
@@ -398,11 +398,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   min-height: 28px;
   padding: 0;
   color: var(--warm-ink);
-}
-.general .icon {
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--action);
 }
 .shelf-actions .hint {
   position: absolute;
@@ -418,31 +413,28 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   pointer-events: none;
 }
 .icon:is(:hover,:focus-visible) + .hint { display: block; }
-#general-activities {
-  position: absolute;
-  z-index: 3;
-  right: -30px;
-  top: calc(100% + 5px);
-  width: 12.375rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 4px;
-  box-shadow: 0 5px 16px #0002;
-}
-#general-activities button {
-  min-height: 38px;
+.general .activity-submenu-items button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
-  justify-content: flex-start;
-  cursor: grab;
+  min-height: 36px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
   color: var(--ink);
+  text-align: left;
   overflow-wrap: anywhere;
+  cursor: grab;
 }
-#general-activities small {
+.general .activity-submenu-items button:hover { background: var(--selected); }
+.general .activity-submenu-items svg { flex: none; color: var(--muted); }
+.general .activity-submenu-items small {
   margin-left: auto;
   color: var(--muted);
   white-space: nowrap;
 }
+.general .activity-submenu-items .manage-general { color: var(--action); font-weight: 650; cursor: pointer; }
 #planning-sidebar h3 {
   font-size: .75rem;
   margin: 10px 0 3px;
@@ -474,7 +466,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   #planning-sidebar:not([hidden]) + .calendar-wrap { display: none; }
   #planning-sidebar .seg button { min-height: 36px; font-size: .8125rem; }
   .shelf-actions .icon { width: 36px; height: 36px; }
-  #general-activities { right: -38px; }
   .ideas.full, .collection-view .logistics { padding: 12px; }
   .collection-view .full .shelf-heading h2 { font-size: 1.25rem; }
 }
