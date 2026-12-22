@@ -469,3 +469,29 @@ test("a wrapping outing header settles when the column crosses its fit threshold
   });
   expect(states).toEqual(Array(8).fill("false"));
 });
+
+test("an outing card grows upward to show its name while everything else stays put", async ({ page }) => {
+  await open(page);
+  const outing = page.locator('[data-ag-entry="outing-gion"]');
+  const heading = outing.locator(".ag-outing-heading");
+  const frame = outing.locator(".ag-outing-frame");
+  await outing.scrollIntoViewIfNeeded();
+  const others = () => page.locator(".ag-event, .ag-region").evaluateAll(cards =>
+    cards.map(card => [card.getBoundingClientRect().top, card.getBoundingClientRect().height]));
+  const before = await others();
+  await expect(heading).toBeHidden();
+  const box = (await outing.boundingBox())!;
+  const y = Math.min(box.y + box.height, 890) - 8;
+  await page.mouse.move(box.x + 60, y);
+  await page.mouse.move(box.x + 62, y);
+  await expect(heading).toBeVisible();
+  await expect(heading).toContainText("Explore Gion");
+  expect(await others()).toEqual(before);
+  // One frame holds the title and the stops, and ends where the card ends.
+  await expect.poll(async () => (await frame.boundingBox())!.y).toBeCloseTo((await heading.boundingBox())!.y, 0);
+  const grown = (await frame.boundingBox())!;
+  expect(grown.y + grown.height).toBeCloseTo(box.y + box.height, 0);
+  await page.mouse.move(box.x + box.width + 100, 20);
+  await expect(heading).toBeHidden();
+  expect(await others()).toEqual(before);
+});

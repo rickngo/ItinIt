@@ -1,7 +1,7 @@
 import { clockLabel } from "./agendaLayout";
 import { visitBookingLabel } from "./AgendaCard";
-import { useTooltip } from "./useTooltip";
-import { useId, useRef, useState, type PointerEvent } from "react";
+import { useExpandingNames } from "./ExpandingNames";
+import { useId, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import {
   localEndpoint,
@@ -51,10 +51,7 @@ export function DayPlaces({
 }) {
   const id = useId();
   const popover = useRef<HTMLElement>(null);
-  const anchor = useRef<HTMLElement>(null);
-  const tooltip = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [hint, setHint] = useState(false);
   const areas = Array.from(
     new Set(
       plans
@@ -67,30 +64,12 @@ export function DayPlaces({
   const label = areas[0] || (!undecided(first) && first.location) || "Day plan";
 
   const names = areas.length ? areas : [label];
-  useTooltip(anchor, tooltip, hint && !open, () => setHint(false), "left", names.join());
-  // Only offer the list when the header leaves something out.
-  function showHint() {
-    const name = anchor.current?.querySelector("span");
-    setHint(names.length > 1 || (!!name && name.scrollWidth > name.clientWidth));
-  }
-  const hover = {
-    onPointerEnter: (event: PointerEvent) => {
-      if (event.pointerType !== "touch") showHint();
-    },
-    onPointerLeave: (event: PointerEvent) => {
-      if (!event.currentTarget.matches(":focus-visible")) setHint(false);
-    },
-  };
-  const list = (
-    <div ref={tooltip} popover="manual" aria-hidden="true" className="interest-tooltip area-tooltip">
-      <ul>{names.map((name) => <li key={name}>{name}</li>)}</ul>
-    </div>
-  );
+  const { anchor, expansion, close } = useExpandingNames(names, open);
 
   if (!edit) return (
     <>
-      <span className="ag-place" ref={anchor} {...hover}><span>{label}</span></span>
-      {list}
+      <span className="ag-place" {...anchor}><span>{label}</span></span>
+      {expansion}
     </>
   );
 
@@ -99,20 +78,13 @@ export function DayPlaces({
       <button
         type="button"
         className="ag-place"
-        ref={(element) => { anchor.current = element; }}
-        {...hover}
-        onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) showHint();
-        }}
-        onBlur={(event) => {
-          if (!event.currentTarget.matches(":hover")) setHint(false);
-        }}
+        {...anchor}
         aria-label={
           "Explore " + formatDate(day) + " · " + (areas.join(", ") || label)
         }
         popoverTarget={id}
         onClick={(e) => {
-          setHint(false);
+          close();
           const { left, bottom } = e.currentTarget.getBoundingClientRect();
           const style = popover.current!.style;
           style.left =
@@ -126,7 +98,7 @@ export function DayPlaces({
         {areas.length > 1 && <small>+{areas.length - 1}</small>}
         <ChevronDown size={12} />
       </button>
-      {list}
+      {expansion}
       <section
         ref={popover}
         popover="auto"

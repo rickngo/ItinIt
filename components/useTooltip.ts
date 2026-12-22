@@ -1,12 +1,16 @@
 import { useLayoutEffect, type RefObject } from "react";
 
-/** Places a manual popover beside its anchor and closes it on Escape, scroll or resize. */
+/**
+ * Places a manual popover by its anchor and closes it on Escape, scroll or resize.
+ * "below" lines up the right edges. "over" covers the anchor, with the first list
+ * item exactly on top of it, so the anchor appears to expand.
+ */
 export function useTooltip(
   anchorRef: RefObject<HTMLElement | null>,
   panelRef: RefObject<HTMLElement | null>,
   open: boolean,
   close: () => void,
-  align: "left" | "right",
+  placement: "below" | "over",
   content: unknown,
 ) {
   useLayoutEffect(() => {
@@ -20,10 +24,23 @@ export function useTooltip(
     const above = top - edge;
     panel.showPopover();
     const placeAbove = panel.offsetHeight > below && above > below;
-    panel.style.maxHeight = Math.max(0, placeAbove ? above : below) + "px";
-    panel.style.top = (placeAbove ? top - panel.offsetHeight : bottom) + "px";
+    const first = placement === "over" ? panel.querySelector("li") : null;
+    let x = right - panel.offsetWidth;
+    if (first) {
+      const inner = first.getBoundingClientRect();
+      const outer = panel.getBoundingClientRect();
+      const inset = inner.left - outer.left;
+      const y = top + (bottom - top - inner.height) / 2 - (inner.top - outer.top);
+      x = left - inset;
+      panel.style.minWidth = right - left + inset * 2 + "px";
+      panel.style.maxHeight = window.innerHeight - y - edge + "px";
+      panel.style.top = y + "px";
+    } else {
+      panel.style.maxHeight = Math.max(0, placeAbove ? above : below) + "px";
+      panel.style.top = (placeAbove ? top - panel.offsetHeight : bottom) + "px";
+    }
     panel.style.left = Math.max(edge, Math.min(
-      align === "left" ? left : right - panel.offsetWidth,
+      x,
       document.documentElement.clientWidth - panel.offsetWidth - edge,
     )) + "px";
 
@@ -47,5 +64,5 @@ export function useTooltip(
       window.removeEventListener("resize", close);
     };
     // Callers pass a new close function on every render, so it stays out of this list.
-  }, [open, align, content]);
+  }, [open, placement, content]);
 }

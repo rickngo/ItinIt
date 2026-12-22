@@ -1,7 +1,7 @@
 import { Mountain } from "lucide-react";
 import {
   useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState,
-  type HTMLAttributes, type ReactNode, type RefObject,
+  type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject,
 } from "react";
 
 type Props = {
@@ -11,7 +11,6 @@ type Props = {
   expanded: boolean;
   dragging: boolean;
   canMove: boolean;
-  onEditMove?: () => void;
   drag: HTMLAttributes<HTMLElement>;
   onTouchMove: (x: number, y: number, offset: number, commit: boolean) => void;
   onCancelDrag: () => void;
@@ -19,7 +18,7 @@ type Props = {
 };
 
 export function OutingHeader({ title, space, height, expanded, dragging, canMove,
-  drag, onEditMove, onTouchMove, onCancelDrag, children }: Props) {
+  drag, onTouchMove, onCancelDrag, children }: Props) {
   const id = useId();
   const header = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLDivElement>(null);
@@ -56,6 +55,29 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
     clearPreview();
     if (!expanded) setMode(current => current === "preview" ? "closed" : current);
   }
+  // The card's own surface: its edge, its header and the space around its stops.
+  function onCard(target: EventTarget | null) {
+    return target instanceof Node && (target === edge.current?.parentElement ||
+      !!edge.current?.contains(target) || !!header.current?.contains(target));
+  }
+  const hoverCard = useEffectEvent((event: PointerEvent) => {
+    const card = event.currentTarget;
+    if (event.type === "pointerout") {
+      if (event.target === card && !onCard(event.relatedTarget)) leave();
+    } else if (event.target === card && event.pointerType === "mouse" && mode === "closed" && collapsed && !dragging) {
+      if (!timer.current) timer.current = setTimeout(preview, 240);
+    }
+  });
+  useEffect(() => {
+    const card = edge.current!.parentElement!;
+    const hover = (event: PointerEvent) => hoverCard(event);
+    card.addEventListener("pointermove", hover);
+    card.addEventListener("pointerout", hover);
+    return () => {
+      card.removeEventListener("pointermove", hover);
+      card.removeEventListener("pointerout", hover);
+    };
+  }, []);
   function dismiss(focus: boolean) {
     clearPreview();
     dismissedOnEdge.current = edge.current?.matches(":hover") ?? false;
@@ -97,6 +119,8 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
   }
   return (
     <>
+      {lifted && <div className="ag-outing-frame" aria-hidden="true"
+        style={{ "--outing-lift": measured + "px" } as CSSProperties} />}
       <div
         className="ag-outing-edge"
         ref={edge}
@@ -111,7 +135,7 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
         }}
         onPointerLeave={event => {
           dismissedOnEdge.current = false;
-          if (event.relatedTarget instanceof Node && header.current?.contains(event.relatedTarget)) return;
+          if (onCard(event.relatedTarget)) return;
           leave();
         }}
       >
@@ -133,7 +157,7 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
         data-single-line={empty && height < 24}
         inert={collapsed && !lifted}
         onPointerLeave={event => {
-          if (event.relatedTarget instanceof Node && edge.current?.contains(event.relatedTarget)) return;
+          if (onCard(event.relatedTarget)) return;
           leave();
         }}
         onClickCapture={event => {
@@ -141,9 +165,6 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
         }}
       >
         {children}
-        {collapsed && onEditMove && (
-          <button type="button" className="ag-outing-move" onClick={onEditMove}>Move outing</button>
-        )}
       </div>
     </>
   );
