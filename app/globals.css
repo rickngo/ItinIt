@@ -955,8 +955,15 @@ button:disabled {
   padding: 0;
   list-style: none;
 }
-.area-tooltip { min-width: 0; pointer-events: none; }
-.area-tooltip ul { margin: 0; }
+.area-tooltip { min-width: 0; padding: 3px 9px 7px; line-height: 1.2; pointer-events: none; animation: area-expand .14s ease-out; }
+.area-tooltip ul { margin: 0; gap: 7px; }
+@keyframes area-expand {
+  from { clip-path: inset(0 35% 65% 0 round 8px); }
+  to { clip-path: inset(-20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .area-tooltip { animation: none; }
+}
 .popup-interest {
   display: flex;
   flex-wrap: wrap;

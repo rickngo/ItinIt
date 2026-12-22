@@ -67,10 +67,15 @@ export function DayPlaces({
   const label = areas[0] || (!undecided(first) && first.location) || "Day plan";
 
   const names = areas.length ? areas : [label];
-  useTooltip(anchor, tooltip, hint && !open, () => setHint(false), "left", names.join());
-  // Only offer the list when the header leaves something out.
+  useTooltip(anchor, tooltip, hint && !open, () => setHint(false), "over", names.join());
+  // Only expand when the header leaves something out.
   function showHint() {
     const name = anchor.current?.querySelector("span");
+    // Match the theme's place type, so the name stays still while it expands.
+    if (anchor.current && tooltip.current) {
+      const { fontFamily, fontSize, fontStyle, fontWeight } = getComputedStyle(anchor.current);
+      Object.assign(tooltip.current.style, { fontFamily, fontSize, fontStyle, fontWeight });
+    }
     setHint(names.length > 1 || (!!name && name.scrollWidth > name.clientWidth));
   }
   const hover = {

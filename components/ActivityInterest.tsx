@@ -176,7 +176,7 @@ export function InterestButton({
   const visibleOthers = others.slice(0, 3);
   const hiddenCount = others.length - visibleOthers.length;
 
-  useTooltip(button, tooltip, open && hasInterest, () => setOpen(false), "right", people.length);
+  useTooltip(button, tooltip, open && hasInterest, () => setOpen(false), "below", people.length);
 
   return (
     <>

@@ -355,6 +355,11 @@ test("lists every area of a day on hover and keyboard focus", async ({ page }) =
   await area("2027-04-05").hover();
   await expect(list.getByText("Higashiyama", { exact: true })).toBeVisible();
   expect(await list.locator("li").count()).toBe(3);
+  // The name stays where it was while the window opens around it.
+  const name = (await area("2027-04-05").locator("span").boundingBox())!;
+  const first = (await list.locator("li").first().boundingBox())!;
+  expect(Math.abs(first.x - name.x)).toBeLessThan(1);
+  expect(Math.abs(first.y + first.height / 2 - name.y - name.height / 2)).toBeLessThan(1);
   await page.mouse.move(700, 600);
   await expect(list).toHaveCount(0);
   // One area that already fits has nothing more to show.
