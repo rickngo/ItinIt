@@ -347,3 +347,26 @@ test("keeps area names visible in narrow day columns", async ({ page }) => {
     expect(add.y + add.height).toBeLessThanOrEqual(name.y + 1);
   }
 });
+
+test("lists every area of a day on hover and keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  const area = (day: string) => page.locator(`[data-ag-header="${day}"] button.ag-place`);
+  const list = page.locator(".area-tooltip:popover-open");
+  await area("2027-04-05").hover();
+  await expect(list.getByText("Higashiyama", { exact: true })).toBeVisible();
+  expect(await list.locator("li").count()).toBe(3);
+  await page.mouse.move(700, 600);
+  await expect(list).toHaveCount(0);
+  // One area that already fits has nothing more to show.
+  await area("2027-04-06").hover();
+  await expect(list).toHaveCount(0);
+  await area("2027-04-05").focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(list).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await area("2027-04-05").click();
+  await expect(page.locator(".day-places:popover-open")).toBeVisible();
+  await expect(list).toHaveCount(0);
+});

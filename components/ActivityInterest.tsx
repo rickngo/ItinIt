@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Heart } from "lucide-react";
+import { useTooltip } from "./useTooltip";
 import {
   loadActivityInterests,
   setActivityInterest,
@@ -175,47 +176,7 @@ export function InterestButton({
   const visibleOthers = others.slice(0, 3);
   const hiddenCount = others.length - visibleOthers.length;
 
-  useLayoutEffect(() => {
-    const anchor = button.current;
-    const panel = tooltip.current;
-    if (!open || !hasInterest || !anchor || !panel) return;
-
-    const edge = 8;
-    const { right, top, bottom } = anchor.getBoundingClientRect();
-    const below = window.innerHeight - bottom - edge;
-    const above = top - edge;
-    panel.showPopover();
-    const placeAbove = panel.offsetHeight > below && above > below;
-    panel.style.maxHeight = Math.max(0, placeAbove ? above : below) + "px";
-    panel.style.top = (placeAbove ? top - panel.offsetHeight : bottom) + "px";
-    panel.style.left = Math.max(edge, Math.min(
-      right - panel.offsetWidth,
-      document.documentElement.clientWidth - panel.offsetWidth - edge,
-    )) + "px";
-
-    function dismissOnEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      setOpen(false);
-    }
-    function dismissOnScroll(event: Event) {
-      if (!(event.target instanceof Node) || !panel?.contains(event.target)) setOpen(false);
-    }
-    function dismissOnResize() {
-      setOpen(false);
-    }
-    window.addEventListener("keydown", dismissOnEscape, true);
-    window.addEventListener("scroll", dismissOnScroll, true);
-    window.addEventListener("resize", dismissOnResize);
-    return () => {
-      panel.hidePopover();
-      panel.style.maxHeight = "";
-      window.removeEventListener("keydown", dismissOnEscape, true);
-      window.removeEventListener("scroll", dismissOnScroll, true);
-      window.removeEventListener("resize", dismissOnResize);
-    };
-  }, [hasInterest, open, people.length]);
+  useTooltip(button, tooltip, open && hasInterest, () => setOpen(false), "right", people.length);
 
   return (
     <>
