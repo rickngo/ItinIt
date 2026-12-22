@@ -27,7 +27,7 @@ In **Activities**, switch between **List** and **Gallery**. Group by region, sub
 
 Close an edited visit, stay or journey with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save changes before reloading the page. If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
 
-Choose **Travelers** in the agenda toolbar to add guests. Once there are several travelers, switch names to view each itinerary. The person-plus button beside the selector opens **Manage travelers**. Viewing a plan leaves your account and access unchanged.
+Choose **Travelers** in the agenda toolbar to add guests. Once there are several travelers, switch names to view each itinerary. The people button beside the selector opens **Manage travelers**. Viewing a plan leaves your account and access unchanged.
 
 On a cloud trip, open **Account settings** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
 
@@ -66,7 +66,7 @@ npx playwright install chromium
 npm test
 ```
 
-For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. Leave ports 3100 and 3165 free so Playwright can start the app and a [local cloud fixture](tests/cloudFixture.ts). The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
+For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100 and 3165 free so Playwright can start the app and a [local cloud fixture](tests/cloudFixture.ts). The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 
 To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. This skips the browser and API checks that require fictional accounts. To include those checks, use a dedicated local server with the fixture settings below. Run each command in a separate terminal.
 

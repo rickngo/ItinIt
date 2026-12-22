@@ -8,6 +8,7 @@ export default defineConfig({
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,
+    launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH },
     viewport: { width: 1440, height: 900 },
     timezoneId: "America/Edmonton",
     trace: "retain-on-failure",

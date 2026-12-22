@@ -2,7 +2,6 @@ import { expect, test, type Page, type Locator } from "@playwright/test";
 import { sampleTrip } from "../lib/seed";
 import {
   agendaItems,
-  clockFields,
   decodeTrip,
   newRow,
   makeRange,
@@ -27,7 +26,7 @@ const card = (p: Page, text: string) => p.locator("button.ag-event-title").filte
 const row = (p: Page, text: string) => p.locator(".activity-title").filter({ hasText: text });
 const dialog = (p: Page) => p.locator("dialog[open]");
 const monday = sampleTrip.startDate;
-const [coffee, temple, lunch, walk] = sampleTrip.visits;
+const [coffee, temple, lunch] = sampleTrip.visits;
 const pottery = sampleTrip.visits.find((v) => v.bookings.length)!;
 const visit = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id)!;
 

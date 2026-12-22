@@ -22,16 +22,17 @@ test("selects destination zones on create and edit without the browser's zone li
   await zone.press("Enter");
   await expect(zone).toHaveValue("Asia/Kathmandu");
   await form.getByRole("button", { name: "Create trip" }).click();
-  await expect(page.getByText("Asia/Kathmandu local time")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Himalayan weekend" })).toBeVisible();
 
   await page.getByRole("button", { name: "Edit trip", exact: true }).click();
   await expect(zone).toHaveValue("Asia/Kathmandu");
   await zone.fill("Australia Lord Howe");
   await form.getByRole("option", { name: "Australia/Lord_Howe", exact: true }).click();
   await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Australia/Lord Howe local time")).toBeVisible();
+  await expect(form).toBeHidden();
   await page.reload();
-  await expect(page.getByText("Australia/Lord Howe local time")).toBeVisible();
+  await page.getByRole("button", { name: "Edit trip", exact: true }).click();
+  await expect(zone).toHaveValue("Australia/Lord_Howe");
 });
 
 test("zone edits preserve scheduled clock times and cannot merge with stale scheduling", () => {

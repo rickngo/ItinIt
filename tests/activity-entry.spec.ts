@@ -175,7 +175,6 @@ for (const phone of [false, true]) {
           .getByRole("button", { name: "Textile studio", exact: true }),
       ).toHaveCount(1);
       await tab("Activities");
-      const library = page.locator(".activity-library.full");
       await expect(row).toHaveCount(1);
       await expect(row.getByText("2 visits")).toBeVisible();
       await expect(row.getByRole("button", { name: "Add another visit to Textile studio" })).toBeVisible();
