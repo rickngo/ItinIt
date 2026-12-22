@@ -1,3 +1,7 @@
+"use client";
+
+import { message } from "./message";
+
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { saveAccountName, signOut, type Account, type CloudTrip } from "@/lib/cloud";
@@ -29,7 +33,7 @@ export function AccountSettings({
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Check your connection and try again.");
+      setError(message(e, "Check your connection and try again."));
     } finally {
       report("");
     }

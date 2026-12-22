@@ -1,3 +1,7 @@
+"use client";
+
+import { message } from "./message";
+
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
 import { CloudConflictError, type CloudTrip } from "@/lib/cloud";
@@ -6,7 +10,7 @@ import { addTravelers, EditConflict, travelerPlans } from "@/lib/planning";
 import { useItineraryNames } from "./ItineraryNames";
 import { AccountLinks } from "./Account";
 import { Dialog } from "./Dialog";
-import { GuestEntry } from "./SplitEditor";
+import { GuestEntry } from "./SplitParts";
 
 type Props = {
   trip: Trip;
@@ -87,7 +91,7 @@ export function Travelers({
       if (e instanceof CloudConflictError || e instanceof EditConflict) {
         show(home);
         fail("The trip or traveler link changed. Check the latest travelers and try again.");
-      } else fail(e instanceof Error ? e.message : "Couldn’t save. Try again.");
+      } else fail(message(e, "Couldn’t save. Try again."));
     } finally {
       setSaving(false);
     }

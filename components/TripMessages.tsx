@@ -2,7 +2,7 @@
 
 import { Check, X } from "lucide-react";
 import { JoinedTrip } from "./Account";
-import { message } from "./useNotices";
+import { message } from "./message";
 import type { Planner } from "./usePlanner";
 
 /** News about saving and sharing, above the open section. */

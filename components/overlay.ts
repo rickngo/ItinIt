@@ -1,5 +1,5 @@
 import type { Item, Trip } from "@/lib/model";
-import type { PlanMode } from "./SplitEditor";
+import type { PlanMode } from "./useSplitForm";
 
 /** The one dialog that is open over the planner. */
 export type Overlay =

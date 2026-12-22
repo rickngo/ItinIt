@@ -1,3 +1,7 @@
+"use client";
+
+import { message } from "./message";
+
 import { useMemo, useState, type ReactNode } from "react";
 import { CheckSquare, Clock3, Copy, CalendarDays, Trash2, Pencil } from "lucide-react";
 import { addDays, formatDate, MAX_SUGGESTED_DURATION, type Trip } from "@/lib/model";
@@ -364,7 +368,7 @@ function PlanChanges({
       const next = changeSelection(base, ids, action);
       return { next, review: changeReview(base, next, labels) };
     } catch (e) {
-      return { problem: e instanceof Error ? e.message : "Review this change." };
+      return { problem: message(e, "Review this change.") };
     }
   }, [base, ids, task, minutes, direction, day, unschedule, labels]);
   const { next, review, problem } = proposal;
@@ -510,5 +514,5 @@ export function GroupEdits({
 export function saveError(error: unknown) {
   if (error instanceof DOMException && error.name === "QuotaExceededError")
     return "This device is out of storage. Free up space and try again.";
-  return error instanceof Error ? error.message : "Couldn’t save. Try again.";
+  return message(error, "Couldn’t save. Try again.");
 }

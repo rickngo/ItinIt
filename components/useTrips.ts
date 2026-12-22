@@ -1,3 +1,5 @@
+import { message } from "./message";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cloudConfigured,
@@ -84,7 +86,7 @@ export function useTrips() {
       setOffline(null);
     } catch (e) {
       if (copy) setOffline(copy);
-      else setError(e instanceof Error ? e.message : "Your trips could not be loaded.");
+      else setError(message(e, "Your trips could not be loaded."));
     } finally {
       if (waiting) window.clearTimeout(waiting);
     }

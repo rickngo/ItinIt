@@ -1,8 +1,10 @@
+"use client";
+
+import { message } from "./message";
+
 import { useCallback, useEffect, useState } from "react";
 import { deleteTrip, getViewLink, leaveTrip, listEditors, type Account, type CloudTrip } from "@/lib/cloud";
 import { Dialog } from "./Dialog";
-
-const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
 /** Deleting a trip as its owner, or leaving one as an editor. Neither can be undone. */
 export function RemoveTrip({

@@ -1,0 +1,471 @@
+import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { isCalendarDate } from "@/lib/legacy";
+import {
+  type Item,
+  MAX_SUGGESTED_DURATION,
+  type SavedActivity,
+  SplitWindowError,
+  type TimeRange,
+  type Trip,
+  addDays,
+  clockFields,
+  fitsSplit,
+  flightLandings,
+  localEndpoint,
+  makeRange,
+  newRow,
+  pathFor,
+  timeMinutes,
+  timeOverlaps,
+  travelerNames,
+  zoneAtInstant,
+  zoneForClock,
+} from "@/lib/model";
+import type { FieldSource } from "./ActivityFields";
+import { useItineraryNames } from "./ItineraryNames";
+import { readTicket, ticketInput } from "./TicketTimes";
+import { defaultEnd, timeString } from "./items";
+import { message } from "./message";
+import { useOptionChoices } from "./useOptionChoices";
+
+type Placement = "library" | "anytime" | "timed";
+export type PlanType = "activity" | "block" | "choice";
+
+/** A clock time as an input shows it, also for visits that start after midnight. */
+function clockTime(time: string | null): string {
+  return time ? timeString(timeMinutes(time) % 1440) : "";
+}
+
+function isWebUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export type ItemFormProps = {
+  initial: Item;
+  workingDay: string;
+  onTransport?: (day: string, time: string | undefined, started: boolean) => void;
+  onStay?: (day: string, name: string) => void;
+  onSeparate?: (mode: "new" | "attendance") => void;
+  travelerId?: string;
+  dirty?: boolean;
+  panel?: { close: () => void; details?: () => void; title?: string; review?: ReactNode };
+  onCancel: () => void;
+  trip: Trip;
+  isNew: boolean;
+  busy: boolean;
+  renderInterest: (id: string, name?: string) => ReactNode;
+  onSave: (item: Item) => Promise<void>;
+  onDelete: () => Promise<void>;
+};
+
+/** The draft of one visit, idea, outing or saved activity, and what saving it does. */
+export function useItemForm(props: ItemFormProps) {
+  const { initial, trip, isNew, busy, workingDay, panel, travelerId, onSave } = props;
+  const labels = useItineraryNames();
+  const [item, setItem] = useState(initial);
+  const [type, setType] = useState<PlanType>(
+    initial.kind === "block" ? "block" : initial.options ? "choice" : "activity",
+  );
+  const [placement, setPlacement] = useState<Placement>(
+    initial.time || initial.kind === "block" ? "timed" : initial.date ? "anytime" : "library",
+  );
+  const [start, setStart] = useState(clockTime(initial.time));
+  const [savedEnd, setEnd] = useState(
+    clockTime(initial.endTime || (initial.time ? defaultEnd(initial.time) : null)),
+  );
+  const [endEdited, setEndEdited] = useState(false);
+  const [late, setLate] = useState(Boolean(initial.time && timeMinutes(initial.time) >= 1440));
+  const dayField = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const [outsideSplit, setOutsideSplit] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const askRemove = () => {
+    setError("");
+    setConfirmDelete(true);
+  };
+  const nameField = useRef<HTMLInputElement>(null);
+
+  const inPlan = placement !== "library";
+  const block = type === "block";
+  const choice = type === "choice";
+  const savedActivity = !!(
+    panel &&
+    item.activityId &&
+    !choice &&
+    !block &&
+    (item.category === "activity" || item.category === "food")
+  );
+  const timed = inPlan && (placement === "timed" || block || choice);
+  const ordinaryActivity = item.category === "activity" || item.category === "food";
+  const canAddAlternatives = !choice && !isNew && initial.kind === "visit" && ordinaryActivity && timed;
+  const booked = timed && (choice ? Boolean(item.bookedActivityId) : item.booked);
+  const date = item.date ?? workingDay;
+  const [editTicket, setEditTicket] = useState(false);
+  function initialTicketFields(clock: string | null, fallback: string) {
+    return {
+      date,
+      time: clockTime(clock) || fallback,
+      zone: initial.agendaZone || zoneForClock(trip, date, initial.time || "09:00"),
+    };
+  }
+  const [ticketStart, setTicketStart] = useState(() =>
+    initial.ticketTime ? ticketInput(initial.ticketTime.start) : initialTicketFields(initial.time, "09:00"),
+  );
+  const [ticketEnd, setTicketEnd] = useState(() =>
+    initial.ticketTime
+      ? ticketInput(initial.ticketTime.end)
+      : initialTicketFields(initial.endTime || (initial.time ? defaultEnd(initial.time) : null), "10:00"),
+  );
+  const enteringTicket = timed && !block && booked && editTicket;
+  const localEnd = { ...ticketEnd, zone: ticketStart.zone };
+  let ticket: TimeRange | undefined;
+  let ticketError = "";
+  if (enteringTicket) {
+    try {
+      ticket = readTicket(ticketStart, localEnd);
+    } catch (err) {
+      ticketError = message(err, "Check the dates, times and zones.");
+    }
+  }
+  const landings = useMemo(
+    () => flightLandings(trip, initial.id, travelerId),
+    [trip, initial.id, travelerId],
+  );
+  const agendaZone = ticket
+    ? zoneAtInstant(trip.timeZone, landings, ticket.start.instant)
+    : isCalendarDate(date) && start
+      ? zoneForClock(trip, date, late ? timeString(timeMinutes(start) + 1440) : start, landings)
+      : trip.timeZone;
+  const itineraryStart = ticket && { ...ticket.start, zone: agendaZone };
+  const itineraryDay = itineraryStart ? localEndpoint(itineraryStart).date : date;
+  const duration = item.suggestedDuration;
+  const validDuration =
+    duration === undefined ||
+    (Number.isInteger(duration) && duration >= 1 && duration <= MAX_SUGGESTED_DURATION);
+  const startWithOffset = start ? timeString(timeMinutes(start) + (late ? 1440 : 0)) : "";
+  const automaticRange =
+    timed &&
+    ordinaryActivity &&
+    !block &&
+    !choice &&
+    !endEdited &&
+    (initial.kind !== "visit" || (isNew && !initial.endTime)) &&
+    !initial.pathId &&
+    startWithOffset &&
+    isCalendarDate(date)
+      ? makeRange(date, startWithOffset, null, agendaZone, validDuration ? duration : undefined)
+      : null;
+  const end = automaticRange ? clockTime(clockFields(automaticRange).endTime) : savedEnd;
+  const outings = useMemo(
+    () =>
+      trip.blocks.map((entry) => ({
+        id: entry.id,
+        title: entry.title,
+        ...clockFields(entry.time),
+      })),
+    [trip.blocks],
+  );
+  const visibleBlocks =
+    inPlan && !block
+      ? outings.filter((entry) => entry.date === itineraryDay || entry.id === item.blockId)
+      : [];
+  const occurrenceTime = trip.visits.find((v) => v.id === initial.id)?.time;
+  const period = occurrenceTime && trip.splits.find((s) => timeOverlaps(s.time, occurrenceTime));
+  const selectedPath = period && travelerId && pathFor(period, travelerId);
+  const audience = initial.attendeeIds?.length
+    ? travelerNames(trip, initial.attendeeIds, undefined, labels)
+    : "Everyone";
+  const outside = period && occurrenceTime && !fitsSplit(period.time, occurrenceTime);
+  function restoreVisitTime() {
+    change("date", initial.date);
+    setPlacement("timed");
+    setStart(clockTime(initial.time));
+    setEnd(clockTime(initial.endTime));
+    setLate(Boolean(initial.time && timeMinutes(initial.time) >= 1440));
+    setEditTicket(false);
+    setError("");
+    requestAnimationFrame(() => dayField.current?.focus());
+  }
+  function change<K extends keyof Item>(key: K, value: Item[K]) {
+    setItem((current) => ({ ...current, [key]: value }));
+  }
+
+  const optionChoices = useOptionChoices({ initial, item, setItem, trip, ticket, setEditTicket });
+  const { optionDecision } = optionChoices;
+
+  function changeDay(day: string) {
+    setItem((current) => ({
+      ...current,
+      date: day,
+      blockId: day === current.date ? current.blockId : null,
+    }));
+  }
+
+  function startTimed() {
+    if (!start) {
+      setStart("09:00");
+      setEnd("10:00");
+    }
+  }
+
+  function changePlacement(next: Placement) {
+    setPlacement(next);
+    if (next === "timed") startTimed();
+  }
+
+  function changeType(next: PlanType) {
+    setType(next);
+    if (next !== "activity") {
+      if (automaticRange) setEnd(end);
+      setPlacement("timed");
+      startTimed();
+    }
+  }
+
+  function changeStart(next: string) {
+    setStart(next);
+    if (savedActivity && initial.time && initial.endTime && next && !endEdited) {
+      const duration = timeMinutes(initial.endTime) - timeMinutes(initial.time);
+      setEnd(clockTime(timeString(timeMinutes(next) + duration)));
+    } else if (next && (!end || (!endEdited && start && end === clockTime(defaultEnd(start))))) {
+      setEnd(clockTime(defaultEnd(next)));
+    }
+  }
+
+  function addAlternatives() {
+    const activityId = item.activityId;
+    const activity = trip.activities.find((entry) => entry.id === activityId);
+    if (!activity) return;
+    setItem({
+      ...item,
+      options: [{ id: activity.id, title: activity.name }],
+      primaryOptionId: null,
+      bookedActivityId: item.booked ? activity.id : undefined,
+    });
+    changeType("choice");
+    nameField.current?.focus();
+  }
+
+  /** Uses the booking's own dates and zones for this visit, starting from what is known. */
+  function toggleTicket(use: boolean) {
+    setEditTicket(use);
+    if (use && !choice) change("booked", true);
+    if (use && item.ticketTime) {
+      setTicketStart(ticketInput(item.ticketTime.start));
+      setTicketEnd(ticketInput(item.ticketTime.end));
+    } else if (use) {
+      setTicketStart({
+        date,
+        time: start || "09:00",
+        zone: agendaZone,
+      });
+      setTicketEnd({
+        date: end < start ? addDays(date, 1) : date,
+        time: end || "10:00",
+        zone: agendaZone,
+      });
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || optionDecision) return;
+    setError("");
+    setOutsideSplit(false);
+
+    if (timed && !enteringTicket && !start) return setError("Enter a start time for this visit.");
+    const title = item.title.trim();
+    const region = item.region?.trim() ?? "";
+    const url = item.url.trim();
+    if (!title) return setError("Enter a name.");
+    if (block && !region) return setError("Enter a region for this block.");
+    if (!validDuration)
+      return setError(`Enter a suggested duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
+    if (!savedActivity && url && !isWebUrl(url))
+      return setError("Enter a website starting with https:// or http://.");
+    if (enteringTicket && !ticket) return setError(ticketError);
+    if (
+      inPlan &&
+      (!isCalendarDate(itineraryDay) || itineraryDay < trip.startDate || itineraryDay > trip.endDate)
+    ) {
+      return setError(
+        enteringTicket
+          ? "The converted start falls outside this trip. Check the dates and time zones."
+          : "Choose a day within this trip.",
+      );
+    }
+
+    let time: string | null = null;
+    let endTime: string | null = null;
+    const sameVisitClocks =
+      initial.kind === "visit" && initial.time === startWithOffset && clockTime(initial.endTime) === end;
+    if (enteringTicket && ticket) {
+      const fields = clockFields({
+        start: { ...ticket.start, zone: agendaZone },
+        end: ticket.end,
+      });
+      time = fields.time;
+      endTime = fields.endTime;
+    } else if (automaticRange) {
+      time = startWithOffset;
+    } else if (timed && sameVisitClocks) {
+      time = initial.time;
+      endTime = initial.endTime;
+    } else if (timed) {
+      if (!start || !end) return setError("Enter both a start and an end time.");
+      const startMinutes = timeMinutes(start);
+      const endMinutes = timeMinutes(end);
+      const offset = late ? 1440 : 0;
+      const finish = offset + endMinutes + (endMinutes < startMinutes ? 1440 : 0);
+      if (finish <= startMinutes + offset || finish >= 2880)
+        return setError("Choose an end time after the start.");
+      time = timeString(startMinutes + offset);
+      endTime = timeString(finish);
+    }
+
+    const options = choice
+      ? (item.options ?? []).map((option) => ({
+          ...option,
+          title: option.title.trim(),
+        }))
+      : undefined;
+    if (options && !options.length) return setError("Add an option.");
+    if (options?.some((option) => !option.title)) return setError("Name each option.");
+    const selectedBlock = visibleBlocks.find((entry) => entry.id === item.blockId);
+
+    const kind = block ? "block" : !inPlan ? "activity" : timed ? "visit" : "idea";
+    try {
+      await onSave({
+        ...item,
+        title,
+        kind,
+        route: undefined,
+        category: block ? "activity" : choice && item.category === "hotel" ? "activity" : item.category,
+        date: inPlan ? itineraryDay : null,
+        ticketTime: booked ? (ticket ?? item.ticketTime) : undefined,
+        useTicketTime: Boolean(ticket),
+        time,
+        endTime,
+        endDate: null,
+        location: item.location.trim(),
+        region,
+        url,
+        booked,
+        bookedActivityId: choice && booked ? item.bookedActivityId : undefined,
+        bookingReference: booked ? item.bookingReference?.trim() || undefined : undefined,
+        blockId: selectedBlock?.id ?? null,
+        options,
+        libraryOnlyOptions: choice ? item.libraryOnlyOptions : undefined,
+        optionBookings: choice ? item.optionBookings : undefined,
+        primaryOptionId: choice ? (item.primaryOptionId ?? null) : undefined,
+      });
+    } catch (failure) {
+      setError(message(failure, "Couldn’t save this item. Try again."));
+      setOutsideSplit(failure instanceof SplitWindowError);
+    }
+  }
+
+  // A draft of the activity itself, edited with the same fields as in the Library.
+  const draftActivity: SavedActivity = {
+    ...newRow(trip, item.id),
+    name: item.title,
+    regionId: null,
+    categoryIds: [],
+    kind: item.category === "hotel" || item.category === "food" ? item.category : "activity",
+  };
+  const draftFields: FieldSource = {
+    draft: () => undefined,
+    values: () => ({
+      title: item.title,
+      region: item.region ?? "",
+      subRegion: item.subRegion ?? "",
+      category: item.category,
+      subcategory: item.subcategory ?? "",
+      duration: item.suggestedDuration?.toString() ?? "",
+      location: item.location,
+      url: item.url,
+      policyIn: item.policyIn ?? "",
+      policyOut: item.policyOut ?? "",
+      activityNotes: item.activityNotes ?? "",
+      tags: item.tags?.join(",") ?? "",
+    }),
+    change: (_, field, value) =>
+      setItem((current) => ({
+        ...current,
+        ...(field === "duration"
+          ? { suggestedDuration: value ? Number(value) : undefined }
+          : field === "tags"
+            ? { tags: value.split(",") }
+            : { [field]: value || (field === "subcategory" ? undefined : "") }),
+        ...(field === "category" ? { subcategory: undefined } : {}),
+      })),
+  };
+
+  return {
+    ...props,
+    ...optionChoices,
+    addAlternatives,
+    agendaZone,
+    askRemove,
+    audience,
+    block,
+    booked,
+    canAddAlternatives,
+    change,
+    changeDay,
+    changePlacement,
+    changeStart,
+    changeType,
+    choice,
+    confirmDelete,
+    date,
+    dayField,
+    draftActivity,
+    draftFields,
+    editTicket,
+    end,
+    enteringTicket,
+    error,
+    inPlan,
+    item,
+    itineraryDay,
+    itineraryStart,
+    landings,
+    late,
+    localEnd,
+    nameField,
+    occurrenceTime,
+    ordinaryActivity,
+    outside,
+    outsideSplit,
+    period,
+    placement,
+    restoreVisitTime,
+    savedActivity,
+    selectedPath,
+    setConfirmDelete,
+    setEnd,
+    setEndEdited,
+    setError,
+    setItem,
+    setLate,
+    setPlacement,
+    setTicketEnd,
+    setTicketStart,
+    start,
+    startWithOffset,
+    submit,
+    ticket,
+    ticketStart,
+    timed,
+    toggleTicket,
+    type,
+    visibleBlocks,
+  };
+}
+export type ItemFormState = ReturnType<typeof useItemForm>;

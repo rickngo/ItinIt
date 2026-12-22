@@ -1,4 +1,6 @@
 "use client";
+
+import { message } from "./message";
 import { RequiredLabel } from "./RequiredLabel";
 import { useId, useState } from "react";
 import { CalendarPlus } from "lucide-react";
@@ -96,7 +98,7 @@ export default function ActivityPicker({
         try {
           await onSave(draft());
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : "Couldn’t save this visit.");
+          setError(message(failure, "Couldn’t save this visit."));
         }
       }}
     >

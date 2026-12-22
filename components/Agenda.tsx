@@ -3,7 +3,7 @@
 import { categoryNames } from "./items";
 import { OutingHeader } from "./OutingHeader";
 import { readableDays, timeGutter } from "./workspaceLayout";
-import { dateRange } from "@/lib/accommodation";
+import { dateRange, nightInfo, stayWord } from "@/lib/accommodation";
 import { useItineraryNames } from "./ItineraryNames";
 import {
   Fragment,
@@ -55,7 +55,6 @@ import {
   type Item,
   type Trip,
 } from "@/lib/model";
-import { nightInfo, stayWord } from "@/lib/accommodation";
 import { useExpandingCardNames } from "./ExpandingNames";
 import { zoneName, zonePlace } from "@/lib/timeZones";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";

@@ -1,5 +1,7 @@
 "use client";
 
+import { message } from "./message";
+
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { useTooltip } from "./useTooltip";
@@ -36,7 +38,7 @@ export function useActivityInterest(
           setState((previous) => ({
             scope,
             rows: previous?.scope === scope ? previous.rows : [],
-            error: err instanceof Error ? err.message : "Couldn’t load activity interest.",
+            error: message(err, "Couldn’t load activity interest."),
           }));
         }
       }
@@ -75,7 +77,7 @@ export function useActivityInterest(
         setState({
           scope,
           rows,
-          error: err instanceof Error ? err.message : "Couldn’t save activity interest.",
+          error: message(err, "Couldn’t save activity interest."),
         });
     } finally {
       if (request === generation.current) {

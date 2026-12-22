@@ -1,8 +1,7 @@
+import { message } from "./message";
+
 import { useEffect, useState } from "react";
 import { EarlierEditError } from "./useSaveQueue";
-
-export const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong. Please try again.";
 
 /** Names what stayed as it was, with a way to try again once the change could be sent. */
 const failure = (what: string, e: unknown, retry?: () => void) => ({

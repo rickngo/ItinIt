@@ -1,3 +1,5 @@
+import { message } from "./message";
+
 import {
   agendaItems,
   clockFields,
@@ -80,6 +82,6 @@ export function placementPreview(trip: Trip, items: Item[], change: Change, trav
       conflict: conflicts.length > 0,
     };
   } catch (error) {
-    return { range: "", status: error instanceof Error ? error.message : "Check placement", conflict: true };
+    return { range: "", status: message(error, "Check placement"), conflict: true };
   }
 }

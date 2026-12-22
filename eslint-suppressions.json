@@ -47,11 +47,6 @@
       "count": 1
     }
   },
-  "components/StayEditor.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "components/TimeZoneField.tsx": {
     "react-hooks/use-memo": {
       "count": 1
@@ -74,6 +69,11 @@
   },
   "components/useActivityEdits.ts": {
     "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/useStayForm.ts": {
+    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },

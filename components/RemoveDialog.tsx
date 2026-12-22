@@ -1,3 +1,7 @@
+"use client";
+
+import { message } from "./message";
+
 import { useState, type ReactNode } from "react";
 import { Dialog } from "./Dialog";
 
@@ -48,7 +52,7 @@ export function RemoveDialog({
               try {
                 await remove();
               } catch (e) {
-                setError(e instanceof Error ? e.message : "Couldn’t remove this. Try again.");
+                setError(message(e, "Couldn’t remove this. Try again."));
               }
             }}
           >

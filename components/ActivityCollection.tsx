@@ -1,3 +1,7 @@
+"use client";
+
+import { message } from "./message";
+
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDown,
@@ -123,7 +127,7 @@ export function QuickActivity({
         } catch (failure) {
           actions.setEntry({
             name,
-            error: failure instanceof Error ? failure.message : "Couldn’t save activity.",
+            error: message(failure, "Couldn’t save activity."),
           });
         }
       }}

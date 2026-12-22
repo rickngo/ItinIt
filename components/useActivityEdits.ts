@@ -1,3 +1,5 @@
+import { message } from "./message";
+
 import { useEffect, useRef, useState } from "react";
 import {
   libraryItem,
@@ -170,7 +172,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
             (current) =>
               current && {
                 ...current,
-                error: error instanceof Error ? error.message : "Couldn’t save activity.",
+                error: message(error, "Couldn’t save activity."),
                 invalid: error instanceof FieldError ? error.field : undefined,
                 conflict: error instanceof EditConflict || error instanceof CloudConflictError,
               },

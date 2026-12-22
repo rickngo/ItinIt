@@ -1,3 +1,7 @@
+"use client";
+
+import { message } from "./message";
+
 import { useEffect, useState } from "react";
 import { Copy, Link2, UserPlus, X } from "lucide-react";
 import {
@@ -10,8 +14,6 @@ import {
   revokeViewLink,
   type CloudTrip,
 } from "@/lib/cloud";
-
-const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
 // ItinIt sends no email. The owner passes this on however the group talks.
 const invitation = (title: string, email: string) =>

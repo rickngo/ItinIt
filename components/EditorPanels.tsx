@@ -16,7 +16,7 @@ import { PanelHeader } from "./ActivityPanel";
 import ActivityPicker from "./ActivityPicker";
 import { DraftNotice } from "./DraftNotice";
 import { BookingQuestion } from "./EditQuestions";
-import { ItemForm } from "./Forms";
+import { ItemForm } from "./ItemForm";
 import JourneyEditor from "./JourneyEditor";
 import { PausedDrafts } from "./PausedDrafts";
 import StayEditor from "./StayEditor";

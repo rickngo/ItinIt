@@ -9,14 +9,15 @@ import { AccountSettings } from "./Account";
 import { ColorEditor } from "./CategoryColors";
 import { Dialog } from "./Dialog";
 import { EditQuestionDialog } from "./EditQuestions";
-import { ItemForm, TripForm } from "./Forms";
+import { ItemForm } from "./ItemForm";
+import { TripForm } from "./TripForm";
 import { GroupEdits } from "./GroupEdits";
 import { CategoryKey } from "./Legend";
 import { RemoveTrip } from "./RemoveTrip";
 import { Sharing } from "./Sharing";
 import SplitEditor from "./SplitEditor";
 import { Travelers } from "./Travelers";
-import { message } from "./useNotices";
+import { message } from "./message";
 import type { Planner } from "./usePlanner";
 
 /** The dialog that is open over the planner, and any question about an edit in front of it. */

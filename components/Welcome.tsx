@@ -1,14 +1,14 @@
 "use client";
+
+import { message } from "./message";
 import { useState, type ReactNode } from "react";
 import { LoaderCircle, Plus } from "lucide-react";
 import { cloudConfigured, saveCloudTrip, signInGoogle, signOut, type Account } from "@/lib/cloud";
 import { Dialog } from "./Dialog";
-import { TripForm } from "./Forms";
+import { TripForm } from "./TripForm";
 import { Swallow } from "./TripArtwork";
 import type { TripsStore } from "./useTrips";
 import "./welcome.css";
-
-const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
 export function Welcome({ children }: { children: ReactNode }) {
   return (
