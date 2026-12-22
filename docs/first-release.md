@@ -287,3 +287,33 @@ Create two trips. In one, save a suggestion, schedule it, move it across days by
 - [x] Support the five initial Activities fields and the four itinerary selection actions.
 - Defer bulk data entry. Its workflow remains open.
 - Choose how to present the whole-trip overview. Map timing, data sources and provider requirements remain open.
+
+### Desktop review, December 22, 2026
+
+Ideas to consider, found while planning a fictional group trip on the desktop. Nothing here is scheduled yet.
+
+**Planning with friends**
+
+- [ ] Show friends' changes without a page reload. The trip loads once, when the page opens.
+- [ ] Keep the read-only link available after closing **Share trip**. Creating another link currently disables the one already sent to friends.
+- [ ] Show which invited editors have joined and which are still pending.
+- [ ] Reword the message shown when two people edit the same field. It says to reload, but the latest value is already shown with **Apply my edits** and **Discard edits**.
+
+**Creating and planning a trip**
+
+- [ ] Suggest the destination's time zone for a new trip, or ask for confirmation. It currently defaults to the planner's own zone.
+- [ ] Make an activity's saved website open as a link.
+- [ ] Consider a cost total for the trip.
+- [ ] Decide on the optional map described above.
+
+**Design**
+
+- [ ] Keep the navigation in place when a visit opens. At 1440 px it moves from the left rail to the top and pushes the calendar down. The current behavior makes room for more days.
+- [ ] Make **Add transport**, **Plan separately** and **Select** easier to recognize while keeping text light. **Add transport** has the same icon as the Transport tab.
+- [ ] Use a neutral color for **Add stay** on a new trip. Every night starts out red.
+- [ ] Choose one clock format. The agenda uses 12-hour times and Transport uses 24-hour times.
+
+**Tests**
+
+- [ ] Update four tests that expect the removed "Trip agenda" heading and "local time" label. One is in [time-zones](../tests/time-zones.spec.ts) and three are in [traveler](../tests/traveler.spec.ts).
+- [ ] Watch the edge-scrolling drag test in [agenda-views](../tests/agenda-views.spec.ts). It failed once in a full run, then passed five repeat runs.
