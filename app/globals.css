@@ -974,6 +974,8 @@ button:disabled {
   padding: 0;
   list-style: none;
 }
+.area-tooltip { min-width: 0; pointer-events: none; }
+.area-tooltip ul { margin: 0; }
 .popup-interest {
   display: flex;
   flex-wrap: wrap;
