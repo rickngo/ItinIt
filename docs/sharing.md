@@ -121,7 +121,7 @@ Decided, but not built yet. The sections above still describe the app as it is.
 
 ## Plan
 
-This plan awaits Rick's confirmation. Work happens on beta until step 4.
+Rick confirmed this plan on December 22, 2026. Work happens on beta until step 4.
 
 1. **Database changes, together.** The lasting view link, the live signal, deleting a trip and leaving a trip all need new migrations. Finishing them before launch means the live database starts in its final shape for this release.
 2. **App changes.** Cloud-only trips, the empty start for new accounts, clearer invitations and applying live changes safely. The read-only offline copy needs no migration. It can follow the launch, but must be ready before the group travels.
