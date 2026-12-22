@@ -81,3 +81,31 @@ test("a visit under the panel comes into view, then the calendar returns", async
   await expect(panel).toBeHidden();
   await expect.poll(left).toBe(start);
 });
+
+test("turning on filters keeps the filter button and its neighbors in place", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  const controls = page.locator(".view-menu-button, .view-menu-button svg, .search-input input, .library-sort")
+    .filter({ visible: true });
+  const boxes = () => controls.evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()));
+  for (const [tab, label] of [["Itinerary", "Filter and sort"], ["Activities", "Filters"]] as const) {
+    await button(page, tab).click();
+    const filters = page.getByRole("button", { name: new RegExp("^" + label) }).filter({ visible: true });
+    const menu = page.locator(".view-menu:popover-open");
+    await filters.click();
+    if (tab === "Activities") await menu.getByRole("button", { name: "Clear all" }).click();
+    await page.keyboard.press("Escape");
+    const before = await boxes();
+    await filters.click();
+    await menu.locator("summary").first().click();
+    await menu.getByRole("checkbox").first().check();
+    await page.keyboard.press("Escape");
+    await expect(filters).toHaveAccessibleName(label + " · 1");
+    expect(await boxes()).toEqual(before);
+    // The number stays inside the button.
+    const outer = (await filters.boundingBox())!, count = (await filters.locator("span").boundingBox())!;
+    expect(count.y).toBeGreaterThanOrEqual(outer.y);
+    expect(count.y + count.height).toBeLessThanOrEqual(outer.y + outer.height);
+    expect(count.x + count.width).toBeLessThanOrEqual(outer.x + outer.width);
+  }
+});

@@ -89,7 +89,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
           onChange={(e) => setEmail(e.target.value)}
         />
         <button className="primary" disabled={pending}>
-          <UserPlus size={15} />
+          <UserPlus size={16} />
           Invite
         </button>
       </form>
@@ -104,7 +104,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
             disabled={pending}
             onClick={() => copy(invitation(trip.title, invited), "Message copied.")}
           >
-            <Copy size={15} />
+            <Copy size={16} />
             Copy message
           </button>
         </div>
@@ -136,7 +136,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
                 })
               }
             >
-              <X size={15} />
+              <X size={16} />
             </button>
           </div>
         );
@@ -169,7 +169,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
       ) : url ? (
         <div className="buttons">
           <button disabled={pending} onClick={() => copy(url, "Link copied.")}>
-            <Copy size={15} />
+            <Copy size={16} />
             Copy link
           </button>
           <button disabled={pending} onClick={() => reset(true)}>
@@ -194,7 +194,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
             disabled={pending || url === undefined}
             onClick={() => void run(async () => setUrl(await enableViewLink(trip.id)))}
           >
-            <Link2 size={15} />
+            <Link2 size={16} />
             Create link
           </button>
         </div>

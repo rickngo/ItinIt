@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BadgeCheck, CalendarDays, ChevronRight, Columns2, GripVertical, Moon, Plus, TrainFront } from "lucide-react";
+import { CalendarDays, ChevronRight, Columns2, GripVertical, Moon, Plus, TrainFront } from "lucide-react";
+import { BookingMark } from "./BookingMark";
 import { CollectionHeading } from "./CollectionHeading";
 import {
   addDays,
@@ -191,7 +192,7 @@ export function Accommodation({
             <span className="night-copy">
               <b>{gap ? "Add stay" : stayWord(status)}</b>
               <span>
-                {gap ? <Plus size={15} /> : status === "In transit" ? <TrainFront size={15} /> : <Moon size={15} />}
+                {gap ? <Plus size={16} /> : status === "In transit" ? <TrainFront size={16} /> : <Moon size={16} />}
                 {gap ? stayWord(status) : override?.reason ||
                   (status === "In transit" && leg?.route ? leg.route.from + " → " + leg.route.to : "Change")}
               </span>
@@ -238,7 +239,7 @@ export function Accommodation({
               onAdd(next.day);
             }}
           >
-            <Plus size={15} /> {formatDate(next.day)}
+            <Plus size={16} /> {formatDate(next.day)}
             {gaps.length > 1 && (
               <span>
                 {gaps.indexOf(next) + 1} of {gaps.length}
@@ -266,7 +267,7 @@ export function Accommodation({
                     (o) => trip.activities.find((a) => a.id === o.activityId)?.regionId === area?.id,
                   );
                 const quote = options?.find((o) => o.activityId === stay?.activityId)?.quote;
-                const Icon = stay?.comparing ? Columns2 : status === "Booked" ? BadgeCheck : CalendarDays;
+                const Icon = stay?.comparing ? Columns2 : CalendarDays;
                 return (
                   <li
                     key={stay?.id ?? night.day}
@@ -289,7 +290,7 @@ export function Accommodation({
                           {!stay.comparing && area && <small>{area.name}</small>}
                         </b>
                         <span>
-                          <Icon size={15} />
+                          {!stay.comparing && status === "Booked" ? <BookingMark mismatch={!!differentStayDates(stay)} /> : <Icon size={16} />}
                           {segmentStatus(stay, dates)}
                         </span>
                         {!stay.comparing && differentStayDates(stay) && (

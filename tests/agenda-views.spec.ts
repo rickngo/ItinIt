@@ -170,7 +170,7 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
   await openSettings(page);
   await button(page, "Card style").click();
   await button(page, "Custom").click();
-  for (const label of ["Activity icon", "Time range", "Duration", "Category name", "Location or region", "Booked label", "Traveler interest"])
+  for (const label of ["Activity icon", "Time range", "Duration", "Category name", "Location or region", "Traveler interest"])
     await page.getByRole("checkbox", { name: label }).click();
   const sample = button(page, "Custom");
   await expect(sample).toContainText(/1h 30m.*Activity.*Gion.*You/);

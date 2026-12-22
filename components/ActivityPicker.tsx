@@ -1,7 +1,7 @@
 "use client";
 import { RequiredLabel } from "./RequiredLabel";
 import { useId, useState } from "react";
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { blankItem } from "./Forms";
 import {
   clockFields,
@@ -245,7 +245,7 @@ export default function ActivityPicker({
           className="primary"
           disabled={busy || !query || (!match && exact.length > 1)}
         >
-          {timed ? <CalendarDays size={16} /> : <Plus size={16} />}Add to{" "}
+          <CalendarPlus size={16} />Add to{" "}
           {formatDate(day, { weekday: "long" })}
         </button>
       </footer>

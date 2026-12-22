@@ -187,7 +187,7 @@ export function InterestButton({
             ))}
           </span>
         ) : (
-          <Heart size={17} aria-hidden="true" />
+          <Heart size={18} aria-hidden="true" />
         )}
         {hiddenCount > 0 && <span className="interest-extra" aria-hidden="true">+{hiddenCount}</span>}
         {!name && "Interested"}

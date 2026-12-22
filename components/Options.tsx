@@ -122,7 +122,7 @@ export default function Options({
           })
         }
       >
-        <Plus size={15} aria-hidden="true" /> Add a new option
+        <Plus size={16} aria-hidden="true" /> Add a new option
       </button>
       {options.length > 0 && (
         <label>

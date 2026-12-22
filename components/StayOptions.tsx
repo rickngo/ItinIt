@@ -132,7 +132,7 @@ export function Comparison({
               >
                 {selected ? (
                   <>
-                    <Check size={15} />
+                    <Check size={16} />
                     Chosen
                   </>
                 ) : (

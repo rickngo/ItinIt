@@ -413,7 +413,7 @@ button.ag-event-title {
 .ag-list .ag-plan-header span + span { grid-column: 1; margin-left: 0; }
 .ag-list .ag-plan-header svg { grid-area: 1 / 2 / 3 / 3; }
 .ag-list .ag-plan-header span { white-space: normal; overflow-wrap: anywhere; }
-.ag-marks:has(svg + svg + svg) + .ag-card-copy { --mark-space: 48px; }
+.ag-marks:has(> :nth-child(3)) + .ag-card-copy { --mark-space: 54px; }
 
 .ag-drop-line {
   position: absolute;
@@ -765,16 +765,18 @@ button.ag-event-title {
   white-space: nowrap;
   overflow: hidden;
 }
+.ag-chip .booking-mark { margin-left: auto; }
 .ag-marks {
   position: absolute;
   top: 4px;
   right: 5px;
   display: flex;
+  align-items: center;
   gap: 2px;
   color: var(--ag-detail);
 }
-.ag-marks + :is(.ag-card-copy,.ag-event-meta,.ag-activity-title) { --mark-space: 16px; }
-.ag-marks:has(svg + svg) + :is(.ag-card-copy,.ag-event-meta,.ag-activity-title) { --mark-space: 32px; }
+.ag-marks + :is(.ag-card-copy,.ag-event-meta,.ag-activity-title) { --mark-space: 18px; }
+.ag-marks:has(> :nth-child(2)) + :is(.ag-card-copy,.ag-event-meta,.ag-activity-title) { --mark-space: 36px; }
 .ag-card-copy .ag-event-name,
 .ag-marks + :is(.ag-event-meta,.ag-activity-title) { padding-right: var(--mark-space, 0); }
 .ag-resize span { opacity: 0; }
@@ -1058,10 +1060,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 }
 .ag-place-detail { color: var(--muted); font-size: .75rem; line-height: 1.25; }
 [data-design=rosewood] .ag-place-detail { font-family: var(--serif); font-style: italic; }
-.planner .ag-marks .lucide-badge-check { width: 17px; height: 17px; fill: var(--booked); stroke: var(--paper); }
-.planner .ag-event:has(.lucide-badge-check) .ag-event-detail:not(.ag-participants) { color: var(--booked); font-weight: 650; }
 .planner .ag-card-copy .ag-event-name + span { margin-top: 1px; }
-.planner .ag-event:has(.lucide-badge-alert) .ag-event-detail { color: var(--alert); font-weight: 650; }
 .planner .ag-sample { border-radius: var(--radius); }
 .planner .ag-event-title:hover:where(button) { background: color-mix(in srgb, var(--ag-accent) 10%, transparent); }
 [data-design=rosewood] .ag-region { background: var(--canvas); }

@@ -267,12 +267,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     top: 50%;
     right: 3px;
     translate: 0 -50%;
-    gap: 3px;
-    font-size: .75rem;
-    font-weight: 650;
   }
-  #planning-sidebar .library-options[data-active=true] { width: auto; min-width: 30px; padding-inline: 6px; background: var(--selected); color: var(--action); }
-  #planning-sidebar .library-search:has([data-active=true]) .search-input { padding-right: 50px; }
   #planning-sidebar .library-search { anchor-name: --library-search; }
   #planning-sidebar .view-menu { left: anchor(--library-search left); width: anchor-size(--library-search width, 212px); }
   #library-create {

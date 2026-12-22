@@ -552,7 +552,7 @@ export default function StayEditor({
                   disabled={!property.name.trim()}
                   onClick={() => setAdding(true)}
                 >
-                  <Plus size={15} />
+                  <Plus size={16} />
                   {multi ? "Add another hotel" : "Compare hotels"}
                 </button>
               )}

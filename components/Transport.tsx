@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRightLeft,
-  BadgeCheck,
   CalendarDays,
   Clock3,
   GripVertical,
@@ -9,6 +8,7 @@ import {
   Search,
   Ticket,
 } from "lucide-react";
+import { BookingMark } from "./BookingMark";
 import { CollectionHeading, SidebarHeading } from "./CollectionHeading";
 import {
   differentTicketTime,
@@ -137,7 +137,7 @@ function JourneySummary({ rows }: { rows: Row[] }) {
           .join(" · ")}
       </span>
       <span>
-        <Clock3 size={15} aria-hidden="true" />
+        <Clock3 size={16} aria-hidden="true" />
         {zones.size === 1 ? zoneName([...zones][0]!) : "Local times"}
       </span>
     </div>
@@ -186,7 +186,7 @@ export default function Transport({
   };
   const field = (
     <label className="search-input">
-      <Search size={15} aria-hidden="true" />
+      <Search size={16} aria-hidden="true" />
       <input
         aria-label="Search transport"
         placeholder={full ? "Search routes or modes" : "Search transport"}
@@ -350,7 +350,7 @@ function Connection({ previous, next, adjacent }: { previous: Leg; next: Leg; ad
   }
   return (
     <span className="journey-note">
-      <ArrowRightLeft size={15} aria-hidden="true" />
+      <ArrowRightLeft size={16} aria-hidden="true" />
       <span>{details.join(" · ")}</span>
     </span>
   );
@@ -362,7 +362,6 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
   const Icon = itemIcon("transport", first.mode.subcategory);
   const booked = status === "Booked";
   const warn = row.warning;
-  const Mark = warn ? Ticket : booked ? BadgeCheck : CalendarDays;
   const changes = legs.length - 1;
   const service = first.service && first.service !== modes ? first.service : "";
   return (
@@ -401,11 +400,11 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
         place={last.route?.to || last.mode.name.split(/ to /i)[1] || "Arrival"}
       />
       <span className="journey-status" data-state={warn ? "warning" : booked ? "booked" : "planned"}>
-        <Mark size={16} aria-hidden="true" />
+        {booked || warn ? <BookingMark mismatch={!!warn} /> : <CalendarDays size={16} aria-hidden="true" />}
         {status}
       </span>
       <span className="journey-action">
-        {timed ? <Pencil size={14} aria-hidden="true" /> : <Clock3 size={15} aria-hidden="true" />}
+        {timed ? <Pencil size={14} aria-hidden="true" /> : <Clock3 size={16} aria-hidden="true" />}
         {timed ? "Edit" : "Set time"}
       </span>
       {legs.map((leg, i) => {
@@ -415,7 +414,7 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
             {i > 0 && <Connection previous={legs[i - 1]} next={leg} adjacent={adjacent[i - 1]} />}
             {warning && (
               <span className="journey-note booking-warning">
-                <Ticket size={15} aria-hidden="true" />
+                <Ticket size={16} aria-hidden="true" />
                 <span>
                   {warning} · Original ticket ·{" "}
                   {leg.reservedRoute ? leg.reservedRoute.from + " → " + leg.reservedRoute.to : leg.label}
@@ -488,9 +487,9 @@ export function JourneyList({
                 <Departure row={row} zones={!!zones} />
               ) : (
                 <>
-                  {drag && <GripVertical className="library-grip" size={13} aria-hidden="true" />}
+                  {drag && <GripVertical className="library-grip" size={14} aria-hidden="true" />}
                   <span className="category-icon library-swatch" role="img" aria-label={modes}>
-                    <Icon size={17} />
+                    <Icon size={16} />
                   </span>
                   <span className="library-name">
                     <strong>{title}</strong>

@@ -1184,7 +1184,7 @@ function Workspace({
       {/* These come and go, so they sit first and leave the other buttons in place. */}
       <span className="save-state" role="status"
         data-problem={saveProblem} data-offline={status === "Offline"} data-hint={status}>
-        {saving ? <LoaderCircle size={15} /> : saveProblem ? <TriangleAlert size={15} /> : null}
+        {saving ? <LoaderCircle size={16} /> : saveProblem ? <TriangleAlert size={16} /> : null}
         <span className="save-state-message">{status}</span>
       </span>
       {(resumable || (unfinished && !sideOpen)) && (
@@ -1281,7 +1281,7 @@ function Workspace({
           )}
           {!compact && viewTools}
           <div className="trip-actions">
-            {compact && <button onClick={openTrips}>My trips <ChevronDown size={13} /></button>}
+            {compact && <button onClick={openTrips}>My trips <ChevronDown size={14} /></button>}
             <button className="edit-trip" aria-label="Edit trip" data-hint="Edit trip"
               disabled={disabled} onClick={() => show({ kind: "trip-settings", base: trip })}>
               {compact ? "Edit trip" : <Pencil size={16} />}
@@ -1327,7 +1327,7 @@ function Workspace({
           </div>}
           <div role="status" aria-atomic="true">
             {result && <p className="saved-feedback">
-              <Check size={15} aria-hidden="true" /> <span>{result}</span>
+              <Check size={16} aria-hidden="true" /> <span>{result}</span>
             </p>}
           </div>
           {error && (
@@ -1339,7 +1339,7 @@ function Workspace({
                 aria-label="Dismiss"
                 onClick={() => setError(null)}
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
           )}
@@ -1413,7 +1413,7 @@ function Workspace({
                     workspace.closeDrawer();
                     focus(day);
                     setReveal({ day, now: true });
-                  }}><Clock3 size={15} /></button>}
+                  }}><Clock3 size={16} /></button>}
               </div>
               {tab === "agenda" && <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length}/>}
               <div className="board-actions">
@@ -1900,13 +1900,13 @@ function Workspace({
                   }}
                 >
                   <span className="shelf-symbol">
-                    <Route size={18} />
+                    <Route size={16} />
                   </span>
                   <span>
                     <strong>{t.title}</strong>
                     <small>{dateRange({ checkIn: t.startDate, checkOut: t.endDate })} · {t.destination}</small>
                   </span>
-                  {trip.id === t.id && <Check size={17} />}
+                  {trip.id === t.id && <Check size={16} />}
                 </button>
               ))}
               <button

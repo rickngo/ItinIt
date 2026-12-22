@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { CheckCheck, Pencil } from "lucide-react";
+import { Check, Pencil } from "lucide-react";
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "./Forms";
 import { subcategories } from "./itemIcons";
@@ -241,7 +241,7 @@ export function SaveFeedback({
     );
   return (
     <div className="activity-feedback" role="status">
-      {d ? <Pencil size={14} /> : <CheckCheck size={16} />}
+      {d ? <Pencil size={14} /> : <Check size={16} />}
       {d ? (busy ? "Saving…" : "Editing…") : (receipt?.message ?? "Changes save automatically")}
     </div>
   );

@@ -2,18 +2,18 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  BadgeCheck,
+  CalendarDays,
   CalendarPlus,
   Check,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
-  CheckCircle2,
   Square, SquareCheck,
   Columns3,
   Pencil,
   X,
 } from "lucide-react";
+import { BookingMark } from "./BookingMark";
 import type { Trip, SavedActivity } from "@/lib/model";
 import { CollectionHeading } from "./CollectionHeading";
 import { InterestButton } from "./ActivityInterest";
@@ -410,7 +410,7 @@ export default function ActivityCollection({
                 data-hint="Rename · F2"
                 onClick={() => start("title")}
               >
-                <Pencil size={13} />
+                <Pencil size={14} />
               </button>
             </>
           )}
@@ -444,7 +444,7 @@ export default function ActivityCollection({
           data-planned={visits.length > 0}
           onClick={() => (visits.length ? details(a.id, true) : schedule(a))}
         >
-          {visits.length > 0 && <Check size={14} aria-hidden="true" />}
+          {visits.length > 0 && <CalendarDays size={14} aria-hidden="true" />}
           {visits.length > 1
             ? visits.length + " visits"
             : visits.length
@@ -453,8 +453,8 @@ export default function ActivityCollection({
           {visits.some((v) => v.options) && <small>Option</small>}
           {booked.length > 0 && (
             <small className={mismatch ? "booking-warning" : "is-booked"}>
-              {mismatch ? "Check booking · " : <BadgeCheck size={13} />}
-              {visits.length > 1 ? booked.length + " booked" : "Booked"}
+              <BookingMark mismatch={!!mismatch} />
+              {mismatch ? "Check booking" : visits.length > 1 ? booked.length + " booked" : "Booked"}
             </small>
           )}
         </button>
@@ -623,7 +623,7 @@ export default function ActivityCollection({
           {pinned.length > 0 && (
             <>
               <div className="recent-heading">
-                <CheckCircle2 size={15} />
+                <Check size={16} />
                 <h3>Recently added · {pinned.length}</h3>
                 <button className="activity-link" onClick={() => setRecent([])}>
                   Dismiss
@@ -640,7 +640,7 @@ export default function ActivityCollection({
             return [
               field && <h3 className="activity-group" key={key}>
                 <button aria-expanded={!closed} onClick={() => fold([key], !closed)}>
-                  <ChevronRight size={15} aria-hidden="true" />
+                  <ChevronRight size={16} aria-hidden="true" />
                   {label || "Unassigned"} <span>{items.length}</span>
                 </button>
               </h3>,

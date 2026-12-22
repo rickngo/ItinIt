@@ -60,7 +60,7 @@ export function GuestEntry({ people, add, name, setName }: {
           if (e.key === "Enter") { e.preventDefault(); submit(); }
         }}/>
       <button className="outline-new" type="button" disabled={!name.trim() || duplicate} onClick={submit}>
-        <Plus size={15} /> Add traveler
+        <Plus size={16} /> Add traveler
       </button>
     </div>
     {duplicate ? <small role="alert">That name is already on this trip.</small> :
@@ -302,7 +302,7 @@ export default function SplitEditor(props: Props) {
         "Leave at least one other traveler in the current plan."}</small>
     </div>
     {(!source || source === existing?.paths[0]) && (addOpen ? guestEntry :
-      <button type="button" className="activity-link" onClick={() => setAddOpen(true)}><UserPlus size={15} />Add guest</button>)}
+      <button type="button" className="activity-link" onClick={() => setAddOpen(true)}><UserPlus size={16} />Add guest</button>)}
     {visit && <div><strong>{label(visit.id)}</strong><small>This visit goes with {names(chosen)}.</small></div>}
     {!!inside.length && <>
       <div><strong>{inside.length} existing {inside.length === 1 ? "activity" : "activities"}</strong>

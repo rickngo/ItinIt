@@ -19,8 +19,6 @@ import {
 } from "react";
 import {
   BedDouble,
-  BadgeAlert,
-  BadgeCheck,
   ChevronDown,
   TrainFront,
   ChevronLeft,
@@ -34,6 +32,7 @@ import {
   Plus,
   TriangleAlert,
 } from "lucide-react";
+import { BookingMark } from "./BookingMark";
 import {
   agendaItems,
   addDays,
@@ -911,7 +910,8 @@ export default function Agenda({
       <>
         <Icon size={14} aria-hidden="true" />
         <span data-name>{title}</span>
-        {item.reservedStay ? <BadgeAlert size={15} className="ag-conflict" aria-hidden="true" /> : item.booked && <BadgeCheck size={13} aria-hidden="true" />}
+        {(item.reservedStay || item.booked) && <BookingMark mismatch={!!item.reservedStay}
+          label={item.reservedStay ? "Check booking · Booked for " + dateRange(item.reservedStay) : "Booked"} />}
       </>
     );
     return (
@@ -928,7 +928,7 @@ export default function Agenda({
             {...pick(item.id)}
             className="ag-chip-title"
             data-hint={stayAction}
-            aria-label={stayAction ? `${stayAction} ${title}` : undefined}
+            aria-label={stayAction ? `${stayAction} ${title}` : title}
             aria-description={description || undefined}
             onClick={() => {
               if (item.blockId && openRegion === item.blockId) closeStops();
@@ -988,13 +988,8 @@ export default function Agenda({
         : item.route
         ? `${item.route.from} → ${item.route.to}`
         : item.location;
-    const reservation = item.mismatchedBookings?.[0]?.ticketTime;
-    const mismatch = !!reservation;
+    const mismatch = !!item.mismatchedBookings?.[0]?.ticketTime;
     const bookingLabel = visitBookingLabel(item);
-    const reservedStart = reservation && localEndpoint(reservation.start);
-    const compactBooking = reservedStart && !list
-      ? "Booked " + formatDate(reservedStart.date) + " · " + formatTime(reservedStart.time)
-      : bookingLabel;
     const people = interest?.get(item.activityId ?? "")?.map(person => person.name) ?? [];
     const leg = span.legSegment && item.departure && item.arrival
       ? {
@@ -1044,7 +1039,6 @@ export default function Agenda({
         <span className="ag-event-name ag-activity-title">
           <Icon size={14} aria-hidden="true" /><span data-name>{leg.route}</span>
         </span>
-        {list && mismatch && <span className="ag-conflict">{bookingLabel}</span>}
         <span className="ag-leg-times">{leg.clocks}<span>{leg.duration}</span></span>
         {leg.differentClocks && (list || end - start >= 80) && (
           <span className="ag-leg-endpoints">
@@ -1064,7 +1058,7 @@ export default function Agenda({
         category={item.tags?.join(", ") || categoryNames[item.category]}
         duration={durationLabel(end - start)} location={location || item.region}
         attending={item.unusualAttendance ? item.attendeeIds?.length : undefined}
-        conflict={item.conflict || item.crossing} decision={decision} booking={compactBooking} mismatch={mismatch} people={people} />
+        conflict={item.conflict || item.crossing} decision={decision} booking={bookingLabel} mismatch={mismatch} people={people} />
     );
     return (
       <article
@@ -1137,14 +1131,14 @@ export default function Agenda({
         {item.conflict && (
           <span className="ag-event-meta">
             <TriangleAlert
-              size={12}
+              size={14}
               className="ag-conflict"
               aria-hidden="true"
             />
           </span>
         )}
         <span className="ag-event-name ag-activity-title">
-          <Mountain size={13} aria-hidden="true" />
+          <Mountain size={14} aria-hidden="true" />
           <span>{title}</span>
         </span>
         <span className="ag-event-time">{rangeLabel(start, end)}</span>
@@ -1250,7 +1244,7 @@ export default function Agenda({
                   onAdd?.(day, undefined, undefined, item.id);
                 }}
               >
-                <Plus size={13} aria-hidden="true" /> Add suggestion
+                <Plus size={14} aria-hidden="true" /> Add suggestion
               </button>
             )}
           </div>
@@ -1426,7 +1420,7 @@ export default function Agenda({
                     data-hint="Add activity"
                     onClick={() => onAdd?.(day)}
                   >
-                    <Plus size={17} />
+                    <Plus size={16} />
                   </button>
                 )}
               </div>
@@ -1441,7 +1435,7 @@ export default function Agenda({
             </div>}
           <div className="ag-row ag-strip ag-stays">
             <div className="ag-gutter ag-label">
-              <BedDouble size={15} aria-hidden="true" />
+              <BedDouble size={16} aria-hidden="true" />
               <span>Stay</span>
             </div>
             {days.map((day) => {
@@ -1489,7 +1483,7 @@ export default function Agenda({
                             disabled={!canAdd}
                             onClick={() => onAdd?.(day, undefined, "hotel")}
                           >
-                            {night.status === "Needs accommodation" ? <><Plus size={13} aria-hidden="true" /> Add stay</> : stayWord(night.status)}
+                            {night.status === "Needs accommodation" ? <><Plus size={14} aria-hidden="true" /> Add stay</> : stayWord(night.status)}
                           </button>
                         ) : (
                           <span className="ag-dash">{night.status === "Needs accommodation" ? "—" : stayWord(night.status)}</span>
@@ -1507,7 +1501,7 @@ export default function Agenda({
               aria-label="Itinerary clock changes"
             >
               <div className="ag-gutter ag-label">
-                <Clock3 size={15} />
+                <Clock3 size={16} />
                 <span>Clock</span>
               </div>
               {days.map((day) => {

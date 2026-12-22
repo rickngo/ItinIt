@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BadgeCheck, CalendarPlus, X } from "lucide-react";
+import { CalendarPlus, X } from "lucide-react";
+import { BookingMark } from "./BookingMark";
 import { dateRange } from "@/lib/accommodation";
 import { differentStayDates, stayOptions, stayStatus, reusableActivities, type Item, type SavedActivity, type Trip } from "@/lib/model";
 import { DeleteDialogAction } from "./Forms";
@@ -39,7 +40,7 @@ export function PanelHeader({
         disabled={disabled}
         onClick={close}
       >
-        <X size={17} />
+        <X size={18} />
       </button>
     </header>
     <PausedDraftsRow />
@@ -132,7 +133,7 @@ export default function ActivityPanel({
                   {visit.mismatchedBookings?.some(b => b.activityId === id) && <small className="booking-warning">Check booking time</small>}
                   {booked && (
                     <small className="is-booked">
-                      <BadgeCheck size={13} /> Booked
+                      <BookingMark mismatch={visit.mismatchedBookings?.some(b => b.activityId === id)} /> Booked
                     </small>
                   )}
                 </span>

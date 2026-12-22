@@ -34,7 +34,7 @@
 }
 /* The icon and word say what a night is. Colors stay free for the Legend's types. */
 .night-segment .night-copy > span { color: var(--muted); }
-.night-segment[data-status="Booked"] .night-copy > span:has(svg) { color: var(--booked); }
+.night-segment[data-status="Booked"] .night-copy > span:has([data-mismatch=false]) { color: var(--booked); }
 .night-segment[data-status="Needs accommodation"] { border-style: dashed; border-color: var(--field); }
 .night-segment[data-status="Needs accommodation"] .night-copy b { color: var(--action); }
 .night-segment:is(.departure,[data-status="No accommodation needed"],[data-status="In transit"]) { background: var(--canvas); }
@@ -180,7 +180,7 @@
 .hotel-reservations > div > span:last-child { text-align: right; font-weight: 650; color: var(--ink); }
 .hotel-reservations small { display: block; color: var(--muted); font-weight: 450; font-size: .75rem; }
 .hotel-results .hotel-reservations button { justify-self: start; gap: 4px; padding-left: 0; }
-.hotel-reservations button[data-booked=true] { color: var(--booked); }
+.hotel-reservations button:has([data-mismatch=false]) { color: var(--booked); }
 .hotel-add { justify-self: end; }
 .hotel-results[data-cards=true] .hotel-group {
   display: grid;
@@ -208,7 +208,6 @@
   .night-copy b { font-size: .875rem; }
   .night-copy small { display: block; margin-left: 0; }
   .night-copy { padding: 7px; }
-  .night-copy svg { display: none; }
   .night-segment time { padding-inline: 5px; font-size: .75rem; }
 }
 @container (max-width: 116px) {

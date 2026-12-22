@@ -335,7 +335,7 @@ export default function JourneyEditor({
               );
             }}
           >
-            <Plus size={15} /> Add connection
+            <Plus size={16} /> Add connection
           </button>
         </div>
         <footer>

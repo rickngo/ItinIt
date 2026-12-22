@@ -64,6 +64,9 @@ button:disabled {
   place-items: center;
 }
 
+.booking-mark { display: inline-grid; flex: none; vertical-align: -3px; }
+.booking-mark svg { fill: var(--booked); stroke: var(--paper); }
+.booking-mark[data-mismatch=true] svg { fill: var(--alert); }
 .count {
   display: inline-grid;
   place-items: center;

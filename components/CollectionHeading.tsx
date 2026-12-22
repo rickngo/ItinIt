@@ -78,7 +78,7 @@ export function SidebarHeading({
       draggable={!!onDragStart && !disabled && !creating}
       onDragStart={onDragStart}
     >
-      <Plus size={drawer ? 16 : 18} aria-hidden="true" />{drawer && " " + action}
+      <Plus size={16} aria-hidden="true" />{drawer && " " + action}
     </button>
   );
   return drawer ? (
@@ -87,7 +87,7 @@ export function SidebarHeading({
         <h2>{title}</h2>
         <div className="shelf-actions">
           <button type="button" className="icon" aria-label={"Expand " + title} data-hint="Expand" onClick={onExpand}>
-            <Maximize2 size={15} />
+            <Maximize2 size={16} />
           </button>
         </div>
       </div>

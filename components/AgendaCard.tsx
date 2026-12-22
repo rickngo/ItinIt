@@ -1,5 +1,6 @@
 import { endpointLabel, type Item } from "@/lib/model";
-import { BadgeAlert, BadgeCheck, Users, Heart, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Users, Heart, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BookingMark } from "./BookingMark";
 import { z } from "zod";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import { itemIcon } from "./itemIcons";
@@ -11,7 +12,6 @@ export const cardSettings = z.object({
   duration: z.boolean().default(false),
   category: z.boolean().default(false),
   location: z.boolean().default(false),
-  booked: z.boolean().default(true),
   interest: z.boolean().default(false),
 });
 export type CardSettings = z.infer<typeof cardSettings>;
@@ -57,8 +57,8 @@ export function CardMarks({ booking, mismatch, conflict, attending }: Pick<CardC
   if (!booking && !conflict && !attending) return null;
   return <span className="ag-marks">
     {!!attending && <Users size={14} role="img" aria-label={attending + " attending"} />}
-    {conflict && <TriangleAlert size={13} className="ag-conflict" aria-label="Time conflict" />}
-    {mismatch ? <BadgeAlert className="ag-conflict" size={15} role="img" aria-label={booking} /> : booking && <BadgeCheck size={14} strokeWidth={2.25} role="img" aria-label={booking} />}
+    {conflict && <TriangleAlert size={14} className="ag-conflict" aria-label="Time conflict" />}
+    {booking && <BookingMark mismatch={mismatch} label={booking} />}
   </span>;
 }
 
@@ -68,10 +68,10 @@ export function CardContent({ settings, icon: Icon, title, time, duration, categ
   const showIcon = !custom || settings.icon;
   const schedule = [(!custom || settings.time) && time, custom && settings.duration && duration].filter(Boolean).join(" · ");
   const detail = [
-    mismatch && booking,
     decision,
     (custom ? settings.category : settings.style === "With category") && category,
-    !mismatch && booking && (!custom || settings.booked) && booking,
+    // The mark says booked. Words only add which option it is.
+    !mismatch && booking !== "Booked" && booking,
     custom && settings.location && location,
   ].filter(Boolean).join(" · ");
   return <>
@@ -85,7 +85,7 @@ export function CardContent({ settings, icon: Icon, title, time, duration, categ
       {participants && <span className="ag-event-detail ag-participants" data-hint={participants}>{participants}</span>}
       {!custom && !detail && location && <span className="ag-place-detail">{location}</span>}
       {custom && settings.interest && people && <span className="ag-event-detail">
-        <Heart size={11} aria-hidden="true" /> {people.length ? people.join(", ") : "No interest yet"}
+        <Heart size={14} aria-hidden="true" /> {people.length ? people.join(", ") : "No interest yet"}
       </span>}
     </span>
   </>;

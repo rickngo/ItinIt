@@ -27,7 +27,7 @@ export function SelectButton({ selection, disabled }: { selection: Selection; di
       data-hint="Select"
       onClick={selection.active ? selection.cancel : selection.begin}
     >
-      <CheckSquare size={15} />
+      <CheckSquare size={16} />
     </button>
   );
 }
@@ -76,13 +76,13 @@ export function SelectionBar({
         Clear
       </button>
       {order ? (
-        action("edit", <Pencil size={15} />)
+        action("edit", <Pencil size={16} />)
       ) : (
         <>
-          {action("move", <CalendarDays size={15} />)}
-          {action("shift", <Clock3 size={15} />)}
-          {action("duplicate", <Copy size={15} />)}
-          {action("remove", <Trash2 size={15} />)}
+          {action("move", <CalendarDays size={16} />)}
+          {action("shift", <Clock3 size={16} />)}
+          {action("duplicate", <Copy size={16} />)}
+          {action("remove", <Trash2 size={16} />)}
         </>
       )}
       <button className="activity-link" onClick={selection.cancel}>

@@ -199,9 +199,11 @@ test("flags the original reservation in the saved result, both agenda views and 
   await expect(pottery).toHaveAccessibleName(
     /Check booking.*Apr 7.*2:00 PM.*3:30 PM/,
   );
-  await expect(pottery).toContainText("Booked Apr 7");
+  const mark = pottery.getByRole("img", { name: /Check booking.*Apr 7/ });
+  await mark.hover();
+  await expect(page.locator(".hint")).toHaveText(/Check booking.*Apr 7/);
   await button(page, "List").click();
-  await expect(pottery).toContainText(/Check booking.*Apr 7/);
+  await expect(mark).toBeVisible();
   await button(page, "Activities").click();
   await expect(
     page.locator(".activity-row").filter({ hasText: "Pottery studio visit" }),
@@ -244,7 +246,7 @@ test("keeps Custom keyboard controls above Apply at laptop zoom with the editor 
   await button(page, "Card style").press("Enter");
   await button(page, "Custom").press("Enter");
   const fields = page.locator(".ag-fields input");
-  await expect(fields).toHaveCount(7);
+  await expect(fields).toHaveCount(6);
   for (const input of await fields.all()) {
     await page.keyboard.press("Tab");
     await expect(input).toBeFocused();

@@ -83,8 +83,25 @@
 
 .view-menu-button { gap: 5px; }
 /* Room for the number, so choosing a filter moves nothing beside it. */
-.view-menu-button:not([data-hint]) { min-width: 6rem; justify-content: start; }
+.view-menu-button:not([data-hint]) { min-width: 6.5rem; justify-content: start; }
 .view-menu-button[data-active=true] { background: var(--selected); color: var(--action); }
+/* An icon alone keeps its place and carries the number on its corner. */
+.view-menu-button.icon { position: relative; }
+.view-menu-button.icon > span {
+  position: absolute;
+  inset: 1px 1px auto auto;
+  display: grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  padding-inline: 3px;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--paper);
+  font-size: .6875rem;
+  font-weight: 650;
+  line-height: 1;
+}
 .view-menu-button { anchor-name: var(--menu-anchor); }
 .view-menu {
   position-anchor: var(--menu-anchor);
@@ -240,7 +257,7 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
 .activity-row .schedule:hover { border-color: var(--action); }
 .activity-row .placement { font-weight: 500; }
 .activity-collection .is-booked, .activity-panel .is-booked {
-  color: var(--action);
+  color: var(--booked);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -494,7 +511,6 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
   .activity-row .activity-title { gap: 11px; }
   .activity-row .schedule { background: transparent; border-color: transparent; color: var(--action); }
   .activity-row .schedule:hover { background: var(--selected); }
-  .activity-row .interest-button > svg { width: 21px; height: 21px; }
   .cards .activity-table {
     grid-template-columns: repeat(auto-fill,minmax(min(100%,255px),1fr)) !important;
     padding: 0;

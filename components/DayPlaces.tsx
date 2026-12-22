@@ -96,7 +96,7 @@ export function DayPlaces({
       >
         <span>{label}</span>
         {areas.length > 1 && <small>+{areas.length - 1}</small>}
-        <ChevronDown size={12} />
+        <ChevronDown size={14} />
       </button>
       {expansion}
       <section
@@ -146,7 +146,7 @@ export function DayPlaces({
                     </small>
                   )}
                 </span>
-                <ArrowUpRight size={15} />
+                <ArrowUpRight size={16} />
               </button>
             ))}
           </>

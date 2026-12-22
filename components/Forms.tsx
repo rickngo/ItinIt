@@ -10,7 +10,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { CalendarDays, Clock3, Trash2, X } from "lucide-react";
+import { CalendarDays, CalendarPlus, Clock3, Trash2, X } from "lucide-react";
 import {
   addDays,
   formatDate,
@@ -131,7 +131,7 @@ export function Dialog({
             aria-label="Close dialog"
             onClick={onClose}
           >
-            <X size={19} />
+            <X size={18} />
           </button>
         </div>
       </header>
@@ -158,7 +158,7 @@ export function DeleteDialogAction({
       disabled={disabled}
       onClick={onClick}
     >
-      <Trash2 size={17} aria-hidden="true" />
+      <Trash2 size={16} aria-hidden="true" />
     </button>
   );
 }
@@ -988,7 +988,7 @@ export function ItemForm({
               aria-pressed={placement === value}
               onClick={() => changePlacement(value)}
             >
-              <Icon size={15} aria-hidden="true" />
+              <Icon size={16} aria-hidden="true" />
               {label}
             </button>
           ))}
@@ -1349,7 +1349,7 @@ export function ItemForm({
             disabled={busy}
             onClick={() => changePlacement("timed")}
           >
-            <CalendarDays size={15} aria-hidden="true" /> Add to itinerary
+            <CalendarPlus size={16} aria-hidden="true" /> Add to itinerary
           </button>
         )}
         {!initial.date && inPlan && !block && !choice && (

@@ -121,7 +121,7 @@ export function SettingsMenu({
       >
         <header>
           {page && <button type="button" aria-label="Back to settings" onClick={page.back}>
-            <ChevronLeft size={17} />
+            <ChevronLeft size={16} />
           </button>}
           <h2 id="settings-heading">{title ?? "Settings"}</h2>
           <button
@@ -129,7 +129,7 @@ export function SettingsMenu({
             popoverTarget="settings-menu"
             popoverTargetAction="hide"
           >
-            <X size={17} />
+            <X size={18} />
           </button>
         </header>
         {page ? page.content : <>

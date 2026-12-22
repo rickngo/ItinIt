@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CheckCircle2, ChevronRight, List, Maximize2, Minimize2 } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, List, Maximize2, Minimize2 } from "lucide-react";
 import { z } from "zod";
 import { flightLandings, formatTime, localEndpoint, zoneAtInstant, type Trip } from "@/lib/model";
 import { CardSample, cardSettings, type CardSettings } from "./AgendaCard";
@@ -104,7 +104,7 @@ export function AgendaControls({ settings: s, onReview }: { settings: Controls; 
   return <div className="agenda-controls">
     <button className="outline-new ag-focus" aria-label={focus} data-hint={focus} aria-pressed={s.review}
       onClick={() => { s.setPanel(undefined); onReview(); }}>
-      {s.review ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+      {s.review ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
     </button>
     <div className="seg ag-views" role="group" aria-label="Agenda view">
       <button aria-label="Grid" data-hint="Grid" aria-pressed={!s.list} onClick={() => s.change({ list: false })}>
@@ -135,11 +135,11 @@ export function ViewSettings({ settings: s }: { settings: Controls }) {
     </label>}
     <button className="settings-row" aria-label="Planning hours" onClick={() => s.setPanel("hours")}>
       <span>Planning hours</span>
-      <span className="settings-value">{formatTime(s.start)} – {formatTime(s.end)}<ChevronRight size={15} aria-hidden="true" /></span>
+      <span className="settings-value">{formatTime(s.start)} – {formatTime(s.end)}<ChevronRight size={16} aria-hidden="true" /></span>
     </button>
     <button className="settings-row" aria-label="Card style" onClick={() => s.setPanel("style")}>
       <span>Card style</span>
-      <span className="settings-value">{s.cards.style}<ChevronRight size={15} aria-hidden="true" /></span>
+      <span className="settings-value">{s.cards.style}<ChevronRight size={16} aria-hidden="true" /></span>
     </button>
   </div>;
 }
@@ -187,7 +187,7 @@ function Hours({ settings, cancel, finish }: { settings: Controls; cancel: () =>
 
 const fields = {
   icon: "Activity icon", time: "Time range", duration: "Duration", category: "Category name",
-  location: "Location or region", booked: "Booked label", interest: "Traveler interest",
+  location: "Location or region", interest: "Traveler interest",
 };
 function Styles({ initial, colors, close, apply }: {
   initial: CardSettings; colors: Palette; close: () => void; apply: (value: CardSettings) => void;
@@ -206,7 +206,7 @@ function Styles({ initial, colors, close, apply }: {
         {cardSettings.shape.style.unwrap().options.map(style => <button key={style}
           type="button" autoFocus={style === initial.style} aria-label={style} aria-pressed={draft.style === style}
           onClick={() => setDraft({ ...draft, style })}>
-          <b>{style}{draft.style === style && <CheckCircle2 size={14} />}</b>
+          <b>{style}{draft.style === style && <Check size={14} />}</b>
           <CardSample settings={{ ...draft, style }} colors={colors} />
         </button>)}
       </div>

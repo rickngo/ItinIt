@@ -1,6 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import {
-  BadgeCheck,
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
@@ -8,7 +7,9 @@ import {
   Columns2,
   GripVertical,
   X,
+  CalendarDays,
 } from "lucide-react";
+import { BookingMark } from "./BookingMark";
 import { differentStayDates, formatDate, stayOptions, type HotelStay, type SavedActivity } from "@/lib/model";
 import { dateRange, nightCount, quoteAmounts, sameDates } from "@/lib/accommodation";
 import { CollectionHeading } from "./CollectionHeading";
@@ -177,13 +178,13 @@ export function HotelCollection({
               <div key={stay.id}>
                 <button
                   disabled={disabled}
-                  data-booked={booked}
                   aria-label={
                     "Open " + a.name + " stay starting " + formatDate(stay.checkIn) + " · " + status
                   }
                   onClick={() => onOpen(stay.id, a.id)}
                 >
-                  {booked && <BadgeCheck size={15} />}
+                  {booked ? <BookingMark mismatch={!!differentStayDates(stay, a.id)} />
+                    : status === "Planned" && <CalendarDays size={16} />}
                   <span>
                     {status}
                     {stays.length > 1 && " · " + formatDate(stay.checkIn)}
@@ -218,7 +219,7 @@ export function HotelCollection({
             aria-label={"Add stay at " + a.name}
             onClick={() => onAdd(a.id)}
           >
-            Add stay <ChevronRight size={15} />
+            Add stay <ChevronRight size={16} />
           </button>
         </div>
       </div>
@@ -291,7 +292,7 @@ export function HotelCollection({
                 pick([]);
               }}
             >
-              <Columns2 size={15} /> Compare
+              <Columns2 size={16} /> Compare
             </button>
           </div>
         )}

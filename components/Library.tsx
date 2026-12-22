@@ -210,14 +210,14 @@ export default function Library({
         onDragStart={(e) => startActivityDrag(e, a.id)}
         onDragEnd={endActivityDrag}
       >
-        {desktop && !occurrence && <GripVertical className="library-grip" size={13} aria-hidden="true" />}
+        {desktop && !occurrence && <GripVertical className="library-grip" size={14} aria-hidden="true" />}
         <span
           className="category-icon library-swatch"
           role="img"
           aria-label={a.subcategory || categoryNames[a.kind]}
           style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
         >
-          <Icon size={17} />
+          <Icon size={16} />
         </span>
         <span className="library-name">
           <strong>
@@ -227,7 +227,7 @@ export default function Library({
             {desktop ? detail : [regionName, a.subRegion, categories].filter(Boolean).join(" · ")}
           </small>
         </span>
-        {occurrence && <ChevronRight size={15} aria-hidden="true" />}
+        {occurrence && <ChevronRight size={16} aria-hidden="true" />}
         {full && groupActivities && view === "list" && (
           <>
             <span className="column-region">{regionName || "—"}</span>
@@ -262,7 +262,7 @@ export default function Library({
   const searchLabel = mixed ? "Search library" : "Search " + (full ? sectionTitles[section] : sidebarTitle).toLowerCase();
   const searchField = (
     <label className="search-input">
-      <Search size={15} />
+      <Search size={16} />
       <input
         aria-label={searchLabel}
         value={query}
