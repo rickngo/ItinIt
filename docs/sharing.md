@@ -99,12 +99,16 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 - Supabase's [free plan](https://supabase.com/pricing) pauses a project after a week of inactivity and has no automatic backups. Pro starts at $25 a month, does not pause and keeps daily backups for seven days.
 - Automated tests run the real database rules with made-up accounts. They do not cover Google's own sign-in screen.
 
+## Decisions
+
+- **Every invited friend can edit the whole trip** (Rick, December 22, 2026). The group is small and plans together. Anyone who should only look gets the view link. A signed-in, view-only role and owner approval of each change were considered and set aside.
+
 ## Open questions
 
-These are being reviewed with Rick. Nothing below is decided.
+These are being reviewed with Rick. Nothing in this list is decided.
 
 - Should beta and production use separate Supabase projects, and one Google Cloud project with a client for each site?
-- Is full editing right for every invited friend, or is a signed-in, view-only role needed?
+- How does the group recover when somebody removes plans by mistake?
 - Should an existing view link stay available, and should it show the hotel address?
 - Are reloads enough for February, or are live updates needed first?
 - Who may create an account on production?

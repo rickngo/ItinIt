@@ -16,6 +16,18 @@ A **Traveler** whose profile on this **Trip** has no account attached.
 **Traveler link**:
 The association between an account and the **Traveler** it represents on one **Trip**. Viewing someone else's itinerary leaves this association unchanged.
 
+**Owner**:
+The person whose account a shared **Trip** belongs to. Each trip has one.
+_Avoid_: Admin, host
+
+**Editor**:
+A person the **Owner** has invited to change a **Trip**. An editor may or may not be a **Traveler** on it.
+_Avoid_: Collaborator, member
+
+**View link**:
+An address that lets anyone who has it read a **Trip**'s schedule without an account.
+_Avoid_: Public link, share link, invitation
+
 **Itinerary**:
 The plan for a **Trip**, including visits, transport and overnight stays.
 
