@@ -1,7 +1,7 @@
 import { expect, type Page, type Locator } from "@playwright/test";
 import { account, failNextSave, open, read, test } from "./app";
 import { rpc } from "./cloudFixture";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 import {
   agendaItems,
   emptyTrip,

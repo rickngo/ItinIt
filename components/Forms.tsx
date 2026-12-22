@@ -1617,8 +1617,7 @@ export function TripForm({
           : "Choose a valid destination time zone.",
       );
     }
-    setError("");
-    try {
+    await save(() => {
       const details = {
         title: title.trim(),
         destination: destination.trim(),
@@ -1626,11 +1625,16 @@ export function TripForm({
         endDate: end,
         timeZone,
       };
-      if (initial) await onSave(updateTripDetails(initial, details));
-      else {
-        tripId.current ??= newId();
-        await onSave(emptyTrip({ ...details, id: tripId.current }));
-      }
+      if (initial) return updateTripDetails(initial, details);
+      tripId.current ??= newId();
+      return emptyTrip({ ...details, id: tripId.current });
+    });
+  }
+
+  async function save(build: () => Trip | Promise<Trip>) {
+    setError("");
+    try {
+      await onSave(await build());
     } catch (failure) {
       setError(
         message(failure, "Could not save this trip. Please try again."),
@@ -1703,6 +1707,16 @@ export function TripForm({
       )}
       <footer>
         {extra}
+        {process.env.SAMPLE_TRIP && !initial && (
+          <button
+            type="button"
+            className="outline-new footer-leading"
+            disabled={busy}
+            onClick={() => void save(async () => (await import("@/lib/sampleTrip")).newSampleTrip())}
+          >
+            Use sample trip
+          </button>
+        )}
         <button className="primary" disabled={busy}>
           {busy ? "Saving…" : initial ? "Save changes" : "Create trip"}
         </button>

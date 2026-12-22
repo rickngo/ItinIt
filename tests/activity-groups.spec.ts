@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { open, read, test } from "./app";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });

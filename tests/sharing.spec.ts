@@ -1,7 +1,7 @@
 import { test as base, expect, type Browser, type Page } from "@playwright/test";
 import { account, copyTrip, loseSignals, open, read, row, signIn, tripId, write } from "./app";
 import { database, email, fixtureUrl, login, rpc, session, uid } from "./cloudFixture";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 import { applyItem } from "../lib/planning";
 import { agendaItems, type Trip } from "../lib/model";
 
@@ -60,6 +60,20 @@ test.describe("starting", () => {
     await page.reload();
     await expect(heading(page, "Lisbon weekend")).toBeVisible();
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /trips/.test(k)))).toEqual([]);
+  });
+
+  test("beta fills in a separate sample trip each time", async ({ page }) => {
+    await signIn(page);
+    for (let i = 0; i < 2; i++) {
+      if (i) await button(page, /My trips/).click();
+      await button(page, "Create trip").click();
+      await button(page, "Use sample trip").click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(visit(page, "Morning coffee")).toBeVisible();
+    }
+    expect(await rpc(account(page), "load_trips")).toHaveLength(2);
+    await button(page, "Edit trip").click();
+    await expect(button(page, "Use sample trip")).toHaveCount(0);
   });
 
   test("an invitation reaches somebody waiting on the empty page", async ({ page, friend }) => {

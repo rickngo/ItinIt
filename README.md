@@ -2,7 +2,7 @@
 
 ItinIt is a trip planner organized around a horizontal agenda. Scroll across days to compare plans, then read a day from morning to evening. Save a possible stop, put it on a day, move it when plans change and see where you are staying each night. Each trip has its own itinerary and ideas.
 
-The tests use a [fictional Kyoto trip](tests/sampleTrip.ts). The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [contributor guide](AGENTS.md) explains how to carry those priorities into future work.
+The tests use a [fictional Kyoto trip](lib/sampleTrip.ts). The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [contributor guide](AGENTS.md) explains how to carry those priorities into future work.
 
 For the desktop beta, start with the [implementation guide](docs/implementation.md). Finished phases are in [docs/history](docs/history/implementation.md). The [product context](PRODUCT.md), [design direction](DESIGN.md), [glossary](GLOSSARY.md) and [interactive prototypes and screenshots](docs/design/README.md) explain the decisions behind the planner. The separate phone design is pending.
 
@@ -71,7 +71,7 @@ For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. To use an
 To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. Build it with the fixture settings below, because every test signs in with a fictional account. The offline checks need a production build. Run the server and the tests in separate terminals.
 
 ```sh
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3165 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture npm run build
+VERCEL_ENV=preview NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3165 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture npm run build
 npm run start -- --hostname 127.0.0.1 --port 3100
 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm test
 ```

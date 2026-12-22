@@ -1,5 +1,5 @@
-import { migrateTrip } from "../lib/model";
-import type { Category, Item, Trip } from "../lib/legacy";
+import { migrateTrip, newId } from "./model";
+import type { Category, Item, Trip } from "./legacy";
 
 function stop(
   index: number,
@@ -186,3 +186,7 @@ sampleTrip.dayIdeas.push({
   placement: { kind: "region", blockId: "outing-gion" },
   order: 0,
 });
+
+/** The same plans as a separate trip. Every record names its trip, so replace the ID throughout. */
+export const newSampleTrip = (): typeof sampleTrip =>
+  JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId()));
