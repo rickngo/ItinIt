@@ -15,7 +15,7 @@ The first review should answer one question. Can a traveler see as many readable
 
 ### Impeccable review schedule
 
-The completed critiques are listed below. Follow the [phase-scoped review policy](../../AGENTS.md#phase-scoped-impeccable-review) when the user explicitly requests Impeccable.
+The completed critiques are listed below. Follow the [review policy](../../AGENTS.md#impeccable-review) when the user explicitly requests Impeccable.
 
 | Stage | Review |
 | --- | --- |

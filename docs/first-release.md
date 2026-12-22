@@ -14,7 +14,7 @@ Test each design with a simple weekend trip. A traveler should be able to save a
 
 Open on the agenda. On desktop, arrange days side by side and time from top to bottom so travelers can compare openings. Keep the date, destination and time easy to find while scrolling. On phones, open to a chronological list of today's plans during the trip. Before the trip starts, open to the first trip day's plans. Let a stop after midnight belong to the preceding evening.
 
-Use spacing, typography and visible labels to make the day, time, activity and overnight stay easy to scan. Color and icons reinforce category labels. Keep directions, links and booking notes one action away. On every trip tab, put **Legend** beside the save status. Hover previews the key. Click, touch or keyboard opens it and gives access to **Category colors**, which can be customized per trip on the device for built-in and custom categories.
+Use spacing and typography to make the day, time, activity and overnight stay easy to scan. Color and icons reinforce category labels. Keep directions, links and booking notes one action away. On every trip tab, put **Legend** beside the save status. Hover previews the key. Click, touch or keyboard opens it and gives access to **Category colors**, which can be customized per trip on the device for built-in and custom categories.
 
 ### Desktop redesign
 
@@ -44,7 +44,7 @@ Preserve the existing app’s capabilities unless a specific removal is agreed. 
 
 Open activity details for direct editing. Save changes to existing descriptive fields such as names, categories and notes automatically. Require explicit confirmation in the editor for schedule and booking changes. Show optional confirmation number, booking link, price and cancellation deadline when the traveler marks a visit, stay or journey **Booked**. The existing beta still supports untimed journeys. Use a 176 px minimum day width in Auto. Keep dated hotel comparisons with no three-hotel limit.
 
-Design the desktop planner first and check how each major decision affects phone use. Preserve existing capabilities and confirmed traveler needs. Reconsider the layout, navigation, interactions and visual identity, including the specific controls described below.
+Design the desktop planner first. Phone design is on hold, so keep the phone version usable without letting it hold back desktop decisions. Preserve existing capabilities and confirmed traveler needs. Reconsider the layout, navigation, interactions and visual identity, including the specific controls described below.
 
 Prioritize building the trip before departure. Keep the agenda at the center of planning. Travelers should be able to compare openings, place ideas and revise the schedule quickly. Give dates, times and activities visual priority over destination imagery. Use typography, spacing and color to make a dense itinerary feel welcoming.
 

@@ -43,4 +43,4 @@ Use the [fictional Japan prototypes and screenshots](docs/design/README.md) and 
 
 ## Accessibility & Inclusion
 
-Support touch, keyboard and pointer users. Pair drag and resize with explicit date and time controls. Keep labels, status and warnings understandable without relying on color, hover or an icon alone.
+Support touch, keyboard and pointer users. Pair drag and resize with explicit date and time controls. Keep labels, status and warnings understandable without relying on color, hover or an icon alone. Toolbar actions can be icon buttons with an accessible name and a hint on hover and focus.

@@ -4,9 +4,23 @@ Read the [product brief](docs/first-release.md) for the traveler experience and 
 
 For desktop redesign work, follow the [implementation guide](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
 
-## Phase-scoped Impeccable review
+## UI rules
 
-Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. When requested for a desktop implementation phase, scope the critique to newly implemented components. Reuse completed reviews across sessions. The [Explorer rollout](docs/history/explorer-plan.md#impeccable-review-schedule) records the completed reviews.
+- **Consistent everywhere.** The same thing looks and behaves the same on every screen and in every state. Reuse the shared components and the sizes in [DESIGN.md](DESIGN.md), including corner sizes.
+- **Ask before a special case.** Avoid custom UI for special situations. If one seems needed, tell the user it is a special case and get a decision before building it.
+- **Nothing jumps.** Controls and content stay where they are when the user clicks, drags, or opens and closes panels. Only the thing being dragged moves.
+- **Less text.** Prefer the shorter wording, or none when the meaning is already clear. Toolbar actions can be icon buttons with an accessible name and a hint on hover and focus.
+- **Desktop first.** Design and judge the UI on desktop. Phone design is on hold. Keep the phone version usable, without letting it hold back desktop decisions.
+
+## Database rules
+
+- Try every change on the beta database first.
+- Never break existing trips. Write each migration so that trips already saved still open and keep their data.
+- Ask the user before touching the live database, each time.
+
+## Impeccable review
+
+Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. Review what the user asked for, whether that is one component or the whole app. Read completed reviews first so settled points are not raised again. The [Explorer rollout](docs/history/explorer-plan.md#impeccable-review-schedule) records the completed reviews.
 
 At every stage, compare browser screenshots with the approved references, run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Discuss significant subjective design changes with the user before applying them.
 
@@ -30,7 +44,7 @@ git status --short --branch
 - A traveler can save an idea, assign it a day, give it a time and move it again without re-entering its details.
 - Every timed visit has a start and an end. A new visit dropped on the grid lasts one hour by default. Sidebar drops create visits and calendar moves preserve the existing visit.
 - Follow the [region move rules](docs/first-release.md#how-the-planner-should-feel) for nested visits, booking warnings and the traveler’s saved warning preference.
-- Make the agenda the first thing a traveler can use. Keep the date, time, activity and overnight stay easy to scan on desktop and phone. Use visible labels for meaning and provide a move action for travelers using touch or a keyboard.
+- Make the agenda the first thing a traveler can use. Keep the date, time, activity and overnight stay easy to scan. Provide a move action for travelers using touch or a keyboard.
 - Each itinerary is a separate trip. A group weighing alternatives can leave its choice undecided until it selects a primary.
 - Use destination-local dates and times. Account for late-night activities and hotel stays spanning several nights.
 - Anyone with an active public link can read the shared plan. Enforce editing permissions at the data boundary. Keep fictional examples in the repository because the reference sheet contains personal travel information.
