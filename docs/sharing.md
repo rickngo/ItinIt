@@ -106,12 +106,15 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 - **Beta and production are separate** (Rick, December 22, 2026). Each site has its own Supabase project. Both use one Google Cloud project, with a client for each site. A test or a bad change on beta cannot reach real trips.
 - **Anyone with a Google account can sign in to the live site** (Rick, December 22, 2026). A stranger sees only their own trips. The owner does not approve accounts.
 - **Google's screen can show the Supabase address for the February trip** (Rick, December 22, 2026). Changing it needs a custom domain. Tell friends to expect it.
+- **Production uses Supabase's free plan for now** (Rick, December 22, 2026). The paid plan's daily backups were considered and set aside. Accepted risks: the project pauses after a week without activity, and there is no automatic backup if the database is lost.
 
 Decided, but not built yet. The sections above still describe the app as it is.
 
 - **One lasting view link per trip** (Rick, December 22, 2026). The owner can copy it again at any time. Only **Reset link** replaces it. The database will have to store the link itself instead of a hash, so anyone with full access to the database could read it.
 - **Clearer invitations** (Rick, December 22, 2026). Inviting somebody gives the owner a message to send. A friend with no trips sees which Google address they are signed in with.
-- **Trips live only in the cloud** (Rick, December 22, 2026). Browser-only trips go away. What signed-out visitors see, what happens to trips already in a browser and what works offline are still open.
+- **Trips live only in the cloud** (Rick, December 22, 2026). Planning needs a Google sign-in. Signed-out visitors see no sample trip. A proper welcome page may come later. Nobody depends on trips saved in a browser, so nothing moves them to an account and the app stops using them.
+- **A read-only copy works without a connection** (Rick, December 22, 2026). The device keeps the last trip opened, for reading while traveling. Changes still need a connection.
+- **Owners can delete a trip and editors can leave one** (Rick, December 22, 2026). Deleting asks for confirmation.
 
 ## Open questions
 
@@ -119,9 +122,7 @@ These are being reviewed with Rick. Nothing in this list is decided.
 
 - Should the view link show the hotel's name and address?
 - Should friends' changes appear live, or through regular checks?
-- What does a signed-out visitor see once trips live only in the cloud?
-- What happens to trips already saved in a browser?
-- Should a trip be readable without a connection?
-- Is Supabase's free plan enough for the real trip, given that it pauses and has no automatic backups?
-- Can an owner delete a trip, and can an editor leave one?
-- What must be ready before the real trip moves to production?
+- What does a new account with no trips see?
+- What does the offline copy include, and when is it erased?
+- Is deleting a trip immediate and permanent?
+- What must be ready before the real trip moves to production, and in what order do friends join?
