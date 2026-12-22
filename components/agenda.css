@@ -11,7 +11,7 @@
   color: var(--ag-ink);
   background: var(--paper);
   border: 1px solid var(--grid);
-  border-radius: 16px;
+  border-radius: var(--radius);
   box-shadow: 0 2px 8px rgb(34 52 42 / 3%);
 }
 
@@ -105,7 +105,7 @@
   color: var(--action);
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -206,7 +206,7 @@
   inset-block-start: calc(100% + 3px);
   inset-inline-start: 0;
   padding: 3px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius);
   background: var(--ag-ink);
   color: var(--paper);
   font-size: 11px;
@@ -229,7 +229,7 @@
   min-width: 0;
   min-height: 25px;
   border: 1px solid var(--ag-outline);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--ag-tint);
   color: var(--ag-detail);
 }
@@ -285,7 +285,7 @@ button.ag-event-title {
   padding: 3px 5px;
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius);
   color: var(--muted);
   font-size: 11px;
   text-align: left;
@@ -447,7 +447,7 @@ button.ag-event-title {
   color: white;
   background: rgb(0 83 78 / 90%);
   border: 1px solid rgb(255 255 255 / 60%);
-  border-radius: 5px;
+  border-radius: var(--radius);
   box-shadow: 0 1px 4px rgb(16 40 24 / 16%);
   font-size: 11px;
   font-weight: 650;
@@ -555,7 +555,7 @@ button.ag-event-title {
   height: 9px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: transparent;
   cursor: ns-resize;
   touch-action: none;
@@ -567,7 +567,7 @@ button.ag-event-title {
   width: 20px;
   height: 2px;
   margin: 1px auto 0;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--ag-accent);
   pointer-events: none;
 }
@@ -597,7 +597,7 @@ button.ag-event-title {
   display: flex;
 }
 .ag-region-header .ag-event-title {
-  border-radius: 6px;
+  border-radius: var(--radius);
   height: auto;
   padding-bottom: 2px;
 }
@@ -634,7 +634,7 @@ button.ag-event-title {
   padding: 8px;
   background: var(--paper);
   border: 1px solid var(--grid);
-  border-radius: 7px;
+  border-radius: var(--radius-popup);
   box-shadow: 0 7px 18px rgb(36 56 43 / 18%);
 }
 
@@ -649,7 +649,7 @@ button.ag-event-title {
   width: 32px;
   height: 32px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--selected);
   color: var(--action);
 }
@@ -673,7 +673,6 @@ button.ag-event-title {
   .ag-board {
     --ag-gutter: 55px;
     --ag-day-min: clamp(206px, calc(100vw - 105px), 535px);
-    border-radius: 12px;
   }
 
   .ag-scroll {
@@ -877,7 +876,7 @@ button.ag-event-title {
   justify-content: center;
   gap: 4px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius);
   background: transparent;
   color: inherit;
   padding: 0;
@@ -902,7 +901,7 @@ button.ag-event-title {
   pointer-events: none;
   background: var(--selected);
   padding: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius);
   line-height: 1.15;
 }
 .ag-board:not(.ag-list) .ag-transport-gap svg { box-sizing: content-box; }
@@ -971,7 +970,7 @@ button.ag-event-title {
   right: 4px;
   max-width: calc(100% - 8px);
   padding: 4px 7px;
-  border-radius: 5px;
+  border-radius: var(--radius);
   color: var(--paper);
   background: var(--action-hover);
   overflow-wrap: anywhere;
@@ -1012,7 +1011,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: var(--radius-popup);
   padding: 13px 16px;
   color: var(--ink);
   background: var(--paper);
@@ -1186,7 +1185,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: inherit;
   background: var(--ag-tint);
 }
@@ -1279,7 +1278,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   color: var(--ink);
   padding: 4px 6px;
   border: 1px solid var(--grid);
-  border-radius: 8px;
+  border-radius: var(--radius);
   pointer-events: none;
   overflow-wrap: anywhere;
 }
@@ -1298,7 +1297,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
     content: "";
     width: 100%;
     height: 3px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--ag-detail);
   }
 }

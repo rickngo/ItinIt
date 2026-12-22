@@ -48,10 +48,7 @@ typography:
     lineHeight: 1.25
 rounded:
   control: "8px"
-  anytime: "10px"
-  visit: "6px"
-  rosewood-visit: "12px"
-  day-menu: "15px"
+  popup: "14px"
 spacing:
   sidebar: "12px 14px"
   collection: "16px"
@@ -74,13 +71,13 @@ components:
 
 ## Overview
 
-Three desktop themes give the same itinerary distinct readings. [Daybreak](docs/design/screenshots/daybreak.png) frames a white calendar in the swallow’s deep blue, with a sunrise print in the header and soft pastel blocks that show how long each stop takes. [Rosewood](docs/design/screenshots/rosewood.png) pairs an engraved branch with open space and italic place names. Explorer uses teal accents, a compact plain header and DM Sans for headings and place names. All three keep the swallow mark, italic wordmark, controls and time axis. The [rollout record](docs/history/explorer-plan.md) explains how they came about. The artwork is optional. Reserve the pagoda for Kyoto.
+Three desktop themes give the same itinerary distinct readings. [Daybreak](docs/design/screenshots/daybreak.png) frames a white calendar in the swallow’s deep blue, with a sunrise print in the header and soft pastel blocks that show how long each stop takes. [Rosewood](docs/design/screenshots/rosewood.png) pairs an engraved branch with open space and italic place names. Explorer uses teal accents, a compact plain header and DM Sans for headings and place names. All three keep the swallow mark, italic wordmark, controls and time axis. The [rollout record](docs/history/explorer-plan.md) explains how they came about. Themes differ only in colors, fonts and artwork. Sizes, corners, spacing, controls and hover behavior are the same in all three. The artwork is optional. Reserve the pagoda for Kyoto.
 
 Make the schedule easy to read across days. A traveler comparing gaps should see the relative size and position of visits before noticing the controls. Keep the chrome quiet and use warmth in the trip title and navigation. Group related fields and show the impact of edits close to the action that applies them.
 
 ## Colors
 
-Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint icons from the traveler’s category colors. Daybreak also fills visits with a light tint. Rosewood reveals their extent on hover and keyboard focus. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Check contrast in both light and dark modes with custom colors.
+Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint icons from the traveler’s category colors. Fill visits with a light tint in every theme. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Check contrast in both light and dark modes with custom colors.
 
 ## Typography
 
@@ -98,13 +95,13 @@ Use thin dividers and changes of surface color. Keep the grid flat. Reserve rais
 
 ## Shapes
 
-Use gently rounded controls, soft corners on visits and aligned rows. Preserve the calendar’s shared time axis. Never let a minimum card size hide another event or change its apparent start time.
+Use two corner sizes in every theme. Controls, cards, fields, hints and messages use `--radius` (8px). Dialogs, menus, pickers and other pop-ups use `--radius-popup` (14px). Never write another size. Avatars, status dots and color dots are circles, and a surface that fills its container has square corners there. Preserve the calendar’s shared time axis. Never let a minimum card size hide another event or change its apparent start time.
 
 ## Components
 
 Follow the [UI rules](AGENTS.md#ui-rules) on consistency, special cases and movement.
 
-Use the [theme tokens](app/appearance.css) with the [shared fields](app/globals.css) and [workspace layout](app/workspace.css). Show the active tab with a soft fill in Daybreak and an underline in Rosewood. Use a short underline for the sidebar selection and a two-pixel ring for keyboard focus. Disabled actions retain their labels. **Appearance** in the settings menu changes the whole workspace in this browser. **View** controls the agenda. **Legend** holds personal trip colors.
+Use the [theme tokens](app/appearance.css) with the [shared fields](app/globals.css) and [workspace layout](app/workspace.css). Show the active tab with a soft fill. Use a short underline for the sidebar selection and a two-pixel ring for keyboard focus. Disabled actions retain their labels. **Appearance** in the settings menu changes the whole workspace in this browser. **View** controls the agenda. **Legend** holds personal trip colors.
 
 Use the [shared collection header](components/CollectionHeading.tsx). Anchor the primary action on the left beside the heading, in the same position across the full desktop tabs. Keep the activities entry field below its trigger. Put selection, traveler and sorting tools to the right. In the Library, make the type menu the heading and put a plus opposite it, matching the plus beside each date. Search takes the full width and holds one button for filters, sorting and layout. Show the number of active filters on that button and keep removable filters below search. Reveal the drag handle and an unused heart on hover or focus. Desktop keyboard order follows the visible buttons from left to right. Keep the plus beside each date for scheduling on that day. On the agenda, keep a booking mark even when card details are hidden. Use a warning mark when the original reservation differs from the plan. Keep unchanged reservations in neutral text.
 

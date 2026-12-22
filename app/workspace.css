@@ -17,7 +17,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   height: calc(100dvh - 16px);
   min-height: 530px;
   border: 1px solid var(--line);
-  border-radius: 13px;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
@@ -102,7 +101,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   right: 0;
   z-index: 20;
   padding: 7px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--ink);
   color: var(--paper);
   white-space: nowrap;
@@ -146,7 +145,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     margin: 0;
     height: 100dvh;
     border: 0;
-    border-radius: 0;
   }
   .planner[data-navigation=rail] {
     grid-template-rows: auto minmax(0, 1fr);
@@ -222,7 +220,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     padding: 3px;
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius);
     color: inherit;
     letter-spacing: inherit;
   }
@@ -295,7 +293,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   flex-wrap: nowrap;
   background: var(--paper);
   border: 1px solid var(--grid);
-  border-radius: 8px;
+  border-radius: var(--radius);
   box-shadow: 0 2px 8px rgb(34 52 42 / 10%);
 }
 .agenda-feedback svg { flex: none; }
@@ -407,7 +405,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   padding: 4px 7px;
   background: var(--ink);
   color: var(--paper);
-  border-radius: 5px;
+  border-radius: var(--radius);
   font-size: .75rem;
   pointer-events: none;
 }
@@ -442,7 +440,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 @media (max-width: 730px) {
   .planner {
     border: none;
-    border-radius: 0;
     margin: 0;
     height: 100dvh;
     min-height: 590px;
@@ -499,7 +496,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   padding: 4px 7px;
   background: var(--ink);
   color: var(--paper);
-  border-radius: 5px;
+  border-radius: var(--radius);
   font-size: .75rem;
   white-space: nowrap;
   pointer-events: none;
@@ -526,7 +523,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   background: var(--canvas);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: 0 0 var(--radius-popup) var(--radius-popup);
   box-shadow: 0 5px 10px rgb(0 0 0 / 8%);
 }
 .ag-options footer, .ag-fields, .ag-hours > div, .ag-fields label, .ag-samples b {
