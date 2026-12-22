@@ -113,7 +113,7 @@ For [separate plans](components/SplitEditor.tsx), keep the ordinary visit cards 
 
 For [group edits](components/GroupEdits.tsx), keep Select quiet until requested. Show the count and relevant actions together on a lightly tinted strip. Outline selected agenda cards with the theme’s action color, following each card’s corners. Keep activity colors and booking marks visible, and give keyboard focus a separate outer ring. Use the same pressed state on all segments of one itinerary item. The review holds the original booking, proposed schedule and conflicts above reachable actions. Keep [personal Undo and Redo](components/Recovery.tsx) beside save status across tabs. Provide the affected edit and shortcut on focus and hover.
 
-At 730 CSS pixels and below, the sidebar opens in the space occupied by the calendar. Closing it returns to the working day. On desktop, the agenda takes the available width between the sidebar and the reserved editor column. Closing a changed visit, stay or journey pauses it. Reserve Cancel in the editor for discarding that draft.
+At 730 CSS pixels and below, the sidebar opens in the space occupied by the calendar. Closing it returns to the working day. On desktop, the agenda takes the available width between the sidebar and the reserved editor column. Every side panel has the same width, whatever it edits or shows. Closing a changed visit, stay or journey pauses it. Reserve Cancel in the editor for discarding that draft.
 
 ## Do's and Don'ts
 

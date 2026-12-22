@@ -209,7 +209,6 @@
   .departure-day { padding-inline: 9px; }
 }
 .activity-panel.journey-panel {
-  width: clamp(24rem, 37vw, 35rem);
   overflow: hidden;
 }
 .journey-panel:not([hidden]) {
@@ -328,9 +327,6 @@
   max-height: min(13rem, 30vh);
 }
 @media (max-width: 800px) {
-  .activity-panel.journey-panel {
-    width: 100%;
-  }
   .journeys .leg-time {
     max-width: 6rem;
   }

@@ -364,3 +364,24 @@ test("lists every area of a day on hover and keyboard focus", async ({ page }) =
   await expect(page.locator(".day-places:popover-open")).toBeVisible();
   await expect(list).toHaveCount(0);
 });
+
+test("gives every side panel the same width", async ({ page }) => {
+  await open(page);
+  const panel = page.locator(".activity-panel:not([hidden])");
+  const width = async () => (await panel.boundingBox())!.width;
+  await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
+  await expect(panel.getByRole("heading", { name: "Edit visit" })).toBeVisible();
+  const visit = await width();
+  await panel.getByLabel("Use dates and times from booking").check();
+  expect(await width()).toBe(visit);
+  await panel.getByLabel("Use dates and times from booking").uncheck();
+  await button(page, "Activity details").click();
+  await expect(panel.getByRole("heading", { name: "Activity details" })).toBeVisible();
+  expect(await width()).toBe(visit);
+  await page.locator('[data-ag-overnight="2027-04-06"] .ag-chip-title').click();
+  await expect(panel.getByRole("heading", { name: "Edit stay" })).toBeVisible();
+  expect(await width()).toBe(visit);
+  await page.getByRole("button", { name: /^Train to Arashiyama/ }).first().press("Enter");
+  await expect(panel.getByRole("heading", { name: "Edit journey" })).toBeVisible();
+  expect(await width()).toBe(visit);
+});

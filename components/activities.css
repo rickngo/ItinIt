@@ -225,7 +225,8 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
 
 .activity-panel {
   flex: none;
-  width: 19.5rem;
+  /* Every side panel shares one width, so switching or filling one never moves the calendar. */
+  width: clamp(21rem,27vw,26rem);
   scroll-padding-block: 8px 84px;
   overflow: auto;
   background: color-mix(in srgb,var(--canvas) 78%,var(--paper));
@@ -284,8 +285,6 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
 }
 .visit-line > span { margin-right: auto; }
 .visit-list { scroll-margin-bottom: 80px; }
-.visit-panel { width: clamp(21rem,27vw,26rem); }
-.visit-panel:has(.ticket-fields,section.extra) { width: clamp(24rem,37vw,36rem); }
 .visit-panel .ticket-fields { min-width: 0; }
 .visit-panel .plan-summary {
   padding: 8px 0;

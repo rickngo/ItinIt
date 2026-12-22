@@ -56,7 +56,7 @@ Use these as starting values in Phase 1. Consolidate the small differences betwe
 
 - The sample uses a 24 px trip title, 19–25 px headings, 13 px body, 12 px labels and 15–17 px icons. Allow text scaling. Retain clear click targets around small icons.
 - Start with 8 px control corners, 7–8 px gaps, 12–18 px panel padding and thin separators. The compass is a reference mark. The final logo is open.
-- The left panel starts near 224 px. The activity editor is 292 px. The wider booking editor uses about 37% of the workspace for paired fields. Adapt to content and test keyboard navigation at laptop height.
+- The left panel starts near 224 px. The app now gives every side panel one width, which replaces the separate activity and booking widths in these studies. Adapt to content and test keyboard navigation at laptop height.
 - The sample uses 53 px per hour, four days and a 12% category tint. Production Auto should aim for roughly five readable days when space permits. Offer independent vertical zoom.
 
 ## Prototype limitations to test explicitly

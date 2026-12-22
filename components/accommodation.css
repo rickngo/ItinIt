@@ -273,7 +273,6 @@
 .stay-options small, .stay-options strong { font-size: .75rem; color: var(--warm-muted); }
 .stay-options b { font-size: 1.06rem; }
 .stay-options article > button:last-child { margin-top: auto; }
-.activity-panel.stay-panel { width: clamp(23rem,37vw,34rem); }
 .stay-form .stay-move { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--action); }
 .stay-form .stay-move label { display: flex; flex-direction: row; align-items: center; gap: 6px; }
 .stay-panel .stay-form .stay-move select { width: auto; min-height: 31px; padding-right: 28px; }
@@ -285,7 +284,6 @@
 .stay-impact strong { display: block; color: var(--alert); margin-top: 3px; }
 .stay-form footer .primary { flex: 1; }
 @media (max-width: 850px) {
-  .activity-panel.stay-panel { width: 100%; }
   .stay-form .stay-move label { display: grid; }
   .stay-form .stay-comparison { padding: 0; border: 0; }
   .stay-options article { flex-basis: 85%; }
