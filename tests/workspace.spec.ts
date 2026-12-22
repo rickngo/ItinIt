@@ -338,7 +338,7 @@ test("keeps area names visible in narrow day columns", async ({ page }) => {
 });
 
 test("lists every area of a day on hover and keyboard focus", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const area = (day: string) => page.locator(`[data-ag-header="${day}"] button.ag-place`);
   const list = page.locator(".area-tooltip:popover-open");
   await area("2027-04-05").hover();
