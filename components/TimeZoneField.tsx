@@ -20,7 +20,10 @@ export function TimeZoneField({
   value,
   onChange,
   suggestedZones = [],
+  field,
 }: {
+  /** Lets a form find this input to report a problem with it. */
+  field?: string;
   label: string;
   value: string;
   onChange: (zone: string) => void;
@@ -68,6 +71,7 @@ export function TimeZoneField({
         <input
           id={id}
           role="combobox"
+          data-field={field}
           required
           aria-autocomplete="list"
           aria-expanded={open}

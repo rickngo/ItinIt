@@ -337,6 +337,8 @@ test("failed group edits keep inputs and selection. Retrying records a single un
   await btn(d, "Apply changes").click();
   await expect(btn(p, "Select")).toBeFocused();
   await btn(p, "Undo").click();
+  // Undo is also disabled while it saves. Redo becomes available once the change is stored.
+  await expect(btn(p, "Redo")).toBeEnabled();
   await expect(btn(p, "Undo")).toBeDisabled();
   expect(visit(await read(p), coffee.id).time).toBe("08:00");
   expect(visit(await read(p), temple.id).time).toBe("10:00");

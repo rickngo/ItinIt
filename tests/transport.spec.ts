@@ -629,3 +629,30 @@ test("warns about route changes in both Transport and the Library, including whe
   await p.getByLabel("Library type").selectOption("transport");
   await expect(warnings).toHaveText(["Check booked route", "Check booking times and route"]);
 });
+
+test("puts the cursor in the field that an error is about", async ({ page: p }) => {
+  await open(p);
+  await p.getByRole("button", { name: "Transport", exact: true }).click();
+  await p.getByRole("button", { name: "Add transport", exact: true }).first().click();
+  const e = editor(p);
+  const save = async (field: string, error: string | RegExp) => {
+    await e.getByRole("button", { name: "Add transport", exact: true }).click();
+    await expect(e.getByRole("alert")).toContainText(error);
+    await expect(e.locator('[data-field="' + field + '"]')).toBeFocused();
+  };
+  const time = (which: string) => e.getByLabel(which + " time", { exact: true });
+  await save("from", "departure and arrival locations");
+  // The places are still empty, but the error is about the times.
+  await time("Departure").fill("09:00");
+  await save("arrivalTime", "Enter both times");
+  await time("Departure").fill("");
+  await time("Arrival").fill("10:00");
+  await save("time", "Enter both times");
+  await time("Departure").fill("11:00");
+  await save("arrivalTime", "must follow the start");
+  await time("Arrival").fill("12:00");
+  await e.getByLabel("From", { exact: true }).fill("Tokyo");
+  await save("to", "departure and arrival locations");
+  await e.getByLabel("Departure date").fill("2026-01-01");
+  await save("date", "departure date within the trip");
+});

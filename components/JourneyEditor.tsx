@@ -72,8 +72,10 @@ export default function JourneyEditor({
     }
   }
   const invalid = checks.find((c) => c.error);
+  // Places start empty, so say they are missing only after a try to save.
+  const blankPlace = (invalid?.field === "from" || invalid?.field === "to") && !legs[invalid.index][invalid.field].trim();
   const problem =
-    invalid && (attempted || !invalid.error.startsWith("Enter both the departure"))
+    invalid && (attempted || !blankPlace)
       ? (legs.length > 1 ? routeName(legs[invalid.index]) + " · " : "") + invalid.error
       : "";
   const last = checks.at(-1)!;
@@ -176,24 +178,7 @@ export default function JourneyEditor({
     attempt(true);
     if (invalid) {
       const fieldset = form.current?.querySelectorAll("fieldset")[invalid.index];
-      const l = legs[invalid.index];
-      const selector =
-        !l.from.trim() || !l.to.trim() || invalid.error.includes("airport code")
-          ? "input[placeholder]"
-          : invalid.error.includes("date") && !invalid.error.includes("times")
-            ? 'input[type="date"]'
-            : invalid.error.includes("valid local time zone")
-              ? '[role="combobox"]'
-              : invalid.error.includes("passenger")
-                ? ".journey-passengers summary"
-                : invalid.error.includes("walking")
-                  ? 'input[type="number"]'
-                  : 'input[type="time"]';
-      const inputs = fieldset?.querySelectorAll<HTMLElement>(selector);
-      const empty = Array.from(inputs ?? []).find((el) => !(el as HTMLInputElement).value);
-      const arrival =
-        invalid.error.includes("arrival date") || invalid.error.startsWith("The arrival or end");
-      const target = empty ?? inputs?.[arrival ? 1 : 0] ?? inputs?.[0];
+      const target = fieldset?.querySelector<HTMLElement>('[data-field="' + invalid.field + '"]');
       const details = target?.closest("details");
       if (details) details.open = true;
       requestAnimationFrame(() => {
@@ -248,7 +233,7 @@ export default function JourneyEditor({
                 passengers={
                   t.travelers.length > 1 && (
                     <details className="journey-passengers">
-                      <summary>
+                      <summary data-field="passengers">
                         Passengers · {ids ? travelerNames(t, ids, undefined, labels) || "Choose travelers" : "Everyone"}
                       </summary>
                       <div className="buttons">

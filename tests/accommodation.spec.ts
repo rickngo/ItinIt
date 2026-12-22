@@ -280,21 +280,28 @@ test("drops a saved property, moves and resizes both edges, and schedules a visi
   await page.getByLabel("Hotel checkout").fill("10:00");
   await expect(page.locator(".activity-feedback")).toContainText("saved");
   await button(page, "Close panel").click();
+  // A stay can't be dragged while an earlier change is still saving.
+  const saved = () => expect(page.locator(".save-state")).toHaveText("Saved");
+  await saved();
   await row.dragTo(night(page));
   const edit = panel(page);
   await edit.getByLabel("Checkout").fill("2027-04-07");
   await edit.getByRole("button", { name: "Add stay" }).click();
+  await saved();
   await night(page).getByRole("button").dragTo(night(page, 2));
   await expect(edit.getByLabel("Checkout")).toHaveValue("2027-04-09");
   await button(page, "Save changes").click();
+  await saved();
   await night(page, 2).locator(".start").dragTo(night(page, 1));
   await expect(edit.getByLabel("Check-in")).toHaveValue("2027-04-06");
   await button(page, "Save changes").click();
+  await saved();
   await night(page, 3).locator(".end").dragTo(night(page, 2));
   await expect(edit.getByLabel("Checkout")).toHaveValue("2027-04-08");
   await edit.getByText(/Arrival, departure/).click();
   await edit.getByLabel("Planned arrival").fill("17:30");
   await button(page, "Save changes").click();
+  await saved();
   await night(page, 1).getByRole("button").click();
   await edit.getByText(/Arrival, departure/).click();
   await expect(edit).toContainText("Hotel policy · In 2:00 PM · Out 10:00 AM");

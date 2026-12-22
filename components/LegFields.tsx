@@ -122,6 +122,7 @@ export default function LegFields({
     <div className="fields">
       <TimeZoneField
         label="Departure time zone"
+        field="zone"
         suggestedZones={zones}
         value={l.start.zone}
         onChange={(z) =>
@@ -134,6 +135,7 @@ export default function LegFields({
       {!walk && (
         <TimeZoneField
           label="Arrival time zone"
+          field="arrivalZone"
           suggestedZones={zones}
           value={l.end.zone}
           onChange={(z) => update({ end: { ...l.end, zone: z } })}
@@ -146,6 +148,7 @@ export default function LegFields({
       Arrival date
       <input
         type="date"
+        data-field="arrivalDate"
         value={l.end.date}
         onFocus={() => showArrival(true)}
         onChange={(e) => update({ end: { ...l.end, date: e.target.value } })}
@@ -176,6 +179,7 @@ export default function LegFields({
           Departure date
           <input
             type="date"
+            data-field="date"
             required
             value={l.start.date}
             onChange={(e) => update(changeDay(l, e.target.value))}
@@ -205,6 +209,7 @@ export default function LegFields({
               </RequiredLabel>
               <input
                 required
+                data-field={field}
                 value={l[field]}
                 placeholder={flight ? (i ? "HND" : "YEG") : locations[type]?.[i]}
                 onChange={(e) => {
@@ -231,6 +236,7 @@ export default function LegFields({
           {!walk && l.end.time ? <RequiredLabel>Depart</RequiredLabel> : "Depart"}
           <input
             aria-label="Departure time"
+            data-field="time"
             type="time"
             value={l.start.time}
             onChange={(e) => update({ start: { ...l.start, time: e.target.value } })}
@@ -241,6 +247,7 @@ export default function LegFields({
             Duration (min)
             <input
               type="number"
+              data-field="duration"
               min={1}
               inputMode="numeric"
               value={l.duration}
@@ -252,6 +259,7 @@ export default function LegFields({
             {l.start.time ? <RequiredLabel>Arrive</RequiredLabel> : "Arrive"}
             <input
               aria-label="Arrival time"
+              data-field="arrivalTime"
               type="time"
               value={l.end.time}
               onChange={(e) => update({ end: { ...l.end, time: e.target.value } })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { categoryNames } from "./Forms";
 import { OutingHeader } from "./OutingHeader";
 import { readableDays, timeGutter } from "./workspaceLayout";
 import { dateRange } from "@/lib/accommodation";
@@ -121,13 +122,6 @@ export type AgendaProps = {
   ) => void;
   onResize?: (id: string, endTime: string) => void;
   onResizeSplit?: (id: string, endTime: string) => void;
-};
-
-const categoryNames = {
-  activity: "Activity",
-  food: "Meal",
-  hotel: "Stay",
-  transport: "Transit",
 };
 
 type DropTarget = {
@@ -323,7 +317,8 @@ export default function Agenda({
     if (state.frame) return;
 
     function pan(now: number) {
-      const elapsed = Math.min(now - state.lastTime, 32);
+      // A frame can carry a time from just before the pan began. Never step backward for it.
+      const elapsed = Math.max(0, Math.min(now - state.lastTime, 32));
       state.lastTime = now;
       const distance = state.remainder + state.speed * elapsed / 1000;
       const step = Math.trunc(distance);

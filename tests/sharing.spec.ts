@@ -369,7 +369,10 @@ test.describe("offline", () => {
     await context.unroute(fixtureUrl + "/**");
     await page.reload();
     await button(page, "Account settings").click();
+    // Signing out reloads the page.
+    const reloaded = page.waitForEvent("load");
     await page.getByRole("button", { name: "Sign out" }).click();
+    await reloaded;
     await expect(button(page, "Continue with Google")).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("itinit.offline.v1"))).toBeNull();
     await context.setOffline(true);

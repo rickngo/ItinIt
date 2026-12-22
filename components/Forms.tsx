@@ -26,7 +26,6 @@ import {
   zoneAtInstant,
   zoneForClock,
   type TimeRange,
-  daysBetween,
   DEFAULT_VISIT_DURATION,
   emptyTrip,
   makeRange,
@@ -34,7 +33,6 @@ import {
   newId,
   newRow,
   timeMinutes,
-  libraryItem,
   type Category,
   type Item,
   type SavedActivity,
@@ -44,7 +42,6 @@ import { isCalendarDate } from "@/lib/legacy";
 import { updateTripDetails } from "@/lib/planning";
 import { isTimeZone, timeZoneNames, zoneName } from "@/lib/timeZones";
 import {
-  airportZone,
   readTicket,
   TicketFields,
   ticketInput,
@@ -56,7 +53,6 @@ import { TimeZoneField } from "./TimeZoneField";
 import { PanelHeader } from "./ActivityPanel";
 import { RemoveDialog } from "./RemoveDialog";
 import { ActivityFieldSet, type FieldSource } from "./ActivityFields";
-import { modePreset, subcategories, transportPresets } from "./itemIcons";
 import Options, {
   OptionReview,
   optionBooking,
@@ -308,17 +304,10 @@ export function ItemForm({
   const inPlan = placement !== "library";
   const block = type === "block";
   const choice = type === "choice";
-  const leg = type === "activity" && item.category === "transport" && inPlan;
   const savedActivity = !!(panel && item.activityId && !choice && !block &&
     (item.category === "activity" || item.category === "food"));
-  const usesSaved = savedActivity || Boolean(
-    item.activityId && leg,
-  );
-  const savedChoices = trip.activities.filter((a) => a.kind === item.category);
-  const [origin, setOrigin] = useState(initial.route?.from ?? "");
-  const [destination, setDestination] = useState(initial.route?.to ?? "");
   const timed =
-    inPlan && (placement === "timed" || block || choice || leg);
+    inPlan && (placement === "timed" || block || choice);
   const ordinaryActivity =
     item.category === "activity" || item.category === "food";
   const canAddAlternatives =
@@ -326,56 +315,35 @@ export function ItemForm({
   const booked =
     timed && (choice ? Boolean(item.bookedActivityId) : item.booked);
   const date = item.date ?? workingDay;
-  const flight = leg && item.subcategory === "Flight";
-  const [modeSelection, setModeSelection] = useState(() => {
-    const preset = transportPresets.find(
-      ([name, subcategory]) =>
-        name === initial.title && subcategory === initial.subcategory,
-    );
-    return initial.activityId ?? (preset ? "preset:" + preset[0] : "");
-  });
   const [editTicket, setEditTicket] = useState(false);
-  const [arrivalDateEdited, setArrivalDateEdited] = useState(false);
   function initialTicketFields(clock: string | null, fallback: string) {
     return {
-      date:
-        leg && clock ? addDays(date, Math.floor(timeMinutes(clock) / 1440)) : date,
+      date,
       time: clockTime(clock) || fallback,
       zone:
         initial.agendaZone || zoneForClock(trip, date, initial.time || "09:00"),
     };
   }
   const [ticketStart, setTicketStart] = useState(() =>
-    initial.departure
-      ? ticketInput(initial.departure)
-      : initial.ticketTime
+    initial.ticketTime
       ? ticketInput(initial.ticketTime.start)
       : initialTicketFields(initial.time, "09:00"),
   );
   const [ticketEnd, setTicketEnd] = useState(() =>
-    initial.arrival
-      ? ticketInput(initial.arrival)
-      : initial.ticketTime
+    initial.ticketTime
       ? ticketInput(initial.ticketTime.end)
       : initialTicketFields(
           initial.endTime || (initial.time ? defaultEnd(initial.time) : null),
           "10:00",
         ),
   );
-  const enteringTicket = leg || (timed && !block && booked && editTicket);
-  const localStart = {
-    ...ticketStart,
-    zone: (flight && airportZone(origin)) || ticketStart.zone,
-  };
-  const localEnd = {
-    ...ticketEnd,
-    zone: leg ? (flight && airportZone(destination)) || ticketEnd.zone : localStart.zone,
-  };
+  const enteringTicket = timed && !block && booked && editTicket;
+  const localEnd = { ...ticketEnd, zone: ticketStart.zone };
   let ticket: TimeRange | undefined;
   let ticketError = "";
   if (enteringTicket) {
     try {
-      ticket = readTicket(localStart, localEnd);
+      ticket = readTicket(ticketStart, localEnd);
     } catch (err) {
       ticketError = message(err, "Check the dates, times and zones.");
     }
@@ -485,13 +453,7 @@ export function ItemForm({
 
   function changePlacement(next: Placement) {
     setPlacement(next);
-    if (next === "timed") {
-      startTimed();
-      if (!inPlan && item.category === "transport") {
-        setTicketStart({ date, time: "09:00", zone: agendaZone });
-        setTicketEnd({ date, time: "10:00", zone: agendaZone });
-      }
-    }
+    if (next === "timed") startTimed();
   }
 
   function changeType(next: PlanType) {
@@ -588,7 +550,7 @@ export function ItemForm({
     const region = item.region?.trim() ?? "";
     const url = item.url.trim();
     if (!title)
-      return setError(choice ? "Enter a name." : "Enter a name.");
+      return setError("Enter a name.");
     if (block && !region) return setError("Enter a region for this block.");
     if (!validDuration)
       return setError(
@@ -609,12 +571,6 @@ export function ItemForm({
           : "Choose a day within this trip.",
       );
     }
-    if (
-      leg &&
-      (isNew || initial.kind !== "visit" || origin || destination) &&
-      (!origin.trim() || !destination.trim())
-    )
-      return setError("Enter both the departure and arrival locations.");
 
     let time: string | null = null;
     let endTime: string | null = null;
@@ -673,17 +629,14 @@ export function ItemForm({
         ...item,
         title,
         kind,
-        route:
-          leg && origin.trim() && destination.trim()
-            ? { from: origin.trim(), to: destination.trim() }
-            : undefined,
+        route: undefined,
         category: block
           ? "activity"
           : choice && item.category === "hotel"
           ? "activity"
           : item.category,
         date: inPlan ? itineraryDay : null,
-        ticketTime: leg || booked ? ticket ?? item.ticketTime : undefined,
+        ticketTime: booked ? ticket ?? item.ticketTime : undefined,
         useTicketTime: Boolean(ticket),
         time,
         endTime,
@@ -711,14 +664,10 @@ export function ItemForm({
   const dialogTitle = !isNew
     ? "Edit item"
     : initial.date
-      ? initial.category === "transport" ? "Add transport" : "Add to itinerary"
+      ? "Add to itinerary"
       : initial.category === "hotel"
         ? "Save a hotel"
-        : initial.category === "transport"
-          ? "Save a transport mode"
-          : "Save an activity";
-  const presetMode = leg && modeSelection.startsWith("preset:");
-  const modeFields = item.category === "transport" && !choice && !usesSaved && !presetMode;
+        : "Save an activity";
   // A draft of the activity itself, edited with the same fields as in the Library.
   const draftActivity: SavedActivity = {
     ...newRow(trip, item.id), name: item.title, regionId: null, categoryIds: [],
@@ -751,7 +700,7 @@ export function ItemForm({
         ...(field === "category" ? { subcategory: undefined } : {}),
       })),
   };
-  const activityFields = !block && !choice && !usesSaved && item.category !== "transport" && (
+  const activityFields = !block && !choice && !savedActivity && (
     <ActivityFieldSet trip={trip} activity={draftActivity} edits={draftFields} />
   );
 
@@ -763,77 +712,17 @@ export function ItemForm({
         {panel?.details && <button type="button" className="activity-link" onClick={panel.details}>Activity details</button>}
         {ordinaryActivity && <WebsiteLink url={item.url} />}
       </div>}
-      {leg && (
+      {!savedActivity && (
         <label>
-          Transport mode
-          <select
-            aria-label="Transport mode"
-            data-autofocus
-            value={modeSelection}
-            onChange={(e) => {
-              const selection = e.target.value;
-              const preset = transportPresets.find(([name]) => selection === "preset:" + name);
-              const saved = savedChoices.find((a) => a.id === e.target.value);
-              const fields = saved
-                ? libraryItem(trip, saved)
-                : blankItem(null, null, item.category);
-              setModeSelection(selection);
-              setItem((current) => ({
-                ...current,
-                activityId: fields.activityId,
-                title: preset?.[0] || fields.title,
-                location: fields.location,
-                region: fields.region,
-                url: fields.url,
-                subcategory: preset?.[1] || fields.subcategory,
-                activityNotes: fields.activityNotes,
-                tags: fields.tags,
-              }));
-            }}
-          >
-            <option value="">Enter a new mode</option>
-              <optgroup label="Transport presets">
-                {transportPresets
-                  .filter(
-                    ([name, mode]) =>
-                      !savedChoices.some(
-                        (a) => a.name === name && a.subcategory === mode,
-                      ),
-                  )
-                  .map(([name]) => (
-                    <option key={name} value={"preset:" + name}>
-                      {name}
-                    </option>
-                  ))}
-              </optgroup>
-            {savedChoices.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {!usesSaved && !presetMode && (
-        <label>
-          <RequiredLabel>{choice ? "Name" : "Name"}</RequiredLabel>
+          <RequiredLabel>Name</RequiredLabel>
           <input
             ref={nameField}
-            aria-label={choice ? "Name" : "Name"}
-            autoFocus={!leg}
-            data-autofocus={!leg || undefined}
+            aria-label="Name"
+            autoFocus
+            data-autofocus
             required
             value={item.title}
-            onChange={(event) => {
-              const title = event.target.value;
-              setItem((current) => ({
-                ...current,
-                title,
-                subcategory: current.category === "transport"
-                  ? modePreset(title) ?? current.subcategory
-                  : current.subcategory,
-              }));
-            }}
+            onChange={(event) => change("title", event.target.value)}
             placeholder={
               choice
                 ? "Group lunch"
@@ -841,9 +730,7 @@ export function ItemForm({
                 ? "Explore Gion"
                 : item.category === "hotel"
                   ? "Hotel or place to stay"
-                  : item.category === "transport"
-                    ? "Transport mode name"
-                    : "Activity name"
+                  : "Activity name"
             }
           />
         </label>
@@ -858,30 +745,21 @@ export function ItemForm({
         <label>
           Type
           <select
-            value={
-              type === "activity" && item.category === "transport"
-                ? "transport"
-                : type
-            }
+            value={type}
             onChange={(event) => {
               const next = event.target.value;
               if (next === "transport" && onTransport) return onTransport(date, timed ? startWithOffset || undefined : undefined,
                 Boolean(item.title.trim() || item.notes?.trim()));
               if (next === "hotel" && onStay) return onStay(date, item.title.trim());
-              change("category", next === "transport" ? next : "activity");
+              change("category", "activity");
               change("activityId", undefined);
               change("subcategory", undefined);
-              changeType(
-                next === "transport"
-                  ? "activity"
-                  : (next as PlanType),
-              );
-              if (next === "transport" && inPlan) changePlacement("timed");
+              changeType(next as PlanType);
             }}
           >
             <option value="activity">Activity</option>
             {onStay && <option value="hotel">Stay</option>}
-            <option value="transport">Transport</option>
+            {onTransport && <option value="transport">Transport</option>}
             <option value="block">Outing</option>
             <option value="choice">Options</option>
           </select>
@@ -902,20 +780,6 @@ export function ItemForm({
           </select>
         </label>
       )}
-      {!inPlan && item.category === "transport" && (
-        <label>
-          Mode type
-          <select
-            value={item.subcategory || ""}
-            onChange={(event) => change("subcategory", event.target.value || undefined)}
-          >
-            <option value="">General</option>
-            {subcategories.transport.map((mode) => (
-              <option key={mode} value={mode}>{mode === "Walking" ? "Walk" : mode}</option>
-            ))}
-          </select>
-        </label>
-      )}
       {block && (
         <label>
           <RequiredLabel>Region</RequiredLabel>
@@ -932,53 +796,7 @@ export function ItemForm({
           </datalist>
         </label>
       )}
-      {leg && (
-        <div className="fields">
-          <label>
-            <RequiredLabel>{flight ? "From airport" : "From"}</RequiredLabel>
-            <input
-              required
-              placeholder={
-                flight ? "SIN" : "Departure location"
-              }
-              value={origin}
-              onChange={(e) => {
-                const location = e.target.value;
-                setOrigin(location);
-                if (flight) {
-                  setEditTicket(true);
-                  setTicketStart((current) => ({
-                    ...current,
-                    zone: airportZone(location) ||
-                      (airportZone(origin) || !origin ? "" : current.zone),
-                  }));
-                }
-              }}
-            />
-          </label>
-          <label>
-            <RequiredLabel>{flight ? "To airport" : "To"}</RequiredLabel>
-            <input
-              required
-              placeholder={flight ? "HND" : "Arrival location"}
-              value={destination}
-              onChange={(e) => {
-                const location = e.target.value;
-                setDestination(location);
-                if (flight) {
-                  setEditTicket(true);
-                  setTicketEnd((current) => ({
-                    ...current,
-                    zone: airportZone(location) ||
-                      (airportZone(destination) || !destination ? "" : current.zone),
-                  }));
-                }
-              }}
-            />
-          </label>
-        </div>
-      )}
-      {inPlan && !leg && !block && !choice && !savedActivity && (
+      {inPlan && !block && !choice && !savedActivity && (
         <div className="seg" role="group" aria-label="Placement">
           {placementOptions.map(({ value, label, Icon }) => (
             <button
@@ -996,77 +814,51 @@ export function ItemForm({
       )}
       {timed && !block && (!choice || booked) && (
         <>
-          {(flight || booked) && item.ticketTime && (
-            <TicketSummary ticket={item.ticketTime} flight={flight} />
+          {booked && item.ticketTime && (
+            <TicketSummary ticket={item.ticketTime} flight={false} />
           )}
-          {!leg && (
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={editTicket}
-                onChange={(e) => {
-                  setEditTicket(e.target.checked);
-                  if (e.target.checked && !flight && !choice)
-                    change("booked", true);
-                  if (e.target.checked && item.ticketTime) {
-                    setTicketStart(ticketInput(item.ticketTime.start));
-                    setTicketEnd(ticketInput(item.ticketTime.end));
-                  } else if (e.target.checked) {
-                    setTicketStart({
-                      date,
-                      time: start || "09:00",
-                      zone: agendaZone,
-                    });
-                    setTicketEnd({
-                      date: end < start ? addDays(date, 1) : date,
-                      time: end || "10:00",
-                      zone: agendaZone,
-                    });
-                  }
-                }}
-              />
-              Use dates and times from booking
-            </label>
-          )}
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={editTicket}
+              onChange={(e) => {
+                setEditTicket(e.target.checked);
+                if (e.target.checked && !choice)
+                  change("booked", true);
+                if (e.target.checked && item.ticketTime) {
+                  setTicketStart(ticketInput(item.ticketTime.start));
+                  setTicketEnd(ticketInput(item.ticketTime.end));
+                } else if (e.target.checked) {
+                  setTicketStart({
+                    date,
+                    time: start || "09:00",
+                    zone: agendaZone,
+                  });
+                  setTicketEnd({
+                    date: end < start ? addDays(date, 1) : date,
+                    time: end || "10:00",
+                    zone: agendaZone,
+                  });
+                }
+              }}
+            />
+            Use dates and times from booking
+          </label>
           {enteringTicket && (
             <>
               <TicketFields
-                label={leg ? "Departure" : "Booking start"}
-                value={localStart}
-                onChange={(next) => {
-                  setTicketStart(next);
-                  if (leg && !flight && localEnd.zone === localStart.zone && next.zone !== localStart.zone)
-                    setTicketEnd((current) => ({ ...current, zone: next.zone }));
-                  if (
-                    leg && !arrivalDateEdited &&
-                    next.date !== localStart.date &&
-                    isCalendarDate(next.date)
-                  ) {
-                    const nights = isCalendarDate(localStart.date) && isCalendarDate(localEnd.date)
-                      ? daysBetween(localStart.date, localEnd.date)
-                      : 0;
-                    setTicketEnd((current) => ({ ...current, date: addDays(next.date, nights) }));
-                  }
-                }}
-                showZone={!flight || !airportZone(origin)}
-                suggestedZones={[airportZone(origin), localEnd.zone, trip.timeZone]}
+                label="Booking start"
+                value={ticketStart}
+                onChange={setTicketStart}
+                showZone
+                suggestedZones={[trip.timeZone]}
               />
-              {flight && airportZone(origin) && (
-                <small>{zoneName(localStart.zone)}</small>
-              )}
               <TicketFields
-                label={leg ? "Arrival" : "Booking end"}
+                label="Booking end"
                 value={localEnd}
-                onChange={(next) => {
-                  if (leg && next.date !== localEnd.date) setArrivalDateEdited(true);
-                  setTicketEnd(next);
-                }}
-                showZone={leg && (!flight || !airportZone(destination))}
-                suggestedZones={[airportZone(destination), localStart.zone, trip.timeZone]}
+                onChange={setTicketEnd}
+                showZone={false}
               />
-              {flight && airportZone(destination) && (
-                <small>{zoneName(localEnd.zone)}</small>
-              )}
               {itineraryStart && ticket && (
                 <div className="ticket-summary">
                   <strong>On the itinerary</strong>
@@ -1074,7 +866,7 @@ export function ItemForm({
                     {endpointLabel(itineraryStart)} →{" "}
                     {endpointLabel({
                       ...ticket.end,
-                      zone: leg ? ticket.end.zone : agendaZone,
+                      zone: agendaZone,
                     })}
                   </div>
                 </div>
@@ -1124,7 +916,7 @@ export function ItemForm({
           )}
           {!savedActivity && <div className="fields">
             <label>
-              <RequiredLabel>{item.category === "transport" ? "Departure time" : "Start time"}</RequiredLabel>
+              <RequiredLabel>Start time</RequiredLabel>
               <input
                 type="time"
                 required
@@ -1133,7 +925,7 @@ export function ItemForm({
               />
             </label>
             <label>
-              <RequiredLabel>{item.category === "transport" ? "Arrival time" : "End time"}</RequiredLabel>
+              <RequiredLabel>End time</RequiredLabel>
               <input
                 type="time"
                 required
@@ -1216,35 +1008,13 @@ export function ItemForm({
       {savedActivity && <label>Visit notes
         <textarea rows={2} placeholder="Only for this visit" value={item.notes} onChange={e => change("notes", e.target.value)} />
       </label>}
-      {!block && (timed || modeFields) && (
+      {!block && timed && (
         <details>
           <summary>
-            {savedActivity ? "Booking details" : timed ? "Notes & booking" : "Notes & website"}
+            {savedActivity ? "Booking details" : "Notes & booking"}
           </summary>
           <div className="extra">
-            {modeFields && (
-              <label>
-                Mode notes
-                <textarea
-                  value={item.activityNotes ?? ""}
-                  onChange={(event) =>
-                    change("activityNotes", event.target.value)
-                  }
-                />
-              </label>
-            )}
-            {modeFields && (
-              <label>
-                Website
-                <input
-                  type="url"
-                  value={item.url}
-                  onChange={(event) => change("url", event.target.value)}
-                />
-              </label>
-            )}
-            {modeFields && <WebsiteLink url={item.url} />}
-            {timed && !savedActivity && (
+            {!savedActivity && (
               <label>
                 Visit notes
                 <textarea
@@ -1253,7 +1023,7 @@ export function ItemForm({
                 />
               </label>
             )}
-            {timed && !choice && (
+            {!choice && (
               <label className="check">
                 <input
                   type="checkbox"
@@ -1263,7 +1033,7 @@ export function ItemForm({
                 Booked
               </label>
             )}
-            {timed && choice && (
+            {choice && (
               <label>
                 Booked option
                 <select
@@ -1319,7 +1089,7 @@ export function ItemForm({
       )}
       </div>
       <footer>
-      {panel && inPlan && isCalendarDate(itineraryDay) && !leg && (
+      {panel && inPlan && isCalendarDate(itineraryDay) && (
         <div className="panel-summary plan-summary" role="status">
           <strong>{isNew ? "Add to " : "Plan for "}{formatDate(itineraryDay)}</strong>
           {timed && start && end && !enteringTicket ? <div>{formatTime(start)}–{formatTime(end)}
@@ -1375,17 +1145,13 @@ export function ItemForm({
             ? "Saving…"
             : savedActivity && isNew ? "Add visit"
             : !initial.date && inPlan
-            ? leg
-              ? "Add transport"
-              : "Add visit"
+            ? "Add visit"
             : !isNew
             ? "Save changes"
             : inPlan
-            ? leg ? "Add transport" : "Add to itinerary"
+            ? "Add to itinerary"
             : item.category === "hotel"
             ? "Save hotel"
-            : item.category === "transport"
-            ? "Save transport mode"
             : "Save activity"}
         </button>
       </footer>
