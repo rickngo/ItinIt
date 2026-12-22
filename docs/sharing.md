@@ -1,6 +1,6 @@
 # How sign-in and sharing work
 
-This page explains the current design and the questions still open about it. For setup steps and the rules behind each migration, see [cloud setup](cloud.md). For the intended traveler experience, see [accounts and sharing](first-release.md#accounts-and-sharing).
+This page explains the current design, the decisions behind it and the plan. For setup steps and the rules behind each migration, see [cloud setup](cloud.md). For the intended traveler experience, see [accounts and sharing](first-release.md#accounts-and-sharing).
 
 ## The short version
 
@@ -106,23 +106,27 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 - **Beta and production are separate** (Rick, December 22, 2026). Each site has its own Supabase project. Both use one Google Cloud project, with a client for each site. A test or a bad change on beta cannot reach real trips.
 - **Anyone with a Google account can sign in to the live site** (Rick, December 22, 2026). A stranger sees only their own trips. The owner does not approve accounts.
 - **Google's screen can show the Supabase address for the February trip** (Rick, December 22, 2026). Changing it needs a custom domain. Tell friends to expect it.
+- **The view link shows the hotel's name and address** (Rick, December 22, 2026). It helps family know where the group is. The owner chooses who gets the link.
 - **Production uses Supabase's free plan for now** (Rick, December 22, 2026). The paid plan's daily backups were considered and set aside. Accepted risks: the project pauses after a week without activity, and there is no automatic backup if the database is lost.
 
 Decided, but not built yet. The sections above still describe the app as it is.
 
 - **One lasting view link per trip** (Rick, December 22, 2026). The owner can copy it again at any time. Only **Reset link** replaces it. The database will have to store the link itself instead of a hash, so anyone with full access to the database could read it.
 - **Clearer invitations** (Rick, December 22, 2026). Inviting somebody gives the owner a message to send. A friend with no trips sees which Google address they are signed in with.
-- **Trips live only in the cloud** (Rick, December 22, 2026). Planning needs a Google sign-in. Signed-out visitors see no sample trip. A proper welcome page may come later. Nobody depends on trips saved in a browser, so nothing moves them to an account and the app stops using them.
-- **A read-only copy works without a connection** (Rick, December 22, 2026). The device keeps the last trip opened, for reading while traveling. Changes still need a connection.
-- **Owners can delete a trip and editors can leave one** (Rick, December 22, 2026). Deleting asks for confirmation.
+- **Trips live only in the cloud** (Rick, December 22, 2026). Planning needs a Google sign-in. Signed-out visitors see no sample trip. A proper welcome page may come later. Nobody depends on trips saved in a browser, so nothing moves them to an account and the app stops using them. A new account starts with no trips, **Create trip** and the Google address in use.
+- **A read-only copy works without a connection** (Rick, December 22, 2026). The device keeps the last trip opened, for reading while traveling. Changes still need a connection. The copy includes booking details. It is erased on sign-out. If a person is removed from the trip, their copy is erased the next time they connect.
+- **Owners can delete a trip and editors can leave one** (Rick, December 22, 2026). Deleting is permanent right away, after a warning that names everyone who will lose access. When an editor leaves, their traveler and plans stay.
+- **Friends' changes appear live** (Rick, December 22, 2026). The database signals the trip's members that something changed, and the app loads the latest version. It also checks when a person returns to the tab. A change must never disturb an edit in progress.
+- **The app is stable before anybody is invited** (Rick, December 22, 2026). Once it is live, anyone who receives the site address can sign in and try it. There is no trial with a single friend first.
 
-## Open questions
+## Plan
 
-These are being reviewed with Rick. Nothing in this list is decided.
+This plan awaits Rick's confirmation. Work happens on beta until step 4.
 
-- Should the view link show the hotel's name and address?
-- Should friends' changes appear live, or through regular checks?
-- What does a new account with no trips see?
-- What does the offline copy include, and when is it erased?
-- Is deleting a trip immediate and permanent?
-- What must be ready before the real trip moves to production, and in what order do friends join?
+1. **Database changes, together.** The lasting view link, the live signal, deleting a trip and leaving a trip all need new migrations. Finishing them before launch means the live database starts in its final shape for this release.
+2. **App changes.** Cloud-only trips, the empty start for new accounts, clearer invitations and applying live changes safely. The read-only offline copy needs no migration. It can follow the launch, but must be ready before the group travels.
+3. **Check on beta.** Use the made-up owner and friend to test each change, two people editing at once and a dropped connection. Test Google sign-in with a real account.
+4. **Set up production** in the [order in the setup guide](cloud.md#production-order), with Rick's approval.
+5. **Check the live site, then share its address.** Enter the real trip there.
+
+Later features may still need migrations. Try each one on beta first, and write it so that existing trips keep working.

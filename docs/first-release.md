@@ -205,7 +205,7 @@ Show the outing title, time range and **Possible stops** button above its stops 
 
 ## Accounts and sharing
 
-Support online planning with Google sign-in. Trips start private. Owners can invite editors or enable a read-only link anyone can open. Every invited friend can edit the whole trip. There is no signed-in, view-only role. Trips will live only in the cloud, and each trip will keep one view link that can be copied again. Neither is built yet. See the [sharing decisions](sharing.md#decisions). Enforce editing permissions at the data boundary. Disabling a link ends future reads through it. Keep unplaced ideas, booking details and private planning notes in the workspace.
+Support online planning with Google sign-in. Trips start private. Owners can invite editors or enable a read-only link anyone can open. Every invited friend can edit the whole trip. There is no signed-in, view-only role. Trips will live only in the cloud, and each trip will keep one view link that can be copied again. Friends' changes will appear live, and the last trip opened can be read without a connection. None of this is built yet. See the [sharing decisions and plan](sharing.md#decisions). Enforce editing permissions at the data boundary. Disabling a link ends future reads through it. Keep unplaced ideas, booking details and private planning notes in the workspace.
 
 ### Linking an account to a traveler
 

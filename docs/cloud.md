@@ -1,6 +1,6 @@
 # Google sign-in and shared trips
 
-This page covers setup and database rules. [How sign-in and sharing work](sharing.md) explains the design in plain terms, including its limits and open questions.
+This page covers setup and database rules. [How sign-in and sharing work](sharing.md) explains the design in plain terms, including its limits, decisions and plan.
 
 The agenda and activity library work with browser storage immediately. To enable cloud trips, use a Supabase project and credentials for a Google OAuth web client.
 
@@ -27,12 +27,12 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
 
 Production is not connected as of December 22, 2026. Separate Supabase projects and Google clients are [decided](sharing.md#decisions). The order below is proposed, and every production step needs the user's approval.
 
-1. Finish the checks on beta.
+1. Finish the database and app changes in the [sharing plan](sharing.md#plan), and check them on beta.
 2. Create a second Supabase project and apply the same migrations.
 3. Create a second client in the same Google Cloud project, with the production origin and the new project's callback address.
 4. Set the production Site URL and redirect URL in the new Supabase project. Enable Google only. Do not add localhost or beta addresses.
 5. Add the two variables in Vercel for **Production** only, then release.
-6. Repeat the checks on the live site, then invite friends. Accounts and trips do not carry over from beta.
+6. Repeat the checks on the live site, then share the site address. Accounts and trips do not carry over from beta.
 
 ## Collaboration and database rules
 
