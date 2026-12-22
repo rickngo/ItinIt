@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import { isCalendarDate } from "@/lib/legacy";
+import { isCalendarDate } from "@/lib/model";
 import type { LibrarySection } from "./Library";
 import { libraryWidth, navigation, railWidth, timeGutter } from "./workspaceLayout";
 

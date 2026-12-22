@@ -1,8 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
-import { isCalendarDate } from "@/lib/legacy";
-import { type Trip, emptyTrip, newId } from "@/lib/model";
+import { emptyTrip, isCalendarDate, newId, type Trip } from "@/lib/model";
 import { updateTripDetails } from "@/lib/planning";
 import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
 import { RequiredLabel } from "./RequiredLabel";

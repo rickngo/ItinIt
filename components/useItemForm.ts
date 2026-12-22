@@ -1,16 +1,12 @@
 import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react";
-import { isCalendarDate } from "@/lib/legacy";
 import {
-  type Item,
   MAX_SUGGESTED_DURATION,
-  type SavedActivity,
   SplitWindowError,
-  type TimeRange,
-  type Trip,
   addDays,
   clockFields,
   fitsSplit,
   flightLandings,
+  isCalendarDate,
   localEndpoint,
   makeRange,
   newRow,
@@ -18,6 +14,10 @@ import {
   timeMinutes,
   timeOverlaps,
   travelerNames,
+  type Item,
+  type SavedActivity,
+  type TimeRange,
+  type Trip,
   zoneAtInstant,
   zoneForClock,
 } from "@/lib/model";

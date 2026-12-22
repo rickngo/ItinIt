@@ -125,17 +125,11 @@ test(
   },
 );
 
-test("the old public projection drops private labels", { tag: "@rules" }, () => {
-  const t = planSeparately(trip, plan);
-  const legacy = {
-    ...sampleTrip,
-    splits: t.splits.map((s) => ({
-      ...s,
-      title: "Private title",
-      paths: s.paths.map((p) => ({ ...p, name: "Private name", travelerIds: [] })),
-    })),
-  };
-  const visible = decodeSharedTrip(legacy);
+test("a view link drops private labels, even when the database sends them", { tag: "@rules" }, () => {
+  const { splits, travelers } = planSeparately(trip, plan);
+  const plans = splits.map((s) => ({ time: s.time, groups: s.paths.map((p) => p.visitIds) }));
+  const visible = decodeSharedTrip({ ...sampleTrip, travelers, splits, plans });
   expect(visible.plans[0].groups).toEqual([[temple.id, lunch.id], []]);
-  expect(JSON.stringify(visible)).not.toContain("Private");
+  expect(visible.trip.travelers).toEqual([]);
+  expect(visible.trip.splits).toEqual([]);
 });

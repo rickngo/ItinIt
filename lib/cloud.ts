@@ -22,7 +22,6 @@ export interface CloudTrip extends WorkspaceIdentity {
   revision: number;
   role: "owner" | "editor";
   access: TravelerAccess;
-  needsRecordUpgrade?: boolean;
 }
 
 export interface ActivityInterest {
@@ -164,19 +163,12 @@ function validCloudTrip(value: unknown): value is CloudTrip {
   );
 }
 
-// Account-only operations can return an older document unchanged. Apply the
-// same legacy normalization on those replies as on the initial workspace load.
+// Account-only operations can return an older document unchanged. Fill in what
+// it lacks on those replies as on the initial workspace load.
 export function decodeCloudTrip(value: unknown): CloudTrip {
   if (value && typeof value === "object" && "trip" in value) {
-    const trip = decodeTrip(value.trip);
-    const old = !(
-      value.trip &&
-      typeof value.trip === "object" &&
-      "schemaVersion" in value.trip &&
-      value.trip.schemaVersion === 2
-    );
-    const entry = { ...value, trip };
-    if (validCloudTrip(entry)) return old ? { ...entry, needsRecordUpgrade: true } : entry;
+    const entry = { ...value, trip: decodeTrip(value.trip) };
+    if (validCloudTrip(entry)) return entry;
   }
   throw new Error("The shared trip data could not be read.");
 }

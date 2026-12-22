@@ -5,22 +5,22 @@ import {
   endpointLabel,
   flightLandings,
   formatDate,
+  isCalendarDate,
   journeysFor,
-  pendingArrival,
   makeRange,
   newId,
   newRow,
   pathFor,
+  pendingArrival,
   savedTransportModes,
   ticketEndpoint,
   transportLeg,
-  zoneForClock,
-  type Trip,
   type Item,
   type SavedActivity,
   type TimeRange,
+  type Trip,
+  zoneForClock,
 } from "@/lib/model";
-import { isCalendarDate } from "@/lib/legacy";
 import { isTimeZone } from "@/lib/timeZones";
 import type { LegPlan } from "@/lib/planning";
 import { transportPresets } from "./itemIcons";

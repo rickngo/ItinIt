@@ -1,0 +1,33 @@
+/** Reading a trip from the database, including trips saved before later additions. */
+import { z } from "zod";
+import { pathFor } from "./people";
+import { type Trip, id, range, tripSchema } from "./schema";
+import { isTrip } from "./validate";
+
+export function decodeTrip(value: unknown): Trip {
+  if (value && typeof value === "object" && "schemaVersion" in value && value.schemaVersion === 2) {
+    const normalized: unknown = { travelers: [], splits: [], journeys: [], nightOverrides: [], ...value };
+    if (isTrip(normalized)) {
+      // Earlier rosters could have unassigned people. Give them the original
+      // plan, retaining unstaffed paths for review without inventing guests.
+      const trip = structuredClone(normalized);
+      for (const split of trip.splits) {
+        for (const person of trip.travelers)
+          if (!pathFor(split, person.id)) split.paths[0].travelerIds.push(person.id);
+      }
+      return trip;
+    }
+  }
+  throw Error("The saved trip could not be read.");
+}
+
+const sharedPlan = z.object({ time: range, groups: z.array(z.array(id)).min(2) });
+
+export type SharedPlan = z.infer<typeof sharedPlan>;
+
+// The database projects public fields. Strip names and split labels on the server as well.
+export function decodeSharedTrip(value: unknown) {
+  const { plans } = z.object({ plans: z.array(sharedPlan).default([]) }).parse(value);
+  const trip = decodeTrip({ ...(value as object), travelers: [], splits: [] });
+  return { trip: tripSchema.parse(trip), plans };
+}

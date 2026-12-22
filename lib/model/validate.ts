@@ -1,0 +1,212 @@
+/** The rules every saved trip follows. */
+import { addDays, formatDate } from "./dates";
+import { pendingArrival } from "./journeys";
+import { attendees, visitPath } from "./people";
+import { type Collection, type Trip, collections, tripSchema } from "./schema";
+import { clockFields, fitsSplit, localEndpoint, timeOverlaps } from "./time";
+import { stayOptions } from "./trip";
+
+/** A visit in separate plans no longer fits their time. */
+export class SplitWindowError extends Error {
+  constructor() {
+    super("Keep this visit in the split window, adjust the split or share the visit with everyone first.");
+    this.name = "SplitWindowError";
+  }
+}
+
+function validateSplits(t: Trip, recordIds: Set<string>) {
+  const travelerIds = new Set(t.travelers.map((traveler) => traveler.id));
+  const visits = new Map(t.visits.map((visit) => [visit.id, visit]));
+  const assignedVisits = new Set<string>();
+  for (const [index, split] of t.splits.entries()) {
+    const { date } = clockFields(split.time);
+    const end = localEndpoint(split.time.end);
+    if (date < t.startDate || date > t.endDate || end.date > addDays(t.endDate, 1))
+      throw Error("Choose a split window within the trip.");
+    if (t.splits.slice(0, index).some((other) => timeOverlaps(other.time, split.time)))
+      throw Error("These times overlap another split. Use the same period or choose a different time.");
+    const people = new Set<string>();
+    const names = new Set<string>();
+    for (const path of split.paths) {
+      const name = path.name.trim().toLowerCase();
+      if (names.has(name) || recordIds.has(path.id))
+        throw Error("Give each path a distinct name and identity.");
+      names.add(name);
+      recordIds.add(path.id);
+      for (const id of path.travelerIds) {
+        if (!travelerIds.has(id) || people.has(id))
+          throw Error("Each traveler can follow one path per split.");
+        people.add(id);
+      }
+      for (const id of path.visitIds) {
+        const visit = visits.get(id);
+        if (
+          !visit ||
+          assignedVisits.has(id) ||
+          visit.regionBlockId ||
+          (!fitsSplit(split.time, visit.time) &&
+            !(visit.attendance?.crossing && timeOverlaps(split.time, visit.time)))
+        )
+          throw new SplitWindowError();
+        if (visit.attendance) {
+          const { include, exclude } = visit.attendance;
+          const ids = [...include, ...exclude];
+          if (
+            new Set(ids).size !== ids.length ||
+            ids.some((i) => !travelerIds.has(i)) ||
+            !attendees(t, visit, path).length
+          )
+            throw Error("Check who is attending this visit. Choose at least one traveler.");
+        }
+        assignedVisits.add(id);
+      }
+    }
+  }
+  if (t.visits.some((v) => v.attendance && !assignedVisits.has(v.id)))
+    throw Error("Only visits in a separate plan can have attendance exceptions.");
+}
+
+export function validateTrip(t: Trip) {
+  const parsed = tripSchema.safeParse(t);
+  if (!parsed.success)
+    throw Error(parsed.error.issues.map((i) => i.path.join(".") + " " + i.message).join(", "));
+  const seen = new Set<string>();
+  for (const k of collections)
+    for (const r of t[k]) {
+      if (r.tripId !== t.id || seen.has(r.id)) throw Error("Invalid or duplicate trip record.");
+      seen.add(r.id);
+    }
+  validateSplits(t, seen);
+  const ids = (k: Collection) => new Set(t[k].map((r) => r.id));
+  const activities = ids("activities"),
+    regions = ids("regions"),
+    tags = ids("categories"),
+    blocks = ids("blocks");
+  const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
+  if (t.endDate < t.startDate) throw Error("Check the trip dates.");
+  for (const a of t.activities)
+    if ((a.regionId && !regions.has(a.regionId)) || a.categoryIds.some((i) => !tags.has(i)))
+      throw Error("Unknown region or category.");
+  for (const b of t.blocks)
+    if (!regions.has(b.regionId) || !dayOk(clockFields(b.time).date))
+      throw Error("Check the outing’s day and region.");
+  for (const i of t.dayIdeas)
+    if (
+      !activities.has(i.activityId) ||
+      (i.placement.kind === "day" ? !dayOk(i.placement.date) : !blocks.has(i.placement.blockId))
+    )
+      throw Error("Invalid day suggestion.");
+  for (const v of t.visits) {
+    const p = v.plan;
+    if (
+      v.route &&
+      (p.kind !== "activity" || !t.activities.some((a) => a.id === p.activityId && a.kind === "transport"))
+    )
+      throw Error("A route must belong to transport.");
+    if (v.flightTime && (!v.route || p.kind !== "activity"))
+      throw Error("Flight times need a transport route.");
+    if (v.flightTime && !dayOk(localEndpoint(v.time.end).date))
+      throw Error("The landing falls outside the trip dates. Extend the trip to include the arrival day.");
+    if (
+      v.route &&
+      (localEndpoint(v.time.end).date < t.startDate || localEndpoint(v.time.end).date > addDays(t.endDate, 1))
+    )
+      throw Error("The arrival falls outside this trip. Extend the trip to include it.");
+    if (v.bookings.some((b) => b.ticketTime) && localEndpoint(v.time.end).date > addDays(t.endDate, 1))
+      throw Error("The booking ends outside this trip. Check the end date or extend the trip.");
+    const candidates = p.kind === "choice" ? p.candidateActivityIds : [p.activityId];
+    if (
+      candidates.some((i) => !activities.has(i)) ||
+      new Set(candidates).size !== candidates.length ||
+      (p.kind === "choice" && p.primaryActivityId !== null && !candidates.includes(p.primaryActivityId)) ||
+      v.bookings.some((b) => !candidates.includes(b.activityId))
+    )
+      throw Error("Check the activities and bookings for this visit.");
+    if (
+      (v.regionBlockId && !blocks.has(v.regionBlockId)) ||
+      !dayOk(
+        v.route && v.time.start.localZone
+          ? localEndpoint({ ...v.time.start, zone: v.time.start.localZone }).date
+          : clockFields(v.time).date,
+      )
+    )
+      throw Error("This visit falls outside its trip or has an unknown outing.");
+  }
+  const people = ids("travelers");
+  const assigned = new Set<string>();
+  for (const j of t.journeys) {
+    let earliest = -Infinity;
+    for (const leg of j.legs) {
+      if (
+        leg.travelerIds &&
+        (new Set(leg.travelerIds).size !== leg.travelerIds.length ||
+          leg.travelerIds.some((id) => !people.has(id)))
+      )
+        throw Error("Check who’s on this transport.");
+      if (assigned.has(leg.id)) throw Error("Each part can belong to only one route.");
+      assigned.add(leg.id);
+      const pending = leg.pending;
+      if (pending) {
+        const mode = t.activities.find((a) => a.id === pending.activityId);
+        if (
+          seen.has(leg.id) ||
+          !dayOk(pending.date) ||
+          pending.arrivalDate < t.startDate ||
+          mode?.kind !== "transport" ||
+          pending.arrivalDate > addDays(t.endDate, mode.subcategory === "Flight" ? 0 : 1) ||
+          (pending.booking && pending.booking.activityId !== pending.activityId)
+        )
+          throw Error("Check the date, mode and booking for this untimed transport.");
+        earliest = pendingArrival(earliest, pending);
+        seen.add(leg.id);
+        continue;
+      }
+      const visit = t.visits.find((v) => v.id === leg.id);
+      if (!visit?.route || visit.regionBlockId || visitPath(t, leg.id))
+        throw Error("Choose scheduled transport for this route.");
+      if (Date.parse(visit.time.start.instant) < earliest)
+        throw Error(visit.route.from + " → " + visit.route.to + " leaves before the previous arrival.");
+      earliest = Date.parse(visit.time.end.instant);
+    }
+  }
+  const hotels = new Set(t.activities.filter((a) => a.kind === "hotel").map((a) => a.id));
+  for (const s of t.stays) {
+    const options = stayOptions(s).map((o) => o.activityId);
+    if (
+      s.travelerIds?.some((id) => !people.has(id)) ||
+      (s.travelerIds && new Set(s.travelerIds).size !== s.travelerIds.length)
+    )
+      throw Error("Check the travelers on this stay.");
+    if (
+      !options.includes(s.activityId) ||
+      options.some((id) => !hotels.has(id)) ||
+      new Set(options).size !== options.length ||
+      (s.comparing && options.length < 2) ||
+      s.bookings.some((b) => !options.includes(b.activityId)) ||
+      new Set(s.bookings.map((b) => b.activityId)).size !== s.bookings.length
+    )
+      throw Error("Check the properties and reservations for this stay.");
+    if (!dayOk(s.checkIn) || s.checkOut <= s.checkIn || s.checkOut > addDays(t.endDate, 1))
+      throw Error(
+        "Choose a check-in during the trip and a later checkout by " +
+          formatDate(addDays(t.endDate, 1)) +
+          ".",
+      );
+  }
+  const overrides = new Set<string>();
+  for (const night of t.nightOverrides) {
+    const key = JSON.stringify([night.day, night.travelerId]);
+    if (!dayOk(night.day) || (night.travelerId && !people.has(night.travelerId)) || overrides.has(key))
+      throw Error("Check the traveler and date for this overnight override.");
+    overrides.add(key);
+  }
+}
+
+export function isTrip(value: unknown): value is Trip {
+  try {
+    validateTrip(value as Trip);
+    return true;
+  } catch {
+    return false;
+  }
+}

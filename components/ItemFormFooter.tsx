@@ -1,8 +1,14 @@
 "use client";
 
 import { CalendarPlus } from "lucide-react";
-import { isCalendarDate } from "@/lib/legacy";
-import { type TimeRange, endpointLabel, formatDate, formatTime, localEndpoint } from "@/lib/model";
+import {
+  endpointLabel,
+  formatDate,
+  formatTime,
+  isCalendarDate,
+  localEndpoint,
+  type TimeRange,
+} from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import type { ItemFormState } from "./useItemForm";
 

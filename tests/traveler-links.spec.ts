@@ -3,7 +3,7 @@ import { copyTrip, row } from "./app";
 import { database, email, login, rpc, uid } from "./cloudFixture";
 import { sampleTrip } from "../lib/sampleTrip";
 import { addTravelers, deleteTraveler, planSeparately } from "../lib/planning";
-import { decodeTrip, itineraryNames, makeRange, newRow, type Trip } from "../lib/model";
+import { itineraryNames, makeRange, newRow, type Trip } from "../lib/model";
 
 const owner = "member-" + uid(1);
 function fixture(names = ["Johnny", "John", "Amy"]) {
@@ -630,29 +630,13 @@ test(
   },
 );
 
-test(
-  "uses a saved preference for new links, keeps a legacy roster, and rejects blank names",
-  { tag: "@rules" },
-  async () => {
-    await expect(rpc(4, "save_name", " \t ", "", "", "0")).rejects.toThrow(/only name/);
-    await rpc(4, "save_name", "Alex", "Morgan", "Lex", 0);
-    const trip = await setup(fixture([]), 4);
-    const joined = await row(4, trip.id);
-    const guest = joined.trip.travelers[1];
-    expect(guest).toMatchObject({ id: joined.access.selfId, name: "Lex" });
-    const { id, title, destination, timeZone, startDate, endDate } = trip;
-    const old = decodeTrip({
-      id,
-      title,
-      destination,
-      timeZone,
-      startDate,
-      endDate,
-      items: [],
-      travelers: [guest],
-    });
-    expect(old.travelers).toEqual([guest]);
-    const owned = await rpc(4, "save_trip", copyTrip(sampleTrip), null);
-    expect(owned.trip.travelers).toMatchObject([{ id: owned.access.selfId, name: "Lex" }]);
-  },
-);
+test("uses a saved preference for new links and rejects blank names", { tag: "@rules" }, async () => {
+  await expect(rpc(4, "save_name", " \t ", "", "", "0")).rejects.toThrow(/only name/);
+  await rpc(4, "save_name", "Alex", "Morgan", "Lex", 0);
+  const trip = await setup(fixture([]), 4);
+  const joined = await row(4, trip.id);
+  const guest = joined.trip.travelers[1];
+  expect(guest).toMatchObject({ id: joined.access.selfId, name: "Lex" });
+  const owned = await rpc(4, "save_trip", copyTrip(sampleTrip), null);
+  expect(owned.trip.travelers).toMatchObject([{ id: owned.access.selfId, name: "Lex" }]);
+});

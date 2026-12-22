@@ -183,16 +183,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     showOnAgenda,
   });
   const disabled = busy;
-  const toggleInterest = (id: string) => {
-    void interest.toggle(
-      id,
-      cloudEntry.needsRecordUpgrade
-        ? async () => {
-            await persist(trip);
-          }
-        : undefined,
-    );
-  };
+  const toggleInterest = (id: string) => void interest.toggle(id);
   const renderInterest = (activityId: string, name?: string) => (
     <InterestGroup
       interest={interest}

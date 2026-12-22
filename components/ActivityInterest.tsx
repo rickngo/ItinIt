@@ -60,7 +60,7 @@ export function useActivityInterest(
   }, [signal]);
 
   const rows = useMemo(() => (state?.scope === scope ? state.rows : []), [state, scope]);
-  async function toggle(activityId: string, prepareCloud?: () => Promise<void>) {
+  async function toggle(activityId: string) {
     if (writeLock.current || state?.scope !== scope) return;
     writeLock.current = true;
     setWriting(true);
@@ -69,7 +69,6 @@ export function useActivityInterest(
       const others = rows.filter((r) => r.activityId !== activityId || r.userId !== viewer);
       const interested = others.length === rows.length;
       setState({ scope, rows: interested ? [...rows, { activityId, userId: viewer, name: "" }] : others });
-      await prepareCloud?.();
       const next = await setActivityInterest(tripId, activityId, interested);
       if (request === generation.current) setState({ scope, rows: next });
     } catch (err) {
