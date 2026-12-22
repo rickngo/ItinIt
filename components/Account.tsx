@@ -3,7 +3,7 @@ import { LogOut } from "lucide-react";
 import { saveAccountName, signOut, type Account, type CloudTrip } from "@/lib/cloud";
 import { travelerPlans } from "@/lib/planning";
 import { useItineraryNames } from "./ItineraryNames";
-import { Dialog } from "./Forms";
+import { Dialog } from "./Dialog";
 
 export function AccountSettings({
   account,

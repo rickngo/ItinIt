@@ -1,7 +1,7 @@
 import { useItineraryNames } from "./ItineraryNames";
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Plus, UserPlus } from "lucide-react";
-import { Dialog } from "./Forms";
+import { Dialog } from "./Dialog";
 import {
   addDays,
   agendaItems,

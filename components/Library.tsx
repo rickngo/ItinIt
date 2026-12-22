@@ -15,7 +15,7 @@ import { InterestButton } from "./ActivityInterest";
 import type { ActivityInterest } from "@/lib/cloud";
 import { startActivityDrag, endActivityDrag } from "./agendaDrag";
 import { itemIcon, subcategories } from "./itemIcons";
-import { categoryNames } from "./Forms";
+import { categoryNames } from "./items";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
   stayOptions,

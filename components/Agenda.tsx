@@ -1,6 +1,6 @@
 "use client";
 
-import { categoryNames } from "./Forms";
+import { categoryNames } from "./items";
 import { OutingHeader } from "./OutingHeader";
 import { readableDays, timeGutter } from "./workspaceLayout";
 import { dateRange } from "@/lib/accommodation";

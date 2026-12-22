@@ -5,7 +5,7 @@ import { newRow, type Traveler, type TravelerAction, type Trip } from "@/lib/mod
 import { addTravelers, EditConflict, travelerPlans } from "@/lib/planning";
 import { useItineraryNames } from "./ItineraryNames";
 import { AccountLinks } from "./Account";
-import { Dialog } from "./Forms";
+import { Dialog } from "./Dialog";
 import { GuestEntry } from "./SplitEditor";
 import "./travelers.css";
 

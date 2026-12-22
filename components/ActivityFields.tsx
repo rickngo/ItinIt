@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { Check, Pencil } from "lucide-react";
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
-import { categoryNames } from "./Forms";
+import { categoryNames } from "./items";
 import { subcategories } from "./itemIcons";
 import { labels, type ActivityEdits, type Field, type Values } from "./useActivityEdits";
 import { WebsiteLink } from "./WebsiteLink";

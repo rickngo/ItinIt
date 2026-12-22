@@ -1,6 +1,7 @@
 "use client";
 import { useState, type CSSProperties } from "react";
-import { categoryNames, Dialog } from "./Forms";
+import { Dialog } from "./Dialog";
+import { categoryNames } from "./items";
 import type { Category, Trip } from "@/lib/model";
 
 export type Palette = Record<string, string>;

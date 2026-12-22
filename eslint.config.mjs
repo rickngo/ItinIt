@@ -19,6 +19,11 @@ export default defineConfig([
     },
   },
   {
+    // Only the app's own files: following imports into the test database's build overflows the parser.
+    files: ["app/**", "components/**", "lib/**"],
+    rules: { "import/no-cycle": "error" },
+  },
+  {
     // Trip rules stay independent of the screens that use them.
     files: ["lib/**"],
     rules: {

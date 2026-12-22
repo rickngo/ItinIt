@@ -18,7 +18,7 @@ import Agenda from "./Agenda";
 import { useAgendaSettings } from "./AgendaSettings";
 import { designColors } from "./CategoryColors";
 import type { Design } from "./Appearance";
-import { Dialog } from "./Forms";
+import { Dialog } from "./Dialog";
 import { ItineraryNames } from "./ItineraryNames";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 import { WebsiteLink } from "./WebsiteLink";

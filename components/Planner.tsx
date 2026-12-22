@@ -63,7 +63,9 @@ import {
   personalEdit,
   resizeSplit,
 } from "@/lib/planning";
-import { Dialog, ItemForm, TripForm, blankItem, categoryNames } from "./Forms";
+import { Dialog } from "./Dialog";
+import { ItemForm, TripForm } from "./Forms";
+import { blankItem, categoryNames } from "./items";
 import {
   journeysFor,
   transportLeg,

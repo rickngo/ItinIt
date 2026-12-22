@@ -11,7 +11,7 @@ import {
   type SavedActivity,
   type Trip,
 } from "@/lib/model";
-import { DeleteDialogAction } from "./Forms";
+import { DeleteDialogAction } from "./Dialog";
 import { RemoveDialog } from "./RemoveDialog";
 import { ActivityField, ActivityFieldSet, SaveFeedback } from "./ActivityFields";
 import { placementLabel } from "./activityRows";

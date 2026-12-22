@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from "react";
 import { LoaderCircle, Plus } from "lucide-react";
 import { cloudConfigured, saveCloudTrip, signInGoogle, signOut, type Account } from "@/lib/cloud";
-import { Dialog, TripForm } from "./Forms";
+import { Dialog } from "./Dialog";
+import { TripForm } from "./Forms";
 import { Swallow } from "./TripArtwork";
 import type { TripsStore } from "./useTrips";
 import "./welcome.css";

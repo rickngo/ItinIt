@@ -1,6 +1,6 @@
 import { formatDate, formatTime, reusableActivities, type Item, type Trip } from "@/lib/model";
 import type { ActivityInterest } from "@/lib/cloud";
-import { categoryNames } from "./Forms";
+import { categoryNames } from "./items";
 
 export const columns = {
   name: "Activity",

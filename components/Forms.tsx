@@ -1,8 +1,8 @@
 "use client";
 
 import { useItineraryNames } from "./ItineraryNames";
-import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, Clock3, Trash2, X } from "lucide-react";
+import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { CalendarDays, CalendarPlus, Clock3 } from "lucide-react";
 import {
   addDays,
   formatDate,
@@ -18,7 +18,6 @@ import {
   zoneAtInstant,
   zoneForClock,
   type TimeRange,
-  DEFAULT_VISIT_DURATION,
   emptyTrip,
   makeRange,
   MAX_SUGGESTED_DURATION,
@@ -34,6 +33,8 @@ import { isCalendarDate } from "@/lib/legacy";
 import { updateTripDetails } from "@/lib/planning";
 import { isTimeZone, timeZoneNames, zoneName } from "@/lib/timeZones";
 import { readTicket, TicketFields, ticketInput, TicketSummary } from "./TicketTimes";
+import { Dialog, DeleteDialogAction } from "./Dialog";
+import { categoryNames, defaultEnd, timeString } from "./items";
 import { RequiredLabel } from "./RequiredLabel";
 import { WebsiteLink } from "./WebsiteLink";
 import { TimeZoneField } from "./TimeZoneField";
@@ -42,102 +43,6 @@ import { RemoveDialog } from "./RemoveDialog";
 import { ActivityFieldSet, type FieldSource } from "./ActivityFields";
 import Options, { OptionReview, optionBooking, type OptionDecision } from "./Options";
 
-export function Dialog({
-  title,
-  children,
-  headerActions,
-  onClose,
-}: {
-  title: string;
-  children: ReactNode;
-  headerActions?: ReactNode;
-  onClose: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const backdropPressed = useRef(false);
-  const heading = useId();
-
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    element.showModal();
-    element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => element.close();
-  }, []);
-
-  function outsideDialog(event: {
-    target: EventTarget;
-    currentTarget: HTMLDialogElement;
-    clientX: number;
-    clientY: number;
-  }) {
-    if (event.target !== event.currentTarget) return false;
-    const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
-    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
-  }
-
-  return (
-    <dialog
-      ref={dialog}
-      className="dialog"
-      aria-labelledby={heading}
-      onCancel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-      }}
-      onPointerDown={(event) => {
-        backdropPressed.current = outsideDialog(event);
-      }}
-      onClick={(event) => {
-        if (backdropPressed.current && outsideDialog(event)) onClose();
-        backdropPressed.current = false;
-      }}
-    >
-      <header>
-        <h2 id={heading}>{title}</h2>
-        <div className="dialog-header-actions">
-          {headerActions}
-          <button type="button" className="icon" aria-label="Close dialog" onClick={onClose}>
-            <X size={18} />
-          </button>
-        </div>
-      </header>
-      {children}
-    </dialog>
-  );
-}
-
-export function DeleteDialogAction({
-  label,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="icon dialog-delete"
-      aria-label={label}
-      data-hint={label}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Trash2 size={16} aria-hidden="true" />
-    </button>
-  );
-}
-
-export const categoryNames: Record<Category, string> = {
-  activity: "Activity",
-  food: "Food & drink",
-  hotel: "Stay",
-  transport: "Transport",
-};
-
 type Placement = "library" | "anytime" | "timed";
 type PlanType = "activity" | "block" | "choice";
 
@@ -145,10 +50,6 @@ const placementOptions = [
   { value: "anytime", label: "Anytime", Icon: CalendarDays },
   { value: "timed", label: "Timed", Icon: Clock3 },
 ] as const;
-
-function timeString(minutes: number): string {
-  return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
-}
 
 function clockTime(time: string | null): string {
   return time ? timeString(timeMinutes(time) % 1440) : "";
@@ -162,26 +63,6 @@ function splitInterval(time: TimeRange) {
   return (
     formatDate(start.date) + " · " + formatTime(start.time) + "–" + formatTime(end.time) + " · " + start.zone
   );
-}
-
-function defaultEnd(start: string): string {
-  return timeString(Math.min(timeMinutes(start) + DEFAULT_VISIT_DURATION, 2879));
-}
-
-export function blankItem(date: string | null, time: string | null, category: Category): Item {
-  return {
-    id: newId(),
-    title: "",
-    category,
-    date,
-    time,
-    endTime: time ? defaultEnd(time) : null,
-    endDate: category === "hotel" && date ? addDays(date, 1) : null,
-    location: "",
-    notes: "",
-    url: "",
-    booked: false,
-  };
 }
 
 function message(error: unknown, fallback: string): string {

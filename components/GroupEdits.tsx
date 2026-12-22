@@ -11,7 +11,8 @@ import {
   type ActivityChanges,
   type GroupAction,
 } from "@/lib/planning";
-import { Dialog, categoryNames } from "./Forms";
+import { Dialog } from "./Dialog";
+import { categoryNames } from "./items";
 import { subcategories } from "./itemIcons";
 import type { Selection, Task } from "./selection";
 import { changeReview } from "./changeReview";

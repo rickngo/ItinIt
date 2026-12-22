@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Dialog } from "./Forms";
+import { Dialog } from "./Dialog";
 
 /** Asks before anything is removed or deleted. The children say what else goes with it. */
 export function RemoveDialog({

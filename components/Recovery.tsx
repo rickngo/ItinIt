@@ -3,7 +3,7 @@ import { Undo2, Redo2 } from "lucide-react";
 import { CloudConflictError } from "@/lib/cloud";
 import { EditConflict, reverseEdit, type PersonalEdit } from "@/lib/planning";
 import type { Trip } from "@/lib/model";
-import { Dialog } from "./Forms";
+import { Dialog } from "./Dialog";
 import { Impact, ConfirmChange, saveError, type Review } from "./GroupEdits";
 import { changeReview } from "./changeReview";
 import { useItineraryNames } from "./ItineraryNames";

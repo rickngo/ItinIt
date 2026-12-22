@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { newRow, type Trip, type SavedActivity } from "@/lib/model";
-import { Dialog } from "./Forms";
+import { Dialog } from "./Dialog";
 import { subcategories, transportPresets } from "./itemIcons";
 
 export default function ModeDialog({
