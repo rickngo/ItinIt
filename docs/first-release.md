@@ -313,6 +313,8 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 - [x] Use a neutral color for **Add stay** on a new trip. Every night started out red.
 - [x] Choose one clock format. Times read as AM/PM throughout.
 - [x] Open and close the Library and the details panel without moving the toolbar. The details panel slides over the calendar. The days still make room for the Library.
+- [ ] Keep the image in the top banner still while a change saves. It moves now. Rick will say when to fix this.
+- [ ] While something is dragged on the calendar, show only its new time period, without the separate start time. Rick will say when to fix this.
 
 **Tests**
 
