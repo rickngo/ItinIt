@@ -1,0 +1,11 @@
+# Docs and records keep the layout they were written with.
+*.md
+docs/
+.claude/
+.agents/
+supabase/migrations/
+
+# Written by tools.
+package-lock.json
+eslint-suppressions.json
+next-env.d.ts

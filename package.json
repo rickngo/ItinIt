@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test:rules": "playwright test --config playwright.rules.config.ts"
   },
   "dependencies": {
@@ -32,6 +34,7 @@
     "@types/ws": "^8.18.2",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.0",
     "ws": "^8.23.4"
   }
