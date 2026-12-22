@@ -95,7 +95,15 @@ export function useStayForm(props: StayFormProps) {
     ),
   );
   const [chosen, choose] = useState(original?.comparing ? undefined : original?.activityId);
-  const [dates, setDates] = useState<Dates>({ checkIn: initial.date!, checkOut: initial.endDate! });
+  const [dates, setDates] = useState<Dates>(
+    editor.stayDates ?? { checkIn: initial.date!, checkOut: initial.endDate! },
+  );
+  // Dragging the stay to other dates while its form is open.
+  const [dragged, setDragged] = useState(editor.stayDates);
+  if (editor.stayDates !== dragged) {
+    setDragged(editor.stayDates);
+    if (editor.stayDates) setDates(editor.stayDates);
+  }
   const [arrival, setArrival] = useState(original?.arrival);
   const [departure, setDeparture] = useState(original?.departure);
   const [notes, setNotes] = useState(original?.notes);
@@ -178,9 +186,6 @@ export function useStayForm(props: StayFormProps) {
         ?.querySelector<HTMLElement>("input[placeholder='Hotel or place to stay'], input[type=date], select")
         ?.focus({ preventScroll: true });
   }, [visible]);
-  useEffect(() => {
-    if (editor.stayDates) setDates(editor.stayDates);
-  }, [editor.stayDates]);
   const available = hotels.filter((a) => !options.some((o) => o.activityId === a.id));
   function addOption() {
     const hotel = available.find((a) => a.id === alternative) ?? { ...blank(), name: name.trim() };

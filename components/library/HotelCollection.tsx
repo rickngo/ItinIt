@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   CalendarDays,
   ChevronDown,
@@ -13,6 +13,8 @@ import { differentStayDates, formatDate, type HotelStay, type SavedActivity, sta
 import { dateRange, nightCount, quoteAmounts, sameDates } from "@/lib/accommodation";
 import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading } from "../ui/CollectionHeading";
+import { useScoped } from "../ui/useScoped";
+import { useStored } from "../ui/useStored";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { compare } from "./activityRows";
 
@@ -30,6 +32,9 @@ function reservations({ a, stays }: HotelRow) {
     })
     .sort((x, y) => compare(x.stay.checkIn, y.stay.checkIn));
 }
+
+const nothing = new Set<string>();
+const none: string[] = [];
 
 export function HotelCollection({
   viewer,
@@ -69,32 +74,11 @@ export function HotelCollection({
   onCompare: (ids: string[]) => void;
 }) {
   const preference = "itinit.group.hotels." + viewer;
-  const [preferred, setPreferred] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const stored = useStored(preference);
+  const preferred = stored.value !== "";
   const [folded, fold] = useState(new Set<string>());
-  const [filtered, foldFiltered] = useState(new Set<string>());
-  const [picked, pick] = useState<string[]>([]);
-  useLayoutEffect(() => {
-    let grouped = true;
-    try {
-      grouped = localStorage.getItem(preference) !== "";
-    } catch {
-      /* Optional setting. */
-    }
-    setPreferred(grouped);
-    setFailed(false);
-    pick([]);
-  }, [preference]);
-  function chooseGroup(grouped: boolean) {
-    setPreferred(grouped);
-    try {
-      localStorage.setItem(preference, grouped ? "region" : "");
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }
-  useLayoutEffect(() => foldFiltered(new Set()), [filterKey]);
+  const [filtered, foldFiltered] = useScoped(filterKey, nothing);
+  const [picked, pick] = useScoped<string[]>(viewer, none);
   const collapsed = searching ? filtered : folded;
   const setCollapsed = searching ? foldFiltered : fold;
   const choices = picked.flatMap((id) => hotels.filter((h) => h.id === id));
@@ -245,7 +229,7 @@ export function HotelCollection({
             <select
               aria-label="Group hotels"
               value={preferred ? "region" : ""}
-              onChange={(e) => chooseGroup(!!e.target.value)}
+              onChange={(e) => stored.save(e.target.value)}
             >
               <option value="region">Group by region</option>
               <option value="">No grouping</option>
@@ -315,9 +299,10 @@ export function HotelCollection({
           <button onClick={() => pick([])}>Clear {choices.length} selected</button>
         </div>
       )}
-      {failed && (
+      {stored.failed && (
         <p role="status">
-          Couldn’t save grouping on this device. <button onClick={() => chooseGroup(preferred)}>Retry</button>
+          Couldn’t save grouping on this device.{" "}
+          <button onClick={() => stored.save(preferred ? "region" : "")}>Retry</button>
         </p>
       )}
       <div className="hotel-results" data-cards={cards}>

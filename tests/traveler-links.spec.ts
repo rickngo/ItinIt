@@ -337,8 +337,8 @@ test.describe("local account sessions", () => {
     await p.reload();
     await expect(viewer(p).locator("option:checked")).toHaveText("River (you)");
     const after = await row(2, t.id);
-    expect(after.trip.travelers.filter((a: { name: string }) => a.name === "River")).toHaveLength(1);
-    expect(after.access.selfId).toBe(after.trip.travelers.at(-1).id);
+    expect(after.trip.travelers.filter((a) => a.name === "River")).toHaveLength(1);
+    expect(after.access.selfId).toBe(after.trip.travelers.at(-1)!.id);
   });
 
   test("a helper can delete an unlinked traveler, while a solo owner can still manage people", async ({
@@ -584,7 +584,7 @@ test(
       await old.rpc(2, "load_trips");
       const claimed = await old.rpc(2, "change_traveler", linked.id, 1, "claim", "Amy");
       await old.joining();
-      const migrated = (await old.rpc(2, "load_trips")).find((r: { trip: Trip }) => r.trip.id === linked.id);
+      const migrated = (await old.rpc(2, "load_trips")).find((r) => r.trip.id === linked.id)!;
       expect(migrated.trip).toEqual(claimed.trip);
       expect(migrated.access).toEqual(claimed.access);
       expect(migrated.revision).toEqual(claimed.revision);

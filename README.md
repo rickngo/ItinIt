@@ -32,8 +32,6 @@ npm test
 
 `npm run test:rules` runs the tests tagged `@rules`. They need no browser or build, so they finish in seconds. Tag a new test that way when it doesn't open a page. GitHub runs the type check, the linter and all tests on every push to `codex/beta` and `main` ([workflow](.github/workflows/checks.yml)).
 
-[eslint-suppressions.json](eslint-suppressions.json) counts the findings that were there before the linter. New ones fail. When you fix an old one, run `npx eslint . --prune-suppressions`.
-
 For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100 and 3165 free so Playwright can start the app and a [local cloud fixture](tests/cloudFixture.ts). The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 
 To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. Build it with the fixture settings below, because every test signs in with a fictional account. The offline checks need a production build. Run the server and the tests in separate terminals.

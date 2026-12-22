@@ -116,6 +116,7 @@ export function OutingHeader({
       suppressFocus.current = false;
     }
   }
+  const onDismiss = useEffectEvent(dismiss);
   useEffect(() => {
     if (!lifted) return;
     const region = header.current!.closest(".ag-region")!;
@@ -128,12 +129,12 @@ export function OutingHeader({
         region.querySelector(".ag-suggestions")?.contains(target)
       )
         return;
-      dismiss(false);
+      onDismiss(false);
     }
     function escape(event: KeyboardEvent) {
       if (event.key === "Escape" && !expanded) {
         event.preventDefault();
-        dismiss(true);
+        onDismiss(true);
       }
     }
     document.addEventListener("pointerdown", outside);

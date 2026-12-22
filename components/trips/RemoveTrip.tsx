@@ -23,21 +23,21 @@ export function RemoveTrip({
   const [people, setPeople] = useState<string[] | undefined>(owner ? undefined : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const check = useCallback(async () => {
-    setError("");
-    try {
-      const [editors, link] = await Promise.all([listEditors(trip.id), getViewLink(trip.id)]);
-      setPeople([
-        ...editors.map(({ email, accepted }) => {
-          const name = members.find((m) => m.email.toLowerCase() === email)?.name;
-          return name ? name + " (" + email + ")" : email + (accepted ? "" : " (invited)");
-        }),
-        ...(link ? ["Anyone with the view link"] : []),
-      ]);
-    } catch (e) {
-      setError(message(e));
-    }
-  }, [trip.id, members]);
+  const check = useCallback(
+    () =>
+      Promise.all([listEditors(trip.id), getViewLink(trip.id)]).then(
+        ([editors, link]) =>
+          setPeople([
+            ...editors.map(({ email, accepted }) => {
+              const name = members.find((m) => m.email.toLowerCase() === email)?.name;
+              return name ? name + " (" + email + ")" : email + (accepted ? "" : " (invited)");
+            }),
+            ...(link ? ["Anyone with the view link"] : []),
+          ]),
+        (e) => setError(message(e)),
+      ),
+    [trip.id, members],
+  );
   useEffect(() => {
     if (owner) void check();
   }, [owner, check]);
@@ -91,7 +91,13 @@ export function RemoveTrip({
             Cancel
           </button>
           {!people && error ? (
-            <button className="primary" onClick={() => void check()}>
+            <button
+              className="primary"
+              onClick={() => {
+                setError("");
+                void check();
+              }}
+            >
               Try again
             </button>
           ) : (

@@ -30,7 +30,7 @@ const outside = ({ n, id }: Planner, trip: Trip): Trip =>
   JSON.parse(JSON.stringify(copyTrip(trip, id)).replaceAll('"' + me + '"', '"' + self(n) + '"'));
 
 export async function row(n: number, id: string) {
-  return (await rpc(n, "load_trips")).find((r: { trip: Trip }) => r.trip.id === id);
+  return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;
 }
 
 /** The signed-in person's number, for calling the database as them. */

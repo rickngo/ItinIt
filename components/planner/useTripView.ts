@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import { itineraryNames, newRow, type Trip } from "@/lib/model";
+import { useStored } from "../ui/useStored";
 
 /** Whose itinerary is on screen, and what everyone is called there. */
 export function useTripView(trip: Trip, cloudEntry: CloudTrip, accountId: string) {
@@ -15,29 +16,13 @@ export function useTripView(trip: Trip, cloudEntry: CloudTrip, accountId: string
       s.paths.filter((p) => !p.travelerIds.length).map((p) => ({ ...newRow(trip, p.id), name: p.name })),
     ),
   ];
-  const [view, setView] = useState<{ key: string; id: string }>();
-  useEffect(() => {
-    try {
-      setView({ key: viewKey, id: sessionStorage.getItem(viewKey) ?? "" });
-    } catch {
-      setView(undefined);
-    }
-  }, [viewKey]);
+  const view = useStored(viewKey, "session");
   const defaultPerson = self ??
     trip.travelers[0] ?? { ...newRow(trip, identity ?? "unassigned"), name: "Traveler" };
-  const viewer =
-    profiles.find((t) => view?.key === viewKey && t.id === view.id) ?? self ?? profiles[0] ?? defaultPerson;
+  const viewer = profiles.find((t) => t.id === view.value) ?? self ?? profiles[0] ?? defaultPerson;
   // A legacy path label can open a schedule, but it is never a guest's name or ID.
   const planningFor = trip.travelers.find((t) => t.id === viewer.id) ?? defaultPerson;
   const travelerId = viewer.id;
 
-  function select(id: string) {
-    setView({ key: viewKey, id });
-    try {
-      sessionStorage.setItem(viewKey, id);
-    } catch {
-      /* The current tab can still switch. */
-    }
-  }
-  return { identity, labels, profiles, viewer, planningFor, travelerId, select };
+  return { identity, labels, profiles, viewer, planningFor, travelerId, select: view.save };
 }

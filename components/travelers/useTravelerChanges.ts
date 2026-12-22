@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import { newRow, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers } from "@/lib/planning";
 import type { Overlay } from "../planner/overlay";
 import type { TripSaves } from "../planner/useTripSaves";
+import { useStored } from "../ui/useStored";
 
 /** Links between accounts and travelers, and the question who you are in this trip. */
 export function useTravelerChanges({
@@ -27,36 +28,19 @@ export function useTravelerChanges({
   switchProfile: (id: string) => void;
   setResult: (text: string) => void;
 }) {
-  const [deferred, setDeferred] = useState<Set<string>>(() => new Set());
-  const deferKey = "itinit.defer." + historyKey;
+  const deferral = useStored("itinit.defer." + historyKey, "session");
+  const deferred = deferral.value !== null;
   useEffect(() => {
-    if (!cloudEntry.access.prompt || overlay || deferred.has(deferKey)) return;
-    try {
-      if (sessionStorage.getItem(deferKey)) {
-        setDeferred((keys) => new Set(keys).add(deferKey));
-        return;
-      }
-    } catch {
-      /* A failed preference can still be remembered in memory. */
-    }
+    if (!cloudEntry.access.prompt || overlay || deferred) return;
     open({ kind: "travelers", joining: true });
-  }, [cloudEntry, overlay, deferred, deferKey, open]);
+  }, [cloudEntry, overlay, deferred, open]);
   async function changeTraveler(action: TravelerAction) {
     if (action.action === "dismiss") {
       try {
         await persist(trip, false, trip, { traveler: action });
-        try {
-          sessionStorage.removeItem(deferKey);
-        } catch {
-          /* Saved on the account. */
-        }
+        deferral.save(null);
       } catch {
-        setDeferred((keys) => new Set(keys).add(deferKey));
-        try {
-          sessionStorage.setItem(deferKey, "1");
-        } catch {
-          /* Keep the agenda available. */
-        }
+        deferral.save("1");
       }
       open(null);
       return;
@@ -69,11 +53,7 @@ export function useTravelerChanges({
         : await persist(trip, false, trip, { traveler: action });
     if (!saved) return;
     open(null);
-    try {
-      sessionStorage.removeItem(deferKey);
-    } catch {
-      /* The account holds the latest choice. */
-    }
+    deferral.save(null);
     if (action.action === "create" || action.action === "claim" || action.action === "switch") {
       const person =
         action.action === "create"
@@ -92,5 +72,5 @@ export function useTravelerChanges({
     } else setResult(name + (action.action === "unlink" ? " · Account unlinked" : " · Traveler deleted"));
   }
 
-  return { changeTraveler, choiceDeferred: cloudEntry.access.prompt && deferred.has(deferKey) };
+  return { changeTraveler, choiceDeferred: cloudEntry.access.prompt && deferred };
 }

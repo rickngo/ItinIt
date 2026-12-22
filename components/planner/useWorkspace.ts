@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { isCalendarDate } from "@/lib/model";
 import type { LibrarySection } from "../library/Library";
+import { useScoped } from "../ui/useScoped";
+import { useStored } from "../ui/useStored";
 import { libraryWidth, navigation, railWidth, timeGutter } from "./workspaceLayout";
 
 export function useWorkspaceLayout() {
@@ -24,52 +26,47 @@ export function useWorkspaceLayout() {
 }
 
 export type LibraryType = LibrarySection | "all";
+const sections: LibraryType[] = ["activity", "hotel", "transport", "all"];
 
 type Preferences = {
   day: string;
   section: LibraryType;
   collapsed: boolean;
 };
-const defaults: Preferences = { day: "", section: "activity", collapsed: false };
+
+function read(value: string | null): Preferences {
+  let stored: Record<string, unknown> = {};
+  try {
+    stored = JSON.parse(value ?? "{}") ?? {};
+  } catch {
+    /* Start over. */
+  }
+  const { day, collapsed, section } = stored;
+  return {
+    day: typeof day === "string" && isCalendarDate(day) ? day : "",
+    collapsed: collapsed === true,
+    section: sections.find((s) => s === section) ?? "activity",
+  };
+}
 
 export function useWorkspace(key: string, compact: boolean) {
-  const [drawer, setDrawer] = useState(false);
-  const [state, setState] = useState({ key: "", ...defaults });
-  const current = state.key === key ? state : defaults;
-
-  useEffect(() => {
-    setDrawer(false);
-    try {
-      const stored = JSON.parse(localStorage.getItem(key) || "{}");
-      setState({
-        key,
-        day: isCalendarDate(stored.day) ? stored.day : "",
-        collapsed: stored.collapsed === true,
-        section: ["hotel", "transport", "all"].includes(stored.section) ? stored.section : "activity",
-      });
-    } catch {
-      setState({ key, ...defaults });
-    }
-  }, [key]);
-  useEffect(() => {
-    if (state.key !== key) return;
-    const { day, section, collapsed } = state;
-    try {
-      localStorage.setItem(key, JSON.stringify({ day, section, collapsed }));
-    } catch {
-      // Device preferences are optional, even when the trip lives in the cloud.
-    }
-  }, [key, state]);
+  const [drawer, setDrawer] = useScoped(key, false);
+  const stored = useStored(key);
+  const current = useMemo(() => read(stored.value), [stored.value]);
+  const change = (update: (current: Preferences) => Partial<Preferences>) =>
+    stored.save((value) => {
+      const latest = read(value);
+      return JSON.stringify({ ...latest, ...update(latest) });
+    });
 
   return {
-    loaded: state.key === key,
     day: current.day,
     section: compact && current.section === "all" ? "activity" : current.section,
     open: compact ? drawer : !current.collapsed,
-    focus: (day: string) => setState((prev) => ({ ...prev, day })),
-    select: (section: LibraryType) => setState((prev) => ({ ...prev, section })),
+    focus: (day: string) => void change(() => ({ day })),
+    select: (section: LibraryType) => void change(() => ({ section })),
     toggle: () =>
-      compact ? setDrawer(!drawer) : setState((prev) => ({ ...prev, collapsed: !prev.collapsed })),
+      compact ? setDrawer(!drawer) : void change(({ collapsed }) => ({ collapsed: !collapsed })),
     closeDrawer: () => setDrawer(false),
   };
 }

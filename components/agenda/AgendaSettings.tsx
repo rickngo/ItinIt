@@ -1,9 +1,11 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Check, ChevronRight, List, Maximize2, Minimize2 } from "lucide-react";
 import { z } from "zod";
 import { flightLandings, formatTime, localEndpoint, type Trip, zoneAtInstant } from "@/lib/model";
 import type { SettingsPage } from "../planner/Appearance";
 import type { Palette } from "../ui/CategoryColors";
+import { useScoped } from "../ui/useScoped";
+import { useStored } from "../ui/useStored";
 import { CardSample, cardSettings, type CardSettings } from "./AgendaCard";
 
 const densities = ["Auto", "1", "3", "5", "7"] as const;
@@ -28,27 +30,15 @@ export const initialSettings: AgendaSettings = {
 };
 
 function usePreference<T>(key: string, schema: z.ZodType<T>, initial: T) {
-  const [stored, setStored] = useState<{ key: string; value: T }>();
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    setError(false);
+  const stored = useStored(key);
+  const value = useMemo(() => {
     try {
-      const result = schema.safeParse(JSON.parse(localStorage.getItem(key) || "null"));
-      setStored({ key, value: result.success ? result.data : initial });
+      return schema.parse(JSON.parse(stored.value ?? "null"));
     } catch {
-      setStored({ key, value: initial });
+      return initial;
     }
-  }, [key, schema, initial]);
-  function save(value: T) {
-    setStored({ key, value });
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      setError(false);
-    } catch {
-      setError(true);
-    }
-  }
-  return { value: stored?.key === key ? stored.value : initial, save, error };
+  }, [stored.value, schema, initial]);
+  return { value, save: (next: T) => stored.save(JSON.stringify(next)), error: stored.failed };
 }
 
 const defaultCards = cardSettings.parse({});
@@ -56,13 +46,9 @@ export function useAgendaSettings(trip: Trip, traveler: string, person?: string)
   const key = traveler + "." + trip.id;
   const agenda = usePreference("itinit.agenda." + key, settings, initialSettings);
   const cards = usePreference("itinit.cards." + traveler, cardSettings, defaultCards);
-  const [mode, setReview] = useState<boolean | "everyone">(false);
-  const [panel, setPanel] = useState<"hours" | "style">();
+  const [mode, setReview] = useScoped<boolean | "everyone">(key, false);
+  const [panel, setPanel] = useScoped<"hours" | "style" | undefined>(key, undefined);
   const [now, setNow] = useState<{ day: string; time: string }>();
-  useEffect(() => {
-    setReview(false);
-    setPanel(undefined);
-  }, [key]);
   useEffect(() => {
     const landings = flightLandings(trip, undefined, person);
     function update() {
@@ -106,19 +92,20 @@ export function useAgendaSettings(trip: Trip, traveler: string, person?: string)
 type Controls = ReturnType<typeof useAgendaSettings>;
 
 export function AgendaControls({ settings: s, onReview }: { settings: Controls; onReview: () => void }) {
+  const { review, setReview } = s;
   useEffect(() => {
-    if (!s.review) return;
+    if (!review) return;
     function escape(event: KeyboardEvent) {
       if (
         event.key === "Escape" &&
         !event.defaultPrevented &&
         !document.querySelector("dialog[open], :popover-open")
       )
-        s.setReview(false);
+        setReview(false);
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [s.review, s.setReview]);
+  }, [review, setReview]);
   const focus = s.everyone ? "Exit overview" : s.review ? "Exit focus mode" : "Focus mode";
   return (
     <div className="agenda-controls">

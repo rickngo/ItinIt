@@ -1,4 +1,12 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { ChevronLeft, Moon, Settings, Sun, X } from "lucide-react";
 
 const designs = {
@@ -35,10 +43,18 @@ function readAppearance(): Preferences {
   }
 }
 
+const never = () => () => {};
+
 export function useAppearance() {
-  const [value, setValue] = useState(initial);
+  const [chosen, setValue] = useState<Preferences>();
+  // The server can't read this device, so the first render uses the defaults.
+  const onDevice = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const value = useMemo(() => chosen ?? (onDevice ? readAppearance() : initial), [chosen, onDevice]);
   const [unsaved, setUnsaved] = useState(false);
-  useLayoutEffect(() => setValue(readAppearance()), []);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = value.dark ? "dark" : "light";

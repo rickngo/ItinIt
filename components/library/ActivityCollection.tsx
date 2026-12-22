@@ -13,6 +13,8 @@ import {
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/CategoryColors";
 import { CollectionHeading } from "../ui/CollectionHeading";
+import { useScoped } from "../ui/useScoped";
+import { useStored } from "../ui/useStored";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { ViewMenu } from "../ui/ViewMenu";
 import type { ActivityActions } from "./activityActions";
@@ -42,6 +44,8 @@ const sizes = {
 };
 
 /** The full list of saved activities, with search, grouping, columns and editing in place. */
+const nothing = new Set<string>();
+
 export default function ActivityCollection({
   trip,
   rows,
@@ -95,27 +99,8 @@ export default function ActivityCollection({
   }, [selected, view]);
   const { sort: order = "name", widths = {}, hidden = [] } = settings;
   const preference = "itinit.group.activities." + viewer;
-  const [preferred, setPreferred] = useState<ActivityGroup>("");
-  const [groupError, setGroupError] = useState(false);
-  useLayoutEffect(() => {
-    let saved = "";
-    try {
-      saved = localStorage.getItem(preference) ?? "";
-    } catch {
-      /* Optional device setting. */
-    }
-    setPreferred(groupFields.find((field) => field === saved) ?? "");
-    setGroupError(false);
-  }, [preference]);
-  function chooseGroup(value: ActivityGroup) {
-    setPreferred(value);
-    try {
-      localStorage.setItem(preference, value);
-      setGroupError(false);
-    } catch {
-      setGroupError(true);
-    }
-  }
+  const stored = useStored(preference);
+  const preferred: ActivityGroup = groupFields.find((field) => field === stored.value) ?? "";
   const keys = Object.keys(columns) as Column[];
   const visible = keys.filter((k) => !hidden.includes(k));
   const shown = rows.filter((r) => matches(r, query, settings.filters));
@@ -134,10 +119,9 @@ export default function ActivityCollection({
   const groups = activityGroups(rest, field);
   // Searching exposes matches without changing which sections were open before.
   const [folded, setFolded] = useState(new Set<string>());
-  const [searchFolded, setSearchFolded] = useState(new Set<string>());
+  const [searchFolded, setSearchFolded] = useScoped(JSON.stringify([query, settings.filters]), nothing);
   const searching = !!query.trim() || Object.values(settings.filters ?? {}).some((v) => v.length);
   useLayoutEffect(() => {
-    setSearchFolded(new Set());
     scroller.current?.scrollTo(0, 0);
   }, [query, settings.filters]);
   const collapsed = searching ? searchFolded : folded;
@@ -172,18 +156,19 @@ export default function ActivityCollection({
   }, [query, settings.filters, selection, orderIds, bulkIds]);
   const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 44px";
   // A frame can arrive before React mounts the new row or replaces an inline input.
-  const [focusTarget, requestFocus] = useState<FocusTarget>();
+  const [focus, setFocus] = useState<{ target: FocusTarget }>();
+  const requestFocus = (target: FocusTarget) => setFocus({ target });
   useLayoutEffect(() => {
-    if (!focusTarget) return;
+    if (!focus) return;
+    const { target } = focus;
     const button =
-      focusTarget !== "details" &&
+      target !== "details" &&
       scroller.current?.querySelector<HTMLButtonElement>(
-        `[data-activity="${CSS.escape(focusTarget.row)}"] .activity-title`,
+        `[data-activity="${CSS.escape(target.row)}"] .activity-title`,
       );
     if (button && button.offsetWidth) button.focus();
     else document.querySelector<HTMLInputElement>(".activity-fields input")?.focus();
-    requestFocus(undefined);
-  }, [focusTarget]);
+  }, [focus]);
   function resize(key: Column, value: number) {
     update({
       ...settings,
@@ -242,11 +227,7 @@ export default function ActivityCollection({
           )}
           {filters}
           <div className="activity-grouping">
-            <select
-              aria-label="Group by"
-              value={group}
-              onChange={(e) => chooseGroup(e.target.value as ActivityGroup)}
-            >
+            <select aria-label="Group by" value={group} onChange={(e) => stored.save(e.target.value)}>
               <option value="">No grouping</option>
               {groupFields
                 .filter((k) => k !== "region" || canGroupRegions)
@@ -331,10 +312,10 @@ export default function ActivityCollection({
             </button>
           </ViewMenu>
           {layout}
-          {groupError && (
+          {stored.failed && (
             <div className="filter-chips" role="alert">
               Couldn’t save grouping on this device.
-              <button className="activity-link" onClick={() => chooseGroup(preferred)}>
+              <button className="activity-link" onClick={() => stored.save(preferred)}>
                 Retry
               </button>
             </div>

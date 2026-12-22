@@ -30,7 +30,7 @@ export function TimeZoneField({
 }) {
   const id = useId();
   const listId = `${id}-options`;
-  const zones = useMemo(timeZoneNames, []);
+  const zones = useMemo(() => timeZoneNames(), []);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);

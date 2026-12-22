@@ -12,5 +12,5 @@ export function ItemIcon({
   subcategory?: string;
   size: number;
 }) {
-  return createElement(itemIcon(kind, subcategory), { size });
+  return createElement(itemIcon(kind, subcategory), { size, "aria-hidden": true });
 }

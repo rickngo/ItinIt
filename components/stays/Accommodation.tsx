@@ -1,7 +1,6 @@
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, ChevronRight, Columns2, GripVertical, Moon, Plus, TrainFront } from "lucide-react";
+import { CalendarDays, ChevronRight, Columns2, Plus } from "lucide-react";
 import {
-  addDays,
   daysBetween,
   differentStayDates,
   formatDate,
@@ -12,7 +11,6 @@ import {
 } from "@/lib/model";
 import {
   coverage,
-  dateRange,
   type Dates,
   nightCount,
   nightsLabel,
@@ -22,9 +20,7 @@ import {
 } from "@/lib/accommodation";
 import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading } from "../ui/CollectionHeading";
-import { ACTIVITY_DRAG_TYPE, draggedActivity } from "../agenda/agendaDrag";
-
-type Night = ReturnType<typeof coverage>[number];
+import { type Night, NightCell, type NightDrag } from "./NightCell";
 
 // Each stay occupies a separate grid item, even when two reservations share
 // a property. Overlapping items flow onto additional tracks within the week.
@@ -96,7 +92,7 @@ export function Accommodation({
   const length = nights.length + Number(departure);
   const width = Math.min(length, columns);
   const [target, setTarget] = useState("");
-  const drag = useRef<{ stay: HotelStay; edge: "start" | "end" | "move"; day: string } | null>(null);
+  const drag = useRef<NightDrag | null>(null);
   const counts = new Map<string, number>();
   for (const { status } of nights) {
     const label = status.startsWith("Comparing") ? "comparing" : stayWord(status).toLowerCase();
@@ -116,103 +112,6 @@ export function Accommodation({
       );
     }),
   );
-  function renderDate(day: string, night: Night, stay?: HotelStay, name?: string) {
-    const { override, leg } = night;
-    const status = stay ? stayStatus(stay) : night.status;
-    const gap = status === "Needs accommodation";
-    const handle = (edge: "start" | "end") =>
-      stay &&
-      !disabled && (
-        <span
-          className={"night-handle " + edge}
-          data-hint={edge === "start" ? "Change first night" : "Change last night"}
-          draggable
-          onDragStart={(e) => {
-            e.dataTransfer.setData("text/plain", stay.id);
-            drag.current = { stay, edge, day };
-          }}
-        >
-          <GripVertical size={14} />
-        </span>
-      );
-    return (
-      <div
-        key={day}
-        data-night={day}
-        data-target={target === day}
-        onDragEnd={() => {
-          drag.current = null;
-          setTarget("");
-        }}
-        onDragOver={(e) => {
-          if (disabled || (!drag.current && !draggedActivity())) return;
-          e.preventDefault();
-          setTarget(day);
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) setTarget("");
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setTarget("");
-          if (disabled) return;
-          const hotel = e.dataTransfer.getData(ACTIVITY_DRAG_TYPE);
-          if (trip.activities.some((a) => a.id === hotel && a.kind === "hotel")) return onAdd(day, hotel);
-          if (!drag.current) return;
-          const { stay, edge, day: source } = drag.current;
-          const checkIn = addDays(stay.checkIn, daysBetween(source, day));
-          const dates =
-            edge === "start"
-              ? { checkIn: day, checkOut: stay.checkOut }
-              : edge === "end"
-                ? { checkIn: stay.checkIn, checkOut: addDays(day, 1) }
-                : { checkIn, checkOut: addDays(checkIn, nightCount(stay)) };
-          onEdit(stay.id, dates);
-        }}
-      >
-        <button
-          disabled={disabled}
-          aria-label={
-            stay ? (stay.comparing ? status : name) + " · " + formatDate(day) : "Add stay for " + day
-          }
-          aria-description={[formatDate(day), status, !stay && override?.reason, stay && dateRange(stay)]
-            .filter(Boolean)
-            .join(" · ")}
-          onClick={() => (stay ? onEdit(stay.id) : onAdd(day))}
-          draggable={!!stay && !disabled}
-          onDragStart={(e) => {
-            if (!stay) return;
-            e.dataTransfer.setData("text/plain", stay.id);
-            drag.current = { stay, edge: "move", day };
-          }}
-        >
-          <time dateTime={day}>{formatDate(day, { weekday: "short", month: "short", day: "numeric" })}</time>
-          {!stay && (
-            <span className="night-copy">
-              <b>{gap ? "Add stay" : stayWord(status)}</b>
-              <span>
-                {gap ? (
-                  <Plus size={16} />
-                ) : status === "In transit" ? (
-                  <TrainFront size={16} />
-                ) : (
-                  <Moon size={16} />
-                )}
-                {gap
-                  ? stayWord(status)
-                  : override?.reason ||
-                    (status === "In transit" && leg?.route
-                      ? leg.route.from + " → " + leg.route.to
-                      : "Change")}
-              </span>
-            </span>
-          )}
-        </button>
-        {stay?.checkIn === day && handle("start")}
-        {stay?.checkOut === addDays(day, 1) && handle("end")}
-      </div>
-    );
-  }
   return (
     <section className="logistics accommodation">
       <CollectionHeading
@@ -290,7 +189,22 @@ export function Accommodation({
                       className="night-cells"
                       style={{ gridTemplateColumns: "repeat(" + dates.length + ", minmax(0, 1fr))" }}
                     >
-                      {dates.map((day) => renderDate(day, night, stay, property?.name))}
+                      {dates.map((day) => (
+                        <NightCell
+                          key={day}
+                          day={day}
+                          night={night}
+                          stay={stay}
+                          name={property?.name}
+                          trip={trip}
+                          disabled={disabled}
+                          dragRef={drag}
+                          target={target}
+                          setTarget={setTarget}
+                          onAdd={onAdd}
+                          onEdit={onEdit}
+                        />
+                      ))}
                     </div>
                     {stay && (
                       <div className="night-copy">

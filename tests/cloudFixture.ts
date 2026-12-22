@@ -5,6 +5,8 @@ import { createServer } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
 import { readFileSync, readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import type { ActivityInterest, CloudTrip } from "../lib/cloud";
+import type { AccountName, Trip } from "../lib/model";
 
 const port = 3165;
 export const fixtureUrl = "http://127.0.0.1:" + port;
@@ -26,7 +28,7 @@ export function session(n: number) {
   };
 }
 /** Call the running fixture as a user. 0 is anonymous. */
-export async function rpc(n: number, method: keyof typeof methods, ...args: unknown[]): Promise<any> {
+export async function rpc<M extends Method>(n: number, method: M, ...args: unknown[]): Promise<Answers[M]> {
   const response = await fetch(fixtureUrl + "/rest/v1/rpc/itinit_" + method, {
     method: "POST",
     headers: n ? { Authorization: "Bearer fictional-" + n } : {},
@@ -47,7 +49,30 @@ export async function login(page: Page, n: number, trip: string) {
   await page.goto("/");
 }
 
-const methods = {
+type Answers = {
+  load_trips: CloudTrip[];
+  load_trip: CloudTrip | null;
+  account_name: AccountName;
+  save_name: AccountName;
+  save_trip: CloudTrip;
+  change_traveler: CloudTrip;
+  assign_traveler: CloudTrip;
+  list_editors: { email: string; accepted: boolean }[];
+  view_link: string | null;
+  enable_link: string;
+  reset_link: string;
+  read_link: Trip & { plans?: unknown };
+  activity_interests: ActivityInterest[];
+  set_activity_interest: ActivityInterest[];
+  invite_editor: void;
+  remove_editor: void;
+  delete_trip: void;
+  leave_trip: void;
+  revoke_link: void;
+};
+type Method = keyof Answers;
+
+const methods: Record<Method, string[]> = {
   load_trips: [],
   load_trip: ["id"],
   account_name: [],
@@ -103,12 +128,12 @@ export async function database() {
   const migrate = async (files: string[]) => {
     for (const file of files) await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
   };
-  async function rpc(n: number, method: keyof typeof methods, ...args: unknown[]) {
+  async function rpc<M extends Method>(n: number, method: M, ...args: unknown[]) {
     return db.transaction(async (tx) => {
       await tx.exec("set local role " + (n ? "authenticated" : "anon"));
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [n ? uid(n) : ""]);
       const params = args.map((_, i) => "$" + (i + 1)).join(",");
-      const result = await tx.query<{ value: any }>(
+      const result = await tx.query<{ value: Answers[M] }>(
         "select public.itinit_" + method + "(" + params + ") as value",
         args,
       );
@@ -182,7 +207,7 @@ export async function database() {
         Object.assign(user.user_metadata, preferences.get(n));
         return void res.end(JSON.stringify(user));
       }
-      const method = req.url?.split("?")[0].replace(/^\/rest\/v1\/rpc\/itinit_/, "") as keyof typeof methods;
+      const method = req.url?.split("?")[0].replace(/^\/rest\/v1\/rpc\/itinit_/, "") as Method;
       if (!Object.hasOwn(methods, method)) throw Error("Unexpected fixture request " + req.url);
       const args = JSON.parse(body || "{}");
       const result = await rpc(n, method, ...methods[method].map((k) => args["p_" + k] ?? null));

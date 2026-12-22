@@ -196,7 +196,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
             }}
             onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "preview", base: trip })}
             onResizeSplit={resizePlans}
-            focusDay={workspace.loaded ? workingDay : undefined}
+            focusDay={workingDay}
             editingDay={tab === "agenda" ? (panels.active?.initial.date ?? undefined) : undefined}
             panelOpen={
               !!panels.active || panel?.kind === "general" || (panel?.kind === "details" && !!selected)

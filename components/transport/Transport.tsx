@@ -16,7 +16,7 @@ import { zoneName } from "@/lib/timeZones";
 import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading, SidebarHeading } from "../ui/CollectionHeading";
 import { startDraftDrag } from "../agenda/agendaDrag";
-import { itemIcon } from "../ui/itemIcons";
+import { ItemIcon } from "../ui/ItemIcon";
 
 export function journeyRow(trip: Trip, journey: Journey) {
   const legs = journey.legs.map((l) => transportLeg(trip, l));
@@ -342,7 +342,6 @@ function Connection({ previous, next, adjacent }: { previous: Leg; next: Leg; ad
 function Departure({ row, zones }: { row: Row; zones: boolean }) {
   const { first, legs, title, modes, timed, status, elapsed, remaining, adjacent } = row;
   const last = legs.at(-1)!;
-  const Icon = itemIcon("transport", first.mode.subcategory);
   const booked = status === "Booked";
   const warn = row.warning;
   const changes = legs.length - 1;
@@ -351,7 +350,7 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
     <>
       <span className="journey-service">
         <span className="leg-icon" data-mode={first.mode.subcategory}>
-          <Icon size={21} aria-hidden="true" />
+          <ItemIcon kind="transport" subcategory={first.mode.subcategory} size={21} />
         </span>
         <span>
           <strong>{title}</strong>
@@ -438,7 +437,6 @@ export function JourneyList({
     <ol aria-label="Transport" className={full ? "leg-list" : "idea-list view-list"}>
       {rows.map((row, index) => {
         const { journey, first, title, modes, schedule, warning, timed } = row;
-        const Icon = itemIcon("transport", first.mode.subcategory);
         const active = selected === journey.id;
         const drag = !full && !disabled && !timed;
         const heading = full && first.date !== rows[index - 1]?.first.date;
@@ -472,7 +470,7 @@ export function JourneyList({
                 <>
                   {drag && <GripVertical className="library-grip" size={14} aria-hidden="true" />}
                   <span className="category-icon library-swatch" role="img" aria-label={modes}>
-                    <Icon size={16} />
+                    <ItemIcon kind="transport" subcategory={first.mode.subcategory} size={16} />
                   </span>
                   <span className="library-name">
                     <strong>{title}</strong>

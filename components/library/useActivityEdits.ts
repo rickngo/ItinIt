@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   libraryItem,
   MAX_SUGGESTED_DURATION,
@@ -137,53 +137,50 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
   }
 
   // Only one writer at a time. Keep keystrokes made while a cloud write was in flight.
+  const send = useEffectEvent(async (sent: Draft) => {
+    const { id, changes } = sent;
+    sending.current = true;
+    try {
+      const a = find(id);
+      if (!a || a.revision !== sent.revision) throw new EditConflict();
+      const before = fields(trip, a);
+      const edited = applyFields(trip, a, changes);
+      const changed = (Object.keys(changes) as Field[]).filter((f) => changes[f] !== before[f]);
+      const saved = changed.length ? await save(edited) : trip;
+      const revision = saved.activities.find((row) => row.id === id)?.revision ?? a.revision;
+      if (changed.length)
+        setReceipt({
+          tripId: trip.id,
+          id,
+          revision,
+          message: changed.map((f) => labels[f]).join(", ") + " saved",
+        });
+      replace(id, (current) => {
+        if (!current || sent === current) return;
+        const remaining = { ...current.changes };
+        for (const f of Object.keys(changes) as Field[]) if (remaining[f] === changes[f]) delete remaining[f];
+        if (Object.keys(remaining).length) return { ...current, revision, changes: remaining };
+      });
+    } catch (error) {
+      replace(
+        id,
+        (current) =>
+          current && {
+            ...current,
+            error: message(error, "Couldn’t save activity."),
+            invalid: error instanceof FieldError ? error.field : undefined,
+            conflict: error instanceof EditConflict || error instanceof CloudConflictError,
+          },
+      );
+    } finally {
+      sending.current = false;
+    }
+  });
   useEffect(() => {
     if (!next || busy || sending.current) return;
-    const { id, changes } = next;
-    const timer = window.setTimeout(
-      async () => {
-        sending.current = true;
-        try {
-          const a = find(id);
-          if (!a || a.revision !== next.revision) throw new EditConflict();
-          const before = fields(trip, a);
-          const edited = applyFields(trip, a, changes);
-          const changed = (Object.keys(changes) as Field[]).filter((f) => changes[f] !== before[f]);
-          const saved = changed.length ? await save(edited) : trip;
-          const revision = saved.activities.find((row) => row.id === id)?.revision ?? a.revision;
-          if (changed.length)
-            setReceipt({
-              tripId: trip.id,
-              id,
-              revision,
-              message: changed.map((f) => labels[f]).join(", ") + " saved",
-            });
-          replace(id, (current) => {
-            if (!current || next === current) return;
-            const remaining = { ...current.changes };
-            for (const f of Object.keys(changes) as Field[])
-              if (remaining[f] === changes[f]) delete remaining[f];
-            if (Object.keys(remaining).length) return { ...current, revision, changes: remaining };
-          });
-        } catch (error) {
-          replace(
-            id,
-            (current) =>
-              current && {
-                ...current,
-                error: message(error, "Couldn’t save activity."),
-                invalid: error instanceof FieldError ? error.field : undefined,
-                conflict: error instanceof EditConflict || error instanceof CloudConflictError,
-              },
-          );
-        } finally {
-          sending.current = false;
-        }
-      },
-      Math.max(0, next.due - Date.now()),
-    );
+    const timer = window.setTimeout(() => void send(next), Math.max(0, next.due - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [next, busy, trip, save]);
+  }, [next, busy]);
 
   return {
     hasPending: Object.keys(pending).length > 0,

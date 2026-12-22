@@ -47,6 +47,8 @@ export function useActivityInterest(
     window.addEventListener("focus", refresh);
     return () => {
       mounted = false;
+      // Whatever was asked last is no longer wanted.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       ++generation.current;
       writeLock.current = false;
       setWriting(false);

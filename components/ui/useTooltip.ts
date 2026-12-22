@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useEffectEvent, useLayoutEffect, type RefObject } from "react";
 
 /**
  * Places a manual popover by its anchor and closes it on Escape, scroll or resize.
@@ -13,6 +13,7 @@ export function useTooltip(
   placement: "below" | "over",
   content: unknown,
 ) {
+  const onClose = useEffectEvent(close);
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
     const panel = panelRef.current;
@@ -46,21 +47,21 @@ export function useTooltip(
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
-      close();
+      onClose();
     }
     function dismissOnScroll(event: Event) {
-      if (!(event.target instanceof Node) || !panel?.contains(event.target)) close();
+      if (!(event.target instanceof Node) || !panel?.contains(event.target)) onClose();
     }
+    const resized = () => onClose();
     window.addEventListener("keydown", dismissOnEscape, true);
     window.addEventListener("scroll", dismissOnScroll, true);
-    window.addEventListener("resize", close);
+    window.addEventListener("resize", resized);
     return () => {
       panel.hidePopover();
       panel.style.maxHeight = "";
       window.removeEventListener("keydown", dismissOnEscape, true);
       window.removeEventListener("scroll", dismissOnScroll, true);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("resize", resized);
     };
-    // Callers pass a new close function on every render, so it stays out of this list.
-  }, [open, placement, content]);
+  }, [anchorRef, panelRef, open, placement, content]);
 }

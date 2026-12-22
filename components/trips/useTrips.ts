@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   type Account,
   cloudConfigured,
@@ -39,7 +39,9 @@ export function useTrips() {
   const [incoming, setIncoming] = useState<CloudTrip[]>();
   const [interestSignal, setInterestSignal] = useState(0);
   const known = useRef<CloudTrip[]>([]);
-  known.current = trips ?? [];
+  useLayoutEffect(() => {
+    known.current = trips ?? [];
+  }, [trips]);
 
   // The planner holds this lock while it writes.
   const lock = useRef(false);
@@ -69,26 +71,27 @@ export function useTrips() {
     }
   }, []);
 
-  const open = useCallback(async () => {
-    setError("");
+  const open = useCallback(() => {
     const copy = readOffline();
-    if (copy && !navigator.onLine) return setOffline(copy);
     // A connected device can still have no route to the server. Don't leave a
     // traveler waiting when there is something to read.
     const waiting = copy && window.setTimeout(() => setOffline(copy), 5000);
-    try {
-      const { account, trips: rows } = await openAccount();
-      if (!rows.length) eraseOffline();
-      setAccount(account);
-      setTrips(rows);
-      setLoadedAt(Date.now());
-      setOffline(null);
-    } catch (e) {
-      if (copy) setOffline(copy);
-      else setError(message(e, "Your trips could not be loaded."));
-    } finally {
-      if (waiting) window.clearTimeout(waiting);
-    }
+    return (copy && !navigator.onLine ? Promise.reject(Error("Offline")) : openAccount())
+      .then(({ account, trips: rows }) => {
+        if (!rows.length) eraseOffline();
+        setAccount(account);
+        setTrips(rows);
+        setLoadedAt(Date.now());
+        setError("");
+        setOffline(null);
+      })
+      .catch((e) => {
+        if (copy) setOffline(copy);
+        else setError(message(e, "Your trips could not be loaded."));
+      })
+      .finally(() => {
+        if (waiting) window.clearTimeout(waiting);
+      });
   }, []);
 
   useEffect(() => {
@@ -156,7 +159,10 @@ export function useTrips() {
     setTrips,
     offline,
     error,
-    open,
+    open: () => {
+      setError("");
+      void open();
+    },
     refresh,
     loadedAt,
     incoming,
