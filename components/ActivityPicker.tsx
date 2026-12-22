@@ -149,9 +149,10 @@ export default function ActivityPicker({
           ? "Choose the saved activity you mean."
           : "From your activities"}
       </small>
-      {!match && suggestions.length > 0 && (
-        <div className="activity-suggestions">
-          {suggestions.map((a) => (
+      {/* Always the same height, so the fields below stay put while typing. */}
+      {activities.length > 0 && (
+        <div className="activity-suggestions picker-suggestions">
+          {!match && suggestions.map((a) => (
             <button
               key={a.id}
               className="outline-new"

@@ -28,20 +28,42 @@
   color: var(--action);
 }
 .selection-bar {
-  flex-wrap: wrap;
-  background: var(--selected);
-  padding: 6px 14px;
-  border-bottom: 1px solid var(--grid);
+  margin-inline-start: auto;
   color: var(--action);
 }
 .selection-bar strong {
-  padding-inline-end: 6px;
-}
-.selection-bar > button:last-child {
-  margin-left: auto;
+  min-width: 5.5rem;
+  text-align: end;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 .selection-bar button:disabled {
-  opacity: 0.7;
+  opacity: 0.55;
+}
+.selection-bar button:enabled:hover {
+  background: var(--selected);
+}
+/* A visible label needs no hint. */
+.selection-bar .ag-hint::after {
+  display: none;
+}
+@media (min-width: 731px) {
+  .selection-bar {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .selection-bar + .board-actions,
+  .collection-heading > .selection-bar + .select-plans {
+    margin-inline-start: 0;
+  }
+  @container (max-width: 1180px) {
+    .agenda-tools .selection-bar .ag-hint span {
+      display: none;
+    }
+    .agenda-tools .selection-bar .ag-hint::after {
+      display: block;
+    }
+  }
 }
 .group-check {
   color: var(--action);
@@ -149,8 +171,10 @@
 }
 @media (max-width: 730px) {
   .selection-bar {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    order: 1;
     gap: 4px;
-    padding: 4px 8px;
   }
   .selection-bar button {
     font-size: 0.75rem;

@@ -32,8 +32,12 @@ test("shares each collection's search and filters without losing the working day
     await expect(page.locator(".ideas.full").getByRole("textbox")).toHaveValue(query);
     if (section === "Activities") {
       await button(page, "Filters").click();
-      await page.getByLabel("Downtown Kyoto", {exact:true}).check();
-      await page.getByRole("checkbox",{name:"Outdoors",exact:true}).check();
+      const menu = page.locator(".view-menu:popover-open");
+      await menu.locator("summary").filter({ hasText: /^Region/ }).click();
+      await menu.getByLabel("Downtown Kyoto", {exact:true}).check();
+      await menu.locator("summary").filter({ hasText: "Subcategory" }).click();
+      await menu.getByRole("checkbox",{name:"Outdoors",exact:true}).check();
+      await page.keyboard.press("Escape");
     }
     await button(page, "Itinerary").press("Enter");
     await expect(sidebar.getByRole("textbox")).toHaveValue(query);
@@ -43,8 +47,7 @@ test("shares each collection's search and filters without losing the working day
     expect(await grid.evaluate(el => el.scrollTop)).toBe(top);
   }
   await page.getByLabel("Library type").selectOption("activity");
-  await expect(sidebar.getByLabel("Remove Downtown Kyoto")).toBeVisible();
-  await expect(sidebar.getByLabel("Remove Outdoors")).toBeVisible();
+  await expect(button(page, "Filter and sort · 2")).toBeVisible();
   await expect(sidebar.getByText("Evening on the Kamo River")).toBeVisible();
 });
 
@@ -157,13 +160,11 @@ test("keeps creation in the same left-hand position across the three desktop tab
       positions.push(box);
       expect(box.x + box.width).toBeLessThan(width / 2);
       if (tab === "Activities") {
+        const search = await view.locator(".search-input").boundingBox();
         await action.press("Enter");
         const input = view.getByLabel("Activity name", { exact: true });
         await expect(input).toBeFocused();
-        const field = (await input.boundingBox())!;
-        expect(field.y).toBeGreaterThan(box.y);
-        expect(field.x).toBeLessThanOrEqual(box.x);
-        expect(field.x + field.width).toBeGreaterThan(box.x + box.width / 2);
+        expect(await view.locator(".quick-activity .search-input").boundingBox()).toEqual(search);
         await input.press("Escape");
         await expect(action).toBeFocused();
       }
@@ -207,16 +208,15 @@ test("follows the sidebar heading, search and view options in visual and keyboar
     }
     await page.keyboard.press("Tab");
     await expect(sidebar.getByRole("textbox")).toBeFocused();
-    const options = button(page, "View options");
+    const options = button(page, "Filter and sort");
     if (section === "Transport") {
       await expect(options).toHaveCount(0);
       continue;
     }
     await page.keyboard.press("Tab");
     await expect(options).toBeFocused();
-    await expect(sidebar.getByText("Filter and sort", { exact: true })).toBeVisible();
     await options.press("Enter");
-    const menu = page.getByRole("group", { name: "View options" });
+    const menu = page.getByRole("group", { name: "Filter and sort" });
     await expect(menu).toBeInViewport({ ratio: 1 });
     await menu.getByRole("button", { name: "Card view" }).click();
     await page.keyboard.press("Escape");

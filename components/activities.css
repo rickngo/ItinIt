@@ -1,9 +1,15 @@
-/* The list and agenda keep their own scroll position while the editor changes. */
+/* Side panels slide over the tab, so opening one never resizes or moves it.
+   --panel-cover is the width an open panel hides. */
 .activity-stage {
+  /* Every side panel shares one width. */
+  --panel-width: clamp(21rem,27vw,26rem);
+  --panel-cover: 0px;
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
 }
+.activity-stage:has(> .activity-panel:not([hidden])) { --panel-cover: var(--panel-width); }
 .activity-stage > :is(.itinerary,.collection-view) { min-width: 0; }
 .ideas.full.activity-collection {
   height: 100%;
@@ -25,19 +31,20 @@
   font-weight: 450;
   display: block;
 }
-.activity-toolbar, .quick-activity, .filter-chips, .column-options,
+.activity-toolbar, .filter-chips,
 .activity-feedback, .panel-heading, .activity-link, .recent-heading, .visit-line,
-.activity-name, .activity-facets label, .column-options label, .filter-chip, .draft-notice {
+.activity-name, .filter-chip, .draft-notice {
   display: flex;
   align-items: center;
   gap: 7px;
 }
-.activity-toolbar, .quick-activity, .filter-chips, .column-options {
+.activity-toolbar, .filter-chips {
   flex-wrap: wrap;
 }
-.activity-toolbar, .quick-activity { margin-top: 11px; }
-.activity-toolbar .search-input { margin: 0; flex: 0 1 350px; }
-.activity-toolbar > select, .quick-activity input, .editing-cell :is(input,select) {
+.activity-toolbar { margin-top: 11px; }
+.activity-toolbar .search-input { margin: 0; }
+.activity-toolbar > :is(.search-input, .quick-activity) { flex: 0 1 350px; }
+.activity-toolbar > select, .editing-cell :is(input,select) {
   color: var(--ink);
   border: 1px solid var(--field);
   background-color: var(--paper);
@@ -50,17 +57,79 @@
 .activity-toolbar > select { max-width: 145px; padding-right: 24px; }
 .editing-cell select, .activity-panel .form select:not([type=checkbox]) { padding-right: 25px; }
 .activity-toolbar .columns-toggle { margin-left: auto; }
-.activity-toolbar .outline-new, .sidebar-filters .outline-new, .quick-activity .primary {
+.activity-toolbar .outline-new, .sidebar-filters .outline-new {
   color: var(--ink);
   font-weight: 500;
   min-height: 35px;
   padding: 5px 9px;
   border-color: var(--grid);
 }
-.quick-activity { align-items: end; margin-bottom: 8px; }
-.quick-activity input { width: 100%; display: block; margin-top: 3px; }
-.quick-activity label { font-size: .75rem; font-weight: 600; width: min(100%,350px); }
-.quick-activity .primary { color: var(--paper); border-color: var(--action); font-weight: 600; }
+/* The new name takes the search field's place, so the list stays where it is. */
+.quick-activity { position: relative; }
+.quick-activity .search-input { height: 35px; padding-block: 0; }
+.quick-activity .icon { flex: none; width: 28px; min-width: 0; height: 28px; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--action); }
+.quick-activity .icon:enabled:hover { background: var(--selected); }
+.quick-activity .activity-problem {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 4px) 0 auto;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-popup);
+  background: var(--paper);
+  box-shadow: 0 8px 28px rgb(15 28 40 / 19%);
+}
+
+.view-menu-button { gap: 5px; }
+/* Room for the number, so choosing a filter moves nothing beside it. */
+.view-menu-button:not([data-hint]) { min-width: 6rem; justify-content: start; }
+.view-menu-button[data-active=true] { background: var(--selected); color: var(--action); }
+.view-menu-button:has(+ .view-menu:popover-open)::after { display: none; }
+.view-menu-button { anchor-name: var(--menu-anchor); }
+.view-menu {
+  position-anchor: var(--menu-anchor);
+  inset: 175px auto auto 86px;
+  top: calc(anchor(bottom) + 6px);
+  left: anchor(left);
+  position-try-fallbacks: flip-inline;
+  box-sizing: border-box;
+  width: 240px;
+  max-height: min(480px, calc(100dvh - 190px));
+  margin: 0;
+  padding: 6px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-popup);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 28px rgb(15 28 40 / 19%);
+  font-size: .8125rem;
+}
+.planner .view-menu .library-view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 500;
+  list-style: none;
+}
+.view-menu summary.library-view-row { cursor: pointer; }
+.view-menu summary.library-view-row::-webkit-details-marker { display: none; }
+.view-menu summary.library-view-row:hover { color: var(--action); }
+.view-menu .library-view-row b { min-width: 0; overflow-wrap: anywhere; text-align: right; color: var(--ink); font-weight: 600; }
+.view-menu > .activity-link:disabled { opacity: .55; }
+.view-menu > :not(.library-view-row) + .library-view-row { margin-top: 4px; border-top: 1px solid var(--line); padding-top: 4px; }
+.view-menu .library-facet { padding: 0 0 8px 2px; }
+.view-menu label { display: flex; align-items: center; gap: 8px; min-height: 28px; overflow-wrap: anywhere; cursor: pointer; }
+.view-menu input[type=checkbox] { flex: none; margin: 0; accent-color: var(--action); }
+.view-menu .library-filters { margin: 6px 0; }
+.planner .view-menu :is(.library-sort, .library-layout) { width: auto; margin: 0; border: 0; background-color: transparent; }
+.planner .view-menu .library-sort { padding-left: 6px; color: var(--ink); font-size: .8125rem; font-weight: 600; }
 .activity-link, .activity-head button, .inline-value, .placement {
   background: transparent;
   border: 0;
@@ -74,29 +143,13 @@
 button.activity-link, .website-link { color: var(--action); font-weight: 600; }
 .website-link { justify-self: start; display: inline-flex; align-items: center; font-size: .8125rem; text-decoration: none; }
 .activity-link:hover, .activity-head button:hover, .placement:hover { text-decoration: underline; }
-.activity-facets, .column-options, .filter-chips {
+.filter-chips {
   flex-basis: 100%;
   order: 1;
   font-size: .75rem;
   overflow-wrap: anywhere;
 }
-.activity-facets {
-  order: 2;
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr));
-  padding-top: 6px;
-  gap: 12px;
-}
-.activity-facets fieldset {
-  border: 0;
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-}
 .compact-columns-note { display: none; }
-.activity-facets legend { font-weight: 650; padding-bottom: 4px; }
-.activity-facets label, .column-options label { min-height: 28px; cursor: pointer; }
-.activity-facets input, .column-options input { accent-color: var(--action); flex: none; }
 .filter-chip {
   border-radius: var(--radius);
   background: var(--selected);
@@ -106,10 +159,9 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
   padding: 3px 6px;
 }
 .filter-chip[aria-pressed=false] { color: var(--ink); background: var(--paper); border-color: var(--field); }
-.filter-chip:hover, .activity-toolbar button[aria-expanded=true] { border-color: var(--action); }
+.filter-chip:hover { border-color: var(--action); }
 .sidebar-filters { margin-block: 7px; }
 .sidebar-filters .outline-new { width: 100%; min-height: 30px; font-size: .75rem; border-color: var(--line); }
-.sidebar-filters .filter-chips { margin-top: 5px; }
 
 .activity-scroll {
   flex: 1;
@@ -199,7 +251,6 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
 .activity-table > :is(h3,p,details) { padding: 10px 15px; color: var(--muted); }
 .activity-table > h3 { margin-top: 8px; border-bottom: 1px solid var(--grid); }
 .recent-heading { padding: 4px 15px; margin-top: 7px; color: var(--action); }
-.recent-heading .activity-link { margin-left: auto; }
 .activity-table > details { border: 0; }
 .activity-table > details .idea-card { grid-template-columns: auto minmax(0,1fr); }
 .activity-table > details .idea-card > .column-category,
@@ -224,9 +275,12 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
 .cards .schedule { grid-column: 3; }
 
 .activity-panel {
-  flex: none;
-  /* Every side panel shares one width, so switching or filling one never moves the calendar. */
-  width: clamp(21rem,27vw,26rem);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 10;
+  width: var(--panel-width);
+  box-shadow: -4px 0 18px rgb(15 28 40 / 10%);
   scroll-padding-block: 8px 84px;
   overflow: auto;
   background: color-mix(in srgb,var(--canvas) 78%,var(--paper));
@@ -235,6 +289,8 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
   overflow-wrap: anywhere;
   scrollbar-width: thin;
 }
+/* The agenda toolbar stays in reach. */
+.itinerary:not([hidden]) ~ .activity-panel { inset-block-start: var(--agenda-toolbar); }
 .panel-heading {
   padding: 12px 0 6px;
   color: var(--ink);
@@ -298,7 +354,7 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
 .visit-panel .form > .fields { align-items: start; }
 @container (max-width: 759px) {
   .compact-columns-note { display: block; width: 100%; color: var(--muted); }
-  .activity-toolbar .search-input { flex: 1 1 185px; }
+  .activity-toolbar > :is(.search-input, .quick-activity) { flex: 1 1 185px; }
   .activity-toolbar .columns-toggle { margin-left: 0; }
   .list .activity-head { display: none; }
   .list .activity-table { grid-template-columns: 1fr !important; }
@@ -312,7 +368,7 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
 }
 @container (max-width: 530px) {
   .activity-controls { padding: 10px; }
-  .activity-toolbar .search-input { flex: 1 1 58%; }
+  .activity-toolbar > :is(.search-input, .quick-activity) { flex: 1 1 58%; }
   .activity-toolbar .outline-new { font-size: .75rem; }
   .activity-toolbar > select { max-width: 105px; font-size: .75rem; }
   .activity-toolbar .columns-toggle { display: none; }
@@ -322,9 +378,10 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
   .activity-scroll .activity-row { grid-template-columns: minmax(0,1fr) 92px 39px; }
 }
 @media (max-width: 850px) {
+  .activity-stage { --panel-width: 0px; }
   .activity-stage:has(.activity-panel:not([hidden])) > :is(.itinerary,.collection-view) { display: none; }
-  .activity-stage .activity-panel { width: 100%; border: 0; }
-  .activity-panel .form :is(input,select,textarea):not([type=checkbox]), .quick-activity input { font-size: 1rem; }
+  .activity-stage .activity-panel { position: static; width: 100%; border: 0; box-shadow: none; }
+  .activity-panel .form :is(input,select,textarea):not([type=checkbox]), .quick-activity .search-input input { font-size: 1rem; }
 }
 @media (max-width: 450px) {
   .activity-panel .ticket-fields .fields { grid-template-columns: 1fr; }
@@ -400,10 +457,6 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
   bottom: auto;
   right: calc(100% + 5px);
 }
-.activity-toolbar .quick-facet { width: 128px; text-overflow: ellipsis; }
-@container (max-width: 1130px) {
-  .activity-toolbar .quick-facet { display: none; }
-}
 @container (max-width: 530px) {
   .activity-grouping select { width: 120px; font-size: .75rem; }
 }
@@ -440,7 +493,7 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
   .activity-collection .activity-controls { border: 0; padding-bottom: 12px; }
   .activity-collection .collection-heading h2 { font-size: 1.75rem; letter-spacing: -.035em; }
   .activity-collection .activity-toolbar { gap: 10px; margin-top: 15px; }
-  .activity-toolbar .search-input { flex: 1 1 180px; max-width: 300px; }
+  .activity-toolbar > :is(.search-input, .quick-activity) { flex: 1 1 180px; max-width: 300px; }
   .activity-toolbar .library-layout { padding: 3px; background: var(--sidebar); border-radius: var(--radius); }
   .activity-toolbar .library-layout button { min-height: 33px; padding: 5px 10px; color: var(--ink); font-weight: 550; }
   .activity-toolbar .library-layout button[aria-pressed=true] { color: var(--action); background: var(--paper); box-shadow: 0 1px 4px #0002; }
@@ -487,7 +540,7 @@ button.activity-link, .website-link { color: var(--action); font-weight: 600; }
     .list .activity-row .activity-title { gap: 5px; }
     .activity-head button { gap: 1px; padding-inline: 0; }
     .activity-collection .activity-toolbar { gap: 5px; }
-    .activity-toolbar .search-input { flex-basis: 140px; }
+    .activity-toolbar > :is(.search-input, .quick-activity) { flex-basis: 140px; }
     .activity-toolbar .library-layout button { padding-inline: 6px; }
     .activity-toolbar .library-layout svg { display: none; }
   }

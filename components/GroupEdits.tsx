@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { CheckSquare, Clock3, Copy, CalendarDays, Trash2, Pencil, X } from "lucide-react";
+import { CheckSquare, Clock3, Copy, CalendarDays, Trash2, Pencil } from "lucide-react";
 import { addDays, formatDate, MAX_SUGGESTED_DURATION, type Trip } from "@/lib/model";
 import { CloudConflictError } from "@/lib/cloud";
 import {
@@ -53,9 +53,15 @@ export function SelectionBar({
   const count = selection.ids.length;
   function action(task: Task, icon: ReactNode) {
     return (
-      <button className="outline-new" disabled={disabled || !count} onClick={() => selection.open(task)}>
+      <button
+        className="activity-link ag-hint"
+        aria-label={verbs[task]}
+        data-hint={verbs[task]}
+        disabled={disabled || !count}
+        onClick={() => selection.open(task)}
+      >
         {icon}
-        {verbs[task]}
+        <span>{verbs[task]}</span>
       </button>
     );
   }
@@ -67,13 +73,11 @@ export function SelectionBar({
           Select all shown
         </button>
       )}
-      {count > 0 && (
-        <button className="activity-link" onClick={() => selection.selectAll([])}>
-          Clear
-        </button>
-      )}
+      <button className="activity-link" disabled={!count} onClick={() => selection.selectAll([])}>
+        Clear
+      </button>
       {order ? (
-        action("edit", <Pencil size={14} />)
+        action("edit", <Pencil size={15} />)
       ) : (
         <>
           {action("move", <CalendarDays size={15} />)}
@@ -83,7 +87,7 @@ export function SelectionBar({
         </>
       )}
       <button className="activity-link" onClick={selection.cancel}>
-        <X size={14} /> Cancel
+        Cancel
       </button>
     </div>
   );

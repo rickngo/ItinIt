@@ -63,16 +63,16 @@ export function SidebarHeading({
   onExpand: () => void;
   onDragStart?: DragEventHandler<HTMLButtonElement>;
 }) {
-  const add = !creating && (
+  const add = (
     <button
       ref={buttonRef}
       type="button"
       className={drawer ? "primary sidebar-add" : "icon sidebar-add"}
       aria-label={action}
-      disabled={disabled}
+      disabled={disabled || creating}
       onClick={createMenu ? undefined : onCreate}
       popoverTarget={createMenu ? "library-create" : undefined}
-      draggable={!!onDragStart && !disabled}
+      draggable={!!onDragStart && !disabled && !creating}
       onDragStart={onDragStart}
     >
       <Plus size={drawer ? 16 : 18} aria-hidden="true" />{drawer && " " + action}
@@ -90,21 +90,18 @@ export function SidebarHeading({
         </div>
       </div>
       {add}
-      {entry}
-      {search}
+      {entry || search}
     </>
   ) : (
     <>
       <header className="library-heading">
         {typePicker}
         {add}
-        {add && <span className="hint" aria-hidden="true">{action}</span>}
+        <span className="hint" aria-hidden="true">{action}</span>
         {createMenu}
       </header>
-      {entry}
       <div className="library-search">
-        {search}
-        {options}
+        {entry || <>{search}{options}</>}
       </div>
     </>
   );

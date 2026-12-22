@@ -39,7 +39,16 @@
 }
 
 .ag-surface {
+  position: relative;
   min-width: var(--ag-grid-min);
+}
+/* Room to scroll the last days out from under an open side panel. */
+.ag-surface::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 100%;
+  width: var(--panel-cover, 0px);
+  height: 1px;
 }
 .ag-row {
   display: grid;
@@ -739,7 +748,7 @@ button.ag-event-title {
 .ag-anytime button[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .ag-count { font-size: .75rem; color: var(--muted); }
 .ag-tick[data-skip="true"] { visibility: hidden; }
-.ag-scroll { scroll-padding-inline-start: var(--ag-gutter); overflow-anchor: none; }
+.ag-scroll { scroll-padding-inline: var(--ag-gutter) var(--panel-cover, 0px); overflow-anchor: none; }
 .ag-event, .ag-region { z-index: 1; }
 .ag-event:focus-within, .ag-region:focus-within { z-index: 3; }
 .ag-event-title:focus-visible { outline-offset: -2px; }

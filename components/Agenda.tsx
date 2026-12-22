@@ -14,6 +14,7 @@ import {
   useState,
   type CSSProperties,
   type DragEvent,
+  type MouseEvent,
   type PointerEvent,
 } from "react";
 import {
@@ -87,6 +88,8 @@ export type AgendaProps = {
   overview?: boolean;
   focusDay?: string;
   editingDay?: string;
+  /** Whether a side panel covers the last days. */
+  panelOpen?: boolean;
   settings?: AgendaSettings;
   cards?: CardSettings;
   interest?: Map<string, { name: string }[]>;
@@ -143,6 +146,29 @@ type Resize = {
   moved: boolean;
 };
 
+const dayHeaders = (box: Element) => Array.from(box.querySelectorAll<HTMLElement>("[data-ag-header]"));
+
+/** The day whose column starts closest to the left edge. */
+function nearestDay(box: HTMLElement) {
+  const headers = dayHeaders(box);
+  const distance = (h: HTMLElement) => Math.abs(h.offsetLeft - headers[0].offsetLeft - box.scrollLeft);
+  return headers.length
+    ? headers.reduce((a, b) => distance(b) < distance(a) ? b : a).dataset.agHeader
+    : undefined;
+}
+
+/** How much of the calendar an open side panel hides. */
+function panelCover(box: HTMLElement) {
+  const panel = box.closest(".activity-stage")?.querySelector(":scope > .activity-panel:not([hidden])");
+  return panel ? Math.max(0, box.getBoundingClientRect().right - panel.getBoundingClientRect().left) : 0;
+}
+
+function dayVisible(box: HTMLElement, header: HTMLElement) {
+  const day = header.getBoundingClientRect();
+  const { left } = box.getBoundingClientRect();
+  return day.left >= left + timeGutter - 1 && day.right <= left + box.clientWidth - panelCover(box) + 1;
+}
+
 export default function Agenda({
   selection,
   trip,
@@ -152,6 +178,7 @@ export default function Agenda({
   overview = false,
   focusDay,
   editingDay,
+  panelOpen,
   settings = initialSettings,
   cards = cardSettings.parse({}),
   interest,
@@ -250,7 +277,9 @@ export default function Agenda({
       }),
     };
   }
-  const canAdd = !selecting && !readOnly && Boolean(onAdd);
+  // Selecting plans turns the add buttons off without taking them away.
+  const showAdd = !readOnly && Boolean(onAdd);
+  const canAdd = showAdd && !selecting;
   const canEdit = !readOnly && Boolean(onEdit);
   const canMove = !selecting && !readOnly && Boolean(onMove);
   const canResize = !selecting && !list && !readOnly && Boolean(onResize);
@@ -275,7 +304,7 @@ export default function Agenda({
     const box = event.currentTarget;
     const bounds = box.getBoundingClientRect();
     const left = bounds.left + box.clientLeft + (box.querySelector(".ag-pager")?.clientWidth ?? 0);
-    const right = bounds.left + box.clientLeft + box.clientWidth;
+    const right = bounds.left + box.clientLeft + box.clientWidth - panelCover(box);
     const edge = Math.min(72, (right - left) / 3);
     const state = edgeScroll.current;
     // The left edge of the days starts after the pinned time gutter.
@@ -395,43 +424,76 @@ export default function Agenda({
   }, [openRegion]);
 
   const horizontalPosition = useRef(0);
-  const alignDay = useEffectEvent((box: HTMLElement, day = focusDay) => {
+  const firstDay = useRef<string>(undefined);
+  const setHorizontal = (box: HTMLElement, left: number) => {
+    box.scrollLeft = left;
+    horizontalPosition.current = box.scrollLeft;
+    firstDay.current = nearestDay(box);
+  };
+  const alignDay = useEffectEvent((box: HTMLElement, day = firstDay.current ?? focusDay) => {
     if (!day || !box.clientWidth) return;
     const first = box.querySelector<HTMLElement>("[data-ag-header]");
     const header = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(day)}"]`);
     if (!first || !header) return;
-    box.scrollLeft = header.offsetLeft - first.offsetLeft;
-    horizontalPosition.current = box.scrollLeft;
+    setHorizontal(box, header.offsetLeft - first.offsetLeft);
     return header;
   });
 
-  // Opening an editor can remove the selected column from the visible range.
-  // Move only when necessary and leave the working hour and editor focus alone.
-  const keepVisitVisible = useEffectEvent((box: HTMLElement) => {
-    if (!editingDay || !box.clientWidth || window.innerWidth <= 730) return;
-    const header = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(editingDay)}"]`);
-    if (!header) return;
-    const day = header.getBoundingClientRect();
-    const left = box.getBoundingClientRect().left;
-    if (day.left < left + timeGutter - 1 || day.right > left + box.clientWidth + 1) {
-      alignDay(box, editingDay);
-      onVisibleDay?.(editingDay);
+  // The day the traveler clicked. A stay or journey can also start on another one.
+  const clickedDay = useRef<string>(undefined);
+  function rememberClickedDay(event: MouseEvent<HTMLElement>) {
+    const { left, width } = (event.target as Element).getBoundingClientRect();
+    clickedDay.current = dayHeaders(event.currentTarget).find((header) => {
+      const column = header.getBoundingClientRect();
+      return column.left <= left + width / 2 && left + width / 2 < column.right;
+    })?.dataset.agHeader;
+    // Only a panel opened by this same click uses it.
+    setTimeout(() => { clickedDay.current = undefined; });
+  }
+
+  // A side panel covers the last days. Scroll by the fewest whole days that bring
+  // the item out from under it, and go back when the panel closes.
+  const shifted = useRef<{ from: number; to: number }>(undefined);
+  const clearPanel = useEffectEvent((box: HTMLElement) => {
+    if (!box.clientWidth || window.innerWidth <= 730) return;
+    const limit = (left: number) => Math.min(left, box.scrollWidth - box.clientWidth);
+    const last = shifted.current;
+    // Scrolling by hand gives up the earlier position.
+    const from = last && Math.abs(box.scrollLeft - limit(last.to)) < 2 ? last.from : undefined;
+    if (!panelOpen) {
+      shifted.current = undefined;
+      if (from !== undefined) setHorizontal(box, from);
+      return;
     }
+    const day = clickedDay.current ?? editingDay;
+    const headers = dayHeaders(box);
+    const header = headers.find((h) => h.dataset.agHeader === day);
+    if (!header || dayVisible(box, header)) return;
+    const before = box.scrollLeft;
+    const start = (h: HTMLElement) => h.offsetLeft - headers[0].offsetLeft;
+    const room = box.clientWidth - timeGutter - panelCover(box);
+    // The earliest first column that still shows the whole day.
+    const target = start(header) < before
+      ? header
+      : headers.find((h) => start(h) >= start(header) + header.offsetWidth - room - 1) ?? header;
+    setHorizontal(box, Math.min(start(target), start(header)));
+    shifted.current = { from: from ?? before, to: box.scrollLeft };
+  });
+  const updateLimits = useEffectEvent((box: HTMLElement) => {
+    const left = box.scrollLeft > 3;
+    const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 3;
+    setScrollLimits((previous) =>
+      previous.left === left && previous.right === right
+        ? previous
+        : { left, right },
+    );
   });
 
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
-    const update = () => {
-      const left = box.scrollLeft > 3;
-      const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 3;
-      setScrollLimits((previous) =>
-        previous.left === left && previous.right === right
-          ? previous
-          : { left, right },
-      );
-    };
-    // Day columns change width when a panel opens or the viewport changes.
+    const update = () => updateLimits(box);
+    // Day columns change width when the Library opens or the viewport changes.
     // Ignore a hidden tab so returning at the same width preserves free scrolling.
     let width = box.clientWidth;
     const sizeDays = () => {
@@ -458,8 +520,9 @@ export default function Agenda({
       if (box.clientWidth && box.clientWidth !== width) {
         width = box.clientWidth;
         sizeDays();
+        shifted.current = undefined;
         alignDay(box);
-        keepVisitVisible(box);
+        clearPanel(box);
       }
       update();
     };
@@ -501,11 +564,20 @@ export default function Agenda({
     last.hourHeight = hourHeight;
   }, [hourHeight, list]);
 
+  // Runs before a reveal, so that saving returns to the earlier position first.
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    clearPanel(box);
+    updateLimits(box);
+  }, [panelOpen, editingDay]);
 
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (!box || !reveal) return;
-    const header = alignDay(box, reveal.day);
+    const shown = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(reveal.day)}"]`);
+    // A day already in view stays where it is.
+    const header = shown && box.clientWidth && dayVisible(box, shown) ? shown : alignDay(box, reveal.day);
     if (!header) return;
     const inset = parseFloat(box.style.scrollPaddingTop) || header.offsetHeight;
     if (reveal.now) {
@@ -534,16 +606,10 @@ export default function Agenda({
     }
   }, [reveal]);
 
-  useLayoutEffect(() => {
-    if (scrollRef.current) keepVisitVisible(scrollRef.current);
-  }, [editingDay]);
-
   function page(direction: number) {
     const box = scrollRef.current;
     if (!box) return;
-    const headers = Array.from(
-      box.querySelectorAll<HTMLElement>("[data-ag-header]"),
-    );
+    const headers = dayHeaders(box);
     const starts = headers.map(
       (header) => header.offsetLeft - headers[0].offsetLeft,
     );
@@ -1045,7 +1111,7 @@ export default function Agenda({
       (entry) => entry.blockId === item.id && !entry.time,
     );
     const expanded = openRegion === item.id;
-    const showSuggestions = suggestions.length > 0 || canAdd || canMove;
+    const showSuggestions = suggestions.length > 0 || showAdd || canMove;
     const summaryId = `ag-region-${item.id}`;
     const label = [
       title,
@@ -1175,10 +1241,11 @@ export default function Agenda({
               </button>
             </div>
             {suggestions.map((suggestion) => compactItem(suggestion))}
-            {canAdd && (
+            {showAdd && (
               <button
                 type="button"
                 className="ag-empty"
+                disabled={!canAdd}
                 onClick={() => {
                   closeStops();
                   onAdd?.(day, undefined, undefined, item.id);
@@ -1223,7 +1290,7 @@ export default function Agenda({
 
   function opening(day: string, gap: Gap, separate = false) {
     const { start, end, before, after } = gap;
-    const editable = canAdd && day >= trip.startDate && day <= trip.endDate;
+    const editable = (list ? showAdd : canAdd) && day >= trip.startDate && day <= trip.endDate;
     if (!list && !editable) return null;
     const minutes = end - start;
     const duration = durationLabel(minutes);
@@ -1242,7 +1309,7 @@ export default function Agenda({
         height: minutes / 60 * hourHeight,
       }}>
       {editable ? <>
-        <button type="button" className="ag-add-gap"
+        <button type="button" className="ag-add-gap" disabled={!canAdd}
           aria-label={`Add activity on ${day} at ${clockLabel(start)} · ${duration} gap`}
           title={clock + " · Add activity"}
           onClick={e => {
@@ -1255,7 +1322,7 @@ export default function Agenda({
           }}>
           <span>{content}</span>
         </button>
-        {before && after && onTransport && <button type="button" className="ag-transport-gap"
+        {before && after && onTransport && <button type="button" className="ag-transport-gap" disabled={!canAdd}
           aria-label={`Add transport on ${day} at ${clockLabel(start)}`}
           title={"Add transport · " + clock}
           onClick={() => onTransport(day, minuteTime(start), gapLocation(before, "to"), gapLocation(after, "from"))}>
@@ -1303,19 +1370,10 @@ export default function Agenda({
           )
             return;
           horizontalPosition.current = box.scrollLeft;
-          const headers = Array.from(
-            box.querySelectorAll<HTMLElement>("[data-ag-header]"),
-          );
-          const first = headers[0];
-          if (!first) return;
-          const nearest = headers.reduce((a, b) =>
-            Math.abs(b.offsetLeft - first.offsetLeft - box.scrollLeft) <
-            Math.abs(a.offsetLeft - first.offsetLeft - box.scrollLeft)
-              ? b
-              : a,
-          );
-          if (nearest.dataset.agHeader) onVisibleDay(nearest.dataset.agHeader);
+          firstDay.current = nearestDay(box);
+          if (firstDay.current) onVisibleDay(firstDay.current);
         }}
+        onClickCapture={rememberClickedDay}
         tabIndex={0}
         aria-label="Scroll through trip days and hours"
         onDragEnterCapture={scrollWhileDragging}
@@ -1358,10 +1416,11 @@ export default function Agenda({
                     {now?.day === day && <strong className="ag-today-clock"><span>Today · </span>{formatTime(now.time)}</strong>}
                   </div>
                 </div>
-                {canAdd && day >= trip.startDate && day <= trip.endDate && (
+                {showAdd && day >= trip.startDate && day <= trip.endDate && (
                   <button
                     type="button"
                     className="ag-add"
+                    disabled={!canAdd}
                     aria-label={`Add an activity on ${day}`}
                     title="Add an activity"
                     onClick={() => onAdd?.(day)}
@@ -1422,10 +1481,11 @@ export default function Agenda({
                   )}
                   {!checkins.length && !hasOngoing && night && day >= trip.startDate && (
                       <div className={"ag-stay-group " + (hasTransition ? "ag-stay-checkin" : "ag-stay-ongoing")}>
-                        {canAdd ? (
+                        {showAdd ? (
                           <button
                             className="ag-empty"
                             type="button"
+                            disabled={!canAdd}
                             onClick={() => onAdd?.(day, undefined, "hotel")}
                           >
                             {night.status === "Needs accommodation" ? <><Plus size={13} aria-hidden="true" /> Add stay</> : night.status}

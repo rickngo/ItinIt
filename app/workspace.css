@@ -283,10 +283,10 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 .agenda-feedback {
   position: absolute;
-  inset-inline-end: 16px;
+  inset-inline-end: calc(var(--panel-cover, 0px) + 16px);
   inset-block-end: 16px;
   z-index: 11;
-  max-inline-size: min(32rem, calc(100% - 32px));
+  max-inline-size: min(32rem, calc(100% - var(--panel-cover, 0px) - 32px));
   pointer-events: none;
 }
 .agenda-feedback .saved-feedback {
@@ -367,9 +367,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 #planning-sidebar .shelf-heading h2 { font-size: .9375rem; }
 #planning-sidebar .search-input { margin-top: 0; }
 #planning-sidebar .sidebar-add { width: 100%; margin-bottom: 8px; min-height: 34px; }
-#planning-sidebar .quick-activity { margin-top: 0; }
-#planning-sidebar .quick-activity label { width: 100%; }
-#planning-sidebar .quick-activity .primary { flex: 1; }
 .planner .booking-warning { color: var(--alert); font-weight: 600; display: block; }
 .planner .stay-impact strong.reservation-detail { color: var(--muted); font-weight: 500; }
 .activity-panel .paused-drafts { flex-wrap: wrap; padding-inline: 0; }
@@ -624,7 +621,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .itinerary #planning-sidebar { grid-area: 1 / 1 / -1 / 2; }
   .itinerary .agenda-tools { grid-area: 1 / 2; }
   .itinerary .calendar-wrap { grid-area: 2 / 2; min-height: 0; }
-  .agenda-tools .board-heading { min-height: 52px; padding-inline: 10px; }
+  .activity-stage { --agenda-toolbar: 52px; }
+  .agenda-tools .board-heading { min-height: var(--agenda-toolbar); padding-inline: 10px; }
   .agenda-tools .agenda-nav { gap: 3px; }
   .agenda-tools .board-actions, .agenda-tools .agenda-controls { gap: 3px; }
   .agenda-tools .agenda-controls { padding-left: 5px; }
@@ -632,35 +630,23 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .agenda-tools .ag-extra { min-width: 30px; }
   .agenda-tools .plan-switch select { field-sizing: content; min-width: 56px; }
   .agenda-tools .plan-switch .day-select:has([data-overview]:checked) select { max-width: 155px; }
-  @container (max-width: 670px) {
-    .agenda-tools .board-heading .board-actions button { padding-inline: 3px; }
-    .agenda-tools .ag-extra { min-width: 26px; }
-    .agenda-tools .board-heading { padding-inline: 6px; }
-  }
-  @container (min-width: 1161px) {
-    .ag-extra.ag-hint::after { display: none; }
-  }
-  @container (max-width: 1160px) {
-    .ag-extra span { display: none; }
-    .agenda-tools .board-heading .board-actions button { padding-inline: 5px; }
-  }
-  /* The controls fit one row beside an open editor, so the calendar stays put. */
-  @container (max-width: 460px) {
-    .agenda-tools .agenda-nav { flex: 1 0 100%; }
-    .agenda-tools .board-actions { width: 100%; justify-content: flex-start; }
-    .agenda-tools .agenda-controls { margin-left: auto; border: none; padding-left: 0; }
-  }
+  .ag-extra span { display: none; }
+  /* Sizes depend on the window alone, so opening the Library never moves a control. */
+  .agenda-tools .board-heading .board-actions button { padding-inline: 5px; }
 }
-
-@container (max-width: 1160px) {
-  .board-heading .board-actions, .agenda-controls { gap: 4px; }
+@media (min-width: 731px) and (max-width: 900px) {
+  .agenda-tools .board-heading .board-actions button { padding-inline: 3px; }
+  .agenda-tools .ag-extra { min-width: 26px; }
+  .agenda-tools .board-heading { padding-inline: 6px; }
 }
 @media (max-width: 730px) {
+  .board-heading .board-actions, .agenda-controls { gap: 4px; }
+  .ag-extra span { display: none; }
   .board-heading .agenda-nav { flex: 1 0 100%; }
   .board-heading .board-actions { width: 100%; justify-content: flex-start; }
   .board-heading .agenda-controls { margin-left: auto; border: none; padding-left: 0; }
 }
-@container (max-width: 730px) {
+@media (max-width: 730px) {
   [data-navigation=compact] .ag-focus span { display: none; }
   .agenda-controls .ag-views button { min-height: 30px; }
   .board-heading .board-actions { margin-block: 1px; }

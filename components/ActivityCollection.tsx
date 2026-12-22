@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -20,6 +20,7 @@ import { CollectionHeading } from "./CollectionHeading";
 import { InterestButton } from "./ActivityInterest";
 import type {Selection} from "./selection";
 import {SelectButton,SelectionBar} from "./GroupEdits";
+import { ViewMenu } from "./ViewMenu";
 import { ActivityField } from "./ActivityFields";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import { itemIcon } from "./itemIcons";
@@ -81,30 +82,6 @@ function filterTools({ rows, filters, update, viewer }: Omit<FilterProps, "clear
   };
 }
 
-export function FilterChips(props: FilterProps) {
-  const { label, toggle } = filterTools(props);
-  const chips = facetKeys.flatMap((k) =>
-    (props.filters[k] ?? []).map((value) => (
-      <button
-        key={k + value}
-        className="filter-chip"
-        aria-label={"Remove " + label(k, value)}
-        onClick={() => toggle(k, value)}
-      >
-        {label(k, value)} <X size={13} />
-      </button>
-    )),
-  );
-  return chips.length > 0 && (
-    <div className="filter-chips">
-      {chips}
-      <button className="activity-link" onClick={props.clear}>
-        Clear all
-      </button>
-    </div>
-  );
-}
-
 function FacetChoices({ facet, ...props }: FilterProps & { facet: Facet }) {
   const [expanded, setExpanded] = useState(false);
   const { label, toggle } = filterTools(props);
@@ -135,42 +112,32 @@ function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewe
   return [...choices].sort(compare);
 }
 
-/** Filters as collapsed rows, for the Library's narrow menu. */
+/** Every filter as a row that opens in place, with what is chosen beside its name. */
 export function FilterFacets(props: FilterProps) {
+  const group = useId();
   const { rows, filters, viewer } = props;
-  return facetKeys.filter((k) => facetChoices(k, rows, filters, viewer).length > 0).map((k) => (
-    <details key={k} name="library-facet">
-      <summary className="library-view-row">
-        <span>{facets[k]}</span>
-        <b>{filters[k]?.length ? filters[k].length + " selected" : "All"}</b>
-      </summary>
-      <div className="library-facet" role="group" aria-label={facets[k]}><FacetChoices {...props} facet={k} /></div>
-    </details>
-  ));
+  const { label } = filterTools(props);
+  return <>
+    {facetKeys.filter((k) => facetChoices(k, rows, filters, viewer).length > 0).map((k) => {
+      const chosen = filters[k] ?? [];
+      return <details key={k} name={group}>
+        <summary className="library-view-row">
+          <span>{facets[k]}</span>
+          <b>{chosen.length > 1 ? chosen.length + " selected" : chosen.length ? label(k, chosen[0]) : "All"}</b>
+        </summary>
+        <div className="library-facet" role="group" aria-label={facets[k]}><FacetChoices {...props} facet={k} /></div>
+      </details>;
+    })}
+    <button type="button" className="activity-link" disabled={!filterCount(filters)} onClick={props.clear}>Clear all</button>
+  </>;
 }
 
+export const filterCount = (filters: Filters = {}) => Object.values(filters).flat().length;
+
 export function ActivityFilters(props: FilterProps) {
-  const [open, setOpen] = useState(false);
-  const { rows, filters, viewer } = props;
-  const count = Object.values(filters).flat().length;
-  return (
-    <>
-      <button className="outline-new" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <ListFilter size={15} /> Filters{count ? " · " + count : ""}
-      </button>
-      <FilterChips {...props} />
-      {open && (
-        <div className="activity-facets" role="group" aria-label="Activity filters">
-          {facetKeys.filter((k) => facetChoices(k, rows, filters, viewer).length > 0).map((k) => (
-            <fieldset key={k}>
-              <legend>{facets[k]}</legend>
-              <FacetChoices {...props} facet={k} />
-            </fieldset>
-          ))}
-        </div>
-      )}
-    </>
-  );
+  return <ViewMenu label="Filters" text="Filters" icon={<ListFilter size={15} />} count={filterCount(props.filters)}>
+    <FilterFacets {...props} />
+  </ViewMenu>;
 }
 
 export function QuickActivity({
@@ -201,11 +168,11 @@ export function QuickActivity({
         }
       }}
     >
-      <label>
-        Activity name
+      <div className="search-input">
         <input
           autoFocus
           required
+          aria-label="Activity name"
           placeholder="Activity name"
           value={name}
           onKeyDown={(e) => {
@@ -217,13 +184,13 @@ export function QuickActivity({
           disabled={disabled}
           onChange={(e) => actions.setEntry({ name: e.target.value })}
         />
-      </label>
-      <button className="primary" disabled={!name.trim() || disabled}>
-        {error ? "Retry" : "Add"}
-      </button>
-      <button type="button" className="activity-link" disabled={disabled} onClick={cancel}>
-        Cancel
-      </button>
+        <button className="icon" aria-label={error ? "Retry" : "Add"} disabled={!name.trim() || disabled}>
+          <Check size={16} aria-hidden="true" />
+        </button>
+        <button type="button" className="icon" aria-label="Cancel" disabled={disabled} onClick={cancel}>
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
       {error && (
         <span role="alert" className="activity-problem">
           {error}
@@ -285,7 +252,6 @@ export default function ActivityCollection({
   const createButton = useRef<HTMLButtonElement>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [editing, setEditing] = useState<{ id: string; field: Field; original: string }>();
-  const [customize, setCustomize] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const { edits, selected, details, schedule } = actions;
   // Opening the panel can reflow the list into taller, compact rows.
@@ -367,19 +333,6 @@ export default function ActivityCollection({
     if (kept.length !== selection.ids.length) selection.selectAll(kept);
   }, [query, settings.filters, selection, orderIds, bulkIds]);
   const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 44px";
-  function quickFilter(key: "category" | "status", label: string) {
-    const values = settings.filters?.[key] ?? [];
-    const options = new Set([...rows.flatMap(r => r.values[key]), ...values]);
-    return <select className="quick-facet" aria-label={"Filter by " + facets[key].toLowerCase()}
-      value={values.length > 1 ? "multiple" : values[0] ?? ""}
-      onChange={e => update({ ...settings, filters: {
-        ...settings.filters, [key]: e.target.value ? [e.target.value] : [],
-      } })}>
-      <option value="">{label}</option>
-      {values.length > 1 && <option disabled value="multiple">{values.length} selected</option>}
-      {[...options].sort(compare).map(value => <option key={value}>{value}</option>)}
-    </select>;
-  }
   // A frame can arrive before React mounts the new row or replaces an inline input.
   const [focusTarget, requestFocus] = useState<{ row: string } | "details">();
   useLayoutEffect(() => {
@@ -596,28 +549,26 @@ export default function ActivityCollection({
           onCreate={() => actions.setEntry({ name: "" })}
         >
           <small>{shown.length} of {rows.length} matching</small>
+          <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length}/>
           <SelectButton selection={selection} disabled={disabled || creating} />
         </CollectionHeading>
-        {creating && (
-          <QuickActivity
-            actions={actions}
-            disabled={disabled}
-            cancel={() => {
-              actions.setEntry();
-              requestAnimationFrame(() => createButton.current?.focus());
-            }}
-            added={(id) => {
-              actions.setEntry();
-              setRecent((prev) => [id, ...prev]);
-              scroller.current?.scrollTo(0, 0);
-              requestFocus({ row: id });
-            }}
-          />
-        )}
         <div className="activity-toolbar">
-          {search}
-          {quickFilter("category", "All categories")}
-          {quickFilter("status", "All statuses")}
+          {creating ? (
+            <QuickActivity
+              actions={actions}
+              disabled={disabled}
+              cancel={() => {
+                actions.setEntry();
+                requestAnimationFrame(() => createButton.current?.focus());
+              }}
+              added={(id) => {
+                actions.setEntry();
+                setRecent((prev) => [id, ...prev]);
+                scroller.current?.scrollTo(0, 0);
+                requestFocus({ row: id });
+              }}
+            />
+          ) : search}
           {filters}
           <div className="activity-grouping">
             <select aria-label="Group by" value={group}
@@ -627,12 +578,12 @@ export default function ActivityCollection({
                 <option key={k} value={k}>Group by {facets[k].toLowerCase()}</option>
               )}
             </select>
-            {field && groups.length > 0 && <>
-              <button className="icon" title="Expand all" aria-label="Expand all"
+            <>
+              <button className="icon" title="Expand all" aria-label="Expand all" disabled={!field}
                 onClick={() => fold(groups.map(g => g.key), false)}><ChevronsUpDown size={16} /></button>
-              <button className="icon" title="Collapse all" aria-label="Collapse all"
+              <button className="icon" title="Collapse all" aria-label="Collapse all" disabled={!field}
                 onClick={() => fold(groups.map(g => g.key), true)}><ChevronsDownUp size={16} /></button>
-            </>}
+            </>
           </div>
           <select
             className="activity-sort"
@@ -650,49 +601,34 @@ export default function ActivityCollection({
               )),
             )}
           </select>
-          <button
-            className="outline-new columns-toggle"
-            title="Choose columns"
-            aria-label="Choose columns"
-            aria-expanded={customize}
-            onClick={() => setCustomize(!customize)}
-          >
-            <Columns3 size={16} />
-          </button>
+          <ViewMenu label="Columns" icon={<Columns3 size={16} />} className="outline-new columns-toggle">
+            {view === "list" && <span className="compact-columns-note">Widen the list to see location, category and duration.</span>}
+            {keys.slice(1).map((k) => (
+              <label key={k}>
+                <input
+                  type="checkbox"
+                  checked={!hidden.includes(k)}
+                  onChange={() =>
+                    update({
+                      ...settings,
+                      hidden: hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k],
+                    })
+                  }
+                />
+                {headers[k]}
+              </label>
+            ))}
+            <button type="button" className="activity-link" onClick={() => update({ ...settings, hidden: [], widths: {} })}>
+              Reset columns
+            </button>
+          </ViewMenu>
           {layout}
           {groupError && <div className="filter-chips" role="alert">
             Couldn’t save grouping on this device.
             <button className="activity-link" onClick={() => chooseGroup(preferred)}>Retry</button>
           </div>}
-          {customize && (
-            <div className="column-options">
-              {view === "list" && <span className="compact-columns-note">Widen the list to see location, category and duration.</span>}
-              {keys.slice(1).map((k) => (
-                <label key={k}>
-                  <input
-                    type="checkbox"
-                    checked={!hidden.includes(k)}
-                    onChange={() =>
-                      update({
-                        ...settings,
-                        hidden: hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k],
-                      })
-                    }
-                  />
-                  {headers[k]}
-                </label>
-              ))}
-              <button
-                className="activity-link"
-                onClick={() => update({ ...settings, hidden: [], widths: {} })}
-              >
-                Reset columns
-              </button>
-            </div>
-          )}
         </div>
       </div>
-      <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length}/>
       <div className={"activity-scroll " + view} ref={scroller}>
         <div className="activity-table" style={{ gridTemplateColumns: tracks }}>
           {view === "list" && (

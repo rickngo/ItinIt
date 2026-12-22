@@ -245,6 +245,7 @@
 }
 .deadlines { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--alert); margin-top: 8px; }
 .stay-comparison {
+  margin-inline-end: var(--panel-cover, 0px);
   margin-top: 14px;
   padding: 12px;
   background: var(--canvas);

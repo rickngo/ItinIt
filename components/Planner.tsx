@@ -1324,16 +1324,17 @@ function Workspace({
                     setReveal({ day, now: true });
                   }}><Clock3 size={15} /></button>}
               </div>
+              {tab === "agenda" && <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length}/>}
               <div className="board-actions">
                 {overview && <span className="overview-label">Read only</span>}
                 {tab === "agenda" && profileSwitch}
                 {!agenda.review && <SelectButton selection={group} disabled={disabled}/>}
-                {!agenda.review && !group.active && <>
+                {!agenda.review && <>
                   <button
                     type="button"
                     className="outline-new ag-extra ag-hint" aria-label="Add transport" data-hint="Add transport"
-                    disabled={disabled}
-                    draggable={!disabled && !agenda.list}
+                    disabled={disabled || group.active}
+                    draggable={!disabled && !group.active && !agenda.list}
                     title={agenda.list ? undefined : "Click or drag onto the agenda"}
                     onDragStart={(event) => startDraftDrag(event, "transport")}
                     onClick={() => openJourney()}
@@ -1343,8 +1344,8 @@ function Workspace({
                   <button
                     type="button"
                     className="outline-new ag-extra ag-hint" aria-label="Plan separately" data-hint="Plan separately"
-                    disabled={disabled}
-                    draggable={!disabled && !agenda.list}
+                    disabled={disabled || group.active}
+                    draggable={!disabled && !group.active && !agenda.list}
                     title={agenda.list ? undefined : "Click or drag onto the agenda"}
                     onDragStart={(event) => startDraftDrag(event, "split")}
                     onClick={() => show({ kind: "split", base: trip })}
@@ -1355,7 +1356,6 @@ function Workspace({
                 <AgendaControls settings={agenda} onReview={() => review(!agenda.review)} />
               </div>
             </div>
-            {tab === "agenda" && <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length}/>}
             </div>
             <div className="board-layout">
               <aside inert={group.active && tab==="agenda"} id="planning-sidebar" aria-label="Planning sidebar" hidden={!workspace.open || agenda.review}
@@ -1412,8 +1412,8 @@ function Workspace({
                     }
                   }}
                   focusDay={workspace.loaded ? workingDay : undefined}
-                  editingDay={tab === "agenda" && panels.active?.initial.kind === "visit"
-                    ? panels.active.initial.date ?? undefined : undefined}
+                  editingDay={tab === "agenda" ? panels.active?.initial.date ?? undefined : undefined}
+                  panelOpen={!!panels.active || panel?.kind === "general" || (panel?.kind === "details" && !!selected)}
                   reveal={tab === "agenda" ? reveal : undefined}
                   onVisibleDay={(day) => {
                     if (tab === "agenda" && day !== workingDay && days.includes(day)) focus(day);
@@ -1480,7 +1480,7 @@ function Workspace({
                   const card = document.querySelector<HTMLButtonElement>(
                     `.ag-board [data-ag-entry="${CSS.escape(initial.id)}"] .ag-event-title`,
                   );
-                  (card ?? document.querySelector<HTMLElement>(".ag-scroll"))?.focus();
+                  (card ?? document.querySelector<HTMLElement>(".ag-scroll"))?.focus({ preventScroll: true });
                 });
                 return;
               }

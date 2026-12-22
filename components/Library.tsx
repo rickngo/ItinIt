@@ -11,8 +11,9 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { HotelCollection, type HotelOrder } from "./HotelCollection";
+import { ViewMenu } from "./ViewMenu";
 import { SidebarHeading } from "./CollectionHeading";
-import ActivityCollection, { ActivityFilters, FilterChips, FilterFacets, QuickActivity, type ActivityActions } from "./ActivityCollection";
+import ActivityCollection, { ActivityFilters, FilterFacets, QuickActivity, filterCount, type ActivityActions } from "./ActivityCollection";
 import { activityRows, matches, compare, type ActivityView } from "./activityRows";
 import { JourneyList, journeyRow } from "./Transport";
 import { InterestButton } from "./ActivityInterest";
@@ -389,21 +390,15 @@ export default function Library({
       onOpen={onOpenStay} onCompare={onCompareHotels}
     />
   );
-  const filterCount = Object.values(filters ?? {}).flat().length + Number(!!region) + Number(!!tag);
+  const chosen = filterCount(filters) + Number(!!region) + Number(!!tag);
   // One menu keeps the Library's filters, order and layout beside its search.
   const viewOptions = desktop && !mixed && <>
-    <button type="button" className="icon library-options" popoverTarget="library-view"
-      aria-label={"View options" + (filterCount ? " · " + filterCount + (filterCount === 1 ? " filter" : " filters") : "")}
-      data-active={filterCount > 0}>
-      <SlidersHorizontal size={16} aria-hidden="true" />
-      {filterCount > 0 && <span aria-hidden="true">{filterCount}</span>}
-    </button>
-    <span className="hint" aria-hidden="true">Filter and sort</span>
-    <div popover="auto" id="library-view" role="group" aria-label="View options">
+    <ViewMenu label="Filter and sort" icon={<SlidersHorizontal size={16} aria-hidden="true" />}
+      count={chosen} className="icon library-options">
       {groupActivities ? <FilterFacets {...filterProps} /> : hotelFilters}
       <div className="library-view-row"><span>Sort</span>{sortControl}</div>
       <div className="library-view-row"><span>Show as</span>{layoutToggle}</div>
-    </div>
+    </ViewMenu>
   </>;
   return (
     <section className={"ideas " + section + "-library"}>
@@ -431,7 +426,7 @@ export default function Library({
         onCreate={() => groupActivities ? actions.setEntry({ name: "" }) : onAddStay()}
         onExpand={onExpand}
       />
-      {desktop ? groupActivities && <FilterChips {...filterProps} /> : <>
+      {!desktop && <>
         {groupActivities ? <div className="sidebar-filters">{activityFilters}</div> : hotelFilters}
         <div className="library-tools">
           {sortControl}

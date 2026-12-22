@@ -66,7 +66,7 @@ Use a collapsible left sidebar for planning. Selecting an event opens its detail
 
 Keep **Itinerary**, **Activities**, **Stays** and **Transport** as top-level tabs. In the itinerary sidebar, use the heading as a menu so travelers can switch between activities, stays, transport and all types without leaving the agenda.
 
-In the full desktop tabs, put **New activity**, **Add stay** and **Add transport** on the left beside their respective headings. Keep them in the same position as travelers switch tabs. Open activity name entry directly below. In **Saved accommodation**, keep **New hotel** beside its own heading. Saving a property and adding a dated stay are separate actions.
+In the full desktop tabs, put **New activity**, **Add stay** and **Add transport** on the left beside their respective headings. Keep them in the same position as travelers switch tabs. The new activity’s name is typed where search was. In **Saved accommodation**, keep **New hotel** beside its own heading. Saving a property and adding a dated stay are separate actions.
 
 The top-level tabs open each collection at full width, replacing the agenda. Each collection shares its search and filters across both views within the trip. For example, changing the region in the Activities tab updates the sidebar when the traveler returns to **Itinerary**. Support bulk editing in the full collection.
 
@@ -154,7 +154,7 @@ Use labeled, clearly editable fields with visible focus feedback. Keep failed ed
 
 Autosave shared activity details and show which fields were saved. Keep a failed edit available when the traveler switches rows. Leave the start time blank to schedule an Anytime visit. Save visit times and visit notes together on confirmation. Let travelers resume unfinished visits during the session. Show the original reservation alongside the proposed itinerary before confirming a booked move.
 
-Allow multiple filter selections for geography, categories and subcategories, planning status, duration, interested travelers and interest count. Show removable filter chips and **Clear all**. Defer additional research fields until map integration is designed.
+Allow multiple filter selections for geography, categories and subcategories, planning status, duration, interested travelers and interest count. Open them in a menu that names each choice and offers **Clear all**. Defer additional research fields until map integration is designed.
 
 ### Time zones and transport
 
@@ -312,7 +312,7 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 - [ ] Make **Add transport**, **Plan separately** and **Select** easier to recognize while keeping text light. **Add transport** has the same icon as the Transport tab.
 - [x] Use a neutral color for **Add stay** on a new trip. Every night started out red.
 - [x] Choose one clock format. Times read as AM/PM throughout.
-- [ ] Open and close the Library and the details panel without moving anything. The toolbar buttons and day columns still shift.
+- [x] Open and close the Library and the details panel without moving the toolbar. The details panel slides over the calendar. The days still make room for the Library.
 
 **Tests**
 

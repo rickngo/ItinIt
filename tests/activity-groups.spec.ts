@@ -24,7 +24,7 @@ test("regional folds, search, Gallery and group preference follow the visible re
   const search = page.getByLabel("Search activities", { exact: true });
   await search.fill("Higashiyama");
   await expect(headings(page)).toHaveCount(0);
-  await expect(button(page, "Expand all")).toHaveCount(0);
+  await expect(button(page, "Expand all")).toBeDisabled();
   await expect(page.locator(".activity-row")).toHaveCount(3);
   await expect(button(page, "Sort by Location")).toBeVisible();
   await search.clear();
@@ -124,18 +124,35 @@ test("restores a failed device preference without changing trip records", async 
   expect(await read(page)).toEqual(original);
 });
 
-test("quick filters share the existing facets and clear without losing grouping", async ({ page }) => {
+async function filter(page: Page, facet: string, ...names: string[]) {
+  const menu = page.getByRole("group", { name: "Filters", exact: true });
+  await page.locator(".activity-toolbar .view-menu-button", { hasText: "Filters" }).click();
+  await menu.locator("summary").filter({ hasText: RegExp("^" + facet) }).click();
+  for (const name of names) await menu.getByRole("checkbox", { name, exact: true }).check();
+  await page.keyboard.press("Escape");
+}
+
+test("filters open over the list, name what is chosen and clear without losing grouping", async ({ page }) => {
   await start(page);
   await group(page).selectOption("category");
-  await page.getByLabel("Filter by category", { exact: true }).selectOption("Food & drink");
-  await page.getByLabel("Filter by planning status").selectOption("Planned");
+  const head = page.locator(".activity-head");
+  const place = await head.boundingBox();
+  await button(page, "Filters").click();
+  expect(await head.boundingBox()).toEqual(place);
+  await page.keyboard.press("Escape");
+  await filter(page, "Planning status", "Planned");
+  await filter(page, "Category", "Food & drink");
   await expect(headings(page)).toHaveCount(1);
   await expect(headings(page)).toContainText("Food & drink");
+  expect(await head.boundingBox()).toEqual(place);
   await button(page, "Filters · 2").click();
-  await expect(page.getByRole("checkbox", { name: "Food & drink", exact: true })).toBeChecked();
+  const row = page.locator(".view-menu:popover-open summary").filter({ hasText: /^Category/ });
+  await expect(row).toContainText("Food & drink");
+  if (!(await page.getByRole("checkbox", { name: "Activity", exact: true }).isVisible())) await row.click();
   await page.getByRole("checkbox", { name: "Activity", exact: true }).check();
-  await expect(page.getByLabel("Filter by category", { exact: true }).locator("option:checked")).toHaveText("2 selected");
+  await expect(row).toContainText("2 selected");
   await button(page, "Clear all").click();
+  await page.keyboard.press("Escape");
   await expect(headings(page)).toHaveCount(2);
   await expect(group(page)).toHaveValue("category");
 });
@@ -143,7 +160,7 @@ test("quick filters share the existing facets and clear without losing grouping"
 test("a recent exception stays editable without joining a filtered bulk selection", async ({ page }) => {
   await start(page);
   await group(page).selectOption("category");
-  await page.getByLabel("Filter by planning status").selectOption("Booked");
+  await filter(page, "Planning status", "Booked");
   const matches = await page.locator(".activity-row").count();
   expect(matches).toBeGreaterThan(0);
   await button(page, "New activity").click();
@@ -152,9 +169,9 @@ test("a recent exception stays editable without joining a filtered bulk selectio
   await button(page, "Close panel").click();
   const recent = page.locator(".activity-row").filter({ hasText: "Outside current filters" });
   await expect(recent.locator(".activity-col-category")).toHaveText("—");
-  await button(page, "Choose columns").click();
+  await button(page, "Columns").click();
   await expect(page.getByRole("checkbox", { name: "Subcategory", exact: true })).toBeVisible();
-  await button(page, "Choose columns").click();
+  await button(page, "Columns").click();
   await page.locator(".activity-collection .select-plans").click();
   await button(page, "Select all shown").click();
   await expect(page.locator(".selection-bar strong")).toHaveText(matches + " selected");

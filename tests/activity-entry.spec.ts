@@ -241,6 +241,7 @@ test("pins new names once above filtered results and keeps selection, filters an
   const search = page.getByLabel("Search activities");
   await search.fill("Kamo");
   await button("Filters").click();
+  await page.locator(".view-menu:popover-open summary").filter({ hasText: "Subcategory" }).click();
   await page.getByRole("checkbox", { name: "Outdoors", exact: true }).check();
   await button("Filters · 1").click();
   await button("Sort by Activity").click();
@@ -266,7 +267,10 @@ test("pins new names once above filtered results and keeps selection, filters an
   await button("Dismiss").click();
   await expect(names).toHaveText(["Evening on the Kamo River"]);
   await expect(search).toHaveValue("Kamo");
+  await expect(button("Filters · 1")).toBeVisible();
+  await button("Filters · 1").click();
   await button("Clear all").click();
+  await button("Filters").click();
   await expect(page.getByLabel("Sort activities")).toHaveValue("name-");
   await search.fill("Pottery lesson");
   await names.first().click();
@@ -278,6 +282,7 @@ test("pins new names once above filtered results and keeps selection, filters an
   await expect(page.locator(".activity-feedback")).toContainText("Name saved");
   await button("Undo").click();
   await expect(names).toHaveText(["Pottery lesson"]);
+  await button("Close panel").click();
   await button("Gallery view").click();
   await button("New activity").click();
   await page.locator(".quick-activity input").fill("Garden");
@@ -380,8 +385,11 @@ test("filters by interest and status, groups, resizes and hides fields", async (
   await button("Activities").click();
   await button("Interested in Kyoto Railway Museum").click();
   await button("Filters").click();
-  for (const name of ["My interest", "Unplanned", "1 interested"])
-    await page.getByRole("checkbox", { name, exact: true }).check();
+  const filters = page.getByRole("group", { name: "Filters", exact: true });
+  for (const [facet, name] of [["Interested travelers", "My interest"], ["Planning status", "Unplanned"], ["Interest count", "1 interested"]]) {
+    await filters.locator("summary").filter({ hasText: facet }).click();
+    await filters.getByRole("checkbox", { name, exact: true }).check();
+  }
   await expect(page.locator(".activity-title")).toHaveText(["Kyoto Railway Museum"]);
   await button("Filters · 3").click();
   await page.getByLabel("Group by").selectOption("status");
@@ -390,7 +398,7 @@ test("filters by interest and status, groups, resizes and hides fields", async (
   const width = (await name.boundingBox())!.width;
   await button("Resize Activity").press("ArrowRight");
   expect((await name.boundingBox())!.width).toBeGreaterThan(width);
-  await button("Choose columns").click();
+  await button("Columns").click();
   await page.getByRole("checkbox", { name: "Duration", exact: true }).uncheck();
   await expect(page.locator(".activity-col-duration")).toHaveCount(0);
   await button("Reset columns").click();
@@ -524,7 +532,7 @@ test("cancels a quick name and requires confirmation to delete a saved activity"
   await expect(row).toHaveCount(0);
 });
 
-test("keeps the selection visible when the details panel makes the list narrower", async ({ page }) => {
+test("keeps the selection visible beside the details panel", async ({ page }) => {
   await page.setViewportSize({ width: 1152, height: 720 });
   await open(page);
   await page.getByRole("button", { name: "Activities", exact: true }).click();

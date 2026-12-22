@@ -274,7 +274,6 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
     white-space: nowrap;
     pointer-events: none;
   }
-  #planning-sidebar .library-search .hint { top: calc(100% + 4px); }
   #planning-sidebar .hint:not(.icon:is(:hover, :focus-visible) + .hint),
   #planning-sidebar .hint:has(+ :popover-open) { display: none; }
   #planning-sidebar .library-search:has(.library-options) .search-input { padding-right: 38px; }
@@ -290,50 +289,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   #planning-sidebar .library-options[data-active=true] { width: auto; min-width: 30px; padding-inline: 6px; background: var(--selected); color: var(--action); }
   #planning-sidebar .library-search:has([data-active=true]) .search-input { padding-right: 50px; }
   #planning-sidebar .library-search { anchor-name: --library-search; }
-  #planning-sidebar > .ideas > .filter-chips { margin-top: 8px; }
-  #library-view {
-    inset: 175px auto auto 86px;
-    position-anchor: --library-search;
-    top: calc(anchor(bottom) + 6px);
-    left: anchor(left);
-    box-sizing: border-box;
-    width: 212px;
-    width: anchor-size(width, 212px);
-    max-height: min(480px, calc(100dvh - 190px));
-    margin: 0;
-    padding: 6px 12px;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-popup);
-    background: var(--paper);
-    color: var(--ink);
-    box-shadow: 0 8px 28px rgb(15 28 40 / 19%);
-    font-size: .8125rem;
-  }
-  #planning-sidebar #library-view .library-view-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    min-height: 34px;
-    padding: 0;
-    color: var(--muted);
-    font-size: .8125rem;
-    font-weight: 500;
-    list-style: none;
-  }
-  #library-view summary.library-view-row { cursor: pointer; }
-  #library-view summary.library-view-row::-webkit-details-marker { display: none; }
-  #library-view summary.library-view-row:hover { color: var(--action); }
-  #library-view .library-view-row b { color: var(--ink); font-weight: 600; }
-  #library-view > :not(.library-view-row) + .library-view-row { margin-top: 4px; border-top: 1px solid var(--line); padding-top: 4px; }
-  #library-view .library-facet { padding: 0 0 8px 2px; }
-  #library-view .library-facet label { display: flex; align-items: center; gap: 8px; min-height: 28px; overflow-wrap: anywhere; cursor: pointer; }
-  #library-view .library-facet input { flex: none; margin: 0; accent-color: var(--action); }
-  #library-view .library-filters { margin: 6px 0; }
-  #planning-sidebar #library-view :is(.library-sort, .library-layout) { width: auto; margin: 0; border: 0; background-color: transparent; }
-  #planning-sidebar #library-view .library-sort { padding-left: 6px; color: var(--ink); font-size: .8125rem; font-weight: 600; }
+  #planning-sidebar .view-menu { left: anchor(--library-search left); width: anchor-size(--library-search width, 212px); }
   #library-create {
     inset: 135px auto auto 24px;
     position-anchor: --library-new;

@@ -1,0 +1,83 @@
+import { expect, type Page } from "@playwright/test";
+import { open, test } from "./app";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+/** Where every visible control, day and card is, leaving out whatever just opened on top. */
+const places = (page: Page) => page.evaluate(() => Object.fromEntries(
+  Array.from(document.querySelectorAll(".topbar button, .tabs button, .board-heading :is(button, select), [data-ag-header], .ag-event, .ag-chip, .activity-row, .collection-view :is(h2, .primary)"))
+    .filter(el => !el.closest(".selection-bar, .quick-activity") && el.getBoundingClientRect().width)
+    .map((el, i) => {
+      const { x, y } = el.getBoundingClientRect();
+      return [i + " " + (el.getAttribute("aria-label") ?? el.textContent), [Math.round(x), Math.round(y)]];
+    }),
+));
+
+for (const [width, theme] of [[1440, "Daybreak"], [1280, "Explorer"], [1024, "Rosewood"]] as const)
+  test(`nothing moves when the panel, selection and filters open at ${width} in ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    await button(page, "Settings").click();
+    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
+    await button(page, "Close settings").click();
+    await page.evaluate(() => document.fonts.ready);
+
+    const agenda = await places(page);
+    await page.locator(".ag-event-title").filter({ hasText: "Morning coffee" }).click();
+    await expect(button(page, "Close panel")).toBeVisible();
+    expect(await places(page)).toEqual(agenda);
+    await button(page, "Close panel").click();
+    expect(await places(page)).toEqual(agenda);
+
+    await button(page, "Select").click();
+    await page.locator(".ag-event-title").filter({ hasText: "Morning coffee" }).click();
+    await expect(page.getByText("1 selected")).toBeVisible();
+    const selecting = Object.values(await places(page));
+    await page.getByRole("group", { name: "Selection actions" }).getByRole("button", { name: "Clear" }).click();
+    expect(Object.values(await places(page))).toEqual(selecting);
+    await button(page, "Select").click();
+    expect(await places(page)).toEqual(agenda);
+
+    const toolbar = () => page.locator(".board-actions").evaluate(el =>
+      Array.from(el.querySelectorAll("button, select"), b => Math.round(b.getBoundingClientRect().x)));
+    const tools = await toolbar();
+    await button(page, "Collapse sidebar").click();
+    await expect(button(page, "Show sidebar")).toBeVisible();
+    expect(await toolbar()).toEqual(tools);
+
+    await button(page, "Activities").click();
+    const list = await places(page);
+    for (const name of ["Filters", "Columns", "New activity"]) {
+      await button(page, name).click();
+      expect(await places(page)).toEqual(list);
+      await page.keyboard.press("Escape");
+    }
+  });
+
+test("a visit under the panel comes into view, then the calendar returns", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const grid = page.locator(".ag-scroll");
+  const left = () => grid.evaluate(el => el.scrollLeft);
+  const start = await left();
+  const covered = page.locator(".ag-event-title").filter({ hasText: "Philosopher" });
+  const place = (await covered.boundingBox())!;
+  await covered.click();
+  const panel = page.locator(".activity-panel:not([hidden])");
+  await expect(panel).toBeVisible();
+  await expect.poll(async () => {
+    const box = (await covered.boundingBox())!;
+    return box.x + box.width <= (await panel.boundingBox())!.x;
+  }).toBe(true);
+  await button(page, "Close panel").click();
+  await expect.poll(left).toBe(start);
+  expect(await covered.boundingBox()).toEqual(place);
+
+  // Saving leaves the calendar where it is.
+  await covered.click();
+  await expect.poll(left).toBeGreaterThan(start);
+  await panel.getByLabel("Visit notes").fill("Bring water");
+  await button(page, "Save changes").click();
+  await expect(panel).toBeHidden();
+  await expect.poll(left).toBe(start);
+});

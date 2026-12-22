@@ -1011,6 +1011,7 @@ button:disabled {
 .activity-picker small { color: var(--muted); }
 .activity-suggestions, .saved-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .activity-suggestions button { white-space: normal; text-align: left; }
+.picker-suggestions { align-content: start; height: 5rem; overflow-y: auto; scrollbar-width: thin; }
 .detail-link { color: var(--action); background: transparent; border: none; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; font: inherit; }
 .detail-link { justify-self: start; align-self: start; }
 .saved-feedback { color: var(--action); padding: 5px 12px; margin: 0; overflow-wrap: anywhere; }

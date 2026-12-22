@@ -1252,7 +1252,6 @@ export function ItemForm({
             </label>}
           </>}
           {(!period || (selectedPath && selectedPath.travelerIds.length > 1)) && separate("new")}
-          {dirty && <small>Save changes before editing separate plans.</small>}
         </div>}
       {!block &&
         !stay &&

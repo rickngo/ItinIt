@@ -599,11 +599,13 @@ export default function StayEditor({
                       />
                     </label>
                   </div>
-                  {original && primary && !changed && (
+                  {primary && (
                     <div className="buttons">
                       <button
                         type="button"
                         className="outline-new"
+                        disabled={!original || changed}
+                        title={!original || changed ? "Save the stay first" : undefined}
                         onClick={() =>
                           schedule(
                             dates.checkIn,
@@ -620,6 +622,8 @@ export default function StayEditor({
                         <button
                           type="button"
                           className="outline-new"
+                          disabled={!original || changed}
+                          title={!original || changed ? "Save the stay first" : undefined}
                           onClick={() =>
                             schedule(
                               dates.checkOut,
@@ -635,7 +639,6 @@ export default function StayEditor({
                       )}
                     </div>
                   )}
-                  {(!original || changed) && <small>Save the stay before scheduling a timed visit.</small>}
                   <label>
                     Stay notes
                     <textarea rows={2} value={notes ?? ""} onChange={(e) => setNotes(e.target.value)} />
