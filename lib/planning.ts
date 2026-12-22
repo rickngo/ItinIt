@@ -24,7 +24,8 @@ import {
   zoneForClock,
   libraryItem,
   makeRange,
-  localEndpoint, MAX_SUGGESTED_DURATION,
+  localEndpoint,
+  MAX_SUGGESTED_DURATION,
   newId,
   newRow,
   reusableActivities,
@@ -32,7 +33,9 @@ import {
   validateTrip,
   type Collection,
   type Item,
-  type Journey, type JourneyLeg, transportLeg,
+  type Journey,
+  type JourneyLeg,
+  transportLeg,
   stayOptions,
   type HotelStay,
   type NightOverride,
@@ -42,13 +45,7 @@ import {
   type TimedVisit,
 } from "./model";
 
-const tripDetailKeys = [
-  "title",
-  "destination",
-  "startDate",
-  "endDate",
-  "timeZone",
-] as const;
+const tripDetailKeys = ["title", "destination", "startDate", "endDate", "timeZone"] as const;
 const timedCollections = ["blocks", "visits", "splits"] as const;
 type TripDetails = Pick<Trip, (typeof tripDetailKeys)[number]>;
 
@@ -71,25 +68,19 @@ function applyTravelClocks(trip: Trip, changedFlights = false) {
       localTransport ||
       ("bookings" in record &&
         record.bookings.length > 0 &&
-        (changedFlights ||
-          landings.length > 0 ||
-          record.bookings.some((b) => b.ticketTime)));
+        (changedFlights || landings.length > 0 || record.bookings.some((b) => b.ticketTime)));
     if (fixed) {
-      const zone = localTransport ? previous.start.localZone! : zoneAtInstant(
-        trip.timeZone,
-        landings,
-        previous.start.instant,
-      );
+      const zone = localTransport
+        ? previous.start.localZone!
+        : zoneAtInstant(trip.timeZone, landings, previous.start.instant);
       if (!flight && "bookings" in record) {
-        for (const booking of record.bookings)
-          booking.ticketTime ??= structuredClone(previous);
+        for (const booking of record.bookings) booking.ticketTime ??= structuredClone(previous);
       }
       record.time = {
         ...previous,
         start: { ...previous.start, zone },
         end: flight || localTransport ? previous.end : { ...previous.end, zone },
-        displayDay:
-          zone === previous.start.zone ? previous.displayDay : undefined,
+        displayDay: zone === previous.start.zone ? previous.displayDay : undefined,
       };
       continue;
     }
@@ -107,16 +98,13 @@ function applyTravelClocks(trip: Trip, changedFlights = false) {
 }
 
 function finishTravelEdit(before: Trip, next: Trip) {
-  if (stable(flightLandings(before)) !== stable(flightLandings(next)))
-    applyTravelClocks(next, true);
+  if (stable(flightLandings(before)) !== stable(flightLandings(next))) applyTravelClocks(next, true);
   return next;
 }
 
 const clean = (s?: string) => s?.trim() || "";
 function named(t: Trip, collection: "regions" | "categories", name: string) {
-  const existing = t[collection].find(
-    (r) => r.name.toLowerCase() === name.trim().toLowerCase(),
-  );
+  const existing = t[collection].find((r) => r.name.toLowerCase() === name.trim().toLowerCase());
   if (existing) return existing.id;
   const row = { ...newRow(t), name: name.trim() };
   t[collection].push(row);
@@ -129,8 +117,7 @@ function removePlacement(t: Trip, id: string) {
 }
 function setVisitPath(t: Trip, visitId: string, pathId?: string | null) {
   const paths = t.splits.flatMap((split) => split.paths);
-  if (pathId && !paths.some((path) => path.id === pathId))
-    throw Error("This path is no longer available.");
+  if (pathId && !paths.some((path) => path.id === pathId)) throw Error("This path is no longer available.");
   for (const path of paths) {
     if (path.id === pathId) {
       if (!path.visitIds.includes(visitId)) path.visitIds.push(visitId);
@@ -141,13 +128,20 @@ function setVisitPath(t: Trip, visitId: string, pathId?: string | null) {
 }
 // A visit has one host plan. Guests and exceptions reference that same row.
 // No host means the whole trip attends, including travelers added later.
-function assignVisit(t: Trip, visit: TimedVisit, split: Split, host: Path, ids: string[],
-  crossing = false, pinned: string[] = []) {
+function assignVisit(
+  t: Trip,
+  visit: TimedVisit,
+  split: Split,
+  host: Path,
+  ids: string[],
+  crossing = false,
+  pinned: string[] = [],
+) {
   if (!ids.length) throw Error("Choose at least one traveler.");
   if (!fitsSplit(split.time, visit.time) && !crossing)
     throw Error("Adjust the split or explicitly assign this crossing visit.");
-  const include = ids.filter(id => !host.travelerIds.includes(id) || pinned.includes(id));
-  const exclude = host.travelerIds.filter(id => !ids.includes(id));
+  const include = ids.filter((id) => !host.travelerIds.includes(id) || pinned.includes(id));
+  const exclude = host.travelerIds.filter((id) => !ids.includes(id));
   setVisitPath(t, visit.id, host.id);
   if (include.length || exclude.length || crossing)
     visit.attendance = { include, exclude, crossing: crossing || undefined };
@@ -160,14 +154,20 @@ function shareVisit(t: Trip, visit: TimedVisit) {
 }
 
 export function splitVisits(trip: Trip, split: Split) {
-  return trip.visits.filter(v => split.paths.some(p => p.visitIds.includes(v.id)) ||
-    (!visitPath(trip, v.id) && activityVisit(trip, v) && fitsSplit(split.time, v.time)));
+  return trip.visits.filter(
+    (v) =>
+      split.paths.some((p) => p.visitIds.includes(v.id)) ||
+      (!visitPath(trip, v.id) && activityVisit(trip, v) && fitsSplit(split.time, v.time)),
+  );
 }
 
 export function addTravelers(trip: Trip, people: Traveler[]) {
   const t = structuredClone(trip);
   for (const person of people) {
-    if (!person.name.trim() || t.travelers.some(row => row.name.toLowerCase() === person.name.trim().toLowerCase()))
+    if (
+      !person.name.trim() ||
+      t.travelers.some((row) => row.name.toLowerCase() === person.name.trim().toLowerCase())
+    )
       throw Error("Give each traveler a distinct name.");
     t.travelers.push({ ...person, name: person.name.trim() });
     for (const split of t.splits) split.paths[0].travelerIds.push(person.id);
@@ -178,13 +178,16 @@ export function addTravelers(trip: Trip, people: Traveler[]) {
 // Snapshot participation before touching the roster. Ordinary shared plans also
 // belong to future travelers. Only explicit assignments can become exclusive.
 export function travelerPlans(trip: Trip, id: string) {
-  const items = new Map(agendaItems(trip).map(item => [item.id, item]));
-  const names = new Map(trip.activities.map(a => [a.id, a.name]));
+  const items = new Map(agendaItems(trip).map((item) => [item.id, item]));
+  const names = new Map(trip.activities.map((a) => [a.id, a.name]));
   const rows: { id: string; label: string; zone?: string; exclusive: boolean; bookings: string[] }[] = [];
   function add(row: TimedVisit | HotelStay, label: string, exclusive: boolean, zone?: string) {
     rows.push({
-      id: row.id, label, exclusive, zone,
-      bookings: row.bookings.map(b => [names.get(b.activityId), b.reference].filter(Boolean).join(" · ")),
+      id: row.id,
+      label,
+      exclusive,
+      zone,
+      bookings: row.bookings.map((b) => [names.get(b.activityId), b.reference].filter(Boolean).join(" · ")),
     });
   }
   for (const visit of trip.visits) {
@@ -193,12 +196,19 @@ export function travelerPlans(trip: Trip, id: string) {
     const item = items.get(visit.id)!;
     const title = visit.route ? visit.route.from + " → " + visit.route.to : item.title;
     const explicit = visitPath(trip, visit.id) || passengers(trip, visit.id);
-    const {date,time,zone} = localEndpoint(item.departure ?? visit.time.start);
-    add(visit, [title,formatDate(date),formatTime(time)].join(" · "), !!explicit && people.length === 1,zone);
+    const { date, time, zone } = localEndpoint(item.departure ?? visit.time.start);
+    add(
+      visit,
+      [title, formatDate(date), formatTime(time)].join(" · "),
+      !!explicit && people.length === 1,
+      zone,
+    );
   }
   for (const stay of trip.stays) {
     if (stay.travelerIds && !stay.travelerIds.includes(id)) continue;
-    const label = stayOptions(stay).map(o => names.get(o.activityId)).join(" / ");
+    const label = stayOptions(stay)
+      .map((o) => names.get(o.activityId))
+      .join(" / ");
     add(stay, label + " · " + dateRange(stay), stay.travelerIds?.length === 1);
   }
   for (const journey of trip.journeys) {
@@ -206,62 +216,72 @@ export function travelerPlans(trip: Trip, id: string) {
       if (!leg.pending || (leg.travelerIds && !leg.travelerIds.includes(id))) continue;
       const { label, date, booking } = transportLeg(trip, leg);
       rows.push({
-        id: leg.id, label: label + " · " + formatDate(date) + " · Untimed",
+        id: leg.id,
+        label: label + " · " + formatDate(date) + " · Untimed",
         exclusive: leg.travelerIds?.length === 1,
         bookings: booking ? [booking.reference || "Confirmed ticket"] : [],
       });
     }
   }
-  for (const night of trip.nightOverrides.filter(n => n.travelerId === id))
-    rows.push({id: night.id, label: stayWord(night.status) + " · " + formatDate(night.day), exclusive: true, bookings: []});
+  for (const night of trip.nightOverrides.filter((n) => n.travelerId === id))
+    rows.push({
+      id: night.id,
+      label: stayWord(night.status) + " · " + formatDate(night.day),
+      exclusive: true,
+      bookings: [],
+    });
   return rows;
 }
 
-export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linkedIds: string[], latest = base) {
+export function deleteTraveler(
+  base: Trip,
+  id: string,
+  confirmed: boolean,
+  linkedIds: string[],
+  latest = base,
+) {
   if (stable(base) !== stable(latest)) throw new EditConflict();
-  if (!base.travelers.some(r => r.id === id)) throw Error("This traveler is no longer on the trip.");
+  if (!base.travelers.some((r) => r.id === id)) throw Error("This traveler is no longer on the trip.");
   if (linkedIds.includes(id)) throw Error("Unlink this traveler first.");
   const plans = travelerPlans(base, id);
-  if (!confirmed && plans.some(p => p.bookings.length))
+  if (!confirmed && plans.some((p) => p.bookings.length))
     throw Error("Review the confirmed bookings before deleting this traveler.");
-  const remove = new Set(plans.filter(p => p.exclusive).map(p => p.id));
-  const without = (ids: string[]) => ids.filter(person => person !== id);
+  const remove = new Set(plans.filter((p) => p.exclusive).map((p) => p.id));
+  const without = (ids: string[]) => ids.filter((person) => person !== id);
   const next = structuredClone(base);
-  next.travelers = next.travelers.filter(t => t.id !== id);
-  next.visits = next.visits.filter(v => !remove.has(v.id));
-  next.nightOverrides = next.nightOverrides.filter(n => n.travelerId !== id);
-  next.stays = next.stays.filter(s => !remove.has(s.id));
-  for (const stay of next.stays)
-    if (stay.travelerIds) stay.travelerIds = without(stay.travelerIds);
+  next.travelers = next.travelers.filter((t) => t.id !== id);
+  next.visits = next.visits.filter((v) => !remove.has(v.id));
+  next.nightOverrides = next.nightOverrides.filter((n) => n.travelerId !== id);
+  next.stays = next.stays.filter((s) => !remove.has(s.id));
+  for (const stay of next.stays) if (stay.travelerIds) stay.travelerIds = without(stay.travelerIds);
   for (const journey of next.journeys) {
-    journey.legs = journey.legs.filter(l => !remove.has(l.id));
-    for (const leg of journey.legs)
-      if (leg.travelerIds) leg.travelerIds = without(leg.travelerIds);
+    journey.legs = journey.legs.filter((l) => !remove.has(l.id));
+    for (const leg of journey.legs) if (leg.travelerIds) leg.travelerIds = without(leg.travelerIds);
   }
-  next.journeys = next.journeys.filter(j => j.legs.length);
+  next.journeys = next.journeys.filter((j) => j.legs.length);
 
   for (const split of [...next.splits]) {
     const paths = split.paths;
     // Leave pre-existing unstaffed, named paths alone.
-    const emptied = paths.find(p => p.travelerIds.length === 1 && p.travelerIds[0] === id);
-    split.paths = paths.filter(p => p !== emptied);
+    const emptied = paths.find((p) => p.travelerIds.length === 1 && p.travelerIds[0] === id);
+    split.paths = paths.filter((p) => p !== emptied);
     for (const path of split.paths) {
       path.travelerIds = without(path.travelerIds);
-      path.visitIds = path.visitIds.filter(v => !remove.has(v));
+      path.visitIds = path.visitIds.filter((v) => !remove.has(v));
     }
-    const visits = next.visits.filter(v => paths.some(p => p.visitIds.includes(v.id)));
+    const visits = next.visits.filter((v) => paths.some((p) => p.visitIds.includes(v.id)));
     const remaining = (v: TimedVisit) => without(attendees(base, v));
     const rebuilding = split.paths.length === 1;
     if (rebuilding) {
       // A remaining exception can still separate two people in the last group.
       // Reuse the vacated path for that subset so nobody gains another visit.
-      const subset = visits.map(remaining).find(ids => ids.length && ids.length < next.travelers.length);
+      const subset = visits.map(remaining).find((ids) => ids.length && ids.length < next.travelers.length);
       if (subset) {
-        split.paths[0].travelerIds = split.paths[0].travelerIds.filter(i => !subset.includes(i));
-        split.paths.push({...emptied!, travelerIds: subset, visitIds: []});
+        split.paths[0].travelerIds = split.paths[0].travelerIds.filter((i) => !subset.includes(i));
+        split.paths.push({ ...emptied!, travelerIds: subset, visitIds: [] });
       } else {
         for (const v of visits) delete v.attendance;
-        next.splits = next.splits.filter(s => s !== split);
+        next.splits = next.splits.filter((s) => s !== split);
         continue;
       }
     }
@@ -279,8 +299,9 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
       }
       const people = remaining(v);
       if (!people.length) continue; // Legacy unstaffed path.
-      const host = split.paths.find(p => p.visitIds.includes(v.id) && p.travelerIds.some(i => people.includes(i)))
-        ?? pathFor(split, people[0])!;
+      const host =
+        split.paths.find((p) => p.visitIds.includes(v.id) && p.travelerIds.some((i) => people.includes(i))) ??
+        pathFor(split, people[0])!;
       assignVisit(next, v, split, host, people, !!v.attendance?.crossing, v.attendance?.include);
     }
   }
@@ -300,9 +321,14 @@ export type SeparatePlan = {
 };
 
 export function affectedVisits(trip: Trip, time: TimeRange, forId: string) {
-  return trip.visits.filter(v => activityVisit(trip, v) && timeOverlaps(time, v.time) &&
-    (!visitPath(trip, v.id) || attendees(trip, v).includes(forId)))
-    .sort((a,b) => Date.parse(a.time.start.instant) - Date.parse(b.time.start.instant));
+  return trip.visits
+    .filter(
+      (v) =>
+        activityVisit(trip, v) &&
+        timeOverlaps(time, v.time) &&
+        (!visitPath(trip, v.id) || attendees(trip, v).includes(forId)),
+    )
+    .sort((a, b) => Date.parse(a.time.start.instant) - Date.parse(b.time.start.instant));
 }
 
 function copyVisit(t: Trip, visit: TimedVisit) {
@@ -316,50 +342,66 @@ function copyVisit(t: Trip, visit: TimedVisit) {
 export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
   const t = addTravelers(trip, draft.guests);
   const { time, joining, forId, fromVisit } = draft;
-  let split = t.splits.find(s => timeOverlaps(s.time, time));
-  if (split && (split.time.start.instant !== time.start.instant || split.time.end.instant !== time.end.instant))
+  let split = t.splits.find((s) => timeOverlaps(s.time, time));
+  if (
+    split &&
+    (split.time.start.instant !== time.start.instant || split.time.end.instant !== time.end.instant)
+  )
     throw Error("Use the existing period to split again, or choose times that don’t overlap.");
   if (!split) {
-    split = { ...newRow(t), title: "Separate plans", time, paths: [
-      { id: newId(), name: "Original", travelerIds: t.travelers.map(p => p.id), visitIds: [] },
-    ] };
+    split = {
+      ...newRow(t),
+      title: "Separate plans",
+      time,
+      paths: [{ id: newId(), name: "Original", travelerIds: t.travelers.map((p) => p.id), visitIds: [] }],
+    };
     t.splits.push(split);
   }
   const source = pathFor(split, forId);
-  if (!source || !joining.includes(forId) || joining.some(id => !source.travelerIds.includes(id)))
+  if (!source || !joining.includes(forId) || joining.some((id) => !source.travelerIds.includes(id)))
     throw Error("Choose travelers from the same plan.");
-  const remaining = source.travelerIds.filter(id => !joining.includes(id));
+  const remaining = source.travelerIds.filter((id) => !joining.includes(id));
   if (!remaining.length) throw Error("Leave at least one traveler in the current plan.");
   const affected = affectedVisits(t, time, forId);
-  if (fromVisit && !affected.some(v => v.id === fromVisit && fitsSplit(time, v.time)))
+  if (fromVisit && !affected.some((v) => v.id === fromVisit && fitsSplit(time, v.time)))
     throw Error("Keep the starting visit inside the separate plan.");
   const path: Path = { id: newId(), name: "", travelerIds: joining, visitIds: [] };
   let number = split.paths.length + 1;
-  do { path.name = "Plan " + number++; }
-  while (split.paths.some(p => p.name.toLowerCase() === path.name.toLowerCase()));
+  do {
+    path.name = "Plan " + number++;
+  } while (split.paths.some((p) => p.name.toLowerCase() === path.name.toLowerCase()));
   // Take the old attendance snapshot before the two plans change membership.
-  const rows = affected.map(visit => ({
-    visit, before: attendees(t, visit), owner: visitPath(t, visit.id),
+  const rows = affected.map((visit) => ({
+    visit,
+    before: attendees(t, visit),
+    owner: visitPath(t, visit.id),
   }));
   source.travelerIds = remaining;
   split.paths.push(path);
   for (const { visit, before, owner } of rows) {
     const crossing = !fitsSplit(time, visit.time);
-    const action = visit.id === fromVisit ? "take" : draft.choices[visit.id] ??
-      (crossing || (draft.keepBookings && visit.bookings.length) ? "shared" : draft.action);
+    const action =
+      visit.id === fromVisit
+        ? "take"
+        : (draft.choices[visit.id] ??
+          (crossing || (draft.keepBookings && visit.bookings.length) ? "shared" : draft.action));
     const pinned = visit.attendance?.include ?? [];
     if (action === "shared") {
-      if (owner) assignVisit(t, visit, split, owner, [...new Set([...before, ...joining])],
-        crossing, [...pinned, ...joining]);
+      if (owner)
+        assignVisit(t, visit, split, owner, [...new Set([...before, ...joining])], crossing, [
+          ...pinned,
+          ...joining,
+        ]);
       continue;
     }
     if (action === "take") {
-      const otherGroups = before.filter(id => !remaining.includes(id) && !joining.includes(id));
+      const otherGroups = before.filter((id) => !remaining.includes(id) && !joining.includes(id));
       assignVisit(t, visit, split, path, [...joining, ...otherGroups], crossing, pinned);
       continue;
     }
-    const others = before.filter(id => !joining.includes(id) ||
-      (action === "fresh" && pinned.includes(id)));
+    const others = before.filter(
+      (id) => !joining.includes(id) || (action === "fresh" && pinned.includes(id)),
+    );
     if (!others.length) {
       // Keep a sole attendee's original occurrence, including its booking.
       assignVisit(t, visit, split, path, joining, crossing, pinned);
@@ -374,16 +416,16 @@ export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
 
 export function changeMembers(trip: Trip, splitId: string, pathId: string, ids: string[], time: TimeRange) {
   const t = structuredClone(trip);
-  const split = t.splits.find(s => s.id === splitId)!;
-  const path = split.paths.find(p => p.id === pathId)!;
+  const split = t.splits.find((s) => s.id === splitId)!;
+  const path = split.paths.find((p) => p.id === pathId)!;
   if (path === split.paths[0] || !ids.length)
     throw Error("Remove the separate plan to return everyone to the original plan.");
-  const leaving = path.travelerIds.filter(id => !ids.includes(id));
+  const leaving = path.travelerIds.filter((id) => !ids.includes(id));
   split.paths[0].travelerIds.push(...leaving);
   for (const other of split.paths) {
     if (other === path) continue;
     const previous = other.travelerIds;
-    other.travelerIds = previous.filter(id => !ids.includes(id));
+    other.travelerIds = previous.filter((id) => !ids.includes(id));
     if (previous.length && !other.travelerIds.length)
       throw Error("Leave someone in each plan or remove the empty plan first.");
   }
@@ -392,7 +434,7 @@ export function changeMembers(trip: Trip, splitId: string, pathId: string, ids: 
   for (const v of splitVisits(t, split)) {
     const host = visitPath(t, v.id);
     if (!host || !v.attendance) continue;
-    v.attendance.exclude = v.attendance.exclude.filter(id => host.travelerIds.includes(id));
+    v.attendance.exclude = v.attendance.exclude.filter((id) => host.travelerIds.includes(id));
     if (!attendees(t, v, host).length)
       throw Error("This change would leave a visit empty. Customize its attendance first.");
   }
@@ -402,44 +444,64 @@ export function changeMembers(trip: Trip, splitId: string, pathId: string, ids: 
 
 export function removePlan(trip: Trip, splitId: string, pathId: string, unschedule = false) {
   const t = structuredClone(trip);
-  const split = t.splits.find(s => s.id === splitId)!;
-  const path = split.paths.find(p => p.id === pathId)!;
+  const split = t.splits.find((s) => s.id === splitId)!;
+  const path = split.paths.find((p) => p.id === pathId)!;
   if (path === split.paths[0]) throw Error("Choose a separate plan to remove.");
   const last = split.paths.length === 2;
   for (const visit of splitVisits(t, split)) {
     const own = path.visitIds.includes(visit.id);
-    if (last && unschedule && own && !visit.bookings.length && !visit.attendance?.include.length &&
-        activityVisit(t, visit) && visit.plan.kind === "activity") {
+    if (
+      last &&
+      unschedule &&
+      own &&
+      !visit.bookings.length &&
+      !visit.attendance?.include.length &&
+      activityVisit(t, visit) &&
+      visit.plan.kind === "activity"
+    ) {
       removePlacement(t, visit.id);
     } else if (own || last) shareVisit(t, visit);
   }
-  if (last) t.splits = t.splits.filter(s => s !== split);
+  if (last) t.splits = t.splits.filter((s) => s !== split);
   else {
     split.paths[0].travelerIds.push(...path.travelerIds);
-    split.paths = split.paths.filter(p => p !== path);
+    split.paths = split.paths.filter((p) => p !== path);
   }
   validateTrip(t);
   return t;
 }
 
-export function changeAttendance(trip: Trip, splitId: string, visitId: string, ids: string[], independent = false) {
+export function changeAttendance(
+  trip: Trip,
+  splitId: string,
+  visitId: string,
+  ids: string[],
+  independent = false,
+) {
   const t = structuredClone(trip);
-  const v = t.visits.find(v => v.id === visitId);
-  const split = t.splits.find(s => s.id === splitId);
+  const v = t.visits.find((v) => v.id === visitId);
+  const split = t.splits.find((s) => s.id === splitId);
   if (!split || !v || !activityVisit(t, v) || !timeOverlaps(split.time, v.time) || !ids.length)
     throw Error("Choose attendees for a visit during this split.");
   const host = visitPath(t, visitId);
   const crossing = !fitsSplit(split.time, v.time);
-  const bestPlan = (people: string[]) => split.paths.find(p => samePeople(p.travelerIds, people)) ??
-    (host && host.travelerIds.some(id => people.includes(id)) ? host : pathFor(split, people[0])!);
+  const bestPlan = (people: string[]) =>
+    split.paths.find((p) => samePeople(p.travelerIds, people)) ??
+    (host && host.travelerIds.some((id) => people.includes(id)) ? host : pathFor(split, people[0])!);
   if (independent) {
     const before = attendees(t, v, host);
-    const remaining = before.filter(id => !ids.includes(id));
-    if (!remaining.length || ids.some(id => !before.includes(id)))
+    const remaining = before.filter((id) => !ids.includes(id));
+    if (!remaining.length || ids.some((id) => !before.includes(id)))
       throw Error("Leave at least one attendee on the original visit.");
     assignVisit(t, v, split, bestPlan(remaining), remaining, crossing, v.attendance?.include);
     assignVisit(t, copyVisit(t, v), split, bestPlan(ids), ids, crossing);
-  } else if (samePeople(ids, t.travelers.map(t => t.id))) shareVisit(t, v);
+  } else if (
+    samePeople(
+      ids,
+      t.travelers.map((t) => t.id),
+    )
+  )
+    shareVisit(t, v);
   else assignVisit(t, v, split, bestPlan(ids), ids, crossing, v.attendance?.include);
   validateTrip(t);
   return t;
@@ -447,13 +509,11 @@ export function changeAttendance(trip: Trip, splitId: string, visitId: string, i
 
 function rememberConfirmation(visit: TimedVisit) {
   if (!visit.flightTime)
-    for (const booking of visit.bookings)
-      booking.ticketTime ??= structuredClone(visit.time);
+    for (const booking of visit.bookings) booking.ticketTime ??= structuredClone(visit.time);
 }
 function moveBlock(t: Trip, id: string, next: TimeRange) {
   const b = t.blocks.find((r) => r.id === id)!;
-  const delta =
-    Date.parse(next.start.instant) - Date.parse(b.time.start.instant);
+  const delta = Date.parse(next.start.instant) - Date.parse(b.time.start.instant);
   const landings = flightLandings(t);
   for (const v of t.visits) {
     if (v.regionBlockId !== id || !delta) continue;
@@ -467,20 +527,11 @@ function moveBlock(t: Trip, id: string, next: TimeRange) {
   }
   b.time = next;
 }
-function moveRange(
-  range: TimeRange,
-  day: string,
-  time: string,
-  zone: string,
-): TimeRange {
+function moveRange(range: TimeRange, day: string, time: string, zone: string): TimeRange {
   const target = makeRange(day, time, null, zone);
-  const shifted = shiftRange(
-    range,
-    Date.parse(target.start.instant) - Date.parse(range.start.instant),
-  );
+  const shifted = shiftRange(range, Date.parse(target.start.instant) - Date.parse(range.start.instant));
   shifted.start.zone = zone;
-  if (!range.start.localZone && range.start.zone === range.end.zone)
-    shifted.end.zone = zone;
+  if (!range.start.localZone && range.start.zone === range.end.zone) shifted.end.zone = zone;
   shifted.displayDay = target.displayDay;
   return shifted;
 }
@@ -490,24 +541,17 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
   const split = next.splits.find((entry) => entry.id === id);
   if (!split) throw Error("This split is no longer available.");
 
-  const visitIds = new Set(splitVisits(next, split).map(v => v.id));
+  const visitIds = new Set(splitVisits(next, split).map((v) => v.id));
   const visits = next.visits.filter((visit) => visitIds.has(visit.id));
   const movedEnds = new Set(visits.map((visit) => visit.time.end));
   const landings = flightLandings(next).filter((end) => !movedEnds.has(end));
   const zone = zoneForClock(next, day, time, landings);
   const dayDelta = daysBetween(clockFields(split.time).date, day);
   const shifted = moveRange(split.time, day, time, zone);
-  if (clockFields(shifted).time !== time)
-    throw Error("Choose a start time that exists on this date.");
+  if (clockFields(shifted).time !== time) throw Error("Choose a start time that exists on this date.");
 
-  const delta =
-    Date.parse(shifted.start.instant) - Date.parse(split.time.start.instant);
-  if (
-    !delta &&
-    zone === split.time.start.zone &&
-    shifted.displayDay === split.time.displayDay
-  )
-    return next;
+  const delta = Date.parse(shifted.start.instant) - Date.parse(split.time.start.instant);
+  if (!delta && zone === split.time.start.zone && shifted.displayDay === split.time.displayDay) return next;
 
   split.time = shifted;
   for (const visit of visits) {
@@ -535,8 +579,7 @@ export function resizeSplit(trip: Trip, id: string, endTime: string): Trip {
     instant: instantAt(date, endTime, split.time.start.zone),
   };
   const time = { ...split.time, end };
-  if (clockFields(time).endTime !== endTime)
-    throw Error("Choose an end time that exists on this date.");
+  if (clockFields(time).endTime !== endTime) throw Error("Choose an end time that exists on this date.");
   const next = {
     ...trip,
     splits: trip.splits.map((entry) => (entry.id === id ? { ...entry, time } : entry)),
@@ -548,7 +591,7 @@ export function resizeSplit(trip: Trip, id: string, endTime: string): Trip {
 // Keep an existing confirmation anchored to the original dates across all moves.
 function preserveReservations(before: HotelStay, after: HotelStay) {
   for (const booking of after.bookings) {
-    const old = before.bookings.find(b => b.activityId === booking.activityId);
+    const old = before.bookings.find((b) => b.activityId === booking.activityId);
     booking.reserved = old?.reserved ?? datesOf(old ? before : after);
   }
 }
@@ -556,7 +599,7 @@ function preserveReservations(before: HotelStay, after: HotelStay) {
 export function saveStay(trip: Trip, stay: HotelStay, additions: SavedActivity[] = []) {
   const next = structuredClone(trip);
   const row = structuredClone(stay);
-  const original = next.stays.find(s => s.id === row.id);
+  const original = next.stays.find((s) => s.id === row.id);
   preserveReservations(original ?? row, row);
   if (original) next.stays[next.stays.indexOf(original)] = row;
   else next.stays.push(row);
@@ -568,13 +611,24 @@ export function saveStay(trip: Trip, stay: HotelStay, additions: SavedActivity[]
   return next;
 }
 
-export function changeNight(trip: Trip, day: string, travelerId?: string, status?: NightOverride["status"], reason?: string) {
+export function changeNight(
+  trip: Trip,
+  day: string,
+  travelerId?: string,
+  status?: NightOverride["status"],
+  reason?: string,
+) {
   const next = structuredClone(trip);
-  const current = next.nightOverrides.find(n => n.day === day && n.travelerId === travelerId);
-  next.nightOverrides = next.nightOverrides.filter(n => n !== current);
-  if (status) next.nightOverrides.push({
-    ...newRow(trip, current?.id), day, travelerId, status, reason: reason?.trim() || undefined,
-  });
+  const current = next.nightOverrides.find((n) => n.day === day && n.travelerId === travelerId);
+  next.nightOverrides = next.nightOverrides.filter((n) => n !== current);
+  if (status)
+    next.nightOverrides.push({
+      ...newRow(trip, current?.id),
+      day,
+      travelerId,
+      status,
+      reason: reason?.trim() || undefined,
+    });
   validateTrip(next);
   return next;
 }
@@ -584,12 +638,7 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
   if (draft.kind === "block") {
     if (!draft.date || !draft.time || !draft.endTime || !clean(draft.region))
       throw Error("Enter the region, date, start and end.");
-    const time = makeRange(
-      draft.date,
-      draft.time,
-      draft.endTime,
-      zoneForClock(t, draft.date, draft.time),
-    );
+    const time = makeRange(draft.date, draft.time, draft.endTime, zoneForClock(t, draft.date, draft.time));
     const regionId = named(t, "regions", draft.region!);
     const block = t.blocks.find((b) => b.id === draft.id);
     if (block) {
@@ -607,17 +656,11 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
   }
   const original = agendaItems(trip).find((i) => i.id === draft.id);
   let a = t.activities.find((a) => a.id === (draft.activityId ?? draft.id));
-  const reusable = a
-    ? undefined
-    : reusableActivities(t).find((entry) => entry.id === draft.activityId);
+  const reusable = a ? undefined : reusableActivities(t).find((entry) => entry.id === draft.activityId);
   const choice = !!draft.options?.length;
   // Editing a choice changes the slot label. Its candidate places have their own identities.
   const reuseMode =
-    a?.kind === "transport" &&
-    draft.id !== a.id &&
-    draft.category === "transport" &&
-    draft.date &&
-    !choice;
+    a?.kind === "transport" && draft.id !== a.id && draft.category === "transport" && draft.date && !choice;
   // Scheduling a saved idea must never write stale research back to its row.
   const savedVisit = a && draft.date && a.kind !== "transport";
   if ((!choice || !a) && !reuseMode && !savedVisit) {
@@ -652,20 +695,13 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
   const entryId = original?.id ?? newId();
   if (original) removePlacement(t, original.id);
   if (original?.pathId || draft.pathId) {
-    const selectedPath =
-      draft.pathId === undefined ? original?.pathId : draft.pathId;
-    setVisitPath(
-      t,
-      entryId,
-      draft.date && draft.time && draft.category !== "hotel"
-        ? selectedPath
-        : null,
-    );
+    const selectedPath = draft.pathId === undefined ? original?.pathId : draft.pathId;
+    setVisitPath(t, entryId, draft.date && draft.time && draft.category !== "hotel" ? selectedPath : null);
   }
   if (!draft.date) return finishTravelEdit(trip, t);
   const row = newRow(t, entryId);
   if (draft.category === "hotel") {
-    const existing = trip.stays.find(s => s.id === entryId);
+    const existing = trip.stays.find((s) => s.id === entryId);
     if (existing) throw Error("Open the stay to edit its dates and reservations.");
     return saveStay(t, {
       ...row,
@@ -674,14 +710,11 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
       checkIn: draft.date,
       checkOut: draft.endDate || addDays(draft.date, 1),
       notes: draft.notes,
-      bookings: draft.booked
-        ? [{ activityId: source.id, reference: draft.bookingReference }]
-        : [],
+      bookings: draft.booked ? [{ activityId: source.id, reference: draft.bookingReference }] : [],
     });
   }
   if (!draft.time) {
-    if (original?.booked)
-      throw Error("Keep a time for this booking or remove the booking first.");
+    if (original?.booked) throw Error("Keep a time for this booking or remove the booking first.");
     t.dayIdeas.push({
       ...row,
       activityId: source.id,
@@ -693,10 +726,7 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
     });
     return finishTravelEdit(trip, t);
   }
-  for (const o of [
-    ...(draft.options ?? []),
-    ...(draft.libraryOnlyOptions ?? []),
-  ]) {
+  for (const o of [...(draft.options ?? []), ...(draft.libraryOnlyOptions ?? [])]) {
     if (!o.title.trim()) throw Error("Name each option.");
     const existing = t.activities.find((a) => a.id === o.id);
     if (!existing)
@@ -718,19 +748,12 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
       }
     : { kind: "activity", activityId: source.id };
   const bookedActivityId =
-    draft.bookedActivityId ||
-    draft.primaryOptionId ||
-    (ids.length ? ids[0] : source.id);
+    draft.bookedActivityId || draft.primaryOptionId || (ids.length ? ids[0] : source.id);
   const flight =
-    draft.category === "transport" &&
-    source.subcategory === "Flight" &&
-    !!draft.route &&
-    !choice;
+    draft.category === "transport" && source.subcategory === "Flight" && !!draft.route && !choice;
   const localTransport = draft.category === "transport" && !!draft.route && !choice;
   const existingVisit = trip.visits.find((visit) => visit.id === draft.id);
-  const bookings: TimedVisit["bookings"] = (
-    choice ? Boolean(draft.bookedActivityId) : draft.booked
-  )
+  const bookings: TimedVisit["bookings"] = (choice ? Boolean(draft.bookedActivityId) : draft.booked)
     ? [
         {
           activityId: bookedActivityId,
@@ -738,31 +761,24 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
           ticketTime: flight
             ? undefined
             : localTransport
-              ? existingVisit?.bookings.find((b) => b.activityId === bookedActivityId)?.ticketTime ??
-                draft.ticketTime
+              ? (existingVisit?.bookings.find((b) => b.activityId === bookedActivityId)?.ticketTime ??
+                draft.ticketTime)
               : draft.ticketTime,
         },
       ]
     : [];
   if (choice) {
     // The booking editor edits the first reservation. Keep other retained candidates’ reservations.
-    for (const booking of draft.optionBookings ??
-      original?.optionBookings?.slice(1) ??
-      []) {
-      if (
-        ids.includes(booking.activityId) &&
-        booking.activityId !== draft.bookedActivityId
-      )
+    for (const booking of draft.optionBookings ?? original?.optionBookings?.slice(1) ?? []) {
+      if (ids.includes(booking.activityId) && booking.activityId !== draft.bookedActivityId)
         bookings.push({ ...booking });
     }
   }
-  const sameClocks =
-    original?.time === draft.time && original.endTime === draft.endTime;
+  const sameClocks = original?.time === draft.time && original.endTime === draft.endTime;
   const landings = flightLandings(t);
   const zone = zoneForClock(t, draft.date, draft.time);
   const ticket = draft.useTicketTime ? draft.ticketTime : undefined;
-  const ticketZone =
-    ticket && zoneAtInstant(t.timeZone, landings, ticket.start.instant);
+  const ticketZone = ticket && zoneAtInstant(t.timeZone, landings, ticket.start.instant);
   const time =
     ticket && ticketZone
       ? {
@@ -787,7 +803,7 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
   if (flight && draft.ticketTime) time.end.zone = draft.ticketTime.end.zone;
   if (!flight) {
     for (const booking of bookings) {
-      const previous = existingVisit?.bookings.find(b => b.activityId === booking.activityId);
+      const previous = existingVisit?.bookings.find((b) => b.activityId === booking.activityId);
       booking.ticketTime ??= structuredClone(previous?.ticketTime ?? (previous ? existingVisit!.time : time));
     }
   }
@@ -798,24 +814,23 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
     time.end.zone === existingVisit.time.end.zone;
   t.visits.push({
     ...row,
-    attendance: original?.pathId && draft.pathId !== null &&
-      (!draft.pathId || draft.pathId === original.pathId) ? existingVisit?.attendance : undefined,
+    attendance:
+      original?.pathId && draft.pathId !== null && (!draft.pathId || draft.pathId === original.pathId)
+        ? existingVisit?.attendance
+        : undefined,
     flightTime: flight
-      ? (unchangedFlightTimes ? existingVisit?.flightTime : undefined) ?? draft.ticketTime
+      ? ((unchangedFlightTimes ? existingVisit?.flightTime : undefined) ?? draft.ticketTime)
       : undefined,
     plan,
-    ...(draft.category === "transport" && !choice && draft.route
-      ? { route: draft.route }
-      : {}),
+    ...(draft.category === "transport" && !choice && draft.route ? { route: draft.route } : {}),
     regionBlockId: draft.blockId || null,
     time,
     notes: draft.notes,
     bookings,
   });
   if (!existingVisit && !draft.pathId && travelerId && draft.pathId !== null) {
-    const split = t.splits.find(s => fitsSplit(s.time, time));
-    if (split && activityVisit(t, t.visits.at(-1)!))
-      setVisitPath(t, entryId, pathFor(split, travelerId)?.id);
+    const split = t.splits.find((s) => fitsSplit(s.time, time));
+    if (split && activityVisit(t, t.visits.at(-1)!)) setVisitPath(t, entryId, pathFor(split, travelerId)?.id);
   }
   return finishTravelEdit(trip, t);
 }
@@ -832,14 +847,7 @@ export function moveEntry(
   const b = t.blocks.find((b) => b.id === id),
     v = t.visits.find((v) => v.id === id),
     s = t.stays.find((s) => s.id === id);
-  if (
-    pathId &&
-    (!time ||
-      blockId ||
-      b ||
-      s ||
-      t.activities.some((a) => a.id === id && a.kind === "hotel"))
-  )
+  if (pathId && (!time || blockId || b || s || t.activities.some((a) => a.id === id && a.kind === "hotel")))
     throw Error("Only timed visits can be placed on a group path.");
   if ((v || b) && time) {
     const landings = flightLandings(t, v?.id);
@@ -857,7 +865,8 @@ export function moveEntry(
       v.time = shifted;
       v.regionBlockId = blockId ?? null;
       if (pathId || blockId) {
-        if (blockId && visitPath(t, id)) throw Error("Share this visit with everyone before adding it to an outing.");
+        if (blockId && visitPath(t, id))
+          throw Error("Share this visit with everyone before adding it to an outing.");
         setVisitPath(t, id, pathId ?? null);
         delete v.attendance;
       }
@@ -872,43 +881,33 @@ export function moveEntry(
     s.checkOut = addDays(date, nights);
     return finishTravelEdit(trip, t);
   }
-  const a =
-    reusableActivities(t).find((a) => a.id === id) ??
-    t.activities.find((a) => a.id === id);
+  const a = reusableActivities(t).find((a) => a.id === id) ?? t.activities.find((a) => a.id === id);
   const item = a ? libraryItem(t, a) : agendaItems(t).find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
-  if (
-    v &&
-    !time &&
-    (v.bookings.length || v.plan.kind === "choice" || v.notes || v.route)
-  )
+  if (v && !time && (v.bookings.length || v.plan.kind === "choice" || v.notes || v.route))
     throw Error(
       "Use the visit editor to change the placement of a booked visit or a visit with notes or options.",
     );
   let endTime: string | null = null;
   if (pathId && time && item.suggestedDuration === undefined) {
     const split = trip.splits.find((s) => s.paths.some((p) => p.id === pathId));
-    const defaultRange = makeRange(
-      date,
-      time,
-      null,
-      zoneForClock(trip, date, time),
-    );
-    if (
-      split &&
-      Date.parse(defaultRange.end.instant) > Date.parse(split.time.end.instant)
-    )
+    const defaultRange = makeRange(date, time, null, zoneForClock(trip, date, time));
+    if (split && Date.parse(defaultRange.end.instant) > Date.parse(split.time.end.instant))
       endTime = clockFields(split.time).endTime;
   }
-  return applyItem(trip, {
-    ...item,
-    date,
-    time: time || null,
-    endTime,
-    notes: item.kind === "activity" ? "" : item.notes,
-    blockId: blockId || null,
-    pathId: pathId ?? item.pathId,
-  }, travelerId);
+  return applyItem(
+    trip,
+    {
+      ...item,
+      date,
+      time: time || null,
+      endTime,
+      notes: item.kind === "activity" ? "" : item.notes,
+      blockId: blockId || null,
+      pathId: pathId ?? item.pathId,
+    },
+    travelerId,
+  );
 }
 export function saveMode(trip: Trip, mode: SavedActivity) {
   const t = structuredClone(trip);
@@ -1044,23 +1043,18 @@ export function deleteEntry(trip: Trip, id: string) {
     for (const i of t.dayIdeas)
       if (i.placement.kind === "region" && i.placement.blockId === id)
         i.placement = { kind: "day", date: clockFields(b.time).date };
-    for (const v of t.visits)
-      if (v.regionBlockId === id) v.regionBlockId = null;
+    for (const v of t.visits) if (v.regionBlockId === id) v.regionBlockId = null;
     t.blocks = t.blocks.filter((b) => b.id !== id);
   } else if (t.activities.some((a) => a.id === id)) {
     if (
       t.dayIdeas.some((i) => i.activityId === id) ||
-      t.journeys.some(j => j.legs.some(l => l.pending?.activityId === id)) ||
-      t.stays.some(s => stayOptions(s).some(o => o.activityId === id)) ||
+      t.journeys.some((j) => j.legs.some((l) => l.pending?.activityId === id)) ||
+      t.stays.some((s) => stayOptions(s).some((o) => o.activityId === id)) ||
       t.visits.some((v) =>
-        v.plan.kind === "choice"
-          ? v.plan.candidateActivityIds.includes(id)
-          : v.plan.activityId === id,
+        v.plan.kind === "choice" ? v.plan.candidateActivityIds.includes(id) : v.plan.activityId === id,
       )
     )
-      throw Error(
-        "Remove its planned visits and suggestions before deleting this activity.",
-      );
+      throw Error("Remove its planned visits and suggestions before deleting this activity.");
     t.activities = t.activities.filter((a) => a.id !== id);
   } else {
     removePlacement(t, id);
@@ -1337,9 +1331,7 @@ function stable(value: unknown): string {
 }
 export class EditConflict extends Error {
   constructor() {
-    super(
-      "Someone else changed this too. Reopen it to see their version.",
-    );
+    super("Someone else changed this too. Reopen it to see their version.");
   }
 }
 /** Everything one writer changed since `base`, laid over a newer trip where both changed the same records. */
@@ -1532,8 +1524,8 @@ export function changedRecords<T extends RecordRow>(before: T[], after: T[]) {
 
 export function personalEdit(before: Trip, after: Trip, label?: string): PersonalEdit | undefined {
   // Reversing a split created with guests must never delete those profiles.
-  if (before.travelers.some(t => !after.travelers.some(n => n.id === t.id))) return;
-  const guests = after.travelers.filter(n => !before.travelers.some(t => t.id === n.id));
+  if (before.travelers.some((t) => !after.travelers.some((n) => n.id === t.id))) return;
+  const guests = after.travelers.filter((n) => !before.travelers.some((t) => t.id === n.id));
   if (guests.length) before = addTravelers(before, guests);
   const keys = collections.filter((k) => changedRecords<RecordRow>(before[k], after[k]).size);
   if (!keys.length && tripDetailKeys.every((k) => before[k] === after[k])) return;

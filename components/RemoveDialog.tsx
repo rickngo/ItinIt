@@ -30,7 +30,11 @@ export function RemoveDialog({
     >
       <div className="form" aria-busy={busy}>
         {children}
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <footer>
           <button type="button" className="outline-new" data-autofocus disabled={busy} onClick={close}>
             Cancel

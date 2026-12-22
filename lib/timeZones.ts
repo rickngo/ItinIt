@@ -3,10 +3,7 @@ import ianaZones from "./data/iana-zones.json";
 export function timeZoneNames(): string[] {
   return [
     "UTC",
-    ...Array.from(new Set([
-      ...ianaZones,
-      ...(Intl.supportedValuesOf?.("timeZone") ?? []),
-    ]))
+    ...Array.from(new Set([...ianaZones, ...(Intl.supportedValuesOf?.("timeZone") ?? [])]))
       .filter((zone) => zone !== "UTC")
       .sort(),
   ];

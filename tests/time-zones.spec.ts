@@ -36,26 +36,35 @@ test("selects destination zones on create and edit without the browser's zone li
   await expect(zone).toHaveValue("Australia/Lord_Howe");
 });
 
-test("zone edits preserve scheduled clock times and cannot merge with stale scheduling", { tag: "@rules" }, () => {
-  const timeZone = "America/Edmonton";
-  const rezoned = updateTripDetails(sampleTrip, { ...sampleTrip, timeZone });
-  const saved = mergeEdit(sampleTrip, rezoned, sampleTrip);
-  expect(saved.timeZone).toBe(timeZone);
-  const schedule = (trip: typeof sampleTrip) => agendaItems(trip).map((item) => [item.date, item.time, item.endTime]);
-  expect(schedule(saved)).toEqual(schedule(sampleTrip));
-  for (const record of [...saved.visits, ...saved.blocks, ...saved.splits]) {
-    expect(record.time.start.zone).toBe(timeZone);
-    expect(record.time.end.zone).toBe(timeZone);
-  }
+test(
+  "zone edits preserve scheduled clock times and cannot merge with stale scheduling",
+  { tag: "@rules" },
+  () => {
+    const timeZone = "America/Edmonton";
+    const rezoned = updateTripDetails(sampleTrip, { ...sampleTrip, timeZone });
+    const saved = mergeEdit(sampleTrip, rezoned, sampleTrip);
+    expect(saved.timeZone).toBe(timeZone);
+    const schedule = (trip: typeof sampleTrip) =>
+      agendaItems(trip).map((item) => [item.date, item.time, item.endTime]);
+    expect(schedule(saved)).toEqual(schedule(sampleTrip));
+    for (const record of [...saved.visits, ...saved.blocks, ...saved.splits]) {
+      expect(record.time.start.zone).toBe(timeZone);
+      expect(record.time.end.zone).toBe(timeZone);
+    }
 
-  const existing = sampleTrip.visits[0];
-  const moved = moveEntry(sampleTrip, existing.id, sampleTrip.startDate, "18:00");
-  expect(() => mergeEdit(sampleTrip, moved, saved)).toThrow(/Someone else changed/);
-  expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, moved, sampleTrip))).toThrow(/Someone else changed/);
+    const existing = sampleTrip.visits[0];
+    const moved = moveEntry(sampleTrip, existing.id, sampleTrip.startDate, "18:00");
+    expect(() => mergeEdit(sampleTrip, moved, saved)).toThrow(/Someone else changed/);
+    expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, moved, sampleTrip))).toThrow(
+      /Someone else changed/,
+    );
 
-  const added = moveEntry(sampleTrip, sampleTrip.activities[0].id, sampleTrip.startDate, "18:00");
-  expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, added, sampleTrip))).toThrow(/Someone else changed/);
-});
+    const added = moveEntry(sampleTrip, sampleTrip.activities[0].id, sampleTrip.startDate, "18:00");
+    expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, added, sampleTrip))).toThrow(
+      /Someone else changed/,
+    );
+  },
+);
 
 test("converts a booking across midnight and keeps the confirmation when the visit moves", async ({
   page,
@@ -74,9 +83,7 @@ test("converts a booking across midnight and keeps the confirmation when the vis
   await form.getByLabel("Booking end time", { exact: true }).fill("19:30");
   await expect(form.getByText(/Apr 5 · 2:30 AM · Tokyo time/)).toBeVisible();
   await form.getByRole("button", { name: "Add to itinerary" }).click();
-  const card = page
-    .locator('[data-ag-day="2027-04-05"]')
-    .getByRole("button", { name: /^Gallery opening/ });
+  const card = page.locator('[data-ag-day="2027-04-05"]').getByRole("button", { name: /^Gallery opening/ });
   await expect(card).toHaveAccessibleName(/2:30–3:30 AM/);
   await card.click();
   await form.getByLabel("Day", { exact: true }).fill("2027-04-06");
@@ -89,9 +96,7 @@ test("converts a booking across midnight and keeps the confirmation when the vis
     .locator('[data-ag-day="2027-04-06"]')
     .getByRole("button", { name: /^Gallery opening/ })
     .click();
-  await expect(
-    form.getByText("Starts · Apr 4 · 6:30 PM · London time"),
-  ).toBeVisible();
+  await expect(form.getByText("Starts · Apr 4 · 6:30 PM · London time")).toBeVisible();
 });
 
 test("places a date-line flight and overnight connection and labels each change of clock", async ({
@@ -104,7 +109,7 @@ test("places a date-line flight and overnight connection and labels each change 
     ["HND", "LAX", "2027-04-07", "00:30", "2027-04-06", "18:30"],
     ["LAX", "JFK", "2027-04-06", "22:30", "2027-04-07", "06:45"],
   ]) {
-    await page.getByRole("button", { name: "Add transport", exact:true }).click();
+    await page.getByRole("button", { name: "Add transport", exact: true }).click();
     await form.getByLabel("Transport mode").selectOption({ label: "Flight" });
     await form.getByLabel("From airport").fill(from);
     await form.getByLabel("To airport").fill(to);
@@ -116,11 +121,15 @@ test("places a date-line flight and overnight connection and labels each change 
     const warning = page.getByRole("dialog", {
       name: /overlaps$/,
     });
-    if (await warning.count())
-      await warning.getByRole("button", { name: "Keep overlap" }).click();
+    if (await warning.count()) await warning.getByRole("button", { name: "Keep overlap" }).click();
     await expect(form).toHaveCount(0);
   }
-  await expect(page.locator(".leg-list li").filter({ hasText: /HND|JFK/ }).locator("strong")).toHaveText(["HND → LAX", "LAX → JFK"]);
+  await expect(
+    page
+      .locator(".leg-list li")
+      .filter({ hasText: /HND|JFK/ })
+      .locator("strong"),
+  ).toHaveText(["HND → LAX", "LAX → JFK"]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   const tuesday = page.locator('[data-ag-day="2027-04-06"]');
@@ -129,32 +138,27 @@ test("places a date-line flight and overnight connection and labels each change 
   await expect(tuesday.getByText("Departs LAX")).toBeVisible();
   await expect(wednesday.getByText("Departs HND")).toBeVisible();
   await expect(wednesday.getByText("Lands at JFK")).toBeVisible();
-  await expect(
-    page.getByText("Tokyo → Los Angeles time"),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Los Angeles → New York time"),
-  ).toBeVisible();
-  await expect(
-    wednesday.getByRole("button", { name: /^Fushimi Inari hike/ }),
-  ).toHaveAccessibleName(/8:00–10:00 AM.*New York time/);
-  await expect(
-    tuesday.getByRole("button", { name: /^Pottery studio visit/ }),
-  ).toHaveAccessibleName(/10:00–11:30 PM.*Los Angeles time/);
+  await expect(page.getByText("Tokyo → Los Angeles time")).toBeVisible();
+  await expect(page.getByText("Los Angeles → New York time")).toBeVisible();
+  await expect(wednesday.getByRole("button", { name: /^Fushimi Inari hike/ })).toHaveAccessibleName(
+    /8:00–10:00 AM.*New York time/,
+  );
+  await expect(tuesday.getByRole("button", { name: /^Pottery studio visit/ })).toHaveAccessibleName(
+    /10:00–11:30 PM.*Los Angeles time/,
+  );
   await tuesday.getByText("Lands at LAX").click();
-  await expect(
-    form.getByText("Departs · Apr 7 · 12:30 AM · Tokyo time"),
-  ).toBeVisible();
-  await expect(
-    form.getByText("Arrives · Apr 6 · 6:30 PM · Los Angeles time"),
-  ).toBeVisible();
+  await expect(form.getByText("Departs · Apr 7 · 12:30 AM · Tokyo time")).toBeVisible();
+  await expect(form.getByText("Arrives · Apr 6 · 6:30 PM · Los Angeles time")).toBeVisible();
 });
 
 test("handles a westbound date-line crossing and daylight-saving gaps and folds", { tag: "@rules" }, () => {
   const departure = ticketEndpoint("2027-04-06", "12:00", "America/Los_Angeles");
   const arrival = ticketEndpoint("2027-04-07", "15:30", "Asia/Tokyo");
   expect(Date.parse(arrival.instant) - Date.parse(departure.instant)).toBe(11.5 * 3600000);
-  expect(localEndpoint({ ...departure, zone: arrival.zone })).toMatchObject({ date: "2027-04-07", time: "04:00" });
+  expect(localEndpoint({ ...departure, zone: arrival.zone })).toMatchObject({
+    date: "2027-04-07",
+    time: "04:00",
+  });
   expect(() => ticketEndpoint("2027-03-14", "02:15", "America/New_York")).toThrow(/does not exist/);
   const first = ticketEndpoint("2027-11-07", "01:30", "America/New_York");
   const second = ticketEndpoint("2027-11-07", "01:30", "America/New_York", true);

@@ -17,7 +17,10 @@ export type OfflineCopy = {
 
 export function keepOffline({ id, email }: Account, entry: CloudTrip) {
   try {
-    localStorage.setItem(key, JSON.stringify({ account: { id, email }, savedAt: new Date().toISOString(), entry }));
+    localStorage.setItem(
+      key,
+      JSON.stringify({ account: { id, email }, savedAt: new Date().toISOString(), entry }),
+    );
   } catch {
     // Storage is full or blocked. Never leave another trip's copy in its place.
     eraseOffline();

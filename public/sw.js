@@ -27,7 +27,8 @@ self.addEventListener("message", (event) => {
 
 // A sign-in page or an error must never replace the planner.
 async function store(cache, key, response) {
-  if (response.ok && !response.redirected && response.type === "basic") await cache.put(key, response.clone());
+  if (response.ok && !response.redirected && response.type === "basic")
+    await cache.put(key, response.clone());
   return response;
 }
 

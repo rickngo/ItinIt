@@ -17,11 +17,7 @@ export const designColors = {
   rosewood: { activity: "#ab8da8", food: "#dc926d", transport: "#729fbb", hotel: "#889379" },
 };
 
-export function categoryColor(
-  kind: Category,
-  categoryIds: string[],
-  colors: Palette,
-) {
+export function categoryColor(kind: Category, categoryIds: string[], colors: Palette) {
   const custom = categoryIds.find((id) => colors[id]);
   return custom ? colors[custom] : colors[kind] || defaults[kind];
 }
@@ -50,10 +46,7 @@ export function ColorEditor({
 }) {
   const [draft, setDraft] = useState(colors);
   const [error, setError] = useState("");
-  const categories = [
-    ...Object.entries(categoryNames),
-    ...trip.categories.map((c) => [c.id, c.name]),
-  ];
+  const categories = [...Object.entries(categoryNames), ...trip.categories.map((c) => [c.id, c.name])];
   return (
     <Dialog title="Category colors" onClose={onClose}>
       <form
@@ -68,9 +61,7 @@ export function ColorEditor({
           }
         }}
       >
-        <p>
-          Only you see these colors.
-        </p>
+        <p>Only you see these colors.</p>
         {categories.map(([id, name]) => (
           <label key={id}>
             {name}
@@ -83,14 +74,12 @@ export function ColorEditor({
         ))}
         {error && <p role="alert">{error}</p>}
         <footer>
-          <button
-            type="button"
-            className="activity-link footer-leading"
-            onClick={() => setDraft({})}
-          >
+          <button type="button" className="activity-link footer-leading" onClick={() => setDraft({})}>
             Reset colors
           </button>
-          <button type="button" className="outline-new" onClick={onClose}>Cancel</button>
+          <button type="button" className="outline-new" onClick={onClose}>
+            Cancel
+          </button>
           <button className="primary">Save colors</button>
         </footer>
       </form>

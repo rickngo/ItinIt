@@ -204,9 +204,7 @@ export default function LegFields({
           const key = i ? "end" : "start";
           return (
             <label key={field}>
-              <RequiredLabel>
-                {(i ? "To" : "From") + (flight ? " airport" : "")}
-              </RequiredLabel>
+              <RequiredLabel>{(i ? "To" : "From") + (flight ? " airport" : "")}</RequiredLabel>
               <input
                 required
                 data-field={field}

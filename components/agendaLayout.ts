@@ -1,7 +1,13 @@
 import type { CSSProperties } from "react";
 import {
-  addDays, clockFields, daysBetween, formatTime, localEndpoint, timeMinutes,
-  type Item, type Split,
+  addDays,
+  clockFields,
+  daysBetween,
+  formatTime,
+  localEndpoint,
+  timeMinutes,
+  type Item,
+  type Split,
 } from "@/lib/model";
 
 export type TimedItem = Item & { date: string; time: string };
@@ -33,16 +39,27 @@ export type SplitSpan = MinuteSpan & {
 // A multi-day split is one interval. Only the actual endpoints extend the
 // planning hours. Continuation days fill the visible grid.
 export function splitSpans(splits: Split[], day: string, from: number, until: number) {
-  return splits.flatMap((split): SplitSpan[] => {
-    const clock = clockFields(split.time);
-    const offset = daysBetween(clock.date, day) * 1440;
-    const start = timeMinutes(clock.time) - offset;
-    const end = timeMinutes(clock.endTime) - offset;
-    if (end <= 0 || start >= 1440 && offset !== 0 || offset < 0) return [];
-    const last = end <= 1440;
-    return [{ split, day, offset, last, start: Math.max(from, start),
-      end: last ? end : until, minimumEnd: Math.max(start + 1, 1) }];
-  }).sort((a, b) => a.start - b.start);
+  return splits
+    .flatMap((split): SplitSpan[] => {
+      const clock = clockFields(split.time);
+      const offset = daysBetween(clock.date, day) * 1440;
+      const start = timeMinutes(clock.time) - offset;
+      const end = timeMinutes(clock.endTime) - offset;
+      if (end <= 0 || (start >= 1440 && offset !== 0) || offset < 0) return [];
+      const last = end <= 1440;
+      return [
+        {
+          split,
+          day,
+          offset,
+          last,
+          start: Math.max(from, start),
+          end: last ? end : until,
+          minimumEnd: Math.max(start + 1, 1),
+        },
+      ];
+    })
+    .sort((a, b) => a.start - b.start);
 }
 
 function getSpan(item: TimedItem): Span {
@@ -76,10 +93,8 @@ export function transportSpans(item: TimedItem): Span[] {
       item: { ...item, date: addDays(departure.date, offset) },
       start: first ? start : 0,
       end: Math.min(end - offset * 1440, 1440),
-      legSegment: first ? last ? "only" : "first" : last ? "last" : "middle",
-      endpoint: item.landing
-        ? first ? "departure" : landsOnSegment ? "arrival" : undefined
-        : undefined,
+      legSegment: first ? (last ? "only" : "first") : last ? "last" : "middle",
+      endpoint: item.landing ? (first ? "departure" : landsOnSegment ? "arrival" : undefined) : undefined,
     });
   }
   if (backwards || arrival.time === "00:00") {
@@ -100,9 +115,7 @@ export function isTimed(item: Item): item is TimedItem {
 }
 
 export function minuteTime(minutes: number) {
-  return [Math.floor(minutes / 60), minutes % 60]
-    .map((value) => String(value).padStart(2, "0"))
-    .join(":");
+  return [Math.floor(minutes / 60), minutes % 60].map((value) => String(value).padStart(2, "0")).join(":");
 }
 
 export function clockLabel(minutes: number) {
@@ -160,9 +173,7 @@ export function agendaScale(hourHeight: number) {
       laneWidths = [];
     }
 
-    for (const span of [...spans].sort(
-      (a, b) => a.start - b.start || b.end - a.end,
-    )) {
+    for (const span of [...spans].sort((a, b) => a.start - b.start || b.end - a.end)) {
       const start = span.start;
       if (laneEnds.length && start >= Math.max(...laneEnds)) finishGroup();
       let lane = laneEnds.findIndex((end) => end <= start);
@@ -184,21 +195,13 @@ export function agendaScale(hourHeight: number) {
   ): CSSProperties {
     return {
       top: ((span.start - from) / 60) * hourHeight + verticalInset,
-      height: Math.max(
-        minHeight,
-        ((span.end - span.start) / 60) * hourHeight - 2 * verticalInset,
-      ),
+      height: Math.max(minHeight, ((span.end - span.start) / 60) * hourHeight - 2 * verticalInset),
       left: `calc(${(span.lane / span.lanes) * 100}% + ${gutter}px)`,
       width: `calc(${(span.width / span.lanes) * 100}% - ${2 * gutter}px)`,
     };
   }
 
-  function layoutDay(
-    day: string,
-    spans: Span[],
-    windows: SplitSpan[],
-    from: number,
-  ) {
+  function layoutDay(day: string, spans: Span[], windows: SplitSpan[], from: number) {
     const dayItems = spans.filter((span) => span.item.date === day);
 
     const regions = new Map<string, RegionLayout>();
@@ -206,32 +209,39 @@ export function agendaScale(hourHeight: number) {
     for (const region of dayItems.filter((span) => span.item.kind === "block")) {
       const children = dayItems.filter(
         (other) =>
-          other.item.blockId === region.item.id &&
-          other.start >= region.start &&
-          other.start < region.end,
+          other.item.blockId === region.item.id && other.start >= region.start && other.start < region.end,
       );
       for (const visit of children) nested.add(visit);
-      const visits = allocateLanes(children, visit => visit.end);
+      const visits = allocateLanes(children, (visit) => visit.end);
       regions.set(region.item.id, {
         visits,
-        height: Math.max(0, ...visits.map(visit => visit.end - region.start)) * hourHeight / 60,
+        height: (Math.max(0, ...visits.map((visit) => visit.end - region.start)) * hourHeight) / 60,
         lanes: Math.max(1, ...visits.map((visit) => visit.lanes)),
       });
     }
     const visible = allocateLanes(
-      dayItems.filter(span => !nested.has(span)),
-      span => Math.max(occupiedEnd(span),
-        span.start + ((regions.get(span.item.id)?.height ?? 0) + 2) * 60 / hourHeight),
-      span => regions.get(span.item.id)?.lanes ?? 1,
+      dayItems.filter((span) => !nested.has(span)),
+      (span) =>
+        Math.max(
+          occupiedEnd(span),
+          span.start + (((regions.get(span.item.id)?.height ?? 0) + 2) * 60) / hourHeight,
+        ),
+      (span) => regions.get(span.item.id)?.lanes ?? 1,
     );
     // Keep every visit anchored. If there is no room beside the boundary,
     // pin the small plan control under the date instead of covering a card.
-    const headerSpace = 26 * 60 / hourHeight;
-    const occupied = visible.map(span => ({ start: span.start, end: Math.max(occupiedEnd(span),
-      span.start + (regions.get(span.item.id)?.height ?? 0) * 60 / hourHeight) }));
+    const headerSpace = (26 * 60) / hourHeight;
+    const occupied = visible.map((span) => ({
+      start: span.start,
+      end: Math.max(
+        occupiedEnd(span),
+        span.start + ((regions.get(span.item.id)?.height ?? 0) * 60) / hourHeight,
+      ),
+    }));
     for (const window of windows) {
-      const top = [window.start, window.start - headerSpace].find(pos =>
-        pos >= from && !occupied.some(o => pos < o.end && pos + headerSpace > o.start));
+      const top = [window.start, window.start - headerSpace].find(
+        (pos) => pos >= from && !occupied.some((o) => pos < o.end && pos + headerSpace > o.start),
+      );
       window.header = top;
       if (top !== undefined) occupied.push({ start: top, end: top + headerSpace });
     }
@@ -240,7 +250,7 @@ export function agendaScale(hourHeight: number) {
       windows,
       regions,
       visible,
-      columns: Math.max(1, ...visible.map(span => span.lanes)),
+      columns: Math.max(1, ...visible.map((span) => span.lanes)),
     };
   }
 
@@ -273,9 +283,9 @@ export function dayGaps(plans: Plan[], start: number, end: number, periods: Minu
   // List and keyboard users start at the beginning of an opening. A split
   // boundary needs its own opening even if nobody scheduled anything yet.
   if (!periods.length) return gaps;
-  const boundaries = periods.flatMap(p => [p.start, p.end]);
-  return gaps.flatMap(gap => {
-    const cuts = [gap.start, ...new Set(boundaries.filter(m => gap.start < m && m < gap.end)), gap.end];
+  const boundaries = periods.flatMap((p) => [p.start, p.end]);
+  return gaps.flatMap((gap) => {
+    const cuts = [gap.start, ...new Set(boundaries.filter((m) => gap.start < m && m < gap.end)), gap.end];
     return cuts.slice(1).map((end, i) => ({ ...gap, start: cuts[i], end, divided: cuts.length > 2 }));
   });
 }

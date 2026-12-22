@@ -32,8 +32,12 @@ export function Hints() {
         hint!.textContent = text;
         hint!.showPopover();
         // A visible label needs no hint, unless it is cut off or hidden.
-        if (target.innerText.includes(text) && target.scrollWidth <= target.clientWidth &&
-          target.offsetWidth >= hint!.offsetWidth - 16) return hint!.hidePopover();
+        if (
+          target.innerText.includes(text) &&
+          target.scrollWidth <= target.clientWidth &&
+          target.offsetWidth >= hint!.offsetWidth - 16
+        )
+          return hint!.hidePopover();
         const anchor = target.getBoundingClientRect();
         const { offsetWidth: width, offsetHeight: height } = hint!;
         const left = Math.min(Math.max(6, anchor.left + (anchor.width - width) / 2), innerWidth - width - 6);
@@ -57,7 +61,9 @@ export function Hints() {
     // Capture, so that Escape reaches the panel or menu behind a hint.
     for (const type of away) window.addEventListener(type, hide, true);
     // A scroll that ends under the pointer still leads to its hint.
-    const scroll = () => { if (hint.matches(":popover-open")) hide(); };
+    const scroll = () => {
+      if (hint.matches(":popover-open")) hide();
+    };
     window.addEventListener("scroll", scroll, true);
     return () => {
       hide();

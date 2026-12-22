@@ -247,89 +247,105 @@ function train(t: Trip, id: string, start: string, end: string, people?: string[
     travelerIds: people,
   };
 }
-test("requires a single overnight leg, preserves overrides, and rejects broken or competing journey edits", { tag: "@rules" }, () => {
-  const t = trip(true);
-  const first = train(t, "one", "23:00", "02:00", ["local-traveler"]);
-  const second = train(t, "two", "27:00", "30:00");
-  const saved = saveJourney(t, undefined, [first, second]);
-  expect(coverage(saved, "local-traveler")[0].status).toBe("Needs accommodation");
-  const full = train(t, "one", "23:00", "05:00", ["local-traveler"]);
-  const automatic = saveJourney(saved, saved.journeys[0], [full]);
-  expect(coverage(automatic, "local-traveler")[0].status).toBe("In transit");
-  expect(coverage(automatic, "maya")[0].status).toBe("Needs accommodation");
-  const manual = changeNight(saved, date, "local-traveler", "No accommodation needed");
-  expect(coverage(saveJourney(manual, manual.journeys[0], [full]), "local-traveler")[0].status).toBe(
-    "No accommodation needed",
-  );
-  expect(() => saveJourney(saved, saved.journeys[0], [full, second])).toThrow(/before/);
-  expect(() => saveJourney(t, undefined, [{ ...first, travelerIds: ["missing"] }])).toThrow(/who’s on this/);
-  const moved = moveEntry(saved, "two", "2027-04-06", "04:00");
-  const other = saveJourney(saved, saved.journeys[0], [{ ...first, notes: "private" }, second]);
-  expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/Someone else changed/);
-  const bad = structuredClone(saved);
-  bad.journeys[0].legs.push({ id: "one" });
-  expect(() => validateTrip(bad)).toThrow(/only one/);
-});
+test(
+  "requires a single overnight leg, preserves overrides, and rejects broken or competing journey edits",
+  { tag: "@rules" },
+  () => {
+    const t = trip(true);
+    const first = train(t, "one", "23:00", "02:00", ["local-traveler"]);
+    const second = train(t, "two", "27:00", "30:00");
+    const saved = saveJourney(t, undefined, [first, second]);
+    expect(coverage(saved, "local-traveler")[0].status).toBe("Needs accommodation");
+    const full = train(t, "one", "23:00", "05:00", ["local-traveler"]);
+    const automatic = saveJourney(saved, saved.journeys[0], [full]);
+    expect(coverage(automatic, "local-traveler")[0].status).toBe("In transit");
+    expect(coverage(automatic, "maya")[0].status).toBe("Needs accommodation");
+    const manual = changeNight(saved, date, "local-traveler", "No accommodation needed");
+    expect(coverage(saveJourney(manual, manual.journeys[0], [full]), "local-traveler")[0].status).toBe(
+      "No accommodation needed",
+    );
+    expect(() => saveJourney(saved, saved.journeys[0], [full, second])).toThrow(/before/);
+    expect(() => saveJourney(t, undefined, [{ ...first, travelerIds: ["missing"] }])).toThrow(
+      /who’s on this/,
+    );
+    const moved = moveEntry(saved, "two", "2027-04-06", "04:00");
+    const other = saveJourney(saved, saved.journeys[0], [{ ...first, notes: "private" }, second]);
+    expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/Someone else changed/);
+    const bad = structuredClone(saved);
+    bad.journeys[0].legs.push({ id: "one" });
+    expect(() => validateTrip(bad)).toThrow(/only one/);
+  },
+);
 
-test("clocks follow only the passenger through the date line and each connecting landing", { tag: "@rules" }, () => {
-  const t = trip(true);
-  const flight = (id: string, from: string, to: string, depart: string, arrive: string): LegPlan => ({
-    ...train(t, id, "10:00", "13:00", ["maya"]),
-    mode: {
-      ...newRow(t, "air"),
-      kind: "transport",
-      name: "Flight",
-      subcategory: "Flight",
-      regionId: null,
+test(
+  "clocks follow only the passenger through the date line and each connecting landing",
+  { tag: "@rules" },
+  () => {
+    const t = trip(true);
+    const flight = (id: string, from: string, to: string, depart: string, arrive: string): LegPlan => ({
+      ...train(t, id, "10:00", "13:00", ["maya"]),
+      mode: {
+        ...newRow(t, "air"),
+        kind: "transport",
+        name: "Flight",
+        subcategory: "Flight",
+        regionId: null,
+        categoryIds: [],
+      },
+      route: { from, to },
+      time: {
+        start: ticketEndpoint(depart.slice(0, 10), depart.slice(11), from),
+        end: ticketEndpoint(arrive.slice(0, 10), arrive.slice(11), to),
+      },
+    });
+    const a = flight("one", "Asia/Tokyo", "America/Los_Angeles", "2027-04-07T00:30", "2027-04-06T18:30");
+    const b = flight(
+      "two",
+      "America/Los_Angeles",
+      "America/New_York",
+      "2027-04-06T22:30",
+      "2027-04-07T06:45",
+    );
+    const next = saveJourney(t, undefined, [a, b]);
+    expect(flightLandings(next, undefined, "maya").map((l) => l.zone)).toEqual([
+      "America/Los_Angeles",
+      "America/New_York",
+    ]);
+    expect(flightLandings(next, undefined, "local-traveler")).toEqual([]);
+    expect(agendaItems(next, "local-traveler")).toHaveLength(0);
+    expect(agendaItems(next, "maya")).toHaveLength(2);
+    const withVisit = structuredClone(next);
+    withVisit.activities.push({
+      ...newRow(t, "museum"),
+      name: "Museum",
+      kind: "activity",
       categoryIds: [],
-    },
-    route: { from, to },
-    time: {
-      start: ticketEndpoint(depart.slice(0, 10), depart.slice(11), from),
-      end: ticketEndpoint(arrive.slice(0, 10), arrive.slice(11), to),
-    },
-  });
-  const a = flight("one", "Asia/Tokyo", "America/Los_Angeles", "2027-04-07T00:30", "2027-04-06T18:30");
-  const b = flight("two", "America/Los_Angeles", "America/New_York", "2027-04-06T22:30", "2027-04-07T06:45");
-  const next = saveJourney(t, undefined, [a, b]);
-  expect(flightLandings(next, undefined, "maya").map((l) => l.zone)).toEqual([
-    "America/Los_Angeles",
-    "America/New_York",
-  ]);
-  expect(flightLandings(next, undefined, "local-traveler")).toEqual([]);
-  expect(agendaItems(next, "local-traveler")).toHaveLength(0);
-  expect(agendaItems(next, "maya")).toHaveLength(2);
-  const withVisit = structuredClone(next);
-  withVisit.activities.push({
-    ...newRow(t, "museum"),
-    name: "Museum",
-    kind: "activity",
-    categoryIds: [],
-    regionId: null,
-  });
-  withVisit.visits.push({
-    ...newRow(t, "opening"),
-    plan: { kind: "activity", activityId: "museum" },
-    time: makeRange("2027-04-07", "09:00", "10:00", t.timeZone),
-    regionBlockId: null,
-    bookings: [],
-  });
-  const ride = train(t, "cab", "09:00", "10:00", ["maya"]);
-  ride.time = makeRange("2027-04-07", "09:15", "09:45", "America/New_York");
-  const withRide = saveJourney(withVisit, undefined, [ride]);
-  for (const person of [undefined, "maya"]) {
-    const visit = agendaItems(withRide, person).find((v) => v.id === "opening")!;
-    expect(visit.time).toBe("09:00");
-    expect(visit.conflictIds).toEqual(["cab"]);
-  }
-  expect(agendaItems(withRide, "local-traveler")[0].conflict).toBe(false);
-  const edited = saveJourney(next, next.journeys[0], [
-    { ...a, time: undefined },
-    { ...b, time: undefined },
-  ]);
-  expect(flightLandings(edited, undefined, "maya")).toEqual([]);
-  expect(agendaItems(edited, "maya")).toHaveLength(0);
-});
+      regionId: null,
+    });
+    withVisit.visits.push({
+      ...newRow(t, "opening"),
+      plan: { kind: "activity", activityId: "museum" },
+      time: makeRange("2027-04-07", "09:00", "10:00", t.timeZone),
+      regionBlockId: null,
+      bookings: [],
+    });
+    const ride = train(t, "cab", "09:00", "10:00", ["maya"]);
+    ride.time = makeRange("2027-04-07", "09:15", "09:45", "America/New_York");
+    const withRide = saveJourney(withVisit, undefined, [ride]);
+    for (const person of [undefined, "maya"]) {
+      const visit = agendaItems(withRide, person).find((v) => v.id === "opening")!;
+      expect(visit.time).toBe("09:00");
+      expect(visit.conflictIds).toEqual(["cab"]);
+    }
+    expect(agendaItems(withRide, "local-traveler")[0].conflict).toBe(false);
+    const edited = saveJourney(next, next.journeys[0], [
+      { ...a, time: undefined },
+      { ...b, time: undefined },
+    ]);
+    expect(flightLandings(edited, undefined, "maya")).toEqual([]);
+    expect(agendaItems(edited, "maya")).toHaveLength(0);
+  },
+);
 
 test("reads standalone legacy routes and custom modes without altering the ticket", { tag: "@rules" }, () => {
   const t = trip();

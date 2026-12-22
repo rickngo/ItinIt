@@ -24,7 +24,9 @@ export const nightsLabel = (s: Dates) => nightCount(s) + (nightCount(s) === 1 ? 
 
 export function defaultGuests(trip: Trip, person: string | undefined, day: string, arrival = "15:00") {
   if (!person || !trip.splits.length) return;
-  const at = Date.parse(instantAt(day, arrival, zoneForClock(trip, day, arrival, flightLandings(trip,undefined,person))));
+  const at = Date.parse(
+    instantAt(day, arrival, zoneForClock(trip, day, arrival, flightLandings(trip, undefined, person))),
+  );
   const split = trip.splits.find(
     (s) => Date.parse(s.time.start.instant) <= at && at < Date.parse(s.time.end.instant),
   );
@@ -55,9 +57,11 @@ function overnightLeg(trip: Trip, day: string, person?: string) {
 
 /** How a night's status reads. Trips keep the longer stored values. */
 export function stayWord(status: string) {
-  return status === "Needs accommodation" ? "No stay yet"
-    : status === "No accommodation needed" ? "No stay needed"
-    : status;
+  return status === "Needs accommodation"
+    ? "No stay yet"
+    : status === "No accommodation needed"
+      ? "No stay needed"
+      : status;
 }
 
 export function nightInfo(trip: Trip, day: string, person?: string) {

@@ -22,7 +22,10 @@ export default defineConfig([
     // Trip rules stay independent of the screens that use them.
     files: ["lib/**"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: ["@/components/*", "**/components/*", "@/app/*", "**/app/*"] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: ["@/components/*", "**/components/*", "@/app/*", "**/app/*"] },
+      ],
     },
   },
   {

@@ -53,15 +53,7 @@ const icons = {
 };
 type Subcategory = keyof typeof icons;
 export const subcategories: Record<Category, Subcategory[]> = {
-  activity: [
-    "Museum",
-    "Sightseeing",
-    "Heritage",
-    "Garden",
-    "Outdoors",
-    "Shopping",
-    "Workshop",
-  ],
+  activity: ["Museum", "Sightseeing", "Heritage", "Garden", "Outdoors", "Shopping", "Workshop"],
   food: ["Restaurant", "Café", "Bar", "Market"],
   hotel: ["Hotel", "Guesthouse", "Apartment", "Camping"],
   transport: ["Train", "Bus", "Flight", "Ferry", "Car", "Cycling", "Walking", "Taxi"],
@@ -89,7 +81,5 @@ export function itemIcon(kind: Category, subcategory?: string) {
 
 export function modePreset(name: string) {
   const key = name.trim().toLowerCase();
-  return key === "walk"
-    ? "Walking"
-    : subcategories.transport.find((mode) => mode.toLowerCase() === key);
+  return key === "walk" ? "Walking" : subcategories.transport.find((mode) => mode.toLowerCase() === key);
 }

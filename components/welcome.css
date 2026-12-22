@@ -25,7 +25,7 @@
 .welcome-body h1 {
   margin: 0;
   font: 560 2rem/1.18 var(--serif);
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .welcome-body p {

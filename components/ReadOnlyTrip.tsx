@@ -6,7 +6,12 @@ import { timeGutter } from "./workspaceLayout";
 import "./welcome.css";
 
 /** A trip nobody can change from here: the calendar under a plain title bar. */
-export function ReadOnlyTrip({ trip, aside, notice, children }: {
+export function ReadOnlyTrip({
+  trip,
+  aside,
+  notice,
+  children,
+}: {
   trip: Trip;
   aside?: ReactNode;
   notice?: ReactNode;
@@ -21,7 +26,11 @@ export function ReadOnlyTrip({ trip, aside, notice, children }: {
         </p>
         {aside && <div className="read-only-aside">{aside}</div>}
       </header>
-      {notice && <div className="notice" role="status">{notice}</div>}
+      {notice && (
+        <div className="notice" role="status">
+          {notice}
+        </div>
+      )}
       <div className="calendar-wrap">{children}</div>
       <Hints />
     </main>

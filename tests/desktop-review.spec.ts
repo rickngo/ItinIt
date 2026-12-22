@@ -3,10 +3,8 @@ import { open, read, test } from "./app";
 import { validateTrip, type Trip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 
-const button = (p: Page, name: string) =>
-  p.getByRole("button", { name, exact: true });
-const event = (p: Page, name: string) =>
-  p.locator(".ag-event").filter({ hasText: name });
+const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
+const event = (p: Page, name: string) => p.locator(".ag-event").filter({ hasText: name });
 const active = (p: Page) => p.locator(".activity-panel:visible");
 async function openPlanner(page: Page, trip?: Trip) {
   await open(page, trip);
@@ -43,7 +41,9 @@ test("retains a visit note across all three themes, a paused draft and a saved r
   await expect(notes).toHaveValue(text);
 });
 
-test("keeps a right-edge visit visible through Resume and returns keyboard focus on Cancel", async ({ page }) => {
+test("keeps a right-edge visit visible through Resume and returns keyboard focus on Cancel", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openPlanner(page);
   const picnic = event(page, "Picnic by the canal").locator(".ag-event-title");
@@ -57,16 +57,12 @@ test("keeps a right-edge visit visible through Resume and returns keyboard focus
   await expect(picnic).toBeFocused();
 });
 
-test("keeps a reference with its own alternative while weighing another booking", async ({
-  page,
-}) => {
+test("keeps a reference with its own alternative while weighing another booking", async ({ page }) => {
   await openPlanner(page);
   await event(page, "Pottery studio visit").click();
   const panel = active(page);
   await button(page, "Add options").click();
-  await panel
-    .getByLabel("Add a saved activity")
-    .selectOption({ label: "Morning coffee" });
+  await panel.getByLabel("Add a saved activity").selectOption({ label: "Morning coffee" });
   await panel.getByText("Notes & booking", { exact: true }).click();
   const choice = panel.getByLabel("Booked option");
   const reference = panel.getByLabel("Booking reference");
@@ -79,25 +75,16 @@ test("keeps a reference with its own alternative while weighing another booking"
   await expect(panel).toBeHidden();
   await page.reload();
   const trip = await read(page);
-  const booked = trip.visits
-    .flatMap((v) => v.bookings)
-    .find((b) => b.reference === "STUDIO-42");
-  expect(booked?.activityId).toBe(
-    trip.activities.find((a) => a.name === "Pottery studio visit")!.id,
-  );
+  const booked = trip.visits.flatMap((v) => v.bookings).find((b) => b.reference === "STUDIO-42");
+  expect(booked?.activityId).toBe(trip.activities.find((a) => a.name === "Pottery studio visit")!.id);
 });
 
-test("preserves both saved confirmations after inspecting a booked backup", async ({
-  page,
-}) => {
+test("preserves both saved confirmations after inspecting a booked backup", async ({ page }) => {
   const trip = structuredClone(sampleTrip);
-  const idFor = (name: string) =>
-    trip.activities.find((a) => a.name === name)!.id;
+  const idFor = (name: string) => trip.activities.find((a) => a.name === name)!.id;
   const studio = idFor("Pottery studio visit");
   const coffee = idFor("Morning coffee");
-  const visit = trip.visits.find((v) =>
-    v.bookings.some((b) => b.activityId === studio),
-  )!;
+  const visit = trip.visits.find((v) => v.bookings.some((b) => b.activityId === studio))!;
   visit.plan = {
     kind: "choice",
     label: "Birthday outing",
@@ -113,8 +100,7 @@ test("preserves both saved confirmations after inspecting a booked backup", asyn
   await event(page, "Birthday outing").click();
   const panel = active(page);
   const choice = panel.getByLabel("Booked option");
-  if (!(await choice.isVisible()))
-    await panel.getByText("Notes & booking", { exact: true }).click();
+  if (!(await choice.isVisible())) await panel.getByText("Notes & booking", { exact: true }).click();
   await choice.selectOption({ label: "Morning coffee" });
   await expect(panel.getByLabel("Booking reference")).toHaveValue("CAFE-22");
   await choice.selectOption({ label: "Pottery studio visit" });
@@ -127,15 +113,9 @@ test("preserves both saved confirmations after inspecting a booked backup", asyn
   expect(saved.bookings).toEqual(visit.bookings);
 });
 
-test("keeps all three paused edits reachable, including notes entered before closing", async ({
-  page,
-}) => {
+test("keeps all three paused edits reachable, including notes entered before closing", async ({ page }) => {
   await openPlanner(page);
-  for (const title of [
-    "Morning coffee",
-    "Fushimi Inari hike",
-    "Picnic by the canal",
-  ]) {
+  for (const title of ["Morning coffee", "Fushimi Inari hike", "Picnic by the canal"]) {
     await event(page, title).click();
     await active(page)
       .getByLabel("Visit notes")
@@ -146,21 +126,25 @@ test("keeps all three paused edits reachable, including notes entered before clo
   await expect(button(page, "Resume")).toHaveAccessibleDescription("3 unsaved drafts");
   await button(page, "Resume").click();
   const drafts = active(page).getByLabel("Unsaved drafts");
-  for (const [resumed, next] of [["Picnic", "Morning"], ["Morning", "Fushimi"], ["Fushimi", "Picnic"]]) {
+  for (const [resumed, next] of [
+    ["Picnic", "Morning"],
+    ["Morning", "Fushimi"],
+    ["Fushimi", "Picnic"],
+  ]) {
     await expect(active(page).getByLabel("Visit notes")).toHaveValue(new RegExp(resumed));
     await expect(drafts.locator("option")).toHaveCount(2);
     const option = await drafts.locator("option").filter({ hasText: next }).getAttribute("value");
     await drafts.selectOption(option);
     await button(page, "Resume").click();
   }
-  await expect(active(page).getByLabel("Visit notes")).toHaveValue(
-    "Bring cash for Picnic by the canal",
-  );
+  await expect(active(page).getByLabel("Visit notes")).toHaveValue("Bring cash for Picnic by the canal");
   await button(page, "Cancel").click();
   await expect(button(page, "Resume")).toHaveAccessibleDescription("2 unsaved drafts");
 });
 
-test("closing a stay leaves nothing behind, and unsaved work or a message never moves the calendar", async ({ page }) => {
+test("closing a stay leaves nothing behind, and unsaved work or a message never moves the calendar", async ({
+  page,
+}) => {
   await openPlanner(page);
   const top = async () => (await page.locator(".ag-scroll").boundingBox())!.y;
   const undo = async () => (await button(page, "Undo").boundingBox())!.x;
@@ -184,35 +168,27 @@ test("flags the original reservation in the saved result, both agenda views and 
   page,
 }) => {
   await openPlanner(page);
-  const pottery = event(page, "Pottery studio visit").locator(
-    ".ag-event-title",
-  );
+  const pottery = event(page, "Pottery studio visit").locator(".ag-event-title");
   await pottery.press("Enter");
   await active(page).getByLabel("Day", { exact: true }).fill("2027-04-08");
   await button(page, "Save changes").press("Enter");
   await button(page, "Confirm move").press("Enter");
   await expect(pottery).toBeFocused();
-  await expect(page.locator(".saved-feedback")).toContainText(
-    /Apr 8.*Reserved for Apr 7/,
-  );
+  await expect(page.locator(".saved-feedback")).toContainText(/Apr 8.*Reserved for Apr 7/);
   await page.reload();
-  await expect(pottery).toHaveAccessibleName(
-    /Check booking.*Apr 7.*2:00 PM.*3:30 PM/,
-  );
+  await expect(pottery).toHaveAccessibleName(/Check booking.*Apr 7.*2:00 PM.*3:30 PM/);
   const mark = pottery.getByRole("img", { name: /Check booking.*Apr 7/ });
   await mark.hover();
   await expect(page.locator(".hint")).toHaveText(/Check booking.*Apr 7/);
   await button(page, "List").click();
   await expect(mark).toBeVisible();
   await button(page, "Activities").click();
-  await expect(
-    page.locator(".activity-row").filter({ hasText: "Pottery studio visit" }),
-  ).toContainText(/Apr 8.*Check booking/);
+  await expect(page.locator(".activity-row").filter({ hasText: "Pottery studio visit" })).toContainText(
+    /Apr 8.*Check booking/,
+  );
 });
 
-test("puts keyboard entry and validation recovery on the relevant field", async ({
-  page,
-}) => {
+test("puts keyboard entry and validation recovery on the relevant field", async ({ page }) => {
   await openPlanner(page);
   await button(page, "New activity").press("Enter");
   const quick = page.locator(".quick-activity input");
@@ -230,15 +206,10 @@ test("puts keyboard entry and validation recovery on the relevant field", async 
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
   const trip = await read(page);
-  expect(
-    trip.activities.find((a) => a.name === "Kyoto evening market")
-      ?.suggestedDuration,
-  ).toBe(75);
+  expect(trip.activities.find((a) => a.name === "Kyoto evening market")?.suggestedDuration).toBe(75);
 });
 
-test("keeps Custom keyboard controls above Apply at laptop zoom with the editor open", async ({
-  page,
-}) => {
+test("keeps Custom keyboard controls above Apply at laptop zoom with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
   await openPlanner(page);
   await event(page, "Morning coffee").click();
@@ -252,23 +223,16 @@ test("keeps Custom keyboard controls above Apply at laptop zoom with the editor 
     await expect(input).toBeFocused();
     await expect(input).toBeInViewport({ ratio: 1 });
     const box = (await input.boundingBox())!;
-    expect(box.y + box.height).toBeLessThan(
-      (await button(page, "Apply").boundingBox())!.y,
-    );
+    expect(box.y + box.height).toBeLessThan((await button(page, "Apply").boundingBox())!.y);
   }
   await page.keyboard.press("Escape");
   await expect(button(page, "Settings")).toBeFocused();
 });
 
-test("pauses a stay comparison on close and discards it only with Cancel", async ({
-  page,
-}) => {
+test("pauses a stay comparison on close and discards it only with Cancel", async ({ page }) => {
   await openPlanner(page);
   await button(page, "Stays").click();
-  const night = page
-    .locator('[data-night="2027-04-05"]')
-    .getByRole("button")
-    .first();
+  const night = page.locator('[data-night="2027-04-05"]').getByRole("button").first();
   await night.click();
   const checkout = active(page).getByLabel("Checkout");
   await checkout.fill("2027-04-08");
@@ -279,9 +243,7 @@ test("pauses a stay comparison on close and discards it only with Cancel", async
   await expect(button(page, "Resume")).toBeFocused();
   await button(page, "Resume").press("Enter");
   await expect(checkout).toHaveValue("2027-04-08");
-  await expect(
-    page.getByLabel("Compare hotels", { exact: true }),
-  ).toContainText("Bay House");
+  await expect(page.getByLabel("Compare hotels", { exact: true })).toContainText("Bay House");
   await button(page, "Cancel").click();
   await expect(button(page, "Resume")).toHaveCount(0);
   await night.click();

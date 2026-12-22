@@ -63,15 +63,10 @@ export function useAppearance() {
     const next = { ...value, ...update };
     setValue(next);
     try {
-      if (update.design !== undefined || unsaved)
-        localStorage.setItem(keys.design, next.design);
-      if (update.dark !== undefined || unsaved)
-        localStorage.setItem(keys.dark, next.dark ? "dark" : "light");
+      if (update.design !== undefined || unsaved) localStorage.setItem(keys.design, next.design);
+      if (update.dark !== undefined || unsaved) localStorage.setItem(keys.dark, next.dark ? "dark" : "light");
       if (update.illustration !== undefined || unsaved)
-        localStorage.setItem(
-          keys.illustration,
-          next.illustration ? "shown" : "hidden",
-        );
+        localStorage.setItem(keys.illustration, next.illustration ? "shown" : "hidden");
       setUnsaved(false);
     } catch {
       setUnsaved(true);
@@ -84,7 +79,10 @@ export type SettingsPage = { title: string; content: ReactNode; back: () => void
 
 /** One settings menu. A page replaces the list until the traveler applies it or goes back. */
 export function SettingsMenu({
-  appearance, page, children, onClose,
+  appearance,
+  page,
+  children,
+  onClose,
 }: {
   appearance: ReturnType<typeof useAppearance>;
   page?: SettingsPage;
@@ -113,56 +111,70 @@ export function SettingsMenu({
       </button>
       <section
         ref={menu}
-        onToggle={event => { if (event.newState === "closed") onClose?.(); }}
+        onToggle={(event) => {
+          if (event.newState === "closed") onClose?.();
+        }}
         popover="auto"
         id="settings-menu"
         role="dialog"
         aria-labelledby="settings-heading"
       >
         <header>
-          {page && <button type="button" aria-label="Back to settings" onClick={page.back}>
-            <ChevronLeft size={16} />
-          </button>}
+          {page && (
+            <button type="button" aria-label="Back to settings" onClick={page.back}>
+              <ChevronLeft size={16} />
+            </button>
+          )}
           <h2 id="settings-heading">{title ?? "Settings"}</h2>
-          <button
-            aria-label="Close settings"
-            popoverTarget="settings-menu"
-            popoverTargetAction="hide"
-          >
+          <button aria-label="Close settings" popoverTarget="settings-menu" popoverTargetAction="hide">
             <X size={18} />
           </button>
         </header>
-        {page ? page.content : <>
-          <div className="settings-group" role="group" aria-labelledby="appearance-heading">
-            <h3 id="appearance-heading">Appearance</h3>
-            <label className="settings-row">
-              <span>Theme</span>
-              <select aria-label="Theme" value={design} onChange={event => change({ design: event.target.value as Design })}>
-                {(Object.keys(designs) as Design[]).map(id => <option key={id} value={id}>{designs[id]}</option>)}
-              </select>
-            </label>
-            <div className="settings-row">
-              <span>Color mode</span>
-              <div className="settings-modes" role="group" aria-label="Color mode">
-                <button aria-pressed={!dark} onClick={() => change({ dark: false })}>
-                  <Sun size={14} aria-hidden="true" /> Light
-                </button>
-                <button aria-pressed={dark} onClick={() => change({ dark: true })}>
-                  <Moon size={14} aria-hidden="true" /> Dark
-                </button>
+        {page ? (
+          page.content
+        ) : (
+          <>
+            <div className="settings-group" role="group" aria-labelledby="appearance-heading">
+              <h3 id="appearance-heading">Appearance</h3>
+              <label className="settings-row">
+                <span>Theme</span>
+                <select
+                  aria-label="Theme"
+                  value={design}
+                  onChange={(event) => change({ design: event.target.value as Design })}
+                >
+                  {(Object.keys(designs) as Design[]).map((id) => (
+                    <option key={id} value={id}>
+                      {designs[id]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="settings-row">
+                <span>Color mode</span>
+                <div className="settings-modes" role="group" aria-label="Color mode">
+                  <button aria-pressed={!dark} onClick={() => change({ dark: false })}>
+                    <Sun size={14} aria-hidden="true" /> Light
+                  </button>
+                  <button aria-pressed={dark} onClick={() => change({ dark: true })}>
+                    <Moon size={14} aria-hidden="true" /> Dark
+                  </button>
+                </div>
               </div>
+              {design !== "explorer" && (
+                <label className="settings-row">
+                  <span>Trip illustration</span>
+                  <input
+                    type="checkbox"
+                    checked={illustration}
+                    onChange={(e) => change({ illustration: e.target.checked })}
+                  />
+                </label>
+              )}
             </div>
-            {design !== "explorer" && <label className="settings-row">
-              <span>Trip illustration</span>
-              <input
-                type="checkbox"
-                checked={illustration}
-                onChange={(e) => change({ illustration: e.target.checked })}
-              />
-            </label>}
-          </div>
-          {children}
-        </>}
+            {children}
+          </>
+        )}
         {unsaved && (
           <p role="alert">
             This change only applies until you reload.{" "}

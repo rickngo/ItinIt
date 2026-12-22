@@ -3,11 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { useTooltip } from "./useTooltip";
-import {
-  loadActivityInterests,
-  setActivityInterest,
-  type ActivityInterest,
-} from "@/lib/cloud";
+import { loadActivityInterests, setActivityInterest, type ActivityInterest } from "@/lib/cloud";
 
 export function useActivityInterest(
   tripId: string,
@@ -34,17 +30,13 @@ export function useActivityInterest(
       const request = ++generation.current;
       try {
         const rows = await loadActivityInterests(tripId);
-        if (mounted && request === generation.current)
-          setState({ scope, rows });
+        if (mounted && request === generation.current) setState({ scope, rows });
       } catch (err) {
         if (mounted && request === generation.current) {
           setState((previous) => ({
             scope,
             rows: previous?.scope === scope ? previous.rows : [],
-            error:
-              err instanceof Error
-                ? err.message
-                : "Couldn’t load activity interest.",
+            error: err instanceof Error ? err.message : "Couldn’t load activity interest.",
           }));
         }
       }
@@ -66,10 +58,7 @@ export function useActivityInterest(
   }, [signal]);
 
   const rows = state?.scope === scope ? state.rows : [];
-  async function toggle(
-    activityId: string,
-    prepareCloud?: () => Promise<void>,
-  ) {
+  async function toggle(activityId: string, prepareCloud?: () => Promise<void>) {
     if (writeLock.current || state?.scope !== scope) return;
     writeLock.current = true;
     setWriting(true);
@@ -84,10 +73,7 @@ export function useActivityInterest(
         setState({
           scope,
           rows,
-          error:
-            err instanceof Error
-              ? err.message
-              : "Couldn’t save activity interest.",
+          error: err instanceof Error ? err.message : "Couldn’t save activity interest.",
         });
     } finally {
       if (request === generation.current) {
@@ -107,19 +93,9 @@ export function useActivityInterest(
   };
 }
 
-function InterestHeart({
-  active,
-  current = false,
-}: {
-  active: boolean;
-  current?: boolean;
-}) {
+function InterestHeart({ active, current = false }: { active: boolean; current?: boolean }) {
   return (
-    <span
-      className="interest-heart"
-      data-current={current}
-      data-active={active}
-    >
+    <span className="interest-heart" data-current={current} data-active={active}>
       <Heart size={23} />
     </span>
   );
@@ -168,8 +144,11 @@ export function InterestButton({
           if (event.pointerType !== "touch") setOpen(true);
         }}
         onPointerLeave={(event) => {
-          if ((event.relatedTarget instanceof Node && tooltip.current?.contains(event.relatedTarget)) ||
-              event.currentTarget.matches(":focus-visible")) return;
+          if (
+            (event.relatedTarget instanceof Node && tooltip.current?.contains(event.relatedTarget)) ||
+            event.currentTarget.matches(":focus-visible")
+          )
+            return;
           setOpen(false);
         }}
         onFocus={(event) => {
@@ -189,7 +168,11 @@ export function InterestButton({
         ) : (
           <Heart size={18} aria-hidden="true" />
         )}
-        {hiddenCount > 0 && <span className="interest-extra" aria-hidden="true">+{hiddenCount}</span>}
+        {hiddenCount > 0 && (
+          <span className="interest-extra" aria-hidden="true">
+            +{hiddenCount}
+          </span>
+        )}
         {!name && "Interested"}
       </button>
       {hasInterest && (
@@ -200,15 +183,20 @@ export function InterestButton({
           role="tooltip"
           className="interest-tooltip"
           onPointerLeave={(event) => {
-            if (!(event.relatedTarget instanceof Node && button.current?.contains(event.relatedTarget)) &&
-                !button.current?.matches(":focus-visible")) setOpen(false);
+            if (
+              !(event.relatedTarget instanceof Node && button.current?.contains(event.relatedTarget)) &&
+              !button.current?.matches(":focus-visible")
+            )
+              setOpen(false);
           }}
           onClick={(event) => event.stopPropagation()}
         >
           <strong>Interested</strong>
           <ul>
             {current && <li>You</li>}
-            {others.map((person) => <li key={person.userId}>{person.name}</li>)}
+            {others.map((person) => (
+              <li key={person.userId}>{person.name}</li>
+            ))}
           </ul>
         </div>
       )}

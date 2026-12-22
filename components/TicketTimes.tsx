@@ -1,19 +1,12 @@
 import { RequiredLabel } from "./RequiredLabel";
-import {
-  endpointLabel,
-  localEndpoint,
-  ticketEndpoint,
-  type TimeRange,
-} from "@/lib/model";
+import { endpointLabel, localEndpoint, ticketEndpoint, type TimeRange } from "@/lib/model";
 import { isTimeZone } from "@/lib/timeZones";
 import { TimeZoneField } from "./TimeZoneField";
 import airports from "@/lib/data/airport-zones.json";
 
 export function airportZone(location: string) {
   const code = location.trim().toUpperCase();
-  return Object.hasOwn(airports, code)
-    ? airports[code as keyof typeof airports]
-    : "";
+  return Object.hasOwn(airports, code) ? airports[code as keyof typeof airports] : "";
 }
 
 type LocalTime = ReturnType<typeof localEndpoint> & { later?: boolean };
@@ -23,22 +16,18 @@ export function ticketInput(endpoint: TimeRange["start"]): LocalTime {
   return {
     ...local,
     later:
-      Date.parse(ticketEndpoint(local.date, local.time, local.zone).instant) !==
-      Date.parse(endpoint.instant),
+      Date.parse(ticketEndpoint(local.date, local.time, local.zone).instant) !== Date.parse(endpoint.instant),
   };
 }
 
 export function readTicket(start: LocalTime, end: LocalTime): TimeRange {
   function read(local: LocalTime) {
-    if (!isTimeZone(local.zone))
-      throw Error("Choose a valid time zone for each local time.");
+    if (!isTimeZone(local.zone)) throw Error("Choose a valid time zone for each local time.");
     return ticketEndpoint(local.date, local.time, local.zone, local.later);
   }
   const ticket = { start: read(start), end: read(end) };
   if (Date.parse(ticket.end.instant) <= Date.parse(ticket.start.instant))
-    throw Error(
-      "The arrival or end must follow the start after converting both time zones.",
-    );
+    throw Error("The arrival or end must follow the start after converting both time zones.");
   return ticket;
 }
 
@@ -99,9 +88,7 @@ export function TicketFields({
           Repeated hour
           <select
             value={value.later ? "later" : "earlier"}
-            onChange={(e) =>
-              onChange({ ...value, later: e.target.value === "later" })
-            }
+            onChange={(e) => onChange({ ...value, later: e.target.value === "later" })}
           >
             <option value="earlier">First occurrence</option>
             <option value="later">Second occurrence</option>
@@ -112,13 +99,7 @@ export function TicketFields({
   );
 }
 
-export function TicketSummary({
-  ticket,
-  flight,
-}: {
-  ticket: TimeRange;
-  flight: boolean;
-}) {
+export function TicketSummary({ ticket, flight }: { ticket: TimeRange; flight: boolean }) {
   return (
     <div className="ticket-summary">
       <strong>{flight ? "Flight confirmation" : "Original booking"}</strong>

@@ -78,7 +78,8 @@ export function SidebarHeading({
       draggable={!!onDragStart && !disabled && !creating}
       onDragStart={onDragStart}
     >
-      <Plus size={16} aria-hidden="true" />{drawer && " " + action}
+      <Plus size={16} aria-hidden="true" />
+      {drawer && " " + action}
     </button>
   );
   return drawer ? (
@@ -86,7 +87,13 @@ export function SidebarHeading({
       <div className="shelf-heading">
         <h2>{title}</h2>
         <div className="shelf-actions">
-          <button type="button" className="icon" aria-label={"Expand " + title} data-hint="Expand" onClick={onExpand}>
+          <button
+            type="button"
+            className="icon"
+            aria-label={"Expand " + title}
+            data-hint="Expand"
+            onClick={onExpand}
+          >
             <Maximize2 size={16} />
           </button>
         </div>
@@ -102,7 +109,12 @@ export function SidebarHeading({
         {createMenu}
       </header>
       <div className="library-search">
-        {entry || <>{search}{options}</>}
+        {entry || (
+          <>
+            {search}
+            {options}
+          </>
+        )}
       </div>
     </>
   );

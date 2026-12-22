@@ -4,16 +4,22 @@
   gap: 16px;
   padding-bottom: 0;
 }
-.plan-form small, .visit-attendance small {
+.plan-form small,
+.visit-attendance small {
   display: block;
   color: var(--muted);
-  font-size: .75rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   margin-top: 4px;
 }
-.plan-form :is(button, input, select) { scroll-margin-block: 90px; }
-.plan-form button { overflow-wrap: anywhere; }
-.plan-form .activity-link, .visit-attendance .activity-link {
+.plan-form :is(button, input, select) {
+  scroll-margin-block: 90px;
+}
+.plan-form button {
+  overflow-wrap: anywhere;
+}
+.plan-form .activity-link,
+.visit-attendance .activity-link {
   justify-self: start;
   min-height: 32px;
   display: inline-flex;
@@ -22,28 +28,45 @@
   text-align: left;
   white-space: normal;
 }
-.plan-form .plan-remove { color: var(--alert); }
-.plan-period, .plan-add {
+.plan-form .plan-remove {
+  color: var(--alert);
+}
+.plan-period,
+.plan-add {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 8px;
 }
-.plan-period small { grid-column: 1 / -1; }
-.plan-add { grid-template-columns: minmax(0, 1fr) auto; }
-.plan-people, .plan-tools {
+.plan-period small {
+  grid-column: 1 / -1;
+}
+.plan-add {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.plan-people,
+.plan-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
 }
-.plan-people { margin-top: 7px; }
-.plan-form .outline-new { min-height: 36px; padding: 6px 10px; color: var(--ink); }
+.plan-people {
+  margin-top: 7px;
+}
+.plan-form .outline-new {
+  min-height: 36px;
+  padding: 6px 10px;
+  color: var(--ink);
+}
 .plan-form .outline-new[aria-pressed="true"] {
   color: var(--action);
   background: var(--selected);
   border-color: var(--action);
   opacity: 1;
 }
-.plan-form select[aria-label="Existing activities"] { width: auto; margin-top: 8px; }
+.plan-form select[aria-label="Existing activities"] {
+  width: auto;
+  margin-top: 8px;
+}
 .plan-form footer {
   position: sticky;
   bottom: 0;
@@ -51,21 +74,44 @@
   border-top: 1px solid var(--line);
   background: var(--paper);
 }
-.plan-form footer .error { width: 100%; }
+.plan-form footer .error {
+  width: 100%;
+}
 .plan-preview {
   display: grid;
   gap: 9px;
   padding-top: 12px;
   border-top: 1px solid var(--grid);
 }
-.visit-attendance { display: grid; gap: 4px; overflow-wrap: anywhere; }
-.visit-attendance + .check { color: var(--action); }
-.plan-switch { display: inline-flex; align-items: center; gap: 2px; }
-.plan-switch select { max-width: 112px; text-overflow: ellipsis; }
+.visit-attendance {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.visit-attendance + .check {
+  color: var(--action);
+}
+.plan-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.plan-switch select {
+  max-width: 112px;
+  text-overflow: ellipsis;
+}
 @media (pointer: coarse) {
-  .plan-form :is(button, .outline-new, .activity-link), .visit-attendance .activity-link { min-height: 44px; }
+  .plan-form :is(button, .outline-new, .activity-link),
+  .visit-attendance .activity-link {
+    min-height: 44px;
+  }
 }
 @media (max-width: 400px) {
-  .plan-form .plan-period input { font-size: .875rem; padding-inline: 4px; }
-  .plan-switch select { max-width: 80px; }
+  .plan-form .plan-period input {
+    font-size: 0.875rem;
+    padding-inline: 4px;
+  }
+  .plan-switch select {
+    max-width: 80px;
+  }
 }

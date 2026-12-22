@@ -3,13 +3,7 @@ import { visitBookingLabel } from "./AgendaCard";
 import { useExpandingNames } from "./ExpandingNames";
 import { useId, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
-import {
-  localEndpoint,
-  formatDate,
-  timeMinutes,
-  itemTitle,
-  type Item,
-} from "@/lib/model";
+import { localEndpoint, formatDate, timeMinutes, itemTitle, type Item } from "@/lib/model";
 
 function undecided(item: Item) {
   return !!item.options?.length && !item.primaryOptionId;
@@ -18,37 +12,21 @@ function undecided(item: Item) {
 export function dayPlaces(items: Item[]) {
   const byDay = new Map<string, Item[]>();
   for (const entry of items) {
-    const item = entry.departure
-      ? { ...entry, ...localEndpoint(entry.departure) }
-      : entry;
-    if (
-      !item.date ||
-      !(item.kind === "visit" || (item.kind === "idea" && !item.blockId))
-    )
-      continue;
+    const item = entry.departure ? { ...entry, ...localEndpoint(entry.departure) } : entry;
+    if (!item.date || !(item.kind === "visit" || (item.kind === "idea" && !item.blockId))) continue;
     const rows = byDay.get(item.date) ?? [];
     rows.push(item);
     byDay.set(item.date, rows);
   }
   for (const rows of byDay.values()) {
     rows.sort(
-      (a, b) =>
-        (a.time ? timeMinutes(a.time) : Infinity) -
-        (b.time ? timeMinutes(b.time) : Infinity),
+      (a, b) => (a.time ? timeMinutes(a.time) : Infinity) - (b.time ? timeMinutes(b.time) : Infinity),
     );
   }
   return byDay;
 }
 
-export function DayPlaces({
-  day,
-  plans,
-  edit,
-}: {
-  day: string;
-  plans: Item[];
-  edit?: (id: string) => void;
-}) {
+export function DayPlaces({ day, plans, edit }: { day: string; plans: Item[]; edit?: (id: string) => void }) {
   const id = useId();
   const popover = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
@@ -66,12 +44,15 @@ export function DayPlaces({
   const names = areas.length ? areas : [label];
   const { anchor, expansion, close } = useExpandingNames(names, open);
 
-  if (!edit) return (
-    <>
-      <span className="ag-place" {...anchor}><span>{label}</span></span>
-      {expansion}
-    </>
-  );
+  if (!edit)
+    return (
+      <>
+        <span className="ag-place" {...anchor}>
+          <span>{label}</span>
+        </span>
+        {expansion}
+      </>
+    );
 
   return (
     <>
@@ -79,19 +60,15 @@ export function DayPlaces({
         type="button"
         className="ag-place"
         {...anchor}
-        aria-label={
-          "Explore " + formatDate(day) + " · " + (areas.join(", ") || label)
-        }
+        aria-label={"Explore " + formatDate(day) + " · " + (areas.join(", ") || label)}
         popoverTarget={id}
         onClick={(e) => {
           close();
           const { left, bottom } = e.currentTarget.getBoundingClientRect();
           const style = popover.current!.style;
-          style.left =
-            Math.max(12, Math.min(left - 10, window.innerWidth - 352)) + "px";
+          style.left = Math.max(12, Math.min(left - 10, window.innerWidth - 352)) + "px";
           style.top = bottom + 8 + "px";
-          style.maxHeight =
-            Math.max(96, window.innerHeight - bottom - 24) + "px";
+          style.maxHeight = Math.max(96, window.innerHeight - bottom - 24) + "px";
         }}
       >
         <span>{label}</span>
@@ -124,24 +101,12 @@ export function DayPlaces({
                   edit(item.id);
                 }}
               >
-                <span>
-                  {item.time ? clockLabel(timeMinutes(item.time)) : "Anytime"}
-                </span>
+                <span>{item.time ? clockLabel(timeMinutes(item.time)) : "Anytime"}</span>
                 <span>
                   <b>{itemTitle(item)}</b>
-                  <small>
-                    {undecided(item)
-                      ? "Undecided"
-                      : item.location || item.region}
-                  </small>
+                  <small>{undecided(item) ? "Undecided" : item.location || item.region}</small>
                   {item.booked && (
-                    <small
-                      className={
-                        item.mismatchedBookings?.length
-                          ? "booking-warning"
-                          : undefined
-                      }
-                    >
+                    <small className={item.mismatchedBookings?.length ? "booking-warning" : undefined}>
                       {visitBookingLabel(item)}
                     </small>
                   )}

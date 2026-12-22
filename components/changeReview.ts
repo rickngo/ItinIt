@@ -71,7 +71,9 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
     const old = before.get(id);
     const planned = after.get(id);
     const item = planned ?? old!;
-    const people = item.attendeeIds?.length ? travelerNames(planned ? next : base, item.attendeeIds, undefined, labels) : "";
+    const people = item.attendeeIds?.length
+      ? travelerNames(planned ? next : base, item.attendeeIds, undefined, labels)
+      : "";
     const from = old && when(old);
     const to = planned ? when(planned) : "Remove";
     const detail = from && from !== to ? from + " → " + to : to;
@@ -163,9 +165,7 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
         current.delete(day);
       }
       for (const [day, status] of current)
-        nights.push(
-          [who, formatDate(day), status + " → No longer covered"].filter(Boolean).join(" · "),
-        );
+        nights.push([who, formatDate(day), status + " → No longer covered"].filter(Boolean).join(" · "));
     }
   }
   return { rows, bookings, overlaps, nights, connections };

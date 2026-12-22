@@ -24,7 +24,7 @@ export const facets = {
 export type Facet = keyof typeof facets;
 export type Filters = Partial<Record<Facet, string[]>>;
 export const groupFields = ["region", "subRegion", "category", "status"] as const;
-export type ActivityGroup = "" | typeof groupFields[number];
+export type ActivityGroup = "" | (typeof groupFields)[number];
 export type ActivityView = {
   filters?: Filters;
   sort?: Column;
@@ -48,11 +48,7 @@ export function placementLabel(visit: Item, range = false) {
   );
 }
 
-export function activityRows(
-  trip: Trip,
-  entries: Item[],
-  interests: Map<string, ActivityInterest[]>,
-) {
+export function activityRows(trip: Trip, entries: Item[], interests: Map<string, ActivityInterest[]>) {
   const routines = new Set(reusableActivities(trip).map((a) => a.id));
   const placements = new Map<string, Item[]>();
   for (const v of entries) {
@@ -119,7 +115,7 @@ export const compare = (a: string | number, b: string | number) =>
 const groupKey = (value: string) => value.trim().toLowerCase();
 
 export function hasMultipleRegions(rows: ActivityRow[]) {
-  return new Set(rows.map(row => groupKey(row.region))).size > 1;
+  return new Set(rows.map((row) => groupKey(row.region))).size > 1;
 }
 
 // Preserve the current sort within each section. Missing values come last.
@@ -132,8 +128,8 @@ export function activityGroups(rows: ActivityRow[], field: ActivityGroup) {
     section.items.push(row);
     groups.set(key, section);
   }
-  return [...groups.values()].sort((a, b) =>
-    Number(!a.label) - Number(!b.label) || compare(a.label, b.label),
+  return [...groups.values()].sort(
+    (a, b) => Number(!a.label) - Number(!b.label) || compare(a.label, b.label),
   );
 }
 

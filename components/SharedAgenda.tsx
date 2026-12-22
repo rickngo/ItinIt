@@ -15,20 +15,35 @@ export default function SharedAgenda({ trip, plans }: { trip: Trip; plans: Share
   const splits = plans.map(({ time, groups }, i) => {
     const id = "period-" + i;
     const visible = new Set(groups[selection[id] ?? 0]);
-    for (const group of groups)
-      for (const visit of group) if (!visible.has(visit)) hidden.add(visit);
+    for (const group of groups) for (const visit of group) if (!visible.has(visit)) hidden.add(visit);
     return {
-      id, time, tripId: trip.id, revision: 1, title: "Separate plans",
+      id,
+      time,
+      tripId: trip.id,
+      revision: 1,
+      title: "Separate plans",
       paths: groups.map((_, j) => ({
-        id: id + "-" + j, name: "Group " + (j < 26 ? String.fromCharCode(65 + j) : j + 1),
-        travelerIds: [], visitIds: [],
+        id: id + "-" + j,
+        name: "Group " + (j < 26 ? String.fromCharCode(65 + j) : j + 1),
+        travelerIds: [],
+        visitIds: [],
       })),
     };
   });
-  const shown = { ...trip, splits, visits: trip.visits.filter(v => !hidden.has(v.id)) };
+  const shown = { ...trip, splits, visits: trip.visits.filter((v) => !hidden.has(v.id)) };
   const settings = useAgendaSettings(trip, "share");
   return (
-    <ReadOnlyTrip trip={trip} aside={<>View only <a className="wordmark" href="/">ItinIt</a></>}>
+    <ReadOnlyTrip
+      trip={trip}
+      aside={
+        <>
+          View only{" "}
+          <a className="wordmark" href="/">
+            ItinIt
+          </a>
+        </>
+      }
+    >
       <Agenda
         readOnly
         workspaceAgenda

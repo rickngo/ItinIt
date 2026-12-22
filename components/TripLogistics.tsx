@@ -192,9 +192,19 @@ export function Accommodation({
             <span className="night-copy">
               <b>{gap ? "Add stay" : stayWord(status)}</b>
               <span>
-                {gap ? <Plus size={16} /> : status === "In transit" ? <TrainFront size={16} /> : <Moon size={16} />}
-                {gap ? stayWord(status) : override?.reason ||
-                  (status === "In transit" && leg?.route ? leg.route.from + " → " + leg.route.to : "Change")}
+                {gap ? (
+                  <Plus size={16} />
+                ) : status === "In transit" ? (
+                  <TrainFront size={16} />
+                ) : (
+                  <Moon size={16} />
+                )}
+                {gap
+                  ? stayWord(status)
+                  : override?.reason ||
+                    (status === "In transit" && leg?.route
+                      ? leg.route.from + " → " + leg.route.to
+                      : "Change")}
               </span>
             </span>
           )}
@@ -290,7 +300,11 @@ export function Accommodation({
                           {!stay.comparing && area && <small>{area.name}</small>}
                         </b>
                         <span>
-                          {!stay.comparing && status === "Booked" ? <BookingMark mismatch={!!differentStayDates(stay)} /> : <Icon size={16} />}
+                          {!stay.comparing && status === "Booked" ? (
+                            <BookingMark mismatch={!!differentStayDates(stay)} />
+                          ) : (
+                            <Icon size={16} />
+                          )}
                           {segmentStatus(stay, dates)}
                         </span>
                         {!stay.comparing && differentStayDates(stay) && (

@@ -31,13 +31,10 @@ export function useVisitPanels(tripId: string) {
   const opened = useRef(0);
   const belongs = (s: VisitEditor, id: string) => s.base.id === tripId && s.initial.id === id;
   const visible = sessions.filter((s) => s.base.id === tripId);
-  const active =
-    panel?.kind === "visit" ? visible.find((s) => s.initial.id === panel.id) : undefined;
+  const active = panel?.kind === "visit" ? visible.find((s) => s.initial.id === panel.id) : undefined;
   const drafts = visible.filter((s) => s.dirty);
   function switchTo(next?: Panel) {
-    setSessions((all) =>
-      all.filter((s) => s.dirty || (next?.kind === "visit" && belongs(s, next.id))),
-    );
+    setSessions((all) => all.filter((s) => s.dirty || (next?.kind === "visit" && belongs(s, next.id))));
     select(next);
   }
   function visit(editor: VisitEditor) {

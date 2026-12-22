@@ -36,13 +36,17 @@ export function TimeZoneField({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
   const [deviceZone, setDeviceZone] = useState("");
-  const terms = query.toLowerCase().split(/[\s_/]+/).filter(Boolean);
+  const terms = query
+    .toLowerCase()
+    .split(/[\s_/]+/)
+    .filter(Boolean);
   const suggestions = new Map<string, string>();
   if (open && terms.length === 0) {
     for (const zone of [value, ...suggestedZones, deviceZone, ...fallbackZones]) {
       if (!isTimeZone(zone)) continue;
       const canonical = new Intl.DateTimeFormat("en", { timeZone: zone })
-        .resolvedOptions().timeZone.toLowerCase();
+        .resolvedOptions()
+        .timeZone.toLowerCase();
       if (!suggestions.has(canonical)) suggestions.set(canonical, zone);
       if (suggestions.size === 6) break;
     }
@@ -53,8 +57,7 @@ export function TimeZoneField({
   const activeId = open && options[active] ? `${listId}-${active}` : undefined;
 
   useEffect(() => {
-    if (activeId)
-      document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
   }, [activeId]);
 
   function select(zone: string) {
@@ -100,8 +103,7 @@ export function TimeZoneField({
             setActive(-1);
           }}
           onKeyDown={(event) => {
-            const move =
-              event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+            const move = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
             if (move) {
               event.preventDefault();
               setOpen(true);
@@ -112,9 +114,7 @@ export function TimeZoneField({
               event.stopPropagation();
               setOpen(false);
             } else if (open && event.key === "Enter") {
-              const exact = options.find(
-                (zone) => zone.toLowerCase() === value.toLowerCase(),
-              );
+              const exact = options.find((zone) => zone.toLowerCase() === value.toLowerCase());
               const selected = options[active] ?? exact ?? (query ? options[0] : undefined);
               if (selected) {
                 event.preventDefault();
@@ -125,12 +125,7 @@ export function TimeZoneField({
         />
       </label>
       {open && (
-        <ul
-          className="search-field-list"
-          id={listId}
-          role="listbox"
-          aria-label={label}
-        >
+        <ul className="search-field-list" id={listId} role="listbox" aria-label={label}>
           {!options.length && <li role="presentation">No matching time zones</li>}
           {options.map((zone, index) => (
             <li

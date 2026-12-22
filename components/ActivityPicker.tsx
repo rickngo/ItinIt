@@ -17,11 +17,7 @@ import {
 import { zoneName } from "@/lib/timeZones";
 
 function clock(minutes: number) {
-  return (
-    String(Math.floor(minutes / 60)).padStart(2, "0") +
-    ":" +
-    String(minutes % 60).padStart(2, "0")
-  );
+  return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
 }
 
 export default function ActivityPicker({
@@ -43,31 +39,21 @@ export default function ActivityPicker({
   const [name, setName] = useState(initial.title);
   const [selected, select] = useState(initial.activityId);
   const [timed, setTimed] = useState(Boolean(initial.time));
-  const [start, setStart] = useState(
-    clock(timeMinutes(initial.time || "09:00") % 1440),
-  );
+  const [start, setStart] = useState(clock(timeMinutes(initial.time || "09:00") % 1440));
   const [editedEnd, setEnd] = useState<string | null>(null);
   const [error, setError] = useState("");
   const hint = useId();
   const activities = [
-    ...trip.activities.filter(
-      (a) => a.kind === "activity" || a.kind === "food",
-    ),
-    ...reusableActivities(trip).filter(
-      (a) => !trip.activities.some((b) => b.id === a.id),
-    ),
+    ...trip.activities.filter((a) => a.kind === "activity" || a.kind === "food"),
+    ...reusableActivities(trip).filter((a) => !trip.activities.some((b) => b.id === a.id)),
   ];
   const query = name.trim().toLowerCase();
   const exact = activities.filter((a) => a.name.toLowerCase() === query);
-  const match =
-    activities.find((a) => a.id === selected) ||
-    (exact.length === 1 ? exact[0] : undefined);
+  const match = activities.find((a) => a.id === selected) || (exact.length === 1 ? exact[0] : undefined);
   const placed = new Set([
     ...trip.dayIdeas.map((idea) => idea.activityId),
     ...trip.visits.flatMap((visit) =>
-      visit.plan.kind === "activity"
-        ? [visit.plan.activityId]
-        : visit.plan.candidateActivityIds,
+      visit.plan.kind === "activity" ? [visit.plan.activityId] : visit.plan.candidateActivityIds,
     ),
   ]);
   const suggestions = activities
@@ -78,18 +64,11 @@ export default function ActivityPicker({
   const from = start && clock(timeMinutes(start) + offset);
   const zone = zoneForClock(trip, day, from || "09:00");
   const automatic = from
-    ? clockFields(makeRange(day, from, null, zone, match?.suggestedDuration))
-        .endTime
+    ? clockFields(makeRange(day, from, null, zone, match?.suggestedDuration)).endTime
     : "";
-  const end =
-    editedEnd ?? (automatic ? clock(timeMinutes(automatic) % 1440) : "");
+  const end = editedEnd ?? (automatic ? clock(timeMinutes(automatic) % 1440) : "");
   const nextDay =
-    timed &&
-    start &&
-    end &&
-    (editedEnd === null
-      ? timeMinutes(automatic) >= 1440 + offset
-      : end < start);
+    timed && start && end && (editedEnd === null ? timeMinutes(automatic) >= 1440 + offset : end < start);
   function draft(): Item {
     return {
       ...(match ? libraryItem(trip, match) : blankItem(day, null, "activity")),
@@ -117,115 +96,101 @@ export default function ActivityPicker({
         try {
           await onSave(draft());
         } catch (failure) {
-          setError(
-            failure instanceof Error
-              ? failure.message
-              : "Couldn’t save this visit.",
-          );
+          setError(failure instanceof Error ? failure.message : "Couldn’t save this visit.");
         }
       }}
     >
       <div className="panel-inputs">
-      <label>
-        <RequiredLabel>Activity</RequiredLabel>
-        <input
-          data-autofocus
-          autoFocus
-          required
-          aria-describedby={hint}
-          value={name}
-          placeholder="Saved or new"
-          onChange={(e) => {
-            setName(e.target.value);
-            select(undefined);
-            setError("");
-          }}
-        />
-      </label>
-      <small id={hint}>
-        {match
-          ? "From your saved activities"
-          : query && !exact.length
-          ? "New activity · also saved to Activities"
-          : exact.length > 1
-          ? "Choose the saved activity you mean."
-          : "From your activities"}
-      </small>
-      {/* Always the same height, so the fields below stay put while typing. */}
-      {activities.length > 0 && (
-        <div className="activity-suggestions picker-suggestions">
-          {!match && suggestions.map((a) => (
-            <button
-              key={a.id}
-              className="outline-new"
-              type="button"
-              onClick={() => {
-                select(a.id);
-                setName(a.name);
-              }}
-            >
-              {a.name}
-              {exact.length > 1 && (a.address || a.subRegion)
-                ? " · " + (a.address || a.subRegion)
-                : ""}
-            </button>
-          ))}
-        </div>
-      )}
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={timed}
-          onChange={(e) => setTimed(e.target.checked)}
-        />
-        Set a time
-      </label>
-      {timed && (
-        <>
-          <div className="fields">
-            <label>
-              <RequiredLabel>Start time</RequiredLabel>
-              <input
-                type="time"
-                required
-                value={start}
-                onChange={(e) => {
-                  setStart(e.target.value);
-                  setEnd(null);
-                }}
-              />
-            </label>
-            <label>
-              <RequiredLabel>End time</RequiredLabel>
-              <input
-                type="time"
-                required
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
-              />
-            </label>
+        <label>
+          <RequiredLabel>Activity</RequiredLabel>
+          <input
+            data-autofocus
+            autoFocus
+            required
+            aria-describedby={hint}
+            value={name}
+            placeholder="Saved or new"
+            onChange={(e) => {
+              setName(e.target.value);
+              select(undefined);
+              setError("");
+            }}
+          />
+        </label>
+        <small id={hint}>
+          {match
+            ? "From your saved activities"
+            : query && !exact.length
+              ? "New activity · also saved to Activities"
+              : exact.length > 1
+                ? "Choose the saved activity you mean."
+                : "From your activities"}
+        </small>
+        {/* Always the same height, so the fields below stay put while typing. */}
+        {activities.length > 0 && (
+          <div className="activity-suggestions picker-suggestions">
+            {!match &&
+              suggestions.map((a) => (
+                <button
+                  key={a.id}
+                  className="outline-new"
+                  type="button"
+                  onClick={() => {
+                    select(a.id);
+                    setName(a.name);
+                  }}
+                >
+                  {a.name}
+                  {exact.length > 1 && (a.address || a.subRegion) ? " · " + (a.address || a.subRegion) : ""}
+                </button>
+              ))}
           </div>
-          <small>
-            {zoneName(zone)}
-            {offset ? " · Starts after midnight" : ""}
-            {nextDay ? " · Ends the following day" : ""}
-          </small>
-        </>
-      )}
-      <button
-        type="button"
-        className="detail-link"
-        disabled={busy || (!match && exact.length > 1)}
-        onClick={() => {
-          const item = draft();
-          onDetails({
-            ...item,
-            endTime: editedEnd === null && timed ? automatic : item.endTime,
-          });
-        }}
-      >
-        More options
-      </button>
+        )}
+        <label className="check">
+          <input type="checkbox" checked={timed} onChange={(e) => setTimed(e.target.checked)} />
+          Set a time
+        </label>
+        {timed && (
+          <>
+            <div className="fields">
+              <label>
+                <RequiredLabel>Start time</RequiredLabel>
+                <input
+                  type="time"
+                  required
+                  value={start}
+                  onChange={(e) => {
+                    setStart(e.target.value);
+                    setEnd(null);
+                  }}
+                />
+              </label>
+              <label>
+                <RequiredLabel>End time</RequiredLabel>
+                <input type="time" required value={end} onChange={(e) => setEnd(e.target.value)} />
+              </label>
+            </div>
+            <small>
+              {zoneName(zone)}
+              {offset ? " · Starts after midnight" : ""}
+              {nextDay ? " · Ends the following day" : ""}
+            </small>
+          </>
+        )}
+        <button
+          type="button"
+          className="detail-link"
+          disabled={busy || (!match && exact.length > 1)}
+          onClick={() => {
+            const item = draft();
+            onDetails({
+              ...item,
+              endTime: editedEnd === null && timed ? automatic : item.endTime,
+            });
+          }}
+        >
+          More options
+        </button>
       </div>
       <footer>
         {error && (
@@ -233,20 +198,12 @@ export default function ActivityPicker({
             {error}
           </p>
         )}
-        <button
-          type="button"
-          className="outline-new"
-          disabled={busy}
-          onClick={onCancel}
-        >
+        <button type="button" className="outline-new" disabled={busy} onClick={onCancel}>
           Cancel
         </button>
-        <button
-          className="primary"
-          disabled={busy || !query || (!match && exact.length > 1)}
-        >
-          <CalendarPlus size={16} />Add to{" "}
-          {formatDate(day, { weekday: "long" })}
+        <button className="primary" disabled={busy || !query || (!match && exact.length > 1)}>
+          <CalendarPlus size={16} />
+          Add to {formatDate(day, { weekday: "long" })}
         </button>
       </footer>
     </form>

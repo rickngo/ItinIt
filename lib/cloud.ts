@@ -34,9 +34,7 @@ export interface ActivityInterest {
 export class CloudConflictError extends Error {
   /** The trip as it now stands, once it has been loaded. */
   latest?: Trip;
-  constructor(
-    message = "Someone else changed this too.",
-  ) {
+  constructor(message = "Someone else changed this too.") {
     super(message);
     this.name = "CloudConflictError";
   }
@@ -52,7 +50,9 @@ export class TripAccessError extends Error {
 
 /** What to say about a failed database call. Only our own functions use these codes, with a reason to pass on. */
 export function databaseMessage({ code, message }: { code?: string; message: string }) {
-  return code && ["22023", "40001", "42501"].includes(code) ? message : "Something went wrong. Please try again.";
+  return code && ["22023", "40001", "42501"].includes(code)
+    ? message
+    : "Something went wrong. Please try again.";
 }
 
 // Browsers word a dropped connection differently, and none of them helpfully.

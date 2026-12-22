@@ -183,8 +183,11 @@ export function HotelCollection({
                   }
                   onClick={() => onOpen(stay.id, a.id)}
                 >
-                  {booked ? <BookingMark mismatch={!!differentStayDates(stay, a.id)} />
-                    : status === "Planned" && <CalendarDays size={16} />}
+                  {booked ? (
+                    <BookingMark mismatch={!!differentStayDates(stay, a.id)} />
+                  ) : (
+                    status === "Planned" && <CalendarDays size={16} />
+                  )}
                   <span>
                     {status}
                     {stays.length > 1 && " · " + formatDate(stay.checkIn)}
@@ -350,9 +353,7 @@ export function HotelCollection({
           );
         })}
         {!rows.length && (
-          <p className="shelf-caption">
-            {searching ? "No matching hotels." : "No saved hotels yet"}
-          </p>
+          <p className="shelf-caption">{searching ? "No matching hotels." : "No saved hotels yet"}</p>
         )}
       </div>
     </section>

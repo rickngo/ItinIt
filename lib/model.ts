@@ -3,16 +3,8 @@ import { z } from "zod";
 import * as legacy from "./legacy";
 import { zoneName } from "./timeZones";
 
-export const {
-  newId,
-  formatDate,
-  formatTime,
-  timeMinutes,
-  tripDays,
-  daysBetween,
-  addDays,
-  itemTitle,
-} = legacy;
+export const { newId, formatDate, formatTime, timeMinutes, tripDays, daysBetween, addDays, itemTitle } =
+  legacy;
 export type Category = legacy.Category;
 export type Item = legacy.Item & {
   kind?: "activity" | "idea" | "visit" | "stay" | "block";
@@ -99,9 +91,12 @@ const travelerAccess = z.object({
 export type TravelerAccess = z.infer<typeof travelerAccess>;
 export function validTravelerAccess(trip: Trip, value: unknown): value is TravelerAccess {
   const access = travelerAccess.safeParse(value).data;
-  return !!access && new Set(access.linkedIds).size === access.linkedIds.length &&
-    access.linkedIds.every(key => trip.travelers.some(person => person.id === key)) &&
-    (!access.selfId || (access.linkedIds.includes(access.selfId) && !access.prompt));
+  return (
+    !!access &&
+    new Set(access.linkedIds).size === access.linkedIds.length &&
+    access.linkedIds.every((key) => trip.travelers.some((person) => person.id === key)) &&
+    (!access.selfId || (access.linkedIds.includes(access.selfId) && !access.prompt))
+  );
 }
 
 export const travelerAction = z.discriminatedUnion("action", [
@@ -137,10 +132,7 @@ const endpoint = z.object({
 });
 const range = z
   .object({ start: endpoint, end: endpoint, displayDay: date.optional() })
-  .refine(
-    (r) => Date.parse(r.end.instant) > Date.parse(r.start.instant),
-    "End must follow start",
-  );
+  .refine((r) => Date.parse(r.end.instant) > Date.parse(r.start.instant), "End must follow start");
 export const DEFAULT_VISIT_DURATION = 60;
 export const MAX_SUGGESTED_DURATION = 1439;
 const activity = row.extend({
@@ -213,11 +205,13 @@ export type Journey = z.infer<typeof journey>;
 export type JourneyLeg = Journey["legs"][number];
 const visit = row.extend({
   // Membership stays dynamic. Only explicit departures from the host plan live here.
-  attendance: z.object({
-    include: z.array(id),
-    exclude: z.array(id),
-    crossing: z.boolean().optional(),
-  }).optional(),
+  attendance: z
+    .object({
+      include: z.array(id),
+      exclude: z.array(id),
+      crossing: z.boolean().optional(),
+    })
+    .optional(),
   flightTime: range.optional(),
   route: route.optional(),
   plan,
@@ -231,16 +225,18 @@ const block = row.extend({
   regionId: id,
   time: range,
 });
-const dates = z.object({ checkIn: date, checkOut: date }).refine(d => d.checkIn < d.checkOut);
+const dates = z.object({ checkIn: date, checkOut: date }).refine((d) => d.checkIn < d.checkOut);
 const stayOption = z.object({
   activityId: id,
-  quote: z.object({
-    amount: z.number().nonnegative(),
-    basis: z.enum(["nightly", "total"]),
-    currency: text.regex(/^[A-Z]{3}$/),
-    fees: z.enum(["included", "extra", "unknown"]),
-    dates,
-  }).optional(),
+  quote: z
+    .object({
+      amount: z.number().nonnegative(),
+      basis: z.enum(["nightly", "total"]),
+      currency: text.regex(/^[A-Z]{3}$/),
+      fees: z.enum(["included", "extra", "unknown"]),
+      dates,
+    })
+    .optional(),
   deadline: date.optional(),
   link: z.url({ protocol: /^https?$/ }).optional(),
   notes: text.optional(),
@@ -312,18 +308,20 @@ export function stayOptions(s: HotelStay): StayOption[] {
 }
 export function stayStatus(s: HotelStay) {
   if (s.comparing) return `Comparing · ${stayOptions(s).length} options`;
-  return s.bookings.some(b => b.activityId === s.activityId) ? "Booked" : "Planned";
+  return s.bookings.some((b) => b.activityId === s.activityId) ? "Booked" : "Planned";
 }
 export function differentStayDates(s: HotelStay, id = s.activityId) {
-  const dates = s.bookings.find(b => b.activityId === id)?.reserved;
+  const dates = s.bookings.find((b) => b.activityId === id)?.reserved;
   return dates && (dates.checkIn !== s.checkIn || dates.checkOut !== s.checkOut) ? dates : undefined;
 }
 export function differentTicketTime(ticket: TimeRange, plan: TimeRange) {
-  return Date.parse(ticket.start.instant) !== Date.parse(plan.start.instant) ||
-    Date.parse(ticket.end.instant) !== Date.parse(plan.end.instant);
+  return (
+    Date.parse(ticket.start.instant) !== Date.parse(plan.start.instant) ||
+    Date.parse(ticket.end.instant) !== Date.parse(plan.end.instant)
+  );
 }
 export function staysFor(trip: Trip, person?: string) {
-  return trip.stays.filter(s => !person || !s.travelerIds || s.travelerIds.includes(person));
+  return trip.stays.filter((s) => !person || !s.travelerIds || s.travelerIds.includes(person));
 }
 
 export function savedTransportModes(trip: Trip): SavedActivity[] {
@@ -335,8 +333,7 @@ export function savedTransportModes(trip: Trip): SavedActivity[] {
   }
   return trip.activities.filter(
     (activity) =>
-      activity.kind === "transport" &&
-      (!legacyLegs.has(activity.id) || routedModes.has(activity.id)),
+      activity.kind === "transport" && (!legacyLegs.has(activity.id) || routedModes.has(activity.id)),
   );
 }
 export type TimeRange = z.infer<typeof range>;
@@ -355,18 +352,8 @@ export const collections = [
   "splits",
 ] as const;
 export type Collection = (typeof collections)[number];
-type Metadata = Pick<
-  Trip,
-  "id" | "title" | "destination" | "startDate" | "endDate" | "timeZone"
->;
-export function emptyTrip({
-  id,
-  title,
-  destination,
-  startDate,
-  endDate,
-  timeZone,
-}: Metadata): Trip {
+type Metadata = Pick<Trip, "id" | "title" | "destination" | "startDate" | "endDate" | "timeZone">;
+export function emptyTrip({ id, title, destination, startDate, endDate, timeZone }: Metadata): Trip {
   return {
     id,
     title,
@@ -436,10 +423,8 @@ export function makeRange(
   let endInstant = end
     ? instantAt(day, end, tz)
     : Temporal.Instant.from(start).add({ minutes: duration }).toString();
-  if (end && Date.parse(endInstant) < Date.parse(start))
-    endInstant = instantAt(addDays(day, 1), end, tz);
-  if (Date.parse(endInstant) <= Date.parse(start))
-    throw Error("End time must follow the start time.");
+  if (end && Date.parse(endInstant) < Date.parse(start)) endInstant = instantAt(addDays(day, 1), end, tz);
+  if (Date.parse(endInstant) <= Date.parse(start)) throw Error("End time must follow the start time.");
   return {
     start: { instant: start, zone: tz },
     end: { instant: endInstant, zone: tz },
@@ -447,26 +432,17 @@ export function makeRange(
   };
 }
 export function clockFields(t: TimeRange) {
-  const start = Temporal.Instant.from(t.start.instant).toZonedDateTimeISO(
-    t.start.zone,
-  );
-  const end = Temporal.Instant.from(t.end.instant).toZonedDateTimeISO(
-    t.start.zone,
-  );
+  const start = Temporal.Instant.from(t.start.instant).toZonedDateTimeISO(t.start.zone);
+  const end = Temporal.Instant.from(t.end.instant).toZonedDateTimeISO(t.start.zone);
   const day = t.displayDay ?? start.toPlainDate().toString();
   const clock = (d: typeof start) =>
-    String(daysBetween(day, d.toPlainDate().toString()) * 24 + d.hour).padStart(
-      2,
-      "0",
-    ) +
+    String(daysBetween(day, d.toPlainDate().toString()) * 24 + d.hour).padStart(2, "0") +
     ":" +
     String(d.minute).padStart(2, "0");
   return { date: day, time: clock(start), endTime: clock(end) };
 }
 export function localEndpoint(endpoint: TimeRange["start"]) {
-  const local = Temporal.Instant.from(endpoint.instant).toZonedDateTimeISO(
-    endpoint.zone,
-  );
+  const local = Temporal.Instant.from(endpoint.instant).toZonedDateTimeISO(endpoint.zone);
   return {
     date: local.toPlainDate().toString(),
     time: local.toPlainTime().toString({ smallestUnit: "minute" }),
@@ -483,17 +459,10 @@ export function elapsedTime(start: TimeRange["start"], end: TimeRange["end"]) {
   const minutes = Math.round((Date.parse(end.instant) - Date.parse(start.instant)) / 60_000);
   const hours = Math.floor(minutes / 60);
   const remainder = minutes % 60;
-  return [hours && `${hours}h`, (remainder || !hours) && `${remainder}m`]
-    .filter(Boolean)
-    .join(" ");
+  return [hours && `${hours}h`, (remainder || !hours) && `${remainder}m`].filter(Boolean).join(" ");
 }
 
-export function ticketEndpoint(
-  day: string,
-  time: string,
-  zone: string,
-  later = false,
-) {
+export function ticketEndpoint(day: string, time: string, zone: string, later = false) {
   if (!legacy.isCalendarDate(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
     throw Error("Enter the local date and time at each end.");
   const local = Temporal.PlainDateTime.from(day + "T" + time);
@@ -510,45 +479,28 @@ export function ticketEndpoint(
 /** A flight changes the itinerary clock at its scheduled arrival instant. */
 export function flightLandings(trip: Trip, excludeVisit?: string, person?: string) {
   const modes = new Set(
-    trip.activities
-      .filter((a) => a.kind === "transport" && a.subcategory === "Flight")
-      .map((a) => a.id),
+    trip.activities.filter((a) => a.kind === "transport" && a.subcategory === "Flight").map((a) => a.id),
   );
   return trip.visits
-    .filter(
-      (v) => {
-        if (v.id === excludeVisit || !v.route || v.plan.kind !== "activity" || !modes.has(v.plan.activityId))
-          return false;
-        const ids = passengers(trip, v.id);
-        return !ids || (person && ids.includes(person));
-      },
-    )
+    .filter((v) => {
+      if (v.id === excludeVisit || !v.route || v.plan.kind !== "activity" || !modes.has(v.plan.activityId))
+        return false;
+      const ids = passengers(trip, v.id);
+      return !ids || (person && ids.includes(person));
+    })
     .map((v) => v.time.end)
     .sort((a, b) => Date.parse(a.instant) - Date.parse(b.instant));
 }
 
-export function zoneAtInstant(
-  initialZone: string,
-  landings: TimeRange["end"][],
-  instant: string,
-) {
-  return (
-    landings.findLast((end) => Date.parse(end.instant) <= Date.parse(instant))
-      ?.zone ?? initialZone
-  );
+export function zoneAtInstant(initialZone: string, landings: TimeRange["end"][], instant: string) {
+  return landings.findLast((end) => Date.parse(end.instant) <= Date.parse(instant))?.zone ?? initialZone;
 }
 
-export function zoneForClock(
-  trip: Trip,
-  date: string,
-  time: string,
-  landings = flightLandings(trip),
-) {
+export function zoneForClock(trip: Trip, date: string, time: string, landings = flightLandings(trip)) {
   // On a repeated local date, the most recent applicable landing owns the clock.
   for (let i = landings.length - 1; i >= 0; i--) {
     const end = landings[i];
-    if (Date.parse(instantAt(date, time, end.zone)) >= Date.parse(end.instant))
-      return end.zone;
+    if (Date.parse(instantAt(date, time, end.zone)) >= Date.parse(end.instant)) return end.zone;
   }
   return trip.timeZone;
 }
@@ -559,10 +511,7 @@ export function shiftRange(t: TimeRange, ms: number): TimeRange {
   });
   const end = Temporal.Instant.from(t.end.instant).add({ milliseconds: ms });
   const delta = daysBetween(
-    Temporal.Instant.from(t.start.instant)
-      .toZonedDateTimeISO(t.start.zone)
-      .toPlainDate()
-      .toString(),
+    Temporal.Instant.from(t.start.instant).toZonedDateTimeISO(t.start.zone).toPlainDate().toString(),
     start.toZonedDateTimeISO(t.start.zone).toPlainDate().toString(),
   );
   return {
@@ -585,41 +534,64 @@ export function fitsSplit(window: TimeRange, time: TimeRange) {
 }
 
 export function pathFor(split: Split, travelerId: string) {
-  return split.paths.find(p => p.travelerIds.includes(travelerId) || p.id === travelerId);
+  return split.paths.find((p) => p.travelerIds.includes(travelerId) || p.id === travelerId);
 }
 
 export function visitPath(trip: Trip, id: string) {
-  return trip.splits.flatMap(s => s.paths).find(p => p.visitIds.includes(id));
+  return trip.splits.flatMap((s) => s.paths).find((p) => p.visitIds.includes(id));
 }
 
 // Older transport visits remain valid independent journeys. Materialize the
 // group only on edit, so reading an old document never changes its revisions.
 export function journeysFor(t: Trip, person?: string): Journey[] {
-  const linked = new Set(t.journeys.flatMap(j => j.legs.map(l => l.id)));
-  const modes = new Set(t.activities.filter(a => a.kind === "transport").map(a => a.id));
-  const legacy = t.visits.filter(v => !linked.has(v.id) && v.plan.kind === "activity" &&
-    modes.has(v.plan.activityId) && (!person || !visitPath(t,v.id) || attendees(t,v).includes(person)));
+  const linked = new Set(t.journeys.flatMap((j) => j.legs.map((l) => l.id)));
+  const modes = new Set(t.activities.filter((a) => a.kind === "transport").map((a) => a.id));
+  const legacy = t.visits.filter(
+    (v) =>
+      !linked.has(v.id) &&
+      v.plan.kind === "activity" &&
+      modes.has(v.plan.activityId) &&
+      (!person || !visitPath(t, v.id) || attendees(t, v).includes(person)),
+  );
   return [
-    ...t.journeys.map(j => ({...j, legs:j.legs.filter(l => !person || !l.travelerIds || l.travelerIds.includes(person))}))
-      .filter(j => j.legs.length),
-    ...legacy.map(v => ({ ...newRow(t,v.id), legs:[{id:v.id, travelerIds:visitPath(t,v.id) ? attendees(t,v) : undefined}] })),
+    ...t.journeys
+      .map((j) => ({
+        ...j,
+        legs: j.legs.filter((l) => !person || !l.travelerIds || l.travelerIds.includes(person)),
+      }))
+      .filter((j) => j.legs.length),
+    ...legacy.map((v) => ({
+      ...newRow(t, v.id),
+      legs: [{ id: v.id, travelerIds: visitPath(t, v.id) ? attendees(t, v) : undefined }],
+    })),
   ];
 }
 
 export function transportLeg(t: Trip, leg: JourneyLeg) {
   const pending = leg.pending;
-  const visit = pending ? undefined : t.visits.find(v => v.id === leg.id);
-  const activityId = pending?.activityId ?? (visit?.plan.kind === "activity" ? visit.plan.activityId : undefined);
-  const mode = t.activities.find(a => a.id === activityId)!;
+  const visit = pending ? undefined : t.visits.find((v) => v.id === leg.id);
+  const activityId =
+    pending?.activityId ?? (visit?.plan.kind === "activity" ? visit.plan.activityId : undefined);
+  const mode = t.activities.find((a) => a.id === activityId)!;
   const start = visit?.time.start;
-  const departure = start && { ...start, zone: start.localZone ?? visit?.flightTime?.start.zone ?? start.zone };
+  const departure = start && {
+    ...start,
+    zone: start.localZone ?? visit?.flightTime?.start.zone ?? start.zone,
+  };
   const arrival = visit?.time.end;
   const route = pending?.route ?? visit?.route;
   return {
-    ...leg, mode, departure, arrival, route,
+    ...leg,
+    mode,
+    departure,
+    arrival,
+    route,
     date: pending?.date ?? localEndpoint(departure!).date,
     booking: pending?.booking ?? visit?.bookings[0],
-    ticket: pending?.booking?.ticketTime ?? visit?.bookings[0]?.ticketTime ?? visit?.flightTime ??
+    ticket:
+      pending?.booking?.ticketTime ??
+      visit?.bookings[0]?.ticketTime ??
+      visit?.flightTime ??
       (visit?.bookings.length ? { start: departure!, end: arrival! } : undefined),
     notes: pending?.notes ?? visit?.notes ?? "",
     label: route ? route.from + " → " + route.to : mode.name,
@@ -628,30 +600,35 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
 
 export function passengers(trip: Trip, visitId: string) {
   for (const j of trip.journeys) {
-    const leg = j.legs.find(l => l.id === visitId);
+    const leg = j.legs.find((l) => l.id === visitId);
     if (leg) return leg.travelerIds;
   }
 }
 
 export function attendees(trip: Trip, visit: TimedVisit, path = visitPath(trip, visit.id)) {
-  if (!path) return passengers(trip, visit.id) ?? trip.travelers.map(t => t.id);
+  if (!path) return passengers(trip, visit.id) ?? trip.travelers.map((t) => t.id);
   const { include = [], exclude = [] } = visit.attendance ?? {};
-  return [...new Set([...path.travelerIds.filter(id => !exclude.includes(id)), ...include])];
+  return [...new Set([...path.travelerIds.filter((id) => !exclude.includes(id)), ...include])];
 }
 
 export function samePeople(a: string[], b: string[]) {
-  return a.length === b.length && a.every(id => b.includes(id));
+  return a.length === b.length && a.every((id) => b.includes(id));
 }
 
-export function travelerNames(trip: Trip, ids: string[], self?: string, labels?: Map<string,string>) {
-  return ids.map(id => id === self ? "You" : labels?.get(id) ?? trip.travelers.find(t => t.id === id)?.name)
-    .filter(Boolean).join(", ");
+export function travelerNames(trip: Trip, ids: string[], self?: string, labels?: Map<string, string>) {
+  return ids
+    .map((id) => (id === self ? "You" : (labels?.get(id) ?? trip.travelers.find((t) => t.id === id)?.name)))
+    .filter(Boolean)
+    .join(", ");
 }
 
 export function activityVisit(trip: Trip, visit: TimedVisit) {
   const plan = visit.plan;
-  return !visit.regionBlockId && !visit.route && (plan.kind === "choice" ||
-    trip.activities.find(a => a.id === plan.activityId)?.kind !== "transport");
+  return (
+    !visit.regionBlockId &&
+    !visit.route &&
+    (plan.kind === "choice" || trip.activities.find((a) => a.id === plan.activityId)?.kind !== "transport")
+  );
 }
 
 function validateSplits(t: Trip, recordIds: Set<string>) {
@@ -663,14 +640,8 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
     const end = localEndpoint(split.time.end);
     if (date < t.startDate || date > t.endDate || end.date > addDays(t.endDate, 1))
       throw Error("Choose a split window within the trip.");
-    if (
-      t.splits
-        .slice(0, index)
-        .some((other) => timeOverlaps(other.time, split.time))
-    )
-      throw Error(
-        "These times overlap another split. Use the same period or choose a different time.",
-      );
+    if (t.splits.slice(0, index).some((other) => timeOverlaps(other.time, split.time)))
+      throw Error("These times overlap another split. Use the same period or choose a different time.");
     const people = new Set<string>();
     const names = new Set<string>();
     for (const path of split.paths) {
@@ -699,15 +670,18 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
         if (visit.attendance) {
           const { include, exclude } = visit.attendance;
           const ids = [...include, ...exclude];
-          if (new Set(ids).size !== ids.length || ids.some(i => !travelerIds.has(i)) ||
-              !attendees(t, visit, path).length)
+          if (
+            new Set(ids).size !== ids.length ||
+            ids.some((i) => !travelerIds.has(i)) ||
+            !attendees(t, visit, path).length
+          )
             throw Error("Check who is attending this visit. Choose at least one traveler.");
         }
         assignedVisits.add(id);
       }
     }
   }
-  if (t.visits.some(v => v.attendance && !assignedVisits.has(v.id)))
+  if (t.visits.some((v) => v.attendance && !assignedVisits.has(v.id)))
     throw Error("Only visits in a separate plan can have attendance exceptions.");
 }
 // A pending leg has a window, never an agenda instant. Propagate the
@@ -717,11 +691,13 @@ export function pendingArrival(
   previous: number,
   leg: Pick<NonNullable<JourneyLeg["pending"]>, "date" | "arrivalDate" | "departureZone" | "arrivalZone">,
 ) {
-  const midnight = (date:string,zone:string) => Date.parse(instantAt(date,"00:00",zone));
-  const depart = Math.max(previous, midnight(leg.date,leg.departureZone));
-  const arrive = Math.max(depart + 60_000, midnight(leg.arrivalDate,leg.arrivalZone));
-  if (depart >= midnight(addDays(leg.date,1),leg.departureZone) ||
-      arrive >= midnight(addDays(leg.arrivalDate,1),leg.arrivalZone))
+  const midnight = (date: string, zone: string) => Date.parse(instantAt(date, "00:00", zone));
+  const depart = Math.max(previous, midnight(leg.date, leg.departureZone));
+  const arrive = Math.max(depart + 60_000, midnight(leg.arrivalDate, leg.arrivalZone));
+  if (
+    depart >= midnight(addDays(leg.date, 1), leg.departureZone) ||
+    arrive >= midnight(addDays(leg.arrivalDate, 1), leg.arrivalZone)
+  )
     throw Error("These dates leave no time for this trip. Check the departure and arrival dates.");
   return arrive;
 }
@@ -729,16 +705,11 @@ export function pendingArrival(
 export function validateTrip(t: Trip) {
   const parsed = tripSchema.safeParse(t);
   if (!parsed.success)
-    throw Error(
-      parsed.error.issues
-        .map((i) => i.path.join(".") + " " + i.message)
-        .join(", "),
-    );
+    throw Error(parsed.error.issues.map((i) => i.path.join(".") + " " + i.message).join(", "));
   const seen = new Set<string>();
   for (const k of collections)
     for (const r of t[k]) {
-      if (r.tripId !== t.id || seen.has(r.id))
-        throw Error("Invalid or duplicate trip record.");
+      if (r.tripId !== t.id || seen.has(r.id)) throw Error("Invalid or duplicate trip record.");
       seen.add(r.id);
     }
   validateSplits(t, seen);
@@ -750,10 +721,7 @@ export function validateTrip(t: Trip) {
   const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
   if (t.endDate < t.startDate) throw Error("Check the trip dates.");
   for (const a of t.activities)
-    if (
-      (a.regionId && !regions.has(a.regionId)) ||
-      a.categoryIds.some((i) => !tags.has(i))
-    )
+    if ((a.regionId && !regions.has(a.regionId)) || a.categoryIds.some((i) => !tags.has(i)))
       throw Error("Unknown region or category.");
   for (const b of t.blocks)
     if (!regions.has(b.regionId) || !dayOk(clockFields(b.time).date))
@@ -761,54 +729,44 @@ export function validateTrip(t: Trip) {
   for (const i of t.dayIdeas)
     if (
       !activities.has(i.activityId) ||
-      (i.placement.kind === "day"
-        ? !dayOk(i.placement.date)
-        : !blocks.has(i.placement.blockId))
+      (i.placement.kind === "day" ? !dayOk(i.placement.date) : !blocks.has(i.placement.blockId))
     )
       throw Error("Invalid day suggestion.");
   for (const v of t.visits) {
     const p = v.plan;
     if (
       v.route &&
-      (p.kind !== "activity" ||
-        !t.activities.some(
-          (a) => a.id === p.activityId && a.kind === "transport",
-        ))
+      (p.kind !== "activity" || !t.activities.some((a) => a.id === p.activityId && a.kind === "transport"))
     )
       throw Error("A route must belong to transport.");
     if (v.flightTime && (!v.route || p.kind !== "activity"))
       throw Error("Flight times need a transport route.");
     if (v.flightTime && !dayOk(localEndpoint(v.time.end).date))
-      throw Error(
-        "The landing falls outside the trip dates. Extend the trip to include the arrival day.",
-      );
-    if (v.route && (localEndpoint(v.time.end).date < t.startDate || localEndpoint(v.time.end).date > addDays(t.endDate, 1)))
-      throw Error("The arrival falls outside this trip. Extend the trip to include it.");
+      throw Error("The landing falls outside the trip dates. Extend the trip to include the arrival day.");
     if (
-      v.bookings.some((b) => b.ticketTime) &&
-      localEndpoint(v.time.end).date > addDays(t.endDate, 1)
+      v.route &&
+      (localEndpoint(v.time.end).date < t.startDate || localEndpoint(v.time.end).date > addDays(t.endDate, 1))
     )
-      throw Error(
-        "The booking ends outside this trip. Check the end date or extend the trip.",
-      );
-    const candidates =
-      p.kind === "choice" ? p.candidateActivityIds : [p.activityId];
+      throw Error("The arrival falls outside this trip. Extend the trip to include it.");
+    if (v.bookings.some((b) => b.ticketTime) && localEndpoint(v.time.end).date > addDays(t.endDate, 1))
+      throw Error("The booking ends outside this trip. Check the end date or extend the trip.");
+    const candidates = p.kind === "choice" ? p.candidateActivityIds : [p.activityId];
     if (
       candidates.some((i) => !activities.has(i)) ||
       new Set(candidates).size !== candidates.length ||
-      (p.kind === "choice" &&
-        p.primaryActivityId !== null &&
-        !candidates.includes(p.primaryActivityId)) ||
+      (p.kind === "choice" && p.primaryActivityId !== null && !candidates.includes(p.primaryActivityId)) ||
       v.bookings.some((b) => !candidates.includes(b.activityId))
     )
       throw Error("Check the activities and bookings for this visit.");
     if (
       (v.regionBlockId && !blocks.has(v.regionBlockId)) ||
-      !dayOk(v.route && v.time.start.localZone ? localEndpoint({ ...v.time.start, zone:v.time.start.localZone }).date : clockFields(v.time).date)
+      !dayOk(
+        v.route && v.time.start.localZone
+          ? localEndpoint({ ...v.time.start, zone: v.time.start.localZone }).date
+          : clockFields(v.time).date,
+      )
     )
-      throw Error(
-        "This visit falls outside its trip or has an unknown outing.",
-      );
+      throw Error("This visit falls outside its trip or has an unknown outing.");
   }
   const people = ids("travelers");
   const assigned = new Set<string>();
@@ -847,19 +805,29 @@ export function validateTrip(t: Trip) {
       earliest = Date.parse(visit.time.end.instant);
     }
   }
-  const hotels = new Set(t.activities.filter(a => a.kind === "hotel").map(a => a.id));
+  const hotels = new Set(t.activities.filter((a) => a.kind === "hotel").map((a) => a.id));
   for (const s of t.stays) {
-    const options = stayOptions(s).map(o => o.activityId);
-    if (s.travelerIds?.some(id => !people.has(id)) ||
-        (s.travelerIds && new Set(s.travelerIds).size !== s.travelerIds.length))
+    const options = stayOptions(s).map((o) => o.activityId);
+    if (
+      s.travelerIds?.some((id) => !people.has(id)) ||
+      (s.travelerIds && new Set(s.travelerIds).size !== s.travelerIds.length)
+    )
       throw Error("Check the travelers on this stay.");
-    if (!options.includes(s.activityId) || options.some(id => !hotels.has(id)) ||
-        new Set(options).size !== options.length || (s.comparing && options.length < 2) ||
-        s.bookings.some(b => !options.includes(b.activityId)) ||
-        new Set(s.bookings.map(b => b.activityId)).size !== s.bookings.length)
+    if (
+      !options.includes(s.activityId) ||
+      options.some((id) => !hotels.has(id)) ||
+      new Set(options).size !== options.length ||
+      (s.comparing && options.length < 2) ||
+      s.bookings.some((b) => !options.includes(b.activityId)) ||
+      new Set(s.bookings.map((b) => b.activityId)).size !== s.bookings.length
+    )
       throw Error("Check the properties and reservations for this stay.");
     if (!dayOk(s.checkIn) || s.checkOut <= s.checkIn || s.checkOut > addDays(t.endDate, 1))
-      throw Error("Choose a check-in during the trip and a later checkout by " + formatDate(addDays(t.endDate, 1)) + ".");
+      throw Error(
+        "Choose a check-in during the trip and a later checkout by " +
+          formatDate(addDays(t.endDate, 1)) +
+          ".",
+      );
   }
   const overrides = new Set<string>();
   for (const night of t.nightOverrides) {
@@ -894,9 +862,7 @@ export function libraryItem(t: Trip, a: SavedActivity): Item {
     activityNotes: a.notes || "",
     url: a.website || "",
     region: t.regions.find((r) => r.id === a.regionId)?.name || "",
-    tags: t.categories
-      .filter((c) => a.categoryIds.includes(c.id))
-      .map((c) => c.name),
+    tags: t.categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name),
     date: null,
     time: null,
     endTime: null,
@@ -907,8 +873,7 @@ export function libraryItem(t: Trip, a: SavedActivity): Item {
 export function agendaItems(t: Trip, travelerId?: string): Item[] {
   const visitPaths = new Map<string, Split["paths"][number]>();
   for (const split of t.splits)
-    for (const path of split.paths)
-      for (const id of path.visitIds) visitPaths.set(id, path);
+    for (const path of split.paths) for (const id of path.visitIds) visitPaths.set(id, path);
   const individual = new Set(t.journeys.flatMap((j) => j.legs.filter((l) => l.travelerIds).map((l) => l.id)));
   const attendance = new Map(t.visits.map((v) => [v.id, attendees(t, v, visitPaths.get(v.id))]));
   const visibleVisits = travelerId
@@ -960,9 +925,9 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
   const base = (id: string) => ({ ...saved.get(id)! });
   const regionItems = t.blocks.map((b): Item => {
     const conflictIds = [
-      ...t.blocks.filter(o => o.id !== b.id && timeOverlaps(o.time, b.time)),
-      ...visibleVisits.filter(v => v.regionBlockId !== b.id && timeOverlaps(v.time, b.time)),
-    ].map(row => row.id);
+      ...t.blocks.filter((o) => o.id !== b.id && timeOverlaps(o.time, b.time)),
+      ...visibleVisits.filter((v) => v.regionBlockId !== b.id && timeOverlaps(v.time, b.time)),
+    ].map((row) => row.id);
     return {
       id: b.id,
       kind: "block",
@@ -988,30 +953,25 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
         id: i.id,
         kind: "idea",
         notes: i.notes || "",
-        date:
-          p.kind === "day"
-            ? p.date
-            : regionItems.find((b) => b.id === p.blockId)!.date,
+        date: p.kind === "day" ? p.date : regionItems.find((b) => b.id === p.blockId)!.date,
         blockId: p.kind === "region" ? p.blockId : null,
       };
     });
   const visits = visibleVisits.map((v): Item => {
     const p = v.plan;
-    const aid =
-      p.kind === "activity"
-        ? p.activityId
-        : p.primaryActivityId || p.candidateActivityIds[0];
+    const aid = p.kind === "activity" ? p.activityId : p.primaryActivityId || p.candidateActivityIds[0];
     const path = visitPaths.get(v.id);
     const attendeeIds = attendance.get(v.id)!;
-    const split = t.splits.find(s => timeOverlaps(s.time, v.time));
+    const split = t.splits.find((s) => timeOverlaps(s.time, v.time));
     const separate = split && activityVisit(t, v);
     const usual = split && travelerId ? pathFor(split, travelerId) : path;
     const overlappingVisits = visibleVisits.filter((o) => {
       const otherPath = visitPaths.get(o.id);
       return (
         o.id !== v.id &&
-        ((!path && !individual.has(v.id)) || (!otherPath && !individual.has(o.id)) ||
-          attendeeIds.some(id => attendance.get(o.id)!.includes(id)) ||
+        ((!path && !individual.has(v.id)) ||
+          (!otherPath && !individual.has(o.id)) ||
+          attendeeIds.some((id) => attendance.get(o.id)!.includes(id)) ||
           (!attendeeIds.length && path && path.id === otherPath?.id)) &&
         visitsOverlap(o, v)
       );
@@ -1019,16 +979,15 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
     const overlappingBlocks = t.blocks.filter(
       (b) => b.id !== v.regionBlockId && timeOverlaps(b.time, v.time),
     );
-    const conflictIds = [...overlappingVisits, ...overlappingBlocks].map(
-      (entry) => entry.id,
-    );
+    const conflictIds = [...overlappingVisits, ...overlappingBlocks].map((entry) => entry.id);
     const saved = base(aid);
     const transport = p.kind === "activity" && saved.category === "transport";
     let time = v.time;
     let agendaZone = time.start.zone;
     if (personal && !transport) {
-      agendaZone = v.bookings.length ? zoneAtInstant(t.timeZone, personal, time.start.instant)
-        : projected.get(travelerId!)?.get(v.id)?.start.zone ?? agendaZone;
+      agendaZone = v.bookings.length
+        ? zoneAtInstant(t.timeZone, personal, time.start.instant)
+        : (projected.get(travelerId!)?.get(v.id)?.start.zone ?? agendaZone);
       if (v.bookings.length && agendaZone !== time.start.zone)
         time = { start: { ...time.start, zone: agendaZone }, end: { ...time.end, zone: agendaZone } };
     }
@@ -1037,7 +996,9 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       id: v.id,
       pathId: path?.id,
       attendeeIds,
-      unusualAttendance: transport ? individual.has(v.id) : Boolean(separate && (!usual || !samePeople(attendeeIds, usual.travelerIds))),
+      unusualAttendance: transport
+        ? individual.has(v.id)
+        : Boolean(separate && (!usual || !samePeople(attendeeIds, usual.travelerIds))),
       crossing: Boolean(separate && !fitsSplit(split.time, v.time)),
       kind: "visit",
       ...clockFields(time),
@@ -1047,12 +1008,11 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
         ? { ...v.time.start, zone: v.time.start.localZone ?? v.flightTime?.start.zone ?? v.time.start.zone }
         : undefined,
       arrival: transport ? v.time.end : undefined,
-      landing:
-        v.route && saved.subcategory === "Flight" ? v.time.end : undefined,
+      landing: v.route && saved.subcategory === "Flight" ? v.time.end : undefined,
       route: v.route,
       notes: v.notes || "",
       booked: !!v.bookings.length,
-      mismatchedBookings: v.bookings.flatMap(b => {
+      mismatchedBookings: v.bookings.flatMap((b) => {
         const ticketTime = b.ticketTime ?? v.flightTime;
         return ticketTime && differentTicketTime(ticketTime, v.time) ? [{ ...b, ticketTime }] : [];
       }),
@@ -1085,9 +1045,11 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       date: s.checkIn,
       endDate: s.checkOut,
       notes: s.notes || "",
-      ...(s.comparing ? { comparing:true, title: stayStatus(s), location: "", url: "", region: "" } : {}),
+      ...(s.comparing ? { comparing: true, title: stayStatus(s), location: "", url: "", region: "" } : {}),
       attendeeIds: s.travelerIds,
-      bookingReference: s.comparing ? undefined : s.bookings.find(b => b.activityId === s.activityId)?.reference,
+      bookingReference: s.comparing
+        ? undefined
+        : s.bookings.find((b) => b.activityId === s.activityId)?.reference,
       booked: stayStatus(s) === "Booked",
       reservedStay: s.comparing ? undefined : differentStayDates(s),
     })),
@@ -1110,9 +1072,7 @@ export function migrateTrip(old: legacy.Trip): Trip {
     // Preserve those details in the library when there is no timed decision slot.
     if (!i.date || !i.time || i.category === "hotel") {
       const options = (i.options || []).filter((o) => o.title.trim());
-      const choices = options.map(
-        (o) => o.title + (o.id === i.primaryOptionId ? " (primary)" : ""),
-      );
+      const choices = options.map((o) => o.title + (o.id === i.primaryOptionId ? " (primary)" : ""));
       source.notes = [
         source.notes,
         choices.length ? "Options: " + choices.join(", ") : "",
@@ -1146,19 +1106,13 @@ export function migrateTrip(old: legacy.Trip): Trip {
         }));
       t.activities.push(...candidates);
       const primary =
-        candidates.find(
-          (c) => c.id === "candidate-" + i.id + "-" + i.primaryOptionId,
-        )?.id || null;
+        candidates.find((c) => c.id === "candidate-" + i.id + "-" + i.primaryOptionId)?.id || null;
       t.visits.push({
         ...row,
         time: makeRange(i.date, i.time, i.endTime, t.timeZone),
         regionBlockId: null,
         notes: i.notes,
-        bookings: candidates.length
-          ? i.booked && primary
-            ? [{ activityId: primary }]
-            : []
-          : bookings,
+        bookings: candidates.length ? (i.booked && primary ? [{ activityId: primary }] : []) : bookings,
         plan: candidates.length
           ? {
               kind: "choice",
@@ -1180,12 +1134,7 @@ export function migrateTrip(old: legacy.Trip): Trip {
   return t;
 }
 export function decodeTrip(value: unknown): Trip {
-  if (
-    value &&
-    typeof value === "object" &&
-    "schemaVersion" in value &&
-    value.schemaVersion === 2
-  ) {
+  if (value && typeof value === "object" && "schemaVersion" in value && value.schemaVersion === 2) {
     const normalized: unknown = { travelers: [], splits: [], journeys: [], nightOverrides: [], ...value };
     if (isTrip(normalized)) {
       // Earlier rosters could have unassigned people. Give them the original
@@ -1215,15 +1164,26 @@ export type SharedPlan = z.infer<typeof sharedPlan>;
 // The database projects public fields. Strip old split labels on the server
 // as well, including when the database still returns the earlier link format.
 export function decodeSharedTrip(value: unknown) {
-  const publicData = z.object({
-    plans: z.array(sharedPlan).optional(),
-    splits: z.array(z.object({
-      time: range, paths: z.array(z.object({ visitIds: z.array(id) })).min(2),
-    })).optional(),
-  }).parse(value);
-  const plans = publicData.plans ?? publicData.splits?.map(s => ({
-    time: s.time, groups: s.paths.map(p => p.visitIds),
-  })) ?? [];
-  const trip = decodeTrip({ ...value as object, travelers: [], splits: [] });
+  const publicData = z
+    .object({
+      plans: z.array(sharedPlan).optional(),
+      splits: z
+        .array(
+          z.object({
+            time: range,
+            paths: z.array(z.object({ visitIds: z.array(id) })).min(2),
+          }),
+        )
+        .optional(),
+    })
+    .parse(value);
+  const plans =
+    publicData.plans ??
+    publicData.splits?.map((s) => ({
+      time: s.time,
+      groups: s.paths.map((p) => p.visitIds),
+    })) ??
+    [];
+  const trip = decodeTrip({ ...(value as object), travelers: [], splits: [] });
   return { trip: tripSchema.parse(trip), plans };
 }

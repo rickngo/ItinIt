@@ -118,7 +118,9 @@ export async function database() {
   async function register(n: number) {
     if (n > 5)
       await db.query("insert into auth.users values($1,$2,now(),$3) on conflict do nothing", [
-        uid(n), email(n), JSON.stringify({ full_name: fullName(n) }),
+        uid(n),
+        email(n),
+        JSON.stringify({ full_name: fullName(n) }),
       ]);
   }
   /** What Realtime does on a private join: ask the policy whether this user can read the topic. */
@@ -126,9 +128,10 @@ export async function database() {
     let allowed = false;
     await db.transaction(async (tx) => {
       await tx.query("select realtime.send('{}','probe',$1,true)", [topic]);
-      await tx.query("select set_config('request.jwt.claim.sub',$1,true), set_config('realtime.topic',$2,true)", [
-        n ? uid(n) : "", topic,
-      ]);
+      await tx.query(
+        "select set_config('request.jwt.claim.sub',$1,true), set_config('realtime.topic',$2,true)",
+        [n ? uid(n) : "", topic],
+      );
       await tx.exec("set local role authenticated");
       allowed = (await tx.query("select from realtime.messages where topic=$1", [topic])).rows.length > 0;
       await tx.rollback();
@@ -137,16 +140,26 @@ export async function database() {
   }
   /** Signals committed since the last call. */
   async function signals() {
-    return (await db.query<{ topic: string; event: string; payload: { trip: string; revision: number | null } }>(
-      "with sent as (delete from realtime.messages returning *) select topic,event,payload from sent order by n",
-    )).rows;
+    return (
+      await db.query<{ topic: string; event: string; payload: { trip: string; revision: number | null } }>(
+        "with sent as (delete from realtime.messages returning *) select topic,event,payload from sent order by n",
+      )
+    ).rows;
   }
   const listeners = new Map<WebSocket, Set<string>>();
   async function deliver() {
     for (const { topic, event, payload } of await signals())
       for (const [socket, topics] of listeners)
         if (topics.has("realtime:" + topic))
-          socket.send(JSON.stringify([null, null, "realtime:" + topic, "broadcast", { type: "broadcast", event, payload }]));
+          socket.send(
+            JSON.stringify([
+              null,
+              null,
+              "realtime:" + topic,
+              "broadcast",
+              { type: "broadcast", event, payload },
+            ]),
+          );
   }
   const preferences = new Map<number, object>();
   const user = (token = "") => Number(/^(?:Bearer )?fictional-(\d+)$/.exec(token)?.[1] ?? 0);

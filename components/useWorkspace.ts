@@ -66,9 +66,10 @@ export function useWorkspace(key: string, compact: boolean) {
     day: current.day,
     section: compact && current.section === "all" ? "activity" : current.section,
     open: compact ? drawer : !current.collapsed,
-    focus: (day: string) => setState(prev => ({ ...prev, day })),
-    select: (section: LibraryType) => setState(prev => ({ ...prev, section })),
-    toggle: () => compact ? setDrawer(!drawer) : setState(prev => ({ ...prev, collapsed: !prev.collapsed })),
+    focus: (day: string) => setState((prev) => ({ ...prev, day })),
+    select: (section: LibraryType) => setState((prev) => ({ ...prev, section })),
+    toggle: () =>
+      compact ? setDrawer(!drawer) : setState((prev) => ({ ...prev, collapsed: !prev.collapsed })),
     closeDrawer: () => setDrawer(false),
   };
 }

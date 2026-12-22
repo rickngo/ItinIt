@@ -32,7 +32,9 @@ export function useExpandingNames(names: string[], blocked = false) {
   return {
     close,
     anchor: {
-      ref: (node: HTMLElement | null) => { element.current = node; },
+      ref: (node: HTMLElement | null) => {
+        element.current = node;
+      },
       onPointerEnter: (event: PointerEvent) => {
         if (event.pointerType !== "touch") expand();
       },
@@ -48,7 +50,11 @@ export function useExpandingNames(names: string[], blocked = false) {
     },
     expansion: (
       <div ref={panel} popover="manual" aria-hidden="true" className="interest-tooltip expanding-names">
-        <ul>{names.map((name) => <li key={name}>{name}</li>)}</ul>
+        <ul>
+          {names.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
       </div>
     ),
   };
@@ -103,7 +109,9 @@ export function useExpandingCardNames(board: RefObject<HTMLElement | null>) {
 
   return (
     <div ref={panel} popover="manual" aria-hidden="true" className="interest-tooltip expanding-names">
-      <ul><li>{name}</li></ul>
+      <ul>
+        <li>{name}</li>
+      </ul>
     </div>
   );
 }

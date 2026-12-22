@@ -39,10 +39,8 @@ export function useTooltip(
       panel.style.maxHeight = Math.max(0, placeAbove ? above : below) + "px";
       panel.style.top = (placeAbove ? top - panel.offsetHeight : bottom) + "px";
     }
-    panel.style.left = Math.max(edge, Math.min(
-      x,
-      document.documentElement.clientWidth - panel.offsetWidth - edge,
-    )) + "px";
+    panel.style.left =
+      Math.max(edge, Math.min(x, document.documentElement.clientWidth - panel.offsetWidth - edge)) + "px";
 
     function dismissOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;

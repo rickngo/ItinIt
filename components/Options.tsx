@@ -6,8 +6,7 @@ import { useState, type ReactNode } from "react";
 import { newId, type Item, type Trip } from "@/lib/model";
 import "./options.css";
 
-export type OptionDecision =
-  { kind: "choose"; chosenId: string } | { kind: "remove"; optionId: string };
+export type OptionDecision = { kind: "choose"; chosenId: string } | { kind: "remove"; optionId: string };
 
 export function optionBooking(item: Item, id: string) {
   if (item.bookedActivityId === id) {
@@ -36,10 +35,7 @@ export default function Options({
   const existing = new Map(
     activities
       .filter((activity) => activity.kind !== "hotel")
-      .map((activity) => [
-        activity.id,
-        { id: activity.id, title: activity.name },
-      ]),
+      .map((activity) => [activity.id, { id: activity.id, title: activity.name }]),
   );
   for (const option of item.libraryOnlyOptions ?? []) {
     if (!existing.has(option.id)) existing.set(option.id, option);
@@ -54,9 +50,7 @@ export default function Options({
       onChange({
         ...item,
         options: [...options, activity],
-        libraryOnlyOptions: item.libraryOnlyOptions?.filter(
-          (option) => option.id !== id,
-        ),
+        libraryOnlyOptions: item.libraryOnlyOptions?.filter((option) => option.id !== id),
       });
     }
   }
@@ -77,9 +71,7 @@ export default function Options({
                   onChange({
                     ...item,
                     options: options.map((entry) =>
-                      entry.id === option.id
-                        ? { ...entry, title: event.target.value }
-                        : entry,
+                      entry.id === option.id ? { ...entry, title: event.target.value } : entry,
                     ),
                   })
                 }
@@ -159,9 +151,7 @@ export function OptionReview({
   const options = item.options ?? [];
   const choosing = decision.kind === "choose";
   const remaining = options.filter((option) =>
-    choosing
-      ? option.id !== decision.chosenId
-      : option.id === decision.optionId,
+    choosing ? option.id !== decision.chosenId : option.id === decision.optionId,
   );
   const place = item.title.trim() || "this plan";
   const question = choosing
@@ -175,8 +165,7 @@ export function OptionReview({
       <p>{question}</p>
       <ul>
         {remaining.map((option, index) => {
-          const name =
-            option.title.trim() || "Option " + (options.indexOf(option) + 1);
+          const name = option.title.trim() || "Option " + (options.indexOf(option) + 1);
           const booking = optionBooking(item, option.id);
           const removing = !choosing || removeIds.includes(option.id);
           return (
@@ -185,8 +174,7 @@ export function OptionReview({
               {booking && (
                 <p className="option-booking">
                   Booked{booking.reference && ` · ${booking.reference}`}
-                  {removing &&
-                    ". Its booking details go with it."}
+                  {removing && ". Its booking details go with it."}
                 </p>
               )}
               {choosing && (
@@ -198,9 +186,7 @@ export function OptionReview({
                     if (event.target.value === "remove") {
                       setRemoveIds((ids) => [...ids, option.id]);
                     } else {
-                      setRemoveIds((ids) =>
-                        ids.filter((id) => id !== option.id),
-                      );
+                      setRemoveIds((ids) => ids.filter((id) => id !== option.id));
                     }
                   }}
                 >

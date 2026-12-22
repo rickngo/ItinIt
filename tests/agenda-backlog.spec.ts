@@ -3,15 +3,10 @@ import { open, test } from "./app";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { sampleTrip } from "../lib/sampleTrip";
-import { } from "../lib/model";
+import {} from "../lib/model";
 import { InterestButton } from "../components/ActivityInterest";
 
-async function addTimedActivity(
-  page: Page,
-  name: string,
-  start: string,
-  end: string,
-) {
+async function addTimedActivity(page: Page, name: string, start: string, end: string) {
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add to itinerary" });
@@ -22,22 +17,15 @@ async function addTimedActivity(
   return editor;
 }
 
-test("names overlapping commitments and preserves the draft for adjustment", async ({
-  page,
-}) => {
+test("names overlapping commitments and preserves the draft for adjustment", async ({ page }) => {
   await open(page);
   const editor = await addTimedActivity(page, "Market tasting", "13:15", "15:15");
   await editor.getByRole("button", { name: "Add to itinerary" }).click();
   const warning = page.getByRole("dialog", { name: /overlaps$/ });
-  await expect(warning.getByRole("listitem")).toHaveText([
-    /Lunch at Nishiki Market/,
-    /Explore Gion/,
-  ]);
+  await expect(warning.getByRole("listitem")).toHaveText([/Lunch at Nishiki Market/, /Explore Gion/]);
 
   await warning.getByRole("button", { name: "Adjust time" }).click();
-  await expect(editor.getByLabel("Name", { exact: true })).toHaveValue(
-    "Market tasting",
-  );
+  await expect(editor.getByLabel("Name", { exact: true })).toHaveValue("Market tasting");
   await expect(editor.getByLabel("Start time")).toHaveValue("13:15");
   await editor.getByLabel("Start time").fill("15:00");
   await editor.getByLabel("End time").fill("15:25");
@@ -46,14 +34,10 @@ test("names overlapping commitments and preserves the draft for adjustment", asy
   await warning.getByRole("button", { name: "Keep overlap" }).click();
   await expect(editor).toHaveCount(0);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: /Market tasting.*Time conflict/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Market tasting.*Time conflict/ })).toBeVisible();
 });
 
-test("opens a timed draft when adjusting an overlapping drop from the library", async ({
-  page,
-}) => {
+test("opens a timed draft when adjusting an overlapping drop from the library", async ({ page }) => {
   await open(page);
   const card = page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" });
   const day = page.locator('[data-ag-day="2027-04-05"]');
@@ -72,9 +56,7 @@ test("opens a timed draft when adjusting an overlapping drop from the library", 
   await editor.getByLabel("Start time").fill("11:30");
   await editor.getByLabel("End time").fill("12:30");
   await editor.getByRole("button", { name: "Add visit" }).click();
-  await expect(
-    day.getByRole("button", { name: /Kyoto Railway Museum.*11:30 AM–12:30 PM/ }),
-  ).toBeVisible();
+  await expect(day.getByRole("button", { name: /Kyoto Railway Museum.*11:30 AM–12:30 PM/ })).toBeVisible();
 });
 
 test("drops separate plans on a time and requires someone to stay behind", async ({ page }) => {
@@ -166,19 +148,27 @@ test("gives nested visits the outing width while keeping their header and times 
   await expect(toggle).toHaveText("");
   await expect(toggle.locator("svg")).toBeVisible();
   const [outer, header, child, icon] = await Promise.all([
-    card.boundingBox(), label.boundingBox(), visit.boundingBox(), toggle.boundingBox(),
+    card.boundingBox(),
+    label.boundingBox(),
+    visit.boundingBox(),
+    toggle.boundingBox(),
   ]);
   expect(child!.width).toBeGreaterThanOrEqual(outer!.width - 30);
   expect(Math.abs(child!.y - outer!.y)).toBeLessThan(1);
   expect(header!.y + header!.height).toBeLessThanOrEqual(outer!.y);
   expect(icon!.x + icon!.width).toBeGreaterThanOrEqual(outer!.x + outer!.width - 8);
   expect(icon!.y).toBeLessThanOrEqual(outer!.y + 5);
-  for (const [entry, time] of [[region, "6:00–8:00 PM"], [visit, "6:00–7:00 PM"]] as const) {
+  for (const [entry, time] of [
+    [region, "6:00–8:00 PM"],
+    [visit, "6:00–7:00 PM"],
+  ] as const) {
     const clock = entry.locator(".ag-event-time");
     await expect(clock).toHaveText(time);
-    expect(await clock.evaluate((node) =>
-      node.getBoundingClientRect().right <= node.parentElement!.getBoundingClientRect().right + 1,
-    )).toBe(true);
+    expect(
+      await clock.evaluate(
+        (node) => node.getBoundingClientRect().right <= node.parentElement!.getBoundingClientRect().right + 1,
+      ),
+    ).toBe(true);
   }
 
   const overlap = await addTimedActivity(page, "Market walk", "18:30", "19:30");
@@ -194,9 +184,7 @@ test("gives nested visits the outing width while keeping their header and times 
 test.describe("phone agenda", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("opens the shared legend by touch without page overflow", async ({
-    page,
-  }) => {
+  test("opens the shared legend by touch without page overflow", async ({ page }) => {
     await open(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await page.getByRole("button", { name: "Activities", exact: true }).tap();
@@ -214,9 +202,11 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
   const finalDay = "2027-04-10";
   await open(page);
   await expect(page.locator(".ag-label").getByText("Stay", { exact: true })).toBeVisible();
-  const checkin = page.locator('[data-ag-overnight="2027-04-05"]')
+  const checkin = page
+    .locator('[data-ag-overnight="2027-04-05"]')
     .getByRole("button", { name: "Check in Hana House", exact: true });
-  const ongoing = page.locator('[data-ag-overnight="2027-04-06"]')
+  const ongoing = page
+    .locator('[data-ag-overnight="2027-04-06"]')
     .getByRole("button", { name: "Hana House", exact: true });
   const finalNight = page.locator(`[data-ag-overnight="${finalDay}"]`);
   const checkout = finalNight.getByRole("button", { name: "Check out Hana House" });
@@ -227,7 +217,7 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
   await expect(checkout.locator(".lucide-log-out")).toBeVisible();
   const row = page.locator(".ag-stays");
   // Every date keeps its own box: arrivals below, departures above.
-  const boxes = await Promise.all([checkout, checkin, ongoing].map(stay => stay.boundingBox()));
+  const boxes = await Promise.all([checkout, checkin, ongoing].map((stay) => stay.boundingBox()));
   expect(boxes[0]!.y + boxes[0]!.height).toBeLessThan(boxes[1]!.y);
   expect(boxes[2]!.height).toBeGreaterThan(boxes[1]!.height * 2 - 1);
   const height = (await row.boundingBox())!.height;
@@ -251,17 +241,19 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
   await page.reload();
   expect((await row.boundingBox())!.height).toBe(height);
   const [top, bottom, full] = await Promise.all([
-    checkout.boundingBox(), checkin.boundingBox(), ongoing.boundingBox(),
+    checkout.boundingBox(),
+    checkin.boundingBox(),
+    ongoing.boundingBox(),
   ]);
   expect(top!.y + top!.height).toBeLessThan(bottom!.y);
   expect(full!.y).toBeCloseTo(top!.y, 0);
   expect(full!.y + full!.height).toBeCloseTo(bottom!.y + bottom!.height, 0);
-  await expect(finalNight.getByRole("button")).toHaveText([
-    "Hana House",
-    "Airport hotel",
-  ]);
-  await expect(finalNight.locator(".ag-stay-checkin")
-    .getByRole("button", { name: "Check in Airport hotel", exact: true })).toBeVisible();
+  await expect(finalNight.getByRole("button")).toHaveText(["Hana House", "Airport hotel"]);
+  await expect(
+    finalNight
+      .locator(".ag-stay-checkin")
+      .getByRole("button", { name: "Check in Airport hotel", exact: true }),
+  ).toBeVisible();
   await checkout.click();
   await expect(page.getByRole("dialog", { name: "Edit stay" }).getByLabel("Checkout")).toHaveValue(finalDay);
 });
@@ -276,9 +268,15 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
   await expect(add).toBeVisible();
   await expect(page.getByLabel("Jump to day")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Add activity ·/ })).toHaveCount(0);
-  const unplanned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
-  const planned = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Scheduled/ }) });
-  const general = sidebar.locator("details").filter({ has: page.locator("summary", { hasText: /^Reusable/ }) });
+  const unplanned = sidebar
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: /^Unplanned/ }) });
+  const planned = sidebar
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: /^Scheduled/ }) });
+  const general = sidebar
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: /^Reusable/ }) });
   await expect(unplanned).toHaveAttribute("open", "");
   await expect(planned).not.toHaveAttribute("open");
   await expect(general).not.toHaveAttribute("open");
@@ -290,14 +288,22 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
   await expect(sidebar.getByRole("button", { name: /Freshen Up/ })).toBeVisible();
 });
 
-test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({ page }) => {
+test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({
+  page,
+}) => {
   await open(page);
   await page.getByRole("button", { name: "Add transport", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add transport" });
   const mode = editor.getByLabel("Transport mode");
-  await expect(mode.locator("optgroup[label='Transport presets'] option")).toHaveText(
-    ["Flight", "Train", "Bus", "Car", "Ferry", "Walk", "Taxi"],
-  );
+  await expect(mode.locator("optgroup[label='Transport presets'] option")).toHaveText([
+    "Flight",
+    "Train",
+    "Bus",
+    "Car",
+    "Ferry",
+    "Walk",
+    "Taxi",
+  ]);
   await mode.selectOption({ label: "Walk" });
   await expect(editor.getByLabel("Name", { exact: true })).toHaveCount(0);
   await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
@@ -314,24 +320,28 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
   await page.reload();
   const first = page.locator('[data-ag-day="2027-04-09"] [data-leg-segment="first"]');
   const last = page.locator('[data-ag-day="2027-04-10"] [data-leg-segment="last"]');
-  await expect(first.getByRole("button")).toHaveAccessibleName(/North station → South station.*11:00 PM.*2:00 AM.*3h/);
+  await expect(first.getByRole("button")).toHaveAccessibleName(
+    /North station → South station.*11:00 PM.*2:00 AM.*3h/,
+  );
   await expect(first.getByText("3h", { exact: true })).toBeVisible();
   const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
   expect((await first.boundingBox())!.height).toBeCloseTo(hour - 4, 0);
   expect((await last.boundingBox())!.height).toBeCloseTo(2 * hour - 4, 0);
   await last.getByRole("button").click();
-  await expect(page.getByRole("dialog").getByLabel("Transport mode").locator("option:checked")).toHaveText("Walk");
+  await expect(page.getByRole("dialog").getByLabel("Transport mode").locator("option:checked")).toHaveText(
+    "Walk",
+  );
 });
 
 test("keeps leg bookings in the journey list and reusable modes in the editor", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Transport", exact: true }).click();
-  const legs = page.getByRole("list",{name:"Transport"});
+  const legs = page.getByRole("list", { name: "Transport" });
   await expect(page.locator(".transport-library")).toHaveCount(0);
   await expect(legs.getByRole("button", { name: /Train to Arashiyama/ })).toContainText("Planned");
-  await page.getByRole("button",{name:"Add transport",exact:true}).click();
+  await page.getByRole("button", { name: "Add transport", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add transport" });
-  await editor.getByLabel("Transport mode").selectOption({label:"Bus"});
+  await editor.getByLabel("Transport mode").selectOption({ label: "Bus" });
   await editor.getByLabel("Departure date").fill("2027-04-09");
   await editor.getByLabel("From", { exact: true }).fill("West gate");
   await editor.getByLabel("To", { exact: true }).fill("East gate");
@@ -345,26 +355,30 @@ test("keeps leg bookings in the journey list and reusable modes in the editor", 
   await page.getByRole("button", { name: "Transport", exact: true }).click();
   const booked = legs.getByRole("button", { name: /West gate → East gate.*Booked/ });
   await expect(booked).toBeVisible();
-  await page.getByRole("button",{name:"Add transport",exact:true}).click();
+  await page.getByRole("button", { name: "Add transport", exact: true }).click();
   const mode = editor.getByLabel("Transport mode");
-  await expect(mode.locator("option",{hasText:/^Bus$/})).toHaveCount(1);
-  await mode.selectOption({label:"Bus"});
+  await expect(mode.locator("option", { hasText: /^Bus$/ })).toHaveCount(1);
+  await mode.selectOption({ label: "Bus" });
   await expect(editor.getByLabel("From", { exact: true })).toHaveValue("");
 });
 
 test("stacks an outlined viewer heart in front of the interested travelers", async ({ page }) => {
-  await page.setContent(renderToStaticMarkup(createElement(InterestButton, {
-    people: [
-      { activityId: "museum", userId: "ana", name: "Ana Cruz" },
-      { activityId: "museum", userId: "rui", name: "Rui Dias" },
-      { activityId: "museum", userId: "lea", name: "Lea Costa" },
-      { activityId: "museum", userId: "sam", name: "Sam Patel" },
-      { activityId: "museum", userId: "bea", name: "Bea Chen" },
-    ],
-    viewer: "jo",
-    disabled: false,
-    onToggle: () => {},
-  })));
+  await page.setContent(
+    renderToStaticMarkup(
+      createElement(InterestButton, {
+        people: [
+          { activityId: "museum", userId: "ana", name: "Ana Cruz" },
+          { activityId: "museum", userId: "rui", name: "Rui Dias" },
+          { activityId: "museum", userId: "lea", name: "Lea Costa" },
+          { activityId: "museum", userId: "sam", name: "Sam Patel" },
+          { activityId: "museum", userId: "bea", name: "Bea Chen" },
+        ],
+        viewer: "jo",
+        disabled: false,
+        onToggle: () => {},
+      }),
+    ),
+  );
   const button = page.getByRole("button", { name: "Interested", exact: true });
   const hearts = button.locator(".interest-heart");
   await expect(button).toHaveAttribute("aria-pressed", "false");
@@ -373,7 +387,9 @@ test("stacks an outlined viewer heart in front of the interested travelers", asy
   await expect(hearts.first()).toHaveAttribute("data-active", "false");
   await expect(hearts.nth(1)).toHaveAttribute("data-active", "true");
   await expect(button.getByText("+2", { exact: true })).toBeVisible();
-  await expect(button).toHaveAccessibleDescription("Interested Ana Cruz Rui Dias Lea Costa Sam Patel Bea Chen");
+  await expect(button).toHaveAccessibleDescription(
+    "Interested Ana Cruz Rui Dias Lea Costa Sam Patel Bea Chen",
+  );
 });
 
 test("keeps the Gion walk on its time lines during edits and a canceled drag", async ({ page }) => {
@@ -446,19 +462,19 @@ test("keeps the Gion walk on its time lines during edits and a canceled drag", a
 
 test("a wrapping outing header settles when the column crosses its fit threshold", async ({ page }) => {
   const trip = structuredClone(sampleTrip);
-  const region = trip.blocks.find(block => block.id === "outing-gion")!;
+  const region = trip.blocks.find((block) => block.id === "outing-gion")!;
   region.title = "Explore Gion Gardens";
-  const visit = trip.visits.find(entry => entry.regionBlockId === region.id)!;
+  const visit = trip.visits.find((entry) => entry.regionBlockId === region.id)!;
   visit.time.start.instant = "2027-04-05T06:45:00Z";
   await open(page, trip);
   await page.evaluate(() => document.fonts.ready);
   const outing = page.locator('[data-ag-entry="outing-gion"]');
   const heading = outing.locator(".ag-outing-heading");
-  await outing.evaluate(node => node.style.width = "180px");
+  await outing.evaluate((node) => (node.style.width = "180px"));
   await expect(heading).toBeHidden();
-  await outing.evaluate(node => node.style.width = "210px");
+  await outing.evaluate((node) => (node.style.width = "210px"));
   await expect(heading).toBeVisible();
-  const states = await heading.evaluate(async node => {
+  const states = await heading.evaluate(async (node) => {
     const results = [];
     for (let frame = 0; frame < 8; frame++) {
       await new Promise(requestAnimationFrame);
@@ -475,8 +491,12 @@ test("an outing card grows upward to show its name while everything else stays p
   const heading = outing.locator(".ag-outing-heading");
   const frame = outing.locator(".ag-outing-frame");
   await outing.scrollIntoViewIfNeeded();
-  const others = () => page.locator(".ag-event, .ag-region").evaluateAll(cards =>
-    cards.map(card => [card.getBoundingClientRect().top, card.getBoundingClientRect().height]));
+  const others = () =>
+    page
+      .locator(".ag-event, .ag-region")
+      .evaluateAll((cards) =>
+        cards.map((card) => [card.getBoundingClientRect().top, card.getBoundingClientRect().height]),
+      );
   const before = await others();
   await expect(heading).toBeHidden();
   const box = (await outing.boundingBox())!;
@@ -487,7 +507,9 @@ test("an outing card grows upward to show its name while everything else stays p
   await expect(heading).toContainText("Explore Gion");
   expect(await others()).toEqual(before);
   // One frame holds the title and the stops, and ends where the card ends.
-  await expect.poll(async () => (await frame.boundingBox())!.y).toBeCloseTo((await heading.boundingBox())!.y, 0);
+  await expect
+    .poll(async () => (await frame.boundingBox())!.y)
+    .toBeCloseTo((await heading.boundingBox())!.y, 0);
   const grown = (await frame.boundingBox())!;
   expect(grown.y + grown.height).toBeCloseTo(box.y + box.height, 0);
   await page.mouse.move(box.x + box.width + 100, 20);

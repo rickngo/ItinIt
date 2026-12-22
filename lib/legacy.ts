@@ -42,12 +42,9 @@ function calendarDay(date: string): Date {
 }
 
 export function isCalendarDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
-    return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const day = calendarDay(value);
-  return (
-    Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value
-  );
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
 }
 
 export function addDays(date: string, count: number): string {
@@ -81,21 +78,14 @@ export function timeMinutes(time: string): number {
 }
 
 export function itemTitle(item: Item): string {
-  const primary = item.options?.find(
-    (option) => option.id === item.primaryOptionId,
-  );
+  const primary = item.options?.find((option) => option.id === item.primaryOptionId);
   return primary?.title.trim() || item.title;
 }
 
 export function formatTime(time: string): string {
   const minutes = timeMinutes(time);
   const hour = Math.floor(minutes / 60) % 24;
-  return (
-    (hour % 12 || 12) +
-    ":" +
-    String(minutes % 60).padStart(2, "0") +
-    (hour < 12 ? " AM" : " PM")
-  );
+  return (hour % 12 || 12) + ":" + String(minutes % 60).padStart(2, "0") + (hour < 12 ? " AM" : " PM");
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -103,10 +93,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 function validTime(value: unknown): boolean {
-  return (
-    value === null ||
-    (typeof value === "string" && /^(?:[0-3]\d|4[0-7]):[0-5]\d$/.test(value))
-  );
+  return value === null || (typeof value === "string" && /^(?:[0-3]\d|4[0-7]):[0-5]\d$/.test(value));
 }
 
 function validOptions(value: Record<string, unknown>): boolean {
@@ -115,18 +102,12 @@ function validOptions(value: Record<string, unknown>): boolean {
   if (
     !Array.isArray(options) ||
     !options.every(
-      (option) =>
-        record(option) &&
-        typeof option.id === "string" &&
-        typeof option.title === "string",
+      (option) => record(option) && typeof option.id === "string" && typeof option.title === "string",
     )
   )
     return false;
   const ids = new Set(options.map((option) => option.id));
-  return (
-    ids.size === options.length &&
-    (value.primaryOptionId == null || ids.has(value.primaryOptionId))
-  );
+  return ids.size === options.length && (value.primaryOptionId == null || ids.has(value.primaryOptionId));
 }
 
 function isItem(value: unknown): value is Item {

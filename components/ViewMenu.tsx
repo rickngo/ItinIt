@@ -108,13 +108,31 @@ function FacetChoices({ choices, chosen, toggle }: Pick<FacetList[number], "choi
 }
 
 /** List or cards, the same switch on every tab. */
-export function LayoutToggle({ view, change }: { view: "list" | "cards"; change: (view: "list" | "cards") => void }) {
+export function LayoutToggle({
+  view,
+  change,
+}: {
+  view: "list" | "cards";
+  change: (view: "list" | "cards") => void;
+}) {
   return (
     <div className="library-layout" role="group" aria-label="Layout">
-      <button type="button" aria-label="List view" data-hint="List" aria-pressed={view === "list"} onClick={() => change("list")}>
+      <button
+        type="button"
+        aria-label="List view"
+        data-hint="List"
+        aria-pressed={view === "list"}
+        onClick={() => change("list")}
+      >
         <List size={16} />
       </button>
-      <button type="button" aria-label="Card view" data-hint="Cards" aria-pressed={view === "cards"} onClick={() => change("cards")}>
+      <button
+        type="button"
+        aria-label="Card view"
+        data-hint="Cards"
+        aria-pressed={view === "cards"}
+        onClick={() => change("cards")}
+      >
         <LayoutGrid size={16} />
       </button>
     </div>

@@ -67,13 +67,16 @@ export default function JourneyEditor({
       summary.push(
         routeName(legs[index]) +
           " · " +
-          (plan.travelerIds ? travelerNames(t, plan.travelerIds, undefined, labels) || "No passengers" : "Everyone"),
+          (plan.travelerIds
+            ? travelerNames(t, plan.travelerIds, undefined, labels) || "No passengers"
+            : "Everyone"),
       );
     }
   }
   const invalid = checks.find((c) => c.error);
   // Places start empty, so say they are missing only after a try to save.
-  const blankPlace = (invalid?.field === "from" || invalid?.field === "to") && !legs[invalid.index][invalid.field].trim();
+  const blankPlace =
+    (invalid?.field === "from" || invalid?.field === "to") && !legs[invalid.index][invalid.field].trim();
   const problem =
     invalid && (attempted || !blankPlace)
       ? (legs.length > 1 ? routeName(legs[invalid.index]) + " · " : "") + invalid.error
@@ -107,9 +110,14 @@ export default function JourneyEditor({
       ];
     }) ?? [];
   const needsReview = protectedLegs.length > 0;
-  const outstanding = original?.legs.flatMap(link => {
+  const outstanding = original?.legs.flatMap((link) => {
     const { booking, ticket, departure, arrival, label } = transportLeg(t, link);
-    if (!booking || !ticket || (departure && arrival && !differentTicketTime(ticket, {start: departure, end: arrival}))) return [];
+    if (
+      !booking ||
+      !ticket ||
+      (departure && arrival && !differentTicketTime(ticket, { start: departure, end: arrival }))
+    )
+      return [];
     return [label + " · Booked for " + endpointLabel(ticket.start) + " – " + endpointLabel(ticket.end)];
   });
   const proposal = (plans = checks.map((c) => c.plan)) => saveJourney(t, original, plans);
@@ -123,7 +131,11 @@ export default function JourneyEditor({
         for (const [i, night] of coverage(t, who?.id).entries()) {
           if (night.status !== after[i]?.status)
             nights.push(
-              [who?.name, formatDate(night.day), stayWord(night.status) + " → " + stayWord(after[i]?.status ?? "")]
+              [
+                who?.name,
+                formatDate(night.day),
+                stayWord(night.status) + " → " + stayWord(after[i]?.status ?? ""),
+              ]
                 .filter(Boolean)
                 .join(" · "),
             );
@@ -151,8 +163,8 @@ export default function JourneyEditor({
     if (!visible) return;
     const index = initial.draft.findIndex((leg) => leg.id === editor.journeyTimeLeg);
     const departure = form.current
-      ?.querySelectorAll("fieldset")[index]
-      ?.querySelector<HTMLInputElement>('[aria-label="Departure time"]');
+      ?.querySelectorAll("fieldset")
+      [index]?.querySelector<HTMLInputElement>('[aria-label="Departure time"]');
     (departure ?? form.current?.querySelector("select"))?.focus();
     if (!departure || index === 0) return;
     // The workspace header can wrap when the editor opens, shrinking the scroll area.
@@ -193,11 +205,7 @@ export default function JourneyEditor({
         confirm(true);
         return;
       }
-      await save(
-        next,
-        legs[0].start.date,
-        checks.find((c) => c.time)?.plan.id,
-      );
+      await save(next, legs[0].start.date, checks.find((c) => c.time)?.plan.id);
     } catch (e) {
       fail((e as Error).message);
       dirty((e as Error).message);
@@ -234,7 +242,8 @@ export default function JourneyEditor({
                   t.travelers.length > 1 && (
                     <details className="journey-passengers">
                       <summary data-field="passengers">
-                        Passengers · {ids ? travelerNames(t, ids, undefined, labels) || "Choose travelers" : "Everyone"}
+                        Passengers ·{" "}
+                        {ids ? travelerNames(t, ids, undefined, labels) || "Choose travelers" : "Everyone"}
                       </summary>
                       <div className="buttons">
                         <button
@@ -340,7 +349,12 @@ export default function JourneyEditor({
             {nights.map((text, i) => (
               <div key={i}>{text}</div>
             ))}
-            {!confirming && outstanding?.map((text, i) => <strong key={i} className="booking-warning">{text}</strong>)}
+            {!confirming &&
+              outstanding?.map((text, i) => (
+                <strong key={i} className="booking-warning">
+                  {text}
+                </strong>
+              ))}
             {confirming && (
               <>
                 {protectedLegs.map((text, i) => (

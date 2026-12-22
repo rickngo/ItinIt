@@ -1,13 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  ArrowRightLeft,
-  CalendarDays,
-  Clock3,
-  GripVertical,
-  Pencil,
-  Search,
-  Ticket,
-} from "lucide-react";
+import { ArrowRightLeft, CalendarDays, Clock3, GripVertical, Pencil, Search, Ticket } from "lucide-react";
 import { BookingMark } from "./BookingMark";
 import { CollectionHeading, SidebarHeading } from "./CollectionHeading";
 import {
@@ -128,11 +120,7 @@ function JourneySummary({ rows }: { rows: Row[] }) {
   return (
     <div className="departure-summary">
       <span>
-        {[
-          booked + " booked",
-          planned + " planned",
-          partial && partial + " partly booked",
-        ]
+        {[booked + " booked", planned + " planned", partial && partial + " partly booked"]
           .filter(Boolean)
           .join(" · ")}
       </span>
@@ -227,9 +215,7 @@ export default function Transport({
         </>
       )}
       {!visible.length && (
-        <p className="shelf-caption">
-          {query ? "No matching transport." : "No transport yet"}
-        </p>
+        <p className="shelf-caption">{query ? "No matching transport." : "No transport yet"}</p>
       )}
       <JourneyList rows={visible} full={full} selected={selected} disabled={disabled} onOpen={onOpen} />
     </section>
@@ -300,9 +286,7 @@ function Endpoint({
       <span className="journey-clock">
         {local && point ? (
           <>
-            <time dateTime={point.instant}>
-              {formatTime(local.time)}
-            </time>
+            <time dateTime={point.instant}>{formatTime(local.time)}</time>
             {zones && <span data-hint={zoneName(local.zone)}>{offset(point)}</span>}
           </>
         ) : (

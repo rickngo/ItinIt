@@ -35,16 +35,9 @@ export const metadata: Metadata = {
   title: "ItinIt · Trip planner",
   description: "Plan your days, stays and travel ideas together.",
 };
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${sans.variable} ${fraunces.variable} ${newsreader.variable}`}
-    >
+    <html lang="en" className={`${sans.variable} ${fraunces.variable} ${newsreader.variable}`}>
       <body>{children}</body>
     </html>
   );

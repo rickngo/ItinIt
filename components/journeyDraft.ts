@@ -135,9 +135,21 @@ export function openJourney({ initial, base, travelerId, fresh, journeyDrop }: V
 
 /** The input that has to change before a part can be saved. */
 export type LegField =
-  | "from" | "to" | "date" | "arrivalDate" | "time" | "arrivalTime" | "duration" | "zone" | "arrivalZone" | "passengers";
+  | "from"
+  | "to"
+  | "date"
+  | "arrivalDate"
+  | "time"
+  | "arrivalTime"
+  | "duration"
+  | "zone"
+  | "arrivalZone"
+  | "passengers";
 class LegError extends Error {
-  constructor(message: string, readonly field: LegField) {
+  constructor(
+    message: string,
+    readonly field: LegField,
+  ) {
     super(message);
   }
 }
@@ -155,14 +167,21 @@ function legTime(l: LegDraft): TimeRange | undefined {
   if (!l.start.time && (!l.end.time || l.mode.subcategory === "Walking")) return;
   if (l.mode.subcategory === "Walking") {
     const minutes = Number(l.duration);
-    if (!Number.isSafeInteger(minutes) || minutes < 1) throw new LegError("Enter a walking duration in minutes.", "duration");
-    const start = blame("time", () => ticketEndpoint(l.start.date, l.start.time, l.start.zone, l.start.later));
+    if (!Number.isSafeInteger(minutes) || minutes < 1)
+      throw new LegError("Enter a walking duration in minutes.", "duration");
+    const start = blame("time", () =>
+      ticketEndpoint(l.start.date, l.start.time, l.start.zone, l.start.later),
+    );
     return {
       start,
       end: { zone: start.zone, instant: new Date(Date.parse(start.instant) + minutes * 60000).toISOString() },
     };
   }
-  if (!l.start.time || !l.end.time) throw new LegError("Enter both times or clear both to plan for the day.", l.start.time ? "arrivalTime" : "time");
+  if (!l.start.time || !l.end.time)
+    throw new LegError(
+      "Enter both times or clear both to plan for the day.",
+      l.start.time ? "arrivalTime" : "time",
+    );
   blame("time", () => ticketEndpoint(l.start.date, l.start.time, l.start.zone, l.start.later));
   return blame("arrivalTime", () => readTicket(l.start, l.end));
 }
@@ -194,7 +213,10 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       )
         throw new LegError("Choose an arrival date within the trip.", "arrivalDate");
       if (!isTimeZone(l.start.zone) || (!walk && !isTimeZone(l.end.zone)))
-        throw new LegError("Choose a valid local time zone.", isTimeZone(l.start.zone) ? "arrivalZone" : "zone");
+        throw new LegError(
+          "Choose a valid local time zone.",
+          isTimeZone(l.start.zone) ? "arrivalZone" : "zone",
+        );
       if (walk && l.duration && (!Number.isSafeInteger(+l.duration) || +l.duration < 1))
         throw new LegError("Enter a walking duration in minutes.", "duration");
       time = legTime(l);
@@ -217,9 +239,13 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
           arrivalZone: walk ? l.start.zone : l.end.zone,
         });
       }
-      if (!l.from.trim() || !l.to.trim()) throw new LegError("Enter both the departure and arrival locations.", l.from.trim() ? "to" : "from");
+      if (!l.from.trim() || !l.to.trim())
+        throw new LegError("Enter both the departure and arrival locations.", l.from.trim() ? "to" : "from");
       if (l.mode.subcategory === "Flight" && !(airportCode(l.from) && airportCode(l.to)))
-        throw new LegError("Enter a three-letter airport code at each end.", airportCode(l.from) ? "to" : "from");
+        throw new LegError(
+          "Enter a three-letter airport code at each end.",
+          airportCode(l.from) ? "to" : "from",
+        );
     } catch (e) {
       error = (e as Error).message;
       field = e instanceof LegError ? e.field : undefined;

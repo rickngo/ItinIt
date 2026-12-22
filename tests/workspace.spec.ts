@@ -1,12 +1,13 @@
 import { expect, type Page } from "@playwright/test";
 import { failNextSave, open, read, test } from "./app";
 
-const button = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 test.use({ reducedMotion: "reduce" });
 
-test("shares each collection's search and filters without losing the working day or scroll", async ({ page }) => {
+test("shares each collection's search and filters without losing the working day or scroll", async ({
+  page,
+}) => {
   await open(page);
   const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
   const grid = page.getByLabel("Scroll through trip days and hours");
@@ -14,8 +15,8 @@ test("shares each collection's search and filters without losing the working day
   await expect(button(page, "Next day")).toBeEnabled();
   await button(page, "Next day").press("Enter");
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
-  await grid.evaluate(el => el.scrollTo({ top: 200, behavior: "instant" }));
-  const top = await grid.evaluate(el => el.scrollTop);
+  await grid.evaluate((el) => el.scrollTo({ top: 200, behavior: "instant" }));
+  const top = await grid.evaluate((el) => el.scrollTop);
   expect(top).toBe(200);
   const x = (await day.boundingBox())!.x;
   for (const [section, tab, query] of [
@@ -33,10 +34,13 @@ test("shares each collection's search and filters without losing the working day
     if (section === "Activities") {
       await button(page, "Filters").click();
       const menu = page.locator(".view-menu:popover-open");
-      await menu.locator("summary").filter({ hasText: /^Region/ }).click();
-      await menu.getByLabel("Downtown Kyoto", {exact:true}).check();
+      await menu
+        .locator("summary")
+        .filter({ hasText: /^Region/ })
+        .click();
+      await menu.getByLabel("Downtown Kyoto", { exact: true }).check();
       await menu.locator("summary").filter({ hasText: "Subcategory" }).click();
-      await menu.getByRole("checkbox",{name:"Outdoors",exact:true}).check();
+      await menu.getByRole("checkbox", { name: "Outdoors", exact: true }).check();
       await page.keyboard.press("Escape");
     }
     await button(page, "Itinerary").press("Enter");
@@ -44,7 +48,7 @@ test("shares each collection's search and filters without losing the working day
     await expect(page.getByLabel("Library type").locator("option:checked")).toHaveText(section);
     await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
     expect((await day.boundingBox())!.x).toBeCloseTo(x, 0);
-    expect(await grid.evaluate(el => el.scrollTop)).toBe(top);
+    expect(await grid.evaluate((el) => el.scrollTop)).toBe(top);
   }
   await page.getByLabel("Library type").selectOption("activity");
   await expect(button(page, "Filter and sort · 2")).toBeVisible();
@@ -57,7 +61,11 @@ test("offers General by keyboard and creates a new routine on every drop", async
   await general.press("Enter");
   const routines = page.getByRole("group", { name: "Reusable activities" });
   await expect(routines.getByRole("button")).toHaveText([
-    /Break\s*30 min/, /Freshen Up\s*30 min/, /Check In\s*15 min/, /Check Out\s*15 min/, /Manage/,
+    /Break\s*30 min/,
+    /Freshen Up\s*30 min/,
+    /Check In\s*15 min/,
+    /Check Out\s*15 min/,
+    /Manage/,
   ]);
   await general.press("Enter");
   await expect(routines).toBeHidden();
@@ -99,7 +107,7 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await button(page, "Show sidebar").click();
   await button(page, "Stays in sidebar").press("Escape");
   await expect(button(page, "Show sidebar")).toBeFocused();
-  await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: .95 });
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.95 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
@@ -118,12 +126,17 @@ test("a failed save keeps the draft and never reports it saved", async ({ page }
   await expect(page.getByText("Kyoto gardens", { exact: true })).toHaveCount(1);
 });
 
-test("keeps a failed interest update visible across tabs and reloads it without writing", async ({ page }) => {
+test("keeps a failed interest update visible across tabs and reloads it without writing", async ({
+  page,
+}) => {
   await open(page);
   const heart = button(page, "Interested in Kyoto Railway Museum");
   await expect(heart).toBeEnabled();
-  await page.route("**/rpc/itinit_set_activity_interest", (route) =>
-    route.fulfill({ status: 500, json: { message: "The server is full" } }), { times: 1 });
+  await page.route(
+    "**/rpc/itinit_set_activity_interest",
+    (route) => route.fulfill({ status: 500, json: { message: "The server is full" } }),
+    { times: 1 },
+  );
   const alert = page.getByRole("main").getByRole("alert");
   await heart.click();
   await expect(alert).toContainText("Something went wrong. Please try again.");
@@ -141,7 +154,10 @@ test("keeps creation in the same left-hand position across the three desktop tab
   await open(page);
   await expect(button(page, "Edit trip")).toBeEnabled();
   const view = page.locator(".collection-view");
-  for (const [width, theme] of [[1280, "Daybreak"], [800, "Rosewood"]] as const) {
+  for (const [width, theme] of [
+    [1280, "Daybreak"],
+    [800, "Rosewood"],
+  ] as const) {
     await page.setViewportSize({ width, height: 800 });
     await button(page, "Settings").click();
     await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
@@ -185,7 +201,9 @@ test("keeps creation in the same left-hand position across the three desktop tab
   }
 });
 
-test("follows the sidebar heading, search and view options in visual and keyboard order", async ({ page }) => {
+test("follows the sidebar heading, search and view options in visual and keyboard order", async ({
+  page,
+}) => {
   await open(page);
   const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
   for (const [section, name] of [
@@ -230,14 +248,19 @@ test("keeps readable days and stable navigation with the sidebar open and closed
   await open(page);
   const nav = page.getByRole("navigation", { name: "Trip sections" });
   const grid = page.locator(".ag-scroll");
-  const count = () => grid.evaluate(el => {
-    const { right } = el.getBoundingClientRect();
-    return Array.from(el.querySelectorAll("[data-ag-header]"))
-      .filter(header => header.getBoundingClientRect().right <= right + 0.5).length;
-  });
+  const count = () =>
+    grid.evaluate((el) => {
+      const { right } = el.getBoundingClientRect();
+      return Array.from(el.querySelectorAll("[data-ag-header]")).filter(
+        (header) => header.getBoundingClientRect().right <= right + 0.5,
+      ).length;
+    });
   for (const [width, layout, open, closed] of [
-    [1440, "rail", 5, 5], [1280, "rail", 5, 5], [1162, "tabs", 5, 5],
-    [1024, "tabs", 4, 5], [800, "tabs", 3, 4],
+    [1440, "rail", 5, 5],
+    [1280, "rail", 5, 5],
+    [1162, "tabs", 5, 5],
+    [1024, "tabs", 4, 5],
+    [800, "tabs", 3, 4],
   ] as const) {
     await page.setViewportSize({ width, height: 640 });
     await expect(page.locator(".planner")).toHaveAttribute("data-navigation", layout);
@@ -252,7 +275,9 @@ test("keeps readable days and stable navigation with the sidebar open and closed
   }
 });
 
-test("labels rail actions on focus and keeps the header accessible with long trip names", async ({ page }) => {
+test("labels rail actions on focus and keeps the header accessible with long trip names", async ({
+  page,
+}) => {
   await open(page);
   const name = "Singapore, Japan and a long weekend in Hong Kong with the whole family";
   await button(page, "Edit trip").click();
@@ -274,7 +299,7 @@ test("labels rail actions on focus and keeps the header accessible with long tri
       await expect(button(page, label)).toBeInViewport({ ratio: 0.99 });
     }
     await expect(page.locator(".save-state")).toHaveText("Saved");
-    expect(await page.locator(".planner").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+    expect(await page.locator(".planner").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   }
   await button(page, "My trips").click();
   await expect(dialog.getByRole("button", { name: /Singapore.*Kyoto, Japan/ })).toBeVisible();
@@ -283,11 +308,19 @@ test("labels rail actions on focus and keeps the header accessible with long tri
 test("keeps navigation and the calendar in place when a visit opens and closes", async ({ page }) => {
   await open(page);
   const planner = page.locator(".planner");
-  const position = () => page.evaluate(() => [".tabs", ".topbar", "#planning-sidebar", ".ag-scroll"].map(selector => {
-    const box = document.querySelector(selector)!.getBoundingClientRect();
-    return [box.x, box.y];
-  }));
-  for (const [width, layout] of [[1440, "rail"], [1280, "rail"], [1162, "tabs"], [1024, "tabs"]] as const) {
+  const position = () =>
+    page.evaluate(() =>
+      [".tabs", ".topbar", "#planning-sidebar", ".ag-scroll"].map((selector) => {
+        const box = document.querySelector(selector)!.getBoundingClientRect();
+        return [box.x, box.y];
+      }),
+    );
+  for (const [width, layout] of [
+    [1440, "rail"],
+    [1280, "rail"],
+    [1162, "tabs"],
+    [1024, "tabs"],
+  ] as const) {
     await page.setViewportSize({ width, height: 800 });
     await expect(planner).toHaveAttribute("data-navigation", layout);
     const before = await position();
@@ -381,7 +414,10 @@ test("gives every side panel the same width", async ({ page }) => {
   await page.locator('[data-ag-overnight="2027-04-06"] .ag-chip-title').click();
   await expect(panel.getByRole("heading", { name: "Edit stay" })).toBeVisible();
   expect(await width()).toBe(visit);
-  await page.getByRole("button", { name: /^Train to Arashiyama/ }).first().press("Enter");
+  await page
+    .getByRole("button", { name: /^Train to Arashiyama/ })
+    .first()
+    .press("Enter");
   await expect(panel.getByRole("heading", { name: "Edit transport" })).toBeVisible();
   expect(await width()).toBe(visit);
 });

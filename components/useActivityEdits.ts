@@ -45,7 +45,12 @@ function fields(trip: Trip, activity: SavedActivity): Values {
 }
 
 class FieldError extends Error {
-  constructor(readonly field: Field, message: string) { super(message); }
+  constructor(
+    readonly field: Field,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 type Draft = {
@@ -66,7 +71,11 @@ type Receipt = {
 
 function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Values>) {
   const v = { ...fields(trip, activity), ...changes };
-  if (!v.title.trim()) throw new FieldError("title", activity.kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.");
+  if (!v.title.trim())
+    throw new FieldError(
+      "title",
+      activity.kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.",
+    );
   const duration = v.duration ? Number(v.duration) : undefined;
   if (
     duration !== undefined &&
@@ -181,12 +190,15 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     draft,
     drafts,
     change,
-    receipt: receipt?.tripId === trip.id && find(receipt.id)?.revision === receipt.revision ? receipt : undefined,
+    receipt:
+      receipt?.tripId === trip.id && find(receipt.id)?.revision === receipt.revision ? receipt : undefined,
     savedValues: (a: SavedActivity) => fields(trip, a),
     values: (a: SavedActivity) => ({ ...fields(trip, a), ...draft(a.id)?.changes }),
     discard: (id: string) => replace(id, () => undefined),
     forget: (tripId: string) =>
-      setPending((all) => Object.fromEntries(Object.entries(all).filter(([k]) => JSON.parse(k)[0] !== tripId))),
+      setPending((all) =>
+        Object.fromEntries(Object.entries(all).filter(([k]) => JSON.parse(k)[0] !== tripId)),
+      ),
     retry: (a: SavedActivity) =>
       replace(
         a.id,

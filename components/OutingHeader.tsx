@@ -1,7 +1,15 @@
 import { Backpack } from "lucide-react";
 import {
-  useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState,
-  type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+  type RefObject,
 } from "react";
 
 type Props = {
@@ -17,8 +25,18 @@ type Props = {
   children: ReactNode;
 };
 
-export function OutingHeader({ title, space, height, expanded, dragging, canMove,
-  drag, onTouchMove, onCancelDrag, children }: Props) {
+export function OutingHeader({
+  title,
+  space,
+  height,
+  expanded,
+  dragging,
+  canMove,
+  drag,
+  onTouchMove,
+  onCancelDrag,
+  children,
+}: Props) {
   const id = useId();
   const header = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLDivElement>(null);
@@ -45,7 +63,7 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
   useEffect(() => () => clearTimeout(timer.current), []);
   function preview() {
     if (collapsed && !dragging && !suppressFocus.current)
-      setMode(current => current === "closed" ? "preview" : current);
+      setMode((current) => (current === "closed" ? "preview" : current));
   }
   function clearPreview() {
     clearTimeout(timer.current);
@@ -53,18 +71,28 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
   }
   function leave() {
     clearPreview();
-    if (!expanded) setMode(current => current === "preview" ? "closed" : current);
+    if (!expanded) setMode((current) => (current === "preview" ? "closed" : current));
   }
   // The card's own surface: its edge, its header and the space around its stops.
   function onCard(target: EventTarget | null) {
-    return target instanceof Node && (target === edge.current?.parentElement ||
-      !!edge.current?.contains(target) || !!header.current?.contains(target));
+    return (
+      target instanceof Node &&
+      (target === edge.current?.parentElement ||
+        !!edge.current?.contains(target) ||
+        !!header.current?.contains(target))
+    );
   }
   const hoverCard = useEffectEvent((event: PointerEvent) => {
     const card = event.currentTarget;
     if (event.type === "pointerout") {
       if (event.target === card && !onCard(event.relatedTarget)) leave();
-    } else if (event.target === card && event.pointerType === "mouse" && mode === "closed" && collapsed && !dragging) {
+    } else if (
+      event.target === card &&
+      event.pointerType === "mouse" &&
+      mode === "closed" &&
+      collapsed &&
+      !dragging
+    ) {
       if (!timer.current) timer.current = setTimeout(preview, 240);
     }
   });
@@ -93,8 +121,13 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
     const region = header.current!.closest(".ag-region")!;
     function outside(event: Event) {
       const target = event.target as Node;
-      if (expanded || header.current?.contains(target) || edge.current?.contains(target)
-          || region.querySelector(".ag-suggestions")?.contains(target)) return;
+      if (
+        expanded ||
+        header.current?.contains(target) ||
+        edge.current?.contains(target) ||
+        region.querySelector(".ag-suggestions")?.contains(target)
+      )
+        return;
       dismiss(false);
     }
     function escape(event: KeyboardEvent) {
@@ -119,21 +152,35 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
   }
   return (
     <>
-      {lifted && <div className="ag-outing-frame" aria-hidden="true"
-        style={{ "--outing-lift": measured + "px" } as CSSProperties} />}
+      {lifted && (
+        <div
+          className="ag-outing-frame"
+          aria-hidden="true"
+          style={{ "--outing-lift": measured + "px" } as CSSProperties}
+        />
+      )}
       <div
         className="ag-outing-edge"
         ref={edge}
         data-held={held}
-        onContextMenu={event => { if (held) event.preventDefault(); }}
+        onContextMenu={(event) => {
+          if (held) event.preventDefault();
+        }}
         onClick={toggle}
-        onPointerMove={event => {
+        onPointerMove={(event) => {
           // Layout changes under a stationary pointer must not reopen a dismissed peek.
-          if (event.pointerType !== "mouse" || mode !== "closed" || !collapsed || dragging || dismissedOnEdge.current) return;
+          if (
+            event.pointerType !== "mouse" ||
+            mode !== "closed" ||
+            !collapsed ||
+            dragging ||
+            dismissedOnEdge.current
+          )
+            return;
           if (button.current?.contains(event.target as Node)) preview();
           else if (!timer.current) timer.current = setTimeout(preview, 240);
         }}
-        onPointerLeave={event => {
+        onPointerLeave={(event) => {
           dismissedOnEdge.current = false;
           if (onCard(event.relatedTarget)) return;
           leave();
@@ -141,8 +188,14 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
       >
         <div className="ag-outing-grip" {...drag} />
         {collapsed && (
-          <button ref={button} type="button" aria-label={"Outing details for " + title}
-            aria-expanded={lifted} aria-controls={id} onFocus={preview}>
+          <button
+            ref={button}
+            type="button"
+            aria-label={"Outing details for " + title}
+            aria-expanded={lifted}
+            aria-controls={id}
+            onFocus={preview}
+          >
             <Backpack size={14} aria-hidden="true" />
           </button>
         )}
@@ -156,11 +209,11 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
         data-compact={empty && height < measured}
         data-single-line={empty && height < 24}
         inert={collapsed && !lifted}
-        onPointerLeave={event => {
+        onPointerLeave={(event) => {
           if (onCard(event.relatedTarget)) return;
           leave();
         }}
-        onClickCapture={event => {
+        onClickCapture={(event) => {
           if (collapsed && (event.target as Element).closest(".ag-suggestions-toggle")) setMode("pinned");
         }}
       >
@@ -186,10 +239,17 @@ function usePeekScroll(header: ElementRef, edge: ElementRef, pinned: boolean) {
     box.scrollTop = original + delta + extra;
     const destination = box.scrollTop;
     let restore = true;
-    const scroll = () => { if (Math.abs(box.scrollTop - destination) > 1) restore = false; };
+    const scroll = () => {
+      if (Math.abs(box.scrollTop - destination) > 1) restore = false;
+    };
     const select = (event: Event) => {
-      if ((event.target as Element).closest(".ag-event,.ag-region-header .ag-event-title,.ag-outing-edge,.ag-resize")
-          && !edge.current?.contains(event.target as Node)) restore = false;
+      if (
+        (event.target as Element).closest(
+          ".ag-event,.ag-region-header .ag-event-title,.ag-outing-edge,.ag-resize",
+        ) &&
+        !edge.current?.contains(event.target as Node)
+      )
+        restore = false;
     };
     box.addEventListener("scroll", scroll);
     box.addEventListener("pointerdown", select, true);
@@ -223,7 +283,9 @@ function useOutingHold(
     let hold: ReturnType<typeof setTimeout>;
     let armed = false;
     let moved = false;
-    let x = 0, y = 0, offset = 0;
+    let x = 0,
+      y = 0,
+      offset = 0;
     function cancel() {
       clearTimeout(hold);
       if (moved) cancelDrag();
@@ -236,7 +298,10 @@ function useOutingHold(
       x = e.touches[0].clientX;
       y = e.touches[0].clientY;
       offset = y - rail.getBoundingClientRect().top;
-      hold = setTimeout(() => { armed = true; setHeld(true); }, 400);
+      hold = setTimeout(() => {
+        armed = true;
+        setHeld(true);
+      }, 400);
     }
     function move(e: TouchEvent) {
       const t = e.touches[0];

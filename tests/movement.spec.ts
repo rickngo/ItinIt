@@ -4,17 +4,33 @@ import { open, test } from "./app";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 /** Where every visible control, day and card is, leaving out whatever just opened on top. */
-const places = (page: Page) => page.evaluate(() => Object.fromEntries(
-  Array.from(document.querySelectorAll(".topbar button, .tabs button, .board-heading :is(button, select), [data-ag-header], .ag-event, .ag-chip, .activity-row, .collection-view :is(h2, .primary)"))
-    .filter(el => !el.closest(".selection-bar, .quick-activity") && el.getBoundingClientRect().width)
-    .map((el, i) => {
-      const { x, y } = el.getBoundingClientRect();
-      return [i + " " + (el.getAttribute("aria-label") ?? el.textContent), [Math.round(x), Math.round(y)]];
-    }),
-));
+const places = (page: Page) =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      Array.from(
+        document.querySelectorAll(
+          ".topbar button, .tabs button, .board-heading :is(button, select), [data-ag-header], .ag-event, .ag-chip, .activity-row, .collection-view :is(h2, .primary)",
+        ),
+      )
+        .filter((el) => !el.closest(".selection-bar, .quick-activity") && el.getBoundingClientRect().width)
+        .map((el, i) => {
+          const { x, y } = el.getBoundingClientRect();
+          return [
+            i + " " + (el.getAttribute("aria-label") ?? el.textContent),
+            [Math.round(x), Math.round(y)],
+          ];
+        }),
+    ),
+  );
 
-for (const [width, theme] of [[1440, "Daybreak"], [1280, "Explorer"], [1024, "Rosewood"]] as const)
-  test(`nothing moves when the panel, selection and filters open at ${width} in ${theme}`, async ({ page }) => {
+for (const [width, theme] of [
+  [1440, "Daybreak"],
+  [1280, "Explorer"],
+  [1024, "Rosewood"],
+] as const)
+  test(`nothing moves when the panel, selection and filters open at ${width} in ${theme}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
     await button(page, "Settings").click();
@@ -33,13 +49,20 @@ for (const [width, theme] of [[1440, "Daybreak"], [1280, "Explorer"], [1024, "Ro
     await page.locator(".ag-event-title").filter({ hasText: "Morning coffee" }).click();
     await expect(page.getByText("1 selected")).toBeVisible();
     const selecting = Object.values(await places(page));
-    await page.getByRole("group", { name: "Selection actions" }).getByRole("button", { name: "Clear" }).click();
+    await page
+      .getByRole("group", { name: "Selection actions" })
+      .getByRole("button", { name: "Clear" })
+      .click();
     expect(Object.values(await places(page))).toEqual(selecting);
     await button(page, "Select").click();
     expect(await places(page)).toEqual(agenda);
 
-    const toolbar = () => page.locator(".board-actions").evaluate(el =>
-      Array.from(el.querySelectorAll("button, select"), b => Math.round(b.getBoundingClientRect().x)));
+    const toolbar = () =>
+      page
+        .locator(".board-actions")
+        .evaluate((el) =>
+          Array.from(el.querySelectorAll("button, select"), (b) => Math.round(b.getBoundingClientRect().x)),
+        );
     const tools = await toolbar();
     await button(page, "Collapse sidebar").click();
     await expect(button(page, "Show sidebar")).toBeVisible();
@@ -58,17 +81,19 @@ test("a visit under the panel comes into view, then the calendar returns", async
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   const grid = page.locator(".ag-scroll");
-  const left = () => grid.evaluate(el => el.scrollLeft);
+  const left = () => grid.evaluate((el) => el.scrollLeft);
   const start = await left();
   const covered = page.locator(".ag-event-title").filter({ hasText: "Philosopher" });
   const place = (await covered.boundingBox())!;
   await covered.click();
   const panel = page.locator(".activity-panel:not([hidden])");
   await expect(panel).toBeVisible();
-  await expect.poll(async () => {
-    const box = (await covered.boundingBox())!;
-    return box.x + box.width <= (await panel.boundingBox())!.x;
-  }).toBe(true);
+  await expect
+    .poll(async () => {
+      const box = (await covered.boundingBox())!;
+      return box.x + box.width <= (await panel.boundingBox())!.x;
+    })
+    .toBe(true);
   await button(page, "Close panel").click();
   await expect.poll(left).toBe(start);
   expect(await covered.boundingBox()).toEqual(place);
@@ -85,10 +110,14 @@ test("a visit under the panel comes into view, then the calendar returns", async
 test("turning on filters keeps the filter button and its neighbors in place", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);
-  const controls = page.locator(".view-menu-button, .view-menu-button svg, .search-input input, .library-sort")
+  const controls = page
+    .locator(".view-menu-button, .view-menu-button svg, .search-input input, .library-sort")
     .filter({ visible: true });
-  const boxes = () => controls.evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()));
-  for (const [tab, label] of [["Itinerary", "Filter and sort"], ["Activities", "Filters"]] as const) {
+  const boxes = () => controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+  for (const [tab, label] of [
+    ["Itinerary", "Filter and sort"],
+    ["Activities", "Filters"],
+  ] as const) {
     await button(page, tab).click();
     const filters = page.getByRole("button", { name: new RegExp("^" + label) }).filter({ visible: true });
     const menu = page.locator(".view-menu:popover-open");
@@ -103,7 +132,8 @@ test("turning on filters keeps the filter button and its neighbors in place", as
     await expect(filters).toHaveAccessibleName(label + " · 1");
     expect(await boxes()).toEqual(before);
     // The number stays inside the button.
-    const outer = (await filters.boundingBox())!, count = (await filters.locator("span").boundingBox())!;
+    const outer = (await filters.boundingBox())!,
+      count = (await filters.locator("span").boundingBox())!;
     expect(count.y).toBeGreaterThanOrEqual(outer.y);
     expect(count.y + count.height).toBeLessThanOrEqual(outer.y + outer.height);
     expect(count.x + count.width).toBeLessThanOrEqual(outer.x + outer.width);

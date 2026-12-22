@@ -5,10 +5,7 @@ export const ENTRY_DRAG_TYPE = "application/x-itinit-entry";
 export const DRAFT_DRAG_TYPE = "application/x-itinit-draft";
 export type DraftKind = "split" | "transport";
 
-export function startDraftDrag(
-  event: DragEvent<HTMLButtonElement>,
-  kind: DraftKind,
-) {
+export function startDraftDrag(event: DragEvent<HTMLButtonElement>, kind: DraftKind) {
   event.dataTransfer.setData(DRAFT_DRAG_TYPE, kind);
   event.dataTransfer.effectAllowed = "copy";
 }
@@ -19,10 +16,7 @@ export function dragGrabOffset(event: DragEvent) {
   return event.clientY - event.currentTarget.getBoundingClientRect().top;
 }
 
-export function startActivityDrag(
-  event: DragEvent<HTMLElement>,
-  id: string,
-) {
+export function startActivityDrag(event: DragEvent<HTMLElement>, id: string) {
   activityId = id;
   activityGrabOffset = dragGrabOffset(event);
   event.dataTransfer.setData("text/plain", id);

@@ -97,7 +97,12 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
         <div className="invitation">
           <label>
             Send this to your friend
-            <textarea readOnly rows={3} value={invitation(trip.title, invited)} onFocus={(e) => e.target.select()} />
+            <textarea
+              readOnly
+              rows={3}
+              value={invitation(trip.title, invited)}
+              onFocus={(e) => e.target.select()}
+            />
           </label>
           <button
             className="outline-new"
@@ -144,9 +149,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
       <hr />
       <h3>View link</h3>
       <p>Anyone with the link can see the schedule and hotel address.</p>
-      {url && (
-        <input readOnly aria-label="View link" value={url} onFocus={(e) => e.target.select()} />
-      )}
+      {url && <input readOnly aria-label="View link" value={url} onFocus={(e) => e.target.select()} />}
       {resetting ? (
         <div className="buttons" role="group" aria-label="Reset link">
           <span>The current link will stop working.</span>

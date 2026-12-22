@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import type { Trip } from "@/lib/model";
 import type { GroupAction } from "@/lib/planning";
 
@@ -15,9 +21,11 @@ export function useSelection(trip: Trip, start: () => void) {
   const wasActive = useRef(active);
   useEffect(() => {
     if (wasActive.current && !active && document.activeElement === document.body) {
-      document.querySelector<HTMLButtonElement>(
-        ".collection-view .select-plans, .itinerary:not([hidden]) .select-plans",
-      )?.focus();
+      document
+        .querySelector<HTMLButtonElement>(
+          ".collection-view .select-plans, .itinerary:not([hidden]) .select-plans",
+        )
+        ?.focus();
     }
     wasActive.current = active;
   }, [active]);

@@ -8,7 +8,8 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
-  Square, SquareCheck,
+  Square,
+  SquareCheck,
   Columns3,
   Pencil,
   X,
@@ -17,8 +18,8 @@ import { BookingMark } from "./BookingMark";
 import type { Trip, SavedActivity } from "@/lib/model";
 import { CollectionHeading } from "./CollectionHeading";
 import { InterestButton } from "./ActivityInterest";
-import type {Selection} from "./selection";
-import {SelectButton,SelectionBar} from "./GroupEdits";
+import type { Selection } from "./selection";
+import { SelectButton, SelectionBar } from "./GroupEdits";
 import { ViewMenu, type FacetList } from "./ViewMenu";
 import { ActivityField } from "./ActivityFields";
 import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
@@ -79,16 +80,21 @@ export function activityFacets({ rows, filters, update, viewer }: FilterProps): 
   return facetKeys.flatMap((key) => {
     const choices = facetChoices(key, rows, filters, viewer);
     const chosen = filters[key] ?? [];
-    return choices.length ? [{
-      key,
-      label: facets[key],
-      choices: choices.map((value) => ({ value, label: label(key, value) })),
-      chosen,
-      toggle: (value: string) => update({
-        ...filters,
-        [key]: chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value],
-      }),
-    }] : [];
+    return choices.length
+      ? [
+          {
+            key,
+            label: facets[key],
+            choices: choices.map((value) => ({ value, label: label(key, value) })),
+            chosen,
+            toggle: (value: string) =>
+              update({
+                ...filters,
+                [key]: chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value],
+              }),
+          },
+        ]
+      : [];
   });
 }
 
@@ -220,8 +226,12 @@ export default function ActivityCollection({
   const [groupError, setGroupError] = useState(false);
   useLayoutEffect(() => {
     let saved = "";
-    try { saved = localStorage.getItem(preference) ?? ""; } catch { /* Optional device setting. */ }
-    setPreferred(groupFields.find(field => field === saved) ?? "");
+    try {
+      saved = localStorage.getItem(preference) ?? "";
+    } catch {
+      /* Optional device setting. */
+    }
+    setPreferred(groupFields.find((field) => field === saved) ?? "");
     setGroupError(false);
   }, [preference]);
   function chooseGroup(value: ActivityGroup) {
@@ -247,14 +257,12 @@ export default function ActivityCollection({
     if (order === "category" && field === "category") return row.a.subcategory ?? "";
     return row[order];
   }
-  rest.sort((a, b) =>
-    (descending ? -1 : 1) * compare(sortValue(a), sortValue(b)) || compare(a.name, b.name),
-  );
+  rest.sort((a, b) => (descending ? -1 : 1) * compare(sortValue(a), sortValue(b)) || compare(a.name, b.name));
   const groups = activityGroups(rest, field);
   // Searching exposes matches without changing which sections were open before.
   const [folded, setFolded] = useState(new Set<string>());
   const [searchFolded, setSearchFolded] = useState(new Set<string>());
-  const searching = !!query.trim() || Object.values(settings.filters ?? {}).some(v => v.length);
+  const searching = !!query.trim() || Object.values(settings.filters ?? {}).some((v) => v.length);
   useLayoutEffect(() => {
     setSearchFolded(new Set());
     scroller.current?.scrollTo(0, 0);
@@ -275,15 +283,18 @@ export default function ActivityCollection({
   };
   const selection = actions.group;
   // Recent exceptions remain individually selectable but are outside filtered bulk operations.
-  const orderIds = [...pinned, ...groups.flatMap(g => collapsed.has(g.key) ? [] : g.items)].map(row => row.a.id);
-  const bulkIds = orderIds.filter(id => matching.has(id));
+  const orderIds = [...pinned, ...groups.flatMap((g) => (collapsed.has(g.key) ? [] : g.items))].map(
+    (row) => row.a.id,
+  );
+  const bulkIds = orderIds.filter((id) => matching.has(id));
   const previousFilter = useRef({ query, filters: settings.filters });
   useLayoutEffect(() => {
-    const changed = previousFilter.current.query !== query || previousFilter.current.filters !== settings.filters;
+    const changed =
+      previousFilter.current.query !== query || previousFilter.current.filters !== settings.filters;
     previousFilter.current = { query, filters: settings.filters };
     if (!selection.active || selection.review) return;
     const allowed = new Set(changed ? bulkIds : orderIds);
-    const kept = selection.ids.filter(id => allowed.has(id));
+    const kept = selection.ids.filter((id) => allowed.has(id));
     if (kept.length !== selection.ids.length) selection.selectAll(kept);
   }, [query, settings.filters, selection, orderIds, bulkIds]);
   const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 44px";
@@ -291,9 +302,11 @@ export default function ActivityCollection({
   const [focusTarget, requestFocus] = useState<{ row: string } | "details">();
   useLayoutEffect(() => {
     if (!focusTarget) return;
-    const button = focusTarget !== "details" && scroller.current?.querySelector<HTMLButtonElement>(
-      `[data-activity="${CSS.escape(focusTarget.row)}"] .activity-title`,
-    );
+    const button =
+      focusTarget !== "details" &&
+      scroller.current?.querySelector<HTMLButtonElement>(
+        `[data-activity="${CSS.escape(focusTarget.row)}"] .activity-title`,
+      );
     if (button && button.offsetWidth) button.focus();
     else document.querySelector<HTMLInputElement>(".activity-fields input")?.focus();
     requestFocus(undefined);
@@ -308,7 +321,7 @@ export default function ActivityCollection({
     const { a, visits, booked, people } = row;
     const scheduleAction = visits.length ? "Add another visit" : "Schedule";
     const scheduleLabel = (visits.length ? "Add another visit to " : "Schedule ") + a.name;
-    const mismatch = booked.some(v => v.mismatchedBookings?.some(b => b.activityId === a.id));
+    const mismatch = booked.some((v) => v.mismatchedBookings?.some((b) => b.activityId === a.id));
     const Icon = itemIcon(a.kind, a.subcategory);
     const active = selection.active ? selection.ids.includes(a.id) : selected === a.id;
     const outside = !matching.has(a.id);
@@ -340,7 +353,7 @@ export default function ActivityCollection({
         </span>
       ) : (
         <button
-          tabIndex={selection.active?-1:undefined}
+          tabIndex={selection.active ? -1 : undefined}
           className="inline-value"
           aria-label={"Edit " + labels[field].toLowerCase() + " for " + a.name}
           onClick={() => start(field)}
@@ -364,7 +377,7 @@ export default function ActivityCollection({
                   if (selection.active || e.shiftKey || e.ctrlKey || e.metaKey) {
                     if (e.key === " " || e.key === "Enter") {
                       e.preventDefault();
-                      selection.pick(a.id,e,bulkIds);
+                      selection.pick(a.id, e, bulkIds);
                       return;
                     }
                     if (e.key === "F2") return;
@@ -383,13 +396,17 @@ export default function ActivityCollection({
                   const buttons = [
                     ...scroller.current!.querySelectorAll<HTMLButtonElement>(".activity-title"),
                   ];
-                  const target =
-                    buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
+                  const target = buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
                   target?.focus();
                   if (!selection.active) target?.click();
                 }}
               >
-                {selection.active && (active ? <SquareCheck className="group-check" size={18}/> : <Square className="group-check" size={18}/>)}
+                {selection.active &&
+                  (active ? (
+                    <SquareCheck className="group-check" size={18} />
+                  ) : (
+                    <Square className="group-check" size={18} />
+                  ))}
                 <span
                   className="category-icon library-swatch"
                   role="img"
@@ -467,13 +484,13 @@ export default function ActivityCollection({
         data-activity={a.id}
         data-selected={active}
         data-selecting={selection.active}
-        {...(!creating && !disabled ? selection.handlers(a.id,()=>bulkIds) : {})}
+        {...(!creating && !disabled ? selection.handlers(a.id, () => bulkIds) : {})}
         onClick={(e) => {
           if (!(e.target as Element).closest("button,input,select")) details(a.id);
         }}
       >
         {visible.map((k) => (
-          <div key={k} inert={selection.active && k!=="name"} className={"cell activity-col-" + k}>
+          <div key={k} inert={selection.active && k !== "name"} className={"cell activity-col-" + k}>
             {cells[k]}
           </div>
         ))}
@@ -481,7 +498,9 @@ export default function ActivityCollection({
           className="icon schedule"
           data-hint={scheduleAction}
           aria-label={scheduleLabel}
-          aria-description={[row.region, row.subRegion, a.subcategory, a.address].filter(Boolean).join(" · ") || undefined}
+          aria-description={
+            [row.region, row.subRegion, a.subcategory, a.address].filter(Boolean).join(" · ") || undefined
+          }
           disabled={disabled}
           onClick={() => schedule(a)}
         >
@@ -501,7 +520,7 @@ export default function ActivityCollection({
           disabled={disabled || creating || selection.active}
           onCreate={() => actions.setEntry({ name: "" })}
         >
-          <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length}/>
+          <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length} />
           <SelectButton selection={selection} disabled={disabled || creating} />
         </CollectionHeading>
         <div className="activity-toolbar">
@@ -520,30 +539,61 @@ export default function ActivityCollection({
                 requestFocus({ row: id });
               }}
             />
-          ) : search}
+          ) : (
+            search
+          )}
           {filters}
           <div className="activity-grouping">
-            <select aria-label="Group by" value={group}
-              onChange={e => chooseGroup(e.target.value as ActivityGroup)}>
+            <select
+              aria-label="Group by"
+              value={group}
+              onChange={(e) => chooseGroup(e.target.value as ActivityGroup)}
+            >
               <option value="">No grouping</option>
-              {groupFields.filter(k => k !== "region" || canGroupRegions).map(k =>
-                <option key={k} value={k}>Group by {facets[k].toLowerCase()}</option>
-              )}
+              {groupFields
+                .filter((k) => k !== "region" || canGroupRegions)
+                .map((k) => (
+                  <option key={k} value={k}>
+                    Group by {facets[k].toLowerCase()}
+                  </option>
+                ))}
             </select>
             <>
-              <button className="icon" data-hint="Expand all" aria-label="Expand all" disabled={!field}
-                onClick={() => fold(groups.map(g => g.key), false)}><ChevronsUpDown size={16} /></button>
-              <button className="icon" data-hint="Collapse all" aria-label="Collapse all" disabled={!field}
-                onClick={() => fold(groups.map(g => g.key), true)}><ChevronsDownUp size={16} /></button>
+              <button
+                className="icon"
+                data-hint="Expand all"
+                aria-label="Expand all"
+                disabled={!field}
+                onClick={() =>
+                  fold(
+                    groups.map((g) => g.key),
+                    false,
+                  )
+                }
+              >
+                <ChevronsUpDown size={16} />
+              </button>
+              <button
+                className="icon"
+                data-hint="Collapse all"
+                aria-label="Collapse all"
+                disabled={!field}
+                onClick={() =>
+                  fold(
+                    groups.map((g) => g.key),
+                    true,
+                  )
+                }
+              >
+                <ChevronsDownUp size={16} />
+              </button>
             </>
           </div>
           <select
             className="activity-sort"
             aria-label="Sort activities"
             value={order + (descending ? "-" : "+")}
-            onChange={(e) =>
-              sort(e.target.value.slice(0, -1) as Column, e.target.value.endsWith("-"))
-            }
+            onChange={(e) => sort(e.target.value.slice(0, -1) as Column, e.target.value.endsWith("-"))}
           >
             {keys.flatMap((k) =>
               ["+", "-"].map((d) => (
@@ -554,7 +604,11 @@ export default function ActivityCollection({
             )}
           </select>
           <ViewMenu label="Columns" icon={<Columns3 size={16} />} className="outline-new columns-toggle">
-            {view === "list" && <span className="compact-columns-note">Widen the list to see location, category and duration.</span>}
+            {view === "list" && (
+              <span className="compact-columns-note">
+                Widen the list to see location, category and duration.
+              </span>
+            )}
             {keys.slice(1).map((k) => (
               <label key={k}>
                 <input
@@ -570,15 +624,23 @@ export default function ActivityCollection({
                 {headers[k]}
               </label>
             ))}
-            <button type="button" className="activity-link" onClick={() => update({ ...settings, hidden: [], widths: {} })}>
+            <button
+              type="button"
+              className="activity-link"
+              onClick={() => update({ ...settings, hidden: [], widths: {} })}
+            >
               Reset columns
             </button>
           </ViewMenu>
           {layout}
-          {groupError && <div className="filter-chips" role="alert">
-            Couldn’t save grouping on this device.
-            <button className="activity-link" onClick={() => chooseGroup(preferred)}>Retry</button>
-          </div>}
+          {groupError && (
+            <div className="filter-chips" role="alert">
+              Couldn’t save grouping on this device.
+              <button className="activity-link" onClick={() => chooseGroup(preferred)}>
+                Retry
+              </button>
+            </div>
+          )}
         </div>
       </div>
       <div className={"activity-scroll " + view} ref={scroller}>
@@ -600,8 +662,7 @@ export default function ActivityCollection({
                         e.preventDefault();
                         resize(
                           k,
-                          e.currentTarget.parentElement!.offsetWidth +
-                            (e.key === "ArrowLeft" ? -16 : 16),
+                          e.currentTarget.parentElement!.offsetWidth + (e.key === "ArrowLeft" ? -16 : 16),
                         );
                       }
                     }}
@@ -638,19 +699,19 @@ export default function ActivityCollection({
           {groups.map(({ key, label, items }) => {
             const closed = collapsed.has(key);
             return [
-              field && <h3 className="activity-group" key={key}>
-                <button aria-expanded={!closed} onClick={() => fold([key], !closed)}>
-                  <ChevronRight size={16} aria-hidden="true" />
-                  {label || "Unassigned"} <span>{items.length}</span>
-                </button>
-              </h3>,
+              field && (
+                <h3 className="activity-group" key={key}>
+                  <button aria-expanded={!closed} onClick={() => fold([key], !closed)}>
+                    <ChevronRight size={16} aria-hidden="true" />
+                    {label || "Unassigned"} <span>{items.length}</span>
+                  </button>
+                </h3>
+              ),
               !closed && items.map(render),
             ];
           })}
           {!shown.length && !pinned.length && (
-            <p>
-              {rows.length ? "No matching activities." : "Add a name to save your first activity."}
-            </p>
+            <p>{rows.length ? "No matching activities." : "Add a name to save your first activity."}</p>
           )}
           {routines}
         </div>

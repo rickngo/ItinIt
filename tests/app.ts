@@ -17,8 +17,10 @@ let count = 0;
 export { base as test };
 // A second tab in the same browser is the same person on the same trip.
 function planner(page: Page) {
-  const known = [page, ...page.context().pages()].map((p) => planners.get(p)).find(Boolean) ??
-    { n: 1000 + base.info().workerIndex * 1000 + ++count, id: newId() };
+  const known = [page, ...page.context().pages()].map((p) => planners.get(p)).find(Boolean) ?? {
+    n: 1000 + base.info().workerIndex * 1000 + ++count,
+    id: newId(),
+  };
   planners.set(page, known);
   return known;
 }

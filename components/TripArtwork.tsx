@@ -6,11 +6,7 @@ export function Swallow() {
     <>
       <svg viewBox="0 0 51 39" aria-hidden="true" fill="currentColor">
         <path d="M1 24c9 1 15-.6 20-3.7C16 14 13 6 12 1c11 6 17 9 21 14 6-2 10-7 14-2l4 1.5-6 1C34 29 23.5 27.8 19 28l-17 9 10-11z" />
-        <path
-          d="M27 24c-2-5-6-9-9-14 8 4 14 8 16 11z"
-          fill="var(--art-paper)"
-          opacity=".55"
-        />
+        <path d="M27 24c-2-5-6-9-9-14 8 4 14 8 16 11z" fill="var(--art-paper)" opacity=".55" />
         <path d="M32 14Q38 4 44 1l-4 9Z" fill="var(--sun)" />
       </svg>
       <span>ItinIt</span>
@@ -23,30 +19,12 @@ function Pagoda() {
       <path d="M-.8 0h1.6l.5 20h-2.6Z" />
       <circle r="1.6" cy="3" />
       {Array.from({ length: 6 }, (_, i) => (
-        <path
-          key={i}
-          d={"M-2 " + (6 + 1.8 * i) + "h4"}
-          stroke="currentColor"
-          strokeWidth="1.05"
-        />
+        <path key={i} d={"M-2 " + (6 + 1.8 * i) + "h4"} stroke="currentColor" strokeWidth="1.05" />
       ))}
       {[0, 1, 2, 3, 4].map((i) => (
-        <g
-          key={i}
-          transform={
-            "translate(0 " +
-            (16 + i * 10.5) +
-            ") scale(" +
-            (1 + 0.118 * i) +
-            " 1)"
-          }
-        >
+        <g key={i} transform={"translate(0 " + (16 + i * 10.5) + ") scale(" + (1 + 0.118 * i) + " 1)"}>
           <path d="M-16 6Q-7 6-2 0H2Q7 6 16 6l1-1-1 2-8 1v2h-2v5H-6v-5h-2V8l-8-1-1-2z" />
-          <path
-            d="M-6.5 9h13M-4 10v2M4 10v2M0 10v2"
-            stroke="var(--mist)"
-            strokeWidth=".7"
-          />
+          <path d="M-6.5 9h13M-4 10v2M4 10v2M0 10v2" stroke="var(--mist)" strokeWidth=".7" />
         </g>
       ))}
     </g>
@@ -54,22 +32,14 @@ function Pagoda() {
 }
 function Pine({ x, y, s }: { x: number; y: number; s: number }) {
   return (
-    <g
-      fill="currentColor"
-      transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s.toFixed(3)})`}
-    >
+    <g fill="currentColor" transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s.toFixed(3)})`}>
       <path d="M-.8 2l.2-8-7 .4 4-3-2.4.1 4.3-3.3-3.8.5 3.6-3.6-1.9.7L0-22l3.1 8-2-.5 3.9 4-3.5-.65L6-7.3 3-8l4 2.5L.6-6l.4 8Z" />
     </g>
   );
 }
 function Daybreak({ kyoto }: { kyoto: boolean }) {
   return (
-    <svg
-      className="mountains"
-      viewBox="0 0 540 96"
-      preserveAspectRatio="xMidYMax meet"
-      aria-hidden="true"
-    >
+    <svg className="mountains" viewBox="0 0 540 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <circle cx="207" cy="40" r="27" fill="var(--sun)" />
       <path
         d="M131 29h76m-54 4h26m39 8h60m-69 3h30M114 52h49"
@@ -85,10 +55,7 @@ function Daybreak({ kyoto }: { kyoto: boolean }) {
         fill="var(--ridge)"
         d="M0 96q46-5 88-23l21-9 17-4 16-10 17-3 28 12 22 6 39-6 20-7 13 2 21 7 27 3 41-15 15-2 18 10 27 6 33 15 22 8 44 10z"
       />
-      <path
-        fill="var(--mist)"
-        d="M15 96q62-7 93-16l22-7 10-1 17-5 17-2 38 1 45-3 86 5 44 10 44 18Z"
-      />
+      <path fill="var(--mist)" d="M15 96q62-7 93-16l22-7 10-1 17-5 17-2 38 1 45-3 86 5 44 10 44 18Z" />
       <path
         stroke="var(--art-paper)"
         strokeWidth="2"
@@ -120,10 +87,7 @@ function Daybreak({ kyoto }: { kyoto: boolean }) {
             key={i}
             x={296 + i * 4.7}
             y={74 + Math.abs(i - 15) * 0.98}
-            s={
-              0.09 +
-              (1 - Math.abs(i - 15) / 20) * (0.65 + 0.5 * Math.cos(i * 2.31))
-            }
+            s={0.09 + (1 - Math.abs(i - 15) / 20) * (0.65 + 0.5 * Math.cos(i * 2.31))}
           />
         ))}
         {Array.from({ length: 24 }, (_, i) => (
@@ -135,33 +99,16 @@ function Daybreak({ kyoto }: { kyoto: boolean }) {
           />
         ))}
       </g>
-      <g
-        fill="none"
-        stroke="var(--slate)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      >
+      <g fill="none" stroke="var(--slate)" strokeWidth="1.5" strokeLinecap="round">
         <path d="M105 27q6 0 9 4 2-5 8-7m2 12q4-1 6 2 3-4 7-4m-2-17q4 0 6 3 3-4 6-4" />
       </g>
     </svg>
   );
 }
-function Flower({
-  x,
-  y,
-  r,
-  s,
-}: {
-  x: number;
-  y: number;
-  r: number;
-  s: number;
-}) {
+function Flower({ x, y, r, s }: { x: number; y: number; r: number; s: number }) {
   return (
     <g
-      transform={
-        "translate(" + x + " " + y + ") rotate(" + r + ") scale(" + s + ")"
-      }
+      transform={"translate(" + x + " " + y + ") rotate(" + r + ") scale(" + s + ")"}
       fill="var(--petal)"
       stroke="currentColor"
       strokeWidth=".95"
@@ -170,11 +117,7 @@ function Flower({
       {[0, 72, 144, 216, 288].map((n) => (
         <g key={n} transform={"rotate(" + n + ")"}>
           <path d="M0 0C-4-4-14-15-3-18l3 3 3-3C12-14 8-5 0 0Z" />
-          <path
-            fill="none"
-            strokeWidth=".5"
-            d="M-1-2q-4-4-4-10M1-2q5-6 3-11M0-5v-5"
-          />
+          <path fill="none" strokeWidth=".5" d="M-1-2q-4-4-4-10M1-2q5-6 3-11M0-5v-5" />
         </g>
       ))}
       <circle r="2.3" fill="currentColor" />
@@ -212,10 +155,7 @@ function Blossom() {
           [317, 70, 32],
           [365, 15, -14],
         ].map(([x, y, r], i) => (
-          <g
-            key={i}
-            transform={"translate(" + x + " " + y + ") rotate(" + r + ")"}
-          >
+          <g key={i} transform={"translate(" + x + " " + y + ") rotate(" + r + ")"}>
             <path fill="var(--branch)" d="M0 0Q11-9 25-2 17 7 0 0Z" />
             <path d="m0 0 20-2" />
           </g>
@@ -247,11 +187,7 @@ export const TripArtwork = memo(function TripArtwork({
 }) {
   return (
     <div className="trip-art" aria-hidden="true">
-      {design === "daybreak" ? (
-        <Daybreak kyoto={/\bkyoto\b|京都/i.test(destination)} />
-      ) : (
-        <Blossom />
-      )}
+      {design === "daybreak" ? <Daybreak kyoto={/\bkyoto\b|京都/i.test(destination)} /> : <Blossom />}
     </div>
   );
 });

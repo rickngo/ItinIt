@@ -6,7 +6,8 @@ import { applyItem } from "../lib/planning";
 import { agendaItems, type Trip } from "../lib/model";
 
 const button = (p: Page, name: string | RegExp) => p.getByRole("button", { name, exact: true });
-const visit = (p: Page, name: string) => p.locator(".ag-scroll").getByRole("button", { name: new RegExp("^" + name + ",") });
+const visit = (p: Page, name: string) =>
+  p.locator(".ag-scroll").getByRole("button", { name: new RegExp("^" + name + ",") });
 const heading = (p: Page, name: string) => p.getByRole("heading", { level: 1, name });
 const status = (p: Page) => p.locator(".save-state");
 const notes = (p: Page) => p.locator(".visit-panel:visible").getByLabel("Visit notes");
@@ -33,8 +34,10 @@ async function invite(owner: Page, friend: Page, n = person()) {
   return n;
 }
 
-const find = (trip: Trip, title: string) => agendaItems(trip).find((i) => i.title === title && i.kind === "visit")!;
-const edited = (trip: Trip, title: string, change: object) => applyItem(trip, { ...find(trip, title), ...change });
+const find = (trip: Trip, title: string) =>
+  agendaItems(trip).find((i) => i.title === title && i.kind === "visit")!;
+const edited = (trip: Trip, title: string, change: object) =>
+  applyItem(trip, { ...find(trip, title), ...change });
 const renamed = (trip: Trip, from: string, to: string): Trip => ({
   ...trip,
   activities: trip.activities.map((a) => (a.name === from ? { ...a, name: to } : a)),
@@ -99,7 +102,11 @@ test.describe("starting", () => {
   });
 
   test("a failed load says so and can be retried", async ({ page }) => {
-    await page.route("**/rpc/itinit_load_trips", (route) => route.fulfill({ status: 500, json: { message: "Down" } }), { times: 1 });
+    await page.route(
+      "**/rpc/itinit_load_trips",
+      (route) => route.fulfill({ status: 500, json: { message: "Down" } }),
+      { times: 1 },
+    );
     await open(page);
     await expect(heading(page, "Your trips didn’t load")).toBeVisible();
     await button(page, "Try again").click();
@@ -180,7 +187,10 @@ test.describe("sharing", () => {
     await button(friend, "Edit trip").click();
     await expect(button(friend, "Delete trip")).toHaveCount(0);
     await button(friend, "Leave trip").click();
-    await friend.getByRole("dialog", { name: "Leave trip?" }).getByRole("button", { name: "Leave trip" }).click();
+    await friend
+      .getByRole("dialog", { name: "Leave trip?" })
+      .getByRole("button", { name: "Leave trip" })
+      .click();
     await expect(heading(friend, "No trips yet")).toBeVisible();
     expect((await read(page)).travelers).toEqual(before.travelers);
     await expect(rpc(n, "delete_trip", tripId(page))).rejects.toThrow();
@@ -284,7 +294,10 @@ test.describe("live changes", () => {
     await expect(notes(friend)).toHaveValue("Copy me first");
     expect(await friend.evaluate(() => localStorage.getItem("itinit.offline.v1"))).not.toBeNull();
     await friend.locator(".visit-panel:visible").getByRole("button", { name: "Cancel" }).click();
-    await friend.getByRole("button", { name: /^Discard/ }).click({ timeout: 1500 }).catch(() => {});
+    await friend
+      .getByRole("button", { name: /^Discard/ })
+      .click({ timeout: 1500 })
+      .catch(() => {});
     await expect(heading(friend, "No trips yet")).toBeVisible();
     expect(await friend.evaluate(() => localStorage.getItem("itinit.offline.v1"))).toBeNull();
   });
@@ -337,14 +350,21 @@ test.describe("offline", () => {
     await open(page);
     await expect(visit(page, "Morning coffee")).toBeVisible();
     // The page and its scripts are kept in the background.
-    await expect.poll(() => page.evaluate(async () => {
-      const cache = await caches.open("itinit-shell-1");
-      return !!(await cache.match("/")) && (await cache.keys()).length > 3;
-    })).toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const cache = await caches.open("itinit-shell-1");
+          return !!(await cache.match("/")) && (await cache.keys()).length > 3;
+        }),
+      )
+      .toBe(true);
     await page.waitForTimeout(500);
   }
 
-  test("reads the last trip without a connection and returns to planning with one", async ({ page, context }) => {
+  test("reads the last trip without a connection and returns to planning with one", async ({
+    page,
+    context,
+  }) => {
     await ready(page);
     await context.setOffline(true);
     await expect(status(page)).toHaveText("Offline");
@@ -361,7 +381,10 @@ test.describe("offline", () => {
     await expect(button(page, "Edit trip")).toBeVisible();
   });
 
-  test("opens the copy when the server can't be reached, and keeps nothing after signing out", async ({ page, context }) => {
+  test("opens the copy when the server can't be reached, and keeps nothing after signing out", async ({
+    page,
+    context,
+  }) => {
     await ready(page);
     await context.route(fixtureUrl + "/**", (route) => route.abort());
     await page.reload();

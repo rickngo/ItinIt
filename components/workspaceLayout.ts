@@ -1,7 +1,7 @@
 // CSS pixels shared by the private workspace and its agenda.
 export const railWidth = 72;
 export const timeGutter = 58;
-export const libraryWidth = (width: number) => width >= 1320 ? 241 : width <= 850 ? 214 : 224;
+export const libraryWidth = (width: number) => (width >= 1320 ? 241 : width <= 850 ? 214 : 224);
 
 export function readableDays(width: number, density = "Auto") {
   const auto = density === "Auto";
@@ -14,8 +14,6 @@ export function readableDays(width: number, density = "Auto") {
 export function navigation(width: number) {
   if (width <= 730) return "compact";
   // Budget for both sidebar states.
-  const costsDay = (space: number) =>
-    readableDays(space) > readableDays(space - railWidth);
-  return width <= 850 || costsDay(width - libraryWidth(width)) || costsDay(width)
-    ? "tabs" : "rail";
+  const costsDay = (space: number) => readableDays(space) > readableDays(space - railWidth);
+  return width <= 850 || costsDay(width - libraryWidth(width)) || costsDay(width) ? "tabs" : "rail";
 }

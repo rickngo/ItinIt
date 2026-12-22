@@ -72,31 +72,38 @@ test("select all shown and bulk changes omit collapsed rows", async ({ page }) =
   await headings(page).nth(1).click();
   await button(page, "Select all shown").click();
   await button(page, "Edit activities").click();
-  await page.getByRole("dialog").getByLabel(/Suggested duration/).fill("47");
+  await page
+    .getByRole("dialog")
+    .getByLabel(/Suggested duration/)
+    .fill("47");
   await button(page, "Apply changes").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const saved = await read(page);
-  expect(saved.activities.filter(a => a.suggestedDuration === 47).map(a => a.regionId))
-    .toEqual(Array(3).fill("region-Downtown Kyoto"));
+  expect(saved.activities.filter((a) => a.suggestedDuration === 47).map((a) => a.regionId)).toEqual(
+    Array(3).fill("region-Downtown Kyoto"),
+  );
   expect(saved.visits).toEqual(sampleTrip.visits);
 });
 
 test("calendar-plus schedules the chosen duplicate in a grouped gallery", async ({ page }) => {
   const trip = structuredClone(sampleTrip);
-  const first = trip.activities.find(a => a.name === "Kyoto Railway Museum")!;
-  const second = trip.activities.find(a => a.name === "Evening on the Kamo River")!;
+  const first = trip.activities.find((a) => a.name === "Kyoto Railway Museum")!;
+  const second = trip.activities.find((a) => a.name === "Evening on the Kamo River")!;
   first.name = second.name = "Print studio";
   await start(page, trip);
   await group(page).selectOption("region");
   await button(page, "Card view").click();
-  const schedule = page.locator(`[data-activity="${second.id}"]`).getByRole("button", { name: "Schedule Print studio" });
+  const schedule = page
+    .locator(`[data-activity="${second.id}"]`)
+    .getByRole("button", { name: "Schedule Print studio" });
   await expect(schedule).toHaveAccessibleDescription(/Downtown Kyoto/);
   await schedule.press("Enter");
   await button(page, "Add visit").press("Enter");
   await expect(page.locator(".visit-panel:visible")).toHaveCount(0);
   const saved = await read(page);
-  expect(saved.dayIdeas.filter(i => [first.id, second.id].includes(i.activityId)).map(i => i.activityId))
-    .toEqual([second.id]);
+  expect(
+    saved.dayIdeas.filter((i) => [first.id, second.id].includes(i.activityId)).map((i) => i.activityId),
+  ).toEqual([second.id]);
 });
 
 test("restores a failed device preference without changing trip records", async ({ page }) => {
@@ -127,12 +134,17 @@ test("restores a failed device preference without changing trip records", async 
 async function filter(page: Page, facet: string, ...names: string[]) {
   const menu = page.getByRole("group", { name: "Filters", exact: true });
   await page.locator(".activity-toolbar .view-menu-button", { hasText: "Filters" }).click();
-  await menu.locator("summary").filter({ hasText: RegExp("^" + facet) }).click();
+  await menu
+    .locator("summary")
+    .filter({ hasText: RegExp("^" + facet) })
+    .click();
   for (const name of names) await menu.getByRole("checkbox", { name, exact: true }).check();
   await page.keyboard.press("Escape");
 }
 
-test("filters open over the list, name what is chosen and clear without losing grouping", async ({ page }) => {
+test("filters open over the list, name what is chosen and clear without losing grouping", async ({
+  page,
+}) => {
   await start(page);
   await group(page).selectOption("category");
   const head = page.locator(".activity-head");
@@ -188,9 +200,9 @@ test("search starts at the top and keyboard hints distinguish group and repeat a
   await group(page).press("Tab");
   await expect(button(page, "Expand all")).toBeFocused();
   const scroll = page.locator(".activity-scroll");
-  await scroll.evaluate(el => el.scrollTop = 360);
+  await scroll.evaluate((el) => (el.scrollTop = 360));
   await page.getByLabel("Search activities", { exact: true }).fill("a");
-  await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBe(0);
+  await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBe(0);
   const repeat = button(page, "Add another visit to Bamboo grove walk");
   await repeat.focus();
   await expect(page.locator(".hint")).toHaveText("Add another visit");

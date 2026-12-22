@@ -13,17 +13,22 @@ async function openSettings(page: Page) {
   if (!(await page.locator("#settings-menu").isVisible())) await button(page, "Settings").click();
 }
 
-test("keeps the horizontal position when dropping a Library activity or moving its visit", async ({ page }) => {
+test("keeps the horizontal position when dropping a Library activity or moving its visit", async ({
+  page,
+}) => {
   await open(page);
   const board = grid(page);
   await expect(button(page, "Next day")).toBeEnabled();
-  await board.evaluate(el => { el.scrollLeft = 45; });
-  const position = await board.evaluate(el => el.scrollLeft);
-  expect(position).toBe(45);
-  const frame = () => board.evaluate(el => {
-    const { x, y, width, height } = el.getBoundingClientRect();
-    return { x, y, width, height };
+  await board.evaluate((el) => {
+    el.scrollLeft = 45;
   });
+  const position = await board.evaluate((el) => el.scrollLeft);
+  expect(position).toBe(45);
+  const frame = () =>
+    board.evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    });
   const initialFrame = await frame();
 
   const name = "Kyoto Railway Museum";
@@ -34,17 +39,26 @@ test("keeps the horizontal position when dropping a Library activity or moving i
   });
   const scheduled = day(page, "2027-04-06").locator(".ag-event").filter({ hasText: name });
   await expect(scheduled).toBeVisible();
-  expect(await board.evaluate(el => el.scrollLeft)).toBe(position);
+  expect(await board.evaluate((el) => el.scrollLeft)).toBe(position);
   expect(await frame()).toEqual(initialFrame);
   const feedback = page.locator(".saved-feedback");
   await expect(feedback).toContainText(/Kyoto Railway Museum.*Apr 6/);
 
   // Hold the save so the pending layout is visible even on fast devices.
   const addButton = page.locator('[data-ag-header="2027-04-08"] .ag-add');
-  await addButton.evaluate(el => el.setAttribute("data-test-original", ""));
+  await addButton.evaluate((el) => el.setAttribute("data-test-original", ""));
   let release = () => {};
-  const held = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/api/trips", async route => { await held; await route.continue(); }, { times: 1 });
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/api/trips",
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   try {
     await scheduled.dragTo(day(page, "2027-04-08"), {
       sourcePosition: { x: 12, y: 8 },
@@ -59,7 +73,7 @@ test("keeps the horizontal position when dropping a Library activity or moving i
   await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
   await expect(scheduled).toHaveCount(0);
   await expect(feedback).toContainText(/Kyoto Railway Museum.*Apr 8/);
-  expect(await board.evaluate(el => el.scrollLeft)).toBe(position);
+  expect(await board.evaluate((el) => el.scrollLeft)).toBe(position);
   expect(await frame()).toEqual(initialFrame);
   await page.reload();
   await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
@@ -69,12 +83,15 @@ test("pans toward either edge during a drag and speeds up closer to the edge", a
   await open(page, { ...sampleTrip, endDate: "2027-04-18" });
   const board = grid(page);
   await expect(button(page, "Next day")).toBeEnabled();
-  const scrollLeft = () => board.evaluate(el => el.scrollLeft);
-  const { left, right } = await board.evaluate(el => ({
+  const scrollLeft = () => board.evaluate((el) => el.scrollLeft);
+  const { left, right } = await board.evaluate((el) => ({
     left: el.getBoundingClientRect().left + el.querySelector(".ag-pager")!.clientWidth,
     right: el.getBoundingClientRect().left + el.clientWidth,
   }));
-  const source = (await page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" }).boundingBox())!;
+  const source = (await page
+    .locator("aside .idea-card")
+    .filter({ hasText: "Kyoto Railway Museum" })
+    .boundingBox())!;
   const y = (await day(page).boundingBox())!.y + 25;
   const aim = async (x: number) => {
     await page.mouse.move(x, y, { steps: 4 });
@@ -84,7 +101,7 @@ test("pans toward either edge during a drag and speeds up closer to the edge", a
     await aim(x);
     const before = await scrollLeft();
     await page.waitForTimeout(240);
-    return await scrollLeft() - before;
+    return (await scrollLeft()) - before;
   };
 
   await page.mouse.move(source.x + 10, source.y + 6);
@@ -102,11 +119,15 @@ test("pans toward either edge during a drag and speeds up closer to the edge", a
   await aim(right - 21);
   const beforeDrop = await scrollLeft();
   await page.mouse.up();
-  await expect(day(page, "2027-04-18").locator(".ag-event").filter({ hasText: "Kyoto Railway Museum" })).toBeVisible();
-  expect(Math.abs(await scrollLeft() - beforeDrop)).toBeLessThanOrEqual(4);
+  await expect(
+    day(page, "2027-04-18").locator(".ag-event").filter({ hasText: "Kyoto Railway Museum" }),
+  ).toBeVisible();
+  expect(Math.abs((await scrollLeft()) - beforeDrop)).toBeLessThanOrEqual(4);
 });
 
-test("keeps the date, stay and time axis pinned and restores independent zoom and view settings", async ({ page }) => {
+test("keeps the date, stay and time axis pinned and restores independent zoom and view settings", async ({
+  page,
+}) => {
   await open(page);
   const days = page.getByLabel("Visible days");
   const zoom = page.getByLabel("Grid zoom");
@@ -125,7 +146,7 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
   const [a, b] = await Promise.all([date.boundingBox(), stay.boundingBox()]);
   await openSettings(page);
   await zoom.selectOption("Detailed");
-  await grid(page).evaluate(el => el.scrollTop = 390);
+  await grid(page).evaluate((el) => (el.scrollTop = 390));
   await expect(page.locator(".ag-tick").getByText("2 PM", { exact: true })).toBeInViewport();
   expect((await date.boundingBox())!.y).toEqual(a!.y);
   expect((await stay.boundingBox())!.y).toEqual(b!.y);
@@ -135,10 +156,10 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
   await expect(zoom).toHaveCount(0);
   await expect(date).toBeInViewport();
   await button(page, "Grid").press("Enter");
-  await expect.poll(() => grid(page).evaluate(el => el.scrollTop)).toBe(390);
+  await expect.poll(() => grid(page).evaluate((el) => el.scrollTop)).toBe(390);
   await openSettings(page);
   await zoom.selectOption("Fit day");
-  await expect.poll(() => grid(page).evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThan(2);
+  await expect.poll(() => grid(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThan(2);
   await button(page, "Anytime").click();
   await expect(page.locator(".ag-anytime").getByText("Browse the bookshops", { exact: true })).toBeHidden();
   await button(page, "Focus mode").click();
@@ -156,7 +177,9 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
   await expect(date).toBeInViewport();
 });
 
-test("previews personal card fields, keeps the booking mark, and remembers the style across trips", async ({ page }) => {
+test("previews personal card fields, keeps the booking mark, and remembers the style across trips", async ({
+  page,
+}) => {
   await open(page);
   const card = visit(page, "Pottery studio visit");
   await expect(card.locator(".lucide-palette")).toBeVisible();
@@ -170,7 +193,14 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
   await openSettings(page);
   await button(page, "Card style").click();
   await button(page, "Custom").click();
-  for (const label of ["Activity icon", "Time range", "Duration", "Category name", "Location or region", "Traveler interest"])
+  for (const label of [
+    "Activity icon",
+    "Time range",
+    "Duration",
+    "Category name",
+    "Location or region",
+    "Traveler interest",
+  ])
     await page.getByRole("checkbox", { name: label }).click();
   const sample = button(page, "Custom");
   await expect(sample).toContainText(/1h 30m.*Activity.*Gion.*You/);
@@ -209,7 +239,9 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
   await expect(card).toHaveAttribute("data-style", "Custom");
 });
 
-test("selects a gap by keyboard and proposes an editable transport route between visits", async ({ page }) => {
+test("selects a gap by keyboard and proposes an editable transport route between visits", async ({
+  page,
+}) => {
   await open(page);
   const gap = button(page, "Add activity on 2027-04-05 at 11:30 AM · 1h gap");
   await gap.focus();
@@ -231,7 +263,7 @@ test("selects a gap by keyboard and proposes an editable transport route between
   await dialog.getByLabel("Duration (min)").fill("50");
   await dialog.getByRole("button", { name: "Add transport", exact: true }).click();
   await expect(day(page)).toContainText("Market entrance");
-  const separator = day(page).locator('.ag-gap[data-short=true]');
+  const separator = day(page).locator(".ag-gap[data-short=true]");
   await expect(separator).toHaveCount(1);
   await expect(separator.locator(".ag-add-gap")).toHaveAccessibleName(/10m gap/);
   await page.reload();
@@ -240,7 +272,9 @@ test("selects a gap by keyboard and proposes an editable transport route between
   await expect(day(page)).toContainText("Market entrance");
 });
 
-test("includes early trains and late-night visits in both views even outside custom planning hours", async ({ page }) => {
+test("includes early trains and late-night visits in both views even outside custom planning hours", async ({
+  page,
+}) => {
   await open(page);
   await openSettings(page);
   await button(page, "Planning hours").click();
@@ -287,7 +321,9 @@ test("includes early trains and late-night visits in both views even outside cus
   await expect(day(page)).toContainText(long);
 });
 
-test("previews overlaps during real resizing, keeps an intentional conflict and protects a booking", async ({ page }) => {
+test("previews overlaps during real resizing, keeps an intentional conflict and protects a booking", async ({
+  page,
+}) => {
   await open(page);
   const coffee = visit(page, "Morning coffee");
   const handle = button(page, "Resize Morning coffee");
@@ -329,10 +365,10 @@ test("Now uses destination time and never follows the clock while planning", asy
   await expect(day(page)).toBeInViewport();
   await button(page, "Now").click();
   await expect(current).toBeInViewport();
-  await grid(page).evaluate(el => el.scrollTop = 120);
+  await grid(page).evaluate((el) => (el.scrollTop = 120));
   await page.clock.fastForward(60000);
   await expect(current).toHaveText("Now · 10:33 PM");
-  expect(await grid(page).evaluate(el => el.scrollTop)).toBe(120);
+  expect(await grid(page).evaluate((el) => el.scrollTop)).toBe(120);
   await button(page, "List").click();
   await expect(current).toBeVisible();
 });
@@ -357,20 +393,30 @@ test("keeps small Fit day openings clickable and Now clear of a booked activity"
   await button(page, "Cancel").click();
   const train = visit(page, "Train to the airport");
   await expect(train.locator(".ag-leg-times")).toBeVisible();
-  expect(await train.locator(".ag-leg-times").evaluate(e => e.scrollWidth <= e.clientWidth &&
-    e.getBoundingClientRect().bottom <= e.closest("article")!.getBoundingClientRect().bottom)).toBe(true);
+  expect(
+    await train
+      .locator(".ag-leg-times")
+      .evaluate(
+        (e) =>
+          e.scrollWidth <= e.clientWidth &&
+          e.getBoundingClientRect().bottom <= e.closest("article")!.getBoundingClientRect().bottom,
+      ),
+  ).toBe(true);
   const current = day(page, "2027-04-07").locator(".ag-now");
   await expect(page.locator(".ag-today-clock")).toHaveText("Today · 2:24 PM");
   await expect(current.locator("span")).toHaveClass("ag-sr");
   await expect(visit(page, "Pottery studio visit").getByRole("img", { name: "Booked" })).toBeVisible();
-  await expect(page.locator('[data-ag-overnight="2027-04-06"] button'))
-    .toHaveAccessibleDescription(/Tuesday.*April 6.*Booked/);
+  await expect(page.locator('[data-ag-overnight="2027-04-06"] button')).toHaveAccessibleDescription(
+    /Tuesday.*April 6.*Booked/,
+  );
   await button(page, "List").click();
   await expect(day(page, "2027-04-07").locator(".ag-now + article")).toContainText("Pottery studio visit");
   await expect(train.locator(".ag-leg-endpoints")).toHaveCount(0);
   await expect(train.locator("button")).toHaveAccessibleName(/Tokyo time/);
   await button(page, "Focus mode").click();
-  await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(/Check out.*Hana House.*April 10.*Booked/);
+  await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(
+    /Check out.*Hana House.*April 10.*Booked/,
+  );
 });
 
 test("keeps a failed card preference in the session and retries the same selection", async ({ page }) => {
@@ -389,7 +435,9 @@ test("keeps a failed card preference in the session and retries the same selecti
   await button(page, "Card style").click();
   await button(page, "Outline").click();
   await button(page, "Apply").click();
-  await expect(page.getByRole("alert").filter({ hasText: "card style" })).toContainText("card style changed for this session");
+  await expect(page.getByRole("alert").filter({ hasText: "card style" })).toContainText(
+    "card style changed for this session",
+  );
   const card = visit(page, "Morning coffee");
   await expect(card).toHaveAttribute("data-style", "Outline");
   await button(page, "Retry").click();
@@ -398,7 +446,9 @@ test("keeps a failed card preference in the session and retries the same selecti
   await expect(card).toHaveAttribute("data-style", "Outline");
 });
 
-test("reviews a booked stay before moving its nights and preserves the booking on reload", async ({ page }) => {
+test("reviews a booked stay before moving its nights and preserves the booking on reload", async ({
+  page,
+}) => {
   await open(page);
   const first = page.locator('[data-ag-overnight="2027-04-05"]');
   const next = page.locator('[data-ag-overnight="2027-04-06"]');
@@ -412,7 +462,9 @@ test("reviews a booked stay before moving its nights and preserves the booking o
   await review.getByRole("button", { name: "Confirm move" }).click();
   await expect(first.getByRole("button", { name: "Add stay" })).toBeVisible();
   await page.reload();
-  await expect(next.getByRole("button", { name: "Check in Hana House" })).toHaveAccessibleDescription(/Check booking · Booked for Apr 5 – Apr 10/);
+  await expect(next.getByRole("button", { name: "Check in Hana House" })).toHaveAccessibleDescription(
+    /Check booking · Booked for Apr 5 – Apr 10/,
+  );
   await next.getByRole("button", { name: "Check in Hana House" }).click();
   await expect(page.getByRole("dialog").getByLabel("Checkout")).toHaveValue("2027-04-11");
 });
@@ -436,13 +488,17 @@ test.describe("touch agenda", () => {
   test("moves a visit in List using the day and time fields", async ({ page }) => {
     await open(page);
     await button(page, "List").tap();
-    await day(page).getByRole("button", { name: /^Morning coffee,/ }).tap();
+    await day(page)
+      .getByRole("button", { name: /^Morning coffee,/ })
+      .tap();
     const editor = page.getByRole("dialog");
     await editor.getByLabel("Day", { exact: true }).fill("2027-04-08");
     await editor.getByLabel("Start time").fill("07:00");
     await editor.getByLabel("End time").fill("07:30");
     await button(page, "Save changes").tap();
-    await expect(day(page, "2027-04-08").getByRole("button", { name: /Morning coffee.*7:00–7:30 AM/ })).toBeInViewport();
+    await expect(
+      day(page, "2027-04-08").getByRole("button", { name: /Morning coffee.*7:00–7:30 AM/ }),
+    ).toBeInViewport();
     await page.reload();
     await expect(day(page)).not.toContainText("Morning coffee");
     await expect(day(page, "2027-04-08")).toContainText("Morning coffee");
@@ -450,7 +506,9 @@ test.describe("touch agenda", () => {
   });
 });
 
-test("drag feedback names the overlap, preserves the saved idea and never rearranges other plans", async ({ page }) => {
+test("drag feedback names the overlap, preserves the saved idea and never rearranges other plans", async ({
+  page,
+}) => {
   await open(page);
   const source = page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" });
   const target = day(page, "2027-04-07");
@@ -473,26 +531,41 @@ test("drag feedback names the overlap, preserves the saved idea and never rearra
   await expect(original).toHaveAttribute("data-ag-entry", existingId!);
   await expect(original).toContainText("2:00–3:30 PM");
   await expect(original.locator(".ag-marks .lucide-badge-check")).toBeVisible();
-  expect(await original.locator(".ag-event-time").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(await original.locator(".ag-event-time").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   await button(page, "List").click();
   await expect(target.getByRole("button", { name: /^Kyoto Railway Museum,.*Time conflict/ })).toBeVisible();
-  await expect(target.getByRole("button", { name: /^Pottery studio visit,.*Booked.*Time conflict/ })).toBeVisible();
-  await page.locator("aside summary").filter({hasText: /^Scheduled/}).click();
+  await expect(
+    target.getByRole("button", { name: /^Pottery studio visit,.*Booked.*Time conflict/ }),
+  ).toBeVisible();
+  await page
+    .locator("aside summary")
+    .filter({ hasText: /^Scheduled/ })
+    .click();
   await expect(source).toBeVisible();
 });
 
-test("keeps a two-week group's choices, short visits, shared plans and connecting clocks in both views", async ({ page }) => {
+test("keeps a two-week group's choices, short visits, shared plans and connecting clocks in both views", async ({
+  page,
+}) => {
   const trip = structuredClone(sampleTrip);
   trip.endDate = "2027-04-18";
   const row = (id: string) => newRow(trip, id);
   const range = (a: string, b: string) => makeRange("2027-04-08", a, b, trip.timeZone);
-  trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map(name => ({ ...row(name), name }));
+  trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map((name) => ({ ...row(name), name }));
   trip.activities.push(
     { ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "hotel" },
     { ...trip.activities[0], ...row("air"), name: "Flight", kind: "transport", subcategory: "Flight" },
   );
-  trip.stays.push({ ...row("bay"), activityId: "inn", checkIn: "2027-04-10", checkOut: "2027-04-15", bookings: [] });
-  const activity = (name: string) => trip.activities.find(a => a.name === name)!.id;
+  trip.stays.push({
+    ...row("bay"),
+    activityId: "inn",
+    checkIn: "2027-04-10",
+    checkOut: "2027-04-15",
+    bookings: [],
+  });
+  const activity = (name: string) => trip.activities.find((a) => a.name === name)!.id;
   const first = activity("Kyoto Railway Museum");
   const second = activity("Matcha parfait");
   for (const [id, activityId, start, end] of [
@@ -500,24 +573,52 @@ test("keeps a two-week group's choices, short visits, shared plans and connectin
     ["snack", second, "14:00", "14:15"],
     ["coffee", activity("Morning coffee"), "14:15", "14:30"],
   ]) {
-    trip.visits.push({ ...row(id), time: range(start, end), plan: { kind: "activity", activityId },
-      bookings: id === "art" ? [{ activityId, reference: "Fictional" }] : [], regionBlockId: null });
+    trip.visits.push({
+      ...row(id),
+      time: range(start, end),
+      plan: { kind: "activity", activityId },
+      bookings: id === "art" ? [{ activityId, reference: "Fictional" }] : [],
+      regionBlockId: null,
+    });
   }
-  trip.splits.push({ ...row("paths"), title: "Free time", time: range("14:00", "16:00"), paths: [
-    { id: "museum", name: "Museum", travelerIds: ["Bea", "Mai"], visitIds: ["art", "coffee"] },
-    { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"], visitIds: ["snack"] },
-  ] });
-  trip.visits.push({ ...row("choice"), time: range("17:00", "18:00"),
-    plan: { kind: "choice", label: "Afternoon options", candidateActivityIds: [first, second], primaryActivityId: null },
-    regionBlockId: null, bookings: [{ activityId: second }] });
-  const tokyo = "Asia/Tokyo", la = "America/Los_Angeles", ny = "America/New_York";
+  trip.splits.push({
+    ...row("paths"),
+    title: "Free time",
+    time: range("14:00", "16:00"),
+    paths: [
+      { id: "museum", name: "Museum", travelerIds: ["Bea", "Mai"], visitIds: ["art", "coffee"] },
+      { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"], visitIds: ["snack"] },
+    ],
+  });
+  trip.visits.push({
+    ...row("choice"),
+    time: range("17:00", "18:00"),
+    plan: {
+      kind: "choice",
+      label: "Afternoon options",
+      candidateActivityIds: [first, second],
+      primaryActivityId: null,
+    },
+    regionBlockId: null,
+    bookings: [{ activityId: second }],
+  });
+  const tokyo = "Asia/Tokyo",
+    la = "America/Los_Angeles",
+    ny = "America/New_York";
   for (const [from, to, startDay, start, zone, endDay, end, arrival] of [
     ["HND", "LAX", "2027-04-16", "00:30", tokyo, "2027-04-15", "18:30", la],
     ["LAX", "JFK", "2027-04-15", "22:30", la, "2027-04-16", "06:45", ny],
   ]) {
     const time = { start: ticketEndpoint(startDay, start, zone), end: ticketEndpoint(endDay, end, arrival) };
-    trip.visits.push({ ...row(from), time, flightTime: time, route: { from, to },
-      plan: { kind: "activity", activityId: "air" }, bookings: [], regionBlockId: null });
+    trip.visits.push({
+      ...row(from),
+      time,
+      flightTime: time,
+      route: { from, to },
+      plan: { kind: "activity", activityId: "air" },
+      bookings: [],
+      regionBlockId: null,
+    });
   }
   validateTrip(trip);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -538,11 +639,15 @@ test("keeps a two-week group's choices, short visits, shared plans and connectin
   await expect(museum).toHaveCount(0);
   await button(page, "List").click();
   await expect(paths.locator("option:checked")).toHaveText("Jo");
-  await expect(group.getByRole("button", { name: /^Matcha parfait,/ })).not.toHaveAccessibleName(/Time conflict/);
+  await expect(group.getByRole("button", { name: /^Matcha parfait,/ })).not.toHaveAccessibleName(
+    /Time conflict/,
+  );
   await page.getByLabel("Viewing itinerary").selectOption({ label: "Bea" });
   await expect(museum).toBeVisible();
   await expect(group).toContainText("Picnic by the canal");
-  await expect(group.getByRole("button", { name: /^Afternoon options,/ })).toHaveAccessibleName(/Undecided.*Booked: Matcha parfait/);
+  await expect(group.getByRole("button", { name: /^Afternoon options,/ })).toHaveAccessibleName(
+    /Undecided.*Booked: Matcha parfait/,
+  );
   await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(/Hana House.*Bay Inn/);
   for (const view of ["List", "Grid"]) {
     await button(page, view).click();

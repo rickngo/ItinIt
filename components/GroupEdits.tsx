@@ -411,11 +411,7 @@ function PlanChanges({
           {task === "duplicate" && (
             <p>Copies have independent schedules. Bookings, references and seats stay on the originals.</p>
           )}
-          {task === "remove" && (
-            <p>
-              Activities stay in your library.
-            </p>
-          )}
+          {task === "remove" && <p>Activities stay in your library.</p>}
           {!!scope.blocks.length && (
             <p>
               Includes {scope.visits.filter((v) => v.regionBlockId && scope.ids.has(v.regionBlockId)).length}{" "}

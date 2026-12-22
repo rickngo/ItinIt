@@ -6,25 +6,23 @@ import { validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 
 test.use({ reducedMotion: "reduce" });
-const button = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const plans = (page: Page) => page.locator(".day-places:popover-open");
-const explore = (page: Page, day: string) =>
-  page.locator(`[data-ag-header="${day}"] button.ag-place`);
+const explore = (page: Page, day: string) => page.locator(`[data-ag-header="${day}"] button.ag-place`);
 const trips = async (page: Page) => JSON.stringify(await read(page));
 
 test("keeps theme, light level and illustration personal without changing trips or custom colors", async ({
   page,
 }) => {
-  await page.addInitScript((id) => {
-    if (!localStorage.getItem("itinit.appearance")) {
-      localStorage.setItem("itinit.appearance", "dark");
-      localStorage.setItem(
-        "itinit.colors." + id,
-        JSON.stringify({ activity: "#c44267" }),
-      );
-    }
-  }, uid(account(page)) + "." + tripId(page));
+  await page.addInitScript(
+    (id) => {
+      if (!localStorage.getItem("itinit.appearance")) {
+        localStorage.setItem("itinit.appearance", "dark");
+        localStorage.setItem("itinit.colors." + id, JSON.stringify({ activity: "#c44267" }));
+      }
+    },
+    uid(account(page)) + "." + tripId(page),
+  );
   await open(page);
   const html = page.locator("html");
   const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" });
@@ -57,9 +55,7 @@ test("keeps theme, light level and illustration personal without changing trips 
   await expect(page.getByLabel("Trip illustration")).not.toBeChecked();
 });
 
-test("recovers a failed theme preference and follows the top navigation order", async ({
-  page,
-}) => {
+test("recovers a failed theme preference and follows the top navigation order", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
   await open(page);
   await expect(page.locator("html")).toHaveAttribute("data-design", "daybreak");
@@ -75,9 +71,7 @@ test("recovers a failed theme preference and follows the top navigation order", 
   });
   await button(page, "Settings").click();
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
-  await expect(page.locator("#settings-menu").getByRole("alert")).toContainText(
-    "until you reload",
-  );
+  await expect(page.locator("#settings-menu").getByRole("alert")).toContainText("until you reload");
   await expect(page.locator("html")).toHaveAttribute("data-design", "rosewood");
   await button(page, "Retry saving").click();
   await expect(page.locator("#settings-menu").getByRole("alert")).toHaveCount(0);
@@ -110,7 +104,12 @@ test("keeps Settings below its toggle and scrollable on short screens", async ({
   await open(page);
   const toggle = button(page, "Settings");
   const menu = page.getByRole("dialog", { name: "Settings" });
-  for (const [width, height] of [[1440, 900], [1024, 640], [800, 420], [390, 844]]) {
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 640],
+    [800, 420],
+    [390, 844],
+  ]) {
     await page.setViewportSize({ width, height });
     await toggle.click();
     await expect(menu).toBeVisible();
@@ -144,15 +143,11 @@ test("opens Planning hours and Card style as pages of one settings menu", async 
   await expect(menu).toBeVisible();
 });
 
-test("keeps an open visit draft and the original ticket while switching themes", async ({
-  page,
-}) => {
+test("keeps an open visit draft and the original ticket while switching themes", async ({ page }) => {
   await open(page);
   await explore(page, "2027-04-07").click();
   await plans(page).getByText("Pottery studio visit").click();
-  const day = page
-    .locator(".activity-panel:visible")
-    .getByLabel("Day", { exact: true });
+  const day = page.locator(".activity-panel:visible").getByLabel("Day", { exact: true });
   await day.fill("2027-04-08");
   await button(page, "Settings").click();
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
@@ -163,29 +158,22 @@ test("keeps an open visit draft and the original ticket while switching themes",
   await expect(day).toHaveValue("2027-04-08");
   await button(page, "Save changes").click();
   await button(page, "Confirm move").click();
-  await expect(page.locator(".saved-feedback")).toContainText(
-    /Apr 8.*Reserved for Apr 7/,
-  );
+  await expect(page.locator(".saved-feedback")).toContainText(/Apr 8.*Reserved for Apr 7/);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-design", "explorer");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await explore(page, "2027-04-08").click();
-  await expect(
-    plans(page).getByRole("button").filter({ hasText: "Pottery studio visit" }),
-  ).toContainText(/Check booking.*Booked for Apr 7.*2:00 PM.*3:30 PM/);
+  await expect(plans(page).getByRole("button").filter({ hasText: "Pottery studio visit" })).toContainText(
+    /Check booking.*Booked for Apr 7.*2:00 PM.*3:30 PM/,
+  );
 });
 
-test("the day overview names the booked alternative independently of the primary", async ({
-  page,
-}) => {
+test("the day overview names the booked alternative independently of the primary", async ({ page }) => {
   const trip = structuredClone(sampleTrip);
-  const idFor = (name: string) =>
-    trip.activities.find((a) => a.name === name)!.id;
+  const idFor = (name: string) => trip.activities.find((a) => a.name === name)!.id;
   const studio = idFor("Pottery studio visit"),
     coffee = idFor("Morning coffee");
-  const visit = trip.visits.find((v) =>
-    v.bookings.some((b) => b.activityId === studio),
-  )!;
+  const visit = trip.visits.find((v) => v.bookings.some((b) => b.activityId === studio))!;
   visit.plan = {
     kind: "choice",
     label: "Birthday outing",
@@ -195,9 +183,7 @@ test("the day overview names the booked alternative independently of the primary
   validateTrip(trip);
   await open(page, trip);
   await explore(page, "2027-04-07").click();
-  const row = plans(page)
-    .getByRole("button")
-    .filter({ hasText: "Morning coffee" });
+  const row = plans(page).getByRole("button").filter({ hasText: "Morning coffee" });
   await expect(row).toContainText("Booked: Pottery studio visit");
   await expect(row).not.toContainText("Booked: Morning coffee");
 });
@@ -266,8 +252,11 @@ test("uses two corner sizes and the same shapes in every theme", async ({ page }
 });
 
 test("uses only the text sizes and hint style listed in DESIGN.md", { tag: "@rules" }, () => {
-  const files = ["app", "components"].flatMap(folder =>
-    readdirSync(folder).filter(name => /\.(css|tsx)$/.test(name)).map(name => folder + "/" + name));
+  const files = ["app", "components"].flatMap((folder) =>
+    readdirSync(folder)
+      .filter((name) => /\.(css|tsx)$/.test(name))
+      .map((name) => folder + "/" + name),
+  );
   const sizes = new Set([".6875rem", ".75rem", ".8125rem", ".875rem", "1rem", "1.25rem", "1.5rem", "2rem"]);
   for (const file of files) {
     const text = readFileSync(file, "utf8");
@@ -275,8 +264,14 @@ test("uses only the text sizes and hint style listed in DESIGN.md", { tag: "@rul
       expect(text.match(/<(?:button|span|a|i|b|small|div|select)\b[^>]*\stitle=/g), file).toBeNull();
       continue;
     }
-    const used = [...text.matchAll(/font-size:\s*([^;}]+)|(?:font|--[\w-]*place):[^;}]*?([\d.]+(?:rem|px|em))(?=[/\s])/g)]
-      .map(match => (match[1] ?? match[2]).trim().replace(/^0\./, ".")).filter(size => /^[\d.]/.test(size));
-    expect(used.filter(size => !sizes.has(size)), file).toEqual([]);
+    const used = [
+      ...text.matchAll(/font-size:\s*([^;}]+)|(?:font|--[\w-]*place):[^;}]*?([\d.]+(?:rem|px|em))(?=[/\s])/g),
+    ]
+      .map((match) => (match[1] ?? match[2]).trim().replace(/^0\./, "."))
+      .filter((size) => /^[\d.]/.test(size));
+    expect(
+      used.filter((size) => !sizes.has(size)),
+      file,
+    ).toEqual([]);
   }
 });

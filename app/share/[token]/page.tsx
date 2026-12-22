@@ -11,11 +11,7 @@ export const metadata = {
   referrer: "no-referrer",
 } as const;
 
-export default async function SharedTrip({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+export default async function SharedTrip({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!cloudConfigured || !/^[a-f0-9]{64}$/.test(token)) notFound();
   const client = createClient(supabaseUrl, supabaseKey, {

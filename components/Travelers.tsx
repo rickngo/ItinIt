@@ -410,9 +410,7 @@ export function Travelers({
           setName={setPending}
           add={(name) => setGuests([...guests, { ...newRow(trip), name }])}
         />
-        <small>
-          Guests can’t sign in.
-        </small>
+        <small>Guests can’t sign in.</small>
       </div>
     </>,
     editing && (

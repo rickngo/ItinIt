@@ -38,7 +38,9 @@ export function ActivityField({
       : field === "duration"
         ? "Duration (min)"
         : field === "activityNotes"
-          ? activity.kind === "hotel" ? "Hotel notes" : "Notes · shared across visits"
+          ? activity.kind === "hotel"
+            ? "Hotel notes"
+            : "Notes · shared across visits"
           : labels[field];
   const invalid = edits.draft(activity.id)?.invalid === field;
   const props = {
@@ -57,7 +59,8 @@ export function ActivityField({
       : field === "tags"
         ? trip.categories.map((c) => c.name)
         : [];
-  const options = subcategories[values.category === "hotel" ? "hotel" : values.category === "food" ? "food" : "activity"];
+  const options =
+    subcategories[values.category === "hotel" ? "hotel" : values.category === "food" ? "food" : "activity"];
   const control =
     field === "category" ? (
       <select
@@ -103,13 +106,7 @@ export function ActivityField({
           type={field === "url" ? "url" : field.startsWith("policy") ? "time" : "text"}
           list={suggestions.length ? id : undefined}
           placeholder={
-            field === "title"
-              ? "Name"
-              : inline
-                ? "—"
-                : field === "tags"
-                  ? "Separate with commas"
-                  : "Optional"
+            field === "title" ? "Name" : inline ? "—" : field === "tags" ? "Separate with commas" : "Optional"
           }
         />
         {suggestions.length > 0 && (
@@ -134,15 +131,13 @@ export function ActivityField({
 }
 
 /** Every field an activity or hotel has besides its name, in one order everywhere. */
-export function ActivityFieldSet({
-  trip,
-  activity,
-  edits,
-  interest,
-}: FieldProps & { interest?: ReactNode }) {
+export function ActivityFieldSet({ trip, activity, edits, interest }: FieldProps & { interest?: ReactNode }) {
   const values = edits.values(activity);
   const changes = edits.draft(activity.id)?.changes;
-  const tags = values.tags.split(",").map((s) => s.trim()).filter(Boolean);
+  const tags = values.tags
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   const field = (field: Field) => <ActivityField {...{ field, trip, activity, edits }} />;
   return (
     <>
@@ -150,24 +145,33 @@ export function ActivityFieldSet({
         {field("region")}
         {field("subRegion")}
       </div>
-      {activity.kind === "hotel" ? <>
-        {field("subcategory")}
-        <div className="fields">{field("policyIn")}{field("policyOut")}</div>
-        <small>Hotel’s policy, not your times</small>
-      </> : <>
-        <div className="fields">
-          {field("category")}
+      {activity.kind === "hotel" ? (
+        <>
           {field("subcategory")}
-        </div>
-        <div className="fields">
-          {field("duration")}
-          {interest}
-        </div>
-        <small>For new visits</small>
-      </>}
+          <div className="fields">
+            {field("policyIn")}
+            {field("policyOut")}
+          </div>
+          <small>Hotel’s policy, not your times</small>
+        </>
+      ) : (
+        <>
+          <div className="fields">
+            {field("category")}
+            {field("subcategory")}
+          </div>
+          <div className="fields">
+            {field("duration")}
+            {interest}
+          </div>
+          <small>For new visits</small>
+        </>
+      )}
       {field("location")}
       {field("activityNotes")}
-      <details open={!!activity.website || !!changes?.url || !!activity.categoryIds.length || !!changes?.tags}>
+      <details
+        open={!!activity.website || !!changes?.url || !!activity.categoryIds.length || !!changes?.tags}
+      >
         <summary>Website & custom categories</summary>
         <div className="extra">
           {field("url")}
@@ -207,7 +211,11 @@ export function SaveFeedback({
   activity,
   edits,
   busy,
-}: { activity: SavedActivity; edits: ActivityEdits; busy: boolean }) {
+}: {
+  activity: SavedActivity;
+  edits: ActivityEdits;
+  busy: boolean;
+}) {
   const d = edits.draft(activity.id);
   const receipt = edits.receipt?.id === activity.id ? edits.receipt : undefined;
   if (d?.error)
@@ -218,22 +226,17 @@ export function SaveFeedback({
           <div>
             Theirs ·{" "}
             {Object.keys(d.changes)
-              .map(
-                (k) =>
-                  labels[k as Field] + " — " + (edits.savedValues(activity)[k as Field] || "empty"),
-              )
+              .map((k) => labels[k as Field] + " — " + (edits.savedValues(activity)[k as Field] || "empty"))
               .join(", ")}
           </div>
         )}
         <div className="buttons">
-          {!d.invalid && <button className="outline-new" disabled={busy} onClick={() => edits.retry(activity)}>
-            {d.conflict ? "Keep mine" : "Retry"}
-          </button>}
-          <button
-            className="outline-new"
-            disabled={busy}
-            onClick={() => edits.discard(activity.id)}
-          >
+          {!d.invalid && (
+            <button className="outline-new" disabled={busy} onClick={() => edits.retry(activity)}>
+              {d.conflict ? "Keep mine" : "Retry"}
+            </button>
+          )}
+          <button className="outline-new" disabled={busy} onClick={() => edits.discard(activity.id)}>
             {d.conflict ? "Use theirs" : "Discard edits"}
           </button>
         </div>

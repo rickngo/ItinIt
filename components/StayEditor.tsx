@@ -58,9 +58,10 @@ function missingAfterEdit(trip: Trip, before: HotelStay, after: HotelStay) {
   return Array.from(groups, ([key, names]) => {
     const days = key.split(",");
     const who = names.length === people.length && people.length > 1 ? "Everyone" : names.join(", ");
-    const dates = days.length > 2 && addDays(days[0], days.length - 1) === days.at(-1)
-      ? formatDate(days[0]) + " – " + formatDate(days.at(-1)!)
-      : days.map((day) => formatDate(day)).join(", ");
+    const dates =
+      days.length > 2 && addDays(days[0], days.length - 1) === days.at(-1)
+        ? formatDate(days[0]) + " – " + formatDate(days.at(-1)!)
+        : days.map((day) => formatDate(day)).join(", ");
     return who ? who + " · " + dates : dates;
   });
 }
@@ -101,9 +102,14 @@ export default function StayEditor({
   });
   const [options, setOptions] = useState<Candidate[]>(() =>
     original
-      ? stayOptions(original).map((o) => candidate(hotels.find((a) => a.id === o.activityId)!, original))
+      ? stayOptions(original).map((o) =>
+          candidate(
+            hotels.find((a) => a.id === o.activityId)!,
+            original,
+          ),
+        )
       : editor.stayCandidates
-        ? editor.stayCandidates.map(id => candidate(hotels.find(a => a.id === id)!))
+        ? editor.stayCandidates.map((id) => candidate(hotels.find((a) => a.id === id)!))
         : [candidate(hotels.find((a) => a.id === initial.activityId) ?? blank())],
   );
   const drafts = useRef(new Map<string, Candidate>());
@@ -339,7 +345,11 @@ export default function StayEditor({
             <>
               <h3>
                 {formatDate(initial.date!)} ·{" "}
-                {info.override && !info.override.travelerId ? "Everyone" : (person ? labels.get(person.id) ?? person.name : "Your night")}
+                {info.override && !info.override.travelerId
+                  ? "Everyone"
+                  : person
+                    ? (labels.get(person.id) ?? person.name)
+                    : "Your night"}
               </h3>
               <label>
                 Night
@@ -667,7 +677,9 @@ export default function StayEditor({
                   {multi && <div>Dates apply to all {options.length} hotels.</div>}
                   {original &&
                     !samePeople(original.travelerIds ?? trip.travelers.map((t) => t.id), guests) && (
-                      <div>Staying · {travelerNames(trip, guests, undefined, labels) || "Choose travelers"}</div>
+                      <div>
+                        Staying · {travelerNames(trip, guests, undefined, labels) || "Choose travelers"}
+                      </div>
                     )}
                   {!!missing.length && <strong>No stay yet · {missing.join(" / ")}</strong>}
                   {stale
@@ -687,10 +699,19 @@ export default function StayEditor({
                     const name = hotels.find((a) => a.id === b.activityId)?.name;
                     const keeping = stay.bookings.some((row) => row.activityId === b.activityId);
                     return (
-                      <strong key={b.activityId} className={keeping && sameDates(b.reserved ?? original, dates) &&
-                        stay.activityId === original.activityId && !!stay.comparing === !!original.comparing &&
-                        stay.bookings.find(row => row.activityId === b.activityId)?.reference === b.reference
-                          ? "reservation-detail" : undefined}>
+                      <strong
+                        key={b.activityId}
+                        className={
+                          keeping &&
+                          sameDates(b.reserved ?? original, dates) &&
+                          stay.activityId === original.activityId &&
+                          !!stay.comparing === !!original.comparing &&
+                          stay.bookings.find((row) => row.activityId === b.activityId)?.reference ===
+                            b.reference
+                            ? "reservation-detail"
+                            : undefined
+                        }
+                      >
                         {name} · {keeping ? "Reserved" : "Removing confirmation"} ·{" "}
                         {dateRange(b.reserved ?? original)}. Your booking won’t change.
                       </strong>
@@ -709,7 +730,13 @@ export default function StayEditor({
               {error}
             </span>
           )}
-          <button type="button" className="outline-new" disabled={busy} onClick={cancel} data-hint={editor.dirty ? "Discard unsaved changes" : undefined}>
+          <button
+            type="button"
+            className="outline-new"
+            disabled={busy}
+            onClick={cancel}
+            data-hint={editor.dirty ? "Discard unsaved changes" : undefined}
+          >
             Cancel
           </button>
           <button className="primary" disabled={busy || (!override && adding)}>
@@ -718,13 +745,19 @@ export default function StayEditor({
         </footer>
       </form>
       {deleting && original && (
-        <RemoveDialog name={original.comparing ? "stay" : hotels.find((a) => a.id === original.activityId)?.name ?? "stay"}
-          busy={busy} close={() => setDeleting(false)}
-          remove={() => save(deleteEntry(trip, original.id), original.checkIn)}>
+        <RemoveDialog
+          name={
+            original.comparing ? "stay" : (hotels.find((a) => a.id === original.activityId)?.name ?? "stay")
+          }
+          busy={busy}
+          close={() => setDeleting(false)}
+          remove={() => save(deleteEntry(trip, original.id), original.checkIn)}
+        >
           <p>{dateRange(original)}</p>
           {original.bookings.map((b) => (
             <strong key={b.activityId}>
-              {hotels.find((a) => a.id === b.activityId)?.name} · {b.reference} · Your booking won’t be canceled.
+              {hotels.find((a) => a.id === b.activityId)?.name} · {b.reference} · Your booking won’t be
+              canceled.
             </strong>
           ))}
         </RemoveDialog>

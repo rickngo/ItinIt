@@ -91,10 +91,7 @@ export function NoTrips({ account, store }: { account: Account; store: TripsStor
         <button className={invited ? "outline-new" : "primary"} onClick={() => create(true)}>
           <Plus size={16} aria-hidden="true" /> Create trip
         </button>
-        <button
-          className="activity-link"
-          onClick={() => void signOut().catch((e) => setError(message(e)))}
-        >
+        <button className="activity-link" onClick={() => void signOut().catch((e) => setError(message(e)))}>
           Use another account
         </button>
         {error && <p role="alert">{error}</p>}

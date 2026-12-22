@@ -13,19 +13,27 @@ const plan = (title: string) => agendaItems(sampleTrip).find((item) => item.titl
 const coffee = plan("Morning coffee");
 
 test("keeping one version leaves everything else the other person changed", { tag: "@rules" }, () => {
-  const theirs = applyItem(applyItem(sampleTrip, { ...coffee, time: "08:30", endTime: "09:30" }),
-    { ...plan("Kiyomizu"), notes: "Bring cash" });
+  const theirs = applyItem(applyItem(sampleTrip, { ...coffee, time: "08:30", endTime: "09:30" }), {
+    ...plan("Kiyomizu"),
+    notes: "Bring cash",
+  });
   const mine = keepMine(sampleTrip, applyItem(sampleTrip, { ...coffee, notes: "By the window" }), theirs);
   const after = agendaItems(mine);
   expect(after.find((i) => i.id === coffee.id)).toMatchObject({ time: "08:00", notes: "By the window" });
   expect(after.find((i) => i.title.startsWith("Kiyomizu"))!.notes).toBe("Bring cash");
-  expect(theirs.visits.find((v) => v.id === coffee.id)!.revision)
-    .toBe(mine.visits.find((v) => v.id === coffee.id)!.revision);
+  expect(theirs.visits.find((v) => v.id === coffee.id)!.revision).toBe(
+    mine.visits.find((v) => v.id === coffee.id)!.revision,
+  );
 });
 
 test("a review of changes calls people by the names on the calendar", { tag: "@rules" }, () => {
   const group = structuredClone(sampleTrip);
-  group.travelers = ["Kai", "Mia"].map((name) => ({ id: "traveler-" + name, tripId: group.id, revision: 1, name }));
+  group.travelers = ["Kai", "Mia"].map((name) => ({
+    id: "traveler-" + name,
+    tripId: group.id,
+    revision: 1,
+    name,
+  }));
   const labels = itineraryNames(group, [{ id: "traveler-Kai", name: "Olive", initial: "T" }]);
   const next = structuredClone(group);
   next.visits.find((v) => v.id === coffee.id)!.notes = "By the window";
@@ -51,8 +59,9 @@ for (const choice of ["Keep mine", "Use theirs"])
     await expect(panel(page)).toHaveCount(0);
     const mine = choice === "Keep mine";
     await expect(card(page, "Morning coffee")).toContainText(mine ? "8:00" : "8:30");
-    expect(agendaItems(await read(page)).find((i) => i.id === coffee.id))
-      .toMatchObject(mine ? { time: "08:00", notes: "By the window" } : { time: "08:30", notes: coffee.notes });
+    expect(agendaItems(await read(page)).find((i) => i.id === coffee.id)).toMatchObject(
+      mine ? { time: "08:00", notes: "By the window" } : { time: "08:30", notes: coffee.notes },
+    );
     await expect(button(page, "Resume")).toHaveCount(0);
   });
 
@@ -80,7 +89,10 @@ test("says Offline in words", async ({ page, context }) => {
 
 test("switching a new plan to transport leaves no empty draft", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: /^Add an activity on/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Add an activity on/ })
+    .first()
+    .click();
   await button(page, "More options").click();
   await page.getByRole("combobox", { name: /^Type/ }).selectOption("transport");
   await expect(page.getByRole("dialog", { name: "Add transport" })).toBeVisible();
@@ -94,7 +106,9 @@ test("quick clicks on Next day all count", async ({ page }) => {
   await open(page);
   await expect(button(page, "Next day")).toBeEnabled();
   const left = () => page.locator(".ag-scroll").evaluate((el) => el.scrollLeft);
-  const days = await page.locator("[data-ag-header]").evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetLeft));
+  const days = await page
+    .locator("[data-ag-header]")
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetLeft));
   const next = (await button(page, "Next day").boundingBox())!;
   for (let i = 0; i < 2; i++) await page.mouse.click(next.x + 8, next.y + 8);
   await expect.poll(left).toBe(days[2] - days[0]);
@@ -135,8 +149,12 @@ test("a crash offers a way back to the saved plan", async ({ page }) => {
 });
 
 test("only the trip rules' own reasons reach the traveler", { tag: "@rules" }, () => {
-  expect(databaseMessage({ code: "42501", message: "Unlink this traveler first" })).toBe("Unlink this traveler first");
-  expect(databaseMessage({ code: "XX000", message: "connection slots are reserved" })).toMatch(/^Something went wrong/);
+  expect(databaseMessage({ code: "42501", message: "Unlink this traveler first" })).toBe(
+    "Unlink this traveler first",
+  );
+  expect(databaseMessage({ code: "XX000", message: "connection slots are reserved" })).toMatch(
+    /^Something went wrong/,
+  );
   expect(databaseMessage({ message: "JWT expired" })).toMatch(/^Something went wrong/);
 });
 
