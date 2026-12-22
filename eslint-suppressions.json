@@ -9,11 +9,6 @@
       "count": 1
     }
   },
-  "components/Agenda.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "components/AgendaSettings.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1

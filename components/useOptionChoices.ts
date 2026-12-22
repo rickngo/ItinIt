@@ -1,5 +1,5 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { type Item, type TimeRange, type Trip } from "@/lib/model";
+import type { Item, TimeRange, Trip } from "@/lib/model";
 import { type OptionDecision, optionBooking } from "./Options";
 
 type OptionChoices = {

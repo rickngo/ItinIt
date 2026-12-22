@@ -1,0 +1,133 @@
+import { useMemo } from "react";
+import { nightInfo } from "@/lib/accommodation";
+import { agendaItems, clockFields, flightLandings, timeMinutes, tripDays } from "@/lib/model";
+import { dayPlaces } from "./DayPlaces";
+import { useItineraryNames } from "./ItineraryNames";
+import { agendaScale, isTimed, splitSpans, transportSpans } from "./agendaLayout";
+import type { AgendaOptions } from "./agendaProps";
+
+/** What the calendar shows: its plans, days, hours and column widths, and what the traveler may do. */
+export function useAgendaPlan(options: AgendaOptions, available: number) {
+  const { now, onAdd, onEdit, onMove, onResize, readOnly, selection, settings, travelerId, trip } = options;
+  const labels = useItineraryNames();
+  const items = useMemo(() => agendaItems(trip, travelerId), [trip, travelerId]);
+  const landings = useMemo(() => flightLandings(trip, undefined, travelerId), [trip, travelerId]);
+  const timed = useMemo(() => items.filter(isTimed).flatMap(transportSpans), [items]);
+  const stays = items.filter((item) => item.kind === "stay");
+  const places = useMemo(() => dayPlaces(items), [items]);
+  const days = useMemo(() => {
+    const dates = timed.map((span) => span.item.date);
+    return tripDays({
+      startDate: [trip.startDate, ...dates].sort()[0],
+      endDate: [trip.endDate, ...dates].sort().at(-1)!,
+    });
+  }, [timed, trip.startDate, trip.endDate]);
+  const overnights = useMemo(
+    () =>
+      new Map(
+        tripDays(trip)
+          .slice(0, -1)
+          .map((day) => [day, nightInfo(trip, day, travelerId)]),
+      ),
+    [trip, travelerId],
+  );
+  const list = settings.list;
+  const planningStart = timeMinutes(settings.start);
+  const planningEnd = timeMinutes(settings.end) + (settings.end <= settings.start ? 1440 : 0);
+  const today = now && timeMinutes(now.time);
+  const bounds = useMemo(() => {
+    const windows = trip.splits.map((split) => {
+      const clock = clockFields(split.time);
+      const end = timeMinutes(clock.endTime);
+      const last = end % 1440;
+      const start = timeMinutes(clock.time);
+      return {
+        start: end > 1440 && last ? Math.min(start, Math.max(0, last - 60)) : start,
+        end: end > 1440 ? Math.max(1440, start + 60, last) : end,
+      };
+    });
+    const spans = [...timed, ...windows];
+    return {
+      start: Math.min(...spans.map((span) => span.start)),
+      end: Math.max(...spans.map((span) => span.end)),
+    };
+  }, [trip.splits, timed]);
+  const from = Math.floor(Math.min(planningStart, bounds.start, today ?? Infinity) / 60);
+  const until = Math.ceil(Math.max(planningEnd, bounds.end, today === undefined ? 0 : today + 1) / 60);
+  const hourHeight = { Compact: 40, Comfortable: 53, Detailed: 86, "Fit day": available / (until - from) }[
+    settings.zoom
+  ];
+  const { layoutDay, placement, cardMinimum } = useMemo(() => agendaScale(hourHeight), [hourHeight]);
+  const dayAgenda = useMemo(
+    () =>
+      days.map((day) =>
+        layoutDay(day, timed, splitSpans(trip.splits, day, from * 60, until * 60), from * 60),
+      ),
+    [days, layoutDay, timed, trip.splits, from, until],
+  );
+  const widths = dayAgenda.map(({ columns, regions }) => {
+    const lane = regions.size ? "--ag-region-lane-min" : "--ag-lane-min";
+    return !list && columns > 1 ? `max(var(--ag-day-min), ${columns} * var(${lane}))` : "var(--ag-day-min)";
+  });
+  const hours = Array.from({ length: until - from }, (_, index) => from + index);
+  const hasFlexible = items.some((item) => item.date && !item.blockId && item.kind === "idea");
+  const selecting = selection?.active;
+  const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
+  function pick(id: string) {
+    if (!selection || readOnly) return {};
+    return {
+      "aria-pressed": selecting ? selection.ids.includes(id) : undefined,
+      ...selection.handlers(id, () => {
+        // Range order follows visible dates and local times. A stay or
+        // collapsed suggestion must never slip into a timed range.
+        const source = items.find((i) => i.id === id);
+        const rows =
+          source?.kind === "stay" || source?.kind === "idea"
+            ? items.filter((i) => i.kind === source.kind && i.blockId === source.blockId)
+            : [...items.filter(isTimed), ...trip.splits.map((s) => ({ id: s.id, ...clockFields(s.time) }))];
+        return rows
+          .sort((a, b) => (a.date + "T" + a.time).localeCompare(b.date + "T" + b.time))
+          .map((i) => i.id);
+      }),
+    };
+  }
+  // Selecting plans turns the add buttons off without taking them away.
+  const showAdd = !readOnly && Boolean(onAdd);
+  const canAdd = showAdd && !selecting;
+  const canEdit = !readOnly && Boolean(onEdit);
+  const canMove = !selecting && !readOnly && Boolean(onMove);
+  const canResize = !selecting && !list && !readOnly && Boolean(onResize);
+  return {
+    ...options,
+    labels,
+    items,
+    landings,
+    timed,
+    stays,
+    places,
+    days,
+    overnights,
+    list,
+    planningStart,
+    planningEnd,
+    today,
+    from,
+    until,
+    hourHeight,
+    placement,
+    cardMinimum,
+    dayAgenda,
+    widths,
+    hours,
+    hasFlexible,
+    selecting,
+    severalMonths,
+    pick,
+    showAdd,
+    canAdd,
+    canEdit,
+    canMove,
+    canResize,
+  };
+}
+export type AgendaPlan = ReturnType<typeof useAgendaPlan>;
