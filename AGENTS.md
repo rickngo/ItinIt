@@ -12,6 +12,13 @@ For interface work, follow the [implementation guide](docs/implementation.md). R
 - **Less text.** Prefer the shorter wording, or none when the meaning is already clear. Toolbar actions can be icon buttons with an accessible name and a hint on hover and focus.
 - **Desktop first.** Design and judge the UI on desktop. Phone design is on hold. Keep the phone version usable, without letting it hold back desktop decisions.
 
+## Code rules
+
+- **One job per file.** Split a file or function when it starts doing a second thing.
+- **Reuse before writing.** Look for a component, hook or rule that already does it, and extend that.
+- **Remove what you replace.** Old code, styles and tests go in the same change.
+- **Test each bug fix.** Add a test that fails without the fix.
+
 ## Deciding what to do
 
 Never make decisions based on time, such as deadlines, the trip date or how long work takes. Choose what is best for the project.
