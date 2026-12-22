@@ -928,11 +928,11 @@ function Workspace({
       open(null);
       if (incoming.length) {
         setActive(incoming[0].trip.id);
-        setResult("“" + title + "” was deleted or is no longer shared with you");
+        setSavedNotice("“" + title + "” was deleted or is no longer shared with you");
       } else eraseOffline();
     } else {
       const added = incoming.find((c) => c.role === "editor" && !cloud.some((old) => old.trip.id === c.trip.id));
-      if (added) setResult("“" + added.trip.title + "” is now in My trips");
+      if (added) setSavedNotice("“" + added.trip.title + "” is now in My trips");
     }
     store.apply(incoming);
   });

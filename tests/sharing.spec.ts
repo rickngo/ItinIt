@@ -72,6 +72,18 @@ test.describe("starting", () => {
     await expect(heading(friend, "Kyoto in Spring")).toBeVisible();
   });
 
+  test("an invitation during planning is announced without moving the calendar", async ({ page, friend }) => {
+    await open(page);
+    await open(friend, { ...sampleTrip, title: "Lisbon weekend" });
+    const calendar = friend.locator(".ag-scroll");
+    await expect(visit(friend, "Morning coffee")).toBeVisible();
+    const before = await calendar.boundingBox();
+    await rpc(account(page), "invite_editor", tripId(page), email(account(friend)));
+    await friend.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(friend.getByText("“Kyoto in Spring” is now in My trips")).toBeVisible();
+    expect(await calendar.boundingBox()).toEqual(before);
+  });
+
   test("a failed load says so and can be retried", async ({ page }) => {
     await page.route("**/rpc/itinit_load_trips", (route) => route.fulfill({ status: 500, json: { message: "Down" } }), { times: 1 });
     await open(page);

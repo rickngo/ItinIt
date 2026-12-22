@@ -102,6 +102,8 @@ Use gently rounded controls, soft corners on visits and aligned rows. Preserve t
 
 ## Components
 
+Follow the [UI rules](AGENTS.md#ui-rules) on consistency, special cases and movement.
+
 Use the [theme tokens](app/appearance.css) with the [shared fields](app/globals.css) and [workspace layout](app/workspace.css). Show the active tab with a soft fill in Daybreak and an underline in Rosewood. Use a short underline for the sidebar selection and a two-pixel ring for keyboard focus. Disabled actions retain their labels. **Appearance** in the settings menu changes the whole workspace in this browser. **View** controls the agenda. **Legend** holds personal trip colors.
 
 Use the [shared collection header](components/CollectionHeading.tsx). Anchor the primary action on the left beside the heading, in the same position across the full desktop tabs. Keep the activities entry field below its trigger. Put selection, traveler and sorting tools to the right. In the Library, make the type menu the heading and put a plus opposite it, matching the plus beside each date. Search takes the full width and holds one button for filters, sorting and layout. Show the number of active filters on that button and keep removable filters below search. Reveal the drag handle and an unused heart on hover or focus. Desktop keyboard order follows the visible buttons from left to right. Keep the plus beside each date for scheduling on that day. On the agenda, keep a booking mark even when card details are hidden. Use a warning mark when the original reservation differs from the plan. Keep unchanged reservations in neutral text.

@@ -110,7 +110,6 @@ export function OfflineTrip({ copy, design }: { copy: OfflineCopy; design: Desig
         </header>
         <div className="notice" role="status">
           <strong>Offline</strong> Read-only copy from {formatDate(saved.date)}, {formatTime(saved.time)}.
-          Reconnect to make changes.
         </div>
         <div className="calendar-wrap">
           <Agenda
