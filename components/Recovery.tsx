@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Undo2, Redo2 } from "lucide-react";
 import { CloudConflictError } from "@/lib/cloud";
 import { EditConflict, reverseEdit, type PersonalEdit } from "@/lib/planning";
@@ -96,7 +96,8 @@ export function Recovery({
       block(direction);
     }
   }
-  useEffect(() => {
+  // Before the paint, so that a key pressed as the buttons turn on is not lost.
+  useLayoutEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (
         e.defaultPrevented ||

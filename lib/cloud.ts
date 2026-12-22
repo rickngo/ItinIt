@@ -50,13 +50,18 @@ export class TripAccessError extends Error {
   }
 }
 
+/** What to say about a failed database call. Only our own functions use these codes, with a reason to pass on. */
+export function databaseMessage({ code, message }: { code?: string; message: string }) {
+  return code && ["22023", "40001", "42501"].includes(code) ? message : "Something went wrong. Please try again.";
+}
+
 // Browsers word a dropped connection differently, and none of them helpfully.
-function readable(error: unknown) {
-  const text = error instanceof Error ? error.message : (error as { message?: string })?.message || "";
+function readable(error: { code?: string; message: string }) {
+  console.error(error);
   return new Error(
-    /fetch|network|load failed/i.test(text)
+    /fetch|network|load failed/i.test(error.message)
       ? "Couldn’t connect. Check your connection and try again."
-      : text || "Something went wrong. Please try again.",
+      : databaseMessage(error),
   );
 }
 
@@ -107,7 +112,7 @@ export async function saveAccountName(account: Account, first: string, last: str
     if (latest?.id !== account.id) throw new Error("Sign in again to edit your account.");
     return { updated: latest, conflict: true };
   }
-  if (error) throw new Error(error.message);
+  if (error) throw readable(error);
   return { updated: { ...account, ...accountName.parse(data) }, conflict: false };
 }
 
@@ -116,12 +121,12 @@ export async function signInGoogle(): Promise<void> {
     provider: "google",
     options: { redirectTo: window.location.origin + "/" },
   });
-  if (error) throw error;
+  if (error) throw readable(error);
 }
 
 export async function signOut(): Promise<void> {
   const { error } = await browserClient().auth.signOut({ scope: "local" });
-  if (error) throw error;
+  if (error) throw readable(error);
 }
 
 async function rpc(name: string, args?: Record<string, unknown>) {
@@ -219,7 +224,7 @@ async function writeCloud(method: "POST" | "PATCH", body: unknown): Promise<Clou
     data: { session },
     error,
   } = await browserClient().auth.getSession();
-  if (error) throw error;
+  if (error) throw readable(error);
   if (!session) throw new Error("Sign in to save this trip.");
   const response = await fetch("/api/trips", {
     method,
@@ -231,7 +236,8 @@ async function writeCloud(method: "POST" | "PATCH", body: unknown): Promise<Clou
   }).catch((e) => {
     throw readable(e);
   });
-  const result = await response.json();
+  // A server that is down answers with a page instead.
+  const result = await response.json().catch(() => ({}));
   if (response.status === 403 && method === "POST") throw new TripAccessError();
   if (response.status === 409) throw new CloudConflictError(method === "PATCH" ? result.error : undefined);
   if (!response.ok) throw new Error(result.error || "The trip could not be saved.");
@@ -315,12 +321,12 @@ export function onSignedOut(run: () => void) {
 
 export async function getWarningPreference(): Promise<boolean> {
   const { data, error } = await browserClient().auth.getUser();
-  if (error) throw error;
+  if (error) throw readable(error);
   return data.user?.user_metadata?.skipRegionMoveWarning === true;
 }
 export async function setWarningPreference() {
   const { error } = await browserClient().auth.updateUser({
     data: { skipRegionMoveWarning: true },
   });
-  if (error) throw error;
+  if (error) throw readable(error);
 }

@@ -18,7 +18,7 @@ async function setup(t: Trip, ...editors: number[]) {
   for (const n of editors) await rpc(1, "invite_editor", t.id, email(n));
   return t;
 }
-test("upgrades only valid legacy membership without touching traveler assignments", async () => {
+test("upgrades only valid legacy membership without touching traveler assignments", { tag: "@rules" }, async () => {
   const old = await database();
   try {
     const trip = fixture([]);
@@ -38,7 +38,7 @@ test("upgrades only valid legacy membership without touching traveler assignment
   }
 });
 
-test("first claim wins and failed switches, unlinking, revocation and reclaiming are trip scoped", async () => {
+test("first claim wins and failed switches, unlinking, revocation and reclaiming are trip scoped", { tag: "@rules" }, async () => {
   const trip = await setup(fixture(), 2, 3);
   const other = await setup(fixture(), 2);
   const change = (n: number, rev: number, action: string, id: string, from?: string) =>
@@ -73,7 +73,7 @@ test("first claim wins and failed switches, unlinking, revocation and reclaiming
   expect((await row(2, other.id)).access.selfId).toBe("John");
 });
 
-test("ordinary saves cannot rewrite links, remove travelers or restore a retired ID", async () => {
+test("ordinary saves cannot rewrite links, remove travelers or restore a retired ID", { tag: "@rules" }, async () => {
   const t = await setup(fixture(), 2);
   const { trip } = await row(2, t.id);
   const next = deleteTraveler(trip, "John", true, [owner]);
@@ -119,12 +119,12 @@ test.describe("local account sessions", () => {
     await preferred.fill("Nori");
     await p.route(
       "**/rpc/itinit_save_name",
-      (r) => r.fulfill({ status: 400, json: { message: "Save failed" } }),
+      (r) => r.fulfill({ status: 500, json: { code: "XX000", message: "connection slots are reserved" } }),
       { times: 1 },
     );
     await button(p, "Save name").click();
     const alert = p.getByRole("dialog").getByRole("alert");
-    await expect(alert).toContainText("Save failed");
+    await expect(alert).toHaveText("Something went wrong. Please try again.");
     await rpc(5, "save_name", "Newer", "Morgan", "Sam", 0);
     await button(p, "Save name").click();
     await expect(alert).toContainText("Newer Morgan (shown as Sam)");
@@ -156,10 +156,10 @@ test.describe("local account sessions", () => {
     await expect(p.locator(".joined-trip")).toContainText("John");
     await expect(p.locator(".joined-trip")).toContainText("bookings");
     const before = await row(2, t.id);
-    await button(p, "I'm just helping plan").click();
+    await button(p, "I’m just helping plan").click();
     await button(p, "Cancel").click();
     expect((await row(2, t.id)).access).toEqual(before.access);
-    await button(p, "I'm just helping plan").click();
+    await button(p, "I’m just helping plan").click();
     await button(p, "Help plan only").click();
     await expect(p.getByRole("dialog")).toHaveCount(0);
     await p.reload();
@@ -306,7 +306,7 @@ test.describe("local account sessions", () => {
   test("a new traveler joins once and keeps their name through a failed save", async ({ page: p }) => {
     const t = await setup(fixture(), 2);
     await login(p, 2, t.id);
-    await button(p, "I'm a new traveler").click();
+    await button(p, "I’m a new traveler").click();
     await p.getByLabel("Your name").fill("River");
     await p.route("**/api/trips", (route) => route.fulfill({ status: 500, json: { error: "Save failed" } }), {
       times: 1,
@@ -330,7 +330,7 @@ test.describe("local account sessions", () => {
   }) => {
     const t = await setup(fixture(["Amy"]), 2);
     await login(p, 2, t.id);
-    await button(p, "I'm just helping plan").click();
+    await button(p, "I’m just helping plan").click();
     await expect(join(p)).toHaveCount(0);
     await p.reload();
     await manage(p);
@@ -420,7 +420,7 @@ test.describe("local account sessions", () => {
     await row(3, t.id);
     await rpc(3, "change_traveler", t.id, 1, "claim", "John");
     await login(p, 2, t.id);
-    await button(p, "I'm a new traveler").click();
+    await button(p, "I’m a new traveler").click();
     await p.getByLabel("Your name").fill("John");
     await expect(p.getByRole("dialog").getByRole("alert")).toContainText("linked");
     await expect(button(p, "Join trip")).toBeDisabled();
@@ -488,7 +488,7 @@ test.describe("local account sessions", () => {
   });
 });
 
-test("creator, retries and concurrent identical names stay distinct with a split and confirmed stays", async () => {
+test("creator, retries and concurrent identical names stay distinct with a split and confirmed stays", { tag: "@rules" }, async () => {
   const empty = copyTrip(sampleTrip);
   const created = await rpc(1, "save_trip", empty, null);
   expect(created.trip.travelers).toMatchObject([{ id: created.access.selfId, name: "Kai" }]);
@@ -542,7 +542,7 @@ test("creator, retries and concurrent identical names stay distinct with a split
   );
 });
 
-test("migration keeps prior dismissals, deliberate unlinks and active associations unchanged", async () => {
+test("migration keeps prior dismissals, deliberate unlinks and active associations unchanged", { tag: "@rules" }, async () => {
   const old = await database();
   try {
     await old.linksOnly();
@@ -574,7 +574,7 @@ test("migration keeps prior dismissals, deliberate unlinks and active associatio
   }
 });
 
-test("owner correction is atomic and limited to accepted accounts and this trip", async () => {
+test("owner correction is atomic and limited to accepted accounts and this trip", { tag: "@rules" }, async () => {
   const t = await setup(fixture(), 2, 3, 4);
   const other = await setup(fixture(), 2);
   await row(2, t.id);
@@ -601,7 +601,7 @@ test("owner correction is atomic and limited to accepted accounts and this trip"
   expect((await row(2, t.id)).access.selfId).toBe("Johnny");
 });
 
-test("uses a saved preference for new links, keeps a legacy roster, and rejects blank names", async () => {
+test("uses a saved preference for new links, keeps a legacy roster, and rejects blank names", { tag: "@rules" }, async () => {
   await expect(rpc(4, "save_name", " \t ", "", "", "0")).rejects.toThrow(/only name/);
   await rpc(4, "save_name", "Alex", "Morgan", "Lex", 0);
   const trip = await setup(fixture([]), 4);

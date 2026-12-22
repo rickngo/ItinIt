@@ -126,7 +126,7 @@ test("keeps a failed interest update visible across tabs and reloads it without 
     route.fulfill({ status: 500, json: { message: "The server is full" } }), { times: 1 });
   const alert = page.getByRole("main").getByRole("alert");
   await heart.click();
-  await expect(alert).toContainText("The server is full");
+  await expect(alert).toContainText("Something went wrong. Please try again.");
   await button(page, "Transport").click();
   await expect(page.locator(".save-state")).toHaveText("Check activity interest");
   await button(page, "Reload interest").click();

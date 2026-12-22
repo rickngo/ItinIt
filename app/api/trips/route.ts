@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { cloudConfigured, supabaseKey, supabaseUrl } from "@/lib/cloud";
+import { cloudConfigured, databaseMessage, supabaseKey, supabaseUrl } from "@/lib/cloud";
 import { decodeTrip, newRow, travelerAction, validTravelerAccess, type Trip } from "@/lib/model";
 import { addTravelers, deleteTraveler, EditConflict, mergeEdit } from "@/lib/planning";
 
@@ -12,6 +12,11 @@ function database(authorization: string) {
     },
     global: { headers: { Authorization: authorization } },
   });
+}
+
+function failed(error: { code?: string; message: string }, status: number) {
+  console.error(error);
+  return Response.json({ error: databaseMessage(error) }, { status });
 }
 
 export async function POST(request: Request) {
@@ -45,8 +50,7 @@ export async function POST(request: Request) {
     let trip = next;
     if (base) {
       const { data: rows, error } = await db.rpc("itinit_load_trips");
-      if (error)
-        return Response.json({ error: error.message }, { status: error.code === "42501" ? 403 : 502 });
+      if (error) return failed(error, error.code === "42501" ? 403 : 502);
       const latest = rows.find((row: { trip: { id: string } }) => row.trip.id === trip.id);
       if (!latest) return Response.json({ error: "Trip access required." }, { status: 403 });
       try {
@@ -65,12 +69,7 @@ export async function POST(request: Request) {
     });
     if (!error) return Response.json(data);
     if (error.code === "40001" && revision !== null) continue;
-    return Response.json(
-      { error: error.message },
-      {
-        status: error.code === "42501" ? 403 : error.code === "40001" ? 409 : 400,
-      },
-    );
+    return failed(error, error.code === "42501" ? 403 : error.code === "40001" ? 409 : 400);
   }
   return Response.json({ error: "The trip changed. Retry with the latest plan." }, { status: 409 });
 }
@@ -138,5 +137,5 @@ async function changeTraveler(
         });
   if (!error) return Response.json(data);
   if (error.code === "40001") return conflict();
-  return Response.json({ error: error.message }, { status: error.code === "42501" ? 403 : 400 });
+  return failed(error, error.code === "42501" ? 403 : 400);
 }

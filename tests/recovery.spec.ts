@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { changeReview } from "../components/changeReview";
 import { agendaItems, itineraryNames } from "../lib/model";
+import { databaseMessage } from "../lib/cloud";
 import { applyItem, keepMine } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { failNextSave, loseSignals, open, read, test, write } from "./app";
@@ -11,7 +12,7 @@ const panel = (page: Page) => page.locator(".activity-panel:not([hidden])");
 const plan = (title: string) => agendaItems(sampleTrip).find((item) => item.title.startsWith(title))!;
 const coffee = plan("Morning coffee");
 
-test("keeping one version leaves everything else the other person changed", () => {
+test("keeping one version leaves everything else the other person changed", { tag: "@rules" }, () => {
   const theirs = applyItem(applyItem(sampleTrip, { ...coffee, time: "08:30", endTime: "09:30" }),
     { ...plan("Kiyomizu"), notes: "Bring cash" });
   const mine = keepMine(sampleTrip, applyItem(sampleTrip, { ...coffee, notes: "By the window" }), theirs);
@@ -22,7 +23,7 @@ test("keeping one version leaves everything else the other person changed", () =
     .toBe(mine.visits.find((v) => v.id === coffee.id)!.revision);
 });
 
-test("a review of changes calls people by the names on the calendar", () => {
+test("a review of changes calls people by the names on the calendar", { tag: "@rules" }, () => {
   const group = structuredClone(sampleTrip);
   group.travelers = ["Kai", "Mia"].map((name) => ({ id: "traveler-" + name, tripId: group.id, revision: 1, name }));
   const labels = itineraryNames(group, [{ id: "traveler-Kai", name: "Olive", initial: "T" }]);
@@ -114,4 +115,35 @@ test("Escape clears the search, then closes the details panel, and never the Lib
   await expect(panel(page)).toHaveCount(0);
   await search.press("Escape");
   await expect(sidebar).toBeVisible();
+});
+
+test("a crash offers a way back to the saved plan", async ({ page }) => {
+  await open(page);
+  await expect(card(page, "Morning coffee")).toBeVisible();
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("test.crashed")) return;
+    sessionStorage.setItem("test.crashed", "1");
+    window.matchMedia = () => {
+      throw new Error("A broken screen");
+    };
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+  await expect(page.getByText("A broken screen")).toHaveCount(0);
+  await button(page, "Try again").click();
+  await expect(card(page, "Morning coffee")).toBeVisible();
+});
+
+test("only the trip rules' own reasons reach the traveler", { tag: "@rules" }, () => {
+  expect(databaseMessage({ code: "42501", message: "Unlink this traveler first" })).toBe("Unlink this traveler first");
+  expect(databaseMessage({ code: "XX000", message: "connection slots are reserved" })).toMatch(/^Something went wrong/);
+  expect(databaseMessage({ message: "JWT expired" })).toMatch(/^Something went wrong/);
+});
+
+test("browsers are told not to show the app inside another site", async ({ request }) => {
+  for (const path of ["/", "/share/" + "0".repeat(64)]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+  }
 });

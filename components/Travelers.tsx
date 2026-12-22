@@ -131,7 +131,7 @@ export function Travelers({
       onClick={() => show("create")}
     >
       <UserPlus size={16} />
-      I'm a new traveler
+      I’m a new traveler
     </button>
   );
 
@@ -179,7 +179,7 @@ export function Travelers({
         disabled={locked}
         onClick={() => submit({ action: "dismiss" })}
       >
-        I'm just helping plan
+        I’m just helping plan
       </button>,
     );
   }

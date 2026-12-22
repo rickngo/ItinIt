@@ -30,10 +30,18 @@ export function Opening() {
   );
 }
 
-export function Unavailable({ message, retry }: { message: string; retry: () => Promise<void> }) {
+export function Unavailable({
+  title = "Your trips didn’t load",
+  message,
+  retry,
+}: {
+  title?: string;
+  message: string;
+  retry: () => void | Promise<void>;
+}) {
   return (
     <Welcome>
-      <h1>Your trips didn’t load</h1>
+      <h1>{title}</h1>
       <p role="alert">{message}</p>
       <button className="primary" onClick={() => void retry()}>
         Try again

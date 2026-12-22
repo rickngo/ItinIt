@@ -2,6 +2,19 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   devIndicators: false,
+  poweredByHeader: false,
+  // No other site can show this one inside itself, and browsers don't guess file types.
+  headers: () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    },
+  ],
   // Offers a sample trip on beta and in local development, never in production.
   env: {
     SAMPLE_TRIP: process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development" ? "1" : "",

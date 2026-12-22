@@ -157,7 +157,7 @@ export function JoinedTrip({
         {booked && " Check group sizes for confirmed bookings."}
       </div>
       <button className="activity-link" disabled={busy} onClick={help}>
-        I'm just helping plan
+        I’m just helping plan
       </button>
       <button className="outline-new" disabled={busy} onClick={dismiss}>
         Got it
