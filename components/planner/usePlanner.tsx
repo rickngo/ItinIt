@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Account, CloudTrip } from "@/lib/cloud";
-import { agendaItems, type Item } from "@/lib/model";
+import { agendaItems, type AgendaItem } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { LibraryMemory, LibrarySection } from "../library/Library";
@@ -74,13 +74,12 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     workspace.focus(day);
     setReveal({ day, entry, region });
   }
-  function showOnAgenda(item: Item) {
+  function showOnAgenda(item: AgendaItem) {
     panels.switchTo();
-    if (!item.date) return;
     setTab("agenda");
     if (item.kind === "idea" && !item.blockId && !agenda.anytime) agenda.change({ anytime: true });
-    if (item.pathId && !item.attendeeIds?.includes(travelerId))
-      switchProfile(item.attendeeIds?.[0] ?? item.pathId);
+    if (item.kind === "visit" && item.pathId && !item.attendeeIds.includes(travelerId))
+      switchProfile(item.attendeeIds[0] ?? item.pathId);
     jump(item.date, item.id, item.kind === "idea" ? item.blockId || undefined : undefined);
     open(null);
   }

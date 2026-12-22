@@ -1,6 +1,6 @@
 import { Heart, type LucideIcon, TriangleAlert, Users } from "lucide-react";
 import { z } from "zod";
-import { endpointLabel, type Item } from "@/lib/model";
+import { endpointLabel, type VisitItem } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { itemIcon } from "../ui/itemIcons";
@@ -40,9 +40,9 @@ type CardContentProps = {
 };
 
 // Use the booked option's own name and time in both the agenda and day overview.
-export function visitBookingLabel(item: Item) {
+export function visitBookingLabel(item: VisitItem) {
   const optionName = (id: string) => item.options?.find((o) => o.id === id)?.title;
-  const changes = item.mismatchedBookings?.flatMap(({ activityId, ticketTime }) => {
+  const changes = item.mismatchedBookings.flatMap(({ activityId, ticketTime }) => {
     if (!ticketTime) return [];
     const name = optionName(activityId);
     return [
@@ -53,7 +53,7 @@ export function visitBookingLabel(item: Item) {
         endpointLabel(ticketTime.end),
     ];
   });
-  if (changes?.length) return "Check booking · " + changes.join(", ");
+  if (changes.length) return "Check booking · " + changes.join(", ");
   const booked = item.optionBookings?.map((b) => optionName(b.activityId)).filter(Boolean);
   return booked?.length ? "Booked: " + booked.join(", ") : item.booked ? "Booked" : "";
 }

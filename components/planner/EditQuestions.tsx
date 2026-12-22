@@ -8,7 +8,7 @@ import {
   endpointLabel,
   formatDate,
   formatTime,
-  type Item,
+  type TimedItem,
   localEndpoint,
   timeMinutes,
 } from "@/lib/model";
@@ -33,10 +33,9 @@ export function useEditQuestions() {
   };
 }
 
-function commitmentTime(item: Item) {
-  if (item.departure && item.arrival)
+function commitmentTime(item: TimedItem) {
+  if (item.kind === "visit" && item.departure && item.arrival)
     return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
-  if (!item.date || !item.time || !item.endTime) return null;
   const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
   const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
   const endDate = startDay === endDay ? "" : formatDate(endDay) + " · ";
@@ -60,7 +59,7 @@ function BookingComparison({ change }: { change: BookingChange }) {
       </div>
       <div>
         <b>New plan</b> {commitmentTime(plan)}
-        {!sameZone && !plan.departure && " · " + zoneName(plan.agendaZone!)}
+        {!sameZone && !plan.departure && " · " + zoneName(plan.agendaZone)}
       </div>
       {sameZone && <small>{zoneName(start.zone)}</small>}
     </div>

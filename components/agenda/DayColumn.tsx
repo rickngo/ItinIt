@@ -6,7 +6,7 @@ import { PlanHeader } from "./PlanHeader";
 import { RegionCard } from "./RegionCard";
 import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
-import { clockLabel, dayGaps, minuteTime } from "./agendaLayout";
+import { clockLabel, dayGaps, isOuting, isVisit, minuteTime } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 import type { AgendaPlan } from "./useAgendaPlan";
 
@@ -126,7 +126,6 @@ export function DayColumn({
         </div>
       )}
       {rows.map((span, index) => {
-        const region = "item" in span && regions.get(span.item.id);
         const key = "item" in span ? span.item.id + (span.legSegment ?? "") : "gap" + span.start;
         return (
           <Fragment key={key}>
@@ -135,13 +134,9 @@ export function DayColumn({
                 .filter((w) => w.start <= span.start && (!index || w.start > rows[index - 1].start))
                 .map((w) => <PlanHeader key={w.split.id} agenda={agenda} span={w} />)}
             {active === span && nowLine}
-            {"item" in span ? (
-              region ? (
-                <RegionCard agenda={agenda} span={span} layout={region} />
-              ) : (
-                <VisitCard agenda={agenda} span={span} baseline={from * 60} />
-              )
-            ) : (
+            {isOuting(span) && <RegionCard agenda={agenda} span={span} layout={regions.get(span.item.id)!} />}
+            {isVisit(span) && <VisitCard agenda={agenda} span={span} baseline={from * 60} />}
+            {!("item" in span) && (
               <DayGap
                 agenda={agenda}
                 day={day}

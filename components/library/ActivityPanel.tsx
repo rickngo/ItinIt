@@ -3,7 +3,8 @@ import { CalendarPlus, X } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
 import {
   differentStayDates,
-  type Item,
+  type AgendaItem,
+  isPlacedActivity,
   reusableActivities,
   type SavedActivity,
   stayOptions,
@@ -15,7 +16,7 @@ import { DeleteDialogAction } from "../ui/Dialog";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { PausedDraftsRow } from "../planner/PausedDrafts";
 import { ActivityField, ActivityFieldSet, SaveFeedback } from "./ActivityFields";
-import { placementLabel } from "./activityRows";
+import { bookedActivity, mismatchedActivity, placedActivityIds, placementLabel } from "./activityRows";
 import type { ActivityActions } from "./activityActions";
 
 export function PanelHeader({
@@ -71,14 +72,14 @@ export default function ActivityPanel({
   actions: ActivityActions;
   trip: Trip;
   activity: SavedActivity;
-  entries: Item[];
+  entries: AgendaItem[];
   busy: boolean;
   focusVisits: boolean;
   focusField?: "name" | "error";
   close: () => void;
   remove: () => Promise<void>;
-  edit: (visit: Item) => void;
-  view: (visit: Item) => void;
+  edit: (visit: AgendaItem) => void;
+  view: (visit: AgendaItem) => void;
   interest: ReactNode;
 }) {
   const [deleting, setDeleting] = useState(false);
@@ -87,8 +88,9 @@ export default function ActivityPanel({
   const hotel = activity.kind === "hotel";
   const stays = trip.stays.filter((s) => stayOptions(s).some((o) => o.activityId === id));
   const visits = entries
-    .filter((v) => (v.options ? v.options.some((o) => o.id === id) : v.activityId === id))
-    .sort((a, b) => (a.date! + a.time).localeCompare(b.date! + b.time));
+    .filter(isPlacedActivity)
+    .filter((v) => placedActivityIds(v).includes(id))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const list = useRef<HTMLDivElement>(null);
   const fields = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -141,27 +143,20 @@ export default function ActivityPanel({
                 <h3>Visits · {visits.length}</h3>
                 {!visits.length && <small>No visits scheduled</small>}
                 {visits.map((visit) => {
-                  const booked = visit.options
-                    ? visit.optionBookings?.some((b) => b.activityId === id)
-                    : visit.booked;
+                  const mismatch = mismatchedActivity(visit, id);
                   return (
                     <div className="visit-line" key={visit.id}>
                       <span>
                         {placementLabel(visit, true)}
-                        {visit.options && (
+                        {visit.kind === "visit" && visit.options && (
                           <small>
                             {visit.primaryOptionId === id ? "Chosen" : "Option"} · {visit.title}
                           </small>
                         )}
-                        {visit.mismatchedBookings?.some((b) => b.activityId === id) && (
-                          <small className="booking-warning">Check booking time</small>
-                        )}
-                        {booked && (
+                        {mismatch && <small className="booking-warning">Check booking time</small>}
+                        {bookedActivity(visit, id) && (
                           <small className="is-booked">
-                            <BookingMark
-                              mismatch={visit.mismatchedBookings?.some((b) => b.activityId === id)}
-                            />{" "}
-                            Booked
+                            <BookingMark mismatch={mismatch} /> Booked
                           </small>
                         )}
                       </span>

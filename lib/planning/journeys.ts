@@ -1,6 +1,6 @@
 /** Transport journeys and saved ways of getting around. */
 import {
-  type Item,
+  type Route,
   type Journey,
   type JourneyLeg,
   newRow,
@@ -39,7 +39,7 @@ export type LegPlan = {
   travelerIds?: string[];
   id: string;
   mode: SavedActivity;
-  route: NonNullable<Item["route"]>;
+  route: Route;
   date: string;
   arrivalDate: string;
   departureZone: string;

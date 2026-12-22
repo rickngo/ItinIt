@@ -1,4 +1,11 @@
-import { addDays, DEFAULT_VISIT_DURATION, newId, timeMinutes, type Category, type Item } from "@/lib/model";
+import {
+  addDays,
+  DEFAULT_VISIT_DURATION,
+  newId,
+  timeMinutes,
+  type Category,
+  type ItemDraft,
+} from "@/lib/model";
 
 export const categoryNames: Record<Category, string> = {
   activity: "Activity",
@@ -15,7 +22,7 @@ export function defaultEnd(start: string): string {
   return timeString(Math.min(timeMinutes(start) + DEFAULT_VISIT_DURATION, 2879));
 }
 
-export function blankItem(date: string | null, time: string | null, category: Category): Item {
+export function blankItem(date: string | null, time: string | null, category: Category): ItemDraft {
   return {
     id: newId(),
     title: "",

@@ -6,6 +6,7 @@ import {
   decodeTrip,
   validateTrip,
   agendaItems,
+  isTimed,
   makeRange,
   newRow,
 } from "../lib/model";
@@ -95,11 +96,15 @@ test(
     let next = moveEntry(trip, "tea", startDate, "14:00");
     next = moveEntry(next, "museum", startDate, "14:00");
     validateTrip(next);
-    expect(agendaItems(next).map((i) => i.conflict)).toEqual([false, false]);
+    expect(
+      agendaItems(next)
+        .filter(isTimed)
+        .map((i) => i.conflict),
+    ).toEqual([false, false]);
     expect(agendaItems(next, "guest").map((i) => i.id)).toEqual(["tea"]);
     const reassigned = moveEntry(next, "museum", startDate, "14:00", undefined, "art");
     validateTrip(reassigned);
-    expect(agendaItems(reassigned, "guest").every((i) => i.conflict)).toBe(true);
+    expect(agendaItems(reassigned, "guest").every((i) => isTimed(i) && i.conflict)).toBe(true);
     expect(reassigned.splits[0].paths[1].visitIds).toEqual([]);
     const repeat = moveEntry(next, trip.activities[0].id, startDate, "15:00", undefined, "art");
     validateTrip(repeat);
@@ -108,7 +113,7 @@ test(
     const tea = agendaItems(next).find((i) => i.id === "tea")!;
     const shared = applyItem(next, { ...tea, pathId: null });
     validateTrip(shared);
-    expect(agendaItems(shared).every((i) => i.conflict)).toBe(true);
+    expect(agendaItems(shared).every((i) => isTimed(i) && i.conflict)).toBe(true);
     const removed = deleteEntry(next, "tea");
     validateTrip(removed);
     expect(removed.splits[0].paths[0].visitIds).toEqual([]);

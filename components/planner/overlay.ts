@@ -1,4 +1,4 @@
-import type { Item, Trip } from "@/lib/model";
+import type { ItemDraft, Trip } from "@/lib/model";
 import type { PlanMode } from "../travelers/useSplitForm";
 
 /** The one dialog that is open over the planner. */
@@ -11,7 +11,7 @@ export type Overlay =
       slot?: { day: string; time: string };
       base: Trip;
     }
-  | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
+  | { kind: "item"; initial: ItemDraft; fresh: boolean; base: Trip }
   | { kind: "trip-settings"; base: Trip }
   | { kind: "travelers"; joining?: boolean; helping?: boolean }
   | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" };

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Clock3 } from "lucide-react";
-import { formatTime, localEndpoint, zoneAtInstant } from "@/lib/model";
+import { formatTime, type IdeaItem, localEndpoint, zoneAtInstant } from "@/lib/model";
 import { zoneName, zonePlace } from "@/lib/timeZones";
 import { CompactItem } from "./CompactItem";
 import type { AgendaState } from "./useAgenda";
@@ -44,6 +44,8 @@ export function ClockRow({ agenda }: { agenda: AgendaState }) {
 /** Ideas that have a day but no time. */
 export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
   const { allowDrop, days, drop, items, onAnytime, settings } = agenda;
+  const ideas = (day: string) =>
+    items.filter((item): item is IdeaItem => item.kind === "idea" && item.date === day && !item.blockId);
   return (
     <div className="ag-row ag-strip ag-anytime">
       <div className="ag-gutter ag-label">
@@ -63,14 +65,9 @@ export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
           onDrop={(event) => drop(event, { day, strip: "idea" })}
         >
           {settings.anytime ? (
-            items
-              .filter((item) => item.date === day && !item.blockId && item.kind === "idea")
-              .map((idea) => <CompactItem key={idea.id} agenda={agenda} item={idea} />)
+            ideas(day).map((idea) => <CompactItem key={idea.id} agenda={agenda} item={idea} />)
           ) : (
-            <span className="ag-count">
-              {items.filter((item) => item.date === day && !item.blockId && item.kind === "idea").length ||
-                ""}
-            </span>
+            <span className="ag-count">{ideas(day).length || ""}</span>
           )}
         </div>
       ))}

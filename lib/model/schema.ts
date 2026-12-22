@@ -3,59 +3,151 @@ import { z } from "zod";
 
 export type Category = "activity" | "food" | "transport" | "hotel";
 
-/** One entry as the screens show and edit it, whichever record it comes from. */
-export type Item = {
+/** What every entry shows, whichever record it comes from. */
+interface Entry {
   id: string;
   title: string;
   category: Category;
-  /** Destination-local planning day. Null means the item is an idea. */
-  date: string | null;
-  /** Wall-clock time; hours 24–47 belong to the following morning. */
-  time: string | null;
-  endTime: string | null;
-  /** Exclusive checkout date for a scheduled hotel stay. */
-  endDate: string | null;
   location: string;
+  region: string;
   notes: string;
   url: string;
-  booked: boolean;
-  options?: { id: string; title: string }[];
-  primaryOptionId?: string | null;
-  kind?: "activity" | "idea" | "visit" | "stay" | "block";
-  activityId?: string;
-  /** Named candidates removed from a new draft still belong to the library. */
-  libraryOnlyOptions?: { id: string; title: string }[];
-  optionBookings?: TimedVisit["bookings"];
-  // Derived for private editors only. A reservation can outlive a change of plan.
-  mismatchedBookings?: TimedVisit["bookings"];
-  reservedStay?: Pick<HotelStay, "checkIn" | "checkOut">;
-  ticketTime?: TimeRange;
-  /** Set only when applying the dates on a confirmation to the agenda. */
-  useTicketTime?: boolean;
-  agendaZone?: string;
-  departure?: TimeRange["start"];
-  arrival?: TimeRange["end"];
-  landing?: TimeRange["end"];
+}
+
+/** What an entry takes from its saved activity. */
+interface FromActivity {
+  activityId: string;
   subcategory?: string;
   subRegion?: string;
   suggestedDuration?: number;
-  route?: { from: string; to: string };
-  region?: string;
-  tags?: string[];
-  blockId?: string | null;
-  pathId?: string | null;
-  attendeeIds?: string[];
-  unusualAttendance?: boolean;
-  crossing?: boolean;
-  comparing?: boolean;
   policyIn?: string;
   policyOut?: string;
-  activityNotes?: string;
-  conflict?: boolean;
-  conflictIds?: string[];
+  activityNotes: string;
+  tags: string[];
+}
+
+interface Untimed {
+  time: null;
+  endTime: null;
+}
+
+/** Destination-local day and clock times. Hours 24–47 belong to the following morning. */
+interface OnTheClock {
+  date: string;
+  time: string;
+  endTime: string;
+  conflict: boolean;
+  conflictIds: string[];
+}
+
+type Option = { id: string; title: string };
+
+/** An activity in the Library, without a day. */
+export interface ActivityItem extends Entry, FromActivity, Untimed {
+  kind: "activity";
+  date: null;
+  booked: false;
+}
+
+/** Something for any time on a day, or a possible stop on an outing. */
+export interface IdeaItem extends Entry, FromActivity, Untimed {
+  kind: "idea";
+  date: string;
+  blockId: string | null;
+  booked: false;
+}
+
+export interface StayItem extends Entry, FromActivity, Untimed {
+  kind: "stay";
+  /** Check-in. */
+  date: string;
+  /** Checkout, which isn't a night. */
+  endDate: string;
+  comparing: boolean;
+  booked: boolean;
+  bookingReference?: string;
+  /** The dates on the reservation, when the plan has moved away from them. */
+  reservedStay?: Pick<HotelStay, "checkIn" | "checkOut">;
+  /** Missing when everyone stays. */
+  attendeeIds?: string[];
+}
+
+/** An outing, which can hold visits and possible stops. */
+export interface OutingItem extends Entry, OnTheClock {
+  kind: "block";
+  booked: false;
+}
+
+/** Anything with a start and an end that happens at a place, including a leg of a journey. */
+export interface VisitItem extends Entry, FromActivity, OnTheClock {
+  kind: "visit";
+  agendaZone: string;
+  blockId: string | null;
+  pathId?: string;
+  attendeeIds: string[];
+  unusualAttendance: boolean;
+  crossing: boolean;
+  /** Only while a group is weighing alternatives, or after it chose one. */
+  options?: Option[];
+  primaryOptionId?: string | null;
+  optionBookings?: TimedVisit["bookings"];
+  booked: boolean;
   bookedActivityId?: string;
   bookingReference?: string;
-};
+  ticketTime?: TimeRange;
+  /** Reservations that outlived a change of plan. Private editors only. */
+  mismatchedBookings: TimedVisit["bookings"];
+  /** Only transport departs and arrives, and only a flight lands. */
+  departure?: TimeRange["start"];
+  arrival?: TimeRange["end"];
+  landing?: TimeRange["end"];
+  route?: Route;
+}
+
+/** Anything with a start and an end. */
+export type TimedItem = VisitItem | OutingItem;
+
+/** An activity on the itinerary, at a time, at any time on a day, or as a possible stop. */
+export type PlacedActivity = VisitItem | IdeaItem;
+
+/** An entry on the itinerary. */
+export type AgendaItem = IdeaItem | VisitItem | StayItem | OutingItem;
+
+export type Item = AgendaItem | ActivityItem;
+
+/**
+ * One entry while a form edits it. It can still turn into another kind, so it
+ * holds what each kind may need. Any item can be edited as a draft.
+ */
+export type ItemDraft = Omit<Entry, "region"> &
+  Partial<Omit<FromActivity, "activityId">> & {
+    /** Missing on something new. */
+    kind?: Item["kind"];
+    activityId?: string;
+    region?: string;
+    /** Null means that the item stays in the Library. */
+    date: string | null;
+    time: string | null;
+    endTime: string | null;
+    endDate?: string | null;
+    blockId?: string | null;
+    pathId?: string | null;
+    attendeeIds?: string[];
+    unusualAttendance?: boolean;
+    agendaZone?: string;
+    route?: Route;
+    options?: Option[];
+    primaryOptionId?: string | null;
+    optionBookings?: TimedVisit["bookings"];
+    /** Named candidates removed from a new draft still belong to the library. */
+    libraryOnlyOptions?: Option[];
+    booked: boolean;
+    bookedActivityId?: string;
+    bookingReference?: string;
+    ticketTime?: TimeRange;
+    /** Set only when applying the dates on a confirmation to the agenda. */
+    useTicketTime?: boolean;
+  };
 
 const text = z.string();
 
@@ -180,6 +272,8 @@ const booking = z.object({
 });
 
 const route = z.object({ from: text.trim().min(1), to: text.trim().min(1) });
+
+export type Route = z.infer<typeof route>;
 
 // Timed legs refer to the existing visit by ID. Before scheduling, the same
 // ID and its private details live here, without a placeholder calendar event.

@@ -5,7 +5,7 @@ import {
   fitsSplit,
   flightLandings,
   isCalendarDate,
-  type Item,
+  type ItemDraft,
   localEndpoint,
   makeRange,
   MAX_SUGGESTED_DURATION,
@@ -46,7 +46,7 @@ function isWebUrl(value: string): boolean {
 }
 
 export type ItemFormProps = {
-  initial: Item;
+  initial: ItemDraft;
   workingDay: string;
   onTransport?: (day: string, time: string | undefined, started: boolean) => void;
   onStay?: (day: string, name: string) => void;
@@ -59,7 +59,7 @@ export type ItemFormProps = {
   isNew: boolean;
   busy: boolean;
   renderInterest: (id: string, name?: string) => ReactNode;
-  onSave: (item: Item) => Promise<void>;
+  onSave: (item: ItemDraft) => Promise<void>;
   onDelete: () => Promise<void>;
 };
 
@@ -191,7 +191,7 @@ export function useItemForm(props: ItemFormProps) {
     setError("");
     requestAnimationFrame(() => dayField.current?.focus());
   }
-  function change<K extends keyof Item>(key: K, value: Item[K]) {
+  function change<K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) {
     setItem((current) => ({ ...current, [key]: value }));
   }
 

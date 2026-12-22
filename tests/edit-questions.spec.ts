@@ -114,14 +114,14 @@ test("a visit that a traveler joins can overlap without moving", { tag: "@rules"
   const [split] = base.splits;
   const visits = agendaItems(base).filter((item) => item.title === "Kiyomizu-dera");
   expect(visits).toHaveLength(2);
-  const [joined] = visits.filter((item) => item.attendeeIds?.includes("Emi"));
+  const [joined] = visits.filter((item) => item.kind === "visit" && item.attendeeIds.includes("Emi"));
   const next = changeAttendance(base, split.id, joined.id, ["Alex", "Emi"]);
   expect(editQuestions(base, next)).toMatchObject([{ kind: "overlap", visit: { id: joined.id } }]);
 });
 
 test("a visit outside its separate plans has its own error", { tag: "@rules" }, () => {
   const base = separateTrip();
-  const own = agendaItems(base).find((item) => item.pathId)!;
+  const own = agendaItems(base).find((item) => item.kind === "visit" && item.pathId)!;
   const next = applyItem(base, { ...own, time: "18:00", endTime: "19:00" }, "Alex");
   expect(() => validateTrip(next)).toThrow(SplitWindowError);
 });

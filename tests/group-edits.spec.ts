@@ -139,7 +139,9 @@ test(
     );
     const ids = ["train0", "train1", t.stays[0].id];
     const moved = changeSelection(connected, ids, { kind: "move", date: "2027-04-06" });
-    expect(visit(moved, "train0").ticketTime).toEqual(visit(connected, "train0").ticketTime);
+    const ticket = (t: Trip) =>
+      agendaItems(t).flatMap((i) => (i.kind === "visit" && i.id === "train0" ? [i.ticketTime] : []));
+    expect(ticket(moved)).toEqual(ticket(connected));
     expect(moved.stays[0].bookings[0].reserved?.checkIn).toBe(monday);
     expect(changeReview(connected, moved).bookings).toHaveLength(2);
     expect(changeReview(connected, moved).connections.join()).toContain("30 min");
@@ -273,7 +275,7 @@ test("intentional overlaps keep both plans, duplicate and remove leave the libra
   await expect(d).toHaveCount(0);
   const saved = await read(p);
   expect(visit(saved, coffee.id).date).toBe("2027-04-06");
-  expect(visit(saved, temple.id).conflict).toBe(true);
+  expect(visit(saved, temple.id)).toMatchObject({ conflict: true });
   expect(visit(saved, lunch.id).date).toBe(monday);
   await btn(p, "Undo").click();
   await expect(btn(p, "Redo")).toBeEnabled();

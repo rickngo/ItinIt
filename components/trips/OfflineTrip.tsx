@@ -5,7 +5,7 @@ import {
   endpointLabel,
   formatDate,
   formatTime,
-  type Item,
+  type AgendaItem,
   itineraryNames,
   localEndpoint,
   timeMinutes,
@@ -13,6 +13,7 @@ import {
   type Trip,
 } from "@/lib/model";
 import { dateRange } from "@/lib/accommodation";
+import { commitmentName } from "@/lib/editQuestions";
 import type { OfflineCopy } from "@/lib/offline";
 import Agenda from "../agenda/Agenda";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
@@ -23,12 +24,11 @@ import { ItineraryNames } from "../travelers/ItineraryNames";
 import { WebsiteLink } from "../ui/WebsiteLink";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
-function when(item: Item) {
-  if (item.kind === "stay") return dateRange({ checkIn: item.date!, checkOut: item.endDate! });
-  if (item.departure && item.arrival)
+function when(item: AgendaItem) {
+  if (item.kind === "stay") return dateRange({ checkIn: item.date, checkOut: item.endDate });
+  if (item.kind === "visit" && item.departure && item.arrival)
     return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
-  if (!item.date) return "";
-  if (!item.time || !item.endTime) return formatDate(item.date) + " · Anytime";
+  if (item.kind === "idea") return formatDate(item.date) + " · Anytime";
   const day = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
   return formatDate(day) + " · " + formatTime(item.time) + " – " + formatTime(item.endTime);
 }
@@ -40,20 +40,22 @@ function Details({
   close,
 }: {
   trip: Trip;
-  item: Item;
+  item: AgendaItem;
   labels: Map<string, string>;
   close: () => void;
 }) {
   const record = trip.visits.find((v) => v.id === item.id) ?? trip.stays.find((s) => s.id === item.id);
   const leg = trip.journeys.flatMap((j) => j.legs).find((l) => l.id === item.id);
-  const activity = trip.activities.find((a) => a.id === item.activityId);
+  const activity = item.kind === "block" ? undefined : trip.activities.find((a) => a.id === item.activityId);
+  const visit = item.kind === "visit" ? item : undefined;
+  const travelers = item.kind === "visit" || item.kind === "stay" ? item.attendeeIds : undefined;
   const name = (id: string) => trip.activities.find((a) => a.id === id)?.name;
   const bookings = (record?.bookings ?? []).map((b) =>
     [record!.bookings.length > 1 && name(b.activityId), b.reference || "Booked"].filter(Boolean).join(" · "),
   );
   const rows: [string, ReactNode][] = [
     ["When", when(item)],
-    ["Route", item.route && item.route.from + " → " + item.route.to],
+    ["Route", visit?.route && commitmentName(visit)],
     ["Address", item.location],
     ["Booking", bookings.join("\n")],
     ["Service", [leg?.service, leg?.seat && "Seat " + leg.seat].filter(Boolean).join(" · ")],
@@ -69,11 +71,9 @@ function Details({
     ],
     [
       "Travelers",
-      !!item.attendeeIds?.length &&
-        trip.travelers.length > 1 &&
-        travelerNames(trip, item.attendeeIds, undefined, labels),
+      !!travelers?.length && trip.travelers.length > 1 && travelerNames(trip, travelers, undefined, labels),
     ],
-    ["Options", item.options?.map((o) => o.title).join("\n")],
+    ["Options", visit?.options?.map((o) => o.title).join("\n")],
     ["Notes", item.notes],
     ["About", activity?.notes],
     ["Website", item.url && <WebsiteLink url={item.url} />],

@@ -2,7 +2,7 @@
 
 import {
   formatDate,
-  type Item,
+  type ItemDraft,
   journeysFor,
   libraryItem,
   newId,
@@ -217,7 +217,7 @@ function VisitPanel({ planner, editor, close, cancel }: PanelProps) {
       : editor.fresh
         ? "Add to itinerary"
         : "Edit visit";
-  const save = async (draft: Item) => {
+  const save = async (draft: ItemDraft) => {
     try {
       await saveItem(draft, editor);
     } catch (e) {

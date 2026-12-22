@@ -1,6 +1,21 @@
 /** The entries that the agenda and the Library show, read from a trip. */
 import { attendees, pathFor, samePeople } from "./people";
-import type { Item, SavedActivity, Split, TimedVisit, TimeRange, Trip } from "./schema";
+import type {
+  ActivityItem,
+  AgendaItem,
+  IdeaItem,
+  Item,
+  OutingItem,
+  PlacedActivity,
+  SavedActivity,
+  Split,
+  StayItem,
+  TimedItem,
+  TimedVisit,
+  TimeRange,
+  Trip,
+  VisitItem,
+} from "./schema";
 import {
   clockFields,
   differentTicketTime,
@@ -21,7 +36,7 @@ export function activityVisit(trip: Trip, visit: TimedVisit) {
   );
 }
 
-export function libraryItem(t: Trip, a: SavedActivity): Item {
+export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
   return {
     id: a.id,
     activityId: a.id,
@@ -42,12 +57,11 @@ export function libraryItem(t: Trip, a: SavedActivity): Item {
     date: null,
     time: null,
     endTime: null,
-    endDate: null,
     booked: false,
   };
 }
 
-export function agendaItems(t: Trip, travelerId?: string): Item[] {
+export function agendaItems(t: Trip, travelerId?: string): AgendaItem[] {
   // Every entry is compared with every other one, so read each time once.
   const spans = new Map<TimeRange, [number, number]>();
   const span = (t: TimeRange) => {
@@ -108,7 +122,7 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
   }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
-  const regionItems = t.blocks.map((b): Item => {
+  const regionItems = t.blocks.map((b): OutingItem => {
     const conflictIds = [
       ...t.blocks.filter((o) => o.id !== b.id && overlaps(o.time, b.time)),
       ...visibleVisits.filter((v) => v.regionBlockId !== b.id && overlaps(v.time, b.time)),
@@ -125,13 +139,12 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
       notes: "",
       url: "",
       booked: false,
-      endDate: null,
       ...clockFields(b.time),
     };
   });
   const dayIdeas = [...t.dayIdeas]
     .sort((a, b) => a.order - b.order)
-    .map((i): Item => {
+    .map((i): IdeaItem => {
       const p = i.placement;
       return {
         ...base(i.activityId),
@@ -142,7 +155,7 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
         blockId: p.kind === "region" ? p.blockId : null,
       };
     });
-  const visits = visibleVisits.map((v): Item => {
+  const visits = visibleVisits.map((v): VisitItem => {
     const p = v.plan;
     const aid = p.kind === "activity" ? p.activityId : p.primaryActivityId || p.candidateActivityIds[0];
     const path = visitPaths.get(v.id);
@@ -221,14 +234,15 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
     ...regionItems,
     ...dayIdeas,
     ...visits,
-    ...staysFor(t, travelerId).map((s): Item => ({
+    ...staysFor(t, travelerId).map((s): StayItem => ({
       ...base(s.activityId),
       id: s.id,
       kind: "stay",
+      comparing: !!s.comparing,
       date: s.checkIn,
       endDate: s.checkOut,
       notes: s.notes || "",
-      ...(s.comparing ? { comparing: true, title: stayStatus(s), location: "", url: "", region: "" } : {}),
+      ...(s.comparing ? { title: stayStatus(s), location: "", url: "", region: "" } : {}),
       attendeeIds: s.travelerIds,
       bookingReference: s.comparing
         ? undefined
@@ -239,7 +253,17 @@ export function agendaItems(t: Trip, travelerId?: string): Item[] {
   ];
 }
 
+export function isTimed(item: AgendaItem): item is TimedItem {
+  return item.kind === "visit" || item.kind === "block";
+}
+
+/** A visit, or anything for a day or an outing that has no time yet. */
+export function isPlacedActivity(item: AgendaItem): item is PlacedActivity {
+  return item.kind === "visit" || item.kind === "idea";
+}
+
 export function itemTitle(item: Item): string {
+  if (item.kind !== "visit") return item.title;
   const primary = item.options?.find((option) => option.id === item.primaryOptionId);
   return primary?.title.trim() || item.title;
 }

@@ -14,6 +14,8 @@ import {
   type ActivityRow,
   type Column,
   durationLabel,
+  isOption,
+  mismatchedActivity,
   placementLabel,
 } from "./activityRows";
 import { type Field, labels } from "./useActivityEdits";
@@ -65,7 +67,7 @@ export function CollectionRow({
   const { a, visits, booked, people } = row;
   const scheduleAction = visits.length ? "Add another visit" : "Schedule";
   const scheduleLabel = (visits.length ? "Add another visit to " : "Schedule ") + a.name;
-  const mismatch = booked.some((v) => v.mismatchedBookings?.some((b) => b.activityId === a.id));
+  const mismatch = booked.some((v) => mismatchedActivity(v, a.id));
   const active = selection.active ? selection.ids.includes(a.id) : selected === a.id;
   const outside = !matching.has(a.id);
   const editingField = editing?.id === a.id ? editing.field : undefined;
@@ -208,10 +210,10 @@ export function CollectionRow({
           : visits.length
             ? placementLabel(visits[0])
             : "Unplanned"}
-        {visits.some((v) => v.options) && <small>Option</small>}
+        {visits.some(isOption) && <small>Option</small>}
         {booked.length > 0 && (
           <small className={mismatch ? "booking-warning" : "is-booked"}>
-            <BookingMark mismatch={!!mismatch} />
+            <BookingMark mismatch={mismatch} />
             {mismatch ? "Check booking" : visits.length > 1 ? booked.length + " booked" : "Booked"}
           </small>
         )}

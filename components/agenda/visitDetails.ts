@@ -5,16 +5,17 @@ import {
   itemTitle,
   localEndpoint,
   travelerNames,
+  type VisitItem,
   zoneAtInstant,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { categoryNames } from "../ui/items";
 import { visitBookingLabel } from "./AgendaCard";
-import { type Positioned, rangeLabel } from "./agendaLayout";
+import { type Positioned, rangeLabel, type Span } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
 /** Everything a visit's card says, also as the one label that screen readers get. */
-export function visitDetails(agenda: AgendaState, span: Positioned, end: number) {
+export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitItem>>, end: number) {
   const { cards, interest, labels, landings, onEdit, selfId, trip } = agenda;
   const { item } = span;
   const landing = span.endpoint === "arrival";
@@ -44,9 +45,9 @@ export function visitDetails(agenda: AgendaState, span: Positioned, end: number)
       : item.route
         ? `${item.route.from} → ${item.route.to}`
         : item.location;
-  const mismatch = !!item.mismatchedBookings?.[0]?.ticketTime;
+  const mismatch = !!item.mismatchedBookings[0]?.ticketTime;
   const bookingLabel = visitBookingLabel(item);
-  const people = interest?.get(item.activityId ?? "")?.map((person) => person.name) ?? [];
+  const people = interest?.get(item.activityId)?.map((person) => person.name) ?? [];
   const leg =
     span.legSegment && item.departure && item.arrival
       ? {
@@ -61,7 +62,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned, end: number)
         }
       : undefined;
   const participants =
-    (item.pathId || item.unusualAttendance) && item.attendeeIds?.length && onEdit
+    (item.pathId || item.unusualAttendance) && item.attendeeIds.length && onEdit
       ? travelerNames(trip, item.attendeeIds, selfId, labels)
       : undefined;
   const label = [
@@ -77,7 +78,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned, end: number)
     landings.length > 0 && cardZone && zoneName(cardZone),
     clockChange,
     item.conflict && "Time conflict",
-    item.unusualAttendance && item.attendeeIds?.length && item.attendeeIds.length + " attending",
+    item.unusualAttendance && item.attendeeIds.length && item.attendeeIds.length + " attending",
     item.crossing && "Crosses separate plans",
     cards.style === "Custom" && cards.interest && people.length > 0 && "Interested: " + people.join(", "),
   ]

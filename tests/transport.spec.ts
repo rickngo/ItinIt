@@ -334,10 +334,9 @@ test(
     const withRide = saveJourney(withVisit, undefined, [ride]);
     for (const person of [undefined, "maya"]) {
       const visit = agendaItems(withRide, person).find((v) => v.id === "opening")!;
-      expect(visit.time).toBe("09:00");
-      expect(visit.conflictIds).toEqual(["cab"]);
+      expect(visit).toMatchObject({ time: "09:00", conflictIds: ["cab"] });
     }
-    expect(agendaItems(withRide, "local-traveler")[0].conflict).toBe(false);
+    expect(agendaItems(withRide, "local-traveler")[0]).toMatchObject({ conflict: false });
     const edited = saveJourney(next, next.journeys[0], [
       { ...a, time: undefined },
       { ...b, time: undefined },

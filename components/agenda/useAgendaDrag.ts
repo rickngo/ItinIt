@@ -1,5 +1,5 @@
 import { type DragEvent, useEffect, useRef, useState } from "react";
-import { addDays, daysBetween, type Item, timeMinutes } from "@/lib/model";
+import { addDays, daysBetween, type AgendaItem, timeMinutes } from "@/lib/model";
 import {
   ACTIVITY_DRAG_TYPE,
   DRAFT_DRAG_TYPE,
@@ -39,7 +39,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
   } = plan;
   const { scrollWhileDragging, stopEdgeScroll } = useEdgeScroll(canMove);
   const dragEntryRef = useRef<{
-    item: Item;
+    item: AgendaItem;
     night?: string;
     grabOffset: number;
   } | null>(null);
@@ -59,7 +59,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     };
   }, [stopEdgeScroll]);
 
-  function dragProps(item: Item, night?: string) {
+  function dragProps(item: AgendaItem, night?: string) {
     return {
       draggable: canMove && !preview,
       onDragStart: (event: DragEvent) => {
@@ -97,7 +97,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
       return Boolean(onAddDraft && target.minute !== undefined && !target.strip && !target.blockId);
     }
     const source = dragEntryRef.current?.item;
-    if (source?.departure && (target.strip || target.blockId)) return false;
+    if (source?.kind === "visit" && source.departure && (target.strip || target.blockId)) return false;
     if (draggingStay()) return canMove && !target.blockId && target.strip !== "idea";
     if (target.strip === "stay") return false;
     return (

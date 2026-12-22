@@ -2,12 +2,12 @@
 
 import type { DragEvent } from "react";
 import { Backpack, List, TriangleAlert } from "lucide-react";
-import { itemTitle } from "@/lib/model";
+import type { IdeaItem, OutingItem } from "@/lib/model";
 import { OutingHeader } from "./OutingHeader";
 import { PossibleStops } from "./PossibleStops";
 import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
-import { minuteTime, type Positioned, rangeLabel, type RegionLayout } from "./agendaLayout";
+import { minuteTime, type Positioned, rangeLabel, type RegionLayout, type Span } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
 /** An outing with the visits inside it. */
@@ -17,7 +17,7 @@ export function RegionCard({
   layout,
 }: {
   agenda: AgendaState;
-  span: Positioned;
+  span: Positioned<Span<OutingItem>>;
   layout: RegionLayout;
 }) {
   const {
@@ -49,8 +49,10 @@ export function RegionCard({
   const { item, start } = span;
   const end = preview?.id === item.id ? preview.end : span.end;
   const day = item.date;
-  const title = itemTitle(item);
-  const suggestions = items.filter((entry) => entry.blockId === item.id && !entry.time);
+  const { title } = item;
+  const suggestions = items.filter(
+    (entry): entry is IdeaItem => entry.kind === "idea" && entry.blockId === item.id,
+  );
   const expanded = openRegion === item.id;
   const showSuggestions = suggestions.length > 0 || showAdd || canMove;
   const summaryId = `ag-region-${item.id}`;

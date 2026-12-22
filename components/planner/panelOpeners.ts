@@ -1,7 +1,9 @@
 import type { Dates } from "@/lib/accommodation";
 import {
   type Category,
-  type Item,
+  type ItemDraft,
+  type AgendaItem,
+  type Route,
   type Journey,
   journeysFor,
   libraryItem,
@@ -31,7 +33,7 @@ export function panelOpeners({
   setResult,
 }: {
   trip: Trip;
-  entries: Item[];
+  entries: AgendaItem[];
   tab: PlannerTab;
   travelerId: string;
   /** Who a new journey is for. A plan without travelers has nobody to assign. */
@@ -44,7 +46,7 @@ export function panelOpeners({
   setError: (error: null) => void;
   setResult: (text: string) => void;
 }) {
-  function openStay(day: string, property?: string, existing?: Item, dates?: Dates, name = "") {
+  function openStay(day: string, property?: string, existing?: ItemDraft, dates?: Dates, name = "") {
     workspace.closeDrawer();
     const initial = existing ?? {
       ...blankItem(day, null, "hotel"),
@@ -85,7 +87,7 @@ export function panelOpeners({
     }
     open(m);
   };
-  function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Item["route"]) {
+  function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Route) {
     workspace.closeDrawer();
     setError(null);
     setResult("");

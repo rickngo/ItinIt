@@ -4,30 +4,32 @@ import {
   endpointLabel,
   formatDate,
   formatTime,
-  type Item,
+  type AgendaItem,
   timeMinutes,
   transportLeg,
   travelerNames,
   type Trip,
 } from "@/lib/model";
 import { coverage, dateRange } from "@/lib/accommodation";
+import { commitmentName } from "@/lib/editQuestions";
 import { changedRecords } from "@/lib/planning";
 
-function when(item: Item) {
-  if (item.departure && item.arrival)
+function when(item: AgendaItem) {
+  if (item.kind === "visit" && item.departure && item.arrival)
     return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
-  const day = formatDate(item.date!);
-  if (item.endDate) return day + " – " + formatDate(item.endDate);
-  if (!item.time || !item.endTime) return day + (item.blockId ? " · Possible stop" : " · Anytime");
-  const date = (time: string) => addDays(item.date!, Math.floor(timeMinutes(time) / 1440));
+  const day = formatDate(item.date);
+  if (item.kind === "stay") return day + " – " + formatDate(item.endDate);
+  if (item.kind === "idea") return day + (item.blockId ? " · Possible stop" : " · Anytime");
+  const date = (time: string) => addDays(item.date, Math.floor(timeMinutes(time) / 1440));
   const endDay = date(item.endTime) === date(item.time) ? "" : formatDate(date(item.endTime)) + " · ";
   return (
     formatDate(date(item.time)) + " · " + formatTime(item.time) + " – " + endDay + formatTime(item.endTime)
   );
 }
-function name(item: Item) {
-  return item.route ? item.route.from + " → " + item.route.to : item.title;
-}
+/** Who an entry is for. An idea or an outing is for everyone. */
+const people = (item: AgendaItem) =>
+  item.kind === "visit" || item.kind === "stay" ? (item.attendeeIds ?? []) : [];
+const pathOf = (item: AgendaItem) => (item.kind === "visit" ? item.pathId : undefined);
 
 // Build both the group confirmation and personal recovery warnings from the
 // actual proposed trip, including other travelers' paths and backup bookings.
@@ -46,8 +48,8 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
     if (
       other &&
       (item.date !== other.date ||
-        item.pathId !== other.pathId ||
-        item.attendeeIds?.join() !== other.attendeeIds?.join())
+        pathOf(item) !== pathOf(other) ||
+        people(item).join() !== people(other).join())
     )
       changed.add(id);
   }
@@ -71,22 +73,24 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
     const old = before.get(id);
     const planned = after.get(id);
     const item = planned ?? old!;
-    const people = item.attendeeIds?.length
-      ? travelerNames(planned ? next : base, item.attendeeIds, undefined, labels)
+    const guests = people(item).length
+      ? travelerNames(planned ? next : base, people(item), undefined, labels)
       : "";
     const from = old && when(old);
     const to = planned ? when(planned) : "Remove";
     const detail = from && from !== to ? from + " → " + to : to;
     // Without this, a change to the notes alone would look like no change at all.
     const notes = old && planned && old.notes !== planned.notes && "Notes: " + (planned.notes || "none");
-    rows.push([name(item), detail, people, notes].filter(Boolean).join(" · "));
-    if (planned) {
-      for (const other of planned.conflictIds ?? []) {
+    rows.push([commitmentName(item), detail, guests, notes].filter(Boolean).join(" · "));
+    if (planned && "conflictIds" in planned) {
+      for (const other of planned.conflictIds) {
         const key = JSON.stringify([other, id].sort());
         if (pairs.has(key)) continue;
         pairs.add(key);
         const conflict = after.get(other)!;
-        overlaps.push(name(item) + " overlaps " + name(conflict) + " · " + when(conflict));
+        overlaps.push(
+          commitmentName(item) + " overlaps " + commitmentName(conflict) + " · " + when(conflict),
+        );
       }
     }
     const visit = base.visits.find((v) => v.id === id);
@@ -97,7 +101,10 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
       const original = ticket
         ? endpointLabel(ticket.start) + " – " + endpointLabel(ticket.end)
         : dateRange(stay!.bookings.find((b) => b.activityId === booking.activityId)?.reserved ?? stay!);
-      const title = old?.route ? name(old) : base.activities.find((a) => a.id === booking.activityId)?.name;
+      const title =
+        old?.kind === "visit" && old.route
+          ? commitmentName(old)
+          : base.activities.find((a) => a.id === booking.activityId)?.name;
       const kept = target?.bookings.some(
         (b) => b.activityId === booking.activityId && b.reference === booking.reference,
       );

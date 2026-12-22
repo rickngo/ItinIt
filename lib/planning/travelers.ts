@@ -55,7 +55,7 @@ export function travelerPlans(trip: Trip, id: string) {
     const item = items.get(visit.id)!;
     const title = visit.route ? visit.route.from + " → " + visit.route.to : item.title;
     const explicit = visitPath(trip, visit.id) || passengers(trip, visit.id);
-    const { date, time, zone } = localEndpoint(item.departure ?? visit.time.start);
+    const { date, time, zone } = localEndpoint((item.kind === "visit" && item.departure) || visit.time.start);
     add(
       visit,
       [title, formatDate(date), formatTime(time)].join(" · "),

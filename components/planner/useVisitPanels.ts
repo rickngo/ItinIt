@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import type { Item, Trip } from "@/lib/model";
+import type { ItemDraft, Trip } from "@/lib/model";
 
 export type VisitEditor = {
   kind: "picker" | "item";
-  initial: Item;
+  initial: ItemDraft;
   fresh: boolean;
   base: Trip;
   travelerId?: string;

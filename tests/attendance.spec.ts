@@ -87,7 +87,7 @@ test("copy keeps the original reservation and never copies its private details",
   expect(other.bookings).toEqual([]);
   expect(JSON.stringify(other)).not.toMatch(/private|ticketTime|flightTime/);
   expect(view(copied, "Amy", temple.id)).toHaveLength(0);
-  expect(view(copied, "Sam", temple.id)[0].bookingReference).toBe("private");
+  expect(view(copied, "Sam", temple.id)[0]).toMatchObject({ bookingReference: "private" });
   const added = addTravelers(copied, [{ ...newRow(copied, "Bea"), name: "Bea" }]);
   expect(view(added, "Bea", temple.id)).toHaveLength(1);
   expect(view(added, "Bea", other.id)).toHaveLength(0);

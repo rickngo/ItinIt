@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { nightInfo } from "@/lib/accommodation";
-import { agendaItems, clockFields, flightLandings, timeMinutes, tripDays } from "@/lib/model";
+import { agendaItems, clockFields, flightLandings, isTimed, timeMinutes, tripDays } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { dayPlaces } from "./DayPlaces";
-import { agendaScale, isTimed, splitSpans, transportSpans } from "./agendaLayout";
+import { agendaScale, splitSpans, transportSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 
 /** What the calendar shows: its plans, days, hours and column widths, and what the traveler may do. */
@@ -70,7 +70,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     return !list && columns > 1 ? `max(var(--ag-day-min), ${columns} * var(${lane}))` : "var(--ag-day-min)";
   });
   const hours = Array.from({ length: until - from }, (_, index) => from + index);
-  const hasFlexible = items.some((item) => item.date && !item.blockId && item.kind === "idea");
+  const hasFlexible = items.some((item) => item.kind === "idea" && !item.blockId);
   const selecting = selection?.active;
   const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
   function pick(id: string) {
@@ -82,10 +82,12 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
         // collapsed suggestion must never slip into a timed range.
         const source = items.find((i) => i.id === id);
         const rows =
-          source?.kind === "stay" || source?.kind === "idea"
-            ? items.filter((i) => i.kind === source.kind && i.blockId === source.blockId)
-            : [...items.filter(isTimed), ...trip.splits.map((s) => ({ id: s.id, ...clockFields(s.time) }))];
-        return rows
+          source?.kind === "stay"
+            ? stays
+            : source?.kind === "idea"
+              ? items.filter((i) => i.kind === "idea" && i.blockId === source.blockId)
+              : [...items.filter(isTimed), ...trip.splits.map((s) => ({ id: s.id, ...clockFields(s.time) }))];
+        return [...rows]
           .sort((a, b) => (a.date + "T" + a.time).localeCompare(b.date + "T" + b.time))
           .map((i) => i.id);
       }),

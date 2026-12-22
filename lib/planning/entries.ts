@@ -8,7 +8,7 @@ import {
   daysBetween,
   fitsSplit,
   flightLandings,
-  type Item,
+  type ItemDraft,
   libraryItem,
   makeRange,
   newId,
@@ -46,7 +46,7 @@ function moveBlock(t: Trip, id: string, next: TimeRange) {
   b.time = next;
 }
 
-export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
+export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Trip {
   const t = structuredClone(trip);
   if (draft.kind === "block") {
     if (!draft.date || !draft.time || !draft.endTime || !clean(draft.region))
@@ -67,7 +67,8 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
       });
     return finishTravelEdit(trip, t);
   }
-  const original = agendaItems(trip).find((i) => i.id === draft.id);
+  const planned = agendaItems(trip).find((i) => i.id === draft.id);
+  const original: ItemDraft | undefined = planned;
   let a = t.activities.find((a) => a.id === (draft.activityId ?? draft.id));
   const reusable = a ? undefined : reusableActivities(t).find((entry) => entry.id === draft.activityId);
   const choice = !!draft.options?.length;
@@ -223,7 +224,7 @@ export function applyItem(trip: Trip, draft: Item, travelerId?: string): Trip {
   const unchangedFlightTimes =
     time.start.instant === existingVisit?.time.start.instant &&
     time.end.instant === existingVisit.time.end.instant &&
-    time.start.localZone === original?.departure?.zone &&
+    time.start.localZone === (planned?.kind === "visit" ? planned.departure?.zone : undefined) &&
     time.end.zone === existingVisit.time.end.zone;
   t.visits.push({
     ...row,
@@ -296,7 +297,7 @@ export function moveEntry(
     return finishTravelEdit(trip, t);
   }
   const a = reusableActivities(t).find((a) => a.id === id) ?? t.activities.find((a) => a.id === id);
-  const item = a ? libraryItem(t, a) : agendaItems(t).find((i) => i.id === id);
+  const item: ItemDraft | undefined = a ? libraryItem(t, a) : agendaItems(t).find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
   if (v && !time && (v.bookings.length || v.plan.kind === "choice" || v.notes || v.route))
     throw Error(

@@ -8,7 +8,7 @@ import {
   TripAccessError,
 } from "@/lib/cloud";
 import { editQuestions } from "@/lib/editQuestions";
-import { type Item, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
+import { type TimedItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
 import { foreseeEdit, keepMine, personalEdit, sameTrip } from "@/lib/planning";
 import { changeReview } from "../selection/changeReview";
 import type { TripsStore } from "../trips/useTrips";
@@ -36,7 +36,7 @@ type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "sho
 };
 type CommitOptions = EditOptions & {
   /** Opens the entry whose time overlaps, for the traveler to change. */
-  adjust?: (visit: Item) => void;
+  adjust?: (visit: TimedItem) => void;
   /** The open form that shows its own booking question. */
   editorId?: string;
   /** The transport form already showed what happens to its bookings. */

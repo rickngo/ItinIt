@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import { LogIn, LogOut } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
-import { formatDate, type Item, itemTitle } from "@/lib/model";
+import { formatDate, type IdeaItem, itemTitle, type StayItem } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
 import { itemIcon } from "../ui/itemIcons";
 import { itemColor } from "./itemColor";
@@ -17,7 +17,7 @@ export function CompactItem({
   stayAction,
 }: {
   agenda: AgendaState;
-  item: Item;
+  item: StayItem | IdeaItem;
   night?: string;
   stayAction?: "Check in" | "Check out";
 }) {
@@ -29,11 +29,10 @@ export function CompactItem({
         ? LogOut
         : itemIcon(item.category, item.subcategory);
   const title = itemTitle(item);
+  const reserved = item.kind === "stay" ? item.reservedStay : undefined;
   const description = [
     night && formatDate(night, { weekday: "long", month: "long", day: "numeric" }),
-    item.reservedStay
-      ? "Check booking · Booked for " + dateRange(item.reservedStay)
-      : item.booked && "Booked",
+    reserved ? "Check booking · Booked for " + dateRange(reserved) : item.booked && "Booked",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -41,10 +40,10 @@ export function CompactItem({
     <>
       {createElement(icon, { size: 14, "aria-hidden": true })}
       <span data-name>{title}</span>
-      {(item.reservedStay || item.booked) && (
+      {(reserved || item.booked) && (
         <BookingMark
-          mismatch={!!item.reservedStay}
-          label={item.reservedStay ? "Check booking · Booked for " + dateRange(item.reservedStay) : "Booked"}
+          mismatch={!!reserved}
+          label={reserved ? "Check booking · Booked for " + dateRange(reserved) : "Booked"}
         />
       )}
     </>
@@ -65,7 +64,7 @@ export function CompactItem({
           aria-label={stayAction ? `${stayAction} ${title}` : title}
           aria-description={description || undefined}
           onClick={() => {
-            if (item.blockId && openRegion === item.blockId) closeStops();
+            if (item.kind === "idea" && item.blockId && openRegion === item.blockId) closeStops();
             onEdit?.(item.id);
           }}
         >

@@ -1,9 +1,8 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import type { Item } from "@/lib/model";
+import type { IdeaItem, OutingItem } from "@/lib/model";
 import { CompactItem } from "./CompactItem";
-import type { TimedItem } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
 /** The stops an outing could include, and a place to drop more. */
@@ -14,9 +13,9 @@ export function PossibleStops({
   suggestions,
 }: {
   agenda: AgendaState;
-  item: TimedItem;
+  item: OutingItem;
   id: string;
-  suggestions: Item[];
+  suggestions: IdeaItem[];
 }) {
   const { allowDrop, canAdd, closeStops, drop, onAdd, panel, showAdd } = agenda;
   return (

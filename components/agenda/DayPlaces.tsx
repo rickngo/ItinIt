@@ -1,19 +1,27 @@
 import { useId, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
-import { formatDate, type Item, itemTitle, localEndpoint, timeMinutes } from "@/lib/model";
+import {
+  type AgendaItem,
+  formatDate,
+  itemTitle,
+  localEndpoint,
+  type PlacedActivity,
+  timeMinutes,
+} from "@/lib/model";
 import { useExpandingNames } from "../ui/ExpandingNames";
 import { clockLabel } from "./agendaLayout";
 import { visitBookingLabel } from "./AgendaCard";
 
-function undecided(item: Item) {
-  return !!item.options?.length && !item.primaryOptionId;
+function undecided(item: PlacedActivity) {
+  return item.kind === "visit" && !!item.options?.length && !item.primaryOptionId;
 }
 
-export function dayPlaces(items: Item[]) {
-  const byDay = new Map<string, Item[]>();
+export function dayPlaces(items: AgendaItem[]) {
+  const byDay = new Map<string, PlacedActivity[]>();
   for (const entry of items) {
-    const item = entry.departure ? { ...entry, ...localEndpoint(entry.departure) } : entry;
-    if (!item.date || !(item.kind === "visit" || (item.kind === "idea" && !item.blockId))) continue;
+    if (entry.kind !== "visit" && (entry.kind !== "idea" || entry.blockId)) continue;
+    const item =
+      entry.kind === "visit" && entry.departure ? { ...entry, ...localEndpoint(entry.departure) } : entry;
     const rows = byDay.get(item.date) ?? [];
     rows.push(item);
     byDay.set(item.date, rows);
@@ -26,7 +34,15 @@ export function dayPlaces(items: Item[]) {
   return byDay;
 }
 
-export function DayPlaces({ day, plans, edit }: { day: string; plans: Item[]; edit?: (id: string) => void }) {
+export function DayPlaces({
+  day,
+  plans,
+  edit,
+}: {
+  day: string;
+  plans: PlacedActivity[];
+  edit?: (id: string) => void;
+}) {
   const id = useId();
   const popover = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
@@ -105,8 +121,8 @@ export function DayPlaces({ day, plans, edit }: { day: string; plans: Item[]; ed
                 <span>
                   <b>{itemTitle(item)}</b>
                   <small>{undecided(item) ? "Undecided" : item.location || item.region}</small>
-                  {item.booked && (
-                    <small className={item.mismatchedBookings?.length ? "booking-warning" : undefined}>
+                  {item.kind === "visit" && item.booked && (
+                    <small className={item.mismatchedBookings.length ? "booking-warning" : undefined}>
                       {visitBookingLabel(item)}
                     </small>
                   )}

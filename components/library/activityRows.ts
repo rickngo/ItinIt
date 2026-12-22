@@ -1,4 +1,12 @@
-import { formatDate, formatTime, type Item, reusableActivities, type Trip } from "@/lib/model";
+import {
+  formatDate,
+  formatTime,
+  type AgendaItem,
+  isPlacedActivity,
+  type PlacedActivity,
+  reusableActivities,
+  type Trip,
+} from "@/lib/model";
 import type { ActivityInterest } from "@/lib/cloud";
 import { categoryNames } from "../ui/items";
 
@@ -36,23 +44,43 @@ export function durationLabel(minutes: number) {
     .filter(Boolean)
     .join(" ");
 }
-export function placementLabel(visit: Item, range = false) {
+export function placementLabel(visit: PlacedActivity, range = false) {
   return (
-    formatDate(visit.date!, { month: "short", day: "numeric" }) +
+    formatDate(visit.date, { month: "short", day: "numeric" }) +
     " · " +
     (visit.time
-      ? formatTime(visit.time) + (range && visit.endTime ? "–" + formatTime(visit.endTime) : "")
+      ? formatTime(visit.time) + (range ? "–" + formatTime(visit.endTime) : "")
       : visit.blockId
         ? "Possible stop"
         : "Anytime")
   );
 }
 
-export function activityRows(trip: Trip, entries: Item[], interests: Map<string, ActivityInterest[]>) {
+/** The activities a plan is for, which are several while a group is choosing. */
+export function placedActivityIds(plan: PlacedActivity) {
+  return (plan.kind === "visit" && plan.options?.map((o) => o.id)) || [plan.activityId];
+}
+
+export function isOption(plan: PlacedActivity) {
+  return plan.kind === "visit" && !!plan.options;
+}
+
+export function bookedActivity(plan: PlacedActivity, id: string) {
+  if (plan.kind === "idea") return false;
+  return plan.options ? !!plan.optionBookings?.some((b) => b.activityId === id) : plan.booked;
+}
+
+/** Whether a booking for this activity no longer fits its plan. */
+export function mismatchedActivity(plan: PlacedActivity, id: string) {
+  return plan.kind === "visit" && plan.mismatchedBookings.some((b) => b.activityId === id);
+}
+
+export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<string, ActivityInterest[]>) {
   const routines = new Set(reusableActivities(trip).map((a) => a.id));
-  const placements = new Map<string, Item[]>();
+  const placements = new Map<string, PlacedActivity[]>();
   for (const v of entries) {
-    for (const id of v.options?.map((o) => o.id) ?? (v.activityId ? [v.activityId] : [])) {
+    if (!isPlacedActivity(v)) continue;
+    for (const id of placedActivityIds(v)) {
       const list = placements.get(id) ?? [];
       list.push(v);
       placements.set(id, list);
@@ -62,11 +90,9 @@ export function activityRows(trip: Trip, entries: Item[], interests: Map<string,
     .filter((a) => !routines.has(a.id) && (a.kind === "activity" || a.kind === "food"))
     .map((a) => {
       const visits = (placements.get(a.id) ?? []).sort((x, y) =>
-        (x.date! + x.time).localeCompare(y.date! + y.time),
+        (x.date + x.time).localeCompare(y.date + y.time),
       );
-      const booked = visits.filter((v) =>
-        v.options ? v.optionBookings?.some((b) => b.activityId === a.id) : v.booked,
-      );
+      const booked = visits.filter((v) => bookedActivity(v, a.id));
       const people = interests.get(a.id) ?? [];
       const region = trip.regions.find((r) => r.id === a.regionId)?.name || "";
       const tags = trip.categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name);
@@ -80,7 +106,7 @@ export function activityRows(trip: Trip, entries: Item[], interests: Map<string,
         subcategory: [a.subcategory || ""],
         status: [
           status,
-          ...visits.map((v) => (v.options ? "Option" : v.time ? "Timed" : "Anytime")),
+          ...visits.map((v) => (isOption(v) ? "Option" : v.time ? "Timed" : "Anytime")),
           ...(booked.length ? ["Booked"] : []),
           ...(visits.length > 1 ? ["Multiple visits"] : []),
         ],

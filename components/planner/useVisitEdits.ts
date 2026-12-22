@@ -5,7 +5,8 @@ import {
   endpointLabel,
   formatDate,
   formatTime,
-  type Item,
+  type AgendaItem,
+  type ItemDraft,
   travelerNames,
   type Trip,
 } from "@/lib/model";
@@ -38,7 +39,7 @@ export function useVisitEdits({
   showOnAgenda,
 }: {
   trip: Trip;
-  entries: Item[];
+  entries: AgendaItem[];
   tab: PlannerTab;
   travelerId: string;
   identity?: string;
@@ -53,21 +54,21 @@ export function useVisitEdits({
   show: (overlay: Overlay) => void;
   edit: (id: string) => void;
   jump: (day: string, entry?: string, region?: string) => void;
-  showOnAgenda: (item: Item) => void;
+  showOnAgenda: (item: AgendaItem) => void;
 }) {
-  function bookingNotice(item: Item) {
-    if (item.reservedStay) return " · Reserved for " + dateRange(item.reservedStay);
-    const original = item.mismatchedBookings?.[0]?.ticketTime;
+  function bookingNotice(item: AgendaItem) {
+    if (item.kind === "stay" && item.reservedStay) return " · Reserved for " + dateRange(item.reservedStay);
+    const original = item.kind === "visit" ? item.mismatchedBookings[0]?.ticketTime : undefined;
     return original ? " · Reserved for " + endpointLabel(original.start) : "";
   }
-  function attendanceNotice(item: Item) {
-    if (!item.unusualAttendance || !item.attendeeIds?.length) return "";
+  function attendanceNotice(item: AgendaItem) {
+    if (item.kind !== "visit" || !item.unusualAttendance || !item.attendeeIds.length) return "";
     return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
   }
-  const saveItem = async (item: Item, editor?: VisitEditor) => {
+  const saveItem = async (item: ItemDraft, editor?: VisitEditor) => {
     const base = editor?.base ?? (overlay?.kind === "item" ? overlay.base : trip);
     const next = applyItem(base, item, editor?.travelerId ?? travelerId);
-    let occurrence: Item | undefined;
+    let occurrence: AgendaItem | undefined;
     if (item.date) {
       const previous = new Set(
         [...base.visits, ...base.dayIdeas, ...base.stays, ...base.blocks].map((row) => row.id),
@@ -92,7 +93,7 @@ export function useVisitEdits({
     else reveal();
     if (occurrence)
       setResult(
-        `${item.title} · ${formatDate(occurrence.date!)}${
+        `${item.title} · ${formatDate(occurrence.date)}${
           occurrence.time
             ? " · " + formatTime(occurrence.time)
             : item.category === "hotel"
@@ -115,12 +116,15 @@ export function useVisitEdits({
       const next = moveEntry(trip, id, day, time, blockId, undefined, travelerId);
       retry = () => void move(id, day, time, blockId, origin);
       const placed = agendaItems(next).find(
-        (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
+        (i) =>
+          i.id === id ||
+          (i.kind !== "block" && i.activityId === id && !entries.some((old) => old.id === i.id)),
       );
       const applied = await commitEdit(next, trip, {
         adjust: (visit) => {
           const original = entries.find((item) => item.id === id);
-          if (original?.kind === "block" || original?.departure) return edit(id);
+          if (original?.kind === "block" || (original?.kind === "visit" && original.departure))
+            return edit(id);
           const fromIdea = original?.kind === "idea";
           show({
             kind: "item",
@@ -135,7 +139,7 @@ export function useVisitEdits({
           if (origin !== "drag") jump(day, placed?.id);
         },
       });
-      if (applied && placed?.date)
+      if (applied && placed)
         setResult(
           placed.title +
             " · " +
@@ -159,7 +163,8 @@ export function useVisitEdits({
         adjust: (visit) => show({ kind: "item", initial: visit, fresh: false, base: trip }),
         background: true,
       });
-      if (saved && item.unusualAttendance) setResult(item.title + attendanceNotice(item));
+      if (saved && item.kind === "visit" && item.unusualAttendance)
+        setResult(item.title + attendanceNotice(item));
     } catch (e) {
       report("change " + commitmentName(item), e, retry);
     }

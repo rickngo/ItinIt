@@ -1,6 +1,7 @@
 /** Combining an edit with what others saved in the meantime. */
 import {
   agendaItems,
+  isTimed,
   type Collection,
   collections,
   flightLandings,
@@ -185,13 +186,17 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
     timedCollections.some((k) => stable(base[k]) !== stable(latest[k])) &&
     timedCollections.some((k) => stable(base[k]) !== stable(next[k]))
   ) {
-    const proposed = new Map(agendaItems(next).map((item) => [item.id, item.conflictIds]));
+    const proposed = new Map(
+      agendaItems(next)
+        .filter(isTimed)
+        .map((item) => [item.id, item.conflictIds]),
+    );
     const moved = new Set([
       ...changedRecords(base.visits, next.visits),
       ...changedRecords(base.blocks, next.blocks),
     ]);
-    for (const item of agendaItems(result))
-      if (moved.has(item.id) && item.conflictIds?.some((id) => !proposed.get(item.id)?.includes(id)))
+    for (const item of agendaItems(result).filter(isTimed))
+      if (moved.has(item.id) && item.conflictIds.some((id) => !proposed.get(item.id)?.includes(id)))
         throw new EditConflict();
   }
   return result;

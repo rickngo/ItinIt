@@ -6,7 +6,7 @@ import {
   flightLandings,
   formatDate,
   isCalendarDate,
-  type Item,
+  type Route,
   journeysFor,
   makeRange,
   newId,
@@ -60,7 +60,7 @@ function modeChoices(trip: Trip) {
   return { presets, custom: modes.filter((m) => !presets.some((p) => p.id === m.id)) };
 }
 
-export function blankLeg(mode: SavedActivity, date: string, zone: string, route?: Item["route"]): LegDraft {
+export function blankLeg(mode: SavedActivity, date: string, zone: string, route?: Route): LegDraft {
   return {
     id: newId(),
     mode,

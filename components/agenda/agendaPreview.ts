@@ -1,7 +1,8 @@
 import {
   agendaItems,
   clockFields,
-  type Item,
+  type AgendaItem,
+  isTimed,
   itemTitle,
   makeRange,
   timeMinutes,
@@ -19,7 +20,7 @@ type Change = { id: string; end: number } | { id?: string; day: string; minute: 
 
 // Project the same edit that will be committed, once per snapped position.
 // This keeps path membership, shifted children and flight clocks in sync.
-export function placementPreview(trip: Trip, items: Item[], change: Change, travelerId?: string) {
+export function placementPreview(trip: Trip, items: AgendaItem[], change: Change, travelerId?: string) {
   const { id } = change;
   const source = items.find((item) => item.id === id);
   try {
@@ -59,11 +60,11 @@ export function placementPreview(trip: Trip, items: Item[], change: Change, trav
     const start = timeMinutes(time);
     const end = timeMinutes(endTime);
     const planned = next === trip ? items : agendaItems(next);
-    const entry = planned.find((row) => row.id === target);
+    const entry = planned.filter(isTimed).find((row) => row.id === target);
     const conflicts = split
       ? []
       : [...next.visits, ...next.blocks].flatMap((row) => {
-          if (entry ? !entry.conflictIds?.includes(row.id) : !timeOverlaps(range, row.time)) return [];
+          if (entry ? !entry.conflictIds.includes(row.id) : !timeOverlaps(range, row.time)) return [];
           const other = planned.find((item) => item.id === row.id);
           if (!other) return [];
           const minutes =

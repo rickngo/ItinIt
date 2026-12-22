@@ -1,12 +1,12 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { formatTime, localEndpoint } from "@/lib/model";
+import { formatTime, localEndpoint, type VisitItem } from "@/lib/model";
 import { itemIcon } from "../ui/itemIcons";
 import { categoryNames } from "../ui/items";
 import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
 import { ResizeHandle } from "./ResizeHandle";
-import type { Positioned } from "./agendaLayout";
+import type { Positioned, Span } from "./agendaLayout";
 import { itemColor } from "./itemColor";
 import type { AgendaState } from "./useAgenda";
 import { visitDetails, type VisitDetails } from "./visitDetails";
@@ -20,7 +20,7 @@ function LegContent({
   icon: Icon,
 }: {
   list: boolean;
-  span: Positioned;
+  span: Positioned<Span<VisitItem>>;
   end: number;
   details: VisitDetails;
   icon: LucideIcon;
@@ -34,7 +34,7 @@ function LegContent({
         booking={bookingLabel}
         mismatch={mismatch}
         conflict={item.conflict}
-        attending={item.unusualAttendance ? item.attendeeIds?.length : undefined}
+        attending={item.unusualAttendance ? item.attendeeIds.length : undefined}
       />
       {(span.endpoint || span.legSegment === "middle") && (
         <span className="ag-event-meta">
@@ -77,7 +77,7 @@ export function VisitCard({
   container,
 }: {
   agenda: AgendaState;
-  span: Positioned;
+  span: Positioned<Span<VisitItem>>;
   baseline: number;
   container?: "region";
 }) {
@@ -112,10 +112,10 @@ export function VisitCard({
       title={title}
       time={time}
       participants={participants}
-      category={item.tags?.join(", ") || categoryNames[item.category]}
+      category={item.tags.join(", ") || categoryNames[item.category]}
       duration={durationLabel(end - start)}
       location={location || item.region}
-      attending={item.unusualAttendance ? item.attendeeIds?.length : undefined}
+      attending={item.unusualAttendance ? item.attendeeIds.length : undefined}
       conflict={item.conflict || item.crossing}
       decision={decision}
       booking={bookingLabel}

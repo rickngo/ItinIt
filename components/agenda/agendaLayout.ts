@@ -4,16 +4,17 @@ import {
   clockFields,
   daysBetween,
   formatTime,
-  type Item,
   localEndpoint,
+  type OutingItem,
   type Split,
+  type TimedItem,
   timeMinutes,
+  type VisitItem,
 } from "@/lib/model";
 
-export type TimedItem = Item & { date: string; time: string };
 export type MinuteSpan = { start: number; end: number };
-export type Span = MinuteSpan & {
-  item: TimedItem;
+export type Span<T extends TimedItem = TimedItem> = MinuteSpan & {
+  item: T;
   endpoint?: "departure" | "arrival";
   legSegment?: "first" | "middle" | "last" | "only" | "marker";
 };
@@ -23,7 +24,7 @@ export type Positioned<T extends MinuteSpan = Span> = T & {
   width: number;
 };
 export type RegionLayout = {
-  visits: Positioned[];
+  visits: Positioned<Span<VisitItem>>[];
   height: number;
   lanes: number;
 };
@@ -62,9 +63,15 @@ export function splitSpans(splits: Split[], day: string, from: number, until: nu
     .sort((a, b) => a.start - b.start);
 }
 
+/** Whether a row of the day is an outing or a visit. Otherwise it is free time. */
+export const isOuting = (row: Positioned | Gap): row is Positioned<Span<OutingItem>> =>
+  "item" in row && row.item.kind === "block";
+export const isVisit = (row: Positioned | Gap): row is Positioned<Span<VisitItem>> =>
+  "item" in row && row.item.kind === "visit";
+
 function getSpan(item: TimedItem): Span {
   const start = timeMinutes(item.time);
-  const end = item.endTime ? timeMinutes(item.endTime) : start + 60;
+  const end = timeMinutes(item.endTime);
   return {
     item,
     start,
@@ -73,7 +80,7 @@ function getSpan(item: TimedItem): Span {
 }
 
 export function transportSpans(item: TimedItem): Span[] {
-  if (!item.departure || !item.arrival) return [getSpan(item)];
+  if (item.kind !== "visit" || !item.departure || !item.arrival) return [getSpan(item)];
   const departure = localEndpoint(item.departure);
   const arrival = localEndpoint(item.arrival);
   const start = timeMinutes(departure.time);
@@ -108,10 +115,6 @@ export function transportSpans(item: TimedItem): Span[] {
     });
   }
   return spans;
-}
-
-export function isTimed(item: Item): item is TimedItem {
-  return Boolean(item.date && item.time);
 }
 
 export function minuteTime(minutes: number) {
@@ -208,8 +211,11 @@ export function agendaScale(hourHeight: number) {
     const nested = new Set<Span>();
     for (const region of dayItems.filter((span) => span.item.kind === "block")) {
       const children = dayItems.filter(
-        (other) =>
-          other.item.blockId === region.item.id && other.start >= region.start && other.start < region.end,
+        (other): other is Span<VisitItem> =>
+          other.item.kind === "visit" &&
+          other.item.blockId === region.item.id &&
+          other.start >= region.start &&
+          other.start < region.end,
       );
       for (const visit of children) nested.add(visit);
       const visits = allocateLanes(children, (visit) => visit.end);
@@ -262,8 +268,8 @@ export type Gap = MinuteSpan & { before?: Plan; after?: Plan; divided?: boolean 
 
 export function gapLocation(plan: Plan, side: "from" | "to") {
   const { item } = plan;
-  if (item.options && !item.primaryOptionId) return "";
-  return item.route?.[side] || item.location || item.region || item.title;
+  if (item.kind === "visit" && item.options && !item.primaryOptionId) return "";
+  return (item.kind === "visit" && item.route?.[side]) || item.location || item.region || item.title;
 }
 
 // Merge occupied intervals, including overlaps. A region

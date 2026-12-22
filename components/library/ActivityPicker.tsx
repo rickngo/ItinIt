@@ -5,7 +5,7 @@ import { CalendarPlus } from "lucide-react";
 import {
   clockFields,
   formatDate,
-  type Item,
+  type ItemDraft,
   libraryItem,
   makeRange,
   reusableActivities,
@@ -31,10 +31,10 @@ export default function ActivityPicker({
   onCancel,
 }: {
   trip: Trip;
-  initial: Item;
+  initial: ItemDraft;
   busy: boolean;
-  onSave: (item: Item) => Promise<void>;
-  onDetails: (item: Item) => void;
+  onSave: (item: ItemDraft) => Promise<void>;
+  onDetails: (item: ItemDraft) => void;
   onCancel: () => void;
 }) {
   const day = initial.date!;
@@ -71,7 +71,7 @@ export default function ActivityPicker({
   const end = editedEnd ?? (automatic ? clock(timeMinutes(automatic) % 1440) : "");
   const nextDay =
     timed && start && end && (editedEnd === null ? timeMinutes(automatic) >= 1440 + offset : end < start);
-  function draft(): Item {
+  function draft(): ItemDraft {
     return {
       ...(match ? libraryItem(trip, match) : blankItem(day, null, "activity")),
       id: initial.id,

@@ -13,6 +13,16 @@ export {
 export {
   type Category,
   type Item,
+  type ItemDraft,
+  type AgendaItem,
+  type TimedItem,
+  type PlacedActivity,
+  type ActivityItem,
+  type VisitItem,
+  type StayItem,
+  type OutingItem,
+  type IdeaItem,
+  type Route,
   accountName,
   type AccountName,
   workspaceIdentity,
@@ -64,7 +74,7 @@ export {
   fitsSplit,
 } from "./time";
 export { journeysFor, transportLeg, pendingArrival } from "./journeys";
-export { activityVisit, libraryItem, agendaItems, itemTitle } from "./items";
+export { activityVisit, libraryItem, agendaItems, isPlacedActivity, isTimed, itemTitle } from "./items";
 export { SplitWindowError, validateTrip, isTrip } from "./validate";
 export { decodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
 export { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes, tripDays } from "./dates";

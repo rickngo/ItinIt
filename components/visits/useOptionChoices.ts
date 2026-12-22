@@ -1,11 +1,11 @@
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
-import type { Item, TimeRange, Trip } from "@/lib/model";
+import type { ItemDraft, TimeRange, Trip } from "@/lib/model";
 import { optionBooking, type OptionDecision } from "./Options";
 
 type OptionChoices = {
-  initial: Item;
-  item: Item;
-  setItem: Dispatch<SetStateAction<Item>>;
+  initial: ItemDraft;
+  item: ItemDraft;
+  setItem: Dispatch<SetStateAction<ItemDraft>>;
   trip: Trip;
   /** The booking being entered, which stays with its option when another one is picked. */
   ticket?: TimeRange;
@@ -16,7 +16,7 @@ type OptionChoices = {
 export function useOptionChoices({ initial, item, setItem, trip, ticket, setEditTicket }: OptionChoices) {
   const [optionDecision, setOptionDecision] = useState<OptionDecision | null>(null);
   // Switching the booking selector is reversible until the visit is saved.
-  const optionDrafts = useRef(new Map<string, NonNullable<Item["optionBookings"]>[number]>());
+  const optionDrafts = useRef(new Map<string, NonNullable<ItemDraft["optionBookings"]>[number]>());
 
   function chooseOption(id: string | null) {
     if (id && item.options && item.options.length > 1) {

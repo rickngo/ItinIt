@@ -5,7 +5,7 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
 import {
   type Category,
-  type Item,
+  type AgendaItem,
   type Journey,
   journeysFor,
   reusableActivities,
@@ -77,7 +77,7 @@ export default function Library({
   mixed?: boolean;
   onJourney: (journey?: Journey) => void;
   section?: Exclude<LibrarySection, "transport">;
-  entries: Item[];
+  entries: AgendaItem[];
   onExpand: () => void;
   onOpenStay: (id: string, activityId: string) => void;
   onCompareHotels: (ids: string[]) => void;

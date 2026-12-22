@@ -2,12 +2,12 @@
 
 import { type ReactNode, useState } from "react";
 import { Plus, X } from "lucide-react";
-import { type Item, newId, type Trip } from "@/lib/model";
+import { type ItemDraft, newId, type Trip } from "@/lib/model";
 import { RequiredLabel } from "../ui/RequiredLabel";
 
 export type OptionDecision = { kind: "choose"; chosenId: string } | { kind: "remove"; optionId: string };
 
-export function optionBooking(item: Item, id: string) {
+export function optionBooking(item: ItemDraft, id: string) {
   if (item.bookedActivityId === id) {
     return { activityId: id, reference: item.bookingReference, ticketTime: item.ticketTime };
   }
@@ -22,10 +22,10 @@ export default function Options({
   onRemove,
   renderInterest,
 }: {
-  item: Item;
+  item: ItemDraft;
   activities: Trip["activities"];
   renderInterest: (id: string, name?: string) => ReactNode;
-  onChange: (item: Item) => void;
+  onChange: (item: ItemDraft) => void;
   onChoose: (id: string | null) => void;
   onRemove: (id: string) => void;
 }) {
@@ -142,7 +142,7 @@ export function OptionReview({
   onConfirm,
 }: {
   decision: OptionDecision;
-  item: Item;
+  item: ItemDraft;
   onCancel: () => void;
   onConfirm: (removeIds: string[]) => void;
 }) {
