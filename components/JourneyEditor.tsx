@@ -5,6 +5,7 @@ import { coverage } from "@/lib/accommodation";
 import {
   differentTicketTime,
   elapsedTime,
+  endpointLabel,
   localEndpoint,
   formatDate,
   samePeople,
@@ -18,7 +19,6 @@ import type { VisitEditor } from "./useVisitPanels";
 import { blankLeg, changes, inspectLegs, openJourney, routeName, type LegDraft } from "./journeyDraft";
 import LegFields from "./LegFields";
 import ModeDialog from "./ModeDialog";
-import { journeyEndpoint } from "./TicketTimes";
 
 export default function JourneyEditor({
   editor,
@@ -95,7 +95,7 @@ export default function JourneyEditor({
         [
           leg.label,
           leg.booking.reference,
-          leg.ticket && journeyEndpoint(leg.ticket.start) + " – " + journeyEndpoint(leg.ticket.end),
+          leg.ticket && endpointLabel(leg.ticket.start) + " – " + endpointLabel(leg.ticket.end),
           !current || !current.booked || removing ? "Remove confirmation from plan" : "",
         ]
           .filter(Boolean)
@@ -106,7 +106,7 @@ export default function JourneyEditor({
   const outstanding = original?.legs.flatMap(link => {
     const { booking, ticket, departure, arrival, label } = transportLeg(t, link);
     if (!booking || !ticket || (departure && arrival && !differentTicketTime(ticket, {start: departure, end: arrival}))) return [];
-    return [label + " · Booked for " + journeyEndpoint(ticket.start) + " – " + journeyEndpoint(ticket.end)];
+    return [label + " · Booked for " + endpointLabel(ticket.start) + " – " + endpointLabel(ticket.end)];
   });
   const proposal = () => saveJourney(t, original, removing ? [] : checks.map((c) => c.plan));
   const nights: string[] = [];

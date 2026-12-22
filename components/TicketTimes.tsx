@@ -1,7 +1,6 @@
 import { RequiredLabel } from "./RequiredLabel";
 import {
   endpointLabel,
-  formatDate,
   localEndpoint,
   ticketEndpoint,
   type TimeRange,
@@ -113,17 +112,10 @@ export function TicketFields({
   );
 }
 
-export function journeyEndpoint(point: TimeRange["start"]) {
-  const { date, time, zone } = localEndpoint(point);
-  return formatDate(date) + " · " + time + " · " + zone;
-}
-
 export function TicketSummary({
   ticket,
   flight,
-  label = endpointLabel,
 }: {
-  label?: typeof endpointLabel;
   ticket: TimeRange;
   flight: boolean;
 }) {
@@ -131,10 +123,10 @@ export function TicketSummary({
     <div className="ticket-summary">
       <strong>{flight ? "Flight confirmation" : "Original booking"}</strong>
       <div>
-        {flight ? "Departs" : "Starts"} · {label(ticket.start)}
+        {flight ? "Departs" : "Starts"} · {endpointLabel(ticket.start)}
       </div>
       <div>
-        {flight ? "Arrives" : "Ends"} · {label(ticket.end)}
+        {flight ? "Arrives" : "Ends"} · {endpointLabel(ticket.end)}
       </div>
     </div>
   );

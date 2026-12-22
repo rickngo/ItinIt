@@ -264,7 +264,7 @@ function offset(point: NonNullable<Leg["departure"]>) {
 
 function localClock(point: NonNullable<Leg["departure"]>, day?: string, zones = false) {
   const local = localEndpoint(point);
-  return [local.date !== day && formatDate(local.date), local.time, zones && offset(point)]
+  return [local.date !== day && formatDate(local.date), formatTime(local.time), zones && offset(point)]
     .filter(Boolean)
     .join(" ");
 }
@@ -292,7 +292,7 @@ function Endpoint({
         {local && point ? (
           <>
             <time dateTime={point.instant} title={local.zone}>
-              {local.time}
+              {formatTime(local.time)}
             </time>
             {zones && <span title={local.zone}>{offset(point)}</span>}
           </>

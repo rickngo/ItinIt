@@ -49,6 +49,7 @@ import {
   TicketSummary,
 } from "./TicketTimes";
 import { RequiredLabel } from "./RequiredLabel";
+import { WebsiteLink } from "./WebsiteLink";
 import { TimeZoneField } from "./TimeZoneField";
 import { modePreset, subcategories, transportPresets } from "./itemIcons";
 import Options, {
@@ -864,6 +865,7 @@ export function ItemForm({
       {savedActivity && <div className="visit-identity">
         <h3>{panel?.title || item.title}</h3>
         {panel?.details && <button type="button" className="activity-link" onClick={panel.details}>Activity details</button>}
+        {ordinaryActivity && <WebsiteLink url={item.url} />}
       </div>}
       {showSavedPicker && (
         <label>
@@ -1343,6 +1345,7 @@ export function ItemForm({
                 />
               </label>
             )}
+            {!choice && !usesSaved && !presetMode && <WebsiteLink url={item.url} />}
             {occurrence && !savedActivity && (
               <label>
                 {stay ? "Stay notes" : "Visit notes"}

@@ -63,6 +63,7 @@
 }
 
 .ag-day-head {
+  position: relative;
   display: flex;
   container-type: inline-size;
   justify-content: space-between;
@@ -190,6 +191,10 @@
 .ag-stay-group .ag-chip {
   position: relative;
   flex: 1;
+}
+.ag-stay-group .ag-empty {
+  min-height: 25px;
+  padding-block: 0;
 }
 .ag-stay-group .ag-chip-title {
   align-self: stretch;
@@ -1068,7 +1073,7 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 }
 .ag-place-detail { color: var(--muted); font-size: .75rem; line-height: 1.25; }
 [data-design=rosewood] .ag-place-detail { font: italic 520 .875rem/1.1 var(--serif); }
-.planner :is(.ag-marks, .stay-booked) .lucide-badge-check { width: 17px; height: 17px; fill: var(--booked); stroke: var(--paper); }
+.planner .ag-marks .lucide-badge-check { width: 17px; height: 17px; fill: var(--booked); stroke: var(--paper); }
 .planner .ag-event:has(.lucide-badge-check) .ag-event-detail:not(.ag-participants) { color: var(--booked); font-weight: 650; }
 .planner .ag-card-copy .ag-event-name + span { margin-top: 1px; }
 .planner .ag-event:has(.lucide-badge-alert) .ag-event-detail { color: var(--alert); font-weight: 650; }
@@ -1085,7 +1090,11 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
 }
 /* A 176px day has 163px left after header padding and its divider. */
 @container (width < 163px) {
-  .planner .ag-day-head .ag-place { display: none; }
+  /* The add button sits beside the weekday so the area gets the line below. */
+  .planner .ag-day-head .ag-day-label { flex: 1; }
+  .planner .ag-day-head .ag-weekday { flex: 1; }
+  .planner .ag-day-head .ag-add { position: absolute; top: 5px; right: 4px; height: 26px; min-height: 0; }
+  .planner .ag-day-head .ag-place svg { display: none; }
 }
 @container (width < 166px) {
   .planner .ag-event .ag-event-title .ag-event-name { font: 635 .78rem/1.16 var(--sans); }
@@ -1110,46 +1119,6 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   .planner .ag-event .ag-event-title .ag-event-name { font: 630 .8125rem/1.1 var(--sans); }
 }
 
-/* One label can span an uninterrupted stay when there is space to read it. */
-.stay-summary { display: none; }
-@media (min-width:731px) {
-  @container (min-width: 520px) {
-    .stay-summary {
-      display: block;
-      position: absolute;
-      inset: 0 0 0 var(--ag-gutter);
-      z-index: 2;
-      pointer-events: none;
-    }
-    .stay-summary > div {
-      position: sticky;
-      left: var(--ag-gutter);
-      display: flex;
-      align-items: center;
-      height: 100%;
-      gap: 14px;
-      padding-inline: 14px;
-      width: max-content;
-      max-width: calc(100cqw - var(--ag-gutter));
-      font-size: .75rem;
-      white-space: nowrap;
-      color: var(--muted);
-    }
-    .stay-summary strong {
-      font: var(--place);
-      color: var(--ink);
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .stay-booked { font-weight: 600; display: flex; gap: 4px; align-items: center; color: var(--booked); }
-    .ag-stays:has(.stay-summary) { grid-template-rows: repeat(2, 17px); }
-    .stay-summary ~ .ag-stay-cell { border-right: none; padding: 0; }
-    .stay-summary ~ .ag-stay-cell .ag-stay-group { grid-row: 1 / -1; }
-    .stay-summary ~ .ag-stay-cell :is(.ag-chip, .ag-chip-title) { border-radius: 0; }
-    .stay-summary ~ .ag-stay-cell .ag-chip-title > * { opacity: 0; }
-    .stay-summary ~ .ag-stay-cell .ag-chip-title:is(:hover,:focus-visible) { background: var(--selected); }
-  }
-}
 @container (width < 185px) {
   [data-design=rosewood] .ag-day-head .ag-place { font-size: .84rem; }
 }
@@ -1159,10 +1128,6 @@ button.ag-place:hover > span { text-decoration: underline; text-underline-offset
   .planner .ag-pager { font-size: .75rem; color: var(--muted); }
   .planner .ag-head { border-bottom: 1px solid var(--grid); }
   .planner .ag-day-head, .planner .ag-gutter { border-right-color: var(--grid); }
-  .planner .ag-stay-cell[data-coverage="Needs accommodation"] {
-    background: color-mix(in srgb, var(--alert) 6%, var(--paper));
-  }
-  .planner .ag-stay-cell[data-coverage="Needs accommodation"] .ag-empty { color: var(--alert); }
   .planner .ag-stays .ag-chip { background: color-mix(in srgb, var(--action) 9%, var(--paper)); }
   .planner .ag-anytime { position: sticky; z-index: 10; }
   .planner [data-overview=true] .ag-surface { --ag-lane-min: clamp(108px, var(--ag-day-min) / 2, 122px); }

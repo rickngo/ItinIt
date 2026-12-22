@@ -71,7 +71,8 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-button.activity-link { color: var(--action); font-weight: 600; }
+button.activity-link, .website-link { color: var(--action); font-weight: 600; }
+.website-link { justify-self: start; display: inline-flex; align-items: center; font-size: .8125rem; text-decoration: none; }
 .activity-link:hover, .activity-head button:hover, .placement:hover { text-decoration: underline; }
 .activity-facets, .column-options, .filter-chips {
   flex-basis: 100%;

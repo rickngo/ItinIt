@@ -9,12 +9,13 @@ export function readableDays(width: number, density = "Auto") {
   return Math.max(1, Math.min(auto ? 5 : Number(density), capacity));
 }
 
-export function navigation(width: number, density: string, editor: number) {
+// Depends on the window alone, so opening a panel or changing the visible days
+// never moves navigation.
+export function navigation(width: number) {
   if (width <= 730) return "compact";
-  // Budget for both sidebar states so toggling it never moves navigation.
+  // Budget for both sidebar states.
   const costsDay = (space: number) =>
-    readableDays(space, density) > readableDays(space - railWidth, density);
-  const available = width - editor;
-  return width <= 850 || costsDay(available - libraryWidth(width)) || costsDay(available)
+    readableDays(space) > readableDays(space - railWidth);
+  return width <= 850 || costsDay(width - libraryWidth(width)) || costsDay(width)
     ? "tabs" : "rail";
 }

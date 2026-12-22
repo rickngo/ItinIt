@@ -614,14 +614,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .agenda-tools .ag-extra { min-width: 30px; }
   .agenda-tools .plan-switch select { field-sizing: content; min-width: 56px; }
   .agenda-tools .plan-switch .day-select:has([data-overview]:checked) select { max-width: 155px; }
-  /* Wrap the landing note before pushing all the controls onto a second row. */
-  @container (930px < width <= 1065px) {
-    .agenda-tools .zone { max-width: 8rem; text-wrap: balance; overflow-wrap: anywhere; }
-  }
-  @container (max-width: 1040px) {
-    .agenda-tools .zone svg { display: none; }
-    .agenda-tools .zone { margin-left: 4px; }
-  }
   @container (max-width: 670px) {
     .agenda-tools .board-heading .board-actions button { padding-inline: 3px; }
     .agenda-tools .ag-extra { min-width: 26px; }
@@ -634,9 +626,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     .ag-extra span { display: none; }
     .agenda-tools .board-heading .board-actions button { padding-inline: 5px; }
   }
-  @container (max-width: 930px) {
+  /* The controls fit one row beside an open editor, so the calendar stays put. */
+  @container (max-width: 460px) {
     .agenda-tools .agenda-nav { flex: 1 0 100%; }
-    .agenda-tools .zone { margin-left: auto; }
     .agenda-tools .board-actions { width: 100%; justify-content: flex-start; }
     .agenda-tools .agenda-controls { margin-left: auto; border: none; padding-left: 0; }
   }
@@ -645,9 +637,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 @container (max-width: 1160px) {
   .board-heading .board-actions, .agenda-controls { gap: 4px; }
 }
-@container (max-width: 730px) {
+@media (max-width: 730px) {
   .board-heading .agenda-nav { flex: 1 0 100%; }
-  .board-heading .zone { margin-left: auto; }
   .board-heading .board-actions { width: 100%; justify-content: flex-start; }
   .board-heading .agenda-controls { margin-left: auto; border: none; padding-left: 0; }
 }

@@ -5,6 +5,7 @@ import { CalendarPlus, Plus, Trash2 } from "lucide-react";
 import {
   addDays,
   formatDate,
+  formatTime,
   newRow,
   samePeople,
   stayOptions,
@@ -575,8 +576,9 @@ export default function StayEditor({
                 <div className="extra">
                   {primary && (
                     <small>
-                      {primary.property.name} · Hotel policy · In {primary.property.policyIn || "—"} · Out{" "}
-                      {primary.property.policyOut || "—"}
+                      {primary.property.name} · Hotel policy · In{" "}
+                      {primary.property.policyIn ? formatTime(primary.property.policyIn) : "—"} · Out{" "}
+                      {primary.property.policyOut ? formatTime(primary.property.policyOut) : "—"}
                     </small>
                   )}
                   <div className="fields">

@@ -26,7 +26,7 @@ Keep date navigation, traveler selection, Grid / List and view settings prominen
 
 Use icons with accessible names for the itinerary toolbar. Put theme, visible days and view settings in the gear menu. Put Previous day and Next day in the time gutter and use the day headers for dates. Keep save problems visible. Cloud trips save to Supabase and local trips save in the browser.
 
-[Explorer V2](design/prototypes/explorer.html) is the selected direction. Use a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a visible day. Keep the same layout and controls across themes. Separate Library rows with thin rules. Default to Daybreak. Use the swallow, compact mountain illustration, a deep blue frame, a white calendar and softly tinted pastel visits. Distinguish the italic wordmark from the upright serif trip name. Keep photography out of the planner.
+[Explorer V2](design/prototypes/explorer.html) is the selected direction. Use a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a visible day. Choose between them from the window width alone, so opening a visit never moves the navigation or the calendar. Keep the same layout and controls across themes. Separate Library rows with thin rules. Default to Daybreak. Use the swallow, compact mountain illustration, a deep blue frame, a white calendar and softly tinted pastel visits. Distinguish the italic wordmark from the upright serif trip name. Keep photography out of the planner.
 
 Give each management tab a distinct purpose. Activities supports search, filters and list or gallery browsing. Accommodation shows night coverage and compares stays. Transport puts journeys and their connections in chronological order. Keep the Library focused on scheduling.
 
@@ -78,7 +78,7 @@ Provide a whole-trip overview with dates, destinations, overnight stays and majo
 
 Default to a proportional time grid. Let travelers switch to a compact chronological list that still shows gaps between plans. In the grid, offer **Compact**, **Comfortable**, **Detailed** and **Fit day** vertical zoom independently of the number of visible days. Start at **Comfortable**. Remember the view, zoom, planning hours and Anytime expansion per traveler and trip on this device. Focus is temporary.
 
-Keep the date and overnight stay visible while scrolling. When space allows, show a place beneath the date. Open it for the day's timed and flexible plans, with the booked option and any changed reservation clearly identified. Today's local clock takes priority. One uninterrupted stay spanning the trip can share a label with its full date range and night count. Keep each overnight target and restore separate rows for changes of hotel, comparisons and mismatched reservations. Omit a dedicated destination row. A day trip to Nara can appear in the day’s activities and transport while the **Stay** row still shows the hotel in Kyoto. Let travelers collapse additional summary rows such as **Anytime**.
+Keep the date and overnight stay visible while scrolling. When space allows, show a place beneath the date. Open it for the day's timed and flexible plans, with the booked option and any changed reservation clearly identified. Today's local clock takes priority. Always split the **Stay** row by day, with check-in and checkout marked, whatever the number of hotels or their booking status. Keep its height steady. In narrow columns, shorten long area names instead of hiding them. Omit a dedicated destination row. A day trip to Nara can appear in the day’s activities and transport while the **Stay** row still shows the hotel in Kyoto. Let travelers collapse additional summary rows such as **Anytime**.
 
 #### Activity cards
 
@@ -302,16 +302,16 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 **Creating and planning a trip**
 
 - [ ] Suggest the destination's time zone for a new trip, or ask for confirmation. It currently defaults to the planner's own zone.
-- [ ] Make an activity's saved website open as a link.
+- [x] Make an activity's saved website open as a link.
 - [ ] Consider a cost total for the trip.
 - [ ] Decide on the optional map described above.
 
 **Design**
 
-- [ ] Keep the navigation in place when a visit opens. At 1440 px it moves from the left rail to the top and pushes the calendar down. The current behavior makes room for more days.
+- [x] Keep the navigation in place when a visit opens. Its place now depends on the window width alone.
 - [ ] Make **Add transport**, **Plan separately** and **Select** easier to recognize while keeping text light. **Add transport** has the same icon as the Transport tab.
-- [ ] Use a neutral color for **Add stay** on a new trip. Every night starts out red.
-- [ ] Choose one clock format. The agenda uses 12-hour times and Transport uses 24-hour times.
+- [x] Use a neutral color for **Add stay** on a new trip. Every night started out red.
+- [x] Choose one clock format. Times read as AM/PM throughout.
 
 **Tests**
 

@@ -5,6 +5,7 @@ import { differentStayDates, stayOptions, stayStatus, reusableActivities, type I
 import { DeleteDialogAction, Dialog } from "./Forms";
 import { ActivityField, SaveFeedback } from "./ActivityFields";
 import { placementLabel } from "./activityRows";
+import { WebsiteLink } from "./WebsiteLink";
 import type { ActivityActions } from "./ActivityCollection";
 import type { Field } from "./useActivityEdits";
 
@@ -127,6 +128,7 @@ export default function ActivityPanel({
           <summary>Website & custom categories</summary>
           <div className="extra">
             {field("url")}
+            <WebsiteLink url={edits.values(activity).url} />
             {field("tags")}
             {trip.categories.length > 0 && (
               <div className="buttons">
