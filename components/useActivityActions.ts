@@ -2,7 +2,7 @@ import type { Selection } from "./selection";
 import { useState } from "react";
 import { type SavedActivity, type Trip, libraryItem, newId } from "@/lib/model";
 import { applyItem } from "@/lib/planning";
-import type { ActivityActions } from "./ActivityCollection";
+import type { ActivityActions } from "./activityActions";
 import { blankItem } from "./items";
 import type { ActivityEdits } from "./useActivityEdits";
 import type { PlannerTab } from "./usePlanner";

@@ -1,36 +1,37 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarPlus, CopyPlus, ChevronRight, GripVertical, Search, SlidersHorizontal } from "lucide-react";
-import { HotelCollection, type HotelOrder } from "./HotelCollection";
-import { Facets, FilterMenu, LayoutToggle, ViewMenu, type FacetList } from "./ViewMenu";
-import { SidebarHeading } from "./CollectionHeading";
-import ActivityCollection, {
-  activityFacets,
-  QuickActivity,
-  type ActivityActions,
-} from "./ActivityCollection";
-import { activityRows, matches, compare, type ActivityView } from "./activityRows";
-import { JourneyList, journeyRow } from "./Transport";
-import { InterestButton } from "./ActivityInterest";
+
+import ActivityCollection from "./ActivityCollection";
 import type { ActivityInterest } from "@/lib/cloud";
-import { startActivityDrag, endActivityDrag } from "./agendaDrag";
-import { itemIcon, subcategories } from "./itemIcons";
-import { categoryNames } from "./items";
-import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
 import {
-  stayOptions,
-  stayStatus,
-  staysFor,
-  reusableActivities,
-  formatDate,
-  journeysFor,
-  type Journey,
-  type Item,
   type Category,
+  type Item,
+  type Journey,
   type Trip,
+  journeysFor,
+  reusableActivities,
+  stayOptions,
+  staysFor,
 } from "@/lib/model";
+import { Search, SlidersHorizontal } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ActivityActions } from "./activityActions";
+import { activityFacets } from "./activityFilters";
+import { type ActivityView, activityRows, compare, matches } from "./activityRows";
+
+import type { Palette } from "./CategoryColors";
+import { SidebarHeading } from "./CollectionHeading";
+import { HotelCollection, type HotelOrder } from "./HotelCollection";
+import { subcategories } from "./itemIcons";
+import { ReusableActivities } from "./ReusableActivities";
+import { LibraryEntry, type LibraryRow, type Occurrence } from "./LibraryEntry";
+import { QuickActivity } from "./QuickActivity";
+import { JourneyList, journeyRow } from "./Transport";
+import { type FacetList, Facets, FilterMenu, LayoutToggle, ViewMenu } from "./ViewMenu";
+
 export type LibrarySection = "activity" | "hotel" | "transport";
+
 type HotelFilters = Record<"region" | "category", string[]>;
+
 export type LibraryMemory = {
   activities?: ActivityView;
   hotelOrder?: HotelOrder;
@@ -39,10 +40,13 @@ export type LibraryMemory = {
   view: "list" | "cards";
   sortOrder: "az" | "za";
 };
+
 const sectionTitles = {
   activity: "Activities",
   hotel: "Saved hotels",
 };
+
+/** Saved activities, hotels and transport beside the calendar, or one kind of them in full. */
 export default function Library({
   trip,
   entries,
@@ -180,111 +184,33 @@ export default function Library({
     )
     .sort((a, b) => a.day.localeCompare(b.day));
 
-  function renderEntry(
-    { a, regionName, stays, scheduled }: (typeof library)[number],
-    occurrence?: { id: string; day: string },
-  ) {
-    const isReusable = reusableIds.has(a.id);
-    const showInterest = a.kind !== "hotel" && (!isReusable || persistedIds.has(a.id));
-    const Icon = itemIcon(a.kind, a.subcategory);
-    const categories = [
-      a.subcategory || categoryNames[a.kind],
-      ...trip.categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name),
-    ].join(" · ");
-    const people = interestByActivity.get(a.id) ?? [];
-    const stay = stays[0];
-    const detail = occurrence
-      ? formatDate(occurrence.day, { weekday: "short", month: "short", day: "numeric" })
-      : stay
-        ? formatDate(stay.checkIn) +
-          " · " +
-          (stay.comparing ? "Option" : stay.activityId === a.id ? stayStatus(stay) : "Backup")
-        : [regionName, a.subRegion, !regionName && !a.subRegion && categories].filter(Boolean).join(" · ");
-    const repeat = a.kind !== "hotel" && (occurrence || scheduled);
-    const scheduleLabel =
-      (a.kind === "hotel" ? "Add stay at " : repeat ? "Add another visit to " : "Schedule ") + a.name;
-    const editButton = (
-      <button
-        key={a.id}
-        className="idea-card"
-        aria-label={occurrence ? "Edit " + a.name + " · " + detail : undefined}
-        onClick={() => {
-          if (occurrence) onEdit(occurrence.id);
-          else if (desktop) actions.details(a.id);
-          else if (isReusable) onUseReusable(a.id);
-          else if (groupActivities) actions.schedule(a);
-          else if (!full && section === "hotel") onAddStay(a.id);
-          else onEdit(a.id);
-        }}
-        disabled={disabled}
-        draggable={!disabled && !occurrence}
-        onDragStart={(e) => startActivityDrag(e, a.id)}
-        onDragEnd={endActivityDrag}
-      >
-        {desktop && !occurrence && <GripVertical className="library-grip" size={14} aria-hidden="true" />}
-        <span
-          className="category-icon library-swatch"
-          role="img"
-          aria-label={a.subcategory || categoryNames[a.kind]}
-          style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
-        >
-          <Icon size={16} />
-        </span>
-        <span className="library-name">
-          <strong>{a.name}</strong>
-          <small className="compact-meta">
-            {desktop ? detail : [regionName, a.subRegion, categories].filter(Boolean).join(" · ")}
-          </small>
-        </span>
-        {occurrence && <ChevronRight size={16} aria-hidden="true" />}
-        {full && groupActivities && view === "list" && (
-          <>
-            <span className="column-region">{regionName || "—"}</span>
-            <span className="column-subregion">{a.subRegion || "—"}</span>
-            <span className="column-category">{categories}</span>
-          </>
-        )}
-      </button>
-    );
-    if (!desktop && !showInterest) return editButton;
-    return (
-      <div
-        className="library-entry"
-        key={occurrence?.id ?? a.id}
-        data-activity={a.id}
-        data-occurrence={occurrence?.id}
-      >
-        <div className="interest-row">
-          {editButton}
-          {desktop && (
-            <button
-              className="icon library-schedule"
-              aria-label={scheduleLabel}
-              aria-description={detail}
-              data-hint={repeat ? "Add another visit" : a.kind === "hotel" ? "Add stay" : "Schedule"}
-              disabled={disabled}
-              onClick={() => actions.schedule(a)}
-            >
-              {repeat ? (
-                <CopyPlus size={16} aria-hidden="true" />
-              ) : (
-                <CalendarPlus size={16} aria-hidden="true" />
-              )}
-            </button>
-          )}
-          {showInterest && !occurrence && (
-            <InterestButton
-              people={people}
-              viewer={viewer}
-              name={a.name}
-              disabled={interestDisabled}
-              onToggle={() => onToggleInterest(a.id)}
-            />
-          )}
-        </div>
-      </div>
-    );
-  }
+  const shared = {
+    trip,
+    actions,
+    section,
+    full,
+    desktop,
+    view,
+    colors,
+    disabled,
+    viewer,
+    interestByActivity,
+    interestDisabled,
+    onToggleInterest,
+    onEdit,
+    onUseReusable,
+    onAddStay,
+  };
+  const renderEntry = (row: LibraryRow, occurrence?: Occurrence) => (
+    <LibraryEntry
+      key={occurrence?.id ?? row.a.id}
+      {...row}
+      occurrence={occurrence}
+      reusable={reusableIds.has(row.a.id)}
+      saved={persistedIds.has(row.a.id)}
+      {...shared}
+    />
+  );
 
   const searchLabel = mixed
     ? "Search library"
@@ -540,30 +466,12 @@ export default function Library({
         )}
         {!grouped && available.map((row) => renderEntry(row))}
         {groupActivities && !mixed && (
-          <details className="activity-submenu general">
-            <summary>
-              Reusable <span className="count">{reusable.length}</span>
-            </summary>
-            <div className="activity-submenu-items" role="group" aria-label="Reusable activities">
-              {reusable.map((a) => (
-                <button
-                  key={a.id}
-                  disabled={disabled}
-                  draggable={!disabled}
-                  onDragStart={(event) => startActivityDrag(event, a.id)}
-                  onDragEnd={endActivityDrag}
-                  onClick={() => onUseReusable(a.id)}
-                >
-                  <GripVertical size={14} aria-hidden="true" />
-                  {a.name}
-                  <small>{a.suggestedDuration} min</small>
-                </button>
-              ))}
-              <button className="manage-general" onClick={actions.manage}>
-                Manage
-              </button>
-            </div>
-          </details>
+          <ReusableActivities
+            activities={reusable}
+            disabled={disabled}
+            onUse={onUseReusable}
+            onManage={actions.manage}
+          />
         )}
         {journeys.length > 0 && (
           <details className="activity-submenu journeys" open>

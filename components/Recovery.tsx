@@ -5,7 +5,9 @@ import { EditConflict, reverseEdit, type PersonalEdit } from "@/lib/planning";
 import type { Trip } from "@/lib/model";
 import { Dialog } from "./Dialog";
 import { EarlierEditError } from "./useSaveQueue";
-import { Impact, ConfirmChange, saveError, type Review } from "./GroupEdits";
+import { Impact, ConfirmChange } from "./ConfirmChange";
+import { saveError } from "./saveError";
+import type { Review } from "./ConfirmChange";
 import { changeReview } from "./changeReview";
 import { useItineraryNames } from "./ItineraryNames";
 

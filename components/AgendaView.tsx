@@ -5,7 +5,7 @@ import { Clock3, PanelLeftClose, PanelLeftOpen, Route, TrainFront } from "lucide
 import { journeysFor, tripDays } from "@/lib/model";
 import Agenda from "./Agenda";
 import { AgendaControls } from "./AgendaSettings";
-import { SelectButton, SelectionBar } from "./GroupEdits";
+import { SelectButton, SelectionBar } from "./SelectionBar";
 import { PlannerLibrary } from "./PlannerLibrary";
 import { ProfileSwitch } from "./ProfileSwitch";
 import { startDraftDrag } from "./agendaDrag";

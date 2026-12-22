@@ -16,7 +16,7 @@ import { RemoveDialog } from "./RemoveDialog";
 import { ActivityField, ActivityFieldSet, SaveFeedback } from "./ActivityFields";
 import { placementLabel } from "./activityRows";
 import { PausedDraftsRow } from "./PausedDrafts";
-import type { ActivityActions } from "./ActivityCollection";
+import type { ActivityActions } from "./activityActions";
 
 export function PanelHeader({
   title,

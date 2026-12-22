@@ -1,168 +1,36 @@
 "use client";
 
-import { message } from "./message";
-
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { Trip } from "@/lib/model";
 import {
   ArrowDown,
   ArrowUp,
-  CalendarDays,
-  CalendarPlus,
   Check,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
-  Square,
-  SquareCheck,
   Columns3,
-  Pencil,
-  X,
 } from "lucide-react";
-import { BookingMark } from "./BookingMark";
-import type { Trip, SavedActivity } from "@/lib/model";
-import { CollectionHeading } from "./CollectionHeading";
-import { InterestButton } from "./ActivityInterest";
-import type { Selection } from "./selection";
-import { SelectButton, SelectionBar } from "./GroupEdits";
-import { ViewMenu, type FacetList } from "./ViewMenu";
-import { ActivityField } from "./ActivityFields";
-import { categoryColor, colorStyle, type Palette } from "./CategoryColors";
-import { itemIcon } from "./itemIcons";
-import { labels, type ActivityEdits, type Field } from "./useActivityEdits";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import type { ActivityActions } from "./activityActions";
 import {
-  activityGroups,
-  columns,
-  compare,
-  durationLabel,
-  facets,
-  groupFields,
-  hasMultipleRegions,
-  matches,
-  placementLabel,
   type ActivityGroup,
   type ActivityRow,
   type ActivityView,
   type Column,
-  type Facet,
-  type Filters,
+  activityGroups,
+  columns,
+  compare,
+  facets,
+  groupFields,
+  hasMultipleRegions,
+  matches,
 } from "./activityRows";
-
-export type ActivityActions = {
-  group: Selection;
-  edits: ActivityEdits;
-  selected?: string;
-  details: (id: string, visits?: boolean) => void;
-  schedule: (activity: SavedActivity) => void;
-  create: (name: string, added: (id: string) => void) => Promise<void>;
-  manage: () => void;
-  entry?: { name: string; error?: string };
-  setEntry: (entry?: { name: string; error?: string }) => void;
-};
-
-type FilterProps = {
-  rows: ActivityRow[];
-  filters: Filters;
-  update: (filters: Filters) => void;
-  viewer: string;
-};
-const facetKeys = Object.keys(facets) as Facet[];
-
-function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewer: string) {
-  const choices = new Set([...rows.flatMap((r) => r.values[facet]), ...(filters[facet] ?? [])]);
-  if (facet === "people") choices.add(viewer);
-  if (facet === "status") ["Unplanned", "Planned", "Booked"].forEach((s) => choices.add(s));
-  return [...choices].sort(compare);
-}
-
-export function activityFacets({ rows, filters, update, viewer }: FilterProps): FacetList {
-  const people = new Map(rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)));
-  const label = (key: Facet, value: string) => {
-    if (key === "people") return value === viewer ? "My interest" : people.get(value) || "Traveler";
-    if (key === "count") return value + " interested";
-    return value || "No " + facets[key].toLowerCase();
-  };
-  return facetKeys.flatMap((key) => {
-    const choices = facetChoices(key, rows, filters, viewer);
-    const chosen = filters[key] ?? [];
-    return choices.length
-      ? [
-          {
-            key,
-            label: facets[key],
-            choices: choices.map((value) => ({ value, label: label(key, value) })),
-            chosen,
-            toggle: (value: string) =>
-              update({
-                ...filters,
-                [key]: chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value],
-              }),
-          },
-        ]
-      : [];
-  });
-}
-
-export const filterCount = (filters: Filters = {}) => Object.values(filters).flat().length;
-
-export function QuickActivity({
-  actions,
-  disabled,
-  added,
-  cancel,
-}: {
-  actions: ActivityActions;
-  disabled: boolean;
-  added: (id: string) => void;
-  cancel: () => void;
-}) {
-  const { name, error } = actions.entry!;
-  return (
-    <form
-      className="quick-activity"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!name.trim() || disabled) return;
-        try {
-          await actions.create(name.trim(), added);
-        } catch (failure) {
-          actions.setEntry({
-            name,
-            error: message(failure, "Couldn’t save activity."),
-          });
-        }
-      }}
-    >
-      <div className="search-input">
-        <input
-          autoFocus
-          required
-          aria-label="Activity name"
-          placeholder="Activity name"
-          value={name}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.preventDefault();
-              cancel();
-            }
-          }}
-          disabled={disabled}
-          onChange={(e) => actions.setEntry({ name: e.target.value })}
-        />
-        <button className="icon" aria-label={error ? "Retry" : "Add"} disabled={!name.trim() || disabled}>
-          <Check size={16} aria-hidden="true" />
-        </button>
-        <button type="button" className="icon" aria-label="Cancel" disabled={disabled} onClick={cancel}>
-          <X size={16} aria-hidden="true" />
-        </button>
-      </div>
-      {error && (
-        <span role="alert" className="activity-problem">
-          {error}
-        </span>
-      )}
-    </form>
-  );
-}
+import type { Palette } from "./CategoryColors";
+import { CollectionHeading } from "./CollectionHeading";
+import { CollectionRow, type FocusTarget, type InlineEdit } from "./CollectionRow";
+import { SelectButton, SelectionBar } from "./SelectionBar";
+import { QuickActivity } from "./QuickActivity";
+import { ViewMenu } from "./ViewMenu";
 
 const sizes = {
   name: "minmax(165px,1.7fr)",
@@ -173,6 +41,7 @@ const sizes = {
   status: "minmax(140px,1.1fr)",
 };
 
+/** The full list of saved activities, with search, grouping, columns and editing in place. */
 export default function ActivityCollection({
   trip,
   rows,
@@ -215,9 +84,9 @@ export default function ActivityCollection({
   const creating = !!actions.entry;
   const createButton = useRef<HTMLButtonElement>(null);
   const [recent, setRecent] = useState<string[]>([]);
-  const [editing, setEditing] = useState<{ id: string; field: Field; original: string }>();
+  const [editing, setEditing] = useState<InlineEdit>();
   const scroller = useRef<HTMLDivElement>(null);
-  const { edits, selected, details, schedule } = actions;
+  const { edits, selected } = actions;
   // Opening the panel can reflow the list into taller, compact rows.
   useLayoutEffect(() => {
     if (!selected) return;
@@ -303,7 +172,7 @@ export default function ActivityCollection({
   }, [query, settings.filters, selection, orderIds, bulkIds]);
   const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 44px";
   // A frame can arrive before React mounts the new row or replaces an inline input.
-  const [focusTarget, requestFocus] = useState<{ row: string } | "details">();
+  const [focusTarget, requestFocus] = useState<FocusTarget>();
   useLayoutEffect(() => {
     if (!focusTarget) return;
     const button =
@@ -321,198 +190,23 @@ export default function ActivityCollection({
       widths: { ...widths, [key]: Math.max(key === "name" ? 160 : 98, Math.min(value, 580)) },
     });
   }
-  function render(row: ActivityRow) {
-    const { a, visits, booked, people } = row;
-    const scheduleAction = visits.length ? "Add another visit" : "Schedule";
-    const scheduleLabel = (visits.length ? "Add another visit to " : "Schedule ") + a.name;
-    const mismatch = booked.some((v) => v.mismatchedBookings?.some((b) => b.activityId === a.id));
-    const Icon = itemIcon(a.kind, a.subcategory);
-    const active = selection.active ? selection.ids.includes(a.id) : selected === a.id;
-    const outside = !matching.has(a.id);
-    const editingField = editing?.id === a.id ? editing.field : undefined;
-    function start(field: Field) {
-      setEditing({ id: a.id, field, original: edits.values(a)[field] });
-      details(a.id);
-    }
-    function inline(field: Field, value: ReactNode) {
-      return editingField === field ? (
-        <span
-          className="editing-cell"
-          ref={(el) => {
-            if (el && !el.contains(document.activeElement))
-              el.querySelector<HTMLElement>("input,select")?.focus();
-          }}
-          onBlur={() => setEditing(undefined)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === "Escape") {
-              e.preventDefault();
-              if (e.key === "Escape" && editing && edits.values(a)[field] !== editing.original)
-                edits.change(a, field, editing.original);
-              requestFocus({ row: a.id });
-              setEditing(undefined);
-            }
-          }}
-        >
-          <ActivityField field={field} activity={a} edits={edits} trip={trip} inline />
-        </span>
-      ) : (
-        <button
-          tabIndex={selection.active ? -1 : undefined}
-          className="inline-value"
-          aria-label={"Edit " + labels[field].toLowerCase() + " for " + a.name}
-          onClick={() => start(field)}
-        >
-          {value || "—"}
-        </button>
-      );
-    }
-    const cells: Record<Column, ReactNode> = {
-      name: (
-        <div className="activity-name">
-          {editingField === "title" ? (
-            inline("title", a.name)
-          ) : (
-            <>
-              <button
-                className="activity-title idea-card"
-                aria-pressed={active}
-                onClick={() => details(a.id)}
-                onKeyDown={(e) => {
-                  if (selection.active || e.shiftKey || e.ctrlKey || e.metaKey) {
-                    if (e.key === " " || e.key === "Enter") {
-                      e.preventDefault();
-                      selection.pick(a.id, e, bulkIds);
-                      return;
-                    }
-                    if (e.key === "F2") return;
-                  }
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    details(a.id);
-                    requestFocus("details");
-                  }
-                  if (e.key === "F2") {
-                    e.preventDefault();
-                    start("title");
-                  }
-                  if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
-                  e.preventDefault();
-                  const buttons = [
-                    ...scroller.current!.querySelectorAll<HTMLButtonElement>(".activity-title"),
-                  ];
-                  const target = buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
-                  target?.focus();
-                  if (!selection.active) target?.click();
-                }}
-              >
-                {selection.active &&
-                  (active ? (
-                    <SquareCheck className="group-check" size={18} />
-                  ) : (
-                    <Square className="group-check" size={18} />
-                  ))}
-                <span
-                  className="category-icon library-swatch"
-                  role="img"
-                  aria-label={a.subcategory || row.category}
-                  style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
-                >
-                  <Icon size={16} />
-                </span>
-                <span>
-                  <strong>{a.name}</strong>
-                  {outside && <small>Outside current filters</small>}
-                  {edits.draft(a.id)?.error && <small className="activity-error">Not saved</small>}
-                </span>
-              </button>
-              <button
-                className="icon rename"
-                aria-label={"Rename " + a.name}
-                data-hint="Rename · F2"
-                onClick={() => start("title")}
-              >
-                <Pencil size={14} />
-              </button>
-            </>
-          )}
-        </div>
-      ),
-      region: (
-        <div className="location-cell">
-          {field !== "region" && inline("region", row.region)}
-          {field !== "subRegion" && inline("subRegion", row.subRegion)}
-        </div>
-      ),
-      category: (
-        <div>
-          {field !== "category" && inline("category", row.category)}
-          {inline("subcategory", a.subcategory)}
-        </div>
-      ),
-      duration: inline("duration", durationLabel(row.duration)),
-      interest: (
-        <InterestButton
-          people={people}
-          viewer={viewer}
-          name={a.name}
-          disabled={interestDisabled}
-          onToggle={() => toggle(a.id)}
-        />
-      ),
-      status: (
-        <button
-          className="placement"
-          data-planned={visits.length > 0}
-          onClick={() => (visits.length ? details(a.id, true) : schedule(a))}
-        >
-          {visits.length > 0 && <CalendarDays size={14} aria-hidden="true" />}
-          {visits.length > 1
-            ? visits.length + " visits"
-            : visits.length
-              ? placementLabel(visits[0])
-              : "Unplanned"}
-          {visits.some((v) => v.options) && <small>Option</small>}
-          {booked.length > 0 && (
-            <small className={mismatch ? "booking-warning" : "is-booked"}>
-              <BookingMark mismatch={!!mismatch} />
-              {mismatch ? "Check booking" : visits.length > 1 ? booked.length + " booked" : "Booked"}
-            </small>
-          )}
-        </button>
-      ),
-    };
-    return (
-      <div
-        key={a.id}
-        className="activity-row library-entry"
-        data-activity={a.id}
-        data-selected={active}
-        data-selecting={selection.active}
-        {...(!creating && !disabled ? selection.handlers(a.id, () => bulkIds) : {})}
-        onClick={(e) => {
-          if (!(e.target as Element).closest("button,input,select")) details(a.id);
-        }}
-      >
-        {visible.map((k) => (
-          <div key={k} inert={selection.active && k !== "name"} className={"cell activity-col-" + k}>
-            {cells[k]}
-          </div>
-        ))}
-        <button
-          className="icon schedule"
-          data-hint={scheduleAction}
-          aria-label={scheduleLabel}
-          aria-description={
-            [row.region, row.subRegion, a.subcategory, a.address].filter(Boolean).join(" · ") || undefined
-          }
-          disabled={disabled}
-          onClick={() => schedule(a)}
-        >
-          <CalendarPlus size={16} />
-        </button>
-      </div>
-    );
-  }
+  const shared = {
+    trip,
+    actions,
+    colors,
+    viewer,
+    toggle,
+    interestDisabled,
+    disabled,
+    visible,
+    field,
+    matching,
+    bulkIds,
+    editing,
+    setEditing,
+    requestFocus,
+    scroller,
+  };
   return (
     <section className="ideas full activity-library activity-collection">
       <div className="activity-controls">
@@ -694,7 +388,9 @@ export default function ActivityCollection({
                   Dismiss
                 </button>
               </div>
-              {pinned.map(render)}
+              {pinned.map((row) => (
+                <CollectionRow key={row.a.id} row={row} {...shared} />
+              ))}
               {!!rest.length && (
                 <h3>{shown.length === rows.length ? "Other activities" : "Matching activities"}</h3>
               )}
@@ -711,7 +407,7 @@ export default function ActivityCollection({
                   </button>
                 </h3>
               ),
-              !closed && items.map(render),
+              !closed && items.map((row) => <CollectionRow key={row.a.id} row={row} {...shared} />),
             ];
           })}
           {!shown.length && !pinned.length && (
