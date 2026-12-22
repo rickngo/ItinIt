@@ -15,7 +15,6 @@ import {
   Check,
   Clock3,
   TriangleAlert,
-  ArrowUpRight,
   Route,
   LogIn,
   Copy,

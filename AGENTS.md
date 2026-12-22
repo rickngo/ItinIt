@@ -2,11 +2,11 @@
 
 Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack recommendation. The MVP is implemented in the workspace. Record confirmed decisions in the brief and leave unresolved product choices visible.
 
-For desktop redesign work, follow the [implementation handoff](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
+For desktop redesign work, follow the [implementation guide](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
 
 ## Phase-scoped Impeccable review
 
-Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. When requested for a desktop implementation phase, scope the critique to newly implemented components. Reuse completed reviews across sessions. The [Explorer rollout](docs/explorer-plan.md#impeccable-review-schedule) records the completed reviews.
+Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. When requested for a desktop implementation phase, scope the critique to newly implemented components. Reuse completed reviews across sessions. The [Explorer rollout](docs/history/explorer-plan.md#impeccable-review-schedule) records the completed reviews.
 
 At every stage, compare browser screenshots with the approved references, run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Discuss significant subjective design changes with the user before applying them.
 

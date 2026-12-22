@@ -1,6 +1,6 @@
 # Explorer Stage 1 review
 
-The workspace on `codex/beta` uses the [approved study](design/README.md#explorer-desktop-study) for navigation and Appearance. The [rollout](explorer-plan.md) leaves the Library, card and toolbar redesign for Stage 2. There are no changes to trip records, planning operations, permissions or public links.
+The workspace on `codex/beta` uses the [approved study](../design/README.md#explorer-desktop-study) for navigation and Appearance. The [rollout](explorer-plan.md) leaves the Library, card and toolbar redesign for Stage 2. There are no changes to trip records, planning operations, permissions or public links.
 
 On desktop, the title opens My trips. Each row identifies its storage destination. Use the adjacent pencil for trip settings. Daybreak stays the default. Explorer uses a plain header and keeps the illustration preference for Daybreak and Rosewood. Appearance and per-trip colors remain personal.
 

@@ -4,7 +4,7 @@ ItinIt is a trip planner organized around a horizontal agenda. Scroll across day
 
 The MVP runs locally with a fictional Kyoto trip. The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [contributor guide](AGENTS.md) explains how to carry those priorities into future work.
 
-For the desktop beta, start with the [implementation handoff](docs/implementation.md) and [integrated Explorer review](docs/explorer-stage-6.md). The [product context](PRODUCT.md), [design direction](DESIGN.md), [glossary](GLOSSARY.md) and [interactive prototypes and screenshots](docs/design/README.md) explain the decisions behind the planner. The separate phone design is pending.
+For the desktop beta, start with the [implementation guide](docs/implementation.md). Finished phases are in [docs/history](docs/history/implementation.md). The [product context](PRODUCT.md), [design direction](DESIGN.md), [glossary](GLOSSARY.md) and [interactive prototypes and screenshots](docs/design/README.md) explain the decisions behind the planner. The separate phone design is pending.
 
 ## Run the planner
 
@@ -19,7 +19,7 @@ Open [the local app](http://localhost:3000). The starter trip and edits are stor
 
 Open the gear in the top bar and use **Theme** to choose **Daybreak**, **Explorer** or **Rosewood**. All three support light and dark mode. Explorer uses a plain header. You can hide the desktop illustration in Daybreak and Rosewood. This browser remembers the choices across trips. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
 
-In the desktop **Library**, choose **New activity** and press Enter after typing a name. Open a row for details or use its calendar button to schedule it. Leave the time blank to put the visit in **Anytime**. Open its dated row to give it a time, or choose **Add another visit** to repeat it. Choose **Stays**, **Transport** or **All types** to change what you can search and add.
+In the desktop **Library**, choose the plus beside the heading and press Enter after typing a name. Open a row for details or use its calendar button to schedule it. Leave the time blank to put the visit in **Anytime**. Open its dated row to give it a time, or choose **Add another visit** to repeat it. Open the heading to choose **Stays**, **Transport** or **All types** and change what you can search and add.
 
 Open the gear and use **View** for visible days, grid zoom, planning hours and card appearance. **Focus** gives the itinerary more room. On a group trip, select **Everyone · Overview** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
 
@@ -39,7 +39,7 @@ Owners and editors can **Delete traveler** only for an unlinked person. Review w
 
 Start a split with **Plan separately**. Open the tinted interval to preview other plans or change who goes together. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
 
-Open **Accommodation** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The date fields and **Move entire stay** offer the same changes by keyboard or touch. Review the affected nights before saving.
+Open **Stays** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The date fields and **Move entire stay** offer the same changes by keyboard or touch. Review the affected nights before saving.
 
 Use **Plan** to cycle through uncovered nights. In **Saved hotels**, select **Booked** to reopen a reservation by check-in date. Select two or more hotels and choose **Compare** to start a dated comparison. The region grouping preference is separate from Activities.
 

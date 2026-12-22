@@ -1,6 +1,6 @@
 # Explorer Stage 3 review
 
-The [approved list](design/prototypes/explorer.html#japan-activities) and [regional example](design/prototypes/explorer.html#japan-region-activities) guide the full Activities tab. The approved Stage 2 calendar, 176 px minimum in Auto and Library remain in place. The new grouping preference is local to Activities and the current viewer. It changes no trip records, permissions or hotel settings.
+The [approved list](../design/prototypes/explorer.html#japan-activities) and [regional example](../design/prototypes/explorer.html#japan-region-activities) guide the full Activities tab. The approved Stage 2 calendar, 176 px minimum in Auto and Library remain in place. The new grouping preference is local to Activities and the current viewer. It changes no trip records, permissions or hotel settings.
 
 ## Working flow
 
@@ -36,4 +36,4 @@ Two independent Impeccable reviewers assessed only the Stage 3 collection and co
 | First and repeat scheduling looked identical. | Calendar-plus offers Schedule or Add another visit. The date still opens the existing placements. |
 | Multiple missing fields can create several dashes in Gallery. | Retained the approved dash per missing value. Each field remains separately editable. |
 
-The [regression tests](../tests/activity-groups.spec.ts) cover single and multiple regions, collapse, restoring searches, preferences and failed writes, selection, duplicate names, matching filter controls, header labels, keyboard scheduling and the repeat action. All 170 Playwright tests passed, along with type checking and the optimized local build. Verification used local Chrome, emulated phone sizes and fictional data. Hosted accounts and physical devices remain unverified.
+The [regression tests](../../tests/activity-groups.spec.ts) cover single and multiple regions, collapse, restoring searches, preferences and failed writes, selection, duplicate names, matching filter controls, header labels, keyboard scheduling and the repeat action. All 170 Playwright tests passed, along with type checking and the optimized local build. Verification used local Chrome, emulated phone sizes and fictional data. Hosted accounts and physical devices remain unverified.

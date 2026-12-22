@@ -1,6 +1,6 @@
 # Explorer Stage 4 review
 
-[Singapore & Japan](design/prototypes/explorer.html#group-stays) and [two weeks in Japan](design/prototypes/explorer.html#japan-stays) guide the Accommodation tab. The calendar keeps the approved 176 px minimum day width. No trip schema, planning operations, public projection or permissions changed.
+[Singapore & Japan](../design/prototypes/explorer.html#group-stays) and [two weeks in Japan](../design/prototypes/explorer.html#japan-stays) guide the Accommodation tab. The calendar keeps the approved 176 px minimum day width. No trip schema, planning operations, public projection or permissions changed.
 
 ## Working flow
 
@@ -12,7 +12,7 @@ Saved hotels uses the recorded region, with Unassigned last. Search and filters 
 
 ## Approved comparison decision
 
-The Explorer study limits selection to three properties in a static table. The [dated comparison study](design/prototypes/compare-stays.html) shows alternatives under a shared date range. Stage 4 lets a traveler select two or more saved hotels and start an undecided comparison at the first gap or the working day when fully covered. Existing single-stay editing and Add another hotel remain available. A new comparison starts without copying confirmations or prices from other reservations. More than three options remain supported. Additional cards scroll horizontally. Stage 4 was approved with dated comparisons and no three-hotel limit.
+The Explorer study limits selection to three properties in a static table. The [dated comparison study](../design/prototypes/compare-stays.html) shows alternatives under a shared date range. Stage 4 lets a traveler select two or more saved hotels and start an undecided comparison at the first gap or the working day when fully covered. Existing single-stay editing and Add another hotel remain available. A new comparison starts without copying confirmations or prices from other reservations. More than three options remain supported. Additional cards scroll horizontally. Stage 4 was approved with dated comparisons and no three-hotel limit.
 
 ## Browser comparison
 
@@ -43,6 +43,6 @@ Two independent Impeccable reviewers assessed the Stage 4 strip, saved hotels an
 | Selection minimum and quote scope were unclear. | The toolbar explains the minimum. A new comparison identifies missing quotes for its dates. |
 | Cancel lost keyboard focus. | At 800 and 1024 px focus returns to the gap shortcut and to the activated date on either row. |
 
-[Accommodation tests](../tests/accommodation.spec.ts) exercise both weeks, distinct and concurrent reservations, the final night, gap cycling and overrides, local grouping, four-option comparisons, quote and confirmation safeguards, deadlines, drops and resizing. [Attendance tests](../tests/attendance.spec.ts) cover guest boundaries. Verification used local Chrome, simulated phone sizes and fictional account fixtures. Hosted accounts and physical devices remain unverified.
+[Accommodation tests](../../tests/accommodation.spec.ts) exercise both weeks, distinct and concurrent reservations, the final night, gap cycling and overrides, local grouping, four-option comparisons, quote and confirmation safeguards, deadlines, drops and resizing. [Attendance tests](../../tests/attendance.spec.ts) cover guest boundaries. Verification used local Chrome, simulated phone sizes and fictional account fixtures. Hosted accounts and physical devices remain unverified.
 
 The full run passed 173 of 175 tests. Two assertions still expected search inside the old three-control filter row. Both passed after updating them to verify the four controls and the phone line break. The final focused run passed all 34 Accommodation, attendance and activity-entry tests. The optimized local build, type checking and whitespace check passed. No deployment was performed.

@@ -756,31 +756,16 @@ button:disabled {
   }
 }
 
-.library-columns,
 .view-list .idea-card {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
   align-items: center;
   column-gap: 8px;
 }
-.library-columns {
-  padding: 7px 8px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
-  font-size: 0.7rem;
-  font-weight: 650;
-  color: var(--muted);
-}
-.column-name {
-  grid-column: 2;
-}
-.full .view-list :is(.library-columns, .idea-card) {
+.full .view-list .idea-card {
   grid-template-columns: 30px minmax(0, 2fr) repeat(2, minmax(0, 1fr));
 }
-.full.activity-library .view-list :is(.library-columns, .idea-card) {
+.full.activity-library .view-list .idea-card {
   grid-template-columns: 30px minmax(0, 2fr) repeat(3, minmax(0, 1fr));
 }
 .full .view-cards .idea-card {
@@ -857,11 +842,11 @@ button:disabled {
   text-align: right;
 }
 @media (max-width: 650px) {
-  .full .view-list :is(.library-columns, .idea-card) {
+  .full .view-list .idea-card {
     grid-template-columns: 26px minmax(0, 1.45fr) minmax(0, 1fr);
     gap: 6px;
   }
-  .full.activity-library .view-list :is(.library-columns, .idea-card) {
+  .full.activity-library .view-list .idea-card {
     grid-template-columns: 26px minmax(0, 1.45fr) repeat(2, minmax(0, 1fr));
   }
   .full .view-list .column-category {
@@ -883,9 +868,6 @@ button:disabled {
 }
 .interest-row:has(.interest-stack) .idea-card {
   padding-right: 104px;
-}
-.library-columns.with-interest {
-  padding-right: 49px;
 }
 .interest-button {
   display: inline-flex;

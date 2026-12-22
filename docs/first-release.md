@@ -1,6 +1,6 @@
 # ItinIt MVP brief
 
-This brief includes approved redesign goals that have yet to ship. See the [implementation plan](implementation.md) for sequence and the [design references](design/README.md) for examples.
+This brief includes approved goals that have yet to ship. See the [implementation guide](implementation.md) for how to work on the interface and the [design references](design/README.md) for examples.
 
 ItinIt helps travelers see what they’re doing today, where they’re staying tonight, and whether a stop fits better tomorrow. Each trip has its own dates, itinerary, saved ideas and sharing settings.
 
@@ -20,7 +20,7 @@ Use spacing, typography and visible labels to make the day, time, activity and o
 
 #### Approved desktop direction
 
-The [implementation plan](explorer-plan.md) builds on the current beta. The [early Kyoto study](design/prototypes/workspace.html) records earlier visual alternatives. Keep the trip name as the trip switcher and dates beside it when space allows.
+The [Explorer rollout](history/explorer-plan.md) records how this direction was built. The [early Kyoto study](design/prototypes/workspace.html) records earlier visual alternatives. Keep the trip name as the trip switcher and dates beside it when space allows.
 
 Keep date navigation, traveler selection, Grid / List and view settings prominent. Combine saved items in a searchable Library with a type selector, visible drag affordances and explicit scheduling actions. Keep dedicated management pages. Offer quick edits and a full details panel. Preserve booking and draft safeguards in the app.
 
@@ -54,7 +54,7 @@ The visible Daybreak and Explorer switcher belongs only in the comparison protot
 
 Keep the choice personal across trips in this browser. The initial theme is Daybreak. Honor the existing light or dark preference, otherwise start with the device setting. Let the traveler change the theme, color mode and desktop illustration independently. A switch preserves drafts, bookings, per-trip colors and planning settings. Leave shared links and other travelers’ preferences independent.
 
-Place the four collection tabs beside the brand at desktop widths. Keep the trip title, dates and destination together beneath them. Place the **Grid / List** toggle at the right end of the agenda toolbar.
+Keep the trip title and dates together in the header. Place the **Grid / List** toggle at the right end of the agenda toolbar.
 
 Test competing layouts with mockups and interactive prototypes before changing the app. Use a fictional two-week trip across several cities with six travelers, connecting flights, multiple hotels, alternatives and split groups. Also check that a traveler planning a simple weekend can get started easily.
 

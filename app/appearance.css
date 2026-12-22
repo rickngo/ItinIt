@@ -87,8 +87,6 @@
   --compact-place: 660 .8125rem/1.22 var(--sans);
   --radius: 9px;
 }
-[data-sample=explorer] .design-sample { color: #096d63; background: #dbf0ea; }
-[data-sample=explorer] .design-sample b { font: 680 .96rem/1.1 var(--sans); }
 
 /* Reserve space for the tabs when CSS anchor positioning is unavailable. */
 .settings-toggle { anchor-name: --settings-toggle; }
@@ -212,7 +210,7 @@ button.settings-row:hover, button.settings-row:hover .settings-value { color: va
   [data-design=rosewood] .trip-identity h1 { font: italic 580 1.65rem/1.1 var(--serif); }
   [data-design=rosewood] .tabs button[aria-current] { background: transparent; border-bottom: 2px solid; border-radius: 0; }
   .board-heading { min-height: 48px; padding: 7px 15px; }
-  .agenda-nav .day-pager button, .board-heading .agenda-controls :is(.day-select,.ag-focus,.ag-display>.outline-new,.ag-views) {
+  .board-heading .agenda-controls :is(.day-select,.ag-focus,.ag-display>.outline-new,.ag-views) {
     border: 0;
     box-shadow: none;
   }

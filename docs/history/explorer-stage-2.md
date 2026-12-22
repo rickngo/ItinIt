@@ -1,6 +1,6 @@
 # Explorer Stage 2 review
 
-Calendar and the desktop Library follow the [group study](design/prototypes/explorer.html#group). The [Stage 1](explorer-stage-1.md) minimum stays at 176 CSS px in Auto. The app retains its local dates, proportional time scale, booking information, existing edit panels and personal preferences. The prototype uses different example reservations and a simplified clock. No trip schema, planning operation, public link or permission changes were needed.
+Calendar and the desktop Library follow the [group study](../design/prototypes/explorer.html#group). The [Stage 1](explorer-stage-1.md) minimum stays at 176 CSS px in Auto. The app retains its local dates, proportional time scale, booking information, existing edit panels and personal preferences. The prototype uses different example reservations and a simplified clock. No trip schema, planning operation, public link or permission changes were needed.
 
 The Library starts on Activities and remembers the selected type. All types searches activities, hotels and journeys together. Dated Anytime rows open individual visits. The separate repeat action creates a fresh visit. Everyone is a temporary read-only overview. It keeps the previous personal itinerary available on Escape and does not create a traveler profile.
 

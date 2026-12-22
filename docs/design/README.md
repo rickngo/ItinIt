@@ -1,6 +1,6 @@
 # Desktop design references
 
-Start with [the implementation plan](../implementation.md). The [brief](../first-release.md) governs behavior and the [design guide](../../DESIGN.md) governs appearance. Use the archives to compare interactions and composition. The existing app remains the baseline for persistence, permissions, time zones, group planning and accessible controls.
+Start with [the implementation guide](../implementation.md). The [brief](../first-release.md) governs behavior and the [design guide](../../DESIGN.md) governs appearance. Use the archives to compare interactions and composition. The existing app remains the baseline for persistence, permissions, time zones, group planning and accessible controls.
 
 ## Explorer desktop study
 

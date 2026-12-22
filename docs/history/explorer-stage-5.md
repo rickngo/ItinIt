@@ -1,6 +1,6 @@
 # Explorer Stage 5 review
 
-The [Singapore & Japan study](design/prototypes/explorer.html#group-transport), [Japan study](design/prototypes/explorer.html#japan-transport) and [Kyoto study](design/prototypes/explorer.html#transport) guide the Transport tab. The calendar retains its 176 px minimum day width in Auto. Dated accommodation comparisons still accept more than three hotels.
+The [Singapore & Japan study](../design/prototypes/explorer.html#group-transport), [Japan study](../design/prototypes/explorer.html#japan-transport) and [Kyoto study](../design/prototypes/explorer.html#transport) guide the Transport tab. The calendar retains its 176 px minimum day width in Auto. Dated accommodation comparisons still accept more than three hotels.
 
 ## Working flow
 
@@ -42,6 +42,6 @@ In a fictional Chrome trip, a 10:10 train arrival triggered the warning for a 10
 
 In a separate test, the 23:00 Singapore flight arrived at 08:00 in Tokyo the following day, eight hours later. Changing the arrival to 08:20 produced 8h 20m after reload. The ticket still showed 08:00 and the departure night remained in transit.
 
-[Transport tests](../tests/transport.spec.ts) cover departure groups, layout, keyboard access, service search, ticket discrepancies and saved leg IDs. [Time-zone tests](../tests/time-zones.spec.ts) and [attendance tests](../tests/attendance.spec.ts) cover date changes and traveler boundaries. Verification used local Chrome, fictional trips and simulated viewport sizes. Hosted accounts and physical devices remain unverified.
+[Transport tests](../../tests/transport.spec.ts) cover departure groups, layout, keyboard access, service search, ticket discrepancies and saved leg IDs. [Time-zone tests](../../tests/time-zones.spec.ts) and [attendance tests](../../tests/attendance.spec.ts) cover date changes and traveler boundaries. Verification used local Chrome, fictional trips and simulated viewport sizes. Hosted accounts and physical devices remain unverified.
 
 All 48 focused checks passed. The full local Playwright run with the cloud fixture passed all 178 tests, including the final check for a fully visible departure field. The optimized local build, type checking and whitespace check passed. No deployment was performed.

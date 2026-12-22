@@ -71,7 +71,7 @@ import { visitBookingLabel, CardContent, CardMarks, cardSettings, durationLabel,
 import { initialSettings, type AgendaSettings } from "./AgendaSettings";
 import {
   agendaScale, clockLabel, dayGaps, gapLocation, openLabel, type Gap, splitSpans, isTimed, minuteTime, rangeLabel, transportSpans,
-  type MinuteSpan, type Span, type Positioned, type RegionLayout, type SplitSpan,
+  type Span, type Positioned, type RegionLayout, type SplitSpan,
 } from "./agendaLayout";
 import { placementPreview } from "./agendaPreview";
 import type {Selection} from "./selection";

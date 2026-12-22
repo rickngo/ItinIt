@@ -515,9 +515,6 @@ button.ag-event-title {
 }
 .ag-region-visit .ag-event-title { padding-block: 2px; }
 .ag-region-visit .ag-event-meta:empty { display: none; }
-.ag-event-meta .ag-event-type {
-  opacity: 0.86;
-}
 .ag-event-name {
   flex: none;
   font-size: .8125rem;
