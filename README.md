@@ -2,7 +2,7 @@
 
 ItinIt is a trip planner organized around a horizontal agenda. Scroll across days to compare plans, then read a day from morning to evening. Save a possible stop, put it on a day, move it when plans change and see where you are staying each night. Each trip has its own itinerary and ideas.
 
-The MVP runs locally with a fictional Kyoto trip. The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [contributor guide](AGENTS.md) explains how to carry those priorities into future work.
+The tests use a [fictional Kyoto trip](tests/sampleTrip.ts). The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [contributor guide](AGENTS.md) explains how to carry those priorities into future work.
 
 For the desktop beta, start with the [implementation guide](docs/implementation.md). Finished phases are in [docs/history](docs/history/implementation.md). The [product context](PRODUCT.md), [design direction](DESIGN.md), [glossary](GLOSSARY.md) and [interactive prototypes and screenshots](docs/design/README.md) explain the decisions behind the planner. The separate phone design is pending.
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local app](http://localhost:3000). The starter trip and edits are stored in this browser. Select the trip title on desktop or **My trips** on a phone, then **Create trip** for a separate itinerary. To try the region flow, open Monday afternoon’s Explore Gion block and its possible stops.
+Open [the local app](http://localhost:3000). Planning needs a Google sign-in, so complete the [cloud setup](docs/cloud.md) first. A new account starts with no trips. Choose **Create trip**. Later, select the trip title on desktop or **My trips** on a phone, then **Create trip** for a separate itinerary.
 
 Open the gear in the top bar and use **Theme** to choose **Daybreak**, **Explorer** or **Rosewood**. All three support light and dark mode. Explorer uses a plain header. You can hide the desktop illustration in Daybreak and Rosewood. This browser remembers the choices across trips. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
 
@@ -29,11 +29,11 @@ Close an edited visit, stay or journey with **×** to pause it. Choose a draft a
 
 Choose **Travelers** in the agenda toolbar to add guests. Once there are several travelers, switch names to view each itinerary. The people button beside the selector opens **Manage travelers**. Viewing a plan leaves your account and access unchanged.
 
-On a cloud trip, open **Account settings** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
+Open **Account settings** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
 
-Creating a cloud trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
+Creating a trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
 
-Use **Manage travelers → This is me** to claim an available profile later. Owners can also use **Link an account** to correct an association for someone already on the trip. Review who will be unlinked before confirming. All profiles and plans stay intact. Use **Share trip** to invite or revoke access.
+Use **Manage travelers → This is me** to claim an available profile later. Owners can also use **Link an account** to correct an association for someone already on the trip. Review who will be unlinked before confirming. All profiles and plans stay intact. Use **Share trip** to invite or revoke access and to copy the view link. **Edit trip** also has **Delete trip** for the owner and **Leave trip** for editors.
 
 Owners and editors can **Delete traveler** only for an unlinked person. Review which plans stay and which disappear. Confirmed bookings require an extra acknowledgment. Contact the provider to change a reservation. Account links and permanent deletion are outside Undo and Redo.
 
@@ -55,7 +55,7 @@ In **Activities**, choose **Select → Edit activities** for shared categories, 
 
 The **Undo** and **Redo** icons cover your own saved trip changes in this open page. Use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside text fields. Each group edit is one step. A new edit clears Redo. If someone else changed the same item, review their latest work or skip the blocked step. Reloading clears history.
 
-Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md). See [how sign-in and sharing work](docs/sharing.md) for who can see and change what.
+Friends’ changes appear without a reload. The last trip opened stays readable without a connection. See [how sign-in and sharing work](docs/sharing.md) for who can see and change what.
 
 ## Verify changes
 
@@ -68,11 +68,12 @@ npm test
 
 For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100 and 3165 free so Playwright can start the app and a [local cloud fixture](tests/cloudFixture.ts). The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 
-To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. This skips the browser and API checks that require fictional accounts. To include those checks, use a dedicated local server with the fixture settings below. Run each command in a separate terminal.
+To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. Build it with the fixture settings below, because every test signs in with a fictional account. The offline checks need a production build. Run the server and the tests in separate terminals.
 
 ```sh
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3165 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture npm run dev -- --hostname 127.0.0.1 --port 3100
-ITINIT_TEST_CLOUD=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm test
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3165 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture npm run build
+npm run start -- --hostname 127.0.0.1 --port 3100
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm test
 ```
 
 ## Releasing changes

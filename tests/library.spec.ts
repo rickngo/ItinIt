@@ -1,14 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
-import { decodeTrip, TRIPS_STORAGE_KEY } from "../lib/model";
+import { expect, type Page } from "@playwright/test";
+import { open, read, test } from "./app";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const read = async (page: Page) => decodeTrip(await page.evaluate(
-  key => JSON.parse(localStorage.getItem(key)!)[0], TRIPS_STORAGE_KEY,
-));
 
 test("keeps two ideas with the same name separate through Anytime, drag, keyboard and Undo", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   for (let i = 0; i < 2; i++) {
     await button(page, "New activity").click();
     const name = page.locator(".quick-activity input");
@@ -69,7 +66,7 @@ test("keeps two ideas with the same name separate through Anytime, drag, keyboar
 });
 
 test("searches across types and offers the corresponding creation actions", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const library = page.getByRole("complementary", { name: "Planning sidebar" });
   const type = page.getByLabel("Library type");
   await type.selectOption("all");

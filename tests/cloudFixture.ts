@@ -2,23 +2,39 @@
 // invitation acceptance, reads and writes run through the actual migrations.
 import { PGlite } from "@electric-sql/pglite";
 import { createServer } from "node:http";
+import { WebSocketServer, type WebSocket } from "ws";
 import { readFileSync, readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 
+const port = 3165;
+export const fixtureUrl = "http://127.0.0.1:" + port;
 export const uid = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 export const email = (n: number) => "user" + n + "@example.test";
-function session(n: number) {
+const fullName = (n: number) => ["", "Kai", "John Park"][n] ?? "Alex Morgan";
+export function session(n: number) {
   return {
     access_token: "fictional-" + n,
     refresh_token: "fake",
     token_type: "bearer",
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    // Tests move the clock around the trip.
+    expires_at: Date.UTC(2100, 0) / 1000,
     user: {
       id: uid(n),
       email: email(n),
-      user_metadata: { full_name: n === 2 ? "John Park" : "Alex Morgan" },
+      user_metadata: { full_name: fullName(n) },
     },
   };
+}
+/** Call the running fixture as a user. 0 is anonymous. */
+export async function rpc(n: number, method: keyof typeof methods, ...args: unknown[]): Promise<any> {
+  const response = await fetch(fixtureUrl + "/rest/v1/rpc/itinit_" + method, {
+    method: "POST",
+    headers: n ? { Authorization: "Bearer fictional-" + n } : {},
+    body: JSON.stringify(Object.fromEntries(methods[method].map((key, i) => ["p_" + key, args[i]]))),
+  });
+  const result = await response.json();
+  if (!response.ok) throw Error(result.message);
+  return result;
 }
 export async function login(page: Page, n: number, trip: string) {
   await page.addInitScript(
@@ -40,7 +56,11 @@ const methods = {
   invite_editor: ["id", "email"],
   list_editors: ["id"],
   remove_editor: ["id", "email"],
+  view_link: ["id"],
   enable_link: ["id"],
+  reset_link: ["id"],
+  delete_trip: ["id"],
+  leave_trip: ["id"],
   revoke_link: ["id"],
   read_link: ["token"],
   activity_interests: ["id"],
@@ -57,6 +77,19 @@ export async function database() {
     create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+    -- The parts of Supabase Realtime that the migrations use.
+    create schema realtime;
+    grant usage on schema realtime to authenticated;
+    create table realtime.messages(n bigserial, topic text, extension text, payload jsonb, event text, private boolean);
+    alter table realtime.messages enable row level security;
+    grant select on realtime.messages to authenticated;
+    create function realtime.topic() returns text language sql stable as $$
+      select nullif(current_setting('realtime.topic',true),'')
+    $$;
+    create function realtime.send(payload jsonb,event text,topic text,private boolean default true) returns void
+    language sql as $$
+      insert into realtime.messages(topic,extension,payload,event,private) values(topic,'broadcast',payload,event,private)
     $$;
     insert into auth.users select ('00000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,
       'user'||i||'@example.test',now(),jsonb_build_object('full_name',case i
@@ -81,37 +114,101 @@ export async function database() {
       return result.rows[0].value;
     });
   }
+  // Every test signs in as somebody new, so tests can share one database.
+  async function register(n: number) {
+    if (n > 5)
+      await db.query("insert into auth.users values($1,$2,now(),$3) on conflict do nothing", [
+        uid(n), email(n), JSON.stringify({ full_name: fullName(n) }),
+      ]);
+  }
+  /** What Realtime does on a private join: ask the policy whether this user can read the topic. */
+  async function canListen(n: number, topic: string) {
+    let allowed = false;
+    await db.transaction(async (tx) => {
+      await tx.query("select realtime.send('{}','probe',$1,true)", [topic]);
+      await tx.query("select set_config('request.jwt.claim.sub',$1,true), set_config('realtime.topic',$2,true)", [
+        n ? uid(n) : "", topic,
+      ]);
+      await tx.exec("set local role authenticated");
+      allowed = (await tx.query("select from realtime.messages where topic=$1", [topic])).rows.length > 0;
+      await tx.rollback();
+    });
+    return allowed;
+  }
+  /** Signals committed since the last call. */
+  async function signals() {
+    return (await db.query<{ topic: string; event: string; payload: { trip: string; revision: number | null } }>(
+      "with sent as (delete from realtime.messages returning *) select topic,event,payload from sent order by n",
+    )).rows;
+  }
+  const listeners = new Map<WebSocket, Set<string>>();
+  async function deliver() {
+    for (const { topic, event, payload } of await signals())
+      for (const [socket, topics] of listeners)
+        if (topics.has("realtime:" + topic))
+          socket.send(JSON.stringify([null, null, "realtime:" + topic, "broadcast", { type: "broadcast", event, payload }]));
+  }
+  const preferences = new Map<number, object>();
+  const user = (token = "") => Number(/^(?:Bearer )?fictional-(\d+)$/.exec(token)?.[1] ?? 0);
   const server = createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Headers", "*");
+    res.setHeader("Access-Control-Allow-Methods", "*");
     res.setHeader("Content-Type", "application/json");
     if (req.method === "OPTIONS") return void res.end();
     try {
-      const match = /^Bearer fictional-([1-5])$/.exec(req.headers.authorization ?? "");
-      const n = Number(match?.[1] ?? 0);
-      if (req.url === "/auth/v1/user" && n) return void res.end(JSON.stringify(session(n).user));
-      const method = req.url?.split("?")[0].replace(/^\/rest\/v1\/rpc\/itinit_/, "") as keyof typeof methods;
-      if (!Object.hasOwn(methods, method)) throw Error("Unexpected fixture request " + req.url);
+      const n = user(req.headers.authorization);
+      await register(n);
+      if (req.url?.startsWith("/auth/v1/logout")) return void res.end("{}");
       let body = "";
       for await (const chunk of req) body += chunk;
+      if (req.url === "/auth/v1/user" && n) {
+        const { user } = session(n);
+        preferences.set(n, { ...preferences.get(n), ...JSON.parse(body || "{}").data });
+        Object.assign(user.user_metadata, preferences.get(n));
+        return void res.end(JSON.stringify(user));
+      }
+      const method = req.url?.split("?")[0].replace(/^\/rest\/v1\/rpc\/itinit_/, "") as keyof typeof methods;
+      if (!Object.hasOwn(methods, method)) throw Error("Unexpected fixture request " + req.url);
       const args = JSON.parse(body || "{}");
-      const result = await rpc(n, method, ...methods[method].map((k) => args["p_" + k]));
+      const result = await rpc(n, method, ...methods[method].map((k) => args["p_" + k] ?? null));
       res.end(JSON.stringify(result ?? null));
+      await deliver();
     } catch (e) {
       res.statusCode = 400;
       res.end(JSON.stringify({ message: (e as Error).message, code: (e as { code: string }).code }));
     }
   });
+  // Enough of the Realtime protocol for one private broadcast channel.
+  new WebSocketServer({ server }).on("connection", (socket) => {
+    const topics = new Set<string>();
+    listeners.set(socket, topics);
+    socket.on("close", () => listeners.delete(socket));
+    socket.on("message", async (data) => {
+      const [join, ref, topic, event, payload] = JSON.parse(String(data));
+      let status = "ok";
+      if (event === "phx_join") {
+        if (await canListen(user(payload.access_token), topic.replace(/^realtime:/, ""))) topics.add(topic);
+        else status = "error";
+      }
+      if (event === "phx_leave") topics.delete(topic);
+      if (event !== "access_token")
+        socket.send(JSON.stringify([join, ref, topic, "phx_reply", { status, response: {} }]));
+    });
+  });
   const index = migrations.findIndex((f) => f.endsWith("_traveler_links.sql"));
   await migrate(migrations.slice(0, index));
   return {
     rpc,
+    signals,
+    canListen,
     upgrade: () => migrate(migrations.slice(index)),
     linksOnly: () => migrate(migrations.slice(index, index + 1)),
     joining: () => migrate(migrations.slice(index + 1)),
     listen: () =>
-      new Promise<void>((resolve, reject) => server.once("error", reject).listen(3165, "127.0.0.1", resolve)),
+      new Promise<void>((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve)),
     close: async () => {
+      for (const socket of listeners.keys()) socket.terminate();
       server.close();
       await db.close();
     },

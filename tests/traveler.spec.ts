@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { loseSignals, open, test } from "./app";
 
 const firstDay = "2027-05-05";
 const secondDay = "2027-05-06";
@@ -125,7 +126,7 @@ async function dragToTime(
 test("saves an idea, schedules repeat visits, and moves one by drag and keyboard", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Lisbon museums");
   await page
     .getByRole("button", { name: "New activity", exact: true })
@@ -194,7 +195,7 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
 
 test("adds reusable activities on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Reusable stops");
   await page.getByRole("button", { name: "Activities", exact: true }).click();
   const library = page.locator("section.ideas.full");
@@ -229,7 +230,7 @@ test("adds reusable activities on a phone", async ({ page }) => {
 test("chooses alternatives with a separate backup decision for each", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Lisbon lunch");
   const activities = page.getByRole("button", {
     name: "Activities",
@@ -370,7 +371,7 @@ test("chooses alternatives with a separate backup decision for each", async ({
 test("turns a booked visit into a choice and saves a declined new option in the library", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Lisbon dinners");
   await page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
@@ -417,7 +418,7 @@ test("turns a booked visit into a choice and saves a declined new option in the 
 test("shares an unscheduled activity's interest between its row and popup", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Lisbon interests");
   const activities = page.getByRole("button", {
     name: "Activities",
@@ -480,7 +481,7 @@ test("shares an unscheduled activity's interest between its row and popup", asyn
 test("keeps an after-midnight visit in the previous evening's agenda", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Lisbon after dark");
   await page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
@@ -505,7 +506,7 @@ test("preserves a newer edit and keeps the competing draft available", async ({
   page,
   context,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Lisbon edits");
   await page
     .getByRole("button", { name: "New activity", exact: true })
@@ -515,7 +516,8 @@ test("preserves a newer edit and keeps the competing draft available", async ({
   await expect(page.locator(".activity-panel")).toBeVisible();
 
   const other = await context.newPage();
-  await other.goto("/");
+  await loseSignals(other);
+  await open(other);
   for (const tab of [page, other]) {
     await tab.getByRole("button", {name:"Activities",exact:true}).click();
     await savedItem(tab.locator(".activity-collection"), /Viewpoint/).click();
@@ -534,7 +536,7 @@ test("preserves a newer edit and keeps the competing draft available", async ({
 test("moves a region outing with booked and untimed stops and remembers the warning preference", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Explore Alfama");
   const editor = dialog(page);
   const add = page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true });
@@ -636,7 +638,7 @@ test.describe("phone", () => {
   test("starts with the agenda and edits both nights of a stay in one action", async ({
     page,
   }) => {
-    await page.goto("/");
+    await open(page);
     await createTrip(page, "Lisbon weekend");
     await expect(page.getByRole("region", { name: "Lisbon weekend daily agenda" })).toBeVisible();
     const firstHeader = page.locator(`[data-ag-header="${firstDay}"]`);
@@ -677,7 +679,7 @@ test.describe("phone", () => {
 test("organizes library entries by type and keeps a removed visit available", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Library changes");
   const library = page.locator("section.ideas.full");
   const editor = dialog(page);
@@ -770,7 +772,7 @@ test("organizes library entries by type and keeps a removed visit available", as
 test("fills nightly accommodation coverage with a saved hotel", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Lisbon hotel coverage");
   await page
     .getByRole("button", { name: "Stays", exact: true })
@@ -820,7 +822,7 @@ test("fills nightly accommodation coverage with a saved hotel", async ({
 test("reuses a transport mode for independently timed routes", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page, "Lisbon by rail");
   await page.getByRole("button", { name: "Transport", exact: true }).click();
   await expect(
@@ -865,7 +867,7 @@ test("reuses a transport mode for independently timed routes", async ({
 test("dismisses possible stops with Escape and an outside click", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Outing details for Explore Gion" }).click();
   const toggle = page.getByRole("button", {
     name: /suggestions for Explore Gion/i,
@@ -886,7 +888,7 @@ test.describe("touch dismissal", () => {
     hasTouch: true,
   });
   test("closes possible stops from the panel", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.getByRole("button", { name: "Outing details for Explore Gion" }).tap();
     const toggle = page.getByRole("button", {
       name: /suggestions for Explore Gion/i,

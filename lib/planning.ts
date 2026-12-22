@@ -164,40 +164,6 @@ export function splitVisits(trip: Trip, split: Split) {
     (!visitPath(trip, v.id) && activityVisit(trip, v) && fitsSplit(split.time, v.time)));
 }
 
-// A local “You” becomes the uploader on their cloud copy only. Roles
-// remain entirely separate and are checked by the trip writer.
-export function cloudCopy(trip: Trip, account: { id: string; name: string }) {
-  const copy = structuredClone(trip);
-  copy.id = newId();
-  for (const key of collections)
-    for (const record of copy[key]) record.tripId = copy.id;
-  const local = copy.travelers.find(p => p.id === "local-traveler");
-  if (local) {
-    local.id = "member-" + account.id;
-    local.name = account.name;
-    for (
-      let n = 2;
-      copy.travelers.some((t) => t !== local && t.name.toLowerCase() === local.name.toLowerCase());
-      n++
-    )
-      local.name = account.name + " " + n;
-    const replace = (id: string) => id === "local-traveler" ? local.id : id;
-    for (const split of copy.splits)
-      for (const path of split.paths) path.travelerIds = path.travelerIds.map(replace);
-    for (const stay of [...copy.stays,...copy.journeys.flatMap(j=>j.legs)])
-      if (stay.travelerIds) stay.travelerIds = stay.travelerIds.map(replace);
-    for (const night of copy.nightOverrides)
-      if (night.travelerId) night.travelerId = replace(night.travelerId);
-    for (const visit of copy.visits) {
-      if (!visit.attendance) continue;
-      visit.attendance.include = visit.attendance.include.map(replace);
-      visit.attendance.exclude = visit.attendance.exclude.map(replace);
-    }
-  }
-  validateTrip(copy);
-  return copy;
-}
-
 export function addTravelers(trip: Trip, people: Traveler[]) {
   const t = structuredClone(trip);
   for (const person of people) {

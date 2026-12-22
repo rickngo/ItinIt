@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Item, Trip } from "@/lib/model";
 
 export type VisitEditor = {
@@ -15,6 +15,8 @@ export type VisitEditor = {
   stayDates?: { checkIn: string; checkOut: string };
   dirty?: boolean;
   failed?: boolean;
+  /** Remounts the form when a clean panel reopens on newer plans. */
+  serial?: number;
 };
 type Panel =
   | { kind: "details"; id: string; visits: boolean; focus?: "name" | "error" }
@@ -26,6 +28,7 @@ type Panel =
 export function useVisitPanels(tripId: string) {
   const [panel, select] = useState<Panel>();
   const [sessions, setSessions] = useState<VisitEditor[]>([]);
+  const opened = useRef(0);
   const belongs = (s: VisitEditor, id: string) => s.base.id === tripId && s.initial.id === id;
   const visible = sessions.filter((s) => s.base.id === tripId);
   const active =
@@ -53,7 +56,7 @@ export function useVisitPanels(tripId: string) {
       if (editor.stayDates) update(existing, { stayDates: editor.stayDates });
       return switchTo({ kind: "visit", id: existing.initial.id });
     }
-    setSessions((all) => [...all.filter((s) => s.dirty), editor]);
+    setSessions((all) => [...all.filter((s) => s.dirty), { ...editor, serial: ++opened.current }]);
     select({ kind: "visit", id });
   }
   function update(editor: VisitEditor, changes: Partial<VisitEditor>) {
@@ -67,5 +70,9 @@ export function useVisitPanels(tripId: string) {
       current?.kind === "visit" && current.id === editor.initial.id ? undefined : current,
     );
   }
-  return { panel, active, drafts, sessions, switchTo, visit, update, discard };
+  // Drafts of a trip that is gone can never be saved.
+  function forget(id: string) {
+    setSessions((all) => all.filter((s) => s.base.id !== id));
+  }
+  return { forget, panel, active, drafts, sessions, switchTo, visit, update, discard };
 }

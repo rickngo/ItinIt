@@ -9,16 +9,13 @@ import {
   type ActivityInterest,
 } from "@/lib/cloud";
 
-const deviceUser = "device";
-
 export function useActivityInterest(
   tripId: string,
-  cloudUser: string | undefined,
-  ready: boolean,
+  viewer: string,
+  /** Changes when a friend marks or clears an interest. */
+  signal: number,
 ) {
-  const viewer = cloudUser ?? deviceUser;
   const scope = JSON.stringify([tripId, viewer]);
-  const prefix = "itinit.interest." + encodeURIComponent(tripId) + ".";
   const [state, setState] = useState<{
     scope: string;
     rows: ActivityInterest[];
@@ -28,27 +25,15 @@ export function useActivityInterest(
   const [writing, setWriting] = useState(false);
   const writeLock = useRef(false);
   const generation = useRef(0);
-
-  function localRows(): ActivityInterest[] {
-    return Object.keys(localStorage)
-      .filter((key) => key.startsWith(prefix))
-      .map((key) => ({
-        activityId: key.slice(prefix.length),
-        userId: deviceUser,
-        name: "You",
-      }));
-  }
+  const reload = useRef<() => Promise<void>>(undefined);
 
   useEffect(() => {
-    if (!ready) return;
     let mounted = true;
     async function refresh() {
       if (writeLock.current) return;
       const request = ++generation.current;
       try {
-        const rows = cloudUser
-          ? await loadActivityInterests(tripId)
-          : localRows();
+        const rows = await loadActivityInterests(tripId);
         if (mounted && request === generation.current)
           setState({ scope, rows });
       } catch (err) {
@@ -64,46 +49,35 @@ export function useActivityInterest(
         }
       }
     }
-    function storage(event: StorageEvent) {
-      if (!cloudUser && (!event.key || event.key.startsWith(prefix)))
-        void refresh();
-    }
+    reload.current = refresh;
     void refresh();
-    window.addEventListener("storage", storage);
     window.addEventListener("focus", refresh);
     return () => {
       mounted = false;
       ++generation.current;
       writeLock.current = false;
       setWriting(false);
-      window.removeEventListener("storage", storage);
       window.removeEventListener("focus", refresh);
     };
-  }, [ready, tripId, viewer, scope, prefix, cloudUser, refreshKey]);
+  }, [tripId, viewer, scope, refreshKey]);
+  // Unlike a manual refresh, this leaves a write in progress alone.
+  useEffect(() => {
+    if (signal) void reload.current?.();
+  }, [signal]);
 
   const rows = state?.scope === scope ? state.rows : [];
   async function toggle(
     activityId: string,
     prepareCloud?: () => Promise<void>,
   ) {
-    if (writeLock.current || !ready || state?.scope !== scope) return;
+    if (writeLock.current || state?.scope !== scope) return;
     writeLock.current = true;
     setWriting(true);
     const request = ++generation.current;
     try {
-      let next: ActivityInterest[];
-      if (cloudUser) {
-        const interested = !rows.some(
-          (r) => r.activityId === activityId && r.userId === viewer,
-        );
-        await prepareCloud?.();
-        next = await setActivityInterest(tripId, activityId, interested);
-      } else {
-        const key = prefix + activityId;
-        if (localStorage.getItem(key)) localStorage.removeItem(key);
-        else localStorage.setItem(key, "1");
-        next = localRows();
-      }
+      const interested = !rows.some((r) => r.activityId === activityId && r.userId === viewer);
+      await prepareCloud?.();
+      const next = await setActivityInterest(tripId, activityId, interested);
       if (request === generation.current) setState({ scope, rows: next });
     } catch (err) {
       if (request === generation.current)
@@ -128,7 +102,7 @@ export function useActivityInterest(
     toggle,
     writing,
     refresh: () => setRefreshKey((key) => key + 1),
-    disabled: !ready || writing || state?.scope !== scope,
+    disabled: writing || state?.scope !== scope,
     error: state?.scope === scope ? state.error : undefined,
   };
 }

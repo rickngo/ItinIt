@@ -11,7 +11,7 @@ import "./travelers.css";
 
 type Props = {
   trip: Trip;
-  entry?: CloudTrip;
+  entry: CloudTrip;
   accountName?: string;
   joining: boolean;
   helping: boolean;
@@ -53,15 +53,14 @@ export function Travelers({
   const [confirmed, confirm] = useState(false);
   const [error, fail] = useState("");
   const [saving, setSaving] = useState(false);
-  const linked = entry?.access.linkedIds ?? [];
-  const me = trip.travelers.find((t) => t.id === entry?.access.selfId);
+  const linked = entry.access.linkedIds;
+  const me = trip.travelers.find((t) => t.id === entry.access.selfId);
   const available = trip.travelers.filter((t) => !linked.includes(t.id));
   const match = suggested(available, accountName);
   const home = joining && !me && available.length ? "join" : "manage";
   const locked = busy || saving;
   const editing = !!pending.trim() || !!guests.length;
-  const device = !entry && !trip.travelers.length ? [{ ...newRow(trip, "local-traveler"), name: "You" }] : [];
-  const roster = [...trip.travelers, ...device, ...guests];
+  const roster = [...trip.travelers, ...guests];
 
   const guestArea = useRef<HTMLDivElement>(null);
   const [returnTo, setReturnTo] = useState<string>();
@@ -136,7 +135,7 @@ export function Travelers({
     </button>
   );
 
-  if (screen === "links" && entry?.role === "owner")
+  if (screen === "links" && entry.role === "owner")
     return (
       <AccountLinks
         entry={entry}
@@ -321,14 +320,12 @@ export function Travelers({
   return dialog(
     "Manage travelers",
     <>
-      {entry && (
-        <p>
-          {trip.travelers.length
-            ? "Viewing another itinerary won’t change your account link or access."
-            : "Add travelers by name to plan for a group. You can help plan without joining the trip."}
-        </p>
-      )}
-      {entry?.role === "owner" && trip.travelers.length > 0 && (
+      <p>
+        {trip.travelers.length
+          ? "Viewing another itinerary won’t change your account link or access."
+          : "Add travelers by name to plan for a group. You can help plan without joining the trip."}
+      </p>
+      {entry.role === "owner" && trip.travelers.length > 0 && (
         <button
           className="outline-new"
           disabled={locked || editing}
@@ -346,7 +343,6 @@ export function Travelers({
       {roster.length > 0 && (
         <div className="traveler-list">
           {roster.map((t) => {
-            const local = !entry && t.id === "local-traveler";
             const claimed = linked.includes(t.id);
             const draft = guests.includes(t);
             return (
@@ -356,20 +352,16 @@ export function Travelers({
                   <small>
                     {draft
                       ? "Ready to add"
-                      : local
-                        ? "This device"
-                        : t === me
-                          ? "Your account"
-                          : claimed
-                            ? "Account linked"
-                            : entry
-                              ? "Unlinked"
-                              : "Guest"}
+                      : t === me
+                        ? "Your account"
+                        : claimed
+                          ? "Account linked"
+                          : "Unlinked"}
                   </small>
                   {claimed && labels.has(t.id) && labels.get(t.id) !== t.name && (
                     <small>On itinerary · {labels.get(t.id)}</small>
                   )}
-                  {entry?.members?.find((m) => m.travelerId === t.id) && (
+                  {entry.members?.find((m) => m.travelerId === t.id) && (
                     <small>{entry.members.find((m) => m.travelerId === t.id)?.email}</small>
                   )}
                 </div>
@@ -382,7 +374,7 @@ export function Travelers({
                     Remove
                   </button>
                 ) : claimed ? (
-                  (t === me || entry?.role === "owner") && (
+                  (t === me || entry.role === "owner") && (
                     <button
                       className="activity-link"
                       disabled={locked || editing}
@@ -393,35 +385,31 @@ export function Travelers({
                     </button>
                   )
                 ) : (
-                  !local && (
-                    <>
-                      {entry && (
-                        <button
-                          className="outline-new"
-                          disabled={locked || editing}
-                          data-autofocus={returnTo === "switch" + t.id || undefined}
-                          onClick={() => (me ? show("switch", t) : submit({ action: "claim", id: t.id }))}
-                        >
-                          This is me
-                        </button>
-                      )}
-                      <button
-                        className="activity-link plan-remove"
-                        disabled={locked || editing}
-                        data-autofocus={returnTo === "delete" + t.id || undefined}
-                        onClick={() => show("delete", t)}
-                      >
-                        Delete traveler
-                      </button>
-                    </>
-                  )
+                  <>
+                    <button
+                      className="outline-new"
+                      disabled={locked || editing}
+                      data-autofocus={returnTo === "switch" + t.id || undefined}
+                      onClick={() => (me ? show("switch", t) : submit({ action: "claim", id: t.id }))}
+                    >
+                      This is me
+                    </button>
+                    <button
+                      className="activity-link plan-remove"
+                      disabled={locked || editing}
+                      data-autofocus={returnTo === "delete" + t.id || undefined}
+                      onClick={() => show("delete", t)}
+                    >
+                      Delete traveler
+                    </button>
+                  </>
                 )}
               </div>
             );
           })}
         </div>
       )}
-      {entry && !me && create}
+      {!me && create}
       <div ref={guestArea}>
         <strong>Add a guest</strong>
         <GuestEntry
@@ -439,7 +427,7 @@ export function Travelers({
       <button
         className="primary"
         disabled={locked || !!pending.trim() || !guests.length}
-        onClick={() => void run(() => saveGuests(addTravelers(trip, [...device, ...guests])))}
+        onClick={() => void run(() => saveGuests(addTravelers(trip, guests)))}
       >
         Save travelers
       </button>

@@ -1,36 +1,23 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
-import { database, email, login, uid } from "./cloudFixture";
-import { sampleTrip } from "../lib/seed";
-import { addTravelers, cloudCopy, deleteTraveler, planSeparately } from "../lib/planning";
+import { copyTrip, row } from "./app";
+import { database, email, login, rpc, uid } from "./cloudFixture";
+import { sampleTrip } from "./sampleTrip";
+import { addTravelers, deleteTraveler, planSeparately } from "../lib/planning";
 import { decodeTrip, itineraryNames, makeRange, newRow, type Trip } from "../lib/model";
 
 const owner = "member-" + uid(1);
 function fixture(names = ["Johnny", "John", "Amy"]) {
-  const trip = cloudCopy(sampleTrip, { id: uid(1), name: "Kai" });
+  const trip = copyTrip(sampleTrip);
   return addTravelers(trip, [
     { ...newRow(trip, owner), name: "Kai" },
     ...names.map((name) => ({ ...newRow(trip, name), name })),
   ]);
-}
-type DB = Awaited<ReturnType<typeof database>>;
-let db: DB;
-const rpc = (n: number, method: Parameters<DB["rpc"]>[1], ...args: unknown[]) => db.rpc(n, method, ...args);
-async function row(n: number, t: Trip) {
-  return (await rpc(n, "load_trips")).find((r: { trip: Trip }) => r.trip.id === t.id);
 }
 async function setup(t: Trip, ...editors: number[]) {
   await rpc(1, "save_trip", t, null);
   for (const n of editors) await rpc(1, "invite_editor", t.id, email(n));
   return t;
 }
-test.beforeAll(async () => {
-  db = await database();
-  await db.upgrade();
-});
-test.afterAll(async () => {
-  await db?.close();
-});
-
 test("upgrades only valid legacy membership without touching traveler assignments", async () => {
   const old = await database();
   try {
@@ -56,8 +43,8 @@ test("first claim wins and failed switches, unlinking, revocation and reclaiming
   const other = await setup(fixture(), 2);
   const change = (n: number, rev: number, action: string, id: string, from?: string) =>
     rpc(n, "change_traveler", trip.id, rev, action, id, from ?? null);
-  await row(2, trip);
-  await row(3, trip);
+  await row(2, trip.id);
+  await row(3, trip.id);
   const results = await Promise.allSettled([change(2, 1, "claim", "John"), change(3, 1, "claim", "John")]);
   expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
   const winner = results[0].status === "fulfilled" ? 2 : 3,
@@ -69,8 +56,8 @@ test("first claim wins and failed switches, unlinking, revocation and reclaiming
   await expect(change(loser, 3, "unlink", owner)).rejects.toThrow(/owner/);
   await expect(change(4, 3, "claim", "Amy")).rejects.toThrow(/access/);
   await expect(change(0, 3, "claim", "Amy")).rejects.toThrow(/permission denied/);
-  expect((await row(winner, trip)).access.selfId).toBe("John");
-  expect((await row(loser, trip)).access.selfId).toBe("Johnny");
+  expect((await row(winner, trip.id)).access.selfId).toBe("John");
+  expect((await row(loser, trip.id)).access.selfId).toBe("Johnny");
   await change(1, 3, "unlink", "Johnny");
   const switched = await change(winner, 4, "switch", "Johnny", "John");
   expect(switched.access).toMatchObject({ selfId: "Johnny", prompt: false });
@@ -79,16 +66,16 @@ test("first claim wins and failed switches, unlinking, revocation and reclaiming
   await change(loser, 6, "claim", "Johnny");
   await rpc(2, "change_traveler", other.id, 1, "claim", "John");
   await rpc(1, "remove_editor", trip.id, email(loser));
-  expect(await row(loser, trip)).toBeUndefined();
+  expect(await row(loser, trip.id)).toBeUndefined();
   await expect(change(loser, 8, "claim", "Amy")).rejects.toThrow(/access/);
-  expect((await row(1, trip)).access.linkedIds).toEqual([owner]);
+  expect((await row(1, trip.id)).access.linkedIds).toEqual([owner]);
   expect((await change(winner, 8, "claim", "Johnny")).trip).toEqual(switched.trip);
-  expect((await row(2, other)).access.selfId).toBe("John");
+  expect((await row(2, other.id)).access.selfId).toBe("John");
 });
 
 test("ordinary saves cannot rewrite links, remove travelers or restore a retired ID", async () => {
   const t = await setup(fixture(), 2);
-  const { trip } = await row(2, t);
+  const { trip } = await row(2, t.id);
   const next = deleteTraveler(trip, "John", true, [owner]);
   await expect(rpc(2, "save_trip", next, 1)).rejects.toThrow(/Manage travelers/);
   await expect(rpc(1, "change_traveler", t.id, 1, "delete", owner, null, next, true)).rejects.toThrow(
@@ -111,12 +98,6 @@ const viewer = (p: Page) => p.getByLabel("Viewing itinerary");
 const join = (p: Page) => p.getByRole("dialog", { name: "Which traveler are you?" });
 
 test.describe("local account sessions", () => {
-  test.skip(
-    !!process.env.PLAYWRIGHT_BASE_URL && !process.env.ITINIT_TEST_CLOUD,
-    "Requires the loopback Supabase test server.",
-  );
-  test.beforeAll(async () => db.listen());
-
   test("saves a single name and preferred name, retaining drafts on failure and keeping trip data unchanged", async ({
     page: p,
   }) => {
@@ -124,7 +105,7 @@ test.describe("local account sessions", () => {
     await login(p, 5, t.id);
     await button(p, "Got it").click();
     await expect(p.locator(".joined-trip")).toHaveCount(0);
-    const before = await row(5, t);
+    const before = await row(5, t.id);
     await button(p, "Account settings").click();
     const first = p.getByLabel("First name"),
       last = p.getByLabel("Last name"),
@@ -159,7 +140,7 @@ test.describe("local account sessions", () => {
     await button(p, "Save name").click();
     await expect(viewer(p).locator("option:checked")).toHaveText("Noa (you)");
     await expect(rpc(5, "save_name", "Stale", "", "", 0)).rejects.toThrow(/changed/);
-    const after = await row(5, t);
+    const after = await row(5, t.id);
     expect(after.trip).toEqual(before.trip);
     expect(after.access).toEqual(before.access);
     expect(await rpc(1, "account_name")).toMatchObject({ name: "Kai", last: "" });
@@ -174,18 +155,18 @@ test.describe("local account sessions", () => {
     await login(p, 2, t.id);
     await expect(p.locator(".joined-trip")).toContainText("John");
     await expect(p.locator(".joined-trip")).toContainText("bookings");
-    const before = await row(2, t);
+    const before = await row(2, t.id);
     await button(p, "I'm just helping plan").click();
     await button(p, "Cancel").click();
-    expect((await row(2, t)).access).toEqual(before.access);
+    expect((await row(2, t.id)).access).toEqual(before.access);
     await button(p, "I'm just helping plan").click();
     await button(p, "Help plan only").click();
     await expect(p.getByRole("dialog")).toHaveCount(0);
     await p.reload();
-    await p.getByText("Saved to cloud").waitFor();
+    await expect(p.locator(".save-state")).toHaveText("Saved");
     await expect(p.locator(".joined-trip")).toHaveCount(0);
     await expect(join(p)).toHaveCount(0);
-    const after = await row(2, t);
+    const after = await row(2, t.id);
     expect(after.trip).toEqual(before.trip);
     expect(after.role).toBe("editor");
     expect(after.access).toMatchObject({ selfId: null, prompt: false });
@@ -211,8 +192,8 @@ test.describe("local account sessions", () => {
     request,
   }) => {
     const t = await setup(fixture(), 2, 3, 4);
-    await row(2, t);
-    await row(3, t);
+    await row(2, t.id);
+    await row(3, t.id);
     await rpc(2, "change_traveler", t.id, 1, "claim", "John");
     const before = await rpc(3, "change_traveler", t.id, 2, "claim", "Johnny");
     const assign = (actor: number, n: number) =>
@@ -236,7 +217,7 @@ test.describe("local account sessions", () => {
     };
     await choose();
     await button(p, "Cancel").click();
-    expect((await row(3, t)).access.selfId).toBe("Johnny");
+    expect((await row(3, t.id)).access.selfId).toBe("Johnny");
     await choose();
     await p.route("**/api/trips", (r) => r.fulfill({ status: 500, json: { error: "Not saved" } }), {
       times: 1,
@@ -248,14 +229,14 @@ test.describe("local account sessions", () => {
     await selector.selectOption(uid(1));
     await expect(p.getByRole("dialog").getByRole("alert")).toHaveCount(0);
     await selector.selectOption(uid(2));
-    expect((await row(2, t)).access.selfId).toBe("John");
-    expect((await row(3, t)).access.selfId).toBe("Johnny");
+    expect((await row(2, t.id)).access.selfId).toBe("John");
+    expect((await row(3, t.id)).access.selfId).toBe("Johnny");
     await button(p, "Confirm changes").click();
     await expect(p.getByRole("dialog")).toHaveCount(0);
     await expect(button(p, "Undo")).toBeDisabled();
-    expect((await row(2, t)).access.selfId).toBe("Johnny");
-    expect((await row(3, t)).access.selfId).toBeNull();
-    expect((await row(3, t)).trip).toEqual(before.trip);
+    expect((await row(2, t.id)).access.selfId).toBe("Johnny");
+    expect((await row(3, t.id)).access.selfId).toBeNull();
+    expect((await row(3, t.id)).trip).toEqual(before.trip);
     await manage(p);
     await button(p, "Link an account").click();
     await p.getByRole("dialog").locator("select").first().selectOption("Amy");
@@ -263,15 +244,15 @@ test.describe("local account sessions", () => {
     await rpc(2, "change_traveler", t.id, 4, "unlink", "Johnny");
     await button(p, "Link account").click();
     await expect(p.getByRole("dialog").getByRole("alert")).toContainText("changed");
-    expect((await row(3, t)).access.selfId).toBeNull();
-    expect((await row(2, t)).access.selfId).toBeNull();
+    expect((await row(3, t.id)).access.selfId).toBeNull();
+    expect((await row(2, t.id)).access.selfId).toBeNull();
   });
 
   test("suggests an unlinked name, defers, views, claims, cancels and switches without moving a plan", async ({
     page: p,
   }) => {
     const t = await setup(fixture(), 2);
-    const before = await row(2, t);
+    const before = await row(2, t.id);
     await login(p, 2, t.id);
     await expect(join(p)).toBeVisible();
     await expect(join(p).locator(".traveler-choices button").first()).toContainText("JohnSuggested");
@@ -281,7 +262,7 @@ test.describe("local account sessions", () => {
     await expect(join(p)).toHaveCount(0);
     await p.reload();
     await viewer(p).selectOption("Johnny");
-    expect((await row(2, t)).access.selfId).toBeNull();
+    expect((await row(2, t.id)).access.selfId).toBeNull();
     await viewer(p).selectOption({ label: "Manage travelers…" });
     await button(group(p, "John"), "This is me").click();
     await expect(viewer(p)).toHaveValue("John");
@@ -291,19 +272,19 @@ test.describe("local account sessions", () => {
     await expect(button(group(p, "John"), "Delete traveler")).toHaveCount(0);
     await button(group(p, "Johnny"), "This is me").click();
     await button(p, "Cancel").click();
-    expect((await row(2, t)).access.selfId).toBe("John");
+    expect((await row(2, t.id)).access.selfId).toBe("John");
     await button(group(p, "Johnny"), "This is me").click();
     await button(p, "Switch to Johnny").click();
     await expect(viewer(p)).toHaveValue("Johnny");
     await expect(button(p, "Undo")).toBeDisabled();
-    const after = await row(2, t);
+    const after = await row(2, t.id);
     expect(after.trip).toEqual(before.trip);
     expect(after.access.selfId).toBe("Johnny");
     await manage(p);
     await button(group(p, "Johnny"), "Unlink account").click();
     await button(p.getByRole("dialog"), "Unlink account").click();
     await expect(p.getByRole("dialog")).toHaveCount(0);
-    expect((await row(2, t)).access.selfId).toBeNull();
+    expect((await row(2, t.id)).access.selfId).toBeNull();
   });
 
   test("refreshes a competing switch without releasing the current link", async ({ page: p }) => {
@@ -313,13 +294,13 @@ test.describe("local account sessions", () => {
     await expect(viewer(p)).toHaveValue("John");
     await manage(p);
     await button(group(p, "Johnny"), "This is me").click();
-    await row(3, t);
+    await row(3, t.id);
     await rpc(3, "change_traveler", t.id, 2, "claim", "Johnny");
     await button(p, "Switch to Johnny").click();
     await expect(p.getByRole("dialog").getByRole("alert")).toContainText("changed");
     await expect(group(p, "Johnny")).toContainText("Account linked");
     await expect(group(p, "John")).toContainText("Your account");
-    expect((await row(2, t)).access.selfId).toBe("John");
+    expect((await row(2, t.id)).access.selfId).toBe("John");
   });
 
   test("a new traveler joins once and keeps their name through a failed save", async ({ page: p }) => {
@@ -339,7 +320,7 @@ test.describe("local account sessions", () => {
     await expect(viewer(p).locator("option:checked")).toHaveText("River (you)");
     await p.reload();
     await expect(viewer(p).locator("option:checked")).toHaveText("River (you)");
-    const after = await row(2, t);
+    const after = await row(2, t.id);
     expect(after.trip.travelers.filter((a: { name: string }) => a.name === "River")).toHaveLength(1);
     expect(after.access.selfId).toBe(after.trip.travelers.at(-1).id);
   });
@@ -360,7 +341,7 @@ test.describe("local account sessions", () => {
     await expect(p.getByRole("dialog")).toHaveCount(0);
     await expect(viewer(p)).toHaveCount(0);
     await expect(button(p, "Undo")).toBeDisabled();
-    const result = await row(2, t);
+    const result = await row(2, t.id);
     expect(result.trip.travelers).toHaveLength(1);
     expect(result.access.selfId).toBeNull();
     expect(result.role).toBe("editor");
@@ -374,11 +355,11 @@ test.describe("local account sessions", () => {
   }) => {
     const solo = await setup(fixture([]), 2);
     await login(p, 2, solo.id);
-    await p.getByText("Saved to cloud").waitFor();
+    await expect(p.locator(".save-state")).toHaveText("Saved");
     await expect(join(p)).toHaveCount(0);
     await manage(p);
     await expect(group(p, "John")).toContainText("Your account");
-    expect((await row(2, solo)).trip.travelers).toHaveLength(2);
+    expect((await row(2, solo.id)).trip.travelers).toHaveLength(2);
     const t = fixture();
     const split = planSeparately(t, {
       time: makeRange(t.startDate, "10:00", "14:00", t.timeZone),
@@ -422,11 +403,11 @@ test.describe("local account sessions", () => {
     await p.keyboard.press("Escape");
     await expect(join(p)).toHaveCount(0);
     await p.reload();
-    await p.getByText("Saved to cloud").waitFor();
+    await expect(p.locator(".save-state")).toHaveText("Saved");
     await expect(join(p)).toHaveCount(0);
     await button(p, "Retry saving choice").click();
     await expect(button(p, "Retry saving choice")).toHaveCount(0);
-    expect((await row(2, t)).access).toMatchObject({ prompt: false, selfId: null });
+    expect((await row(2, t.id)).access).toMatchObject({ prompt: false, selfId: null });
     await manage(p);
     await button(group(p, "John"), "This is me").click();
     await expect(viewer(p)).toHaveValue("John");
@@ -436,7 +417,7 @@ test.describe("local account sessions", () => {
     page: p,
   }) => {
     const t = await setup(fixture(), 2, 3);
-    await row(3, t);
+    await row(3, t.id);
     await rpc(3, "change_traveler", t.id, 1, "claim", "John");
     await login(p, 2, t.id);
     await button(p, "I'm a new traveler").click();
@@ -451,26 +432,26 @@ test.describe("local account sessions", () => {
     await button(group(p, "John"), "Unlink account").click();
     await button(p.getByRole("dialog"), "Unlink account").click();
     await expect(p.getByRole("dialog")).toHaveCount(0);
-    const editor = await row(3, t);
+    const editor = await row(3, t.id);
     expect(editor.access.selfId).toBeNull();
     expect(editor.role).toBe("editor");
     await rpc(3, "change_traveler", t.id, editor.revision, "claim", "John");
     await p.reload();
-    await p.getByText("Saved to cloud").waitFor();
+    await expect(p.locator(".save-state")).toHaveText("Saved");
     await button(p, "Share trip").click();
     await button(p, "Remove " + email(3)).click();
     await expect(p.getByText(/Editor access removed/)).toBeVisible();
     await p.keyboard.press("Escape");
     await manage(p);
     await expect(button(group(p, "John"), "This is me")).toBeVisible();
-    expect(await row(3, t)).toBeUndefined();
+    expect(await row(3, t.id)).toBeUndefined();
   });
 
   test("API rejects unauthorized, stale, malformed and unconfirmed changes and merges unrelated editor work", async ({
     request,
   }) => {
     const t = await setup(fixture(), 2);
-    const base = await row(2, t);
+    const base = await row(2, t.id);
     const headers = (n: number) => ({ Authorization: "Bearer fictional-" + n });
     const patch = (n: number, change: unknown, revision = base.revision) =>
       request.patch("/api/trips", {
@@ -508,7 +489,7 @@ test.describe("local account sessions", () => {
 });
 
 test("creator, retries and concurrent identical names stay distinct with a split and confirmed stays", async () => {
-  const empty = cloudCopy(sampleTrip, { id: uid(1), name: "Kai" });
+  const empty = copyTrip(sampleTrip);
   const created = await rpc(1, "save_trip", empty, null);
   expect(created.trip.travelers).toMatchObject([{ id: created.access.selfId, name: "Kai" }]);
   const t = await setup(
@@ -526,10 +507,10 @@ test("creator, retries and concurrent identical names stay distinct with a split
     4,
     5,
   );
-  await row(2, t);
+  await row(2, t.id);
   const before = await rpc(2, "change_traveler", t.id, 1, "claim", "Amy");
-  await Promise.all([row(3, t), row(3, t), row(4, t), row(5, t)]);
-  const current = await row(3, t);
+  await Promise.all([row(3, t.id), row(3, t.id), row(4, t.id), row(5, t.id)]);
+  const current = await row(3, t.id);
   expect(current.trip.travelers.map((r: { name: string }) => r.name)).toEqual([
     "Kai",
     "Amy",
@@ -554,7 +535,7 @@ test("creator, retries and concurrent identical names stay distinct with a split
   ]);
   expect(current.trip.stays).toEqual(before.trip.stays);
   expect(current.trip.visits).toEqual(before.trip.visits);
-  expect((await row(1, t)).members).toHaveLength(5);
+  expect((await row(1, t.id)).members).toHaveLength(5);
   const token = await rpc(1, "enable_link", t.id);
   expect(JSON.stringify(await rpc(0, "read_link", token))).not.toMatch(
     /@example|Alex|Kai|labels|members|automatic|Park|preferred|selfId|account_id/,
@@ -596,8 +577,8 @@ test("migration keeps prior dismissals, deliberate unlinks and active associatio
 test("owner correction is atomic and limited to accepted accounts and this trip", async () => {
   const t = await setup(fixture(), 2, 3, 4);
   const other = await setup(fixture(), 2);
-  await row(2, t);
-  await row(3, t);
+  await row(2, t.id);
+  await row(3, t.id);
   await rpc(2, "change_traveler", t.id, 1, "claim", "John");
   const before = await rpc(3, "change_traveler", t.id, 2, "claim", "Johnny");
   const link = (actor: number, account: number, revision = 3) =>
@@ -607,24 +588,24 @@ test("owner correction is atomic and limited to accepted accounts and this trip"
   await expect(link(1, 4)).rejects.toThrow(/current trip/);
   await expect(link(1, 5)).rejects.toThrow(/current trip/);
   await expect(link(1, 2, 1)).rejects.toThrow(/latest/);
-  expect((await row(2, t)).access.selfId).toBe("John");
-  expect((await row(3, t)).access.selfId).toBe("Johnny");
+  expect((await row(2, t.id)).access.selfId).toBe("John");
+  expect((await row(3, t.id)).access.selfId).toBe("Johnny");
   const linked = await link(1, 2);
   expect(linked.trip).toEqual(before.trip);
   expect(linked.access.linkedIds).toEqual(["Johnny", owner]);
-  expect((await row(3, t)).access).toMatchObject({ selfId: null, prompt: false });
-  expect((await row(2, t)).access.selfId).toBe("Johnny");
-  expect((await row(2, other)).access.selfId).toBeNull();
+  expect((await row(3, t.id)).access).toMatchObject({ selfId: null, prompt: false });
+  expect((await row(2, t.id)).access.selfId).toBe("Johnny");
+  expect((await row(2, other.id)).access.selfId).toBeNull();
   await rpc(1, "remove_editor", t.id, email(3));
   await expect(link(1, 3, 4)).rejects.toThrow(/current trip/);
-  expect((await row(2, t)).access.selfId).toBe("Johnny");
+  expect((await row(2, t.id)).access.selfId).toBe("Johnny");
 });
 
 test("uses a saved preference for new links, keeps a legacy roster, and rejects blank names", async () => {
   await expect(rpc(4, "save_name", " \t ", "", "", "0")).rejects.toThrow(/only name/);
   await rpc(4, "save_name", "Alex", "Morgan", "Lex", 0);
   const trip = await setup(fixture([]), 4);
-  const joined = await row(4, trip);
+  const joined = await row(4, trip.id);
   const guest = joined.trip.travelers[1];
   expect(guest).toMatchObject({ id: joined.access.selfId, name: "Lex" });
   const { id, title, destination, timeZone, startDate, endDate } = trip;
@@ -639,6 +620,6 @@ test("uses a saved preference for new links, keeps a legacy roster, and rejects 
     travelers: [guest],
   });
   expect(old.travelers).toEqual([guest]);
-  const owned = await rpc(4, "save_trip", cloudCopy(sampleTrip, { id: uid(4), name: "Lex" }), null);
+  const owned = await rpc(4, "save_trip", copyTrip(sampleTrip), null);
   expect(owned.trip.travelers).toMatchObject([{ id: owned.access.selfId, name: "Lex" }]);
 });

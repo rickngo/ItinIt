@@ -577,6 +577,25 @@ button:disabled {
   gap: 10px;
   overflow-wrap: anywhere;
 }
+.form .person > span {
+  flex: 1;
+}
+.form .person small {
+  display: block;
+  color: var(--muted);
+}
+.invitation {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.invitation label {
+  width: 100%;
+}
+.losing-access ul {
+  margin: 5px 0 0;
+  padding-left: 20px;
+}
 .invite input {
   flex: 1;
 }

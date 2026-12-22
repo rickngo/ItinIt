@@ -1208,21 +1208,6 @@ export function decodeTrip(value: unknown): Trip {
   }
   throw Error("The saved trip could not be read.");
 }
-export const TRIPS_STORAGE_KEY = "itinit.trips.v2";
-export function readTrips(): Trip[] | null {
-  const raw =
-    localStorage.getItem(TRIPS_STORAGE_KEY) ??
-    localStorage.getItem(legacy.TRIPS_STORAGE_KEY);
-  if (!raw) return null;
-  const data: unknown = JSON.parse(raw);
-  if (!Array.isArray(data)) throw Error("Invalid saved workspace.");
-  return data.map(decodeTrip);
-}
-export function writeTrips(trips: Trip[]) {
-  trips.forEach(validateTrip);
-  localStorage.setItem(TRIPS_STORAGE_KEY, JSON.stringify(trips));
-}
-
 const sharedPlan = z.object({ time: range, groups: z.array(z.array(id)).min(2) });
 export type SharedPlan = z.infer<typeof sharedPlan>;
 

@@ -6,7 +6,7 @@ The desktop planner is built, with three themes. Finished phases and their revie
 
 1. Check the branch, fetch origin and inspect local changes. Follow the [release workflow](../AGENTS.md#release-workflow). Preserve uncommitted work. Read the relevant installed Next.js guides before writing code.
 2. Read [product context](../PRODUCT.md), [the brief](first-release.md), [terminology](../GLOSSARY.md) and [design direction](../DESIGN.md). Use the [interactive references](design/README.md) as visual evidence. Resolve contradictions in favor of explicit traveler decisions, including the simplicity principle. Leave open decisions visible.
-3. Run the existing planner with the fictional Kyoto trip. Record the pre-change behavior on desktop. Review the data boundary before changing any persisted shape. Follow the [README](../README.md) and [cloud setup](cloud.md).
+3. Run the existing planner with the [fictional Kyoto trip](../tests/sampleTrip.ts). Record the pre-change behavior on desktop. Review the data boundary before changing any persisted shape. Follow the [README](../README.md) and [cloud setup](cloud.md).
 4. Keep one shared source of trip data. Normalize, validate references and migrate older data at [lib/model.ts](../lib/model.ts). Apply edits and resolve concurrent changes in [lib/planning.ts](../lib/planning.ts). Check [lib/cloud.ts](../lib/cloud.ts), application routes and Supabase migrations for any new persisted fields. Keep per-traveler view preferences out of public trip data.
 
 ## Verify and hand off

@@ -5,6 +5,7 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || localUrl;
 
 export default defineConfig({
   testDir: "./tests",
+  globalSetup: "./tests/globalSetup.ts",
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,
@@ -12,12 +13,16 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     timezoneId: "America/Edmonton",
     trace: "retain-on-failure",
+    // Its requests would bypass page.route. The offline tests turn it on.
+    serviceWorkers: "block",
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
+        // The offline page exists only in a production build.
+        command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
         url: localUrl,
+        timeout: 180_000,
         env: {
           NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:3165",
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture",

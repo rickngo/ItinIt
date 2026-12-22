@@ -1,8 +1,11 @@
-import { expect, test, type Page, type Locator } from "@playwright/test";
-import { sampleTrip } from "../lib/seed";
+import { expect, type Page, type Locator } from "@playwright/test";
+import { account, failNextSave, open, read, test } from "./app";
+import { rpc } from "./cloudFixture";
+import { sampleTrip } from "./sampleTrip";
 import {
   agendaItems,
-  decodeTrip,
+  emptyTrip,
+  newId,
   newRow,
   makeRange,
   validateTrip,
@@ -31,15 +34,8 @@ const pottery = sampleTrip.visits.find((v) => v.bookings.length)!;
 const visit = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id)!;
 
 async function start(p: Page, t = sampleTrip) {
-  await p.addInitScript((value) => {
-    if (!localStorage.getItem("itinit.trips.v2"))
-      localStorage.setItem("itinit.trips.v2", JSON.stringify([value]));
-  }, t);
-  await p.goto("/");
-  await expect(p.locator(".save-state")).toHaveText("Saved on this device");
-}
-async function read(p: Page) {
-  return decodeTrip(await p.evaluate(() => JSON.parse(localStorage.getItem("itinit.trips.v2")!)[0]));
+  await open(p, t);
+  await expect(p.locator(".save-state")).toHaveText("Saved");
 }
 async function shift(p: Page, name: string, value = "15") {
   await card(p, name).click({ modifiers: ["Control"] });
@@ -51,7 +47,7 @@ async function shift(p: Page, name: string, value = "15") {
 function splitTrip() {
   const trip = addTravelers(
     sampleTrip,
-    ["You", "Emi", "Leo"].map((name, i) => ({ ...newRow(sampleTrip, i ? name : "local-traveler"), name })),
+    ["Alex", "Emi", "Leo"].map((name, i) => ({ ...newRow(sampleTrip, i ? name : "local-traveler"), name })),
   );
   return planSeparately(trip, {
     time: makeRange(monday, "09:30", "14:30", trip.timeZone),
@@ -206,7 +202,7 @@ test("bulk edits on sorted rows apply five fields once, preserve visits and supp
       kind: "food",
       subcategory: "Café",
       subRegion: "Park",
-      regionId: saved.regions.at(-1)!.id,
+      regionId: saved.regions.find((r) => r.name === "North")!.id,
     });
   await p.keyboard.press("Control+z");
   await expect(btn(p, "Redo")).toBeEnabled();
@@ -234,7 +230,7 @@ test("keyboard selection, cancel, explicit booking review, one Undo and Redo for
   await expect(d).toContainText("Reserved for");
   await expect(btn(d, "Apply changes")).toBeDisabled();
   await btn(d, "Cancel").click();
-  expect(await read(p)).toEqual(sampleTrip);
+  expect(await read(p)).toEqual({ ...sampleTrip, travelers: expect.any(Array) });
   await btn(p, "Shift time").click();
   await d.getByRole("checkbox").check();
   await d.getByLabel("Minutes").fill("45");
@@ -329,20 +325,11 @@ test("failed group edits keep inputs and selection. Retrying records a single un
   await btn(p, "Shift time").click();
   const d = dialog(p);
   await d.getByLabel("Minutes").fill("20");
-  await p.evaluate(() => {
-    const write = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, data) {
-      if (key === "itinit.trips.v2") {
-        Storage.prototype.setItem = write;
-        throw new DOMException("quota", "QuotaExceededError");
-      }
-      write.call(this, key, data);
-    };
-  });
+  await failNextSave(p, "Storage full");
   await btn(d, "Apply changes").click();
   await expect(d.getByRole("alert")).toBeVisible();
   await expect(p.locator(".save-state")).toHaveText("Not saved");
-  expect(await read(p)).toEqual(sampleTrip);
+  expect(await read(p)).toEqual({ ...sampleTrip, travelers: expect.any(Array) });
   await expect(d.getByLabel("Minutes")).toHaveValue("20");
   await d.getByLabel("Minutes").fill("-1");
   await expect(d.getByRole("alert")).toContainText("whole minutes");
@@ -437,28 +424,10 @@ test("phone selection works by touch, limits bulk edits to visible cards and kee
 test("history follows the trip, excludes failed writes, and starts empty after reload", async ({
   page: p,
 }) => {
-  await p.addInitScript((t) => {
-    if (!localStorage.getItem("itinit.trips.v2"))
-      localStorage.setItem(
-        "itinit.trips.v2",
-        JSON.stringify([
-          t,
-          {
-            ...t,
-            id: "second",
-            title: "Second trip",
-            visits: [],
-            activities: [],
-            blocks: [],
-            dayIdeas: [],
-            stays: [],
-            regions: [],
-          },
-        ]),
-      );
-  }, sampleTrip);
-  await p.goto("/");
-  await expect(p.locator(".save-state")).toHaveText("Saved on this device");
+  const second = emptyTrip({ ...sampleTrip, id: newId(), title: "Second trip" });
+  await rpc(account(p), "save_trip", second, null);
+  await open(p);
+  await expect(p.locator(".save-state")).toHaveText("Saved");
   await shift(p, "Morning coffee");
   await btn(p, sampleTrip.title + " · My trips").click();
   await dialog(p).getByText("Second trip").click();

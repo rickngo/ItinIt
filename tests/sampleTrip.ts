@@ -1,5 +1,5 @@
-import { migrateTrip } from "./model";
-import type { Category, Item, Trip } from "./legacy";
+import { migrateTrip } from "../lib/model";
+import type { Category, Item, Trip } from "../lib/legacy";
 
 function stop(
   index: number,

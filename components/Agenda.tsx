@@ -1348,7 +1348,7 @@ export default function Agenda({
             </div>
             {days.map((day) => (
               <div className="ag-day-head" data-ag-header={day} data-working={focusDay === day}
-                title={focusDay === day ? "Default day for new plans" : undefined} key={day}>
+                title={focusDay === day && canAdd ? "Default day for new plans" : undefined} key={day}>
                 <div className="ag-day-label" aria-current={now?.day === day ? "date" : undefined}>
                   <span className="ag-date">{Number(day.slice(-2))}</span>
                   <div className="ag-weekday">

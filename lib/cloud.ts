@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import {
   accountName,
   workspaceIdentity,
@@ -40,6 +40,24 @@ export class CloudConflictError extends Error {
   }
 }
 
+/** The trip was deleted, or this account no longer has access to it. */
+export class TripAccessError extends Error {
+  constructor() {
+    super("You no longer have access to this trip.");
+    this.name = "TripAccessError";
+  }
+}
+
+// Browsers word a dropped connection differently, and none of them helpfully.
+function readable(error: unknown) {
+  const text = error instanceof Error ? error.message : (error as { message?: string })?.message || "";
+  return new Error(
+    /fetch|network|load failed/i.test(text)
+      ? "Couldn’t connect. Check your connection and try again."
+      : text || "Something went wrong. Please try again.",
+  );
+}
+
 let client: SupabaseClient | undefined;
 function browserClient() {
   if (!cloudConfigured) throw new Error("Connect Supabase to enable Google sign-in and sharing.");
@@ -57,10 +75,20 @@ export async function getAccount(): Promise<Account | null> {
     data: { session },
     error: sessionError,
   } = await auth.getSession();
-  if (sessionError) throw sessionError;
+  if (sessionError) {
+    if (isAuthRetryableFetchError(sessionError)) throw readable(sessionError);
+    return null;
+  }
   if (!session) return null;
   const { data, error } = await auth.getUser();
-  if (error) throw error;
+  if (error) {
+    // The account was removed or signed out elsewhere. Offline is not that.
+    if (error.status === 401 || error.status === 403) {
+      await auth.signOut({ scope: "local" });
+      return null;
+    }
+    throw readable(error);
+  }
   const { id, email = "" } = data.user;
   return { id, email, ...accountName.parse(await rpc("itinit_account_name")) };
 }
@@ -96,7 +124,7 @@ export async function signOut(): Promise<void> {
 
 async function rpc(name: string, args?: Record<string, unknown>) {
   const { data, error } = await browserClient().rpc(name, args);
-  if (error) throw new Error(error.message);
+  if (error) throw error.code === "42501" && args ? new TripAccessError() : readable(error);
   return data;
 }
 
@@ -117,7 +145,7 @@ function validCloudTrip(value: unknown): value is CloudTrip {
 
 // Account-only operations can return an older document unchanged. Apply the
 // same legacy normalization on those replies as on the initial workspace load.
-function decodeCloudTrip(value: unknown): CloudTrip {
+export function decodeCloudTrip(value: unknown): CloudTrip {
   if (value && typeof value === "object" && "trip" in value) {
     const trip = decodeTrip(value.trip);
     const old = !(
@@ -198,8 +226,11 @@ async function writeCloud(method: "POST" | "PATCH", body: unknown): Promise<Clou
       Authorization: "Bearer " + session.access_token,
     },
     body: JSON.stringify(body),
+  }).catch((e) => {
+    throw readable(e);
   });
   const result = await response.json();
+  if (response.status === 403 && method === "POST") throw new TripAccessError();
   if (response.status === 409) throw new CloudConflictError(method === "PATCH" ? result.error : undefined);
   if (!response.ok) throw new Error(result.error || "The trip could not be saved.");
   return decodeCloudTrip(result);
@@ -217,14 +248,67 @@ export async function removeEditor(tripId: string, email: string): Promise<void>
   await rpc("itinit_remove_editor", { p_id: tripId, p_email: email });
 }
 
-/** Enabling again replaces the previous URL. */
+const viewUrl = (token: string) => window.location.origin + "/share/" + encodeURIComponent(token);
+
+export async function getViewLink(tripId: string): Promise<string> {
+  const token = await rpc("itinit_view_link", { p_id: tripId });
+  return token ? viewUrl(token) : "";
+}
+
+/** Returns the trip's existing link when there is one. */
 export async function enableViewLink(tripId: string): Promise<string> {
-  const token = await rpc("itinit_enable_link", { p_id: tripId });
-  return window.location.origin + "/share/" + encodeURIComponent(token);
+  return viewUrl(await rpc("itinit_enable_link", { p_id: tripId }));
+}
+
+/** The previous address stops working. */
+export async function resetViewLink(tripId: string): Promise<string> {
+  return viewUrl(await rpc("itinit_reset_link", { p_id: tripId }));
 }
 
 export async function revokeViewLink(tripId: string): Promise<void> {
   await rpc("itinit_revoke_link", { p_id: tripId });
+}
+
+export async function deleteTrip(tripId: string): Promise<void> {
+  await rpc("itinit_delete_trip", { p_id: tripId });
+}
+
+export async function leaveTrip(tripId: string): Promise<void> {
+  await rpc("itinit_leave_trip", { p_id: tripId });
+}
+
+export type TripSignal = { event: "trip" | "interest"; trip: string; revision: number | null };
+
+/**
+ * Listen on the account's own private topic. The database addresses signals to
+ * current trip members, so a signal only says what to load. `connected` runs on
+ * every (re)connection, since anything sent in between was missed.
+ */
+export function watchTrips(accountId: string, receive: (signal: TripSignal) => void, connected: () => void) {
+  const db = browserClient();
+  let stopped = false;
+  let channel: ReturnType<typeof db.channel> | undefined;
+  void db.realtime.setAuth().then(() => {
+    if (stopped) return;
+    channel = db.channel("itinit:" + accountId, { config: { private: true } });
+    for (const event of ["trip", "interest"] as const)
+      channel.on("broadcast", { event }, ({ payload }) => receive({ ...payload, event }));
+    channel.subscribe((status) => {
+      if (status === "SUBSCRIBED") connected();
+    });
+  });
+  return () => {
+    stopped = true;
+    if (channel) void db.removeChannel(channel);
+  };
+}
+
+/** Also reports a sign-out from another tab. */
+export function onSignedOut(run: () => void) {
+  const { data } = browserClient().auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") run();
+  });
+  return () => data.subscription.unsubscribe();
 }
 
 export async function getWarningPreference(): Promise<boolean> {

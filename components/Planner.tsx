@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PanelLeftClose,
   PanelLeftOpen,
-  CircleUserRound,
   CalendarDays,
   MapPin,
   BedDouble,
@@ -16,11 +15,6 @@ import {
   Clock3,
   TriangleAlert,
   Route,
-  LogIn,
-  Copy,
-  Link2,
-  Unlink,
-  UserPlus,
   Users,
   X,
   LoaderCircle,
@@ -60,26 +54,20 @@ import { Accommodation } from "./TripLogistics";
 import {
   applyItem,
   addTravelers,
-  deleteTraveler,
   saveMode,
   deleteEntry,
   moveEntry,
-  mergeEdit,
   personalEdit,
   resizeSplit,
-  cloudCopy,
 } from "@/lib/planning";
 import { Dialog, ItemForm, TripForm, blankItem, categoryNames } from "./Forms";
-import { sampleTrip } from "@/lib/seed";
 import {
-  readTrips,
   journeysFor, transportLeg, endpointLabel, type Journey,
   travelerNames,
   itineraryNames,
   samePeople,
   timeOverlaps,
   newRow,
-  writeTrips,
   addDays,
   tripDays,
   formatDate,
@@ -100,22 +88,25 @@ import {
 } from "@/lib/model";
 import {
   cloudConfigured,
-  getAccount,
-  signInGoogle,
-  loadCloudTrips,
   saveCloudTrip,
   changeCloudTraveler,
-  inviteEditor,
-  enableViewLink,
-  revokeViewLink,
   getWarningPreference,
   setWarningPreference,
-  listEditors,
-  removeEditor,
   CloudConflictError,
+  TripAccessError,
+  type Account,
   type CloudTrip,
   type ActivityInterest,
 } from "@/lib/cloud";
+import { eraseOffline, keepOffline } from "@/lib/offline";
+import { useTrips, type TripsStore } from "./useTrips";
+import { useOfflineShell } from "./useOfflineShell";
+import { useOnline, useQuiet } from "./useQuiet";
+import { hasRecord, sameRecord } from "./liveChanges";
+import { NoTrips, Opening, SignIn, Unavailable } from "./Welcome";
+import { OfflineTrip } from "./OfflineTrip";
+import { Sharing } from "./Sharing";
+import { RemoveTrip } from "./RemoveTrip";
 type Overlay =
   | {
       kind: "split";
@@ -128,7 +119,7 @@ type Overlay =
   | { kind: "item"; initial: Item; fresh: boolean; base: Trip }
   | { kind: "trip-settings"; base: Trip }
   | { kind: "travelers"; joining?: boolean; helping?: boolean }
-  | { kind: "new" | "trips" | "share" | "account" | "legend" };
+  | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" };
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Please try again.";
 
@@ -162,33 +153,52 @@ function BookingComparison({ change }: { change: BookingChange }) {
 }
 
 export default function Planner() {
-  const [local, setLocal] = useState<Trip[]>([sampleTrip]),
-    [cloud, setCloud] = useState<CloudTrip[]>([]),
-    [account, setAccount] = useState<Awaited<ReturnType<typeof getAccount>>>(
-      null,
-    );
-  const [selection, select] = useState(sampleTrip.id),
-    [ready, setReady] = useState(false),
-    [localBlocked, blockLocal] = useState(false),
-    [busy, setBusy] = useState(false),
-    lock = useRef(false);
+  const store = useTrips();
+  const appearance = useAppearance();
+  useOfflineShell();
+  const { account, trips, offline } = store;
+  if (offline) return <OfflineTrip copy={offline} design={appearance.design} />;
+  if (store.error) return <Unavailable message={store.error} retry={store.open} />;
+  if (cloudConfigured && !trips) return <Opening />;
+  if (!account || !trips) return <SignIn />;
+  if (!trips.length) return <NoTrips account={account} store={store} />;
+  return <Workspace key={account.id} store={store} account={account} cloud={trips} appearance={appearance} />;
+}
+
+function openingTrip(cloud: CloudTrip[]) {
+  let last: string | null = null;
+  try {
+    last = localStorage.getItem("itinit.active");
+  } catch {
+    // Without storage, open the first trip.
+  }
+  return (cloud.find((c) => c.trip.id === last) ?? cloud.find((c) => c.access.prompt || c.automatic) ?? cloud[0])
+    .trip.id;
+}
+
+function Workspace({
+  store,
+  account,
+  cloud,
+  appearance,
+}: {
+  store: TripsStore;
+  account: Account;
+  cloud: CloudTrip[];
+  appearance: ReturnType<typeof useAppearance>;
+}) {
+  const { setAccount, setTrips: setCloud, lock, incoming } = store;
+  const [selection, select] = useState(() => openingTrip(cloud));
+  const [busy, setBusy] = useState(false);
+  const online = useOnline();
   const [overlay, open] = useState<Overlay | null>(null),
     [error, setError] = useState(""),
     [tab, setTab] = useState<"agenda" | LibrarySection>("agenda");
-  const appearance = useAppearance();
   const stayTrigger = useRef<{button: HTMLButtonElement; day?: string; stay?: string} | null>(null);
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const sidebarToggle = useRef<HTMLButtonElement>(null);
-  const cloudEntry = cloud.find((c) => c.trip.id === selection);
-  const all = [
-    ...cloud.map((c) => c.trip),
-    ...local.filter((t) => !cloud.some((c) => c.trip.id === t.id)),
-  ];
-  const trip =
-    cloudEntry?.trip ||
-    local.find((t) => t.id === selection) ||
-    all[0] ||
-    sampleTrip;
+  const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0];
+  const trip = cloudEntry.trip;
   const [reveal, setReveal] = useState<{ day: string; now?: boolean; entry?: string; region?: string }>();
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
@@ -197,7 +207,7 @@ export default function Planner() {
     const timeout = window.setTimeout(() => setSavedNotice(""), 6000);
     return () => window.clearTimeout(timeout);
   }, [savedNotice, tab]);
-  const historyKey = (account?.id ?? "local") + "/" + trip.id;
+  const historyKey = account.id + "/" + trip.id;
   const history = usePersonalHistory(historyKey);
   const [deferred, setDeferred] = useState<Set<string>>(() => new Set());
   const [result, setResult] = useState("");
@@ -227,9 +237,9 @@ export default function Planner() {
     jump(item.date, item.id, item.kind === "idea" ? item.blockId || undefined : undefined);
     open(null);
   }
-  const viewKey = "itinit.traveler-view." + (account?.id ?? "local") + "." + trip.id;
-  const identity = cloudEntry ? (cloudEntry.access.selfId ?? undefined) : "local-traveler";
-  const labels = useMemo(() => itineraryNames(trip, cloudEntry?.labels), [trip, cloudEntry]);
+  const viewKey = "itinit.traveler-view." + account.id + "." + trip.id;
+  const identity = cloudEntry.access.selfId ?? undefined;
+  const labels = useMemo(() => itineraryNames(trip, cloudEntry.labels), [trip, cloudEntry]);
   const self = trip.travelers.find(t => t.id === identity);
   const profiles = [
     ...trip.travelers,
@@ -243,16 +253,16 @@ export default function Planner() {
     catch { setView(undefined); }
   }, [viewKey]);
   const defaultPerson = self ?? trip.travelers[0] ??
-    { ...newRow(trip, identity ?? "unassigned"), name: cloudEntry ? "Traveler" : "You" };
+    { ...newRow(trip, identity ?? "unassigned"), name: "Traveler" };
   const viewer = profiles.find(t => view?.key === viewKey && t.id === view.id) ??
     self ?? profiles[0] ?? defaultPerson;
   // A legacy path label can open a schedule, but it is never a guest's name or ID.
   const planningFor = trip.travelers.find(t => t.id === viewer.id) ?? defaultPerson;
   const travelerId = viewer.id;
-  const agenda = useAgendaSettings(trip, account?.id ?? "local",travelerId);
+  const agenda = useAgendaSettings(trip, account.id,travelerId);
   const layout = useWorkspaceLayout();
   const compact = layout.navigation === "compact";
-  const workspace = useWorkspace("itinit.workspace." + (account?.id ?? "local") + "." + trip.id, compact);
+  const workspace = useWorkspace("itinit.workspace." + account.id + "." + trip.id, compact);
   const [journeySearches] = useState(() => new Map<string,string>());
   const { day: focusDay, focus } = workspace;
   const workingDay =
@@ -281,8 +291,8 @@ export default function Planner() {
   const entries = useMemo(() => agendaItems(trip), [trip]);
   const interest = useActivityInterest(
     trip.id,
-    cloudEntry ? account?.id : undefined,
-    ready,
+    account.id,
+    store.interestSignal,
   );
   const interestByActivity = useMemo(() => {
     const groups = new Map<string, ActivityInterest[]>();
@@ -293,7 +303,7 @@ export default function Planner() {
     }
     return groups;
   }, [interest.rows]);
-  const colorKey = "itinit.colors." + (account?.id ?? "local") + "." + trip.id;
+  const colorKey = "itinit.colors." + account.id + "." + trip.id;
   const [palette, setPalette] = useState<{
     key: string;
     colors: Palette;
@@ -335,50 +345,9 @@ export default function Planner() {
     commitments: Item[];
     resolve: (decision: "adjust" | "keep" | "cancel") => void;
   } | null>(null);
-  const prefKey = "itinit.region-warning." + (account?.id || "local");
-  useEffect(() => {
-    let active = true;
-    let activeTrip: string | null = null;
-    let localSelection = false;
-    try {
-      const stored = readTrips() || [sampleTrip];
-      setLocal(stored);
-      activeTrip = localStorage.getItem("itinit.active");
-      localSelection = stored.some((t) => t.id === activeTrip);
-      select(activeTrip || stored[0]?.id || sampleTrip.id);
-    } catch (e) {
-      blockLocal(true);
-      setError(message(e));
-    }
-    (async () => {
-      try {
-        if (cloudConfigured) {
-          const user = await getAccount();
-          if (!active) return;
-          setAccount(user);
-          if (user) {
-            const entries = await loadCloudTrips();
-            if (active) {
-              setCloud(entries);
-              const invited = entries.find((e) => e.access.prompt || e.automatic) ?? entries[0];
-              if (invited && !localSelection && !entries.some((e) => e.trip.id === activeTrip))
-                select(invited.trip.id);
-            }
-          }
-        }
-      } catch (e) {
-        if (active) setError(message(e));
-      } finally {
-        if (active) setReady(true);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
   const deferKey = "itinit.defer." + historyKey;
   useEffect(() => {
-    if (!ready || !cloudEntry?.access.prompt || overlay || deferred.has(deferKey)) return;
+    if (!cloudEntry.access.prompt || overlay || deferred.has(deferKey)) return;
     try {
       if (sessionStorage.getItem(deferKey)) {
         setDeferred((keys) => new Set(keys).add(deferKey));
@@ -388,7 +357,7 @@ export default function Planner() {
       /* A failed preference can still be remembered in memory. */
     }
     open({ kind: "travelers", joining: true });
-  }, [ready, cloudEntry, overlay, deferred, deferKey]);
+  }, [cloudEntry, overlay, deferred, deferKey]);
   const setActive = (id: string) => {
     group.cancel();
     setResult("");
@@ -405,11 +374,10 @@ export default function Planner() {
   async function persist(
     next: Trip,
     create = false,
-    forceCloud = false,
     base = trip,
     options: { recovery?: boolean; label?: string; reviewed?: string[]; traveler?: TravelerAction } = {},
   ) {
-    if (!ready || lock.current) throw Error("Please wait for the current change to finish.");
+    if (lock.current) throw Error("Please wait for the current change to finish.");
     lock.current = true;
     setBusy(true);
     setFailedEdit(null);
@@ -419,69 +387,37 @@ export default function Planner() {
     try {
       const step =
         !create && !options.recovery && !options.traveler && personalEdit(base, next, options.label);
-      if (forceCloud || (!create && cloudEntry) || (create && account)) {
-        const saved =
-          options.traveler && cloudEntry
-            ? await changeCloudTraveler(cloudEntry, options.traveler)
-            : await saveCloudTrip(
-                next,
-                create ? null : (cloudEntry?.revision ?? null),
-                create ? undefined : base,
-                options.reviewed,
-              );
-        setCloud((prev) => [saved, ...prev.filter((c) => c.trip.id !== next.id)]);
-        if (step) history.record(step);
-        return saved.trip;
-      } else {
-        if (localBlocked)
-          throw Error("Browser storage is unavailable. Open the planner with storage enabled.");
-        const saveLocal = () => {
-          const stored = readTrips() || local;
-          const latest = stored.find((t) => t.id === next.id);
-          if (!create && !latest) throw Error("Trip is missing.");
-          const merged =
-            options.traveler?.action === "delete"
-              ? deleteTraveler(
-                  base,
-                  options.traveler.id,
-                  options.traveler.confirmBookings,
-                  ["local-traveler"],
-                  latest,
-                )
-              : latest
-                ? mergeEdit(base, next, latest, options.reviewed)
-                : next;
-          const updated = [...stored.filter((t) => t.id !== next.id), merged];
-          writeTrips(updated);
-          if (step) history.record(step);
-          setLocal(updated);
-          return merged;
-        };
-        if (navigator.locks) return await navigator.locks.request("itinit-workspace", saveLocal);
-        return saveLocal();
-      }
+      const saved = options.traveler
+        ? await changeCloudTraveler(cloudEntry, options.traveler)
+        : await saveCloudTrip(
+            next,
+            create ? null : cloudEntry.revision,
+            create ? undefined : base,
+            options.reviewed,
+          );
+      store.wrote();
+      setCloud((prev = []) => [saved, ...prev.filter((c) => c.trip.id !== next.id)]);
+      if (step) history.record(step);
+      return saved.trip;
     } catch (e) {
       setFailedEdit(overlay);
-      if (e instanceof CloudConflictError || (cloudEntry && options.traveler)) {
-        const latest = await loadCloudTrips();
-        setCloud(latest);
+      if (e instanceof CloudConflictError || e instanceof TripAccessError || options.traveler) {
+        const latest = await store.reload();
         const refreshed = latest.find((row) => row.trip.id === trip.id);
+        // Without the trip, wait for any draft to be copied or discarded.
         if (!refreshed) {
-          open(null);
-          setActive(latest[0]?.trip.id ?? local[0]?.id ?? sampleTrip.id);
-          setError("You no longer have access to that trip.");
-        } else if (options.traveler && refreshed.revision !== cloudEntry?.revision) {
-          // Never carry an override or a switch confirmation onto a newer review.
-          throw new CloudConflictError();
+          store.hold(latest);
+          throw new TripAccessError();
         }
-      } else if (!cloudEntry) {
-        const stored = readTrips();
-        if (stored) setLocal(stored);
+        store.apply(latest);
+        // Never carry an override or a switch confirmation onto a newer review.
+        if (options.traveler && refreshed.revision !== cloudEntry.revision) throw new CloudConflictError();
       }
       throw e;
     } finally {
       lock.current = false;
       setBusy(false);
+      store.settle();
     }
   }
   const edits = useActivityEdits(trip, busy, persist);
@@ -495,7 +431,7 @@ export default function Planner() {
   const show = (m: Overlay | (VisitEditor & { kind: "picker" })) => {
     if (group.active) group.cancel();
     setError("");
-    if (m.kind === "split" && cloudEntry && !trip.travelers.length && (!m.mode || m.mode === "new")) {
+    if (m.kind === "split" && !trip.travelers.length && (!m.mode || m.mode === "new")) {
       open({kind:"travelers"});
       return;
     }
@@ -626,9 +562,7 @@ export default function Planner() {
     }
     if (moved) {
       const children = base.visits.filter(v => v.regionBlockId === moved.id);
-      const skip = !changes.length && (account
-        ? await getWarningPreference()
-        : localStorage.getItem(prefKey) === "skip");
+      const skip = !changes.length && await getWarningPreference();
       if (children.length && !skip) {
         setSkipWarning(false);
         const ok = await new Promise<boolean>(resolve => setWarning({
@@ -671,12 +605,12 @@ export default function Planner() {
         if (decision !== "keep") return false;
       }
     }
-    return await persist(next, false, false, base, {traveler});
+    return await persist(next, false, base, {traveler});
   }
   async function changeTraveler(action: TravelerAction) {
     if (action.action === "dismiss") {
       try {
-        await persist(trip, false, false, trip, { traveler: action });
+        await persist(trip, false, trip, { traveler: action });
         try {
           sessionStorage.removeItem(deferKey);
         } catch {
@@ -703,7 +637,7 @@ export default function Planner() {
             false,
             action,
           )
-        : await persist(trip, false, false, trip, { traveler: action });
+        : await persist(trip, false, trip, { traveler: action });
     if (!saved) return;
     open(null);
     try {
@@ -798,11 +732,11 @@ export default function Planner() {
       setError(message(e));
     }
   };
-  const disabled = !ready || busy;
+  const disabled = busy;
   const toggleInterest = (id: string) => {
     void interest.toggle(
       id,
-      cloudEntry?.needsRecordUpgrade ? async () => { await persist(trip); } : undefined,
+      cloudEntry.needsRecordUpgrade ? async () => { await persist(trip); } : undefined,
     );
   };
   function renderInterest(activityId: string, name?: string) {
@@ -933,7 +867,6 @@ export default function Planner() {
     />
   );
   const saving = busy || interest.writing;
-  const unavailable = localBlocked && !cloudEntry;
   const failed = edits.drafts.find(d => d.error);
   const [resumeId, setResumeId] = useState("");
   const draftFocus = useRef<"resume" | "visit" | "retry" | { journeyId?: string } | null>(null);
@@ -975,6 +908,51 @@ export default function Planner() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsavedAnywhere]);
+  // Friends' changes wait while they could move or replace something in use.
+  // Open visit, stay and journey forms are safe: each keeps the plan it started from.
+  const quiet = useQuiet(!!incoming);
+  const gone = !!incoming && !incoming.some((c) => c.trip.id === trip.id);
+  const held = !!incoming && (
+    busy || group.active || editingColors || !!warning || !!overlap || !!bookingReview || !!attendanceReview ||
+    edits.drafts.some((d) => !d.error) ||
+    (!!overlay && ["item", "split", "trip-settings", "travelers"].includes(overlay.kind)) ||
+    // A draft for a trip that is gone stays readable until it is discarded.
+    (gone && unsaved)
+  );
+  useEffect(() => {
+    if (!incoming || held || !quiet()) return;
+    if (gone) {
+      const title = trip.title;
+      edits.forget(trip.id);
+      panels.forget(trip.id);
+      open(null);
+      if (incoming.length) {
+        setActive(incoming[0].trip.id);
+        setSavedNotice("“" + title + "” was deleted or is no longer shared with you");
+      } else eraseOffline();
+    } else {
+      const added = incoming.find((c) => c.role === "editor" && !cloud.some((old) => old.trip.id === c.trip.id));
+      if (added) setSavedNotice("“" + added.trip.title + "” is now in My trips");
+    }
+    store.apply(incoming);
+  });
+  // An untouched panel follows the plan it shows. Leave it alone once a field is in use.
+  const shown = useRef(trip);
+  useEffect(() => {
+    const before = shown.current;
+    shown.current = trip;
+    const panel = panels.active;
+    if (before === trip || before.id !== trip.id || !panel || panel.dirty || panel.fresh || busy) return;
+    const { id } = panel.initial;
+    if (sameRecord(before, trip, id)) return;
+    if (!hasRecord(trip, id)) return panels.discard(panel);
+    if (document.activeElement?.closest(".activity-panel :is(input,textarea,select)")) return;
+    const journey = trip.journeys.find((j) => j.id === id);
+    if (journey) openJourney(journey);
+    else edit(id);
+  });
+  const { loadedAt } = store;
+  useEffect(() => keepOffline(account, cloudEntry), [account, cloudEntry, loadedAt]);
   const editing = group.review || editingColors || warning || overlap || unsaved || panels.active ||
     (overlay && ["new", "item", "picker", "split", "trip-settings", "travelers"].includes(overlay.kind));
   // Overview is a temporary review mode, never a traveler or a saved profile.
@@ -1009,7 +987,7 @@ export default function Planner() {
             ))}
             {tab === "agenda" && (!compact || overview) &&
               <option value="" data-overview>Everyone · Overview</option>}
-            {cloudEntry && !agenda.review && !group.active && <option value="manage" data-manage>Manage travelers…</option>}
+            {!agenda.review && !group.active && <option value="manage" data-manage>Manage travelers…</option>}
           </select>
         </label>
       )}
@@ -1027,15 +1005,13 @@ export default function Planner() {
       )}
     </div>
   );
-  const status = !ready ? "Loading…"
-    : saving ? "Saving…"
-    : unavailable ? "Storage unavailable"
+  const status = saving ? "Saving…"
     : recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || (overlay && failedEdit === overlay) ? "Not saved"
     : error ? "Check trip status"
     : interest.error ? "Check activity interest"
     : editing ? "Editing"
-    : cloudEntry ? "Saved to cloud"
-    : "Saved on this device";
+    : !online ? "Offline"
+    : "Saved";
 
   function finishReview(ok: boolean) {
     if (!ok && bookingReview?.editorId)
@@ -1077,7 +1053,7 @@ export default function Planner() {
     </ul>
   );
 
-  const saveProblem = Boolean(unavailable || error || recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay));
+  const saveProblem = Boolean(!online || error || recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay));
   const viewTools = (
     <div className="trip-view-tools">
       <Recovery
@@ -1099,7 +1075,7 @@ export default function Planner() {
           agenda.review
         }
         save={async (next, notice, base) => {
-          await persist(next, false, false, base, { recovery: true });
+          await persist(next, false, base, { recovery: true });
           if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
             panels.switchTo();
           setResult(notice);
@@ -1107,7 +1083,7 @@ export default function Planner() {
       />
       <span className="save-state" role="status"
         data-problem={saveProblem} title={status}>
-        {!ready || saving ? <LoaderCircle size={15} /> : saveProblem ? <TriangleAlert size={15} /> : null}
+        {saving ? <LoaderCircle size={15} /> : saveProblem ? <TriangleAlert size={15} /> : null}
         <span className="save-state-message">{status}</span>
       </span>
       <div className="legend-trigger">
@@ -1181,9 +1157,9 @@ export default function Planner() {
               <Share2 size={16} aria-hidden="true" />
             </button>
             <button className="profile" aria-label="Account settings"
-              title={account?.email || "Local workspace · Account settings"}
+              title={account.email}
               onClick={() => show({ kind: "account" })}>
-              {account ? <span className="initial">{(account.email || "T")[0].toUpperCase()}</span> : <CircleUserRound size={16} />}
+              <span className="initial">{(account.email || "T")[0].toUpperCase()}</span>
             </button>
             <SettingsMenu appearance={appearance} onClose={() => agenda.setPanel(undefined)}
               page={tab === "agenda" ? viewSettingsPage(agenda, colors) : undefined}>
@@ -1194,12 +1170,12 @@ export default function Planner() {
           {compact && viewTools}
         </header>
         <main className="workspace">
-          {cloudEntry?.automatic && <JoinedTrip entry={cloudEntry} busy={disabled}
+          {cloudEntry.automatic && <JoinedTrip entry={cloudEntry} busy={disabled}
             help={() => show({kind:"travelers", helping:true})}
-            dismiss={() => void persist(trip,false,false,trip,{traveler:{action:"dismiss"}})
+            dismiss={() => void persist(trip,false,trip,{traveler:{action:"dismiss"}})
               .catch(e => setError(message(e)))}
           />}
-          {cloudEntry?.access.prompt && deferred.has(deferKey) && (
+          {cloudEntry.access.prompt && deferred.has(deferKey) && (
             <div className="notice" role="status">
               You can keep planning. Your choice to decide later hasn’t synced.
               <button
@@ -1211,6 +1187,9 @@ export default function Planner() {
               </button>
             </div>
           )}
+          {gone && unsaved && <div className="notice" role="alert">
+            You no longer have access to this trip. Copy anything you need, then discard your unsaved changes.
+          </div>}
           {result && <div className="saved-feedback group-result" role="status">
             <Check size={15}/><span>{result}</span>
             <button className="icon" aria-label="Dismiss update" onClick={()=>setResult("")}><X size={14}/></button>
@@ -1227,7 +1206,7 @@ export default function Planner() {
               </button>
             </div>
           )}
-          {interest.error && !error && !unavailable && (
+          {interest.error && !error && (
             <div className="notice" role="alert">
               <span>Activity interest could not be updated. {interest.error}</span>
               <button className="outline-new" disabled={interest.writing} onClick={interest.refresh}>
@@ -1379,7 +1358,7 @@ export default function Planner() {
                   workspaceAgenda
                   trip={trip}
                   selection={tab === "agenda" && !agenda.review ? group : undefined}
-                  readOnly={!ready || agenda.review}
+                  readOnly={agenda.review}
                   saving={busy}
                   settings={agenda}
                   now={overview ? undefined : agenda.now}
@@ -1520,7 +1499,7 @@ export default function Planner() {
             if (initial.category === "transport")
               return (
                 <section
-                  key={base.id + "/" + initial.id}
+                  key={base.id + "/" + initial.id + "/" + editor.serial}
                   role="dialog"
                   aria-modal="false"
                   aria-label={editor.fresh ? "Add journey" : "Edit journey"}
@@ -1538,7 +1517,7 @@ export default function Planner() {
                     }}
                     saveMode={async (mode, remove) => {
                       const changed = remove ? deleteEntry(base, mode.id) : saveMode(base, mode);
-                      const saved = await persist(changed, false, false, base);
+                      const saved = await persist(changed, false, base);
                       panels.update(editor, {
                         base: {
                           ...base,
@@ -1587,7 +1566,7 @@ export default function Planner() {
                   />
                 </section>
               );
-            if (initial.category === "hotel") return <section key={base.id + "/" + initial.id}
+            if (initial.category === "hotel") return <section key={base.id + "/" + initial.id + "/" + editor.serial}
               role="dialog" aria-modal="false" aria-label={editor.fresh ? "Add itinerary item" : "Edit item"}
               className="activity-panel stay-panel" hidden={editor !== panels.active}>
               <StayEditor editor={editor} visible={editor === panels.active} comparison={comparison}
@@ -1608,7 +1587,7 @@ export default function Planner() {
                   }});
                 }}/>
             </section>;
-            return <section key={base.id + "/" + initial.id} role="dialog" aria-modal="false" aria-label={title}
+            return <section key={base.id + "/" + initial.id + "/" + editor.serial} role="dialog" aria-modal="false" aria-label={title}
               hidden={editor !== panels.active} className="activity-panel visit-panel"
               onChangeCapture={() => { if (!editor.dirty) panels.update(editor, {}); }}
               onClickCapture={e => {
@@ -1633,7 +1612,7 @@ export default function Planner() {
                   ? () => actions.details(activity.id) : undefined }}
                 busy={busy} workingDay={workingDay} onCancel={cancel} renderInterest={renderInterest}
                 onSave={save} onDelete={async () => {
-                  await persist(deleteEntry(base, initial.id), false, false, base);
+                  await persist(deleteEntry(base, initial.id), false, base);
                   cancel();
                 }} />}
             </section>;
@@ -1646,7 +1625,7 @@ export default function Planner() {
           selection={group}
           busy={busy}
           onSave={async (next, base, label, reviewed) => {
-            await persist(next, false, false, base, { label, reviewed });
+            await persist(next, false, base, { label, reviewed });
             group.cancel();
             setResult(label + " · Saved");
           }}
@@ -1678,7 +1657,6 @@ export default function Planner() {
             await persist(
               deleteEntry(overlay.base, overlay.initial.id),
               false,
-              false,
               overlay.base,
             );
             open(null);
@@ -1692,9 +1670,9 @@ export default function Planner() {
           entry={cloudEntry}
           joining={!!overlay.joining}
           helping={!!overlay.helping}
-          refresh={async () => { setCloud(await loadCloudTrips()); }}
+          refresh={async () => store.apply(await store.reload())}
           busy={busy}
-          accountName={cloudEntry ? account?.name : undefined}
+          accountName={account.name}
           close={() => open(null)}
           change={changeTraveler}
           saveGuests={async (next) => {
@@ -1748,10 +1726,10 @@ export default function Planner() {
           </div>
         </Dialog>
       )}
-      {overlay?.kind === "account" && account && (
+      {overlay?.kind === "account" && (
         <AccountSettings account={account} close={()=>open(null)} saved={(updated,conflict)=>{
           setAccount(updated);
-          setCloud(rows=>rows.map(row=>({
+          setCloud((rows = [])=>rows.map(row=>({
             ...row,
             labels:row.labels.map(l=>l.id===row.access.selfId ?
               {...l,name:updated.name,initial:Array.from(updated.last)[0]?.toUpperCase() ?? ""}:l),
@@ -1760,7 +1738,18 @@ export default function Planner() {
           if (!conflict) {open(null);setResult("Account name saved");}
         }}/>
       )}
-      {overlay && !(overlay.kind==="account" && account) && overlay.kind !== "item" && overlay.kind !== "split" && overlay.kind !== "travelers" && (
+      {overlay?.kind === "remove" && (
+        <RemoveTrip entry={cloudEntry} account={account} close={() => open(null)} removed={(id) => {
+          const rest = cloud.filter((c) => c.trip.id !== id);
+          store.wrote();
+          panels.forget(id);
+          if (rest.length) setActive(rest[0].trip.id);
+          open(null);
+          setCloud(rest);
+          if (!rest.length) eraseOffline();
+        }} />
+      )}
+      {overlay && overlay.kind !== "account" && overlay.kind !== "remove" && overlay.kind !== "item" && overlay.kind !== "split" && overlay.kind !== "travelers" && (
         <Dialog
           title={
             overlay.kind === "new"
@@ -1771,9 +1760,7 @@ export default function Planner() {
               ? "My trips"
               : overlay.kind === "share"
               ? "Share trip"
-              : overlay.kind === "legend"
-              ? "Legend"
-              : "Workspace account"
+              : "Legend"
           }
           headerActions={overlay.kind === "legend" && (
             <button className="outline-new" onClick={() => editColors(true)}>
@@ -1791,9 +1778,15 @@ export default function Planner() {
                 overlay.kind === "trip-settings" ? overlay.base : undefined
               }
               busy={busy}
+              extra={overlay.kind === "trip-settings" && (
+                <button type="button" className="danger footer-leading" disabled={busy}
+                  onClick={() => open({ kind: "remove" })}>
+                  {cloudEntry.role === "owner" ? "Delete trip" : "Leave trip"}
+                </button>
+              )}
               onSave={async (t) => {
                 if (overlay.kind === "trip-settings") {
-                  await persist(t, false, false, overlay.base);
+                  await persist(t, false, overlay.base);
                   if (workingDay < t.startDate || workingDay > t.endDate) jump(t.startDate);
                 } else {
                   await persist(t, true);
@@ -1805,7 +1798,7 @@ export default function Planner() {
           )}
           {overlay.kind === "trips" && (
             <div className="form">
-              {all.map((t) => (
+              {cloud.map(({ trip: t }) => (
                 <button
                   key={t.id}
                   className="trip-row"
@@ -1819,7 +1812,7 @@ export default function Planner() {
                   </span>
                   <span>
                     <strong>{t.title}</strong>
-                    <small>{t.destination} · {cloud.some(c => c.trip.id === t.id) ? "Cloud" : "This device"}</small>
+                    <small>{t.destination}</small>
                   </span>
                   {trip.id === t.id && <Check size={17} />}
                 </button>
@@ -1834,45 +1827,8 @@ export default function Planner() {
               </button>
             </div>
           )}
-          {overlay.kind === "account" && (
-            <div className="form">
-              <p>
-                {cloudConfigured
-                  ? "Sign in with Google to save trips online and invite friends."
-                  : "Sign-in is unavailable here. You can still plan and save trips in this browser."}
-              </p>
-              {cloudConfigured && (
-                <button
-                  className="primary"
-                  onClick={async () => {
-                    try {
-                      await signInGoogle();
-                    } catch (e) {
-                      setError(message(e));
-                    }
-                  }}
-                >
-                  <LogIn size={16} />
-                  Continue with Google
-                </button>
-              )}
-              {error && <p role="alert">{error}</p>}
-            </div>
-          )}
           {overlay.kind === "share" && (
-            <Sharing
-              key={trip.id}
-              trip={trip}
-              entry={cloudEntry}
-              onRevoke={async () => setCloud(await loadCloudTrips())}
-              account={!!account}
-              onUpload={async () => {
-                if (!account) return;
-                const copy = cloudCopy(trip, account);
-                await persist(copy, true, true);
-                setActive(copy.id);
-              }}
-            />
+            <Sharing key={trip.id} entry={cloudEntry} onRevoke={async () => store.apply(await store.reload())} />
           )}
         </Dialog>
       )}
@@ -1965,10 +1921,7 @@ export default function Planner() {
                 className="primary"
                 onClick={async () => {
                   try {
-                    if (skipWarning) {
-                      if (account) await setWarningPreference();
-                      else localStorage.setItem(prefKey, "skip");
-                    }
+                    if (skipWarning) await setWarningPreference();
                     warning.resolve(true);
                   } catch (e) {
                     setError(message(e));
@@ -1985,172 +1938,5 @@ export default function Planner() {
         </Dialog>
       )}
     </ItineraryNames.Provider>
-  );
-}
-
-function Sharing({
-  trip,
-  entry,
-  account,
-  onRevoke,
-  onUpload,
-}: {
-  trip: Trip;
-  entry?: CloudTrip;
-  account: boolean;
-  onRevoke: () => Promise<void>;
-  onUpload: () => Promise<void>;
-}) {
-  const [email, setEmail] = useState(""),
-    [url, setUrl] = useState(""),
-    [editors, setEditors] = useState<{ email: string; accepted: boolean }[]>(
-      [],
-    ),
-    [status, setStatus] = useState(""),
-    [pending, setPending] = useState(false);
-  useEffect(() => {
-    if (entry?.role === "owner")
-      listEditors(trip.id)
-        .then(setEditors)
-        .catch((e) => setStatus(message(e)));
-  }, [entry?.role, trip.id]);
-  async function run(fn: () => Promise<void>) {
-    if (pending) return;
-    setPending(true);
-    setStatus("");
-    try {
-      await fn();
-    } catch (e) {
-      setStatus(message(e));
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <div className="form">
-      {!entry ? (
-        <>
-          <p>
-            {account
-              ? "Save a cloud copy to share this trip with friends."
-              : cloudConfigured
-                ? "Sign in to create a shared copy of this trip."
-                : "Sharing is unavailable here. This trip stays in this browser on this device."}
-          </p>
-          {cloudConfigured && (
-            <button
-              className="primary"
-              disabled={pending}
-              onClick={() => void run(account ? onUpload : signInGoogle)}
-            >
-              {account ? "Save a cloud copy" : "Continue with Google"}
-            </button>
-          )}
-        </>
-      ) : entry.role !== "owner" ? (
-        <p>The trip owner manages editor invitations and view links.</p>
-      ) : (
-        <>
-          <h3>Editor access</h3>
-          <form
-            className="invite"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void run(async () => {
-                await inviteEditor(trip.id, email);
-                setEditors(await listEditors(trip.id));
-                setEmail("");
-                setStatus(
-                  "Access granted. Ask your friend to sign in with that Google account.",
-                );
-              });
-            }}
-          >
-            <input
-              type="email"
-              aria-label="Editor email address"
-              placeholder="Friend’s Google email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <button className="primary" disabled={pending}>
-              <UserPlus size={15} />
-              Invite
-            </button>
-          </form>
-          {editors.map((ed) => (
-            <div className="person" key={ed.email}>
-              {ed.email}
-              <button
-                disabled={pending}
-                aria-label={"Remove " + ed.email}
-                className="icon"
-                onClick={() =>
-                  void run(async () => {
-                    await removeEditor(trip.id, ed.email);
-                    await onRevoke();
-                    setStatus("Editor access removed. Any traveler link was removed too. Plans are unchanged.");
-                    setEditors(await listEditors(trip.id));
-                  })
-                }
-              >
-                <X size={15} />
-              </button>
-            </div>
-          ))}
-          <hr />
-          <h3>Read-only link</h3>
-          <p>
-            Anyone with the link can view the itinerary. Creating a new link
-            replaces the previous one.
-          </p>
-          {url && (
-            <label>
-              View link
-              <input readOnly value={url} />
-            </label>
-          )}
-          <div className="buttons">
-            <button
-              disabled={pending}
-              onClick={() =>
-                void run(async () => setUrl(await enableViewLink(trip.id)))
-              }
-            >
-              <Link2 size={15} />
-              Create link
-            </button>
-            {url && (
-              <button
-                onClick={() =>
-                  void run(async () => {
-                    await navigator.clipboard.writeText(url);
-                    setStatus("Link copied.");
-                  })
-                }
-              >
-                <Copy size={15} />
-                Copy
-              </button>
-            )}
-            <button
-              disabled={pending}
-              onClick={() =>
-                void run(async () => {
-                  await revokeViewLink(trip.id);
-                  setUrl("");
-                  setStatus("Public access disabled.");
-                })
-              }
-            >
-              <Unlink size={15} />
-              Disable link
-            </button>
-          </div>
-        </>
-      )}
-      {status && <p role="status">{status}</p>}
-    </div>
   );
 }
