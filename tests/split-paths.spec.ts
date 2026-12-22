@@ -66,6 +66,10 @@ async function plans(page: Page) {
   return dialog(page, "Separate plans");
 }
 
+async function openSettings(page: Page) {
+  if (!(await page.locator("#appearance").isVisible())) await button(page, "Appearance").click();
+}
+
 test("splits from a visit, schedules parallel visits, previews and changes membership, then reunites", async ({ page }) => {
   await page.goto("/");
   await createTrip(page);
@@ -195,14 +199,16 @@ test("retains working day and zoom across profiles, tabs and reloads but resets 
   const roster = dialog(page, "Manage travelers");
   await guest(roster,"Maya");
   await button(roster,"Save travelers").click();
+  await openSettings(page);
   await page.getByLabel("Visible days").selectOption("3");
-  await button(page, "View").click();
+  await page.keyboard.press("Escape");
+  await openSettings(page);
   await page.getByLabel("Grid zoom").selectOption("Detailed");
   await button(page,"Next day").click();
-  await expect(page.locator(".agenda-nav h2")).toContainText("Apr 6");
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await profile(page).selectOption({label:"Maya"});
-  await expect(page.locator(".agenda-nav h2")).toContainText("Apr 6");
-  await button(page, "View").click();
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
+  await openSettings(page);
   await expect(page.getByLabel("Grid zoom")).toHaveValue("Detailed");
   await button(page,"Activities").click();
   await button(page,"Itinerary").click();

@@ -13,16 +13,16 @@ import {
   Plus,
   TrainFront,
   Check,
-  Cloud,
-  Laptop,
+  Clock3,
+  TriangleAlert,
   ArrowUpRight,
-  Globe2,
   Route,
   LogIn,
   Copy,
   Link2,
   Unlink,
   UserPlus,
+  Users,
   X,
   LoaderCircle,
   Palette as PaletteIcon,
@@ -46,7 +46,7 @@ import { ItineraryNames } from "./ItineraryNames";
 import { Travelers } from "./Travelers";
 import SplitEditor, { type PlanMode } from "./SplitEditor";
 import Agenda from "./Agenda";
-import { AgendaControls, useAgendaSettings } from "./AgendaSettings";
+import { AgendaControls, AgendaDisplay, useAgendaSettings } from "./AgendaSettings";
 import { Appearance, useAppearance } from "./Appearance";
 import { Swallow, TripArtwork } from "./TripArtwork";
 import { useWorkspace, useWorkspaceLayout } from "./useWorkspace";
@@ -177,10 +177,8 @@ export default function Planner() {
     [error, setError] = useState(""),
     [tab, setTab] = useState<"agenda" | LibrarySection>("agenda");
   const appearance = useAppearance();
-  const [styleRow, setStyleRow] = useState<HTMLDivElement | null>(null);
   const stayTrigger = useRef<{button: HTMLButtonElement; day?: string; stay?: string} | null>(null);
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
-  const [pager, setPager] = useState<HTMLDivElement | null>(null);
   const sidebarToggle = useRef<HTMLButtonElement>(null);
   const cloudEntry = cloud.find((c) => c.trip.id === selection);
   const all = [
@@ -1025,8 +1023,7 @@ export default function Planner() {
           disabled={disabled || group.active}
           onClick={() => show({ kind: "travelers" })}
         >
-          <UserPlus size={16} />
-          {profiles.length < 2 && "Travelers"}
+          <Users size={16} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -1081,6 +1078,7 @@ export default function Planner() {
     </ul>
   );
 
+  const saveProblem = Boolean(unavailable || error || recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay));
   const viewTools = (
     <div className="trip-view-tools">
       <Recovery
@@ -1109,14 +1107,13 @@ export default function Planner() {
         }}
       />
       <span className="save-state" role="status"
-        data-problem={Boolean(unavailable || error || recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay))}>
-        {!ready || saving ? <LoaderCircle size={15} /> :
-          cloudEntry ? <Cloud size={15} /> : <Laptop size={15} />}
-        {status}
+        data-problem={saveProblem} title={status}>
+        {!ready || saving ? <LoaderCircle size={15} /> : saveProblem ? <TriangleAlert size={15} /> : null}
+        <span className="save-state-message">{status}</span>
       </span>
       <div className="legend-trigger">
-        <button className="legend-settings" onClick={() => show({ kind: "legend" })}>
-          <PaletteIcon size={15} aria-hidden="true" /> Legend
+        <button className="legend-settings" aria-label="Legend" title="Legend" onClick={() => show({ kind: "legend" })}>
+          <PaletteIcon size={15} aria-hidden="true" />
         </button>
         {overlay?.kind !== "legend" && (
           <div className="legend-preview" aria-hidden="true">{categoryKey}</div>
@@ -1181,15 +1178,17 @@ export default function Planner() {
               disabled={disabled} onClick={() => show({ kind: "trip-settings", base: trip })}>
               {compact ? "Edit trip" : <Pencil size={16} />}
             </button>
-            <button className="share-trip" aria-label="Share trip" onClick={() => show({ kind: "share" })}>
-              {!compact && <Share2 size={15} />}<span>Share trip</span>
+            <button className="share-trip" aria-label="Share trip" title="Share trip" onClick={() => show({ kind: "share" })}>
+              <Share2 size={15} aria-hidden="true" />
             </button>
             <button className="profile" aria-label="Account settings"
               title={account?.email || "Local workspace · Account settings"}
               onClick={() => show({ kind: "account" })}>
               {account ? (account.email || "T")[0].toUpperCase() : <CircleUserRound size={18} />}
             </button>
-            <Appearance settings={appearance} />
+            <Appearance settings={appearance} onClose={() => agenda.setPanel(undefined)}>
+              {tab === "agenda" && <AgendaDisplay settings={agenda} colors={colors} />}
+            </Appearance>
           </div>
           {compact && sections}
           {compact && viewTools}
@@ -1311,20 +1310,13 @@ export default function Planner() {
                   onClick={()=>{group.cancel();workspace.toggle();}}>
                   {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
                 </button>}
-                <div className="day-pager" ref={setPager} />
-                {agenda.now && !overview && <button className="outline-new ag-today" title="Today · Go to the current local time"
+                {agenda.now && !overview && <button className="outline-new ag-today" aria-label="Now" title="Today · Go to the current local time"
                   onClick={() => {
                     const day = agenda.now!.day;
                     workspace.closeDrawer();
                     focus(day);
                     setReveal({ day, now: true });
-                  }}>Now</button>}
-                <span className="zone">
-                  <Globe2 size={13} />
-                  {entries.some((entry) => entry.landing && (!trip.travelers.length || entry.attendeeIds?.includes(travelerId)))
-                    ? "Local time changes at each landing"
-                    : trip.timeZone.replaceAll("_", " ") + " local time"}
-                </span>
+                  }}><Clock3 size={15} /></button>}
               </div>
               <div className="board-actions">
                 {overview && <span className="overview-label">Read only</span>}
@@ -1354,11 +1346,10 @@ export default function Planner() {
                     <Route size={16} aria-hidden="true" /> <span>Plan separately</span>
                   </button>
                 </>}
-                <AgendaControls styleRow={styleRow} settings={agenda} colors={colors} onReview={() => review(!agenda.review)} />
+                <AgendaControls settings={agenda} onReview={() => review(!agenda.review)} />
               </div>
             </div>
             {tab === "agenda" && <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length}/>}
-            <div className="ag-style-row" ref={setStyleRow} />
             {agenda.failedSettings && <div role="alert" className="notice">
               Your {agenda.failedSettings} changed for this session. This device couldn’t save it.
               <button className="outline-new" onClick={agenda.retry}>Retry</button>
@@ -1385,7 +1376,7 @@ export default function Planner() {
               <div className="calendar-wrap">
                 <Agenda
                   key={trip.id}
-                  pager={pager}
+                  workspaceAgenda
                   trip={trip}
                   selection={tab === "agenda" && !agenda.review ? group : undefined}
                   readOnly={!ready || agenda.review}

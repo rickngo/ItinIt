@@ -32,11 +32,8 @@ test("keeps theme, light level and illustration personal without changing trips 
   await expect(event).toHaveCSS("--ag-accent", "#c44267");
   const before = await trips(page);
   await button(page, "Appearance").press("Enter");
-  await expect(button(page, "Daybreak")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await button(page, "Rosewood").press("Space");
+  await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("daybreak");
+  await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
   await expect(page.locator(".trip-art .blossom")).toBeVisible();
   await expect(button(page, "Dark")).toHaveAttribute("aria-pressed", "true");
   await expect(event).toHaveCSS("border-left-width", "0px");
@@ -52,7 +49,7 @@ test("keeps theme, light level and illustration personal without changing trips 
   await expect(page.locator(".trip-art")).toHaveCount(0);
   await expect(event).toHaveCSS("--ag-accent", "#c44267");
   await button(page, "Appearance").click();
-  await button(page, "Daybreak").click();
+  await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Daybreak" });
   await expect(html).toHaveAttribute("data-design", "daybreak");
   await expect(button(page, "Light")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Show trip illustration")).not.toBeChecked();
@@ -75,7 +72,7 @@ test("recovers a failed theme preference and follows the top navigation order", 
     };
   });
   await button(page, "Appearance").click();
-  await button(page, "Rosewood").click();
+  await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
   await expect(page.locator("#appearance").getByRole("alert")).toContainText(
     "until you reload",
   );
@@ -136,8 +133,8 @@ test("keeps an open visit draft and the original ticket while switching themes",
     .getByLabel("Day", { exact: true });
   await day.fill("2027-04-08");
   await button(page, "Appearance").click();
-  await button(page, "Rosewood").click();
-  await button(page, "Explorer").press("Space");
+  await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
+  await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Explorer" });
   await expect(page.locator(".trip-art")).toHaveCount(0);
   await button(page, "Dark").click();
   await button(page, "Close appearance").click();
@@ -193,7 +190,7 @@ test("tints regular visits and matches possible stops to the active theme", asyn
   const stops = page.getByTitle("Possible stops").first();
   for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
     await button(page, "Appearance").click();
-    await button(page, theme).click();
+    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
     for (const mode of ["Light", "Dark"]) {
       await button(page, mode).click();
       await page.keyboard.press("Escape");

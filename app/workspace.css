@@ -676,11 +676,10 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     .agenda-tools .zone { max-width: 8rem; text-wrap: balance; overflow-wrap: anywhere; }
   }
   @container (max-width: 1040px) {
-    .agenda-tools .zone svg, .agenda-controls .ag-views svg { display: none; }
+    .agenda-tools .zone svg { display: none; }
     .agenda-tools .zone { margin-left: 4px; }
   }
   @container (max-width: 670px) {
-    .agenda-tools .agenda-controls :is(.ag-focus,.ag-display) svg { display: none; }
     .agenda-tools .board-heading .board-actions button { padding-inline: 3px; }
     .agenda-tools .ag-extra { min-width: 26px; }
     .agenda-tools .board-heading { padding-inline: 6px; }
@@ -721,8 +720,18 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .ag-samples { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @container (max-width: 480px) {
-  .ag-views svg { display: none; }
   .ag-options { padding: 8px; }
   .ag-samples button { padding: 5px; }
   .ag-sample { padding: 4px; }
 }
+
+.save-state:not(:has(svg)), .save-state-message {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ag-pager button { flex: 1 1 0; min-width: 0; }

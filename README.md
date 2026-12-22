@@ -17,11 +17,11 @@ npm run dev
 
 Open [the local app](http://localhost:3000). The starter trip and edits are stored in this browser. Select the trip title on desktop or **My trips** on a phone, then **Create trip** for a separate itinerary. To try the region flow, open Monday afternoon’s Explore Gion block and its possible stops.
 
-Open **Appearance** in the top bar to choose **Daybreak**, **Explorer** or **Rosewood**. All three support light and dark mode. Explorer uses a plain header. You can hide the desktop illustration in Daybreak and Rosewood. This browser remembers the choices across trips. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
+Open the gear in the top bar and use **Theme** to choose **Daybreak**, **Explorer** or **Rosewood**. All three support light and dark mode. Explorer uses a plain header. You can hide the desktop illustration in Daybreak and Rosewood. This browser remembers the choices across trips. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
 
 In the desktop **Library**, choose **New activity** and press Enter after typing a name. Open a row for details or use its calendar button to schedule it. Leave the time blank to put the visit in **Anytime**. Open its dated row to give it a time, or choose **Add another visit** to repeat it. Choose **Stays**, **Transport** or **All types** to change what you can search and add.
 
-Use **View** beside **Grid / List** for grid zoom, planning hours and card appearance. **Focus** gives the itinerary more room. On a group trip, select **Everyone · Overview** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
+Open the gear and use **View** for visible days, grid zoom, planning hours and card appearance. **Focus** gives the itinerary more room. On a group trip, select **Everyone · Overview** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
 
 In **Activities**, switch between **List** and **Gallery**. Group by region, subregion, category or planning status. Your browser remembers the grouping. Search reveals matches inside collapsed groups. Clear the search to restore the groups you had open. **Select all shown** includes only visible matches. You can select a recently added idea outside the current filters individually. Open an itinerary date to review existing visits or use the calendar-plus button to add a visit.
 
@@ -53,7 +53,7 @@ Use **Select** on Itinerary to move plans to another day, shift their times, dup
 
 In **Activities**, choose **Select → Edit activities** for shared categories, subcategories, regions, subregions and suggested durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
 
-**Undo** and **Redo** beside the save status cover your own saved trip changes in this open page. Use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside text fields. Each group edit is one step. A new edit clears Redo. If someone else changed the same item, review their latest work or skip the blocked step. Reloading clears history.
+The **Undo** and **Redo** icons cover your own saved trip changes in this open page. Use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside text fields. Each group edit is one step. A new edit clears Redo. If someone else changed the same item, review their latest work or skip the blocked step. Reloading clears history.
 
 Google sign-in, invitations and read-only links require the [cloud setup](docs/cloud.md).
 

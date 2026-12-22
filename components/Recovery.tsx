@@ -140,7 +140,6 @@ export function Recovery({
               onClick={() => perform(direction)}
             >
               <Icon size={16} />
-              <span>{direction}</span>
             </button>
           );
         })}

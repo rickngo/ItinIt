@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CheckCircle2, Columns3, List, Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
-import { createPortal } from "react-dom";
+import { CalendarDays, CheckCircle2, List, Maximize2, Minimize2 } from "lucide-react";
 import { z } from "zod";
 import { flightLandings, formatTime, localEndpoint, zoneAtInstant, type Trip } from "@/lib/model";
 import { CardSample, cardSettings, type CardSettings } from "./AgendaCard";
@@ -90,14 +89,7 @@ export function useAgendaSettings(trip: Trip, traveler: string, person?: string)
 
 type Controls = ReturnType<typeof useAgendaSettings>;
 
-export function AgendaControls({ settings: s, onReview, colors, styleRow }: {
-  styleRow: HTMLElement | null;
-  settings: Controls;
-  onReview: () => void;
-  colors: Palette;
-}) {
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement | null>(null);
+export function AgendaControls({ settings: s, onReview }: { settings: Controls; onReview: () => void }) {
   useEffect(() => {
     if (!s.review) return;
     function escape(event: KeyboardEvent) {
@@ -107,79 +99,53 @@ export function AgendaControls({ settings: s, onReview, colors, styleRow }: {
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [s.review, s.setReview]);
-  function close() {
-    s.setPanel(undefined);
-    trigger.current?.focus();
-  }
-  useEffect(() => {
-    if (!s.panel) return;
-    function dismiss(e: Event) {
-      if (!root.current?.contains(e.target as Node) && !styleRow?.contains(e.target as Node))
-        s.setPanel(undefined);
-    }
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("focusin", dismiss);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("focusin", dismiss);
-    };
-  }, [s.panel, s.setPanel, styleRow]);
-  return <div className="agenda-controls" onKeyDown={e => {
-    if (s.panel && e.key === "Escape") {
-      e.preventDefault();
-      close();
-    }
-  }}>
-    {!s.review && <>
-      <label className="day-select ag-density" title="Visible days">
-        <Columns3 size={14} />
-        <select aria-label="Visible days" value={s.days}
-          onChange={e => s.change({ days: e.target.value as AgendaSettings["days"] })}>
-          {densities.map(n => <option key={n} value={n}>{n === "Auto" ? n : n + (n === "1" ? " day" : " days")}</option>)}
-        </select>
-      </label>
-    </>}
-    <button className="outline-new ag-focus"
-      aria-label={s.everyone ? "Exit overview" : s.review ? "Exit focus mode" : "Focus mode"} aria-pressed={s.review}
+  const focus = s.everyone ? "Exit overview" : s.review ? "Exit focus mode" : "Focus mode";
+  return <div className="agenda-controls">
+    <button className="outline-new ag-focus" aria-label={focus} title={focus} aria-pressed={s.review}
       onClick={() => { s.setPanel(undefined); onReview(); }}>
-      {s.review ? <><Minimize2 size={15} /> {s.everyone ? "Exit overview" : "Exit focus"}</> : <><Maximize2 size={15} /> <span>Focus</span></>}
+      {s.review ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
     </button>
-    {!s.review && <div className="ag-display" ref={root}>
-      <button className="outline-new" ref={trigger} aria-expanded={!!s.panel}
-        onClick={() => s.setPanel(s.panel ? undefined : "display")}>
-        <SlidersHorizontal size={15} /> View
-      </button>
-      {s.panel === "display" && (
-        <div className="ag-options display-settings" role="group" aria-label="View settings">
-          {!s.list && <label>Grid zoom
-            <select autoFocus aria-label="Grid zoom" value={s.zoom}
-              onChange={e => { s.change({ zoom: e.target.value as AgendaSettings["zoom"] }); close(); }}>
-              {zooms.map(z => <option key={z}>{z}</option>)}
-            </select>
-          </label>}
-          <button autoFocus={s.list} aria-label="Planning hours" onClick={() => s.setPanel("hours")}>
-            Planning hours <span>{formatTime(s.start)} – {formatTime(s.end)}</span>
-          </button>
-          <button aria-label="Card style" onClick={() => s.setPanel("style")}>
-            Card style <span>{s.cards.style}</span>
-          </button>
-        </div>
-      )}
-      {s.panel === "hours" && <Hours settings={s} close={close} />}
-      {s.panel === "style" && styleRow && createPortal(
-        <Styles initial={s.cards} colors={colors} close={close} apply={value => { s.saveCards(value); close(); }} />,
-        styleRow,
-      )}
-    </div>}
     <div className="seg ag-views" role="group" aria-label="Agenda view">
-      <button aria-pressed={!s.list} onClick={() => { s.setPanel(undefined); s.change({ list: false }); }}>
-        <CalendarDays size={14} /> Grid
+      <button aria-label="Grid" title="Grid" aria-pressed={!s.list} onClick={() => s.change({ list: false })}>
+        <CalendarDays size={14} />
       </button>
-      <button aria-pressed={s.list} onClick={() => { s.setPanel(undefined); s.change({ list: true }); }}>
-        <List size={14} /> List
+      <button aria-label="List" title="List" aria-pressed={s.list} onClick={() => s.change({ list: true })}>
+        <List size={14} />
       </button>
     </div>
   </div>;
+}
+
+export function AgendaDisplay({ settings: s, colors }: { settings: Controls; colors: Palette }) {
+  const root = useRef<HTMLFieldSetElement>(null);
+  const back = () => s.setPanel(undefined);
+  function close() {
+    back();
+    root.current?.closest<HTMLElement>("[popover]")?.hidePopover();
+  }
+  return <fieldset ref={root} className="agenda-display">
+    <legend>View</legend>
+    {s.panel === "hours" ? <Hours settings={s} close={close} /> :
+      s.panel === "style" ? <Styles initial={s.cards} colors={colors} close={back}
+        apply={value => { s.saveCards(value); close(); }} /> : <>
+        <label>Visible days
+          <select aria-label="Visible days" value={s.days} onChange={e => s.change({ days: e.target.value as AgendaSettings["days"] })}>
+            {densities.map(n => <option key={n} value={n}>{n === "Auto" ? n : n + (n === "1" ? " day" : " days")}</option>)}
+          </select>
+        </label>
+        {!s.list && <label>Grid zoom
+          <select aria-label="Grid zoom" value={s.zoom} onChange={e => { s.change({ zoom: e.target.value as AgendaSettings["zoom"] }); close(); }}>
+            {zooms.map(z => <option key={z}>{z}</option>)}
+          </select>
+        </label>}
+        <button aria-label="Planning hours" onClick={() => s.setPanel("hours")}>
+          Planning hours <span>{formatTime(s.start)} – {formatTime(s.end)}</span>
+        </button>
+        <button aria-label="Card style" onClick={() => s.setPanel("style")}>
+          Card style <span>{s.cards.style}</span>
+        </button>
+      </>}
+  </fieldset>;
 }
 
 function Actions({ close, children }: { close: () => void; children: ReactNode }) {

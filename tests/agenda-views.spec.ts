@@ -8,6 +8,10 @@ const day = (page: Page, date = "2027-04-05") => page.locator(`[data-ag-day="${d
 const visit = (page: Page, name: string) => page.locator(".ag-event").filter({ hasText: name });
 const grid = (page: Page) => page.getByLabel("Scroll through trip days and hours");
 
+async function openSettings(page: Page) {
+  if (!(await page.locator("#appearance").isVisible())) await button(page, "Appearance").click();
+}
+
 test("keeps the horizontal position when dropping a Library activity or moving its visit", async ({ page }) => {
   await page.goto("/");
   const board = grid(page);
@@ -113,7 +117,7 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
   const days = page.getByLabel("Visible days");
   const zoom = page.getByLabel("Grid zoom");
   await expect(days).toHaveValue("Auto");
-  await button(page, "View").click();
+  await openSettings(page);
   await expect(zoom).toHaveValue("Comfortable");
   const first = day(page);
   const initial = (await first.boundingBox())!;
@@ -121,11 +125,11 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
   expect((await first.boundingBox())!.width).toBeGreaterThan(initial.width);
   expect((await first.boundingBox())!.height).toEqual(initial.height);
   await button(page, "Next day").click();
-  await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   const date = page.locator('[data-ag-header="2027-04-06"]');
   const stay = page.locator('[data-ag-overnight="2027-04-06"]');
   const [a, b] = await Promise.all([date.boundingBox(), stay.boundingBox()]);
-  await button(page, "View").click();
+  await openSettings(page);
   await zoom.selectOption("Detailed");
   await grid(page).evaluate(el => el.scrollTop = 390);
   await expect(page.locator(".ag-tick").getByText("2 PM", { exact: true })).toBeInViewport();
@@ -133,12 +137,12 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
   expect((await stay.boundingBox())!.y).toEqual(b!.y);
   expect((await day(page, "2027-04-06").boundingBox())!.width).toBeCloseTo(a!.width, 0);
   await button(page, "List").press("Enter");
-  await button(page, "View").click();
+  await openSettings(page);
   await expect(zoom).toHaveCount(0);
   await expect(date).toBeInViewport();
   await button(page, "Grid").press("Enter");
   await expect.poll(() => grid(page).evaluate(el => el.scrollTop)).toBe(390);
-  await button(page, "View").click();
+  await openSettings(page);
   await zoom.selectOption("Fit day");
   await expect.poll(() => grid(page).evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThan(2);
   await button(page, "Anytime").click();
@@ -152,7 +156,7 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
   await expect(page.locator("#planning-sidebar")).toBeVisible();
   await page.reload();
   await expect(days).toHaveValue("3");
-  await button(page, "View").click();
+  await openSettings(page);
   await expect(zoom).toHaveValue("Fit day");
   await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "false");
   await expect(date).toBeInViewport();
@@ -164,12 +168,12 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
   await expect(card.locator(".lucide-palette")).toBeVisible();
   await expect(card.locator(".ag-event-time")).toHaveText("2:00–3:30 PM");
   await expect(card).toHaveAttribute("data-style", "Essentials");
-  await button(page, "View").click();
+  await openSettings(page);
   await button(page, "Card style").click();
   await button(page, "Outline").click();
   await button(page, "Cancel").click();
   await expect(card).toHaveAttribute("data-style", "Essentials");
-  await button(page, "View").click();
+  await openSettings(page);
   await button(page, "Card style").click();
   await button(page, "Custom").click();
   for (const label of ["Activity icon", "Time range", "Duration", "Category name", "Location or region", "Booked label", "Traveler interest"])
@@ -183,7 +187,9 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
   await expect(card.locator(".ag-marks svg")).toBeVisible();
   await expect(card.locator(".ag-event-title")).toHaveAccessibleName(/2:00–3:30 PM.*Booked/);
   await expect(card.locator(".lucide-palette")).toHaveCount(0);
+  await openSettings(page);
   await page.getByLabel("Visible days").selectOption("1");
+  await page.keyboard.press("Escape");
   await button(page, "List").click();
   await button(page, sampleTrip.title + " · My trips").click();
   const dialog = page.getByRole("dialog");
@@ -197,7 +203,7 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
   await expect(page.getByRole("heading", { name: "Porto weekend" })).toBeVisible();
   await expect(page.getByLabel("Visible days")).toHaveValue("Auto");
   await expect(button(page, "Grid")).toHaveAttribute("aria-pressed", "true");
-  await button(page, "View").click();
+  await openSettings(page);
   await button(page, "Card style").click();
   await expect(sample).toHaveAttribute("aria-pressed", "true");
   await sample.press("Escape");
@@ -242,7 +248,7 @@ test("selects a gap by keyboard and proposes an editable transport route between
 
 test("includes early trains and late-night visits in both views even outside custom planning hours", async ({ page }) => {
   await page.goto("/");
-  await button(page, "View").click();
+  await openSettings(page);
   await button(page, "Planning hours").click();
   const hours = page.getByRole("form", { name: "Planning hours" });
   await expect(hours.getByLabel("Start")).toHaveValue("07:00");
@@ -291,7 +297,7 @@ test("previews overlaps during real resizing, keeps an intentional conflict and 
   await page.goto("/");
   const coffee = visit(page, "Morning coffee");
   const handle = button(page, "Resize Morning coffee");
-  await button(page, "View").click();
+  await openSettings(page);
   await page.getByLabel("Grid zoom").selectOption("Compact");
   const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
   const grip = (await handle.boundingBox())!;
@@ -320,7 +326,9 @@ test("previews overlaps during real resizing, keeps an intentional conflict and 
 test("Now uses destination time and never follows the clock while planning", async ({ page }) => {
   await page.clock.install({ time: new Date("2027-04-09T13:32:00Z") });
   await page.goto("/");
+  await openSettings(page);
   await page.getByLabel("Visible days").selectOption("1");
+  await page.keyboard.press("Escape");
   const current = day(page, "2027-04-09").locator(".ag-now");
   await expect(current).toHaveText("Now · 10:32 PM");
   await expect(day(page)).toBeInViewport();
@@ -338,8 +346,10 @@ test("keeps small Fit day openings clickable and Now clear of a booked activity"
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.install({ time: new Date("2027-04-07T05:24:00Z") });
   await page.goto("/");
+  await openSettings(page);
   await page.getByLabel("Visible days").selectOption("7");
-  await button(page, "View").click();
+  await page.keyboard.press("Escape");
+  await openSettings(page);
   await page.getByLabel("Grid zoom").selectOption("Fit day");
   const opening = button(page, "Add activity on 2027-04-06 at 9:30 AM · 30m gap");
   const box = (await opening.boundingBox())!;
@@ -379,7 +389,7 @@ test("keeps a failed card preference in the session and retries the same selecti
     };
   });
   await page.goto("/");
-  await button(page, "View").click();
+  await openSettings(page);
   await button(page, "Card style").click();
   await button(page, "Outline").click();
   await button(page, "Apply").click();
@@ -520,7 +530,9 @@ test("keeps a two-week group's choices, short visits, shared plans and connectin
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([data]));
   }, { key: TRIPS_STORAGE_KEY, data: trip });
   await page.goto("/");
+  await openSettings(page);
   await page.getByLabel("Visible days").selectOption("7");
+  await page.keyboard.press("Escape");
   const group = day(page, "2027-04-08");
   const paths = page.getByLabel("Viewing itinerary");
   const museum = group.getByRole("button", { name: /^Kyoto Railway Museum,/ });

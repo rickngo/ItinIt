@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useState } from "react";
-import { Check, ChevronDown, Moon, Paintbrush, Sun, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { Moon, Settings, Sun, X } from "lucide-react";
 
 const designs = {
-  daybreak: { name: "Daybreak", detail: "Mountain print and soft blues" },
-  explorer: { name: "Explorer", detail: "Teal accents and a plain header" },
-  rosewood: { name: "Rosewood", detail: "Plum ink and letterpress type" },
+  daybreak: "Daybreak",
+  explorer: "Explorer",
+  rosewood: "Rosewood",
 };
 
 export type Design = keyof typeof designs;
@@ -81,8 +81,10 @@ export function useAppearance() {
 }
 
 export function Appearance({
-  settings,
+  settings, children, onClose,
 }: {
+  children?: ReactNode;
+  onClose?: () => void;
   settings: ReturnType<typeof useAppearance>;
 }) {
   const { design, dark, illustration, change, unsaved } = settings;
@@ -92,11 +94,12 @@ export function Appearance({
         className="appearance-toggle"
         aria-label="Appearance"
         popoverTarget="appearance"
+        title="Appearance and view settings"
       >
-        <Paintbrush size={16} /> <span>Appearance</span>{" "}
-        <ChevronDown size={13} />
+        <Settings size={17} aria-hidden="true" />
       </button>
       <section
+        onToggle={event => { if (event.newState === "closed") onClose?.(); }}
         popover="auto"
         id="appearance"
         role="dialog"
@@ -113,28 +116,11 @@ export function Appearance({
           </button>
         </header>
         <p>Applies to all your trips in this browser.</p>
-        <div className="design-options" role="group" aria-label="Theme">
-          {(Object.keys(designs) as Design[]).map((id) => (
-            <button
-              key={id}
-              aria-labelledby={"theme-" + id}
-              aria-describedby={"detail-" + id}
-              data-sample={id}
-              aria-pressed={design === id}
-              onClick={() => change({ design: id })}
-            >
-              <span aria-hidden="true" className="design-sample">
-                <span>Apr 5</span>
-                <b>Kyoto</b>
-              </span>
-              <span>
-                <b id={"theme-" + id}>{designs[id].name}</b>
-                <small id={"detail-" + id}>{designs[id].detail}</small>
-              </span>
-              {design === id && <Check size={18} aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
+        <label>Theme
+          <select aria-label="Theme" value={design} onChange={event => change({ design: event.target.value as Design })}>
+            {(Object.keys(designs) as Design[]).map(id => <option key={id} value={id}>{designs[id]}</option>)}
+          </select>
+        </label>
         {design !== "explorer" && <label>
           <input
             type="checkbox"
@@ -151,6 +137,7 @@ export function Appearance({
             <Moon size={16} /> Dark
           </button>
         </div>
+        {children}
         {unsaved && (
           <p role="alert">
             This change only applies until you reload.{" "}

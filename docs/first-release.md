@@ -24,6 +24,8 @@ The [implementation plan](explorer-plan.md) builds on the current beta. The [ear
 
 Keep date navigation, traveler selection, Grid / List and view settings prominent. Combine saved items in a searchable Library with a type selector, visible drag affordances and explicit scheduling actions. Keep dedicated management pages. Offer quick edits and a full details panel. Preserve booking and draft safeguards in the app.
 
+Use icons with accessible names for the itinerary toolbar. Put theme, visible days and view settings in the gear menu. Put Previous day and Next day in the time gutter and use the day headers for dates. Keep save problems visible. Cloud trips save to Supabase and local trips save in the browser.
+
 [Explorer V2](design/prototypes/explorer.html) is the selected direction. Use an icon-only rail with accessible labels and tooltips. Switch to labeled top tabs when the rail would cost a visible day. Keep the same layout and controls across themes. Separate Library rows with thin rules. Default to Daybreak. Use the swallow, compact mountain illustration, warm paper, blue ink and softly tinted visits. Distinguish the italic wordmark from the upright serif trip name. Keep photography out of the planner.
 
 Give each management tab a distinct purpose. Activities supports search, filters and list or gallery browsing. Accommodation shows night coverage and compares stays. Transport puts journeys and their connections in chronological order. Keep the Library focused on scheduling.

@@ -4,7 +4,6 @@ import { OutingHeader } from "./OutingHeader";
 import { readableDays, timeGutter } from "./workspaceLayout";
 import { dateRange } from "@/lib/accommodation";
 import { useItineraryNames } from "./ItineraryNames";
-import { createPortal } from "react-dom";
 import {
   Fragment,
   useEffect,
@@ -94,7 +93,7 @@ export type AgendaProps = {
   now?: { day: string; time: string };
   onAnytime?: () => void;
   onTransport?: (day: string, time: string, from: string, to: string) => void;
-  pager?: HTMLElement | null;
+  workspaceAgenda?: boolean;
   reveal?: { day: string; now?: boolean; entry?: string; region?: string };
   onVisibleDay?: (day: string) => void;
   travelerId?: string;
@@ -159,7 +158,7 @@ export default function Agenda({
   onTransport,
   onAnytime,
   now,
-  pager,
+  workspaceAgenda,
   reveal,
   onVisibleDay,
   travelerId,
@@ -400,7 +399,6 @@ export default function Agenda({
     };
   }, [openRegion]);
 
-  const [lastVisible, setLastVisible] = useState("");
   const horizontalPosition = useRef(0);
   const alignDay = useEffectEvent((box: HTMLElement, day = focusDay) => {
     if (!day || !box.clientWidth) return;
@@ -429,15 +427,7 @@ export default function Agenda({
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
-    let lastLeft = -1, lastWidth = -1;
     const update = () => {
-      if (pager && box.clientWidth && (lastLeft !== box.scrollLeft || lastWidth !== box.clientWidth)) {
-        lastLeft = box.scrollLeft;
-        lastWidth = box.clientWidth;
-        const edge = box.getBoundingClientRect().left + box.clientWidth;
-        const headers = Array.from(box.querySelectorAll<HTMLElement>("[data-ag-header]"));
-        setLastVisible(headers.findLast(header => header.getBoundingClientRect().right <= edge + 1)?.dataset.agHeader ?? "");
-      }
       const left = box.scrollLeft > 3;
       const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 3;
       setScrollLimits((previous) =>
@@ -450,9 +440,9 @@ export default function Agenda({
     // Ignore a hidden tab so returning at the same width preserves free scrolling.
     let width = box.clientWidth;
     const sizeDays = () => {
-      if (pager && width) box.style.setProperty("--auto-days", String(readableDays(width)));
+      if (workspaceAgenda && width) box.style.setProperty("--auto-days", String(readableDays(width)));
     };
-    if (pager && !box.style.getPropertyValue("--auto-days")) {
+    if (workspaceAgenda && !box.style.getPropertyValue("--auto-days")) {
       sizeDays();
       alignDay(box);
     }
@@ -462,7 +452,7 @@ export default function Agenda({
         const anytime = box.querySelector<HTMLElement>(".ag-anytime");
         const height = anytime?.offsetHeight ?? 0;
         // Keep a short Anytime strip in sight without covering the working hours.
-        const pin = pager && window.innerWidth > 730 && height <= Math.min(90, box.clientHeight / 5);
+        const pin = workspaceAgenda && window.innerWidth > 730 && height <= Math.min(90, box.clientHeight / 5);
         anytime?.style.setProperty("top", pin ? header + "px" : "auto");
         const reserved = header + height
           + (box.querySelector(".ag-clocks")?.clientHeight ?? 0);
@@ -470,7 +460,6 @@ export default function Agenda({
         box.style.setProperty("--ag-pinned-height", (header + (pin ? height : 0)) + "px");
         box.style.scrollPaddingTop = (header + (pin ? height : 0)) + "px";
       }
-      lastWidth = -1;
       if (box.clientWidth && box.clientWidth !== width) {
         width = box.clientWidth;
         sizeDays();
@@ -491,7 +480,7 @@ export default function Agenda({
       observer.disconnect();
       box.removeEventListener("scroll", update);
     };
-  }, [days.length, settings.anytime, hasFlexible, landings.length, pager, overview, list]);
+  }, [days.length, settings.anytime, hasFlexible, landings.length, workspaceAgenda, overview, list]);
 
   // Only align on initial preference load or an explicit jump. Observing a
   // different day during a pan must never snap the user back to a column.
@@ -1282,14 +1271,11 @@ export default function Agenda({
     </div>;
   }
 
-  const rangeEnd = focusDay && lastVisible > focusDay && (focusDay.slice(0, 7) === lastVisible.slice(0, 7)
-    ? Number(lastVisible.slice(-2)) : formatDate(lastVisible, { month: "short", day: "numeric" }));
-  const workingDayLabel = focusDay && formatDate(focusDay, { weekday: "short", month: "short", day: "numeric" });
   const dayButtons = (
     <>
       <button
         type="button"
-        aria-label="Previous day"
+        aria-label="Previous day" title="Previous day"
         onClick={() => page(-1)}
         disabled={!scrollLimits.left}
       >
@@ -1297,17 +1283,12 @@ export default function Agenda({
       </button>
       <button
         type="button"
-        aria-label="Next day"
+        aria-label="Next day" title="Next day"
         onClick={() => page(1)}
         disabled={!scrollLimits.right}
       >
         <ChevronRight size={16} />
       </button>
-      {pager && workingDayLabel && <h2 title="First date is the default day for new plans"
-        aria-label={["Trip agenda", workingDayLabel, rangeEnd && "through " + formatDate(lastVisible), "Default day for new plans"].filter(Boolean).join(" · ")}>
-        {workingDayLabel}
-        {rangeEnd && <span className="agenda-range"> – {rangeEnd}</span>}
-      </h2>}
     </>
   );
 
@@ -1343,6 +1324,7 @@ export default function Agenda({
         }}
         tabIndex={0}
         aria-label="Scroll through trip days and hours"
+        onDragEnterCapture={scrollWhileDragging}
         onDragOverCapture={scrollWhileDragging}
         onDragLeave={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -1367,7 +1349,7 @@ export default function Agenda({
           <div className="ag-pinned" ref={pinned}>
           <div className="ag-row ag-head">
             <div className="ag-gutter ag-pager">
-              {pager ? <>{createPortal(dayButtons, pager)}<span>Local</span></> : dayButtons}
+              {dayButtons}
             </div>
             {days.map((day) => (
               <div className="ag-day-head" data-ag-header={day} data-working={focusDay === day}

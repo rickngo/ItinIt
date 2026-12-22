@@ -25,7 +25,7 @@ test("shares each collection's search and filters without losing the working day
   const day = page.locator('[data-ag-header="2027-04-06"]');
   await expect(button(page, "Next day")).toBeEnabled();
   await button(page, "Next day").press("Enter");
-  await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await grid.evaluate(el => el.scrollTo({ top: 200, behavior: "instant" }));
   const top = await grid.evaluate(el => el.scrollTop);
   expect(top).toBe(200);
@@ -50,7 +50,7 @@ test("shares each collection's search and filters without losing the working day
     await button(page, "Itinerary").press("Enter");
     await expect(sidebar.getByRole("textbox")).toHaveValue(query);
     await expect(page.getByLabel("Library type").locator("option:checked")).toHaveText(section);
-    await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
+    await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
     expect((await day.boundingBox())!.x).toBeCloseTo(x, 0);
     expect(await grid.evaluate(el => el.scrollTop)).toBe(top);
   }
@@ -97,7 +97,7 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await button(page, "Next day").click();
-  await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await page.getByLabel("Library type").selectOption("hotel");
   await button(page, "Collapse sidebar").click();
   await button(page, "Appearance").click();
@@ -108,7 +108,7 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.keyboard.press("Escape");
   await expect(button(page, "Show sidebar")).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator(".agenda-nav h2")).toHaveText(/Apr 6/);
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await button(page, "Show sidebar").click();
   await expect(page.getByLabel("Library type")).toHaveValue("hotel");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -159,7 +159,7 @@ test("keeps creation in the same left-hand position across the three desktop tab
   for (const [width, theme] of [[1280, "Daybreak"], [800, "Rosewood"]] as const) {
     await page.setViewportSize({ width, height: 800 });
     await button(page, "Appearance").click();
-    await button(page, theme).click();
+    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
     await button(page, "Close appearance").click();
     const positions = [];
     for (const [tab, name] of [

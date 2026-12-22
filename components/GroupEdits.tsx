@@ -20,13 +20,15 @@ export function SelectButton({ selection, disabled }: { selection: Selection; di
   return (
     <button
       className="outline-new select-plans"
+      aria-label="Select"
+      title="Select"
       disabled={disabled}
       aria-pressed={selection.active}
       aria-description="⌘ or Ctrl-click to toggle. Shift-click for a range."
       data-hint="⌘/Ctrl-click to toggle · Shift-click for a range"
       onClick={selection.active ? selection.cancel : selection.begin}
     >
-      <CheckSquare size={15} /> Select
+      <CheckSquare size={15} />
     </button>
   );
 }

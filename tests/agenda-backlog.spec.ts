@@ -199,7 +199,7 @@ test.describe("phone agenda", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await page.getByRole("button", { name: "Activities", exact: true }).tap();
     const header = page.locator(".trip-view-tools");
-    await expect(header.getByText("Saved on this device")).toBeVisible();
+    await expect(header.locator(".save-state")).toHaveText("Saved on this device");
     await header.getByRole("button", { name: "Legend", exact: true }).tap();
     const legend = page.getByRole("dialog", { name: "Legend", exact: true });
     await expect(legend.getByRole("listitem")).toHaveText(["Activity", "Food & drink", "Hotel stay", "Transport"]);
@@ -409,13 +409,13 @@ test("keeps the Gion walk on its time lines during edits and a canceled drag", a
   await expect(heading).toBeHidden();
   await expect(reveal).toBeFocused();
 
-  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await page.getByLabel("Grid zoom").selectOption("Fit day");
   await expect(walk.locator(".ag-card-copy")).toBeHidden();
   await walk.hover();
   await expect(walk.locator(".ag-visit-focus")).toBeVisible();
   await checkTime(0);
-  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await page.getByLabel("Grid zoom").selectOption("Comfortable");
   await schedule("15:15", "15:30");
   await checkTime(0.25);
