@@ -447,7 +447,7 @@ function Workspace({
         throw e;
       }
       const choice = await new Promise<"mine" | "theirs" | undefined>((resolve) =>
-        setClash({ theirs: changeReview(mine, latest).rows, resolve }));
+        setClash({ theirs: changeReview(mine, latest, labels).rows, resolve }));
       setClash(undefined);
       if (choice === "theirs") options.theirs?.();
       return choice === "mine" ? settle(mine, latest, options) : undefined;
@@ -1293,7 +1293,7 @@ function Workspace({
             <button className="profile" aria-label="Account settings"
               data-hint="Account settings"
               onClick={() => show({ kind: "account" })}>
-              <span className="initial">{(account.email || "T")[0].toUpperCase()}</span>
+              <span className="initial">{account.name[0].toUpperCase()}</span>
             </button>
             <SettingsMenu appearance={appearance} onClose={() => agenda.setPanel(undefined)}
               page={tab === "agenda" ? viewSettingsPage(agenda, colors) : undefined}>

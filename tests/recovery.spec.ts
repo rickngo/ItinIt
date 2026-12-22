@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
-import { agendaItems } from "../lib/model";
+import { changeReview } from "../components/changeReview";
+import { agendaItems, itineraryNames } from "../lib/model";
 import { applyItem, keepMine } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { failNextSave, loseSignals, open, read, test, write } from "./app";
@@ -19,6 +20,17 @@ test("keeping one version leaves everything else the other person changed", () =
   expect(after.find((i) => i.title.startsWith("Kiyomizu"))!.notes).toBe("Bring cash");
   expect(theirs.visits.find((v) => v.id === coffee.id)!.revision)
     .toBe(mine.visits.find((v) => v.id === coffee.id)!.revision);
+});
+
+test("a review of changes calls people by the names on the calendar", () => {
+  const group = structuredClone(sampleTrip);
+  group.travelers = ["Kai", "Mia"].map((name) => ({ id: "traveler-" + name, tripId: group.id, revision: 1, name }));
+  const labels = itineraryNames(group, [{ id: "traveler-Kai", name: "Olive", initial: "T" }]);
+  const next = structuredClone(group);
+  next.visits.find((v) => v.id === coffee.id)!.notes = "By the window";
+  expect(changeReview(group, next, labels).rows.join()).toContain("Olive, Mia");
+  next.stays = [];
+  expect(changeReview(group, next, labels).nights.join()).toMatch(/^Olive · /);
 });
 
 for (const choice of ["Keep mine", "Use theirs"])

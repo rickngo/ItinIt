@@ -15,6 +15,7 @@ import { Dialog, categoryNames } from "./Forms";
 import { subcategories } from "./itemIcons";
 import type { Selection, Task } from "./selection";
 import { changeReview } from "./changeReview";
+import { useItineraryNames } from "./ItineraryNames";
 
 export function SelectButton({ selection, disabled }: { selection: Selection; disabled: boolean }) {
   return (
@@ -341,6 +342,7 @@ function PlanChanges({
   save,
   error,
 }: EditProps & { task: Exclude<Task, "edit"> }) {
+  const labels = useItineraryNames();
   const scope = useMemo(() => selectionScope(base, ids), [base, ids]);
   const [day, setDay] = useState(() =>
     scope.firstDay < base.endDate ? addDays(scope.firstDay, 1) : base.startDate,
@@ -359,11 +361,11 @@ function PlanChanges({
           : { kind: task, date: day };
     try {
       const next = changeSelection(base, ids, action);
-      return { next, review: changeReview(base, next) };
+      return { next, review: changeReview(base, next, labels) };
     } catch (e) {
       return { problem: e instanceof Error ? e.message : "Review this change." };
     }
-  }, [base, ids, task, minutes, direction, day, unschedule]);
+  }, [base, ids, task, minutes, direction, day, unschedule, labels]);
   const { next, review, problem } = proposal;
   const count = scope.ids.size;
   const label = verbs[task] + " · " + count + (count === 1 ? " item" : " items");
