@@ -1,7 +1,7 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { copyTrip, row } from "./app";
 import { database, email, login, rpc, uid } from "./cloudFixture";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 import { addTravelers, deleteTraveler, planSeparately } from "../lib/planning";
 import { decodeTrip, itineraryNames, makeRange, newRow, type Trip } from "../lib/model";
 

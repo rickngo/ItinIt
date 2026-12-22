@@ -15,7 +15,7 @@ import {
 } from "../lib/model";
 import { changeNight, mergeEdit, moveEntry, saveJourney, type LegPlan } from "../lib/planning";
 import { coverage } from "../lib/accommodation";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 
 const date = "2027-04-05";
 function trip(group = false) {

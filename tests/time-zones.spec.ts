@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { open, test } from "./app";
 import { agendaItems, localEndpoint, ticketEndpoint } from "../lib/model";
 import { mergeEdit, moveEntry, updateTripDetails } from "../lib/planning";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 
 test("selects destination zones on create and edit without the browser's zone list", async ({ page }) => {
   await page.addInitScript(() => {

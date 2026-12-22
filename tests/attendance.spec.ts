@@ -8,7 +8,7 @@ import {
   addTravelers, applyItem, changeAttendance, changeMembers, mergeEdit,
   moveSplit, planSeparately, removePlan, type SeparatePlan,
 } from "../lib/planning";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 
 const ids = ["local-traveler", "Amy", "Sam", "Lee"];
 const trip = addTravelers(sampleTrip, ids.map(id => ({ ...newRow(sampleTrip, id), name: id })));

@@ -20,7 +20,7 @@ import {
   moveEntry,
   saveStay,
 } from "../lib/planning";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 
 const day = sampleTrip.startDate;
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });

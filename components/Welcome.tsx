@@ -68,26 +68,28 @@ export function NoTrips({ account, store }: { account: Account; store: TripsStor
   // An invitation can arrive while this page is open, but never under a half-filled form.
   const invited = !creating && store.incoming?.length ? store.incoming : undefined;
   return (
-    <Welcome>
-      <h1>No trips yet</h1>
-      <p>
-        Signed in as <strong>{account.email}</strong>. Invitations must be sent to this address.
-      </p>
-      {invited && (
-        <button className="primary" onClick={() => store.apply(invited)}>
-          Open {invited[0].trip.title}
+    <>
+      <Welcome>
+        <h1>No trips yet</h1>
+        <p>
+          Signed in as <strong>{account.email}</strong>. Invitations must be sent to this address.
+        </p>
+        {invited && (
+          <button className="primary" onClick={() => store.apply(invited)}>
+            Open {invited[0].trip.title}
+          </button>
+        )}
+        <button className={invited ? "outline-new" : "primary"} onClick={() => create(true)}>
+          <Plus size={16} aria-hidden="true" /> Create trip
         </button>
-      )}
-      <button className={invited ? "outline-new" : "primary"} onClick={() => create(true)}>
-        <Plus size={16} aria-hidden="true" /> Create trip
-      </button>
-      <button
-        className="activity-link"
-        onClick={() => void signOut().catch((e) => setError(message(e)))}
-      >
-        Use another account
-      </button>
-      {error && <p role="alert">{error}</p>}
+        <button
+          className="activity-link"
+          onClick={() => void signOut().catch((e) => setError(message(e)))}
+        >
+          Use another account
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </Welcome>
       {creating && (
         <Dialog
           title="Create a trip"
@@ -113,6 +115,6 @@ export function NoTrips({ account, store }: { account: Account; store: TripsStor
           />
         </Dialog>
       )}
-    </Welcome>
+    </>
   );
 }

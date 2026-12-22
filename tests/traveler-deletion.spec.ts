@@ -13,7 +13,7 @@ import {
   saveJourney,
   travelerPlans,
 } from "../lib/planning";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 import { coverage } from "../lib/accommodation";
 
 const travelers = ["local-traveler", "Amy", "Kai", "Rin"].map((id) => ({

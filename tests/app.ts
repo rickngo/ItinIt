@@ -1,7 +1,7 @@
 import { test as base, type Page } from "@playwright/test";
 import { collections, decodeTrip, newId, type Trip } from "../lib/model";
 import { rpc, session, uid } from "./cloudFixture";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 
 /** The traveler that stands for the signed-in person in a fictional trip. */
 export const me = "local-traveler";

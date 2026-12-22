@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { open, test } from "./app";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 import { } from "../lib/model";
 import { InterestButton } from "../components/ActivityInterest";
 

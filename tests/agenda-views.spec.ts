@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { open, test } from "./app";
 import { makeRange, newRow, ticketEndpoint, validateTrip } from "../lib/model";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });

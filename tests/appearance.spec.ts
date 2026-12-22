@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { account, open, read, test, tripId } from "./app";
 import { uid } from "./cloudFixture";
 import { validateTrip } from "../lib/model";
-import { sampleTrip } from "./sampleTrip";
+import { sampleTrip } from "../lib/sampleTrip";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) =>
