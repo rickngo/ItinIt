@@ -1,4 +1,4 @@
-import { Mountain } from "lucide-react";
+import { Backpack } from "lucide-react";
 import {
   useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState,
   type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject,
@@ -143,7 +143,7 @@ export function OutingHeader({ title, space, height, expanded, dragging, canMove
         {collapsed && (
           <button ref={button} type="button" aria-label={"Outing details for " + title}
             aria-expanded={lifted} aria-controls={id} onFocus={preview}>
-            <Mountain size={14} aria-hidden="true" />
+            <Backpack size={14} aria-hidden="true" />
           </button>
         )}
       </div>

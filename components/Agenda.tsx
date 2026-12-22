@@ -27,7 +27,7 @@ import {
   List,
   LogIn,
   LogOut,
-  Mountain,
+  Backpack,
   X,
   Plus,
   TriangleAlert,
@@ -1138,7 +1138,7 @@ export default function Agenda({
           </span>
         )}
         <span className="ag-event-name ag-activity-title">
-          <Mountain size={14} aria-hidden="true" />
+          <Backpack size={14} aria-hidden="true" />
           <span>{title}</span>
         </span>
         <span className="ag-event-time">{rangeLabel(start, end)}</span>

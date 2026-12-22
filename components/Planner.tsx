@@ -15,6 +15,7 @@ import {
   FilePen,
   Clock3,
   TriangleAlert,
+  Luggage,
   Route,
   Users,
   X,
@@ -1900,7 +1901,7 @@ function Workspace({
                   }}
                 >
                   <span className="shelf-symbol">
-                    <Route size={16} />
+                    <Luggage size={16} />
                   </span>
                   <span>
                     <strong>{t.title}</strong>
