@@ -26,7 +26,7 @@ When you change the interface, compare browser screenshots with the approved ref
 
 ## Release workflow
 
-1. When a code or docs change is finished, commit it and push it straight to `codex/beta` without asking. Do not leave finished work uncommitted on the Mac or waiting in another branch. If you were asked only to review or suggest, report first and change nothing.
+1. When a code or docs change is finished, commit it and push it straight to `codex/beta` without asking. Do not leave finished work uncommitted on the Mac or waiting in another branch. This is the user's explicit permission for cloud sessions too, even when a session is assigned its own branch. It does not cover `main`. If you were asked only to review or suggest, report first and change nothing.
 2. Check the change before pushing. Run type checking and the relevant tests. Commit only the files that belong to the change and leave other people's edits alone. The repository is public, so keep credentials and personal travel details out of it.
 3. Several threads push to this branch. Fetch and merge the latest `origin/codex/beta` before pushing. If the push is rejected, fetch, merge and push again. Never force-push.
 4. After the push, run the sync check below from the checkout you pushed from. An ahead/behind count of `0 0` confirms that the commit matches GitHub. If you pushed from another checkout, bring the user's workspace branch forward when you can do so without touching uncommitted edits. Otherwise say that it is behind.
