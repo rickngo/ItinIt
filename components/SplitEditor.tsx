@@ -34,7 +34,6 @@ import {
   splitVisits,
   type VisitAction,
 } from "@/lib/planning";
-import "./split-editor.css";
 
 export type PlanMode = "new" | "preview" | "edit" | "move" | "remove" | "attendance" | "independent";
 type Props = {

@@ -37,20 +37,6 @@
       "count": 1
     }
   },
-  "components/Planner.tsx": {
-    "@next/next/no-html-link-for-pages": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/immutability": {
-      "count": 2
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 5
-    }
-  },
   "components/RemoveTrip.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
@@ -76,6 +62,11 @@
       "count": 1
     }
   },
+  "components/TripHeader.tsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
   "components/TripLogistics.tsx": {
     "react-hooks/refs": {
       "count": 1
@@ -88,6 +79,21 @@
   },
   "components/useTooltip.ts": {
     "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/useTravelerChanges.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "components/useTripColors.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "components/useTripView.ts": {
+    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },

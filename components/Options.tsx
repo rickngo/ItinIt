@@ -4,7 +4,6 @@ import { RequiredLabel } from "./RequiredLabel";
 import { Plus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { newId, type Item, type Trip } from "@/lib/model";
-import "./options.css";
 
 export type OptionDecision = { kind: "choose"; chosenId: string } | { kind: "remove"; optionId: string };
 

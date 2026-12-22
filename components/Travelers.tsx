@@ -7,7 +7,6 @@ import { useItineraryNames } from "./ItineraryNames";
 import { AccountLinks } from "./Account";
 import { Dialog } from "./Dialog";
 import { GuestEntry } from "./SplitEditor";
-import "./travelers.css";
 
 type Props = {
   trip: Trip;

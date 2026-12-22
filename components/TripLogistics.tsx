@@ -23,7 +23,6 @@ import {
   type Dates,
 } from "@/lib/accommodation";
 import { ACTIVITY_DRAG_TYPE, draggedActivity } from "./agendaDrag";
-import "./accommodation.css";
 
 type Night = ReturnType<typeof coverage>[number];
 

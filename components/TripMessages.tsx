@@ -1,0 +1,122 @@
+"use client";
+
+import { Check, X } from "lucide-react";
+import { JoinedTrip } from "./Account";
+import { message } from "./useNotices";
+import type { Planner } from "./usePlanner";
+
+/** News about saving and sharing, above the open section. */
+export function TripMessages({ planner }: { planner: Planner }) {
+  const {
+    agenda,
+    busy,
+    changeTraveler,
+    choiceDeferred,
+    cloudEntry,
+    disabled,
+    edits,
+    error,
+    gone,
+    interest,
+    navigate,
+    online,
+    panel,
+    panels,
+    persist,
+    result,
+    selected,
+    setError,
+    show,
+    tab,
+    trip,
+    unsaved,
+  } = planner;
+  const failed = edits.drafts.find((d) => d.error);
+  return (
+    <div className="workspace-messages">
+      {cloudEntry.automatic && (
+        <JoinedTrip
+          entry={cloudEntry}
+          busy={disabled}
+          help={() => show({ kind: "travelers", helping: true })}
+          dismiss={() =>
+            void persist(trip, false, trip, { traveler: { action: "dismiss" } }).catch((e) =>
+              setError({ text: message(e) }),
+            )
+          }
+        />
+      )}
+      {choiceDeferred && (
+        <div className="notice" role="status">
+          You can keep planning. Your choice to decide later hasn’t synced.
+          <button
+            className="outline-new"
+            disabled={disabled}
+            onClick={() => void changeTraveler({ action: "dismiss" })}
+          >
+            Retry saving choice
+          </button>
+        </div>
+      )}
+      {gone && unsaved && (
+        <div className="notice" role="alert">
+          You no longer have access to this trip. Copy anything you need, then discard your unsaved changes.
+        </div>
+      )}
+      <div role="status" aria-atomic="true">
+        {result && (
+          <p className="saved-feedback">
+            <Check size={16} aria-hidden="true" /> <span>{result}</span>
+          </p>
+        )}
+      </div>
+      {error && (
+        <div className="notice" role="alert">
+          {error.text}
+          {error.retry && (
+            <button className="outline-new" disabled={busy} onClick={error.retry}>
+              Retry
+            </button>
+          )}
+          <button className="icon" aria-label="Dismiss" onClick={() => setError(null)}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      {online && interest.error && !error && (
+        <div className="notice" role="alert">
+          <span>Activity interest could not be updated. {interest.error}</span>
+          <button className="outline-new" disabled={interest.writing} onClick={interest.refresh}>
+            Reload interest
+          </button>
+        </div>
+      )}
+      {failed && selected?.id !== failed.id && panel?.kind !== "general" && (
+        <div className="notice" role="alert">
+          {edits.find(failed.id)?.name} · {failed.error}
+          {edits.find(failed.id) ? (
+            <button
+              className="outline-new"
+              onClick={() => {
+                navigate(edits.find(failed.id)?.kind === "hotel" ? "hotel" : "activity");
+                panels.switchTo({ kind: "details", id: failed.id, visits: false, focus: "error" });
+              }}
+            >
+              Review edits
+            </button>
+          ) : (
+            <button onClick={() => edits.discard(failed.id)}>Discard draft</button>
+          )}
+        </div>
+      )}
+      {tab === "agenda" && agenda.failedSettings && (
+        <div role="alert" className="notice">
+          Your {agenda.failedSettings} changed for this session. This device couldn’t save it.
+          <button className="outline-new" onClick={agenda.retry}>
+            Retry
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

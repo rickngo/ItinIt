@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { useTooltip } from "./useTooltip";
 import { loadActivityInterests, setActivityInterest, type ActivityInterest } from "@/lib/cloud";
@@ -57,7 +57,7 @@ export function useActivityInterest(
     if (signal) void reload.current?.();
   }, [signal]);
 
-  const rows = state?.scope === scope ? state.rows : [];
+  const rows = useMemo(() => (state?.scope === scope ? state.rows : []), [state, scope]);
   async function toggle(activityId: string, prepareCloud?: () => Promise<void>) {
     if (writeLock.current || state?.scope !== scope) return;
     writeLock.current = true;
@@ -84,8 +84,17 @@ export function useActivityInterest(
       }
     }
   }
+  const byActivity = useMemo(() => {
+    const groups = new Map<string, ActivityInterest[]>();
+    for (const person of rows) {
+      const group = groups.get(person.activityId);
+      if (group) group.push(person);
+      else groups.set(person.activityId, [person]);
+    }
+    return groups;
+  }, [rows]);
   return {
-    rows,
+    byActivity,
     viewer,
     toggle,
     writing,
@@ -203,5 +212,36 @@ export function InterestButton({
         </div>
       )}
     </>
+  );
+}
+
+/** The heart for one activity in a form or panel, with what went wrong with it. */
+export function InterestGroup({
+  interest,
+  activityId,
+  name,
+  disabled,
+  onToggle,
+}: {
+  interest: ReturnType<typeof useActivityInterest>;
+  activityId: string;
+  name?: string;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div
+      className="popup-interest"
+      role="group"
+      aria-label={name ? "Interest in " + name : "Activity interest"}
+    >
+      <InterestButton
+        people={interest.byActivity.get(activityId) ?? []}
+        viewer={interest.viewer}
+        disabled={disabled || interest.disabled}
+        onToggle={onToggle}
+      />
+      {interest.error && <span role="alert">{interest.error}</span>}
+    </div>
   );
 }

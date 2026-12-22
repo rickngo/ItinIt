@@ -3,7 +3,6 @@
 import { RequiredLabel } from "./RequiredLabel";
 import { useEffect, useId, useMemo, useState } from "react";
 import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
-import "./search-field.css";
 
 const fallbackZones = [
   "UTC",

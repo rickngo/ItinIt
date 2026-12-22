@@ -17,7 +17,6 @@ import {
 import { zoneName } from "@/lib/timeZones";
 import { startDraftDrag } from "./agendaDrag";
 import { itemIcon } from "./itemIcons";
-import "./transport.css";
 
 export function journeyRow(trip: Trip, journey: Journey) {
   const legs = journey.legs.map((l) => transportLeg(trip, l));
