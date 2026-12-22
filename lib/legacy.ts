@@ -29,7 +29,6 @@ export interface Trip {
   items: Item[];
 }
 
-export const TRIPS_STORAGE_KEY = "itinit.trips.v1";
 const DAY_MS = 86_400_000;
 const categories: Category[] = ["activity", "food", "transport", "hotel"];
 

@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { failNextSave, open, test } from "./app";
 
 const firstDay = "2027-05-05";
 
@@ -61,6 +62,13 @@ async function start(page: Page, names = ["Maya", "Jonah"]) {
   return editor;
 }
 
+// The sample trip has booked stays, so new travelers are checked against them.
+async function create(page: Page, editor: Locator) {
+  await button(editor, "Plan separately").click();
+  await button(page, "Confirm attendance").click();
+  await expect(editor).toHaveCount(0);
+}
+
 async function plans(page: Page) {
   await header(page).click();
   return dialog(page, "Separate plans");
@@ -71,7 +79,7 @@ async function openSettings(page: Page) {
 }
 
 test("splits from a visit, schedules parallel visits, previews and changes membership, then reunites", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page);
   await addVisit(page, "Tile museum", "10:00", "11:00");
   await addVisit(page, "Riverside walk", "10:00", "11:00", true);
@@ -89,7 +97,9 @@ test("splits from a visit, schedules parallel visits, previews and changes membe
   await button(editor, "Maya").click();
   await button(editor, "Plan separately").click();
   await expect(editor).toHaveCount(0);
-  await expect(profile(page).locator("option")).toHaveText(["You", "Maya", "Jonah", "Everyone · Overview"]);
+  await expect(profile(page).locator("option")).toHaveText([
+    "Alex (you)", "Maya", "Jonah", "Everyone · Overview", "Manage travelers…",
+  ]);
   await profile(page).selectOption({ label: "Everyone · Overview" });
   const overview = page.getByRole("region", { name: /daily agenda/ });
   for (const name of ["Tile museum", "Riverside walk", "Lunch together"]) {
@@ -100,7 +110,7 @@ test("splits from a visit, schedules parallel visits, previews and changes membe
   await expect(overview.getByRole("group", { name: /^Riverside walk,/ })).toBeVisible();
   await button(page, "Grid").click();
   await page.keyboard.press("Escape");
-  await expect(profile(page).locator("option:checked")).toHaveText("You");
+  await expect(profile(page).locator("option:checked")).toHaveText("Alex (you)");
   await expect(walk).toHaveCount(0);
   await expect(museum).not.toHaveAccessibleName(/Time conflict/);
   await expect(visit(page,"Lunch together")).toBeVisible();
@@ -138,7 +148,7 @@ test("splits from a visit, schedules parallel visits, previews and changes membe
 });
 
 test("keeps a linked booking once per traveler, previews separation and protects a late guest", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const editor = await start(page);
   await editor.getByLabel("Start date").fill("2027-04-07");
   await editor.getByLabel("Start time").fill("13:00");
@@ -147,7 +157,7 @@ test("keeps a linked booking once per traveler, previews separation and protects
   await editor.getByLabel("Existing activities").selectOption("shared");
   await expect(editor.getByLabel(/Keep and link/)).toHaveCount(0);
   await editor.getByLabel("Existing activities").selectOption("fresh");
-  await button(editor,"Plan separately").click();
+  await create(page, editor);
   const pottery = visit(page, "Pottery studio visit");
   await expect(pottery).toHaveCount(1);
   await expect(pottery).toHaveAccessibleName(/Booked.*3 attending/);
@@ -180,25 +190,26 @@ test("keeps a linked booking once per traveler, previews separation and protects
   await pottery.click();
   await expect(edit.getByLabel("Visit notes")).toHaveValue("Bring a bag");
   await button(edit,"Cancel").click();
-  await profile(page).selectOption({label:"You"});
+  await profile(page).selectOption({label:"Alex (you)"});
   await expect(pottery).toHaveAccessibleName(/Booked/);
   await button(page,"Manage travelers").click();
   const roster = dialog(page,"Manage travelers");
-  await guest(roster,"Alex");
+  await guest(roster,"Priya");
   await button(roster,"Save travelers").click();
   await expect(warning).toContainText("Hana House");
   await button(warning,"Confirm attendance").click();
-  await profile(page).selectOption({label:"Alex"});
-  await expect(header(page)).toHaveAccessibleName(/Maya, Jonah, Alex/);
+  await profile(page).selectOption({label:"Priya"});
+  await expect(header(page)).toHaveAccessibleName(/Maya, Jonah, Priya/);
   await expect(pottery).not.toHaveAccessibleName(/Booked/);
 });
 
 test("retains working day and zoom across profiles, tabs and reloads but resets in a new session", async ({ page, context }) => {
-  await page.goto("/");
+  await open(page);
   await button(page,"Manage travelers").click();
   const roster = dialog(page, "Manage travelers");
   await guest(roster,"Maya");
   await button(roster,"Save travelers").click();
+  await button(page,"Confirm attendance").click();
   await openSettings(page);
   await page.getByLabel("Visible days").selectOption("3");
   await page.keyboard.press("Escape");
@@ -220,17 +231,17 @@ test("retains working day and zoom across profiles, tabs and reloads but resets 
   await expect(editor.getByLabel("Start date")).toHaveValue("2027-04-06");
   await expect(button(editor,"Create Maya’s plan")).toBeEnabled();
   const fresh = await context.newPage();
-  await fresh.goto("/");
-  await expect(profile(fresh).locator("option:checked")).toHaveText("You");
+  await open(fresh);
+  await expect(profile(fresh).locator("option:checked")).toHaveText("Alex (you)");
 });
 
 test("makes a second plan over multiple days without disturbing another group", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const editor = await start(page,["Maya","Jonah","Alice"]);
   await editor.getByLabel("End date").fill("2027-04-07");
   await editor.getByLabel("End time").fill("12:00");
   await button(editor,"Maya").click();
-  await button(editor,"Plan separately").click();
+  await create(page, editor);
   await expect(page.locator(".ag-plan-tint")).toHaveCount(3);
   await expect(visit(page,"Bamboo grove walk")).toHaveCount(0);
   await expect(visit(page,"Train to Arashiyama")).toBeVisible();
@@ -249,11 +260,11 @@ test("makes a second plan over multiple days without disturbing another group", 
 });
 
 test("drags a saved idea into the selected plan and keeps a linked exception through a group change", async ({page}) => {
-  await page.goto("/");
+  await open(page);
   const editor = await start(page,["Maya","Jonah","Alice"]);
   await editor.getByLabel("End time").fill("14:00");
   await button(editor,"Maya").click();
-  await button(editor,"Plan separately").click();
+  await create(page, editor);
   const card = page.locator("aside .idea-card").filter({hasText:"Kyoto Railway Museum"});
   await card.dragTo(page.locator('[data-ag-day="2027-04-05"]'),{targetPosition:{x:75,y:220}});
   const museum = visit(page,"Kyoto Railway Museum");
@@ -261,7 +272,7 @@ test("drags a saved idea into the selected plan and keeps a linked exception thr
   const id = await museum.locator("xpath=ancestor::*[@data-ag-entry][1]").getAttribute("data-ag-entry");
   await profile(page).selectOption({label:"Jonah"});
   await expect(museum).toHaveCount(0);
-  await profile(page).selectOption({label:"You"});
+  await profile(page).selectOption({label:"Alex (you)"});
   await museum.click();
   await button(dialog(page,"Edit visit"), "Customize").click();
   const attendance = dialog(page, "Customize attendance");
@@ -282,12 +293,12 @@ test("drags a saved idea into the selected plan and keeps a linked exception thr
 
 test("moves a booked split on a phone with its original reservation and visit offset",async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto("/");
+  await open(page);
   const editor = await start(page,["Maya"]);
   await editor.getByLabel("Start date").fill("2027-04-07");
   await editor.getByLabel("Start time").fill("13:00");
   await editor.getByLabel("End time").fill("16:00");
-  await button(editor,"Plan separately").click();
+  await create(page, editor);
   await button(await plans(page),"Move split").press("Enter");
   const move=dialog(page,"Move split");
   await expect(move).toContainText("1 visit moves");
@@ -303,7 +314,7 @@ test("moves a booked split on a phone with its original reservation and visit of
 });
 
 test("retains exceptions and a failed draft, and prevents incomplete guest and membership saves", async ({page})=>{
-  await page.goto("/");
+  await open(page);
   const editor = await start(page,["Amy"]);
   await editor.getByLabel("Traveler name").fill("Lee");
   await expect(button(editor,"Plan separately")).toBeDisabled();
@@ -317,16 +328,7 @@ test("retains exceptions and a failed draft, and prevents incomplete guest and m
   await editor.getByLabel("Existing activities").selectOption("shared");
   await expect(editor.getByText(/Booked · Start fresh/)).toBeVisible();
   await expect(editor.getByLabel(/Keep and link/)).toHaveCount(0);
-  await page.evaluate(()=>{
-    const write=Storage.prototype.setItem;
-    Storage.prototype.setItem=function(key, value) {
-      if(key==="itinit.trips.v2") {
-        Storage.prototype.setItem=write;
-        throw Error("Storage full");
-      }
-      write.call(this,key,value);
-    };
-  });
+  await failNextSave(page, "Storage full");
   await button(editor,"Plan separately").click();
   await button(page,"Confirm attendance").click();
   await expect(editor.getByRole("alert")).toContainText("Storage full");
@@ -346,7 +348,7 @@ test("retains exceptions and a failed draft, and prevents incomplete guest and m
 });
 
 test("keyboard users can start at the beginning of an empty separate plan in List", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await createTrip(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   const name = "Marianna Alexandra Fernandes";

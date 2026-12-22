@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { failNextSave, open, test } from "./app";
 
 for (const phone of [false, true]) {
   test.describe(phone ? "phone activity entry" : "desktop activity entry", () => {
@@ -11,7 +12,7 @@ for (const phone of [false, true]) {
     test("saves list entries by name and makes optional details and cancel clear", async ({
       page,
     }) => {
-      await page.goto("/");
+      await open(page);
       for (const [tab, noun, detailName, title, saveLabel] of [
         ["Stays", "hotel", "City inn", "Save a hotel", "Save hotel"],
         [
@@ -113,7 +114,7 @@ for (const phone of [false, true]) {
     test("keeps the day and search, schedules a saved idea and moves its visit", async ({
       page,
     }) => {
-      await page.goto("/");
+      await open(page);
       const tab = (name: string) =>
         page
           .getByRole("navigation", { name: "Trip sections" })
@@ -187,7 +188,7 @@ for (const phone of [false, true]) {
 test("a grid click uses the slot and the saved activity's duration; cancel leaves no visit", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Activities", exact: true }).click();
   await page.getByRole("button", { name: "New activity" }).click();
   const dialog = page.getByRole("dialog");
@@ -214,7 +215,7 @@ test("a grid click uses the slot and the saved activity's duration; cancel leave
 test("typing a new name when scheduling an existing idea leaves the saved idea unchanged", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   const dialog = page.getByRole("dialog");
   const name = dialog.getByLabel("Find a saved activity or enter a new name");
@@ -234,7 +235,7 @@ test("typing a new name when scheduling an existing idea leaves the saved idea u
 test("pins new names once above filtered results and keeps selection, filters and keyboard editing independent", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button("Activities").click();
   const search = page.getByLabel("Search activities");
@@ -261,7 +262,7 @@ test("pins new names once above filtered results and keeps selection, filters an
   await page.getByLabel("Address", { exact: true }).fill("Near the river");
   await page.locator(".activity-title").nth(1).press("ArrowUp");
   await page.getByLabel("Address", { exact: true }).fill("By the park");
-  await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
   await button("Dismiss").click();
   await expect(names).toHaveText(["Evening on the Kamo River"]);
   await expect(search).toHaveValue("Kamo");
@@ -290,21 +291,12 @@ test("pins new names once above filtered results and keeps selection, filters an
 test("autosave retains failed research across row changes and retries the latest input", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Activities", exact: true }).click();
   const row = page.locator(".activity-title").filter({ hasText: "Kiyomizu" });
   await row.click();
   const notes = page.getByLabel("Notes · shared across visits");
-  await page.evaluate(() => {
-    const write = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key.startsWith("itinit.trips.")) {
-        Storage.prototype.setItem = write;
-        throw Error("Could not write to device");
-      }
-      write.call(this, key, value);
-    };
-  });
+  await failNextSave(page, "Could not write to device");
   await notes.fill("Meet at the entrance");
   await expect(page.locator(".save-state")).toHaveText("Editing");
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Could not write");
@@ -323,7 +315,7 @@ test("autosave retains failed research across row changes and retries the latest
 test("two visits keep separate dates, notes, bookings and times across a default change, draft switch and reload", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const first = page.locator(".activity-row").filter({ hasText: "Pottery studio visit" });
   const panel = page.locator(".activity-panel:visible");
@@ -383,7 +375,7 @@ test("two visits keep separate dates, notes, bookings and times across a default
 });
 
 test("filters by interest and status, groups, resizes and hides fields", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button("Activities").click();
   await button("Interested in Kyoto Railway Museum").click();
@@ -408,7 +400,7 @@ test("filters by interest and status, groups, resizes and hides fields", async (
 test("schedules directly from the sidebar, recovers a failed visit and undoes just that placement", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   const museum = page
     .locator("#planning-sidebar .idea-card")
     .filter({ hasText: "Kyoto Railway Museum" });
@@ -416,16 +408,7 @@ test("schedules directly from the sidebar, recovers a failed visit and undoes ju
   const panel = page.locator(".visit-panel:visible");
   await expect(panel.getByLabel("Start time")).toHaveValue("");
   await panel.getByLabel("Visit notes").fill("Bring sketchbook");
-  await page.evaluate(() => {
-    const write = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key.startsWith("itinit.trips.")) {
-        Storage.prototype.setItem = write;
-        throw Error("Device full");
-      }
-      write.call(this, key, value);
-    };
-  });
+  await failNextSave(page, "Device full");
   const save = panel.getByRole("button", { name: "Add visit" });
   await save.press("Enter");
   await expect(panel.getByRole("alert")).toHaveText("Device full");
@@ -445,7 +428,7 @@ test("schedules directly from the sidebar, recovers a failed visit and undoes ju
 test("edits a General routine without moving existing visits or adding it to researched activities", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.locator("#planning-sidebar summary").filter({ hasText: /^General/ }).click();
   await button("Manage").click();
@@ -467,7 +450,7 @@ test("keeps keyboard focus and booking impact visible above the laptop footer", 
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Activities", exact: true }).click();
   await page.locator(".activity-title").filter({ hasText: "Pottery studio" }).press("Enter");
   const panel = page.locator(".activity-panel:visible");
@@ -519,7 +502,7 @@ test("cancels a quick name and requires confirmation to delete a saved activity"
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const name = page.locator(".quick-activity input");
   const row = page.locator(".activity-row").filter({ hasText: "Garden tour" });
-  await page.goto("/");
+  await open(page);
   await button("Activities").click();
   await button("New activity").click();
   await expect(name).toHaveAttribute("required", "");
@@ -543,7 +526,7 @@ test("cancels a quick name and requires confirmation to delete a saved activity"
 
 test("keeps the selection visible when the details panel makes the list narrower", async ({ page }) => {
   await page.setViewportSize({ width: 1152, height: 720 });
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Activities", exact: true }).click();
   const row = page.locator(".activity-title").filter({ hasText: "Pottery studio" });
   await row.click();

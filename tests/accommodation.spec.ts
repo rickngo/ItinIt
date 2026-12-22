@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { failNextSave, open, test } from "./app";
 import { coverage, defaultGuests, nightInfo, quoteAmounts } from "../lib/accommodation";
 import {
   addDays,
@@ -14,32 +15,26 @@ import {
 import {
   addTravelers,
   changeNight,
-  cloudCopy,
   deleteEntry,
   mergeEdit,
   moveEntry,
   saveStay,
 } from "../lib/planning";
-import { sampleTrip } from "../lib/seed";
+import { sampleTrip } from "./sampleTrip";
 
 const day = sampleTrip.startDate;
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 const panel = (p: Page) => p.locator(".stay-panel:visible");
 const night = (p: Page, n = 0) => p.locator('[data-night="' + addDays(day, n) + '"]');
 const segment = (p: Page, n = 0) => p.locator(".night-segment").filter({ has: night(p, n) });
-async function open(p: Page, trip?: Trip) {
-  if (trip)
-    await p.addInitScript((value) => {
-      if (!localStorage.getItem("itinit.trips.v2"))
-        localStorage.setItem("itinit.trips.v2", JSON.stringify([value]));
-    }, trip);
-  await p.goto("/");
+async function openStays(p: Page, trip?: Trip) {
+  await open(p, trip);
   await button(p, "Stays").click();
 }
 const bare: Trip = { ...sampleTrip, stays: [] };
 const people = addTravelers(
   bare,
-  ["local-traveler", "Maya"].map((id) => ({ ...newRow(bare, id), name: id === "Maya" ? id : "You" })),
+  ["local-traveler", "Maya"].map((id) => ({ ...newRow(bare, id), name: id === "Maya" ? id : "Alex" })),
 );
 
 test("measures the entire overnight window on the departure clock across DST and the date line", () => {
@@ -104,9 +99,6 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
     "No accommodation needed",
     "Staying with family",
   );
-  const copy = cloudCopy(saved, { id: "cloud", name: "Alex" });
-  expect(copy.stays[0].travelerIds).toEqual(["member-cloud"]);
-  expect(copy.nightOverrides[0].travelerId).toBe("member-cloud");
   const changed = saveStay(first, { ...s, notes: "Updated" });
   const latest = mergeEdit(first, changed, first);
   expect(() => mergeEdit(first, moveEntry(first, s.id, addDays(day, 1)), latest)).toThrow(/another session/);
@@ -156,7 +148,7 @@ test("legacy reservations retain their dates and quotes while alternatives move 
 test("compares three hotels, keeps the booked backup and quotes, and restores a failed draft after switching tabs", async ({
   page,
 }) => {
-  await open(page, bare);
+  await openStays(page, bare);
   await night(page).getByRole("button").click();
   const edit = panel(page);
   await edit.getByLabel("Name", { exact: true }).fill("Kamo House");
@@ -185,22 +177,13 @@ test("compares three hotels, keeps the booked backup and quotes, and restores a 
   await edit.getByLabel("Move entire stay").selectOption("2027-04-07");
   await expect(edit.getByLabel("Checkout")).toHaveValue("2027-04-09");
   await edit.getByLabel("Checkout").fill("2027-04-08");
-  await expect(edit.locator(".stay-impact")).toContainText("Needs accommodation · Apr 5, Apr 6");
+  await expect(edit.locator(".stay-impact")).toContainText("Needs accommodation · Alex · Apr 5, Apr 6");
   await expect(edit.locator(".stay-impact")).toContainText("Original quote");
   await button(page, "Itinerary").click();
   await expect(page.locator(".save-state")).toContainText("Editing");
   await button(page, "Resume").click();
   await expect(edit.getByLabel("Checkout")).toHaveValue("2027-04-08");
-  await page.evaluate(() => {
-    const original = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key === "itinit.trips.v2") {
-        Storage.prototype.setItem = original;
-        throw Error("Device is full");
-      }
-      original.call(this, key, value);
-    };
-  });
+  await failNextSave(page, "Device is full");
   await button(page, "Save changes").click();
   await expect(page.getByRole("dialog", { name: "Change a booked stay?" })).toContainText("KEEP-123");
   await button(page, "Confirm move").click();
@@ -222,7 +205,7 @@ test("compares three hotels, keeps the booked backup and quotes, and restores a 
 test("shows a different hotel and missing nights only to the affected traveler, including overrides", async ({
   page,
 }) => {
-  await open(page, people);
+  await openStays(page, people);
   const edit = panel(page);
   for (const [i, name] of ["Kyoto Inn", "Nara Lodge"].entries()) {
     await night(page).getByRole("button").click();
@@ -232,7 +215,7 @@ test("shows a different hotel and missing nights only to the affected traveler, 
       .getByText(/Staying ·/)
       .first()
       .click();
-    await edit.getByRole("checkbox", { name: i ? "You" : "Maya" }).uncheck();
+    await edit.getByRole("checkbox", { name: i ? "Alex" : "Maya" }).uncheck();
     await edit.getByRole("button", { name: "Add stay" }).click();
     await expect(segment(page)).toContainText(name);
     if (!i) await page.getByRole("combobox", { name: "Viewing itinerary" }).selectOption({ label: "Maya" });
@@ -248,7 +231,7 @@ test("shows a different hotel and missing nights only to the affected traveler, 
   await button(page, "Itinerary").click();
   await expect(page.locator(".ag-stays")).toContainText("Nara Lodge");
   await expect(page.locator(".ag-stays")).not.toContainText("Kyoto Inn");
-  await page.getByRole("combobox", { name: "Viewing itinerary" }).selectOption({ label: "You" });
+  await page.getByRole("combobox", { name: "Viewing itinerary" }).selectOption({ label: "Alex (you)" });
   await expect(page.locator(".ag-stays")).toContainText("Kyoto Inn");
   await expect(page.locator(".ag-stays")).not.toContainText("Nara Lodge");
   await page.reload();
@@ -269,7 +252,7 @@ test("overrides a real overnight leg, restores automatic coverage, and never rep
     plan: { kind: "activity", activityId: train.id },
     bookings: [],
   });
-  await open(page, t);
+  await openStays(page, t);
   await expect(night(page)).toContainText("In transit");
   await expect(page.locator(".gap-link")).toContainText("Plan Apr 6");
   for (const status of ["Needs accommodation", ""]) {
@@ -291,7 +274,7 @@ test("overrides a real overnight leg, restores automatic coverage, and never rep
 test("drops a saved property, moves and resizes both edges, and schedules a visit without changing policy", async ({
   page,
 }) => {
-  await open(page, bare);
+  await openStays(page, bare);
   const row = page.locator(".idea-card").filter({ hasText: "Hana House" });
   await row.click();
   await page.getByLabel("Hotel check-in").fill("14:00");
@@ -326,7 +309,7 @@ test("drops a saved property, moves and resizes both edges, and schedules a visi
 test("keeps confirmation drafts separate, preserves quote dates on fee edits and focuses invalid links", async ({
   page,
 }) => {
-  await open(page, bare);
+  await openStays(page, bare);
   await night(page).getByRole("button").click();
   const edit = panel(page);
   const booking = edit.locator("summary").filter({ hasText: "Notes & booking" });
@@ -373,7 +356,7 @@ test("flags deadlines seven days ahead, compares regions and keeps long names re
     { activityId: s.activityId, deadline: "2027-03-28" },
     { activityId: other.id, deadline: "2027-03-29" },
   ];
-  await open(page, t);
+  await openStays(page, t);
   await expect(page.locator(".deadlines")).toContainText("Hana House");
   await expect(page.locator(".deadlines")).not.toContainText(other.name);
   await page.locator(".deadlines button").press("Enter");
@@ -420,7 +403,7 @@ test("opens the same four nights from either week and separates reservations at 
     });
   }
   validateTrip(t);
-  await open(page, t);
+  await openStays(page, t);
   for (const width of [1440, 1280, 1024, 800]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(page.locator(".night-strip ol")).toHaveCount(2);
@@ -465,7 +448,7 @@ test("opens the same four nights from either week and separates reservations at 
 });
 
 test("cycles uncovered nights, wraps, skips overrides and hides Plan when filled", async ({ page }) => {
-  await open(page, bare);
+  await openStays(page, bare);
   const shortcut = page.locator(".gap-link");
   for (const n of [0, 1, 2, 3, 4]) {
     await shortcut.click();
@@ -500,7 +483,7 @@ test("keeps hotel grouping personal and starts a dated comparison with four save
   ] as const)
     t.activities.push({ ...hotel, ...newRow(t), name, regionId });
   validateTrip(t);
-  await open(page, t);
+  await openStays(page, t);
   const group = page.getByLabel("Group hotels");
   const headings = page.locator(".hotel-region");
   await expect(headings).toHaveText([/Gion.*1/, /Higashiyama.*2/, /Unassigned.*1/]);
@@ -557,7 +540,7 @@ test("keeps concurrent stays separate and includes a booked final night without 
     bookings: [{ activityId: second.id, reference: "GARDEN" }],
   });
   validateTrip(t);
-  await open(page, t);
+  await openStays(page, t);
   await expect(night(page, 3)).toHaveCount(2);
   await expect(page.locator(".night-summary")).toContainText("6 nights");
   await expect(page.locator(".gap-link, .departure")).toHaveCount(0);
@@ -594,7 +577,7 @@ test("shows split comparison ranges and keeps hotel cards legible in dark mode",
   });
   validateTrip(t);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, t);
+  await openStays(page, t);
   await expect(segment(page, 6)).toContainText("Night 1 of 4");
   await expect(segment(page, 7)).toContainText("Nights 2–4 of 4");
   await button(page, "Settings").click();

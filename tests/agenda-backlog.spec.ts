@@ -1,8 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { open, test } from "./app";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { sampleTrip } from "../lib/seed";
-import { TRIPS_STORAGE_KEY } from "../lib/model";
+import { sampleTrip } from "./sampleTrip";
+import { } from "../lib/model";
 import { InterestButton } from "../components/ActivityInterest";
 
 async function addTimedActivity(
@@ -24,7 +25,7 @@ async function addTimedActivity(
 test("names overlapping commitments and preserves the draft for adjustment", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   const editor = await addTimedActivity(page, "Market tasting", "13:15", "15:15");
   await editor.getByRole("button", { name: "Add item" }).click();
   const warning = page.getByRole("dialog", { name: "Overlapping commitments" });
@@ -53,7 +54,7 @@ test("names overlapping commitments and preserves the draft for adjustment", asy
 test("opens a timed draft when adjusting an overlapping drop from the library", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   const card = page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" });
   const day = page.locator('[data-ag-day="2027-04-05"]');
   await page.locator(".ag-tick").getByText("10 AM", { exact: true }).scrollIntoViewIfNeeded();
@@ -77,7 +78,7 @@ test("opens a timed draft when adjusting an overlapping drop from the library", 
 });
 
 test("drops separate plans on a time and requires someone to stay behind", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const day = page.locator('[data-ag-day="2027-04-06"]');
   const button = page.getByRole("button", { name: "Plan separately", exact: true });
   await button.dragTo(day, { targetPosition: { x: 35, y: 20 } });
@@ -92,13 +93,14 @@ test("drops separate plans on a time and requires someone to stay behind", async
   await editor.getByLabel("Traveler name").fill("River");
   await editor.getByRole("button", { name: "Add traveler" }).click();
   await save.click();
+  await page.getByRole("button", { name: "Confirm attendance" }).click();
   await expect(editor).toHaveCount(0);
   await page.reload();
   await expect(split).toBeVisible();
 });
 
 test("drops transport onto the agenda and saves only a completed leg", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const day = page.locator('[data-ag-day="2027-04-06"]');
   const button = page.getByRole("button", { name: "Add transport", exact: true });
   const drop = () => button.dragTo(day, { targetPosition: { x: 35, y: 20 } });
@@ -133,7 +135,7 @@ test("gives nested visits the outing width while keeping their header and times 
   page,
 }) => {
   await page.setViewportSize({ width: 1001, height: 978 });
-  await page.goto("/");
+  await open(page);
   const title = "Afternoon around the old market";
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
@@ -195,11 +197,11 @@ test.describe("phone agenda", () => {
   test("opens the shared legend by touch without page overflow", async ({
     page,
   }) => {
-    await page.goto("/");
+    await open(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await page.getByRole("button", { name: "Activities", exact: true }).tap();
     const header = page.locator(".trip-view-tools");
-    await expect(header.locator(".save-state")).toHaveText("Saved on this device");
+    await expect(header.locator(".save-state")).toHaveText("Saved");
     await header.getByRole("button", { name: "Legend", exact: true }).tap();
     const legend = page.getByRole("dialog", { name: "Legend", exact: true });
     await expect(legend.getByRole("listitem")).toHaveText(["Activity", "Food & drink", "Hotel stay", "Transport"]);
@@ -210,7 +212,7 @@ test.describe("phone agenda", () => {
 
 test("aligns check-in and checkout, and lets ongoing stays fill both slots", async ({ page }) => {
   const finalDay = "2027-04-10";
-  await page.goto("/");
+  await open(page);
   await expect(page.locator(".ag-label").getByText("Stay", { exact: true })).toBeVisible();
   const checkin = page.locator('[data-ag-overnight="2027-04-05"]')
     .getByRole("button", { name: "Check in Hana House", exact: true });
@@ -263,7 +265,7 @@ test("aligns check-in and checkout, and lets ongoing stays fill both slots", asy
 });
 
 test("keeps activity sidebar groups independently expandable", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const sidebar = page.locator("aside");
   await expect(sidebar.locator(".library-quick-add")).toHaveCount(0);
   await expect(sidebar.getByLabel("Filter by planning status")).toHaveCount(0);
@@ -287,7 +289,7 @@ test("keeps activity sidebar groups independently expandable", async ({ page }) 
 });
 
 test("schedules an overnight leg from the itinerary and shows its full span after reopening", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Add transport", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add journey" });
   const mode = editor.getByLabel("Transport mode");
@@ -320,7 +322,7 @@ test("schedules an overnight leg from the itinerary and shows its full span afte
 });
 
 test("keeps leg bookings in the journey list and reusable modes in the editor", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Transport", exact: true }).click();
   const legs = page.getByRole("list",{name:"Journeys"});
   await expect(page.locator(".transport-library")).toHaveCount(0);
@@ -373,7 +375,7 @@ test("stacks an outlined viewer heart in front of the interested travelers", asy
 });
 
 test("keeps the Gion walk on its time lines during edits and a canceled drag", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const outing = page.locator('[data-ag-entry="outing-gion"]');
   const walk = outing.locator(".ag-region-visit");
   const heading = outing.locator(".ag-outing-heading");
@@ -446,10 +448,7 @@ test("a wrapping outing header settles when the column crosses its fit threshold
   region.title = "Explore Gion Gardens";
   const visit = trip.visits.find(entry => entry.regionBlockId === region.id)!;
   visit.time.start.instant = "2027-04-05T06:45:00Z";
-  await page.addInitScript(({ key, trip }) => {
-    localStorage.setItem(key, JSON.stringify([trip]));
-  }, { key: TRIPS_STORAGE_KEY, trip });
-  await page.goto("/");
+  await open(page, trip);
   await page.evaluate(() => document.fonts.ready);
   const outing = page.locator('[data-ag-entry="outing-gion"]');
   const heading = outing.locator(".ag-outing-heading");

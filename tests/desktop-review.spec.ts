@@ -1,21 +1,16 @@
-import { expect, test, type Page } from "@playwright/test";
-import { TRIPS_STORAGE_KEY, validateTrip, type Trip } from "../lib/model";
-import { sampleTrip } from "../lib/seed";
+import { expect, type Page } from "@playwright/test";
+import { open, read, test } from "./app";
+import { validateTrip, type Trip } from "../lib/model";
+import { sampleTrip } from "./sampleTrip";
 
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 const event = (p: Page, name: string) =>
   p.locator(".ag-event").filter({ hasText: name });
 const active = (p: Page) => p.locator(".activity-panel:visible");
-const stored = (p: Page): Promise<Trip> =>
-  p.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key)!)[0],
-    TRIPS_STORAGE_KEY,
-  );
-
-async function openPlanner(page: Page) {
-  await page.goto("/");
-  await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+async function openPlanner(page: Page, trip?: Trip) {
+  await open(page, trip);
+  await expect(page.locator(".save-state")).toHaveText("Saved");
 }
 
 test("retains a visit note across all three themes, a paused draft and a saved reload", async ({ page }) => {
@@ -25,7 +20,7 @@ test("retains a visit note across all three themes, a paused draft and a saved r
   const notes = active(page).getByLabel("Visit notes");
   const text = "Meet at the north gate";
   await notes.fill(text);
-  const persisted = () => page.evaluate((key) => localStorage.getItem(key), TRIPS_STORAGE_KEY);
+  const persisted = async () => JSON.stringify(await read(page));
   const before = await persisted();
   for (const theme of ["Explorer", "Rosewood", "Daybreak"]) {
     await button(page, "Settings").click();
@@ -42,7 +37,7 @@ test("retains a visit note across all three themes, a paused draft and a saved r
   await button(page, "Resume").press("Enter");
   await expect(notes).toHaveValue(text);
   await button(page, "Save changes").click();
-  await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
   await event(page, "Morning coffee").click();
   await expect(notes).toHaveValue(text);
@@ -83,7 +78,7 @@ test("keeps a reference with its own alternative while weighing another booking"
   await button(page, "Save changes").click();
   await expect(panel).toBeHidden();
   await page.reload();
-  const trip = await stored(page);
+  const trip = await read(page);
   const booked = trip.visits
     .flatMap((v) => v.bookings)
     .find((b) => b.reference === "STUDIO-42");
@@ -114,14 +109,7 @@ test("preserves both saved confirmations after inspecting a booked backup", asyn
     { activityId: coffee, reference: "CAFE-22", ticketTime: visit.time },
   ];
   validateTrip(trip);
-  await page.addInitScript(
-    ({ key, data }) => {
-      if (!localStorage.getItem(key))
-        localStorage.setItem(key, JSON.stringify([data]));
-    },
-    { key: TRIPS_STORAGE_KEY, data: trip },
-  );
-  await openPlanner(page);
+  await openPlanner(page, trip);
   await event(page, "Birthday outing").click();
   const panel = active(page);
   const choice = panel.getByLabel("Booked alternative");
@@ -134,7 +122,7 @@ test("preserves both saved confirmations after inspecting a booked backup", asyn
   await button(page, "Save changes").click();
   await expect(panel).toBeHidden();
   await page.reload();
-  const saved = (await stored(page)).visits.find((v) => v.id === visit.id)!;
+  const saved = (await read(page)).visits.find((v) => v.id === visit.id)!;
   expect(saved.notes).toBe("Meet after lunch");
   expect(saved.bookings).toEqual(visit.bookings);
 });
@@ -210,9 +198,9 @@ test("puts keyboard entry and validation recovery on the relevant field", async 
   await button(page, "Review edits").click();
   await expect(duration).toBeFocused();
   await duration.fill("75");
-  await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
-  const trip = await stored(page);
+  const trip = await read(page);
   expect(
     trip.activities.find((a) => a.name === "Kyoto evening market")
       ?.suggestedDuration,

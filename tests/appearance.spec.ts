@@ -1,6 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-import { TRIPS_STORAGE_KEY, validateTrip } from "../lib/model";
-import { sampleTrip } from "../lib/seed";
+import { expect, type Page } from "@playwright/test";
+import { account, open, read, test, tripId } from "./app";
+import { uid } from "./cloudFixture";
+import { validateTrip } from "../lib/model";
+import { sampleTrip } from "./sampleTrip";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) =>
@@ -8,8 +10,7 @@ const button = (page: Page, name: string) =>
 const plans = (page: Page) => page.locator(".day-places:popover-open");
 const explore = (page: Page, day: string) =>
   page.locator(`[data-ag-header="${day}"] button.ag-place`);
-const trips = (page: Page) =>
-  page.evaluate((key) => localStorage.getItem(key), TRIPS_STORAGE_KEY);
+const trips = async (page: Page) => JSON.stringify(await read(page));
 
 test("keeps theme, light level and illustration personal without changing trips or custom colors", async ({
   page,
@@ -18,12 +19,12 @@ test("keeps theme, light level and illustration personal without changing trips 
     if (!localStorage.getItem("itinit.appearance")) {
       localStorage.setItem("itinit.appearance", "dark");
       localStorage.setItem(
-        "itinit.colors.local." + id,
+        "itinit.colors." + id,
         JSON.stringify({ activity: "#c44267" }),
       );
     }
-  }, sampleTrip.id);
-  await page.goto("/");
+  }, uid(account(page)) + "." + tripId(page));
+  await open(page);
   const html = page.locator("html");
   const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" });
   await expect(html).toHaveAttribute("data-theme", "dark");
@@ -59,7 +60,7 @@ test("recovers a failed theme preference and follows the top navigation order", 
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
-  await page.goto("/");
+  await open(page);
   await expect(page.locator("html")).toHaveAttribute("data-design", "daybreak");
   await page.evaluate(() => {
     const write = Storage.prototype.setItem;
@@ -92,7 +93,7 @@ test("recovers a failed theme preference and follows the top navigation order", 
 
 test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 640 });
-  await page.goto("/");
+  await open(page);
   await expect(button(page, "Edit trip")).toBeEnabled();
   await button(page, "Legend").focus();
   for (const label of ["Edit trip", "Share trip", "Account settings", "Settings"]) {
@@ -104,7 +105,7 @@ test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
 });
 
 test("keeps Settings below its toggle and scrollable on short screens", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const toggle = button(page, "Settings");
   const menu = page.getByRole("dialog", { name: "Settings" });
   for (const [width, height] of [[1440, 900], [1024, 640], [800, 420], [390, 844]]) {
@@ -123,7 +124,7 @@ test("keeps Settings below its toggle and scrollable on short screens", async ({
 });
 
 test("opens Planning hours and Card style as pages of one settings menu", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await button(page, "Settings").click();
   const menu = page.locator("#settings-menu");
   for (const name of ["Planning hours", "Card style"]) {
@@ -144,7 +145,7 @@ test("opens Planning hours and Card style as pages of one settings menu", async 
 test("keeps an open visit draft and the original ticket while switching themes", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await explore(page, "2027-04-07").click();
   await plans(page).getByText("Pottery studio visit").click();
   const day = page
@@ -190,11 +191,7 @@ test("the day overview names the booked alternative independently of the primary
     candidateActivityIds: [studio, coffee],
   };
   validateTrip(trip);
-  await page.addInitScript(
-    ({ key, data }) => localStorage.setItem(key, JSON.stringify([data])),
-    { key: TRIPS_STORAGE_KEY, data: trip },
-  );
-  await page.goto("/");
+  await open(page, trip);
   await explore(page, "2027-04-07").click();
   const row = plans(page)
     .getByRole("button")
@@ -204,7 +201,7 @@ test("the day overview names the booked alternative independently of the primary
 });
 
 test("tints regular visits and matches possible stops to the active theme", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await open(page);
   const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" }).first();
   const stops = page.getByTitle("Possible stops").first();
   for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {

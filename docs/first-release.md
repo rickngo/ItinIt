@@ -24,7 +24,7 @@ The [Explorer rollout](history/explorer-plan.md) records how this direction was 
 
 Keep date navigation, traveler selection, Grid / List and view settings prominent. Combine saved items in a searchable Library with a type selector, visible drag affordances and explicit scheduling actions. Keep dedicated management pages. Offer quick edits and a full details panel. Preserve booking and draft safeguards in the app.
 
-Use icons with accessible names for the itinerary toolbar. Put theme, visible days and view settings in the gear menu. Put Previous day and Next day in the time gutter and use the day headers for dates. Keep save problems visible. Cloud trips save to Supabase and local trips save in the browser.
+Use icons with accessible names for the itinerary toolbar. Put theme, visible days and view settings in the gear menu. Put Previous day and Next day in the time gutter and use the day headers for dates. Keep save problems visible. Trips save to Supabase.
 
 [Explorer V2](design/prototypes/explorer.html) is the selected direction. Use a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a visible day. Keep the same layout and controls across themes. Separate Library rows with thin rules. Default to Daybreak. Use the swallow, compact mountain illustration, a deep blue frame, a white calendar and softly tinted pastel visits. Distinguish the italic wordmark from the upright serif trip name. Keep photography out of the planner.
 
@@ -187,7 +187,7 @@ The agenda’s **Stay** row puts departures in the top slot and arrivals in the 
 ## How the planner should feel
 
 - **Region outings.** A timed region block can hold suggested stops and timed visits. Assigning a region makes an activity discoverable in the sidebar. Adding it to an outing is a separate choice. Align each activity icon with its title. The Grid follows the nested visit rules below. In the List, show the outing title and time above its grouped stops.
-- **Region moves.** Moving the block shifts its timed visits while preserving their durations and offsets. Untimed suggestions follow and stay untimed. Before shifting visits, show the count and flag bookings. Offer confirm, cancel and **Don’t warn me again** for ordinary moves. Remember that preference across restarts on the traveler’s account or, in local mode, on the device. Always require explicit confirmation for moves affecting bookings, even when ordinary warnings are disabled. External reservations keep their original times.
+- **Region moves.** Moving the block shifts its timed visits while preserving their durations and offsets. Untimed suggestions follow and stay untimed. Before shifting visits, show the count and flag bookings. Offer confirm, cancel and **Don’t warn me again** for ordinary moves. Remember that preference across restarts on the traveler’s account. Always require explicit confirmation for moves affecting bookings, even when ordinary warnings are disabled. External reservations keep their original times.
 - **Conflicts.** When a new timed visit overlaps another commitment, show its name and time and let the traveler adjust or keep the overlap. A region and its own nested visits may overlap. Recheck after moves even when region move warnings are turned off.
 
 ### Nested visits in the Grid
@@ -205,7 +205,7 @@ Show the outing title, time range and **Possible stops** button above its stops 
 
 ## Accounts and sharing
 
-Support online planning with Google sign-in. Trips start private. Owners can invite editors or enable a read-only link anyone can open. Every invited friend can edit the whole trip. There is no signed-in, view-only role. Trips will live only in the cloud, and each trip will keep one view link that can be copied again. Friends' changes will appear live, and the last trip opened can be read without a connection. None of this is built yet. See the [sharing decisions and plan](sharing.md#decisions). Enforce editing permissions at the data boundary. Disabling a link ends future reads through it. Keep unplaced ideas, booking details and private planning notes in the workspace.
+Support online planning with Google sign-in. Trips start private. Owners can invite editors or enable a read-only link anyone can open. Every invited friend can edit the whole trip. There is no signed-in, view-only role. Trips live only in the cloud, and each trip keeps one view link that can be copied again. Friends' changes appear live, and the last trip opened can be read without a connection. Owners can delete a trip and editors can leave one. See the [sharing decisions and plan](sharing.md#decisions). Enforce editing permissions at the data boundary. Disabling a link ends future reads through it. Keep unplaced ideas, booking details and private planning notes in the workspace.
 
 ### Linking an account to a traveler
 
@@ -267,7 +267,7 @@ For existing visits offer **Start fresh** (default, leave visits with the others
 
 Stays and journeys can have their own travelers even outside a split. Default to everyone or the selected traveler's group during a split. For a new stay, determine that group at the intended arrival time, falling back to the hotel’s check-in time and then 3 pm local time. Travelers can change the guest list independently of a split. Show each traveler's stays, missing nights, journeys and in-transit coverage in their itinerary. Only passengers on the leg covering the full overnight window qualify for automatic in-transit coverage.
 
-**Current planning controls.** Open **Manage travelers** with **Travelers** when the selector is hidden, or with the people button beside it. On cloud trips the selector also offers **Manage travelers**. Add guests independently of a split. Undoing a split keeps any guests added with it.
+**Current planning controls.** Open **Manage travelers** with **Travelers** when the selector is hidden, or with the people button beside it. The selector also offers **Manage travelers**. Add guests independently of a split. Undoing a split keeps any guests added with it.
 
 Start a split from the toolbar or an existing timed visit. Select the interval header to preview the other plans, edit who goes together, plan separately again or move the period. Moving the period carries each visit in it once, preserving offsets, durations and reservations. Region outings and their nested stops stay together. Change the end with the date and time fields or the grid handle. Keep assigned visits inside the period or explicitly share them with everyone before moving them out.
 

@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { open, test } from "./app";
 import { agendaItems, attendees, makeRange, newRow, validateTrip, type Trip } from "../lib/model";
 import {
   addTravelers,
@@ -12,7 +13,7 @@ import {
   saveJourney,
   travelerPlans,
 } from "../lib/planning";
-import { sampleTrip } from "../lib/seed";
+import { sampleTrip } from "./sampleTrip";
 import { coverage } from "../lib/accommodation";
 
 const travelers = ["local-traveler", "Amy", "Kai", "Rin"].map((id) => ({
@@ -199,11 +200,7 @@ test("a stale deletion review in another tab refreshes the roster before allowin
   page,
   context,
 }) => {
-  await page.addInitScript((t) => {
-    if (!localStorage.getItem("itinit.trips.v2"))
-      localStorage.setItem("itinit.trips.v2", JSON.stringify([t]));
-  }, plans());
-  await page.goto("/");
+  await open(page, plans());
   const second = await context.newPage();
   await second.goto("/");
   for (const p of [page, second]) {
@@ -225,5 +222,5 @@ test("a stale deletion review in another tab refreshes the roster before allowin
   await expect(second.getByRole("group", { name: "Amy", exact: true })).toHaveCount(0);
   await second.keyboard.press("Escape");
   await second.reload();
-  await expect(second.getByLabel("Viewing itinerary").locator("option:not([data-overview])")).toHaveCount(3);
+  await expect(second.getByLabel("Viewing itinerary").locator("option:not([data-overview], [data-manage])")).toHaveCount(3);
 });

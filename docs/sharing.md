@@ -4,11 +4,12 @@ This page explains the current design, the decisions behind it and the plan. For
 
 ## The short version
 
-- Without an account, trips live in one browser on one device. Nobody else can see them.
+- Trips live only in the cloud. Planning needs a Google sign-in, and a new account starts with no trips.
 - Google sign-in identifies a person. It gives no access to a trip by itself.
-- A cloud trip has one owner. The owner invites editors by Google email address.
+- A trip has one owner. The owner invites editors by Google email address.
 - A view link lets anyone who has it read the schedule without signing in.
-- Every read and write of a cloud trip is checked in the database, so a modified browser gains nothing.
+- Friends' changes appear live. The last trip opened can be read without a connection.
+- Every read and write of a trip is checked in the database, so a modified browser gains nothing.
 
 ## Who can do what
 
@@ -21,8 +22,10 @@ This page explains the current design, the decisions behind it and the plan. For
 | Mark interest in an activity | Yes | Yes | No |
 | Invite or remove editors | Yes | No | No |
 | See the email addresses of invited people | Yes | No | No |
-| Create, replace or disable the view link | Yes | No | No |
+| Copy, reset or turn off the view link | Yes | No | No |
 | Connect another person's account to a traveler | Yes | No | No |
+| Delete the trip | Yes | No | No |
+| Leave the trip | No | Yes | No |
 
 There is no signed-in, view-only role. A friend either edits the whole trip or uses the view link.
 
@@ -51,32 +54,42 @@ These are three separate things:
 | Invitation | An email address the owner added to a trip | Whether that account can edit |
 | Traveler | A person on the itinerary, with or without an account | Whose plans are shown |
 
-1. The owner enters a friend's Google email in **Share trip**. ItinIt sends no email, so the owner must also send the friend the site address.
+1. The owner enters a friend's Google email in **Share trip**. ItinIt sends no email. It shows a message with the site address and the invited Google address for the owner to copy and send. **Share trip** then lists each person as **Joined** or **Invited, not joined yet**.
 2. When the friend signs in, the database compares the account's verified email with waiting invitations. A match attaches the invitation to that account. From then on access follows the account, not the email address.
 3. If every traveler already has an account, or there are none, the friend is added as a new traveler. Otherwise they choose a traveler, join as a new one, or only help plan.
-4. Removing an editor blocks their next read or save and releases their traveler link. The traveler and plans stay. A page already open keeps showing what it had loaded.
+4. Removing an editor blocks their next read or save and releases their traveler link. The traveler and plans stay. A page already open closes the trip and erases its offline copy as soon as it hears about the change. If there is an unsaved draft, the trip stays readable until the draft is discarded.
 
-The invitation must match the address of the Google account the friend uses. If they sign in with a different one, they see no shared trip and no explanation.
+The invitation must match the address of the Google account the friend uses. If they sign in with a different one, they see **No trips yet** with the address they are using.
 
 Email matching is only as safe as email verification. Supabase [joins sign-in methods with the same email](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/auth/auth-identity-linking.mdx) into one account. If email and password sign-in is enabled on a project, keep email confirmation on. Otherwise somebody could register a friend's address and take their invitation. The app offers only Google.
 
 ## Saving together
 
-- The browser loads trips when the page opens. A friend's later change appears after a reload or after your own next save. There are no live updates.
 - A save sends the edited trip and the version it started from. The server merges it with the latest version. Edits to different items both survive.
 - If two people change the same item, the second save is stopped for review. Neither edit is lost silently.
 - Undo covers only your own changes in the open page. There is no trip history or restore after a reload.
 
+### Live changes
+
+1. After a trip changes, the database sends a signal to each current member through [Supabase Realtime](https://supabase.com/docs/guides/realtime/broadcast). It carries the trip's ID and version, never any plans.
+2. Each account can listen only to its own private channel, and the database decides who is addressed. Someone removed from a trip gets one last signal and nothing after it.
+3. The app then loads the latest version through the usual permission checks. It also loads when a person returns to the tab, reconnects or gets back online, so a lost signal only delays a change.
+4. A change waits while it could disturb something: a drag, a group selection, an open trip, traveler or separate-plan form, or a question on screen. An open visit, stay or journey keeps what was typed. If the same item changed, saving asks for a review.
+
 ## The view link
 
-The link contains a long random token. The database stores only a hash of it, so ItinIt can check a link but cannot show it again. **Create link** therefore always makes a new one and breaks the previous one. Each trip has at most one working link, with no end date. Search engines are asked not to index the page.
+Each trip has at most one working link, with no end date. The owner can copy it again at any time in **Share trip**. **Reset link** replaces it and **Turn off** stops it. The link contains a long random token, which the database stores so that it can be shown again. Search engines are asked not to index the page.
 
-## Trips saved in a browser
+## Reading without a connection
 
-- Signed-out trips are in browser storage. Clearing site data, or changing browser or device, loses sight of them. They are not backed up.
-- Trips created while signed in go to the cloud. Signing in does not upload earlier ones. **Share trip → Save a cloud copy** does that, one trip at a time.
-- The copy is a new trip. The original stays in the browser, and the two do not stay in step. Both appear in **My trips**, marked **Cloud** or **This device**.
-- Browser trips belong to one site address. A trip made on beta does not appear on production.
+- The device keeps one read-only copy of the last trip opened, including booking details. It shows the agenda and the details of each entry. Unscheduled ideas are not shown.
+- The copy opens when the device is offline or the server does not answer. It says when it was saved. The planner returns by itself once there is a connection.
+- Signing out erases the copy. So does the next successful load after a person loses access to their trips.
+- The page itself is kept by [a service worker](../public/sw.js), in production builds only. It never stores trips.
+
+## Deleting and leaving
+
+Both are in **Edit trip**. Deleting is permanent right away. The confirmation names everyone who loses access, including people who have not joined yet and anyone with the view link. When an editor leaves, their traveler and plans stay, and the owner has to invite them again for them to come back.
 
 ## Beta and production
 
@@ -91,13 +104,12 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 
 ## Known limits
 
-- An owner cannot transfer a trip. The app has no way to delete a cloud trip or an account.
+- An owner cannot transfer a trip. The app has no way to delete an account.
 - Deleting the owner's account in Supabase deletes their trips for everybody.
-- An editor cannot leave a trip. The owner has to remove them.
-- **Share trip** does not say which invited people have joined.
-- If the database is paused or unreachable, cloud trips do not load. There is no offline copy.
+- A copy on a device that never reconnects cannot be erased from elsewhere.
+- Changes need a connection. Nothing typed offline is queued.
 - Supabase's [free plan](https://supabase.com/pricing) pauses a project after a week of inactivity and has no automatic backups. Pro starts at $25 a month, does not pause and keeps daily backups for seven days.
-- Automated tests run the real database rules with made-up accounts. They do not cover Google's own sign-in screen.
+- Automated tests run the real database rules with made-up accounts. They do not cover Google's own sign-in screen or the hosted Realtime service.
 
 ## Decisions
 
@@ -109,11 +121,9 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 - **The view link shows the hotel's name and address** (Rick, December 22, 2026). It helps family know where the group is. The owner chooses who gets the link.
 - **Production uses Supabase's free plan for now** (Rick, December 22, 2026). The paid plan's daily backups were considered and set aside. Accepted risks: the project pauses after a week without activity, and there is no automatic backup if the database is lost.
 
-Decided, but not built yet. The sections above still describe the app as it is.
-
-- **One lasting view link per trip** (Rick, December 22, 2026). The owner can copy it again at any time. Only **Reset link** replaces it. The database will have to store the link itself instead of a hash, so anyone with full access to the database could read it.
+- **One lasting view link per trip** (Rick, December 22, 2026). The owner can copy it again at any time. Only **Reset link** replaces it. The database stores the link itself, so anyone with full access to the database could read it.
 - **Clearer invitations** (Rick, December 22, 2026). Inviting somebody gives the owner a message to send. A friend with no trips sees which Google address they are signed in with.
-- **Trips live only in the cloud** (Rick, December 22, 2026). Planning needs a Google sign-in. Signed-out visitors see no sample trip. A proper welcome page may come later. Nobody depends on trips saved in a browser, so nothing moves them to an account and the app stops using them. A new account starts with no trips, **Create trip** and the Google address in use.
+- **Trips live only in the cloud** (Rick, December 22, 2026). Planning needs a Google sign-in. Signed-out visitors see no sample trip. A proper welcome page may come later. Nobody depended on trips saved in a browser, so nothing moves them to an account and the app no longer reads them. A new account starts with no trips, **Create trip** and the Google address in use.
 - **A read-only copy works without a connection** (Rick, December 22, 2026). The device keeps the last trip opened, for reading while traveling. Changes still need a connection. The copy includes booking details. It is erased on sign-out. If a person is removed from the trip, their copy is erased the next time they connect.
 - **Owners can delete a trip and editors can leave one** (Rick, December 22, 2026). Deleting is permanent right away, after a warning that names everyone who will lose access. When an editor leaves, their traveler and plans stay.
 - **Friends' changes appear live** (Rick, December 22, 2026). The database signals the trip's members that something changed, and the app loads the latest version. It also checks when a person returns to the tab. A change must never disturb an edit in progress.
@@ -121,10 +131,10 @@ Decided, but not built yet. The sections above still describe the app as it is.
 
 ## Plan
 
-Rick confirmed this plan on December 22, 2026. Work happens on beta until step 4.
+Rick confirmed this plan on December 22, 2026. Work happens on beta until step 4. Steps 1 and 2 are built. Production still runs an older version, and releasing this one before step 4 would leave the live site without a way to sign in.
 
 1. **Database changes, together.** The lasting view link, the live signal, deleting a trip and leaving a trip all need new migrations. Finishing them before launch means the live database starts in its final shape for this release.
-2. **App changes.** Cloud-only trips, the empty start for new accounts, clearer invitations and applying live changes safely. The read-only offline copy needs no migration. It can follow the launch, but must be ready before the group travels.
+2. **App changes.** Cloud-only trips, the empty start for new accounts, clearer invitations and applying live changes safely. The read-only offline copy needed no migration.
 3. **Check on beta.** Use the made-up owner and friend to test each change, two people editing at once and a dropped connection. Test Google sign-in with a real account.
 4. **Set up production** in the [order in the setup guide](cloud.md#production-order), with Rick's approval.
 5. **Check the live site, then share its address.** Enter the real trip there.

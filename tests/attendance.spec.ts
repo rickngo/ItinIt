@@ -1,13 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./app";
 import {
-  agendaItems, attendees, decodeSharedTrip, decodeTrip, makeRange, newRow, validateTrip,
+  agendaItems, decodeSharedTrip, decodeTrip, makeRange, newRow, validateTrip,
   type Trip,
 } from "../lib/model";
 import {
-  addTravelers, applyItem, changeAttendance, changeMembers, cloudCopy, mergeEdit,
+  addTravelers, applyItem, changeAttendance, changeMembers, mergeEdit,
   moveSplit, planSeparately, removePlan, type SeparatePlan,
 } from "../lib/planning";
-import { sampleTrip } from "../lib/seed";
+import { sampleTrip } from "./sampleTrip";
 
 const ids = ["local-traveler", "Amy", "Sam", "Lee"];
 const trip = addTravelers(sampleTrip, ids.map(id => ({ ...newRow(sampleTrip, id), name: id })));
@@ -88,12 +89,8 @@ test("one multi-day split moves its linked visit once and preserves each local d
   expect(roundtrip.visits).toHaveLength(trip.visits.length);
 });
 
-test("cloud upload maps only the local profile, and the old public projection drops private labels", () => {
+test("the old public projection drops private labels", () => {
   const t = planSeparately(trip, plan);
-  const linked = changeAttendance(t, t.splits[0].id, temple.id, [ids[0],"Sam","Lee"]);
-  const uploaded = cloudCopy(linked,{id:"test-user",name:"Mina"});
-  expect(attendees(uploaded,uploaded.visits[1])).toContain("member-test-user");
-  expect(JSON.stringify(uploaded.splits)).not.toContain("local-traveler");
   const legacy = {...sampleTrip, splits: t.splits.map(s => ({...s,title:"Private title",
     paths: s.paths.map(p => ({...p, name:"Private name", travelerIds:[]}))}))};
   const visible = decodeSharedTrip(legacy);

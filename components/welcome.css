@@ -1,0 +1,106 @@
+.planner.welcome {
+  display: grid;
+  grid-template-rows: auto auto;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--canvas);
+  text-align: center;
+}
+.welcome .wordmark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--action);
+  --art-paper: var(--canvas);
+}
+.welcome-body {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 25rem;
+}
+.welcome-body h1 {
+  margin: 0;
+  font: 560 2.125rem/1.18 var(--serif);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.welcome-body p {
+  margin: 0;
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+}
+.welcome-body small {
+  color: var(--muted);
+}
+.welcome-body p[role="alert"] {
+  color: var(--alert);
+}
+.welcome-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+/* The offline copy reuses the agenda, without the planner's tools. */
+.offline-trip {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.offline-trip > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 12px 18px;
+  color: var(--frame-ink);
+  background: var(--frame);
+}
+.offline-trip h1 {
+  margin: 0;
+  font: 560 1.5rem/1.18 var(--serif);
+}
+.offline-trip > header p {
+  margin: 0;
+  color: var(--frame-muted);
+}
+.offline-trip > header .day-select {
+  margin-left: auto;
+}
+.offline-trip > .notice {
+  flex: none;
+  margin: 0;
+  padding: 8px 18px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  justify-content: flex-start;
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--canvas);
+}
+.offline-trip > .notice strong {
+  white-space: nowrap;
+}
+.offline-trip > .calendar-wrap {
+  flex: 1;
+  min-height: 0;
+}
+.offline-details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+}
+.offline-details dt {
+  color: var(--muted);
+}
+.offline-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

@@ -1578,8 +1578,10 @@ export function TripForm({
   initial,
   onSave,
   busy,
+  extra,
 }: {
   initial?: Trip;
+  extra?: ReactNode;
   onSave: (trip: Trip) => Promise<void>;
   busy: boolean;
 }) {
@@ -1697,6 +1699,7 @@ export function TripForm({
         </p>
       )}
       <footer>
+        {extra}
         <button className="primary" disabled={busy}>
           {busy ? "Saving…" : initial ? "Save changes" : "Create trip"}
         </button>

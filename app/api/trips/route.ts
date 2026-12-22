@@ -45,7 +45,8 @@ export async function POST(request: Request) {
     let trip = next;
     if (base) {
       const { data: rows, error } = await db.rpc("itinit_load_trips");
-      if (error) return Response.json({ error: error.message }, { status: 403 });
+      if (error)
+        return Response.json({ error: error.message }, { status: error.code === "42501" ? 403 : 502 });
       const latest = rows.find((row: { trip: { id: string } }) => row.trip.id === trip.id);
       if (!latest) return Response.json({ error: "Trip access required." }, { status: 403 });
       try {

@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { makeRange, newRow, ticketEndpoint, TRIPS_STORAGE_KEY, validateTrip } from "../lib/model";
-import { sampleTrip } from "../lib/seed";
+import { expect, type Page } from "@playwright/test";
+import { open, test } from "./app";
+import { makeRange, newRow, ticketEndpoint, validateTrip } from "../lib/model";
+import { sampleTrip } from "./sampleTrip";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -13,7 +14,7 @@ async function openSettings(page: Page) {
 }
 
 test("keeps the horizontal position when dropping a Library activity or moving its visit", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const board = grid(page);
   await expect(button(page, "Next day")).toBeEnabled();
   await board.evaluate(el => { el.scrollLeft = 45; });
@@ -38,17 +39,12 @@ test("keeps the horizontal position when dropping a Library activity or moving i
   const feedback = page.locator(".agenda-feedback");
   await expect(feedback).toContainText(/Kyoto Railway Museum.*Apr 6/);
 
-  // Hold the workspace lock so the pending layout is visible even on fast devices.
+  // Hold the save so the pending layout is visible even on fast devices.
   const addButton = page.locator('[data-ag-header="2027-04-08"] .ag-add');
   await addButton.evaluate(el => el.setAttribute("data-test-original", ""));
-  await page.evaluate(() => new Promise<void>(acquired => {
-    void navigator.locks.request("itinit-workspace", async () => {
-      await new Promise<void>(release => {
-        window.addEventListener("release-test-save", () => release(), { once: true });
-        acquired();
-      });
-    });
-  }));
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/trips", async route => { await held; await route.continue(); }, { times: 1 });
   try {
     await scheduled.dragTo(day(page, "2027-04-08"), {
       sourcePosition: { x: 12, y: 8 },
@@ -58,7 +54,7 @@ test("keeps the horizontal position when dropping a Library activity or moving i
     await expect(addButton).toHaveAttribute("data-test-original", "");
     expect(await frame()).toEqual(initialFrame);
   } finally {
-    await page.evaluate(() => window.dispatchEvent(new Event("release-test-save")));
+    release();
   }
   await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
   await expect(scheduled).toHaveCount(0);
@@ -70,10 +66,7 @@ test("keeps the horizontal position when dropping a Library activity or moving i
 });
 
 test("pans toward either edge during a drag and speeds up closer to the edge", async ({ page }) => {
-  await page.addInitScript(({ key, trip }) => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([trip]));
-  }, { key: TRIPS_STORAGE_KEY, trip: { ...sampleTrip, endDate: "2027-04-18" } });
-  await page.goto("/");
+  await open(page, { ...sampleTrip, endDate: "2027-04-18" });
   const board = grid(page);
   await expect(button(page, "Next day")).toBeEnabled();
   const scrollLeft = () => board.evaluate(el => el.scrollLeft);
@@ -114,7 +107,7 @@ test("pans toward either edge during a drag and speeds up closer to the edge", a
 });
 
 test("keeps the date, stay and time axis pinned and restores independent zoom and view settings", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const days = page.getByLabel("Visible days");
   const zoom = page.getByLabel("Grid zoom");
   await expect(days).toHaveValue("Auto");
@@ -164,7 +157,7 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
 });
 
 test("previews personal card fields, keeps the booking mark, and remembers the style across trips", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const card = visit(page, "Pottery studio visit");
   await expect(card.locator(".lucide-palette")).toBeVisible();
   await expect(card.locator(".ag-event-time")).toHaveText("2:00–3:30 PM");
@@ -217,7 +210,7 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
 });
 
 test("selects a gap by keyboard and proposes an editable transport route between visits", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const gap = button(page, "Add activity on 2027-04-05 at 11:30 AM · 1h gap");
   await gap.focus();
   await expect(gap.locator("span")).toHaveCSS("opacity", "1");
@@ -248,7 +241,7 @@ test("selects a gap by keyboard and proposes an editable transport route between
 });
 
 test("includes early trains and late-night visits in both views even outside custom planning hours", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await openSettings(page);
   await button(page, "Planning hours").click();
   const hours = page.getByRole("form", { name: "Planning hours" });
@@ -295,7 +288,7 @@ test("includes early trains and late-night visits in both views even outside cus
 });
 
 test("previews overlaps during real resizing, keeps an intentional conflict and protects a booking", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const coffee = visit(page, "Morning coffee");
   const handle = button(page, "Resize Morning coffee");
   await openSettings(page);
@@ -327,7 +320,7 @@ test("previews overlaps during real resizing, keeps an intentional conflict and 
 
 test("Now uses destination time and never follows the clock while planning", async ({ page }) => {
   await page.clock.install({ time: new Date("2027-04-09T13:32:00Z") });
-  await page.goto("/");
+  await open(page);
   await openSettings(page);
   await page.getByLabel("Visible days").selectOption("1");
   await page.keyboard.press("Escape");
@@ -347,7 +340,7 @@ test("Now uses destination time and never follows the clock while planning", asy
 test("keeps small Fit day openings clickable and Now clear of a booked activity", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.install({ time: new Date("2027-04-07T05:24:00Z") });
-  await page.goto("/");
+  await open(page);
   await openSettings(page);
   await page.getByLabel("Visible days").selectOption("7");
   await page.keyboard.press("Escape");
@@ -391,7 +384,7 @@ test("keeps a failed card preference in the session and retries the same selecti
       return set.call(this, key, value);
     };
   });
-  await page.goto("/");
+  await open(page);
   await openSettings(page);
   await button(page, "Card style").click();
   await button(page, "Outline").click();
@@ -406,7 +399,7 @@ test("keeps a failed card preference in the session and retries the same selecti
 });
 
 test("reviews a booked stay before moving its nights and preserves the booking on reload", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const first = page.locator('[data-ag-overnight="2027-04-05"]');
   const next = page.locator('[data-ag-overnight="2027-04-06"]');
   const checkIn = first.getByRole("button", { name: "Check in Hana House" });
@@ -425,7 +418,7 @@ test("reviews a booked stay before moving its nights and preserves the booking o
 });
 
 test("moves a visit into collapsed Anytime and reveals the same occurrence", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const coffee = visit(page, "Morning coffee");
   const id = await coffee.getAttribute("data-ag-entry");
   await button(page, "Anytime").click();
@@ -441,7 +434,7 @@ test("moves a visit into collapsed Anytime and reveals the same occurrence", asy
 test.describe("touch agenda", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test("moves a visit in List using the day and time fields", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await button(page, "List").tap();
     await day(page).getByRole("button", { name: /^Morning coffee,/ }).tap();
     const editor = page.getByRole("dialog");
@@ -458,7 +451,7 @@ test.describe("touch agenda", () => {
 });
 
 test("drag feedback names the overlap, preserves the saved idea and never rearranges other plans", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const source = page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" });
   const target = day(page, "2027-04-07");
   const original = visit(page, "Pottery studio visit");
@@ -529,10 +522,7 @@ test("keeps a two-week group's choices, short visits, shared plans and connectin
   validateTrip(trip);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.install({ time: new Date("2027-04-16T04:00:00Z") });
-  await page.addInitScript(({ key, data }) => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([data]));
-  }, { key: TRIPS_STORAGE_KEY, data: trip });
-  await page.goto("/");
+  await open(page, trip);
   await openSettings(page);
   await page.getByLabel("Visible days").selectOption("7");
   await page.keyboard.press("Escape");

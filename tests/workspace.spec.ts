@@ -1,25 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { failNextSave, open, test } from "./app";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-async function failNextWrite(page: Page, prefix: string) {
-  await page.evaluate((keyPrefix) => {
-    const write = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key.startsWith(keyPrefix)) {
-        Storage.prototype.setItem = write;
-        throw Error("Device is full");
-      }
-      write.call(this, key, value);
-    };
-  }, prefix);
-}
-
 test.use({ reducedMotion: "reduce" });
 
 test("shares each collection's search and filters without losing the working day or scroll", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
   const grid = page.getByLabel("Scroll through trip days and hours");
   const day = page.locator('[data-ag-header="2027-04-06"]');
@@ -61,7 +49,7 @@ test("shares each collection's search and filters without losing the working day
 });
 
 test("offers General by keyboard and creates a new routine on every drop", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const general = page.locator("#planning-sidebar summary").filter({ hasText: /^General/ });
   await general.press("Enter");
   const routines = page.getByRole("group", { name: "General activities" });
@@ -88,7 +76,7 @@ test("offers General by keyboard and creates a new routine on every drop", async
 
 test("restores device preferences and offers the sidebar on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
+  await open(page);
   await button(page, "Next day").click();
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await page.getByLabel("Library type").selectOption("hotel");
@@ -112,29 +100,30 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
-test("a failed device save keeps the draft and never reports it saved", async ({ page }) => {
-  await page.goto("/");
+test("a failed save keeps the draft and never reports it saved", async ({ page }) => {
+  await open(page);
   await button(page, "New activity").click();
   const name = page.getByLabel("Activity name", { exact: true });
   await name.fill("Kyoto gardens");
-  await failNextWrite(page, "itinit.trips.");
+  await failNextSave(page, "The server is full");
   await button(page, "Add").click();
-  await expect(page.getByText("Device is full")).toBeVisible();
+  await expect(page.getByText("The server is full")).toBeVisible();
   await expect(page.locator(".save-state")).toHaveText("Not saved");
   await expect(name).toHaveValue("Kyoto gardens");
   await button(page, "Retry").click();
-  await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
   await expect(page.getByText("Kyoto gardens", { exact: true })).toHaveCount(1);
 });
 
 test("keeps a failed interest update visible across tabs and reloads it without writing", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const heart = button(page, "Interested in Kyoto Railway Museum");
   await expect(heart).toBeEnabled();
-  await failNextWrite(page, "itinit.interest.");
+  await page.route("**/rpc/itinit_set_activity_interest", (route) =>
+    route.fulfill({ status: 500, json: { message: "The server is full" } }), { times: 1 });
   const alert = page.getByRole("main").getByRole("alert");
   await heart.click();
-  await expect(alert).toContainText("Device is full");
+  await expect(alert).toContainText("The server is full");
   await button(page, "Transport").click();
   await expect(page.locator(".save-state")).toHaveText("Check activity interest");
   await button(page, "Reload interest").click();
@@ -146,7 +135,7 @@ test("keeps a failed interest update visible across tabs and reloads it without 
 });
 
 test("keeps creation in the same left-hand position across the three desktop tabs", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await expect(button(page, "Edit trip")).toBeEnabled();
   const view = page.locator(".collection-view");
   for (const [width, theme] of [[1280, "Daybreak"], [800, "Rosewood"]] as const) {
@@ -196,7 +185,7 @@ test("keeps creation in the same left-hand position across the three desktop tab
 });
 
 test("follows the sidebar heading, search and view options in visual and keyboard order", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
   for (const [section, name] of [
     ["Activities", "New activity"],
@@ -238,7 +227,7 @@ test("follows the sidebar heading, search and view options in visual and keyboar
 });
 
 test("keeps readable days and stable navigation with the sidebar open and closed", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const nav = page.getByRole("navigation", { name: "Trip sections" });
   const grid = page.locator(".ag-scroll");
   const count = () => grid.evaluate(el => {
@@ -264,7 +253,7 @@ test("keeps readable days and stable navigation with the sidebar open and closed
 });
 
 test("labels rail actions on focus and keeps the header accessible with long trip names", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   const name = "Singapore, Japan and a long weekend in Hong Kong with the whole family";
   await button(page, "Edit trip").click();
   const dialog = page.getByRole("dialog");
@@ -284,15 +273,15 @@ test("labels rail actions on focus and keeps the header accessible with long tri
     for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Account settings", "Settings"]) {
       await expect(button(page, label)).toBeInViewport({ ratio: 0.99 });
     }
-    await expect(page.locator(".save-state")).toHaveText("Saved on this device");
+    await expect(page.locator(".save-state")).toHaveText("Saved");
     expect(await page.locator(".planner").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   }
   await button(page, "My trips").click();
-  await expect(dialog.getByRole("button", { name: /Singapore.*This device/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Singapore.*Kyoto, Japan/ })).toBeVisible();
 });
 
 test("makes room for a fourth day beside a visit without moving navigation on sidebar toggle", async ({ page }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
   await expect(page.locator(".planner")).toHaveAttribute("data-navigation", "tabs");
   await expect(page.locator('[data-ag-header="2027-04-08"]')).toBeInViewport({ ratio: 0.99 });

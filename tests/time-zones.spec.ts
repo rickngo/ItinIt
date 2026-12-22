@@ -1,13 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { open, test } from "./app";
 import { agendaItems, localEndpoint, ticketEndpoint } from "../lib/model";
 import { mergeEdit, moveEntry, updateTripDetails } from "../lib/planning";
-import { sampleTrip } from "../lib/seed";
+import { sampleTrip } from "./sampleTrip";
 
 test("selects destination zones on create and edit without the browser's zone list", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Intl, "supportedValuesOf", { value: undefined });
   });
-  await page.goto("/");
+  await open(page);
   await page.getByRole("banner").getByRole("button", { name: "My trips" }).click();
   const form = page.getByRole("dialog");
   await form.getByRole("button", { name: "Create trip" }).click();
@@ -59,7 +60,7 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
 test("converts a booking across midnight and keeps the confirmation when the visit moves", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
   await page.getByRole("button", { name: "More options" }).click();
   const form = page.getByRole("dialog");
@@ -96,7 +97,7 @@ test("converts a booking across midnight and keeps the confirmation when the vis
 test("places a date-line flight and overnight connection and labels each change of clock", async ({
   page,
 }) => {
-  await page.goto("/");
+  await open(page);
   await page.getByRole("button", { name: "Transport", exact: true }).click();
   const form = page.getByRole("dialog");
   for (const [from, to, day, departure, arrivalDay, arrival] of [
@@ -164,7 +165,7 @@ test.describe("phone time-zone picker", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test("fits six unique zone suggestions and supports touch and search", async ({ page }) => {
-    await page.goto("/");
+    await open(page);
     await page.getByRole("button", { name: "Edit trip", exact: true }).click();
     const zone = page.getByRole("combobox", { name: "Destination time zone" });
     await zone.tap();

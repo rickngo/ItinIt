@@ -1,20 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
-import { decodeTrip, TRIPS_STORAGE_KEY } from "../lib/model";
-import { sampleTrip } from "../lib/seed";
+import { expect, type Page } from "@playwright/test";
+import { open, read, test } from "./app";
+import { sampleTrip } from "./sampleTrip";
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 const group = (p: Page) => p.getByLabel("Group by", { exact: true });
 const headings = (p: Page) => p.locator(".activity-group button");
-const read = async (p: Page) => decodeTrip(await p.evaluate(
-  key => JSON.parse(localStorage.getItem(key)!)[0], TRIPS_STORAGE_KEY,
-));
 
 async function start(page: Page, trip = sampleTrip) {
-  await page.addInitScript(({ key, trip }) => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([trip]));
-  }, { key: TRIPS_STORAGE_KEY, trip });
-  await page.goto("/");
+  await open(page, trip);
   await button(page, "Activities").click();
 }
 

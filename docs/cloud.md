@@ -2,14 +2,14 @@
 
 This page covers setup and database rules. [How sign-in and sharing work](sharing.md) explains the design in plain terms, including its limits, decisions and plan.
 
-The agenda and activity library work with browser storage immediately. To enable cloud trips, use a Supabase project and credentials for a Google OAuth web client.
+Planning needs this setup, because trips live only in the cloud. Use a Supabase project and credentials for a Google OAuth web client.
 
-1. Apply the SQL files in `supabase/migrations` to the selected project in filename order. The first migration creates trips and editor access. The second stores activities and agenda entries in individually versioned rows. The third exposes transport endpoints and subcategory icons on public itineraries. The fourth stores each traveler's interest in a saved activity. The fifth validates group splits. The sixth, [separate plans](../supabase/migrations/202612170001_separate_plans.sql), supports multi-day periods, validates attendance exceptions and projects anonymous schedules. The seventh, [accommodation](../supabase/migrations/202612170002_accommodation.sql), validates stay guests, options and private overnight overrides. The eighth, [transport](../supabase/migrations/202612180001_transport.sql), validates journeys, local dates, connections and per-leg passengers. The ninth, [traveler links](../supabase/migrations/202612180002_traveler_links.sql), adds private account associations and protects the roster. The tenth, [joining and owner corrections](../supabase/migrations/202612180003_joining.sql), adds account names, first-join behavior and owner reassignment. Apply all ten before enabling this client for cloud planning. Older projections can show a candidate as the chosen hotel or expose private group labels. Existing cloud trips upgrade on their next edit.
+1. Apply the SQL files in `supabase/migrations` to the selected project in filename order. The first migration creates trips and editor access. The second stores activities and agenda entries in individually versioned rows. The third exposes transport endpoints and subcategory icons on public itineraries. The fourth stores each traveler's interest in a saved activity. The fifth validates group splits. The sixth, [separate plans](../supabase/migrations/202612170001_separate_plans.sql), supports multi-day periods, validates attendance exceptions and projects anonymous schedules. The seventh, [accommodation](../supabase/migrations/202612170002_accommodation.sql), validates stay guests, options and private overnight overrides. The eighth, [transport](../supabase/migrations/202612180001_transport.sql), validates journeys, local dates, connections and per-leg passengers. The ninth, [traveler links](../supabase/migrations/202612180002_traveler_links.sql), adds private account associations and protects the roster. The tenth, [joining and owner corrections](../supabase/migrations/202612180003_joining.sql), adds account names, first-join behavior and owner reassignment. The eleventh, [sharing](../supabase/migrations/202612220001_sharing.sql), keeps one lasting view link, signals trip members about changes, and lets owners delete a trip and editors leave one. Apply all eleven before using this client. Older projections can show a candidate as the chosen hotel or expose private group labels. Existing cloud trips upgrade on their next edit.
 2. In Supabase Authentication, enable Google. Register the provider callback URL displayed by Supabase as an authorized redirect URI in the Google client. Enter the Google client ID and secret in Supabase. [Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 3. Under Supabase Authentication URL Configuration, set the deployed site origin and allow the development URL used for sign-in, such as `http://localhost:3000/`.
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the project's ignored `.env.local`. See [.env.example](../.env.example). Restart the development server or rebuild the deployment.
-5. Open the account menu and sign in with Google. New trips are saved to the account. To share a device-local trip, choose **Share trip → Save a cloud copy**. The owner can grant editor access by verified Google email. Send the app URL to the invited person. Signing in with that account opens the shared workspace on their next load.
-6. A read-only link shows scheduled plans and excludes private booking details, candidate lists and library-only activities. Creating a new link replaces the previous link; disabling it takes effect on future reads.
+5. Sign in with Google and create a trip. The owner can grant editor access by verified Google email, then copy the message to send. Signing in with that account opens the shared trip.
+6. A read-only link shows scheduled plans and excludes private booking details, candidate lists and library-only activities. Resetting the link replaces it. Turning it off takes effect on future reads.
 
 ## Beta setup
 
@@ -21,13 +21,13 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
    - Authorized redirect URI: `https://<beta-project-ref>.supabase.co/auth/v1/callback`.
 3. **Supabase Auth.** Enable Google with that client's ID and secret. Set the Site URL to the beta origin. Add `<beta-origin>/**` to the redirect URLs, and `http://localhost:3000/**` for local work. If email sign-in is enabled for test accounts, keep **Confirm email** on.
 4. **Vercel.** Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for **Preview** only, limited to the `codex/beta` branch. Leave **Production** unticked. Redeploy, because these values are fixed when the site is built.
-5. **Check.** Sign in, save a cloud copy and reload. Invite a second account. Open a view link signed out, disable it and check that it stops working.
+5. **Check.** Sign in, create a trip and reload. Invite a second account and change the trip in both browsers. Open the view link signed out, turn it off and check that it stops working.
 
 ## Production order
 
 Production is not connected as of December 22, 2026. Separate Supabase projects and Google clients are [decided](sharing.md#decisions). The order below is proposed, and every production step needs the user's approval.
 
-1. Finish the database and app changes in the [sharing plan](sharing.md#plan), and check them on beta.
+1. Check the [sharing plan](sharing.md#plan) on beta.
 2. Create a second Supabase project and apply the same migrations.
 3. Create a second client in the same Google Cloud project, with the production origin and the new project's callback address.
 4. Set the production Site URL and redirect URL in the new Supabase project. Enable Google only. Do not add localhost or beta addresses.
@@ -36,17 +36,21 @@ Production is not connected as of December 22, 2026. Separate Supabase projects 
 
 ## Collaboration and database rules
 
-Updates to separate records can merge across editors. Concurrent changes to the same record are reported for review. A region move commits the outing and its timed visits together. The warning preference belongs to the signed-in account or the local browser when signed out.
+Updates to separate records can merge across editors. Concurrent changes to the same record are reported for review. A region move commits the outing and its timed visits together. The warning preference belongs to the signed-in account.
 
 Trip owners and invited editors can see each other's activity interest and change their own. The interest belongs to the saved activity and is removed when that activity is deleted. It stays private to the planning workspace when a public link is active.
 
 Traveler profiles describe participation only. An editor can add a guest by name without granting access. Profile selection is stored in session storage per trip and signed-in viewer. Switching profiles never changes the authenticated account or its activity interest.
 
+### Live signals
+
+The eleventh migration adds one read policy on `realtime.messages`. An account can receive private broadcasts only on the topic `itinit:<its own ID>`. It cannot send any. Triggers on trips, editors and activity interest call `realtime.send` for each current member. The payload holds only the trip ID and revision. `realtime.send` reports a failure as a warning, so a Realtime problem never blocks a save. Realtime must be enabled for the project. No table is added to a publication.
+
 ## Traveler identity and account linking
 
-The ninth migration keeps existing traveler IDs and assignments in place. It links a legacy `member-<uuid>` profile only for the current owner or an accepted editor on that trip. Saving a cloud copy maps the device profile to its uploader. Names alone never establish an association. A suggestion in the joining prompt requires the person to choose it.
+The ninth migration keeps existing traveler IDs and assignments in place. It links a legacy `member-<uuid>` profile only for the current owner or an accepted editor on that trip. Names alone never establish an association. A suggestion in the joining prompt requires the person to choose it.
 
-The tenth migration leaves existing trip documents, profile IDs, decisions and account associations in place. New cloud trips link the creator on the initial save. A cloud copy reuses the uploader’s device profile if present. A verified editor accepts a pending invitation during `itinit_load_trips`. Only that first acceptance can create a traveler automatically. The database locks the trip before the invitation, checks for unlinked profiles and, if there are none, creates and links a traveler in the same transaction. The new traveler joins the original group in each split. Existing assignments and reservations stay intact. **I'm just helping plan** releases the link while preserving the traveler and access. Reloading cannot recreate a link.
+The tenth migration leaves existing trip documents, profile IDs, decisions and account associations in place. New cloud trips link the creator on the initial save. A verified editor accepts a pending invitation during `itinit_load_trips`. Only that first acceptance can create a traveler automatically. The database locks the trip before the invitation, checks for unlinked profiles and, if there are none, creates and links a traveler in the same transaction. The new traveler joins the original group in each split. Existing assignments and reservations stay intact. **I'm just helping plan** releases the link while preserving the traveler and access. Reloading cannot recreate a link.
 
 `itinit_account_name` reads the caller's saved names or Google account defaults. `itinit_save_name` accepts changes only for the authenticated account at the reviewed name revision. A conflict shows the newer name and retains the draft. The private workspace supplies itinerary labels separately from the editable trip. Only the owner gets the accepted member list with account emails and the corresponding profile IDs. The public itinerary projection is unchanged.
 
