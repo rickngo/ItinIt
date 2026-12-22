@@ -76,7 +76,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   margin-left: auto;
   flex-shrink: 0;
 }
-.trip-actions button, .tabs button, .day-pager button, .general button {
+.trip-actions > button, .tabs button, .day-pager button, .general button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -89,7 +89,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   color: var(--warm-muted);
   font-weight: 500;
 }
-.trip-actions button:is(:hover,:focus-visible), .tabs button:hover,
+.trip-actions > button:is(:hover,:focus-visible), .tabs button:hover,
 .day-pager button:enabled:hover, .general button:hover {
   background: var(--selected);
   color: var(--action);
@@ -235,10 +235,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .trip-identity p { flex: none; max-width: 100%; font-weight: 500; }
   .trip-identity p span { display: none; }
   .trip-actions { margin-left: 0; gap: 4px; }
-  .edit-trip { --action-hint: attr(aria-label); }
   .trip-view-tools { gap: 8px; }
-  .topbar .legend-settings { border: 1px solid var(--line); color: var(--ink); background: var(--paper); padding-inline: 9px; }
-  .topbar .legend-settings:hover { background: var(--selected); }
 }
 @media (min-width: 731px) and (max-width: 1540px) {
   .trip-identity { flex-direction: column; align-items: start; gap: 0; }
@@ -252,9 +249,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .topbar .recovery .activity-link span { display: none; }
 }
 @media (min-width: 731px) and (max-width: 970px) {
-  .topbar .trip-actions .share-trip { padding-inline: 8px; }
-  .share-trip span { display: none; }
-  .share-trip { --action-hint: attr(aria-label); }
   .topbar .wordmark { padding-right: 10px; }
   .trip-view-tools .save-state { max-width: 112px; }
 }
@@ -467,7 +461,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .trip-identity h1 { font-size: 1.25rem; }
   .trip-actions, .tabs, .agenda-nav { width: 100%; }
   .trip-actions, .tabs { justify-content: space-between; gap: 2px; }
-  .trip-actions button, .tabs button { font-size: .75rem; padding-inline: 2px; min-height: 36px; }
+  .trip-actions > button, .tabs button { font-size: .75rem; padding-inline: 2px; min-height: 36px; }
   .agenda-range { display: none; }
   .board-heading { padding: 3px 10px; gap: 2px; }
   .trip-view-tools { margin-left: 0; width: 100%; justify-content: space-between; }
@@ -485,7 +479,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .collection-view .full .shelf-heading h2 { font-size: 1.25rem; }
 }
 @media (max-width: 365px) {
-  .trip-actions button:has(svg + svg) svg, .zone svg { display: none; }
+  .trip-actions > button:has(svg + svg) svg, .zone svg { display: none; }
   .tabs button { font-size: .6875rem; }
 }
 

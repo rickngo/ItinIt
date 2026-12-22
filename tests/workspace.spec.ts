@@ -100,10 +100,10 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await page.getByLabel("Library type").selectOption("hotel");
   await button(page, "Collapse sidebar").click();
-  await button(page, "Appearance").click();
+  await button(page, "Settings").click();
   await button(page, "Dark").click();
   await page.reload();
-  await button(page, "Appearance").click();
+  await button(page, "Settings").click();
   await expect(button(page, "Dark")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.keyboard.press("Escape");
@@ -158,9 +158,9 @@ test("keeps creation in the same left-hand position across the three desktop tab
   const view = page.locator(".collection-view");
   for (const [width, theme] of [[1280, "Daybreak"], [800, "Rosewood"]] as const) {
     await page.setViewportSize({ width, height: 800 });
-    await button(page, "Appearance").click();
+    await button(page, "Settings").click();
     await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
-    await button(page, "Close appearance").click();
+    await button(page, "Close settings").click();
     const positions = [];
     for (const [tab, name] of [
       ["Activities", "New activity"],
@@ -280,7 +280,7 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   for (const width of [1440, 1280, 1024, 800, 390]) {
     await page.setViewportSize({ width, height: 640 });
     const switcher = width <= 730 ? "My trips" : name + " · My trips";
-    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Account settings", "Appearance"]) {
+    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Account settings", "Settings"]) {
       await expect(button(page, label)).toBeInViewport({ ratio: 0.99 });
     }
     await expect(page.locator(".save-state")).toHaveText("Saved on this device");

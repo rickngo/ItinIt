@@ -9,7 +9,7 @@ const visit = (page: Page, name: string) => page.locator(".ag-event").filter({ h
 const grid = (page: Page) => page.getByLabel("Scroll through trip days and hours");
 
 async function openSettings(page: Page) {
-  if (!(await page.locator("#appearance").isVisible())) await button(page, "Appearance").click();
+  if (!(await page.locator("#settings-menu").isVisible())) await button(page, "Settings").click();
 }
 
 test("keeps the horizontal position when dropping a Library activity or moving its visit", async ({ page }) => {
@@ -300,6 +300,7 @@ test("previews overlaps during real resizing, keeps an intentional conflict and 
   const handle = button(page, "Resize Morning coffee");
   await openSettings(page);
   await page.getByLabel("Grid zoom").selectOption("Compact");
+  await page.keyboard.press("Escape");
   const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
   const grip = (await handle.boundingBox())!;
   await page.mouse.move(grip.x + 10, grip.y + 3);
@@ -352,6 +353,7 @@ test("keeps small Fit day openings clickable and Now clear of a booked activity"
   await page.keyboard.press("Escape");
   await openSettings(page);
   await page.getByLabel("Grid zoom").selectOption("Fit day");
+  await page.keyboard.press("Escape");
   const opening = button(page, "Add activity on 2027-04-06 at 9:30 AM · 30m gap");
   const box = (await opening.boundingBox())!;
   expect(box.height).toBeLessThan(24);

@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { Moon, Settings, Sun, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, Moon, Settings, Sun, X } from "lucide-react";
 
 const designs = {
   daybreak: "Daybreak",
@@ -80,64 +80,88 @@ export function useAppearance() {
   return { ...value, unsaved, change };
 }
 
-export function Appearance({
-  settings, children, onClose,
+export type SettingsPage = { title: string; content: ReactNode; back: () => void };
+
+/** One settings menu. A page replaces the list until the traveler applies it or goes back. */
+export function SettingsMenu({
+  appearance, page, children, onClose,
 }: {
+  appearance: ReturnType<typeof useAppearance>;
+  page?: SettingsPage;
   children?: ReactNode;
   onClose?: () => void;
-  settings: ReturnType<typeof useAppearance>;
 }) {
-  const { design, dark, illustration, change, unsaved } = settings;
+  const { design, dark, illustration, change, unsaved } = appearance;
+  const menu = useRef<HTMLElement>(null);
+  const opened = useRef<string>(undefined);
+  const title = page?.title;
+  useLayoutEffect(() => {
+    // Going back removes the focused control, so return to the row that opened the page.
+    if (!title && opened.current && menu.current?.matches(":popover-open"))
+      menu.current.querySelector<HTMLElement>(`[aria-label="${opened.current}"]`)?.focus();
+    opened.current = title;
+  }, [title]);
   return (
     <>
       <button
-        className="appearance-toggle"
-        aria-label="Appearance"
-        popoverTarget="appearance"
-        title="Appearance and view settings"
+        className="settings-toggle"
+        aria-label="Settings"
+        popoverTarget="settings-menu"
       >
-        <Settings size={17} aria-hidden="true" />
+        <Settings size={16} aria-hidden="true" />
       </button>
       <section
+        ref={menu}
         onToggle={event => { if (event.newState === "closed") onClose?.(); }}
         popover="auto"
-        id="appearance"
+        id="settings-menu"
         role="dialog"
-        aria-labelledby="appearance-heading"
+        aria-labelledby="settings-heading"
       >
         <header>
-          <h2 id="appearance-heading">Appearance</h2>
+          {page && <button type="button" aria-label="Back to settings" onClick={page.back}>
+            <ChevronLeft size={17} />
+          </button>}
+          <h2 id="settings-heading">{title ?? "Settings"}</h2>
           <button
-            aria-label="Close appearance"
-            popoverTarget="appearance"
+            aria-label="Close settings"
+            popoverTarget="settings-menu"
             popoverTargetAction="hide"
           >
             <X size={17} />
           </button>
         </header>
-        <p>Applies to all your trips in this browser.</p>
-        <label>Theme
-          <select aria-label="Theme" value={design} onChange={event => change({ design: event.target.value as Design })}>
-            {(Object.keys(designs) as Design[]).map(id => <option key={id} value={id}>{designs[id]}</option>)}
-          </select>
-        </label>
-        {design !== "explorer" && <label>
-          <input
-            type="checkbox"
-            checked={illustration}
-            onChange={(e) => change({ illustration: e.target.checked })}
-          />
-          Show trip illustration
-        </label>}
-        <div className="appearance-modes" role="group" aria-label="Color mode">
-          <button aria-pressed={!dark} onClick={() => change({ dark: false })}>
-            <Sun size={16} /> Light
-          </button>
-          <button aria-pressed={dark} onClick={() => change({ dark: true })}>
-            <Moon size={16} /> Dark
-          </button>
-        </div>
-        {children}
+        {page ? page.content : <>
+          <div className="settings-group" role="group" aria-labelledby="appearance-heading">
+            <h3 id="appearance-heading">Appearance</h3>
+            <label className="settings-row">
+              <span>Theme</span>
+              <select aria-label="Theme" value={design} onChange={event => change({ design: event.target.value as Design })}>
+                {(Object.keys(designs) as Design[]).map(id => <option key={id} value={id}>{designs[id]}</option>)}
+              </select>
+            </label>
+            <div className="settings-row">
+              <span>Color mode</span>
+              <div className="settings-modes" role="group" aria-label="Color mode">
+                <button aria-pressed={!dark} onClick={() => change({ dark: false })}>
+                  <Sun size={14} aria-hidden="true" /> Light
+                </button>
+                <button aria-pressed={dark} onClick={() => change({ dark: true })}>
+                  <Moon size={14} aria-hidden="true" /> Dark
+                </button>
+              </div>
+            </div>
+            {design !== "explorer" && <label className="settings-row">
+              <span>Trip illustration</span>
+              <input
+                type="checkbox"
+                checked={illustration}
+                onChange={(e) => change({ illustration: e.target.checked })}
+              />
+            </label>}
+          </div>
+          {children}
+        </>}
         {unsaved && (
           <p role="alert">
             This change only applies until you reload.{" "}

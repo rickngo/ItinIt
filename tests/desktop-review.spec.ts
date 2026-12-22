@@ -28,9 +28,9 @@ test("retains a visit note across all three themes, a paused draft and a saved r
   const persisted = () => page.evaluate((key) => localStorage.getItem(key), TRIPS_STORAGE_KEY);
   const before = await persisted();
   for (const theme of ["Explorer", "Rosewood", "Daybreak"]) {
-    await button(page, "Appearance").click();
+    await button(page, "Settings").click();
     await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
-    await button(page, "Close appearance").click();
+    await button(page, "Close settings").click();
     await expect(page.locator("html")).toHaveAttribute("data-design", theme.toLowerCase());
     await expect(notes).toHaveValue(text);
     await expect(page.locator(".save-state")).toHaveText("Editing");
@@ -225,7 +225,7 @@ test("keeps Custom keyboard controls above Apply at laptop zoom with the editor 
   await page.setViewportSize({ width: 1024, height: 640 });
   await openPlanner(page);
   await event(page, "Morning coffee").click();
-  await button(page, "Appearance").press("Enter");
+  await button(page, "Settings").press("Enter");
   await button(page, "Card style").press("Enter");
   await button(page, "Custom").press("Enter");
   const fields = page.locator(".ag-fields input");
@@ -240,7 +240,7 @@ test("keeps Custom keyboard controls above Apply at laptop zoom with the editor 
     );
   }
   await page.keyboard.press("Escape");
-  await expect(button(page, "Appearance")).toBeFocused();
+  await expect(button(page, "Settings")).toBeFocused();
 });
 
 test("pauses a stay comparison on close and discards it only with Cancel", async ({

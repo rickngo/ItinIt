@@ -31,28 +31,28 @@ test("keeps theme, light level and illustration personal without changing trips 
   await expect(page.locator(".trip-art .mountains")).toBeVisible();
   await expect(event).toHaveCSS("--ag-accent", "#c44267");
   const before = await trips(page);
-  await button(page, "Appearance").press("Enter");
+  await button(page, "Settings").press("Enter");
   await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("daybreak");
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
   await expect(page.locator(".trip-art .blossom")).toBeVisible();
   await expect(button(page, "Dark")).toHaveAttribute("aria-pressed", "true");
   await expect(event).toHaveCSS("border-left-width", "0px");
   await expect(event).toHaveCSS("--ag-accent", "#c44267");
-  await page.getByLabel("Show trip illustration").uncheck();
+  await page.getByLabel("Trip illustration").uncheck();
   await button(page, "Light").click();
   await page.keyboard.press("Escape");
-  await expect(button(page, "Appearance")).toBeFocused();
+  await expect(button(page, "Settings")).toBeFocused();
   expect(await trips(page)).toBe(before);
   await page.reload();
   await expect(html).toHaveAttribute("data-design", "rosewood");
   await expect(html).toHaveAttribute("data-theme", "light");
   await expect(page.locator(".trip-art")).toHaveCount(0);
   await expect(event).toHaveCSS("--ag-accent", "#c44267");
-  await button(page, "Appearance").click();
+  await button(page, "Settings").click();
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Daybreak" });
   await expect(html).toHaveAttribute("data-design", "daybreak");
   await expect(button(page, "Light")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByLabel("Show trip illustration")).not.toBeChecked();
+  await expect(page.getByLabel("Trip illustration")).not.toBeChecked();
 });
 
 test("recovers a failed theme preference and follows the top navigation order", async ({
@@ -71,14 +71,14 @@ test("recovers a failed theme preference and follows the top navigation order", 
       write.call(this, key, value);
     };
   });
-  await button(page, "Appearance").click();
+  await button(page, "Settings").click();
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
-  await expect(page.locator("#appearance").getByRole("alert")).toContainText(
+  await expect(page.locator("#settings-menu").getByRole("alert")).toContainText(
     "until you reload",
   );
   await expect(page.locator("html")).toHaveAttribute("data-design", "rosewood");
   await button(page, "Retry saving").click();
-  await expect(page.locator("#appearance").getByRole("alert")).toHaveCount(0);
+  await expect(page.locator("#settings-menu").getByRole("alert")).toHaveCount(0);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-design", "rosewood");
   await page.getByRole("link", { name: "ItinIt home" }).focus();
@@ -95,7 +95,7 @@ test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
   await page.goto("/");
   await expect(button(page, "Edit trip")).toBeEnabled();
   await button(page, "Legend").focus();
-  for (const label of ["Edit trip", "Share trip", "Account settings", "Appearance"]) {
+  for (const label of ["Edit trip", "Share trip", "Account settings", "Settings"]) {
     await page.keyboard.press("Tab");
     const action = button(page, label);
     await expect(action).toBeFocused();
@@ -103,10 +103,10 @@ test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
   }
 });
 
-test("keeps Appearance below its toggle and scrollable on short screens", async ({ page }) => {
+test("keeps Settings below its toggle and scrollable on short screens", async ({ page }) => {
   await page.goto("/");
-  const toggle = button(page, "Appearance");
-  const menu = page.getByRole("dialog", { name: "Appearance" });
+  const toggle = button(page, "Settings");
+  const menu = page.getByRole("dialog", { name: "Settings" });
   for (const [width, height] of [[1440, 900], [1024, 640], [800, 420], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await toggle.click();
@@ -122,6 +122,25 @@ test("keeps Appearance below its toggle and scrollable on short screens", async 
   }
 });
 
+test("opens Planning hours and Card style as pages of one settings menu", async ({ page }) => {
+  await page.goto("/");
+  await button(page, "Settings").click();
+  const menu = page.locator("#settings-menu");
+  for (const name of ["Planning hours", "Card style"]) {
+    await button(page, name).click();
+    await expect(menu.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(page.getByLabel("Theme", { exact: true })).toHaveCount(0);
+    if (name === "Planning hours") {
+      for (const label of ["Start", "End"])
+        expect((await menu.getByLabel(label).boundingBox())!.width).toBeGreaterThan(100);
+    }
+    await button(page, "Back to settings").click();
+    await expect(button(page, name)).toBeFocused();
+  }
+  await page.getByLabel("Grid zoom").selectOption("Compact");
+  await expect(menu).toBeVisible();
+});
+
 test("keeps an open visit draft and the original ticket while switching themes", async ({
   page,
 }) => {
@@ -132,12 +151,12 @@ test("keeps an open visit draft and the original ticket while switching themes",
     .locator(".activity-panel:visible")
     .getByLabel("Day", { exact: true });
   await day.fill("2027-04-08");
-  await button(page, "Appearance").click();
+  await button(page, "Settings").click();
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Explorer" });
   await expect(page.locator(".trip-art")).toHaveCount(0);
   await button(page, "Dark").click();
-  await button(page, "Close appearance").click();
+  await button(page, "Close settings").click();
   await expect(day).toHaveValue("2027-04-08");
   await button(page, "Save changes").click();
   await button(page, "Confirm move").click();
@@ -189,7 +208,7 @@ test("tints regular visits and matches possible stops to the active theme", asyn
   const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" }).first();
   const stops = page.getByTitle("Possible stops").first();
   for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
-    await button(page, "Appearance").click();
+    await button(page, "Settings").click();
     await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
     for (const mode of ["Light", "Dark"]) {
       await button(page, mode).click();
@@ -207,7 +226,7 @@ test("tints regular visits and matches possible stops to the active theme", asyn
       await expect(stops).toHaveCSS("color", expected.color);
       await stops.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath(theme + "-" + mode + ".png") });
-      if (mode === "Light") await button(page, "Appearance").click();
+      if (mode === "Light") await button(page, "Settings").click();
     }
   }
 });

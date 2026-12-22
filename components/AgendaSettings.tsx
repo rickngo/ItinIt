@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CheckCircle2, List, Maximize2, Minimize2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronRight, List, Maximize2, Minimize2 } from "lucide-react";
 import { z } from "zod";
 import { flightLandings, formatTime, localEndpoint, zoneAtInstant, type Trip } from "@/lib/model";
 import { CardSample, cardSettings, type CardSettings } from "./AgendaCard";
+import type { SettingsPage } from "./Appearance";
 import type { Palette } from "./CategoryColors";
 
 const densities = ["Auto", "1", "3", "5", "7"] as const;
@@ -51,7 +52,7 @@ export function useAgendaSettings(trip: Trip, traveler: string, person?: string)
   const agenda = usePreference("itinit.agenda." + key, settings, initialSettings);
   const cards = usePreference("itinit.cards." + traveler, cardSettings, defaultCards);
   const [mode, setReview] = useState<boolean | "everyone">(false);
-  const [panel, setPanel] = useState<"display" | "hours" | "style">();
+  const [panel, setPanel] = useState<"hours" | "style">();
   const [now, setNow] = useState<{ day: string; time: string }>();
   useEffect(() => {
     setReview(false);
@@ -116,36 +117,48 @@ export function AgendaControls({ settings: s, onReview }: { settings: Controls; 
   </div>;
 }
 
-export function AgendaDisplay({ settings: s, colors }: { settings: Controls; colors: Palette }) {
-  const root = useRef<HTMLFieldSetElement>(null);
+/** The View rows of the settings menu. */
+export function ViewSettings({ settings: s }: { settings: Controls }) {
+  return <div className="settings-group" role="group" aria-labelledby="view-heading">
+    <h3 id="view-heading">View</h3>
+    <label className="settings-row">
+      <span>Visible days</span>
+      <select aria-label="Visible days" value={s.days} onChange={e => s.change({ days: e.target.value as AgendaSettings["days"] })}>
+        {densities.map(n => <option key={n} value={n}>{n === "Auto" ? n : n + (n === "1" ? " day" : " days")}</option>)}
+      </select>
+    </label>
+    {!s.list && <label className="settings-row">
+      <span>Grid zoom</span>
+      <select aria-label="Grid zoom" value={s.zoom} onChange={e => s.change({ zoom: e.target.value as AgendaSettings["zoom"] })}>
+        {zooms.map(z => <option key={z}>{z}</option>)}
+      </select>
+    </label>}
+    <button className="settings-row" aria-label="Planning hours" onClick={() => s.setPanel("hours")}>
+      <span>Planning hours</span>
+      <span className="settings-value">{formatTime(s.start)} – {formatTime(s.end)}<ChevronRight size={15} aria-hidden="true" /></span>
+    </button>
+    <button className="settings-row" aria-label="Card style" onClick={() => s.setPanel("style")}>
+      <span>Card style</span>
+      <span className="settings-value">{s.cards.style}<ChevronRight size={15} aria-hidden="true" /></span>
+    </button>
+  </div>;
+}
+
+export function viewSettingsPage(s: Controls, colors: Palette): SettingsPage | undefined {
   const back = () => s.setPanel(undefined);
-  function close() {
+  function finish() {
     back();
-    root.current?.closest<HTMLElement>("[popover]")?.hidePopover();
+    document.getElementById("settings-menu")?.hidePopover();
   }
-  return <fieldset ref={root} className="agenda-display">
-    <legend>View</legend>
-    {s.panel === "hours" ? <Hours settings={s} close={close} /> :
-      s.panel === "style" ? <Styles initial={s.cards} colors={colors} close={back}
-        apply={value => { s.saveCards(value); close(); }} /> : <>
-        <label>Visible days
-          <select aria-label="Visible days" value={s.days} onChange={e => s.change({ days: e.target.value as AgendaSettings["days"] })}>
-            {densities.map(n => <option key={n} value={n}>{n === "Auto" ? n : n + (n === "1" ? " day" : " days")}</option>)}
-          </select>
-        </label>
-        {!s.list && <label>Grid zoom
-          <select aria-label="Grid zoom" value={s.zoom} onChange={e => { s.change({ zoom: e.target.value as AgendaSettings["zoom"] }); close(); }}>
-            {zooms.map(z => <option key={z}>{z}</option>)}
-          </select>
-        </label>}
-        <button aria-label="Planning hours" onClick={() => s.setPanel("hours")}>
-          Planning hours <span>{formatTime(s.start)} – {formatTime(s.end)}</span>
-        </button>
-        <button aria-label="Card style" onClick={() => s.setPanel("style")}>
-          Card style <span>{s.cards.style}</span>
-        </button>
-      </>}
-  </fieldset>;
+  if (s.panel === "hours") return {
+    title: "Planning hours", back,
+    content: <Hours settings={s} cancel={back} finish={finish} />,
+  };
+  if (s.panel === "style") return {
+    title: "Card style", back,
+    content: <Styles initial={s.cards} colors={colors} close={back}
+      apply={value => { s.saveCards(value); finish(); }} />,
+  };
 }
 
 function Actions({ close, children }: { close: () => void; children: ReactNode }) {
@@ -156,20 +169,19 @@ function Actions({ close, children }: { close: () => void; children: ReactNode }
   </footer>;
 }
 
-function Hours({ settings, close }: { settings: Controls; close: () => void }) {
+function Hours({ settings, cancel, finish }: { settings: Controls; cancel: () => void; finish: () => void }) {
   const [start, setStart] = useState(settings.start);
   const [end, setEnd] = useState(settings.end);
   return <form className="ag-options ag-hours" aria-label="Planning hours" onSubmit={e => {
     e.preventDefault();
     settings.change({ start, end });
-    close();
+    finish();
   }}>
-    <strong>Planning hours</strong>
     <div>
       <label>Start <input autoFocus required type="time" value={start} onChange={e => setStart(e.target.value)} /></label>
       <label>End {end <= start && "(next day)"} <input required type="time" value={end} onChange={e => setEnd(e.target.value)} /></label>
     </div>
-    <Actions close={close}>Earlier and later plans stay visible.</Actions>
+    <Actions close={cancel}>Earlier and later plans stay visible.</Actions>
   </form>;
 }
 

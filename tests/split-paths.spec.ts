@@ -67,7 +67,7 @@ async function plans(page: Page) {
 }
 
 async function openSettings(page: Page) {
-  if (!(await page.locator("#appearance").isVisible())) await button(page, "Appearance").click();
+  if (!(await page.locator("#settings-menu").isVisible())) await button(page, "Settings").click();
 }
 
 test("splits from a visit, schedules parallel visits, previews and changes membership, then reunites", async ({ page }) => {
@@ -204,6 +204,7 @@ test("retains working day and zoom across profiles, tabs and reloads but resets 
   await page.keyboard.press("Escape");
   await openSettings(page);
   await page.getByLabel("Grid zoom").selectOption("Detailed");
+  await page.keyboard.press("Escape");
   await button(page,"Next day").click();
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await profile(page).selectOption({label:"Maya"});

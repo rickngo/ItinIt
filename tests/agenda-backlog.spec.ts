@@ -409,14 +409,16 @@ test("keeps the Gion walk on its time lines during edits and a canceled drag", a
   await expect(heading).toBeHidden();
   await expect(reveal).toBeFocused();
 
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Grid zoom").selectOption("Fit day");
+  await page.keyboard.press("Escape");
   await expect(walk.locator(".ag-card-copy")).toBeHidden();
   await walk.hover();
   await expect(walk.locator(".ag-visit-focus")).toBeVisible();
   await checkTime(0);
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Grid zoom").selectOption("Comfortable");
+  await page.keyboard.press("Escape");
   await schedule("15:15", "15:30");
   await checkTime(0.25);
   await schedule("16:00", "16:15");

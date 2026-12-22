@@ -46,8 +46,8 @@ import { ItineraryNames } from "./ItineraryNames";
 import { Travelers } from "./Travelers";
 import SplitEditor, { type PlanMode } from "./SplitEditor";
 import Agenda from "./Agenda";
-import { AgendaControls, AgendaDisplay, useAgendaSettings } from "./AgendaSettings";
-import { Appearance, useAppearance } from "./Appearance";
+import { AgendaControls, ViewSettings, useAgendaSettings, viewSettingsPage } from "./AgendaSettings";
+import { SettingsMenu, useAppearance } from "./Appearance";
 import { Swallow, TripArtwork } from "./TripArtwork";
 import { useWorkspace, useWorkspaceLayout } from "./useWorkspace";
 import { startDraftDrag } from "./agendaDrag";
@@ -1113,7 +1113,7 @@ export default function Planner() {
       </span>
       <div className="legend-trigger">
         <button className="legend-settings" aria-label="Legend" title="Legend" onClick={() => show({ kind: "legend" })}>
-          <PaletteIcon size={15} aria-hidden="true" />
+          <PaletteIcon size={16} aria-hidden="true" />
         </button>
         {overlay?.kind !== "legend" && (
           <div className="legend-preview" aria-hidden="true">{categoryKey}</div>
@@ -1178,17 +1178,18 @@ export default function Planner() {
               disabled={disabled} onClick={() => show({ kind: "trip-settings", base: trip })}>
               {compact ? "Edit trip" : <Pencil size={16} />}
             </button>
-            <button className="share-trip" aria-label="Share trip" title="Share trip" onClick={() => show({ kind: "share" })}>
-              <Share2 size={15} aria-hidden="true" />
+            <button className="share-trip" aria-label="Share trip" onClick={() => show({ kind: "share" })}>
+              <Share2 size={16} aria-hidden="true" />
             </button>
             <button className="profile" aria-label="Account settings"
               title={account?.email || "Local workspace · Account settings"}
               onClick={() => show({ kind: "account" })}>
-              {account ? (account.email || "T")[0].toUpperCase() : <CircleUserRound size={18} />}
+              {account ? <span className="initial">{(account.email || "T")[0].toUpperCase()}</span> : <CircleUserRound size={16} />}
             </button>
-            <Appearance settings={appearance} onClose={() => agenda.setPanel(undefined)}>
-              {tab === "agenda" && <AgendaDisplay settings={agenda} colors={colors} />}
-            </Appearance>
+            <SettingsMenu appearance={appearance} onClose={() => agenda.setPanel(undefined)}
+              page={tab === "agenda" ? viewSettingsPage(agenda, colors) : undefined}>
+              {tab === "agenda" && <ViewSettings settings={agenda} />}
+            </SettingsMenu>
           </div>
           {compact && sections}
           {compact && viewTools}

@@ -597,9 +597,9 @@ test("shows split comparison ranges and keeps hotel cards legible in dark mode",
   await open(page, t);
   await expect(segment(page, 6)).toContainText("Night 1 of 4");
   await expect(segment(page, 7)).toContainText("Nights 2–4 of 4");
-  await button(page, "Appearance").click();
+  await button(page, "Settings").click();
   await button(page, "Dark").click();
-  await button(page, "Close appearance").click();
+  await button(page, "Close settings").click();
   await expect(page.getByLabel("Group hotels")).toHaveCSS("background-repeat", "no-repeat");
   await button(page, "Card view").click();
   await expect(page.locator(".hotel-labels")).toBeHidden();
