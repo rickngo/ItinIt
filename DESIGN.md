@@ -95,7 +95,7 @@ Use thin dividers and changes of surface color. Keep the grid flat. Reserve rais
 
 ## Shapes
 
-Use two corner sizes in every theme. Controls, cards, fields, hints and messages use `--radius` (8px). Dialogs, menus, pickers and other pop-ups use `--radius-popup` (14px). Never write another size. Avatars, status dots and color dots are circles, and a surface that fills its container has square corners there. Preserve the calendar’s shared time axis. Never let a minimum card size hide another event or change its apparent start time.
+Use two corner sizes in every theme. Controls, cards, fields, hints and messages use `--radius` (8px). Dialogs, menus, pickers and other pop-ups use `--radius-popup` (14px). Never write another size. Avatars, status dots and color dots are circles, and a surface that fills its container has square corners there. Messages float at the bottom of the page and never push the calendar down. Preserve the calendar’s shared time axis. Never let a minimum card size hide another event or change its apparent start time.
 
 ## Components
 

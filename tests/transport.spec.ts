@@ -103,7 +103,7 @@ test("names each changed leg, keeps a broken connection across rows and protects
   for (const part of ["Tokyo → Odawara", "Odawara → Hakone"])
     await expect(editor(p).locator("footer")).toContainText(part);
   await p.getByRole("button", { name: /Kyoto → Osaka/ }).click();
-  await expect(p.locator(".draft-notice")).toContainText("before the previous arrival");
+  await expect(editor(p).locator(".draft-notice")).toContainText("before the previous arrival");
   await btn(p, "Resume").click();
   await expect(arrival(0)).toHaveValue("10:10");
   await expect(arrival(1)).toHaveValue("10:45");

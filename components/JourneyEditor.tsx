@@ -1,3 +1,4 @@
+import { PausedDraftsRow } from "./PausedDrafts";
 import { useItineraryNames } from "./ItineraryNames";
 import { useId, useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
@@ -236,6 +237,7 @@ export default function JourneyEditor({
           <X size={17} />
         </button>
       </header>
+      <PausedDraftsRow />
       <form
         ref={form}
         noValidate

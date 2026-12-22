@@ -12,6 +12,7 @@ import {
   Plus,
   TrainFront,
   Check,
+  FilePen,
   Clock3,
   TriangleAlert,
   Route,
@@ -37,6 +38,7 @@ import ActivityPicker from "./ActivityPicker";
 import { AccountSettings, JoinedTrip } from "./Account";
 import { ItineraryNames } from "./ItineraryNames";
 import { Travelers } from "./Travelers";
+import { PausedDrafts } from "./PausedDrafts";
 import SplitEditor, { type PlanMode } from "./SplitEditor";
 import Agenda from "./Agenda";
 import { AgendaControls, ViewSettings, useAgendaSettings, viewSettingsPage } from "./AgendaSettings";
@@ -211,6 +213,11 @@ function Workspace({
   const history = usePersonalHistory(historyKey);
   const [deferred, setDeferred] = useState<Set<string>>(() => new Set());
   const [result, setResult] = useState("");
+  useEffect(() => {
+    if (!result) return;
+    const timeout = window.setTimeout(() => setResult(""), 6000);
+    return () => window.clearTimeout(timeout);
+  }, [result]);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   const panels = useVisitPanels(trip.id);
   const { panel } = panels;
@@ -426,7 +433,7 @@ function Workspace({
     const initial = existing ?? { ...blankItem(day,null,"hotel"), activityId:property,
       title:trip.activities.find(a => a.id === property)?.name ?? "" };
     panels.visit({ kind:"item", base:trip, fresh:!existing, initial, travelerId,
-      stayDates:dates, dirty:!!dates || !!property });
+      stayDates:dates, dirty:!!dates });
   }
   const show = (m: Overlay | (VisitEditor & { kind: "picker" })) => {
     if (group.active) group.cancel();
@@ -883,7 +890,7 @@ function Workspace({
       );
       (row || document.querySelector<HTMLButtonElement>(".journeys.full .library-new"))?.focus();
     }
-    if (target === "resume") document.querySelector<HTMLButtonElement>(".paused-drafts button")?.focus();
+    if (target === "resume") document.querySelector<HTMLButtonElement>(".resume-draft")?.focus();
     if (target === "visit") document.querySelector<HTMLElement>(
       ".visit-panel:not([hidden]) form :is(input,textarea,select):enabled",
     )?.focus();
@@ -899,6 +906,33 @@ function Workspace({
     const person = profiles.length > 1 && d.travelerId && labels.get(d.travelerId);
     return [kind, title, date && formatDate(date), person].filter(Boolean).join(" · ");
   }
+  const sideOpen = !!panels.active || panel?.kind === "general" || (panel?.kind === "details" && !!selected);
+  const unfinished = !!entry?.name && !(tab === "activity" ||
+    (tab === "agenda" && workspace.open && (workspace.section === "activity" || workspace.section === "all")));
+  function resume(draft: VisitEditor) {
+    if (draft.initial.category === "transport") navigate("transport");
+    else if (draft.initial.category === "hotel") navigate("hotel");
+    else if (draft.fromAgenda || tab !== "activity") navigate("agenda");
+    agenda.setReview(false);
+    if (draft.travelerId && draft.travelerId !== travelerId && profiles.some(p => p.id === draft.travelerId))
+      switchProfile(draft.travelerId);
+    setResumeId("");
+    draftFocus.current = "visit";
+    panels.visit(draft);
+  }
+  const otherDrafts = otherDraft && (
+    <div className="draft-notice paused-drafts">
+      {paused.length === 1 ? <span>Unsaved {draftLabel(otherDraft)}</span> : (
+        <select aria-label="Unsaved drafts" value={otherDraft.initial.id} onChange={e => setResumeId(e.target.value)}>
+          {paused.map(d => <option key={d.initial.id} value={d.initial.id}>Unsaved {draftLabel(d)}</option>)}
+        </select>
+      )}
+      {otherDraft.journeyError && <span role="alert">{otherDraft.journeyError}</span>}
+      <button type="button" className="activity-link" onClick={() => resume(otherDraft)}>Resume</button>
+    </div>
+  );
+  // With no panel open, unsaved work is one icon in the header. Nothing on the page moves.
+  const resumable = sideOpen ? undefined : otherDraft;
   const unsaved = !!(edits.drafts.length || panels.drafts.length || entry?.name);
   const unsavedAnywhere = !!group.review || edits.hasPending || panels.sessions.some(s => s.dirty) ||
     Object.values(entriesInProgress).some(e => e?.name);
@@ -1054,8 +1088,23 @@ function Workspace({
   );
 
   const saveProblem = Boolean(!online || error || recoveryFailed || group.review?.error || entry?.error || failed || panels.drafts.some(d => d.failed) || interest.error || (overlay && failedEdit === overlay));
+  const resumeLabel = !resumable ? "Unfinished activity"
+    : paused.length > 1 ? paused.length + " unsaved drafts" : "Unsaved " + draftLabel(resumable);
   const viewTools = (
     <div className="trip-view-tools">
+      {/* These come and go, so they sit first and leave the other buttons in place. */}
+      <span className="save-state" role="status"
+        data-problem={saveProblem} title={status}>
+        {saving ? <LoaderCircle size={15} /> : saveProblem ? <TriangleAlert size={15} /> : null}
+        <span className="save-state-message">{status}</span>
+      </span>
+      {(resumable || (unfinished && !sideOpen)) && (
+        <button type="button" className="icon resume-draft ag-hint" aria-label="Resume"
+          aria-description={resumeLabel} data-hint={resumeLabel}
+          onClick={() => resumable ? resume(resumable) : navigate("activity")}>
+          <FilePen size={16} aria-hidden="true" />
+        </button>
+      )}
       <Recovery
         key={historyKey}
         trip={trip}
@@ -1081,11 +1130,6 @@ function Workspace({
           setResult(notice);
         }}
       />
-      <span className="save-state" role="status"
-        data-problem={saveProblem} title={status}>
-        {saving ? <LoaderCircle size={15} /> : saveProblem ? <TriangleAlert size={15} /> : null}
-        <span className="save-state-message">{status}</span>
-      </span>
       <div className="legend-trigger">
         <button className="legend-settings" aria-label="Legend" title="Legend" onClick={() => show({ kind: "legend" })}>
           <PaletteIcon size={16} aria-hidden="true" />
@@ -1170,6 +1214,7 @@ function Workspace({
           {compact && viewTools}
         </header>
         <main className="workspace">
+          <div className="workspace-messages">
           {cloudEntry.automatic && <JoinedTrip entry={cloudEntry} busy={disabled}
             help={() => show({kind:"travelers", helping:true})}
             dismiss={() => void persist(trip,false,trip,{traveler:{action:"dismiss"}})
@@ -1223,30 +1268,12 @@ function Workspace({
               }}>Review edits</button> : <button onClick={() => edits.discard(failed.id)}>Discard draft</button>}
             </div>
           )}
-          {entry?.name && !(tab === "activity" || (tab === "agenda" && workspace.open && (workspace.section === "activity" || workspace.section === "all"))) &&
-            <div className="draft-notice">Unfinished activity
-              <button className="activity-link" onClick={() => navigate("activity")}>Resume</button>
+          {tab === "agenda" && agenda.failedSettings && <div role="alert" className="notice">
+              Your {agenda.failedSettings} changed for this session. This device couldn’t save it.
+              <button className="outline-new" onClick={agenda.retry}>Retry</button>
             </div>}
-          {otherDraft && <div className="draft-notice paused-drafts">
-            {paused.length === 1 ? <span>Unsaved {draftLabel(otherDraft)}</span> : <>
-              <span>{paused.length} unsaved drafts</span>
-              <select aria-label="Unsaved drafts" value={otherDraft.initial.id} onChange={e => setResumeId(e.target.value)}>
-                {paused.map((d, i) => <option key={d.initial.id} value={d.initial.id}>{i + 1}. {draftLabel(d)}</option>)}
-              </select>
-            </>}
-            {otherDraft.journeyError && <span role="alert">{otherDraft.journeyError}</span>}
-            <button className="activity-link" onClick={() => {
-              if (otherDraft.initial.category === "transport") navigate("transport");
-              else if (otherDraft.initial.category === "hotel") navigate("hotel");
-              else if (otherDraft.fromAgenda || tab !== "activity") navigate("agenda");
-              agenda.setReview(false);
-              if (otherDraft.travelerId && otherDraft.travelerId !== travelerId &&
-                profiles.some(p => p.id === otherDraft.travelerId)) switchProfile(otherDraft.travelerId);
-              setResumeId("");
-              draftFocus.current = "visit";
-              panels.visit(otherDraft);
-            }}>Resume</button>
-          </div>}
+          </div>
+          <PausedDrafts.Provider value={otherDrafts}>
           <div className="activity-stage">
           {tab !== "agenda" && (
             <div className="collection-view" onClickCapture={event => {
@@ -1329,10 +1356,6 @@ function Workspace({
               </div>
             </div>
             {tab === "agenda" && <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length}/>}
-            {agenda.failedSettings && <div role="alert" className="notice">
-              Your {agenda.failedSettings} changed for this session. This device couldn’t save it.
-              <button className="outline-new" onClick={agenda.retry}>Retry</button>
-            </div>}
             </div>
             <div className="board-layout">
               <aside inert={group.active && tab==="agenda"} id="planning-sidebar" aria-label="Planning sidebar" hidden={!workspace.open || agenda.review}
@@ -1616,8 +1639,13 @@ function Workspace({
                   cancel();
                 }} />}
             </section>;
-          })}
+          }).map((section, i) => (
+            <PausedDrafts.Provider key={section.key} value={panels.sessions[i] === panels.active ? otherDrafts : null}>
+              {section}
+            </PausedDrafts.Provider>
+          ))}
           </div>
+          </PausedDrafts.Provider>
         </main>
       </div>
       {group.review && (

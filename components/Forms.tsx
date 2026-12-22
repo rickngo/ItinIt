@@ -1,5 +1,6 @@
 "use client";
 
+import { PausedDraftsRow } from "./PausedDrafts";
 import { useItineraryNames } from "./ItineraryNames";
 import {
   useId,
@@ -1571,6 +1572,7 @@ export function ItemForm({
       {headerActions}
       <button className="icon" aria-label="Close panel" title={dirty ? "Keep draft and close" : "Close panel"} disabled={busy} onClick={panel.close}><X size={17}/></button>
     </header>
+    <PausedDraftsRow />
     {content}
     {panel.review}
   </>;

@@ -32,7 +32,7 @@ test("retains a visit note across all three themes, a paused draft and a saved r
   }
   await button(page, "Close panel").click();
   await button(page, "Transport").click();
-  await expect(page.locator(".paused-drafts")).toContainText("Morning coffee");
+  await expect(button(page, "Resume")).toHaveAccessibleDescription(/Morning coffee/);
   expect(await persisted()).toBe(before);
   await button(page, "Resume").press("Enter");
   await expect(notes).toHaveValue(text);
@@ -143,14 +143,41 @@ test("keeps all three paused edits reachable, including notes entered before clo
   }
   await button(page, "Close panel").click();
   await button(page, "Transport").click();
-  const drafts = page.getByLabel("Unsaved drafts");
-  await drafts.selectOption({ index: 2 });
+  await expect(button(page, "Resume")).toHaveAccessibleDescription("3 unsaved drafts");
   await button(page, "Resume").click();
+  const drafts = active(page).getByLabel("Unsaved drafts");
+  for (const [resumed, next] of [["Picnic", "Morning"], ["Morning", "Fushimi"], ["Fushimi", "Picnic"]]) {
+    await expect(active(page).getByLabel("Visit notes")).toHaveValue(new RegExp(resumed));
+    await expect(drafts.locator("option")).toHaveCount(2);
+    const option = await drafts.locator("option").filter({ hasText: next }).getAttribute("value");
+    await drafts.selectOption(option);
+    await button(page, "Resume").click();
+  }
   await expect(active(page).getByLabel("Visit notes")).toHaveValue(
     "Bring cash for Picnic by the canal",
   );
   await button(page, "Cancel").click();
-  await expect(drafts.locator("option")).toHaveCount(2);
+  await expect(button(page, "Resume")).toHaveAccessibleDescription("2 unsaved drafts");
+});
+
+test("closing a stay leaves nothing behind, and unsaved work or a message never moves the calendar", async ({ page }) => {
+  await openPlanner(page);
+  const top = async () => (await page.locator(".ag-scroll").boundingBox())!.y;
+  const undo = async () => (await button(page, "Undo").boundingBox())!.x;
+  const before = [await top(), await undo()];
+  const stay = page.locator(".ag-stay-group button").first();
+  await stay.click();
+  await expect(active(page)).toBeVisible();
+  await button(page, "Close panel").click();
+  await expect(active(page)).toHaveCount(0);
+  await expect(button(page, "Resume")).toHaveCount(0);
+  await event(page, "Morning coffee").click();
+  await active(page).getByLabel("Visit notes").fill("Bring cash");
+  await stay.click();
+  await expect(active(page).locator(".paused-drafts")).toContainText("Morning coffee");
+  await button(page, "Close panel").click();
+  await expect(button(page, "Resume")).toBeVisible();
+  expect([await top(), await undo()]).toEqual(before);
 });
 
 test("flags the original reservation in the saved result, both agenda views and Activities", async ({

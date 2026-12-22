@@ -5,6 +5,7 @@ import { differentStayDates, stayOptions, stayStatus, reusableActivities, type I
 import { DeleteDialogAction, Dialog } from "./Forms";
 import { ActivityField, SaveFeedback } from "./ActivityFields";
 import { placementLabel } from "./activityRows";
+import { PausedDraftsRow } from "./PausedDrafts";
 import { WebsiteLink } from "./WebsiteLink";
 import type { ActivityActions } from "./ActivityCollection";
 import type { Field } from "./useActivityEdits";
@@ -23,6 +24,7 @@ export function PanelHeader({
   disabled: boolean;
 }) {
   return (
+    <>
     <header className="panel-heading">
       <h2>{title}</h2>
       {remove && (
@@ -39,6 +41,8 @@ export function PanelHeader({
         <X size={17} />
       </button>
     </header>
+    <PausedDraftsRow />
+    </>
   );
 }
 
