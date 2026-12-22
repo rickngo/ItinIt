@@ -8,7 +8,7 @@ For the desktop beta, start with the [implementation guide](docs/implementation.
 
 ## Run the planner
 
-Use Node.js 22.12 or later and npm.
+Use Node.js 22.12 to 26 and npm.
 
 ```sh
 npm ci
@@ -61,10 +61,15 @@ Friends’ changes appear without a reload. The last trip opened stays readable 
 
 ```sh
 npm run typecheck
-npm run build
+npm run lint
+npm run test:rules
 npx playwright install chromium
 npm test
 ```
+
+`npm run test:rules` runs the tests tagged `@rules`. They need no browser or build, so they finish in seconds. Tag a new test that way when it doesn't open a page. GitHub runs the type check, the linter and all tests on every push to `codex/beta` and `main` ([workflow](.github/workflows/checks.yml)).
+
+[eslint-suppressions.json](eslint-suppressions.json) counts the findings that were there before the linter. New ones fail. When you fix an old one, run `npx eslint . --prune-suppressions`.
 
 For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100 and 3165 free so Playwright can start the app and a [local cloud fixture](tests/cloudFixture.ts). The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 

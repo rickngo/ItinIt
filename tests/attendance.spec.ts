@@ -18,7 +18,7 @@ const plan: SeparatePlan = { time: time("10:00","14:00"), forId: ids[0], joining
 const [coffee, temple, lunch] = trip.visits;
 const view = (t: Trip, id: string, visit: string) => agendaItems(t,id).filter(v => v.id === visit);
 
-test("linked edits affect every attendee once and preserve explicit guests through membership changes", () => {
+test("linked edits affect every attendee once and preserve explicit guests through membership changes", { tag: "@rules" }, () => {
   const first = planSeparately(trip, plan);
   const split = first.splits[0];
   const linked = changeAttendance(first, split.id, temple.id, ["Sam","Lee","Amy"]);
@@ -43,7 +43,7 @@ test("linked edits affect every attendee once and preserve explicit guests throu
   expect(() => validateTrip(invalid)).toThrow(/attending/);
 });
 
-test("copy keeps the original reservation and never copies its private details", () => {
+test("copy keeps the original reservation and never copies its private details", { tag: "@rules" }, () => {
   const base = structuredClone(trip);
   base.visits[1].bookings = [{ activityId: trip.activities[1].id, reference: "private", ticketTime: temple.time }];
   base.visits[1].notes = "Bring tickets";
@@ -65,7 +65,7 @@ test("copy keeps the original reservation and never copies its private details",
   expect(view(added,"Bea",other.id)).toHaveLength(0);
 });
 
-test("crossing visits stay shared unless explicitly reassigned, nested outings remain intact", () => {
+test("crossing visits stay shared unless explicitly reassigned, nested outings remain intact", { tag: "@rules" }, () => {
   const period = { ...plan, time: time("11:00","17:00") };
   const shared = planSeparately(trip, period);
   expect(view(shared,ids[0],temple.id)).toMatchObject([{ crossing:true, unusualAttendance:true }]);
@@ -79,7 +79,7 @@ test("crossing visits stay shared unless explicitly reassigned, nested outings r
   expect(dissolved.travelers).toEqual(trip.travelers);
 });
 
-test("one multi-day split moves its linked visit once and preserves each local day", () => {
+test("one multi-day split moves its linked visit once and preserves each local day", { tag: "@rules" }, () => {
   const multi = planSeparately(trip,{...plan, time:time("10:00","38:00"),action:"shared"});
   const moved = moveSplit(multi,multi.splits[0].id,"2027-04-07","10:00");
   validateTrip(moved);
@@ -89,7 +89,7 @@ test("one multi-day split moves its linked visit once and preserves each local d
   expect(roundtrip.visits).toHaveLength(trip.visits.length);
 });
 
-test("the old public projection drops private labels", () => {
+test("the old public projection drops private labels", { tag: "@rules" }, () => {
   const t = planSeparately(trip, plan);
   const legacy = {...sampleTrip, splits: t.splits.map(s => ({...s,title:"Private title",
     paths: s.paths.map(p => ({...p, name:"Private name", travelerIds:[]}))}))};

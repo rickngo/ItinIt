@@ -37,7 +37,7 @@ const old: Trip = {
   ],
 };
 
-test("upgrades the original trip with stable IDs, preserving explicit end times and booking notes", () => {
+test("upgrades the original trip with stable IDs, preserving explicit end times and booking notes", { tag: "@rules" }, () => {
   const trip = migrateTrip(old);
   expect(migrateTrip(old)).toEqual(trip);
   expect(clockFields(trip.visits[0].time)).toEqual({
@@ -50,7 +50,7 @@ test("upgrades the original trip with stable IDs, preserving explicit end times 
   expect(trip.visits[0].bookings[0].activityId).toBe(trip.activities[0].id);
 });
 
-test("independent schedule edits merge and a stale edit of the same visit gets rejected", () => {
+test("independent schedule edits merge and a stale edit of the same visit gets rejected", { tag: "@rules" }, () => {
   const base = migrateTrip(old);
   const a = moveEntry(base, "tea", "2027-04-07", "10:00");
   const b = moveEntry(base, "museum", "2027-04-08", "15:00");
@@ -63,7 +63,7 @@ test("independent schedule edits merge and a stale edit of the same visit gets r
   expect(() => mergeEdit(base, a, both)).toThrow(/Someone else changed/);
 });
 
-test("a date-only visit edit preserves elapsed duration across daylight saving", () => {
+test("a date-only visit edit preserves elapsed duration across daylight saving", { tag: "@rules" }, () => {
   const trip = migrateTrip({
     ...old,
     timeZone: "America/New_York",
@@ -82,7 +82,7 @@ test("a date-only visit edit preserves elapsed duration across daylight saving",
   });
 });
 
-test("upgrades existing v2 trips and preserves path membership through visit edits", () => {
+test("upgrades existing v2 trips and preserves path membership through visit edits", { tag: "@rules" }, () => {
   const trip = migrateTrip(old);
   const { splits: _splits, travelers: _travelers, ...beforeSplits } = trip;
   expect(decodeTrip(beforeSplits)).toEqual(trip);
@@ -134,7 +134,7 @@ test("upgrades existing v2 trips and preserves path membership through visit edi
   expect(removed.splits[0].paths[0].visitIds).toEqual([]);
 });
 
-test("a placement cannot overwrite research and an anytime note follows only that occurrence", () => {
+test("a placement cannot overwrite research and an anytime note follows only that occurrence", { tag: "@rules" }, () => {
   const base = migrateTrip(old);
   const research = base.activities[0];
   research.notes = "Shared research";
@@ -153,7 +153,7 @@ test("a placement cannot overwrite research and an anytime note follows only tha
   expect(converted.visits.find(v => v.id === "tea")?.notes).toBe(item.notes);
 });
 
-test("moving a legacy booking twice retains its first confirmed instant, reference and zone", () => {
+test("moving a legacy booking twice retains its first confirmed instant, reference and zone", { tag: "@rules" }, () => {
   const trip = migrateTrip(old);
   trip.visits[0].bookings[0].reference = "FICTIONAL-42";
   const first = moveEntry(trip, "tea", "2027-04-07", "11:30");

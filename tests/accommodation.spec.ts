@@ -37,7 +37,7 @@ const people = addTravelers(
   ["local-traveler", "Maya"].map((id) => ({ ...newRow(bare, id), name: id === "Maya" ? id : "Alex" })),
 );
 
-test("measures the entire overnight window on the departure clock across DST and the date line", () => {
+test("measures the entire overnight window on the departure clock across DST and the date line", { tag: "@rules" }, () => {
   for (const [evening, zone, hours] of [
     ["2027-03-13", "America/New_York", 4],
     ["2027-11-06", "America/New_York", 6],
@@ -70,7 +70,7 @@ test("measures the entire overnight window on the departure clock across DST and
   }
 });
 
-test("stays snapshot split guests, keep their own attendees, and survive cloud copy and competing edits", () => {
+test("stays snapshot split guests, keep their own attendees, and survive cloud copy and competing edits", { tag: "@rules" }, () => {
   const t = structuredClone(people);
   t.splits.push({
     ...newRow(t),
@@ -108,7 +108,7 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
   expect(() => saveStay(first, { ...s, options: [{ activityId: "missing" }] })).toThrow(/properties/);
 });
 
-test("legacy reservations retain their dates and quotes while alternatives move together", () => {
+test("legacy reservations retain their dates and quotes while alternatives move together", { tag: "@rules" }, () => {
   const doc: Partial<Trip> = structuredClone(sampleTrip);
   delete doc.nightOverrides;
   const t = decodeTrip(doc);

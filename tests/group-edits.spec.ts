@@ -60,7 +60,7 @@ function splitTrip() {
   });
 }
 
-test("an outing and its selected child travel once, including untimed stops and reservations", () => {
+test("an outing and its selected child travel once, including untimed stops and reservations", { tag: "@rules" }, () => {
   const t = structuredClone(sampleTrip);
   const v = t.visits[3];
   if (v.plan.kind !== "activity") throw Error();
@@ -82,7 +82,7 @@ test("an outing and its selected child travel once, including untimed stops and 
   expect(changeReview(t, removed).bookings.join()).toContain("TEST");
 });
 
-test("split move and copy cover all paths once, reject escaping visits, and keep shared plans when dissolved", () => {
+test("split move and copy cover all paths once, reject escaping visits, and keep shared plans when dissolved", { tag: "@rules" }, () => {
   const t = splitTrip();
   const split = t.splits[0];
   const ids = [split.id, temple.id, lunch.id];
@@ -111,7 +111,7 @@ test("split move and copy cover all paths once, reject escaping visits, and keep
   validateTrip(dissolved);
 });
 
-test("booked transport and stays preserve original references, protect connections and omit tickets on copies", () => {
+test("booked transport and stays preserve original references, protect connections and omit tickets on copies", { tag: "@rules" }, () => {
   const t = structuredClone(sampleTrip);
   const mode = t.activities.find((a) => a.kind === "transport")!;
   const connected = saveJourney(
@@ -150,7 +150,7 @@ test("booked transport and stays preserve original references, protect connectio
   expect(removed.stays).toHaveLength(0);
 });
 
-test("history rebases only the writer’s intent and rejects stale reviews and new overlaps", () => {
+test("history rebases only the writer’s intent and rejects stale reviews and new overlaps", { tag: "@rules" }, () => {
   const ids = [coffee.id, temple.id];
   const next = changeSelection(sampleTrip, ids, { kind: "shift", minutes: 30 });
   const other = editActivities(sampleTrip, [sampleTrip.activities[0].id], { region: "Central" });
@@ -461,7 +461,7 @@ test("another tab editing a selection during review stops the whole change", asy
   expect(visit(await read(p), temple.id).time).toBe("10:15");
 });
 
-test("bulk activity changes keep custom categories and clear only explicit fields", () => {
+test("bulk activity changes keep custom categories and clear only explicit fields", { tag: "@rules" }, () => {
   const t = structuredClone(sampleTrip);
   t.categories.push({ ...newRow(t, "local"), name: "Local favorites" });
   const ids = t.activities.slice(0, 3).map((a) => a.id);

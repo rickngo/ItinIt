@@ -247,7 +247,7 @@ function train(t: Trip, id: string, start: string, end: string, people?: string[
     travelerIds: people,
   };
 }
-test("requires a single overnight leg, preserves overrides, and rejects broken or competing journey edits", () => {
+test("requires a single overnight leg, preserves overrides, and rejects broken or competing journey edits", { tag: "@rules" }, () => {
   const t = trip(true);
   const first = train(t, "one", "23:00", "02:00", ["local-traveler"]);
   const second = train(t, "two", "27:00", "30:00");
@@ -271,7 +271,7 @@ test("requires a single overnight leg, preserves overrides, and rejects broken o
   expect(() => validateTrip(bad)).toThrow(/only one/);
 });
 
-test("clocks follow only the passenger through the date line and each connecting landing", () => {
+test("clocks follow only the passenger through the date line and each connecting landing", { tag: "@rules" }, () => {
   const t = trip(true);
   const flight = (id: string, from: string, to: string, depart: string, arrive: string): LegPlan => ({
     ...train(t, id, "10:00", "13:00", ["maya"]),
@@ -331,7 +331,7 @@ test("clocks follow only the passenger through the date line and each connecting
   expect(agendaItems(edited, "maya")).toHaveLength(0);
 });
 
-test("reads standalone legacy routes and custom modes without altering the ticket", () => {
+test("reads standalone legacy routes and custom modes without altering the ticket", { tag: "@rules" }, () => {
   const t = trip();
   const planned = saveJourney(t, undefined, [
     { ...train(t, "legacy", "09:00", "10:00"), booked: true, reference: "DEMO" },

@@ -2,12 +2,17 @@
   "name": "itinit",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.12 <27"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "lint": "eslint . --max-warnings 0",
+    "test:rules": "playwright test --config playwright.rules.config.ts"
   },
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
@@ -25,6 +30,8 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/ws": "^8.18.2",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "typescript": "^5.9.0",
     "ws": "^8.23.4"
   }

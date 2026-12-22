@@ -87,7 +87,7 @@ const schedule = (t: Trip, id: string) =>
     .map((r) => r.id)
     .sort();
 
-test("deletion removes only exclusive records and keeps the other travelers’ actual schedules and reservations", () => {
+test("deletion removes only exclusive records and keeps the other travelers’ actual schedules and reservations", { tag: "@rules" }, () => {
   const t = plans();
   const preview = travelerPlans(t, "Amy");
   const labels = preview.flatMap((p) => p.bookings).join();
@@ -121,7 +121,7 @@ test("deletion removes only exclusive records and keeps the other travelers’ a
   expect(t.travelers).toHaveLength(4);
 });
 
-test("ends a split if everyone remaining attends, keeps an unaffected path and clears an empty journey", () => {
+test("ends a split if everyone remaining attends, keeps an unaffected path and clears an empty journey", { tag: "@rules" }, () => {
   const t = plans();
   t.visits[2].attendance = { include: ["Kai", "Rin", "local-traveler"], exclude: [] };
   const only = t.journeys[0].legs.splice(2, 1);
@@ -145,7 +145,7 @@ test("ends a split if everyone remaining attends, keeps an unaffected path and c
     expect(schedule(remaining, person.id)).toEqual(schedule(more, person.id));
 });
 
-test("an excluded attendee does not trigger an unrelated confirmation or change who attends", () => {
+test("an excluded attendee does not trigger an unrelated confirmation or change who attends", { tag: "@rules" }, () => {
   const t = plans();
   const customized = changeAttendance(t, t.splits[0].id, t.visits[1].id, ["Rin", "Kai"]);
   expect(
@@ -158,7 +158,7 @@ test("an excluded attendee does not trigger an unrelated confirmation or change 
     expect(schedule(result, person.id)).toEqual(schedule(customized, person.id));
 });
 
-test("a stale delete, ordinary removal, and personal history cannot recreate a traveler", () => {
+test("a stale delete, ordinary removal, and personal history cannot recreate a traveler", { tag: "@rules" }, () => {
   const t = plans();
   const newer = structuredClone(t);
   newer.visits[1].notes = "Changed";
@@ -176,7 +176,7 @@ test("a stale delete, ordinary removal, and personal history cannot recreate a t
   expect(undo.title).toBe(t.title);
 });
 
-test("undo of a split started with guests preserves the roster and Redo cannot restore a deleted participant", () => {
+test("undo of a split started with guests preserves the roster and Redo cannot restore a deleted participant", { tag: "@rules" }, () => {
   const t = planSeparately(sampleTrip, {
     time: makeRange(sampleTrip.startDate, "10:00", "14:00", sampleTrip.timeZone),
     forId: "Amy",

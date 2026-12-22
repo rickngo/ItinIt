@@ -36,7 +36,7 @@ test("selects destination zones on create and edit without the browser's zone li
   await expect(zone).toHaveValue("Australia/Lord_Howe");
 });
 
-test("zone edits preserve scheduled clock times and cannot merge with stale scheduling", () => {
+test("zone edits preserve scheduled clock times and cannot merge with stale scheduling", { tag: "@rules" }, () => {
   const timeZone = "America/Edmonton";
   const rezoned = updateTripDetails(sampleTrip, { ...sampleTrip, timeZone });
   const saved = mergeEdit(sampleTrip, rezoned, sampleTrip);
@@ -150,7 +150,7 @@ test("places a date-line flight and overnight connection and labels each change 
   ).toBeVisible();
 });
 
-test("handles a westbound date-line crossing and daylight-saving gaps and folds", () => {
+test("handles a westbound date-line crossing and daylight-saving gaps and folds", { tag: "@rules" }, () => {
   const departure = ticketEndpoint("2027-04-06", "12:00", "America/Los_Angeles");
   const arrival = ticketEndpoint("2027-04-07", "15:30", "Asia/Tokyo");
   expect(Date.parse(arrival.instant) - Date.parse(departure.instant)).toBe(11.5 * 3600000);

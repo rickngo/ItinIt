@@ -290,7 +290,7 @@ test.describe("live changes", () => {
   });
 });
 
-test("signals reach current members only, and carry no plans", async () => {
+test("signals reach current members only, and carry no plans", { tag: "@rules" }, async () => {
   const db = await database();
   await db.upgrade();
   const trip = copyTrip(sampleTrip);

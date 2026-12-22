@@ -6,6 +6,9 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || localUrl;
 export default defineConfig({
   testDir: "./tests",
   globalSetup: "./tests/globalSetup.ts",
+  forbidOnly: Boolean(process.env.CI),
+  // A test that passes on a retry is reported as flaky.
+  retries: process.env.CI ? 2 : 0,
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,

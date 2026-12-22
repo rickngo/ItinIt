@@ -265,7 +265,7 @@ test("uses two corner sizes and the same shapes in every theme", async ({ page }
   }
 });
 
-test("uses only the text sizes and hint style listed in DESIGN.md", () => {
+test("uses only the text sizes and hint style listed in DESIGN.md", { tag: "@rules" }, () => {
   const files = ["app", "components"].flatMap(folder =>
     readdirSync(folder).filter(name => /\.(css|tsx)$/.test(name)).map(name => folder + "/" + name));
   const sizes = new Set([".6875rem", ".75rem", ".8125rem", ".875rem", "1rem", "1.25rem", "1.5rem", "2rem"]);
