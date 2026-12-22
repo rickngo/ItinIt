@@ -102,16 +102,16 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 ## Decisions
 
 - **Every invited friend can edit the whole trip** (Rick, December 22, 2026). The group is small and plans together. Anyone who should only look gets the view link. A signed-in, view-only role and owner approval of each change were considered and set aside.
+- **No restore points for now** (Rick, December 22, 2026). If somebody removes plans by mistake, that person can undo it until they reload. After that the group enters the plans again by hand. Daily copies of each trip inside ItinIt were considered and set aside.
 
 ## Open questions
 
 These are being reviewed with Rick. Nothing in this list is decided.
 
 - Should beta and production use separate Supabase projects, and one Google Cloud project with a client for each site?
-- How does the group recover when somebody removes plans by mistake?
 - Should an existing view link stay available, and should it show the hotel address?
 - Are reloads enough for February, or are live updates needed first?
 - Who may create an account on production?
-- Which backup and plan does the real trip need?
+- Is Supabase's free plan enough for the real trip, given that it pauses and has no automatic backups?
 - When does the real trip move to production, and what happens to browser copies?
 - How should a friend who signs in with the wrong Google account be told?
