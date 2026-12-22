@@ -227,3 +227,38 @@ test("tints regular visits and matches possible stops to the active theme", asyn
     }
   }
 });
+
+test("uses two corner sizes and the same shapes in every theme", async ({ page }) => {
+  await open(page);
+  const shapes = () =>
+    page.evaluate(() => {
+      const found = new Set<string>();
+      for (const element of document.querySelectorAll<HTMLElement>("body *")) {
+        const { borderRadius } = getComputedStyle(element);
+        if (borderRadius !== "0px" && element.getClientRects().length)
+          found.add(element.tagName + "." + element.getAttribute("class") + " " + borderRadius);
+      }
+      return [...found].sort();
+    });
+  const views: Record<string, string[][]> = {};
+  for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
+    await button(page, "Settings").click();
+    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
+    (views.Settings ??= []).push(await shapes());
+    await page.keyboard.press("Escape");
+    for (const tab of ["Activities", "Stays", "Transport", "Itinerary"]) {
+      await button(page, tab).click();
+      (views[tab] ??= []).push(await shapes());
+    }
+    await page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" }).first().click();
+    await expect(button(page, "Close panel")).toBeVisible();
+    (views.Visit ??= []).push(await shapes());
+    await button(page, "Close panel").click();
+    await expect(page.locator(".topbar")).toHaveCSS("height", "68px");
+  }
+  for (const [view, [first, ...others]] of Object.entries(views)) {
+    expect(first.length, view).toBeGreaterThan(0);
+    for (const other of others) expect(other, view).toEqual(first);
+    for (const shape of first) expect(shape, view).toMatch(/ (?:(?:0px|8px|14px)(?: |$))+$| 50%$/);
+  }
+});
