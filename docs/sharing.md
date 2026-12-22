@@ -131,7 +131,7 @@ Friends cannot open beta because of Vercel sign-in. Testing with real friends ne
 
 ## Plan
 
-Rick confirmed this plan on December 22, 2026. Work happens on beta until step 4. Steps 1 and 2 are built. Production still runs an older version, and releasing this one before step 4 would leave the live site without a way to sign in.
+Rick confirmed this plan on December 22, 2026. Work happens on beta until step 4. Steps 1 and 2 are built. For step 3, the made-up owner and friend passed on beta: live changes both ways, two saves at once, a dropped connection, the offline copy, the view link, leaving and deleting. Still to check with a real account: Google sign-in and saving through beta's own address. Production still runs an older version, and releasing this one before step 4 would leave the live site without a way to sign in.
 
 1. **Database changes, together.** The lasting view link, the live signal, deleting a trip and leaving a trip all need new migrations. Finishing them before launch means the live database starts in its final shape for this release.
 2. **App changes.** Cloud-only trips, the empty start for new accounts, clearer invitations and applying live changes safely. The read-only offline copy needed no migration.
