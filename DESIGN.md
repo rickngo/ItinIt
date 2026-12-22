@@ -1,14 +1,16 @@
 ---
 name: ItinIt
-description: A compact desktop travel planner with warm navigation, a quiet calendar and clear editing feedback.
+description: A compact desktop travel planner with a deep blue frame, a quiet calendar and clear editing feedback.
 colors:
   action: "#255979"
   action-dark: "#95c9ea"
-  paper: "#fffefa"
-  paper-dark: "#101e2a"
-  canvas: "#faf5ea"
-  canvas-dark: "#182635"
-  ink: "#1c3448"
+  paper: "#ffffff"
+  paper-dark: "#14202b"
+  canvas: "#f3f5f4"
+  canvas-dark: "#1b2935"
+  frame: "#173a52"
+  frame-dark: "#0f2b3f"
+  ink: "#142a3a"
   ink-dark: "#eff3f5"
   rosewood-action: "#8f3657"
   rosewood-action-dark: "#ffa6bb"
@@ -29,9 +31,9 @@ typography:
     fontSize: "2.5rem"
     lineHeight: 1.15
   place:
-    fontFamily: 'Fraunces, Georgia, serif'
-    fontSize: "0.91rem"
-    lineHeight: 1.22
+    fontFamily: '"DM Sans", system-ui, sans-serif'
+    fontSize: "0.875rem"
+    lineHeight: 1.2
   rosewood-place:
     fontFamily: 'Newsreader, Georgia, serif'
     fontSize: "1.03rem"
@@ -47,16 +49,15 @@ typography:
 rounded:
   control: "8px"
   anytime: "10px"
-  visit: "12px"
+  visit: "6px"
+  rosewood-visit: "12px"
   day-menu: "15px"
-  switch: "16px"
-  panel: "18px"
 spacing:
   sidebar: "12px 14px"
   collection: "16px"
 components:
   trip-header:
-    backgroundColor: "{colors.canvas}"
+    backgroundColor: "{colors.frame}"
     padding: "0 22px"
   planning-sidebar:
     backgroundColor: "{colors.canvas}"
@@ -73,21 +74,21 @@ components:
 
 ## Overview
 
-The [two existing desktop themes](docs/design/README.md#phase-7-appearance) give the same itinerary two distinct readings. [Daybreak](docs/design/screenshots/daybreak.png) uses a sunrise print and soft blocks of color to show how long each stop takes. [Rosewood](docs/design/screenshots/rosewood.png) pairs an engraved branch with open space and italic place names. Both keep the swallow mark, the same controls and the same time axis. The artwork is optional. Reserve the pagoda for Kyoto. The [approved desktop direction](docs/explorer-plan.md) adds Explorer in Appearance, with teal accents, a compact plain header and DM Sans for headings and place names. Keep the swallow and italic wordmark across all three themes.
+The [two existing desktop themes](docs/design/README.md#phase-7-appearance) give the same itinerary two distinct readings. [Daybreak](docs/design/screenshots/daybreak.png) frames a white calendar in the swallow’s deep blue, with a sunrise print in the header and soft pastel blocks that show how long each stop takes. [Rosewood](docs/design/screenshots/rosewood.png) pairs an engraved branch with open space and italic place names. Both keep the swallow mark, the same controls and the same time axis. The artwork is optional. Reserve the pagoda for Kyoto. The [approved desktop direction](docs/explorer-plan.md) adds Explorer in Appearance, with teal accents, a compact plain header and DM Sans for headings and place names. Keep the swallow and italic wordmark across all three themes.
 
 Make the schedule easy to read across days. A traveler comparing gaps should see the relative size and position of visits before noticing the controls. Keep the chrome quiet and use warmth in the trip title and navigation. Group related fields and show the impact of edits close to the action that applies them.
 
 ## Colors
 
-Use navy and ivory in Daybreak, plum and warm white in Rosewood. Tint icons from the traveler’s category colors. Daybreak also fills visits with a light tint. Rosewood reveals their extent on hover and keyboard focus. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Check contrast in both light and dark modes with custom colors.
+Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint icons from the traveler’s category colors. Daybreak also fills visits with a light tint. Rosewood reveals their extent on hover and keyboard focus. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Check contrast in both light and dark modes with custom colors.
 
 ## Typography
 
-Use local Fraunces for the wordmark and Daybreak headings. Use Newsreader for Rosewood headings. In Daybreak and Rosewood, set place and experience names in the theme serif, with DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Verify long names, localized dates and zoom.
+Use local Fraunces for the wordmark, trip title, dates and headings in Daybreak. Use Newsreader for Rosewood headings. Set place and experience names in DM Sans in Daybreak and in the theme serif in Rosewood. Use DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Verify long names, localized dates and zoom.
 
 ## Layout
 
-Use an icon rail with accessible names and tooltips. Switch to labeled top tabs when the rail would cost a readable day. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place the day count, Focus, Display and Grid / List at the right of the agenda toolbar. Use **Display** for grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Highlight the working date in the grid. Show fewer readable days when panels open. Preserve the working day, selection, scroll position and filter state. Show the first place and a count of additional areas under the date when space allows. The place opens a chronological day overview. Give today’s clock priority.
+Use a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a readable day. Use the same navigation, save status and Legend on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. Place the day count, Focus, Display and Grid / List at the right of the agenda toolbar. Use **Display** for grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Underline the working date in the grid. Show fewer readable days when panels open. Preserve the working day, selection, scroll position and filter state. Show the first place and a count of additional areas under the date when space allows. The place opens a chronological day overview. Give today’s clock priority.
 
 Let the user complete a common task without configuring the workspace. Use one-step creation for a saved name. Show optional details progressively. Keep the surrounding list or schedule available when editing. On narrow screens, keep actions reachable and give the current task room. The separate phone design is pending.
 
@@ -103,9 +104,9 @@ Use gently rounded controls, soft corners on visits and aligned rows. Preserve t
 
 Use the [theme tokens](app/appearance.css) with the [shared fields](app/globals.css) and [workspace layout](app/workspace.css). Show the active tab with a soft fill in Daybreak and an underline in Rosewood. Use a short underline for the sidebar selection and a two-pixel ring for keyboard focus. Disabled actions retain their labels. **Appearance** changes the whole workspace in this browser. **Display** controls the agenda. **Legend** holds personal trip colors.
 
-Use the [shared collection header](components/CollectionHeading.tsx). Anchor the primary action on the left beside the heading, in the same position across the full desktop tabs. Keep the activities entry field below its trigger. Put selection, traveler and sorting tools to the right. Use one labeled creation action above search in each sidebar. Desktop keyboard order follows the visible buttons from left to right. Keep the plus beside each date for scheduling on that day. On the agenda, keep a booking mark even when card details are hidden. Use a warning mark when the original reservation differs from the plan. Keep unchanged reservations in neutral text.
+Use the [shared collection header](components/CollectionHeading.tsx). Anchor the primary action on the left beside the heading, in the same position across the full desktop tabs. Keep the activities entry field below its trigger. Put selection, traveler and sorting tools to the right. In the Library, make the type menu the heading and put a plus opposite it, matching the plus beside each date. Search takes the full width and holds one button for filters, sorting and layout. Show the number of active filters on that button and keep removable filters below search. Reveal the drag handle and an unused heart on hover or focus. Desktop keyboard order follows the visible buttons from left to right. Keep the plus beside each date for scheduling on that day. On the agenda, keep a booking mark even when card details are hidden. Use a warning mark when the original reservation differs from the plan. Keep unchanged reservations in neutral text.
 
-Keep save status and Legend together. Show the storage destination after a successful save, identify pending edits, and expose failures with a way to recover. General and Expand have accessible names and visible hints on focus and hover.
+Keep save status and Legend together. Show the storage destination after a successful save, identify pending edits, and expose failures with a way to recover. Icon-only Library actions have accessible names and visible hints on focus and hover.
 
 For [separate plans](components/SplitEditor.tsx), keep the ordinary visit cards and time axis. Use a quiet tint and a compact header with names and the end time. Reserve the people icon for unusual attendance and show names in the private details pane. Keep the selected traveler’s name visible when travelers have identical schedules. Use anonymous group labels on shared links.
 

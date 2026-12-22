@@ -26,7 +26,7 @@ Keep date navigation, traveler selection, Grid / List and view settings prominen
 
 Use icons with accessible names for the itinerary toolbar. Put theme, visible days and view settings in the gear menu. Put Previous day and Next day in the time gutter and use the day headers for dates. Keep save problems visible. Cloud trips save to Supabase and local trips save in the browser.
 
-[Explorer V2](design/prototypes/explorer.html) is the selected direction. Use an icon-only rail with accessible labels and tooltips. Switch to labeled top tabs when the rail would cost a visible day. Keep the same layout and controls across themes. Separate Library rows with thin rules. Default to Daybreak. Use the swallow, compact mountain illustration, warm paper, blue ink and softly tinted visits. Distinguish the italic wordmark from the upright serif trip name. Keep photography out of the planner.
+[Explorer V2](design/prototypes/explorer.html) is the selected direction. Use a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a visible day. Keep the same layout and controls across themes. Separate Library rows with thin rules. Default to Daybreak. Use the swallow, compact mountain illustration, a deep blue frame, a white calendar and softly tinted pastel visits. Distinguish the italic wordmark from the upright serif trip name. Keep photography out of the planner.
 
 Give each management tab a distinct purpose. Activities supports search, filters and list or gallery browsing. Accommodation shows night coverage and compares stays. Transport puts journeys and their connections in chronological order. Keep the Library focused on scheduling.
 
@@ -48,7 +48,7 @@ Design the desktop planner first and check how each major decision affects phone
 
 Prioritize building the trip before departure. Keep the agenda at the center of planning. Travelers should be able to compare openings, place ideas and revise the schedule quickly. Give dates, times and activities visual priority over destination imagery. Use typography, spacing and color to make a dense itinerary feel welcoming.
 
-Keep the ItinIt name and swallow mark. Lead with places and experiences. Keep all three themes in **Appearance**. **Daybreak** uses a mountain print, blue ink and gently tinted visits. **Rosewood** uses a flowering branch, plum type and an open schedule. **Explorer** uses sans-serif labels, teal accents and a compact plain header. All three use rounded corners, quiet hour lines and category icons without colored side stripes.
+Keep the ItinIt name and swallow mark. Lead with places and experiences. Keep all three themes in **Appearance**. **Daybreak** uses a deep blue header and navigation, a mountain print and gently tinted visits. **Rosewood** uses a flowering branch, plum type and an open schedule. **Explorer** uses sans-serif labels, teal accents and a compact plain header. All three use rounded corners, quiet hour lines and category icons without colored side stripes.
 
 The visible Daybreak and Explorer switcher belongs only in the comparison prototype. In the app, switch themes through **Appearance** to keep the trip header clear.
 
@@ -64,11 +64,11 @@ Autosave ordinary descriptive edits and show which fields were saved. For schedu
 
 Use a collapsible left sidebar for planning. Selecting an event opens its details for viewing and editing on the right while the agenda stays usable. Reserve centered dialogs for decisions that require focused attention.
 
-Keep **Itinerary**, **Activities**, **Accommodation** and **Transport** as top-level tabs. In the itinerary sidebar, show three labeled buttons in a single row so travelers can switch between activities, stays and transport in one click without leaving the agenda.
+Keep **Itinerary**, **Activities**, **Stays** and **Transport** as top-level tabs. In the itinerary sidebar, use the heading as a menu so travelers can switch between activities, stays, transport and all types without leaving the agenda.
 
 In the full desktop tabs, put **New activity**, **Add stay** and **Add transport** on the left beside their respective headings. Keep them in the same position as travelers switch tabs. Open activity name entry directly below. In **Saved accommodation**, keep **New hotel** beside its own heading. Saving a property and adding a dated stay are separate actions.
 
-**Expand** opens the same full-width view as its top-level tab, replacing the agenda. Each collection shares its search and filters across both views within the trip. For example, changing the region in the Activities tab updates the sidebar when the traveler returns to **Itinerary**. Support bulk editing in the full collection.
+The top-level tabs open each collection at full width, replacing the agenda. Each collection shares its search and filters across both views within the trip. For example, changing the region in the Activities tab updates the sidebar when the traveler returns to **Itinerary**. Support bulk editing in the full collection.
 
 Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Aim for about five readable days on a typical laptop in Auto. Restore the last planning day, day count and sidebar state per trip on each device. During the trip, use **Now** to reach today and the current local time in one action.
 
@@ -125,8 +125,8 @@ Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the curr
 
 ## Planning and changing a trip
 
-- **Save an idea.** Use **New activity** for activities and meals or **New hotel** for a property. A name is enough in either list or card view. In the itinerary sidebar, place **New activity**, **Add stay** or **Add transport** above search. A stay starts on the working day. Saved-item editors put **Add to itinerary** in the footer and delete in the header.
-- **Find an idea.** Keep search, filters, sorting and list/card controls available in collections. Sort A to Z by default. Keep filters when switching tabs. The itinerary sidebar starts with **Unplanned** open and **Planned** collapsed. Keep the sidebar focused on scheduling.
+- **Save an idea.** Use **New activity** for activities and meals or **New hotel** for a property. A name is enough in either list or card view. In the itinerary sidebar, a plus opposite the heading adds an activity, stay or journey to match the selected type. A stay starts on the working day. Saved-item editors put **Add to itinerary** in the footer and delete in the header.
+- **Find an idea.** Keep search, filters, sorting and list/card controls available in collections. In the itinerary sidebar, one button inside search opens filters, sorting and layout, and shows how many filters are active. Sort A to Z by default. Keep filters when switching tabs. The itinerary sidebar starts with **Unplanned** open and **Planned** collapsed. Keep the sidebar focused on scheduling.
 - **Schedule a visit.** A day’s plus button starts an anytime idea. Selecting a grid time starts a timed visit. Both let travelers pick a saved activity or enter a new name. **More options** opens the editor for bookings, alternatives and region outings. **Add to itinerary** from another tab starts on the working day. Every timed visit has a start and end, using the activity’s suggested duration or one hour by default.
 - **Start a split or transport leg.** Click **Plan separately** to start parallel planning on the working day or **Add transport** to open the journey editor. Drag either onto the timed agenda to use the dropped day and start time. Save a leg once the required details are complete.
 - **Move a visit.** A sidebar drop creates another occurrence. Dragging an existing visit moves it and preserves its duration. Snap its top edge to the grid and preview the start in a translucent badge above the drop line. Travelers can also move by date or time using touch or keyboard, or edit or resize a timed visit. After scheduling or moving, show the destination day and make the saved result clear. Keep input available if saving fails.
@@ -146,7 +146,7 @@ Allow inline edits to name, region, subregion, category, subcategory, suggested 
 
 After adding an activity, open its details panel and show it once at the top of **Recently added**, newest first. Give this section a heading and a small gap before the rest of the list. Keep each new activity visible even if it falls outside the current search or filters and label those exceptions. Keep the current filters and sort order intact. Dismissing the section or leaving Activities returns the entries to their usual positions and applies the filters. Never dismiss the section on a timer.
 
-In the itinerary’s Activities sidebar, put an icon-only **General** button beside **Expand**. Give it an accessible name and a tooltip on hover and focus. Selecting an item opens scheduling. Dragging it onto the agenda uses its default duration. Start **Break** and **Freshen Up** at 30 minutes each and **Check In** and **Check Out** at 15 minutes each. Use **Manage** to customize entries and their defaults. Keep them separate from researched ideas. Travelers can adjust each scheduled visit independently.
+In the itinerary’s Activities sidebar, list **General** as a collapsed group after the saved activities. Selecting an item opens scheduling. Dragging it onto the agenda uses its default duration. Start **Break** and **Freshen Up** at 30 minutes each and **Check In** and **Check Out** at 15 minutes each. Use **Manage** to customize entries and their defaults. Keep them separate from researched ideas. Travelers can adjust each scheduled visit independently.
 
 Replace the Activities modal with a right-hand details panel. Leave the list usable and preserve its filters and scroll position. Selecting another activity updates the same panel. Support keyboard navigation between activities. Offer a direct scheduling action on each row and use a separate panel for visit details.
 
@@ -158,7 +158,7 @@ Allow multiple filter selections for geography, categories and subcategories, pl
 
 ### Time zones and transport
 
-In the Transport sidebar, show **Add transport**, upcoming journeys in chronological order, draggable untimed journeys and **Expand**. Dropping an untimed journey schedules that journey once.
+In the Transport sidebar, show **Add transport**, upcoming journeys in chronological order, and draggable untimed journeys. Dropping an untimed journey schedules that journey once.
 
 - **Time entry.** The searchable IANA list works without browser suggestions. On open, show up to six distinct zones, starting with the selected zone and drawing on trip, device and airport context. Typing searches the full list. Changing the trip’s zone preserves ordinary plans’ dates and local times.
 - **Bookings and flights.** Enter a booking as shown on its confirmation. The agenda converts it for display, and the visit keeps the confirmed date, time and zone even when moved. Flights have a local date and time at each airport. Fill the zone from the IATA code or let the traveler choose it if the airport is missing.
