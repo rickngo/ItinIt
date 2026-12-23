@@ -244,7 +244,5 @@ test("a stale deletion review in another tab refreshes the roster before allowin
   await expect(second.getByRole("group", { name: "Amy", exact: true })).toHaveCount(0);
   await second.keyboard.press("Escape");
   await second.reload();
-  await expect(
-    second.getByLabel("Viewing itinerary").locator("option:not([data-overview], [data-manage])"),
-  ).toHaveCount(3);
+  await expect(second.locator(".board-heading .pill-choices button")).toHaveCount(4);
 });

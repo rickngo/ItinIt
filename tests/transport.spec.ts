@@ -1,5 +1,5 @@
 import { expect, type Page, type Locator } from "@playwright/test";
-import { failNextSave, open, read, test, write } from "./app";
+import { failNextSave, open, read, test, write, viewAs } from "./app";
 import {
   agendaItems,
   decodeTrip,
@@ -177,8 +177,7 @@ test("assigns passengers per leg, keeps separate arrivals and covers only the ov
   await btn(leg(p, 1), "Everyone").click();
   await add(p).click();
   await expect(p.getByRole("button", { name: /Tokyo → Kyoto/ })).toBeVisible();
-  const profile = p.getByLabel("Viewing itinerary");
-  await profile.selectOption({ label: "Maya" });
+  await viewAs(p, "Maya");
   await expect(p.getByRole("list", { name: "Transport" })).not.toContainText("Tokyo");
   await expect(p.getByRole("list", { name: "Transport" })).toContainText("Nagoya → Kyoto");
   await btn(p, "Add transport").click();
@@ -189,12 +188,12 @@ test("assigns passengers per leg, keeps separate arrivals and covers only the ov
   await btn(p, "Stays").click();
   const night = p.locator('[data-night="2027-04-05"]');
   await expect(night).toContainText("No stay yet");
-  await profile.selectOption({ label: "Alex (you)" });
+  await viewAs(p, "Alex (you)");
   await expect(night).toContainText("In transit");
   await btn(p, "Itinerary").click();
   await expect(p.locator(".ag-board")).toContainText("Tokyo → Nagoya");
   await expect(p.locator(".ag-board")).not.toContainText("Osaka → Nagoya");
-  await profile.selectOption({ label: "Maya" });
+  await viewAs(p, "Maya");
   await expect(p.locator(".ag-board")).not.toContainText("Tokyo → Nagoya");
   await expect(p.locator(".ag-board")).toContainText("Osaka → Nagoya");
   await expect(p.locator(".ag-board")).toContainText("Nagoya → Kyoto");

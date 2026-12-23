@@ -92,11 +92,16 @@ export function AgendaView({ planner }: { planner: Planner }) {
             </div>
           )}
           {tab === "agenda" && (
-            <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
+            <div className="toolbar-middle">
+              {group.active ? (
+                <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
+              ) : (
+                <ProfileSwitch planner={planner} />
+              )}
+            </div>
           )}
           <div className="tools view-tools">
             {overview && <span className="overview-label">Read only</span>}
-            {tab === "agenda" && <ProfileSwitch planner={planner} />}
             <AgendaControls settings={agenda} colors={colors} onReview={() => review(!agenda.review)} />
           </div>
         </div>

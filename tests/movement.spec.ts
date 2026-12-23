@@ -1,5 +1,8 @@
-import { expect, type Page } from "@playwright/test";
-import { chooseLook, choose, open, test } from "./app";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { chooseLook, choose, open, test, me, viewAs, viewer } from "./app";
+import { newRow } from "../lib/model";
+import { addTravelers } from "../lib/planning";
+import { sampleTrip } from "../lib/sampleTrip";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -315,5 +318,44 @@ test("the header icons are evenly spaced at every width", async ({ page }) => {
       .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().x));
     expect(lefts.length).toBeGreaterThan(3);
     lefts.slice(1).forEach((x, i) => expect(x - lefts[i]!).toBeCloseTo(36));
+  }
+});
+
+test("the traveler's name stays centered, and selecting takes its place without moving a control", async ({
+  page,
+}) => {
+  const trip = structuredClone(sampleTrip);
+  const people = [me, "Jo"].map((id) => ({ ...newRow(trip, id), name: id === me ? "Alex Morgan" : id }));
+  await open(page, addTravelers(trip, people));
+  const pill = page.locator(".board-heading .traveler-pill");
+  const controls = () =>
+    page
+      .locator(".board-heading > .tools :is(button, .toggle)")
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().x));
+  const centered = async (locator: Locator) => {
+    const [own, bar] = [
+      (await locator.boundingBox())!,
+      (await page.locator(".board-heading").boundingBox())!,
+    ];
+    expect(Math.abs(own.x + own.width / 2 - (bar.x + bar.width / 2))).toBeLessThan(1.5);
+  };
+  for (const width of [1440, 1024, 800]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(pill).toHaveText(/\w/);
+    await centered(pill);
+    const before = await controls();
+    await button(page, "Select").click();
+    await expect(pill).toHaveCount(0);
+    await centered(page.locator(".selection-bar"));
+    expect(await controls()).toEqual(before);
+    const actions = (await page.locator(".selection-bar").boundingBox())!;
+    expect(actions.x + actions.width).toBeLessThanOrEqual(
+      (await button(page, "Focus mode").boundingBox())!.x,
+    );
+    await button(page, "Select").click();
+    await viewAs(page, "Jo");
+    await expect(viewer(page)).toHaveText("Jo");
+    await centered(pill);
+    expect(await controls()).toEqual(before);
   }
 });

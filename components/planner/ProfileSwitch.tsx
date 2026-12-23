@@ -1,55 +1,80 @@
 "use client";
 
+import { Check, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { ViewMenu } from "../ui/ViewMenu";
 import type { Planner } from "./usePlanner";
 
 /** Whose itinerary is shown, once a trip has several travelers. */
 export function ProfileSwitch({ planner }: { planner: Planner }) {
-  const {
-    agenda,
-    compact,
-    group,
-    identity,
-    labels,
-    overview,
-    profiles,
-    review,
-    show,
-    switchProfile,
-    tab,
-    travelerId,
-  } = planner;
+  const { agenda, compact, identity, labels, overview, profiles, review, switchProfile, tab, travelerId } =
+    planner;
   if (profiles.length < 2) return null;
+  const people = profiles.map((t) => ({ id: t.id, name: labels.get(t.id) ?? t.name }));
+  const name = overview ? "Everyone" : people.find((p) => p.id === travelerId)?.name;
   return (
     <div className="plan-switch">
-      <label className="day-select">
-        <select
-          aria-label="Viewing itinerary"
-          value={overview ? "" : travelerId}
-          onChange={(e) => {
-            if (e.target.selectedOptions[0]!.hasAttribute("data-overview")) return review("everyone");
-            if (e.target.selectedOptions[0]!.hasAttribute("data-manage")) return show({ kind: "travelers" });
-            if (overview) agenda.setReview(false);
-            switchProfile(e.target.value);
-          }}
-        >
-          {profiles.map((t) => (
-            <option key={t.id} value={t.id}>
-              {labels.get(t.id) ?? t.name}
-              {t.id === identity && (labels.get(t.id) ?? t.name) !== "You" ? " (you)" : ""}
-            </option>
+      <ViewMenu
+        label={"Viewing itinerary: " + name}
+        hint="Switch traveler"
+        icon={<span className="traveler-name">{name}</span>}
+        className="traveler-pill"
+        menuClass="traveler-menu"
+      >
+        <div className="pill-choices">
+          {people.map((p) => (
+            <Choice
+              key={p.id}
+              mark={p.name.charAt(0).toUpperCase()}
+              chosen={!overview && p.id === travelerId}
+              choose={() => {
+                if (overview) agenda.setReview(false);
+                switchProfile(p.id);
+              }}
+            >
+              {p.name}
+              {p.id === identity && p.name !== "You" && " (you)"}
+            </Choice>
           ))}
           {tab === "agenda" && (!compact || overview) && (
-            <option value="" data-overview>
-              Everyone · Overview
-            </option>
+            <>
+              <hr />
+              <Choice mark={<Users size={14} />} chosen={overview} choose={() => review("everyone")}>
+                Everyone
+              </Choice>
+            </>
           )}
-          {!agenda.review && !group.active && (
-            <option value="manage" data-manage>
-              Manage travelers…
-            </option>
-          )}
-        </select>
-      </label>
+        </div>
+      </ViewMenu>
     </div>
+  );
+}
+
+function Choice({
+  mark,
+  chosen,
+  choose,
+  children,
+}: {
+  mark: ReactNode;
+  chosen: boolean;
+  choose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={chosen}
+      onClick={(event) => {
+        event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+        if (!chosen) choose();
+      }}
+    >
+      <span className="traveler-mark" aria-hidden="true">
+        {mark}
+      </span>
+      <span>{children}</span>
+      {chosen && <Check size={16} aria-hidden="true" />}
+    </button>
   );
 }

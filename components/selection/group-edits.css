@@ -46,15 +46,20 @@
     flex-wrap: nowrap;
     white-space: nowrap;
   }
-  .agenda-tools .selection-bar {
-    margin-inline: 8px auto;
-  }
-  .agenda-tools .selection-bar strong {
-    text-align: start;
-  }
   @container (max-width: 1180px) {
     .agenda-tools .selection-bar .activity-link span {
       display: none;
+    }
+  }
+  @container (max-width: 700px) {
+    .agenda-tools .selection-bar {
+      gap: 2px;
+    }
+    .agenda-tools .selection-bar strong {
+      min-width: 4.5rem;
+    }
+    .agenda-tools .selection-bar button {
+      padding-inline: 4px;
     }
   }
 }

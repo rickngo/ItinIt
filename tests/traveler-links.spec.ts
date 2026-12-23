@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
-import { copyTrip, row } from "./app";
+import { copyTrip, row, viewer, viewAs } from "./app";
 import { database, email, login, rpc, uid } from "./cloudFixture";
 import { sampleTrip } from "../lib/sampleTrip";
 import { addTravelers, deleteTraveler, planSeparately } from "../lib/planning";
@@ -110,7 +110,6 @@ test(
 const button = (p: Page | Locator, name: string) => p.getByRole("button", { name, exact: true });
 const group = (p: Page, name: string) => p.getByRole("group", { name, exact: true });
 const manage = (p: Page) => button(p, "Manage travelers").click();
-const viewer = (p: Page) => p.getByLabel("Viewing itinerary");
 const join = (p: Page) => p.getByRole("dialog", { name: "Which traveler are you?" });
 
 test.describe("local account sessions", () => {
@@ -146,15 +145,15 @@ test.describe("local account sessions", () => {
     await expect(alert).toContainText("Newer Morgan (shown as Sam)");
     await expect(preferred).toHaveValue("Nori");
     await button(p, "Save changes").click();
-    await expect(viewer(p).locator("option:checked")).toHaveText("Nori (you)");
+    await expect(viewer(p)).toHaveText("Nori");
     await p.reload();
-    await expect(viewer(p).locator("option:checked")).toHaveText("Nori (you)");
+    await expect(viewer(p)).toHaveText("Nori");
     await expect(p.locator(".joined-trip")).toHaveCount(0);
     await button(p, "Profile").click();
     await expect(last).toHaveValue("");
     await preferred.clear();
     await button(p, "Save changes").click();
-    await expect(viewer(p).locator("option:checked")).toHaveText("Noa (you)");
+    await expect(viewer(p)).toHaveText("Noa");
     await expect(rpc(5, "save_name", "Stale", "", "", 0)).rejects.toThrow(/changed/);
     const after = await row(5, t.id);
     expect(after.trip).toEqual(before.trip);
@@ -277,12 +276,12 @@ test.describe("local account sessions", () => {
     await button(p, "Decide later").click();
     await expect(join(p)).toHaveCount(0);
     await p.reload();
-    await viewer(p).selectOption("Johnny");
+    await viewAs(p, "Johnny");
     expect((await row(2, t.id)).access.selfId).toBeNull();
-    await viewer(p).selectOption({ label: "Manage travelers…" });
+    await manage(p);
     await button(group(p, "John"), "This is me").click();
-    await expect(viewer(p)).toHaveValue("John");
-    await viewer(p).selectOption("Amy");
+    await expect(viewer(p)).toHaveText("John");
+    await viewAs(p, "Amy");
     await manage(p);
     await expect(button(group(p, "Kai"), "Unlink account")).toHaveCount(0);
     await expect(button(group(p, "John"), "Delete traveler")).toHaveCount(0);
@@ -291,7 +290,8 @@ test.describe("local account sessions", () => {
     expect((await row(2, t.id)).access.selfId).toBe("John");
     await button(group(p, "Johnny"), "This is me").click();
     await button(p, "Switch to Johnny").click();
-    await expect(viewer(p)).toHaveValue("Johnny");
+    // The account's own name, told apart from the traveler John.
+    await expect(viewer(p)).toHaveText("John P.");
     await expect(button(p, "Undo")).toBeDisabled();
     const after = await row(2, t.id);
     expect(after.trip).toEqual(before.trip);
@@ -307,7 +307,7 @@ test.describe("local account sessions", () => {
     const t = await setup(fixture(), 2, 3);
     await login(p, 2, t.id);
     await join(p).locator(".traveler-choices button").first().click();
-    await expect(viewer(p)).toHaveValue("John");
+    await expect(viewer(p)).toHaveText("John");
     await manage(p);
     await button(group(p, "Johnny"), "This is me").click();
     await row(3, t.id);
@@ -333,9 +333,9 @@ test.describe("local account sessions", () => {
     await expect(p.getByLabel("Your name")).toHaveValue("River");
     await button(p, "Join trip").click();
     await button(p, "Confirm attendance").click();
-    await expect(viewer(p).locator("option:checked")).toHaveText("River (you)");
+    await expect(viewer(p)).toHaveText("River");
     await p.reload();
-    await expect(viewer(p).locator("option:checked")).toHaveText("River (you)");
+    await expect(viewer(p)).toHaveText("River");
     const after = await row(2, t.id);
     expect(after.trip.travelers.filter((a) => a.name === "River")).toHaveLength(1);
     expect(after.access.selfId).toBe(after.trip.travelers.at(-1)!.id);
@@ -427,7 +427,7 @@ test.describe("local account sessions", () => {
     expect((await row(2, t.id)).access).toMatchObject({ prompt: false, selfId: null });
     await manage(p);
     await button(group(p, "John"), "This is me").click();
-    await expect(viewer(p)).toHaveValue("John");
+    await expect(viewer(p)).toHaveText("John");
   });
 
   test("owners can unlink or revoke an editor, and a linked name cannot be created twice", async ({

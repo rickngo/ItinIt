@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { open, test, clickDay } from "./app";
+import { open, test, clickDay, viewer, viewAs } from "./app";
 import { makeRange, newRow, ticketEndpoint, validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 
@@ -634,21 +634,20 @@ test("keeps a two-week group's choices, short visits, shared plans and connectin
   await page.getByLabel("Visible days").selectOption("7");
   await page.keyboard.press("Escape");
   const group = day(page, "2027-04-08");
-  const paths = page.getByLabel("Viewing itinerary");
   const museum = group.getByRole("button", { name: /^Kyoto Railway Museum,/ });
   await expect(museum).toHaveAccessibleName(/2:00–2:15 PM.*Booked/);
   await expect(museum.locator(".lucide-badge-check")).toBeVisible();
   const a = (await museum.boundingBox())!;
   const b = (await group.getByRole("button", { name: /^Morning coffee,/ }).boundingBox())!;
   expect(a.x + a.width <= b.x || a.y + a.height <= b.y).toBe(true);
-  await paths.selectOption({ label: "Jo" });
+  await viewAs(page, "Jo");
   await expect(museum).toHaveCount(0);
   await button(page, "List").click();
-  await expect(paths.locator("option:checked")).toHaveText("Jo");
+  await expect(viewer(page)).toHaveText("Jo");
   await expect(group.getByRole("button", { name: /^Matcha parfait,/ })).not.toHaveAccessibleName(
     /Time conflict/,
   );
-  await page.getByLabel("Viewing itinerary").selectOption({ label: "Bea" });
+  await viewAs(page, "Bea");
   await expect(museum).toBeVisible();
   await expect(group).toContainText("Picnic by the canal");
   await expect(group.getByRole("button", { name: /^Afternoon options,/ })).toHaveAccessibleName(

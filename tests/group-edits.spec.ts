@@ -1,5 +1,5 @@
 import { expect, type Page, type Locator } from "@playwright/test";
-import { account, failNextSave, open, read, test } from "./app";
+import { account, failNextSave, open, read, test, viewAs } from "./app";
 import { rpc } from "./cloudFixture";
 import { sampleTrip } from "../lib/sampleTrip";
 import { agendaItems, emptyTrip, newId, newRow, makeRange, validateTrip, type Trip } from "../lib/model";
@@ -392,7 +392,7 @@ test("split selection protects hidden paths and restores every visit with one Un
     expect(agendaItems(await read(p), person.id).filter((v) => v.title === "Kiyomizu-dera")).toMatchObject([
       { time: "10:30" },
     ]);
-  await p.getByLabel("Viewing itinerary").selectOption("Emi");
+  await viewAs(p, "Emi");
   await btn(p, "Undo").click();
   await expect(btn(p, "Redo")).toBeEnabled();
   expect(visit(await read(p), temple.id).time).toBe("10:00");

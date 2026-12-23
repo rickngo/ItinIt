@@ -9,10 +9,13 @@ export function ViewMenu({
   count = 0,
   choice = "",
   className = "outline-new",
+  hint = label + (choice && ": " + choice),
   menuClass = "",
   children,
 }: {
   label: string;
+  /** What a button without words shows on hover. */
+  hint?: string;
   icon: ReactNode;
   text?: string;
   count?: number;
@@ -33,7 +36,7 @@ export function ViewMenu({
         style={anchor}
         popoverTarget={id}
         aria-label={label + (count ? " · " + count : "") + (choice && ": " + choice)}
-        data-hint={text ? undefined : label + (choice && ": " + choice)}
+        data-hint={text ? undefined : hint}
         data-active={count > 0 || !!choice}
       >
         {icon}

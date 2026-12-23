@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { chooseLook, choose, failNextSave, foldAll, menuButton, open, test } from "./app";
+import { chooseLook, choose, failNextSave, foldAll, menuButton, open, test, viewAs } from "./app";
 import { coverage, defaultGuests, nightInfo, quoteAmounts } from "../lib/accommodation";
 import {
   addDays,
@@ -229,7 +229,7 @@ test("shows a different hotel and missing nights only to the affected traveler, 
     await edit.getByRole("checkbox", { name: i ? "Alex" : "Maya" }).uncheck();
     await edit.getByRole("button", { name: "Add stay" }).click();
     await expect(segment(page)).toContainText(name);
-    if (!i) await page.getByRole("combobox", { name: "Viewing itinerary" }).selectOption({ label: "Maya" });
+    if (!i) await viewAs(page, "Maya");
   }
   await expect(night(page, 1)).toContainText("No stay yet");
   await expect(page.locator(".gap-link")).toContainText("Apr 6");
@@ -242,7 +242,7 @@ test("shows a different hotel and missing nights only to the affected traveler, 
   await button(page, "Itinerary").click();
   await expect(page.locator(".ag-stays")).toContainText("Nara Lodge");
   await expect(page.locator(".ag-stays")).not.toContainText("Kyoto Inn");
-  await page.getByRole("combobox", { name: "Viewing itinerary" }).selectOption({ label: "Alex (you)" });
+  await viewAs(page, "Alex (you)");
   await expect(page.locator(".ag-stays")).toContainText("Kyoto Inn");
   await expect(page.locator(".ag-stays")).not.toContainText("Nara Lodge");
   await page.reload();

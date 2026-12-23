@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { failNextSave, open, test } from "./app";
+import { failNextSave, open, test, viewer, viewAs } from "./app";
 
 const firstDay = "2027-05-05";
 
@@ -32,7 +32,6 @@ async function addVisit(page: Page, name: string, start: string, end: string, ov
 const dialog = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
 const button = (scope: Page | Locator, name: string) => scope.getByRole("button", { name, exact: true });
 const visit = (page: Page, name: string) => page.getByRole("button", { name: new RegExp("^" + name + ",") });
-const profile = (page: Page) => page.getByLabel("Viewing itinerary");
 const header = (page: Page) => page.getByRole("button", { name: /^Separate plans for/ }).first();
 async function guest(scope: Locator, name: string) {
   await scope.getByLabel("Traveler name").fill(name);
@@ -73,7 +72,7 @@ test("splits from a visit, schedules parallel visits, previews and changes membe
   const museum = visit(page, "Tile museum");
   const walk = visit(page, "Riverside walk");
   await expect(museum).toHaveAccessibleName(/Time conflict/);
-  await expect(profile(page)).toHaveCount(0);
+  await expect(viewer(page)).toHaveCount(0);
   await museum.click();
   await button(dialog(page, "Edit visit"), "Plan separately").click();
   const editor = dialog(page, "Plan separately");
@@ -83,14 +82,13 @@ test("splits from a visit, schedules parallel visits, previews and changes membe
   await button(editor, "Maya").click();
   await button(editor, "Plan separately").click();
   await expect(editor).toHaveCount(0);
-  await expect(profile(page).locator("option")).toHaveText([
+  await expect(page.locator(".board-heading .pill-choices button > span:nth-child(2)")).toHaveText([
     "Alex (you)",
     "Maya",
     "Jonah",
-    "Everyone · Overview",
-    "Manage travelers…",
+    "Everyone",
   ]);
-  await profile(page).selectOption({ label: "Everyone · Overview" });
+  await viewAs(page, "Everyone");
   const overview = page.getByRole("region", { name: /daily agenda/ });
   for (const name of ["Tile museum", "Riverside walk", "Lunch together"]) {
     await expect(overview.getByRole("group", { name: new RegExp("^" + name + ",") })).toHaveCount(1);
@@ -100,7 +98,7 @@ test("splits from a visit, schedules parallel visits, previews and changes membe
   await expect(overview.getByRole("group", { name: /^Riverside walk,/ })).toBeVisible();
   await button(page, "Grid").click();
   await page.keyboard.press("Escape");
-  await expect(profile(page).locator("option:checked")).toHaveText("Alex (you)");
+  await expect(viewer(page)).toHaveText("Alex");
   await expect(walk).toHaveCount(0);
   await expect(museum).not.toHaveAccessibleName(/Time conflict/);
   await expect(visit(page, "Lunch together")).toBeVisible();
@@ -115,7 +113,7 @@ test("splits from a visit, schedules parallel visits, previews and changes membe
   const edit = dialog(page, "Edit separate plans");
   await button(edit, "Maya").click();
   await button(edit, "Save changes").click();
-  await profile(page).selectOption({ label: "Maya" });
+  await viewAs(page, "Maya");
   await expect(walk).toBeVisible();
   await expect(museum).toHaveCount(0);
   const resize = button(page, "Resize separate plans");
@@ -158,7 +156,7 @@ test("keeps a linked booking once per traveler, previews separation and protects
   await edit.getByLabel("Visit notes").fill("Bring a bag");
   await button(edit, "Save changes").click();
   await expect(page.getByText(/Updated for You, Maya, Jonah/)).toBeVisible();
-  await profile(page).selectOption({ label: "Maya" });
+  await viewAs(page, "Maya");
   await pottery.click();
   await expect(edit.getByLabel("Visit notes")).toHaveValue("Bring a bag");
   await button(edit, "Customize").click();
@@ -182,7 +180,7 @@ test("keeps a linked booking once per traveler, previews separation and protects
   await pottery.click();
   await expect(edit.getByLabel("Visit notes")).toHaveValue("Bring a bag");
   await button(edit, "Cancel").click();
-  await profile(page).selectOption({ label: "Alex (you)" });
+  await viewAs(page, "Alex (you)");
   await expect(pottery).toHaveAccessibleName(/Booked/);
   // The same button sits in the same place on every tab.
   const places = new Set<string>();
@@ -197,7 +195,7 @@ test("keeps a linked booking once per traveler, previews separation and protects
   await button(roster, "Save travelers").click();
   await expect(warning).toContainText("Hana House");
   await button(warning, "Confirm attendance").click();
-  await profile(page).selectOption({ label: "Priya" });
+  await viewAs(page, "Priya");
   await expect(header(page)).toHaveAccessibleName(/Maya, Jonah, Priya/);
   await expect(pottery).not.toHaveAccessibleName(/Booked/);
 });
@@ -220,21 +218,21 @@ test("retains working day and zoom across profiles, tabs and reloads but resets 
   await page.keyboard.press("Escape");
   await button(page, "Next day").click();
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
-  await profile(page).selectOption({ label: "Maya" });
+  await viewAs(page, "Maya");
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await openSettings(page);
   await expect(page.getByLabel("Grid zoom")).toHaveValue("Detailed");
   await button(page, "Activities").click();
   await button(page, "Itinerary").click();
   await page.reload();
-  await expect(profile(page).locator("option:checked")).toHaveText("Maya");
+  await expect(viewer(page)).toHaveText("Maya");
   await button(page, "Plan separately").click();
   const editor = dialog(page, "Plan separately");
   await expect(editor.getByLabel("Start date")).toHaveValue("2027-04-06");
   await expect(button(editor, "Create Maya’s plan")).toBeEnabled();
   const fresh = await context.newPage();
   await open(fresh);
-  await expect(profile(fresh).locator("option:checked")).toHaveText("Alex (you)");
+  await expect(viewer(fresh)).toHaveText("Alex");
 });
 
 test("makes a second plan over multiple days without disturbing another group", async ({ page }) => {
@@ -247,16 +245,16 @@ test("makes a second plan over multiple days without disturbing another group", 
   await expect(page.locator(".ag-plan-tint")).toHaveCount(3);
   await expect(visit(page, "Bamboo grove walk")).toHaveCount(0);
   await expect(visit(page, "Train to Arashiyama")).toBeVisible();
-  await profile(page).selectOption({ label: "Jonah" });
+  await viewAs(page, "Jonah");
   await button(await plans(page), "Plan separately").click();
   await expect(editor.getByLabel("End date")).toHaveValue("2027-04-07");
   await expect(button(editor, "Maya")).toHaveCount(0);
   await button(editor, "Create Jonah’s plan").click();
   await expect(visit(page, "Bamboo grove walk")).toHaveCount(0);
-  await profile(page).selectOption({ label: "Alice" });
+  await viewAs(page, "Alice");
   await expect(visit(page, "Bamboo grove walk")).toBeVisible();
   await expect(visit(page, "Pottery studio visit")).toBeVisible();
-  await profile(page).selectOption({ label: "Maya" });
+  await viewAs(page, "Maya");
   await expect(visit(page, "Bamboo grove walk")).toHaveCount(0);
   await expect(visit(page, "Pottery studio visit")).toBeVisible();
 });
@@ -274,9 +272,9 @@ test("drags a saved idea into the selected plan and keeps a linked exception thr
   const museum = visit(page, "Kyoto Railway Museum");
   await expect(museum).toBeVisible();
   const id = await museum.locator("xpath=ancestor::*[@data-ag-entry][1]").getAttribute("data-ag-entry");
-  await profile(page).selectOption({ label: "Jonah" });
+  await viewAs(page, "Jonah");
   await expect(museum).toHaveCount(0);
-  await profile(page).selectOption({ label: "Alex (you)" });
+  await viewAs(page, "Alex (you)");
   await museum.click();
   await button(dialog(page, "Edit visit"), "Customize").click();
   const attendance = dialog(page, "Customize attendance");
@@ -287,9 +285,9 @@ test("drags a saved idea into the selected plan and keeps a linked exception thr
   const edit = dialog(page, "Edit separate plans");
   await button(edit, "Maya").click();
   await button(edit, "Save changes").click();
-  await profile(page).selectOption({ label: "Maya" });
+  await viewAs(page, "Maya");
   await expect(museum).toHaveCount(0);
-  await profile(page).selectOption({ label: "Jonah" });
+  await viewAs(page, "Jonah");
   await page.reload();
   await expect(museum).toHaveCount(1);
   await expect(museum.locator("xpath=ancestor::*[@data-ag-entry][1]")).toHaveAttribute("data-ag-entry", id!);
@@ -365,7 +363,7 @@ test("keyboard users can start at the beginning of an empty separate plan in Lis
   await gap.press("Enter");
   await expect(page.getByLabel("Start time")).toHaveValue("10:00");
   await button(page, "Cancel").click();
-  await profile(page).selectOption({ label: name });
+  await viewAs(page, name);
   await expect(header(page)).toHaveAccessibleName(new RegExp(name));
   const names = await header(page).locator("span").first().boundingBox();
   const times = await header(page).locator("span").last().boundingBox();

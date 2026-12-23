@@ -135,3 +135,12 @@ export async function clickDay(page: Page, day: string) {
   await page.mouse.down();
   await page.mouse.up();
 }
+
+/** The button that names whose itinerary is shown. */
+export const viewer = (page: Page) => page.getByRole("button", { name: /^Viewing itinerary: / });
+
+/** Show somebody else's itinerary, or everyone's. */
+export async function viewAs(page: Page, name: string) {
+  await viewer(page).click();
+  await page.locator(".pill-choices:visible").getByRole("button", { name, exact: true }).click();
+}
