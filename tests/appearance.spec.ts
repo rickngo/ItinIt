@@ -251,6 +251,21 @@ test("uses only the text sizes and hint style listed in DESIGN.md", { tag: "@rul
   }
 });
 
+test("writes the time the same way on activity, transport and outing cards", async ({ page }) => {
+  await open(page);
+  const look = (selector: string) =>
+    page
+      .locator(`.ag-board ${selector}`)
+      .first()
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.fontFamily, s.fontSize, s.fontWeight, s.lineHeight].join(" | ");
+      });
+  const activity = await look(".ag-event:not(.ag-leg) .ag-event-time");
+  expect(await look(".ag-leg .ag-event-time")).toBe(activity);
+  expect(await look(".ag-region-header .ag-event-time")).toBe(activity);
+});
+
 test("names every icon on hover after a short delay, without moving anything", async ({ page }) => {
   await open(page);
   const hint = page.locator(".hint");
