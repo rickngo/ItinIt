@@ -130,10 +130,14 @@ test("a save doesn't load every trip again", async ({ page }) => {
   page.on("request", (r) => {
     if (r.url().endsWith("itinit_load_trips")) loads++;
   });
+  // Hold the save, or it can be over before anyone looks.
+  const saves = await holdSaves(page);
   await drag(page, monday, thursday);
   await expect(status(page)).toContainText("Saving…");
+  saves.answer("save");
   await expect(status(page)).toHaveText("Saved");
   await page.waitForTimeout(500);
+  expect(saves.sent()).toBe(1);
   expect(loads).toBe(0);
 });
 

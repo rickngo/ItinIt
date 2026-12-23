@@ -110,24 +110,16 @@ test("keeps View settings below its toggle and scrollable on short screens", asy
     expect(panel.y + panel.height).toBeLessThanOrEqual(height);
     expect(panel.x).toBeGreaterThanOrEqual(0);
     await button(page, "Card style").click();
+    await expect(page.getByRole("heading", { name: "Card style", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Grid zoom")).toHaveCount(0);
     await button(page, "Back to view settings").click();
+    await expect(button(page, "Card style")).toBeFocused();
     await expect(button(page, "Card style")).toBeInViewport();
+    await page.getByLabel("Grid zoom").selectOption("Compact");
+    await expect(menu).toBeVisible();
     await toggle.click();
     await expect(menu).toBeHidden();
   }
-});
-
-test("opens Card style as a page of the view settings", async ({ page }) => {
-  await open(page);
-  await button(page, "View settings").click();
-  const menu = page.locator("#view-settings");
-  await button(page, "Card style").click();
-  await expect(menu.getByRole("heading", { name: "Card style", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Grid zoom")).toHaveCount(0);
-  await button(page, "Back to view settings").click();
-  await expect(button(page, "Card style")).toBeFocused();
-  await page.getByLabel("Grid zoom").selectOption("Compact");
-  await expect(menu).toBeVisible();
 });
 
 test("the day overview names the booked alternative independently of the primary", async ({ page }) => {
@@ -150,13 +142,17 @@ test("the day overview names the booked alternative independently of the primary
   await expect(row).not.toContainText("Booked: Morning coffee");
 });
 
-test("tints regular visits and matches possible stops to the active theme", async ({ page }, testInfo) => {
+test("tints regular visits and matches possible stops to the active theme", async ({ page }) => {
   await open(page);
   const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" }).first();
   const stops = page.locator('[data-hint="Possible stops"]').first();
-  for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
-    for (const mode of ["Light", "Dark"] as const) {
-      await chooseLook(page, { theme, mode });
+  for (const theme of ["daybreak", "explorer", "rosewood"]) {
+    for (const mode of ["light", "dark"]) {
+      // The colors come from the styles alone, so there is no need to go through Profile each time.
+      await page.evaluate((look) => Object.assign(document.documentElement.dataset, look), {
+        design: theme,
+        theme: mode,
+      });
       const expected = await event.evaluate((card) => {
         const probe = document.createElement("span");
         probe.style.color = "var(--action)";
@@ -168,8 +164,6 @@ test("tints regular visits and matches possible stops to the active theme", asyn
       });
       await expect(event).toHaveCSS("background-color", expected.backgroundColor);
       await expect(stops).toHaveCSS("color", expected.color);
-      await stops.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: testInfo.outputPath(theme + "-" + mode + ".png") });
     }
   }
 });

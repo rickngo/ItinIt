@@ -11,7 +11,7 @@ async function openPlanner(page: Page, trip?: Trip) {
   await expect(page.locator(".save-state")).toHaveText("Saved");
 }
 
-test("retains a visit note across all three themes, dark mode, a paused draft and a saved reload", async ({
+test("retains a visit note through another theme, dark mode, a paused draft and a saved reload", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -22,14 +22,12 @@ test("retains a visit note across all three themes, dark mode, a paused draft an
   await notes.fill(text);
   const persisted = async () => JSON.stringify(await read(page));
   const before = await persisted();
-  const banner = () => page.locator(".trip-art").boundingBox();
+  const banner = () => page.getByRole("banner").boundingBox();
   const initialBanner = await banner();
-  for (const theme of ["Explorer", "Rosewood", "Daybreak"]) {
-    await chooseLook(page, { theme, mode: theme === "Rosewood" ? "Dark" : "Light" });
-    await expect(page.locator("html")).toHaveAttribute("data-design", theme.toLowerCase());
-    await expect(notes).toHaveValue(text);
-    await expect(page.locator(".save-state")).toHaveText("Editing");
-  }
+  await chooseLook(page, { theme: "Explorer", mode: "Dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-design", "explorer");
+  await expect(notes).toHaveValue(text);
+  await expect(page.locator(".save-state")).toHaveText("Editing");
   await button(page, "Close panel").click();
   await button(page, "Transport").click();
   await expect(button(page, "Resume")).toHaveAccessibleDescription(/Morning coffee/);

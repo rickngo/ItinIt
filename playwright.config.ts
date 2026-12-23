@@ -7,6 +7,9 @@ export default defineConfig({
   testDir: "./tests",
   globalSetup: "./tests/globalSetup.ts",
   forbidOnly: Boolean(process.env.CI),
+  // Each test plans as somebody new, so any of them can run side by side.
+  fullyParallel: true,
+  workers: "100%",
   // A test that passes on a retry is reported as flaky.
   retries: process.env.CI ? 2 : 0,
   use: {

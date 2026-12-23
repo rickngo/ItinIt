@@ -28,8 +28,6 @@ async function invite(owner: Page, friend: Page, n = person()) {
   await rpc(account(owner), "invite_editor", tripId(owner), email(n));
   await login(friend, n, tripId(owner));
   await expect(heading(friend, "Kyoto in Spring")).toBeVisible();
-  const dismiss = friend.getByRole("button", { name: "Decide later" });
-  await dismiss.click({ timeout: 1000 }).catch(() => {});
   await expect(status(friend)).toHaveText("Saved");
   return n;
 }
@@ -367,10 +365,6 @@ test.describe("live changes", () => {
     await expect(notes(friend)).toHaveValue("Copy me first");
     expect(await friend.evaluate(() => localStorage.getItem("itinit.offline.v1"))).not.toBeNull();
     await friend.locator(".visit-panel:visible").getByRole("button", { name: "Cancel" }).click();
-    await friend
-      .getByRole("button", { name: /^Discard/ })
-      .click({ timeout: 1500 })
-      .catch(() => {});
     await expect(heading(friend, "No trips yet")).toBeVisible();
     expect(await friend.evaluate(() => localStorage.getItem("itinit.offline.v1"))).toBeNull();
   });

@@ -86,7 +86,7 @@ test("keeps the horizontal position when dropping a Library activity or moving i
 });
 
 test("pans toward either edge during a drag and speeds up closer to the edge", async ({ page }) => {
-  await open(page, { ...sampleTrip, endDate: "2027-04-18" });
+  await open(page, { ...sampleTrip, endDate: "2027-04-14" });
   const board = grid(page);
   await expect(button(page, "Next day")).toBeEnabled();
   const scrollLeft = () => board.evaluate((el) => el.scrollLeft);
@@ -126,7 +126,7 @@ test("pans toward either edge during a drag and speeds up closer to the edge", a
   const beforeDrop = await scrollLeft();
   await page.mouse.up();
   await expect(
-    day(page, "2027-04-18").locator(".ag-event").filter({ hasText: "Kyoto Railway Museum" }),
+    day(page, "2027-04-14").locator(".ag-event").filter({ hasText: "Kyoto Railway Museum" }),
   ).toBeVisible();
   expect(Math.abs((await scrollLeft()) - beforeDrop)).toBeLessThanOrEqual(4);
 });

@@ -30,6 +30,8 @@ async function start(p: Page, t = sampleTrip) {
   await expect(p.locator(".save-state")).toHaveText("Saved");
 }
 async function shift(p: Page, name: string, value = "15") {
+  // A tab in the background draws once a second.
+  await p.bringToFront();
   await card(p, name).click({ modifiers: ["Control"] });
   await btn(p, "Shift time").click();
   await dialog(p).getByLabel("Minutes").fill(value);
@@ -307,6 +309,7 @@ test("two tabs preserve unrelated writes, protect a competing update and let the
   await start(other);
   await shift(p, "Morning coffee");
   await shift(other, "Kiyomizu");
+  await p.bringToFront();
   await btn(p, "Undo").click();
   await expect(btn(p, "Redo")).toBeEnabled();
   let trip = await read(p);
@@ -314,9 +317,11 @@ test("two tabs preserve unrelated writes, protect a competing update and let the
   expect(visit(trip, temple.id).time).toBe("10:15");
   await btn(p, "Redo").click();
   await expect(btn(p, "Redo")).toBeDisabled();
+  await other.bringToFront();
   await other.reload();
   await expect(btn(other, "Undo")).toBeDisabled();
   await shift(other, "Morning coffee", "5");
+  await p.bringToFront();
   await btn(p, "Undo").click();
   await expect(dialog(p)).toContainText("newer work");
   await btn(dialog(p), "Skip this step").click();
@@ -462,6 +467,7 @@ test("another tab editing a selection during review stops the whole change", asy
   const other = await context.newPage();
   await start(other);
   await shift(other, "Kiyomizu");
+  await p.bringToFront();
   await btn(dialog(p), "Apply changes").click();
   await expect(dialog(p).getByRole("alert")).toContainText("Another traveler");
   await expect(btn(dialog(p), "Apply changes")).toBeDisabled();

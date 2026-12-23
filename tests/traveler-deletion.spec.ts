@@ -225,7 +225,8 @@ test("a stale deletion review in another tab refreshes the roster before allowin
   await open(page, plans());
   const second = await context.newPage();
   await second.goto("/");
-  for (const p of [page, second]) {
+  for (const p of [second, page]) {
+    await p.bringToFront();
     await p.getByRole("button", { name: "Manage travelers" }).click();
     await p
       .getByRole("group", { name: "Amy", exact: true })
@@ -239,6 +240,7 @@ test("a stale deletion review in another tab refreshes the roster before allowin
   }
   await page.getByRole("button", { name: "Delete permanently" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await second.bringToFront();
   await second.getByRole("button", { name: "Delete permanently" }).click();
   await expect(second.getByRole("dialog").getByRole("alert")).toContainText("changed");
   await expect(second.getByRole("group", { name: "Amy", exact: true })).toHaveCount(0);

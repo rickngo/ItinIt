@@ -1,5 +1,5 @@
 import { expect, type Page, type Locator } from "@playwright/test";
-import { failNextSave, open, read, test, write, viewAs } from "./app";
+import { failNextSave, open, read, test, viewAs } from "./app";
 import {
   agendaItems,
   decodeTrip,
@@ -15,6 +15,7 @@ import {
 } from "../lib/model";
 import { changeNight, mergeEdit, moveEntry, saveJourney, type LegPlan } from "../lib/planning";
 import { coverage } from "../lib/accommodation";
+import { blankLeg, type Clock, inspectLegs, type LegDraft } from "../components/transport/journeyDraft";
 import { sampleTrip } from "../lib/sampleTrip";
 
 const date = "2027-04-05";
@@ -199,9 +200,7 @@ test("assigns passengers per leg, keeps separate arrivals and covers only the ov
   await expect(p.locator(".ag-board")).toContainText("Nagoya → Kyoto");
 });
 
-test("uses the chosen occurrence of a repeated hour, recovers a failed save, and rejects a missing hour", async ({
-  page: p,
-}) => {
+test("uses the chosen occurrence of a repeated hour, and recovers a failed save", async ({ page: p }) => {
   await start(p, { ...trip(), startDate: "2027-11-07", endDate: "2027-11-08", timeZone: "America/New_York" });
   await route(leg(p), "A", "B", "01:15", "01:45");
   await leg(p).getByLabel("Arrival · repeated hour").selectOption("later");
@@ -216,14 +215,6 @@ test("uses the chosen occurrence of a repeated hour, recovers a failed save, and
   await btn(p, "Transport").click();
   await p.getByRole("button", { name: /A → B/ }).click();
   await expect(leg(p).getByLabel("Arrival · repeated hour")).toHaveValue("later");
-  await btn(p, "Cancel").click();
-  const t = { ...trip(), startDate: "2027-03-14", endDate: "2027-03-15", timeZone: "America/New_York" };
-  await write(p, { ...t, travelers: (await read(p)).travelers });
-  await p.reload();
-  await btn(p, "Add transport").click();
-  await route(leg(p), "A", "B", "02:15", "04:30");
-  await add(p).click();
-  await expect(editor(p).getByRole("alert")).toContainText("does not exist");
 });
 
 function train(t: Trip, id: string, start: string, end: string, people?: string[]): LegPlan {
@@ -657,14 +648,65 @@ test("puts the cursor in the field that an error is about", async ({ page: p }) 
   // The places are still empty, but the error is about the times.
   await time("Departure").fill("09:00");
   await save("arrivalTime", "Enter both times");
-  await time("Departure").fill("");
-  await time("Arrival").fill("10:00");
-  await save("time", "Enter both times");
-  await time("Departure").fill("11:00");
-  await save("arrivalTime", "must follow the start");
-  await time("Arrival").fill("12:00");
-  await e.getByLabel("From", { exact: true }).fill("Tokyo");
-  await save("to", "departure and arrival locations");
   await e.getByLabel("Departure date").fill("2026-01-01");
   await save("date", "departure date within the trip");
+});
+
+test("names the field that keeps a leg from being saved", { tag: "@rules" }, () => {
+  const t = { ...trip(), startDate: "2027-03-14", endDate: "2027-03-16", timeZone: "America/New_York" };
+  const mode = (name: string) => ({
+    ...newRow(t, name),
+    kind: "transport" as const,
+    name,
+    subcategory: name,
+    regionId: null,
+  });
+  const at = (time: string, more: Partial<Clock> = {}): Clock => ({
+    date: t.startDate,
+    time,
+    zone: t.timeZone,
+    ...more,
+  });
+  const draft = (more: Partial<LegDraft> = {}, name = "Train"): LegDraft => ({
+    ...blankLeg(mode(name), t.startDate, t.timeZone, { from: "North", to: "South" }),
+    start: at("09:00"),
+    end: at("10:00"),
+    ...more,
+  });
+  const check = (...legs: LegDraft[]) => inspectLegs(t, legs).at(-1)!;
+  expect(check(draft())).toMatchObject({ error: "", field: undefined });
+
+  const both = "Enter both times";
+  const places = "departure and arrival locations";
+  const code = "three-letter airport code";
+  const cases: [string | undefined, string, LegDraft][] = [
+    ["from", places, draft({ from: " ", to: "" })],
+    ["to", places, draft({ to: "" })],
+    // The places are still empty, but the error is about the times.
+    ["arrivalTime", both, draft({ from: "", end: at("") })],
+    ["time", both, draft({ start: at("") })],
+    ["arrivalTime", "must follow the start", draft({ start: at("11:00") })],
+    ["time", "does not exist", draft({ start: at("02:15"), end: at("04:30") })],
+    ["date", "departure date within the trip", draft({ start: at("09:00", { date: "2026-01-01" }) })],
+    ["arrivalDate", "arrival date within the trip", draft({ end: at("10:00", { date: "2027-03-18" }) })],
+    ["zone", "valid local time zone", draft({ start: at("09:00", { zone: "Nowhere" }) })],
+    ["arrivalZone", "valid local time zone", draft({ end: at("10:00", { zone: "Nowhere" }) })],
+    ["passengers", "at least one passenger", draft({ passengers: [] })],
+    ["duration", "walking duration", draft({ duration: "0.5" }, "Walking")],
+    ["duration", "walking duration", draft({ duration: "" }, "Walking")],
+    ["from", code, draft({}, "Flight")],
+    ["to", code, draft({ from: "JFK" }, "Flight")],
+  ];
+  for (const [field, error, leg] of cases) {
+    const found = check(leg);
+    expect(found.error).toContain(error);
+    expect(found.field, error).toBe(field);
+  }
+
+  // A connection has to leave after the leg before it arrives.
+  expect(check(draft(), draft({ start: at("09:30"), end: at("11:00") }))).toMatchObject({
+    error: expect.stringContaining("before the previous arrival"),
+    field: "time",
+  });
+  expect(check(draft(), draft({ start: at("10:20"), end: at("11:00") })).connection).toBe("20m connection");
 });

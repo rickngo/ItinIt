@@ -14,6 +14,7 @@ import {
 } from "../lib/model";
 import { addTravelers, changeNight, deleteEntry, mergeEdit, moveEntry, saveStay } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
+import { lisbon, save } from "./trips";
 
 const day = sampleTrip.startDate;
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
@@ -470,17 +471,19 @@ test("opens the same four nights from either week and separates reservations at 
 });
 
 test("cycles uncovered nights, wraps, skips overrides and hides Plan when filled", async ({ page }) => {
-  await openStays(page, bare);
+  const trip = save(lisbon("Three nights"), "hotel", "Hana House");
+  await openStays(page, trip);
   const shortcut = page.locator(".gap-link");
-  for (const n of [0, 1, 2, 3, 4]) {
+  for (const n of [0, 1, 2, 0]) {
     await shortcut.click();
-    await expect(panel(page).getByLabel("Check-in")).toHaveValue(addDays(day, n));
+    await expect(panel(page).getByLabel("Check-in")).toHaveValue(addDays(trip.startDate, n));
     await button(page, "Cancel").click();
   }
-  for (let n = 0; n < 5; n++) {
-    await expect(shortcut).toContainText("Apr " + (5 + n));
+  // The last stop was the first night, so the second is next.
+  for (const n of [1, 2, 0]) {
+    await expect(shortcut).toContainText("May " + (5 + n));
     await shortcut.click();
-    if (n === 0) {
+    if (n === 1) {
       await button(page, "No stay needed?").click();
       await button(page, "Save changes").click();
     } else {
@@ -490,7 +493,7 @@ test("cycles uncovered nights, wraps, skips overrides and hides Plan when filled
     await expect(panel(page)).toHaveCount(0);
   }
   await expect(shortcut).toHaveCount(0);
-  await expect(page.locator(".hotel-reservations button")).toHaveCount(4);
+  await expect(page.locator(".hotel-reservations button")).toHaveCount(2);
 });
 
 test("keeps hotel grouping personal and starts a dated comparison with four saved properties", async ({

@@ -1,33 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { failNextSave, open, test, viewer, viewAs } from "./app";
+import { lisbon, plan } from "./trips";
 
 const firstDay = "2027-05-05";
-
-async function createTrip(page: Page) {
-  await page.getByRole("banner").getByRole("button", { name: "My trips" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Create trip" }).click();
-  await dialog.getByLabel("Trip name").fill("Lisbon with friends");
-  await dialog.getByLabel("Destination", { exact: true }).fill("Lisbon, Portugal");
-  await dialog.getByLabel("Start date").fill(firstDay);
-  await dialog.getByLabel("End date").fill("2027-05-06");
-  await dialog.getByLabel("Destination time zone").fill("Europe/Lisbon");
-  await dialog.getByRole("button", { name: "Create trip" }).click();
-  await expect(page.getByRole("heading", { name: "Lisbon with friends" })).toBeVisible();
-}
-
-async function addVisit(page: Page, name: string, start: string, end: string, overlaps = false) {
-  await page.getByRole("button", { name: `Add an activity on ${firstDay}` }).click();
-  await page.getByRole("button", { name: "More options" }).click();
-  const editor = page.getByRole("dialog", { name: "Add to itinerary" });
-  await editor.getByLabel("Name", { exact: true }).fill(name);
-  await editor.getByRole("button", { name: "Timed", exact: true }).click();
-  await editor.getByLabel("Start time").fill(start);
-  await editor.getByLabel("End time").fill(end);
-  await editor.getByRole("button", { name: "Add to itinerary" }).click();
-  if (overlaps) await page.getByRole("button", { name: "Keep overlap" }).click();
-  await expect(editor).toHaveCount(0);
-}
 
 const dialog = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
 const button = (scope: Page | Locator, name: string) => scope.getByRole("button", { name, exact: true });
@@ -64,11 +39,9 @@ async function openSettings(page: Page) {
 test("splits from a visit, schedules parallel visits, previews and changes membership, then reunites", async ({
   page,
 }) => {
-  await open(page);
-  await createTrip(page);
-  await addVisit(page, "Tile museum", "10:00", "11:00");
-  await addVisit(page, "Riverside walk", "10:00", "11:00", true);
-  await addVisit(page, "Lunch together", "11:30", "12:30");
+  let trip = plan(lisbon("Lisbon with friends", 2), "Tile museum", firstDay, "10:00");
+  trip = plan(trip, "Riverside walk", firstDay, "10:00");
+  await open(page, plan(trip, "Lunch together", firstDay, "11:30"));
   const museum = visit(page, "Tile museum");
   const walk = visit(page, "Riverside walk");
   await expect(museum).toHaveAccessibleName(/Time conflict/);
@@ -351,8 +324,7 @@ test("retains exceptions and a failed draft, and prevents incomplete guest and m
 });
 
 test("keyboard users can start at the beginning of an empty separate plan in List", async ({ page }) => {
-  await open(page);
-  await createTrip(page);
+  await open(page, lisbon("Lisbon with friends", 2));
   await page.setViewportSize({ width: 1280, height: 800 });
   const name = "Marianna Alexandra Fernandes";
   const editor = await start(page, [name]);
