@@ -22,7 +22,7 @@ Design the desktop planner first. Phone design is on hold, so keep the phone ver
 
 Prioritize building the trip before departure. Travelers should be able to compare openings, place ideas and revise the schedule quickly. Give dates, times and activities visual priority over destination imagery. Keep photography out of the planner.
 
-**Navigation.** Keep **Itinerary**, **Activities**, **Stays** and **Transport** as top-level tabs, in a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a visible day. Choose between them from the window width alone, so opening a visit never moves the navigation or the calendar. The trip name is the trip switcher, with the dates below it.
+**Navigation.** Keep **Itinerary**, **Activities**, **Stays** and **Transport** as top-level tabs, in a rail with a short name under each icon. Switch to labeled top tabs in windows narrower than 1200 px, such as half a screen. Choose between them from the window width alone, so opening a visit never moves the navigation or the calendar. The trip name is the trip switcher, with the dates below it.
 
 **Toolbar.** What changes the plan is on the left (**Select**, **Add transport**, **Plan separately**), whose plan it is in the middle, and what changes the view on the right. Previous day and Next day sit in the time gutter, and the day headers show the dates.
 
@@ -34,7 +34,7 @@ Prioritize building the trip before departure. Travelers should be able to compa
 
 **Themes.** Daybreak is the default, with Rosewood and Explorer as alternatives. They differ only in colors, fonts and artwork. **Appearance** in **Profile** sets the theme, light or dark, and the trip illustration independently, and the account keeps them. Until someone chooses, light or dark follows the device. Switching keeps drafts, trip colors and planning settings, and never changes shared links or what others see.
 
-**Visible days.** Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Auto aims for about five readable days on a typical laptop and never makes a day narrower than 176 px. Restore the last planning day, day count and sidebar state per trip on each device.
+**Visible days.** Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Auto changes the number of days with the space and keeps their width nearly the same. It shows as many whole days of at least 180 px as fit: five on a typical laptop, two on half of it and more on a large screen. A trip with fewer days fills the width. Restore the last planning day, day count and sidebar state per trip on each device.
 
 **Saving.** Save changes to descriptive fields such as names, categories and notes automatically, and show which were saved. Schedule and booking changes need an explicit save. Before applying one, summarize the impact and flag affected nights, connections and confirmed reservations. Show optional confirmation number, booking link, price and cancellation deadline when the traveler marks a visit, stay or journey **Booked**.
 

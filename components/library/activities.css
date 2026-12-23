@@ -217,6 +217,7 @@
 /* Filters keep one size: fields on the left, the choices of one field on the right. */
 .view-menu.filter-window {
   width: min(440px, calc(100vw - 24px));
+  left: max(12px, min(anchor(left), calc(100vw - 452px)));
   padding: 0;
 }
 .filter-panes {
@@ -275,9 +276,8 @@
   padding: 6px 12px;
   border-top: 1px solid var(--line);
 }
-@media (max-width: 730px) {
+@media (max-width: 600px) {
   .view-menu.filter-window {
-    left: 12px;
     position-try-fallbacks: none;
   }
   .filter-panes {
@@ -740,7 +740,7 @@ button.activity-link,
 .visit-panel .panel-inputs > .fields {
   align-items: start;
 }
-@container (max-width: 759px) {
+@container (max-width: 699px) {
   .compact-columns-note {
     display: block;
     width: 100%;
@@ -806,7 +806,7 @@ button.activity-link,
     grid-template-columns: minmax(0, 1fr) 92px 39px;
   }
 }
-@media (max-width: 850px) {
+@media (max-width: 600px) {
   .workspace {
     --panel-width: 0px;
   }
@@ -914,7 +914,7 @@ button.activity-link,
   color: var(--muted);
 }
 
-@media (min-width: 731px) {
+@media (min-width: 601px) {
   .activity-collection .activity-controls {
     border: 0;
     padding-bottom: 12px;

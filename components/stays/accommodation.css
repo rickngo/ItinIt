@@ -170,7 +170,7 @@
 .hotel-library.full .shelf-heading h2 {
   font-size: 1.25rem;
 }
-@media (min-width: 731px) {
+@media (min-width: 601px) {
   .hotel-compare + .view-tools {
     margin-left: 0;
   }
@@ -355,13 +355,16 @@
 @container (max-width: 116px) {
   .night-copy,
   .night-segment time {
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
   .night-handle svg {
-    width: 10px;
+    width: 8px;
   }
   .night-copy {
     hyphens: auto;
+  }
+  .night-copy > span {
+    gap: 4px;
   }
 }
 .deadlines {
@@ -458,7 +461,7 @@
 .stay-impact strong {
   color: var(--alert);
 }
-@media (max-width: 850px) {
+@media (max-width: 600px) {
   .stay-form .stay-move label {
     display: grid;
   }

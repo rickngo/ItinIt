@@ -1,5 +1,5 @@
 import { type MouseEvent, type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { readableDays, timeGutter } from "../planner/workspaceLayout";
+import { compactWidth, readableDays, timeGutter } from "../planner/workspaceLayout";
 import { dayHeaders, dayVisible, nearestDay, panelCover } from "./agendaViewport";
 import type { AgendaPlan } from "./useAgendaPlan";
 
@@ -44,6 +44,8 @@ export function useAgendaScroll(
     const header = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(day)}"]`);
     if (!first || !header) return;
     setHorizontal(box, header.offsetLeft - first.offsetLeft);
+    // A calendar with room for later days can't scroll this far. Remember the day for when it narrows.
+    firstDay.current = day;
     return header;
   });
 
@@ -65,7 +67,7 @@ export function useAgendaScroll(
   // the item out from under it, and go back when the panel closes.
   const shifted = useRef<{ from: number; to: number }>(undefined);
   const clearPanel = useEffectEvent((box: HTMLElement) => {
-    if (!box.clientWidth || window.innerWidth <= 730) return;
+    if (!box.clientWidth || window.innerWidth <= compactWidth) return;
     const limit = (left: number) => Math.min(left, box.scrollWidth - box.clientWidth);
     const last = shifted.current;
     // Scrolling by hand gives up the earlier position.
@@ -119,7 +121,7 @@ export function useAgendaScroll(
         const height = anytime?.offsetHeight ?? 0;
         // Keep a short Anytime strip in sight without covering the working hours.
         const pin =
-          workspaceAgenda && window.innerWidth > 730 && height <= Math.min(90, box.clientHeight / 5);
+          workspaceAgenda && window.innerWidth > compactWidth && height <= Math.min(90, box.clientHeight / 5);
         anytime?.style.setProperty("top", pin ? header + "px" : "auto");
         const reserved = header + height + (box.querySelector(".ag-clocks")?.clientHeight ?? 0);
         setAvailable(Math.max(120, box.clientHeight - reserved - 3));
