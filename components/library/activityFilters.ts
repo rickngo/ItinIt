@@ -27,7 +27,7 @@ export function activityFacets({ rows, filters, update, viewer }: FilterProps): 
   return facetKeys.flatMap((key) => {
     const choices = facetChoices(key, rows, filters, viewer);
     const chosen = filters[key] ?? [];
-    return choices.length
+    return choices.some(Boolean) || chosen.length
       ? [
           {
             key,

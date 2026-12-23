@@ -14,20 +14,22 @@ export const columns = {
   name: "Activity",
   region: "Location",
   category: "Category",
-  duration: "Duration",
   interest: "Interest",
   status: "Itinerary",
+  duration: "Usual duration",
 };
 export type Column = keyof typeof columns;
+/** Columns left out until someone turns them on. */
+export const hiddenColumns: Column[] = ["duration"];
 export const facets = {
   region: "Region",
   subRegion: "Subregion",
   category: "Category",
   subcategory: "Subcategory",
   status: "Planning status",
-  duration: "Duration",
   people: "Interested travelers",
   count: "Interest count",
+  duration: "Usual duration",
 };
 export type Facet = keyof typeof facets;
 export type Filters = Partial<Record<Facet, string[]>>;
@@ -39,7 +41,8 @@ export type ActivityView = {
   hidden?: Column[];
   widths?: Partial<Record<Column, number>>;
 };
-export function durationLabel(minutes: number) {
+export function durationLabel(minutes: number | "") {
+  if (!minutes) return "";
   return [minutes >= 60 && Math.floor(minutes / 60) + "h", minutes % 60 && (minutes % 60) + "m"]
     .filter(Boolean)
     .join(" ");
@@ -97,7 +100,7 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
       const region = trip.regions.find((r) => r.id === a.regionId)?.name || "";
       const category = categoryNames[a.kind];
       const status = visits.length ? "Planned" : "Unplanned";
-      const duration = a.suggestedDuration ?? 60;
+      const duration = a.suggestedDuration ?? ("" as const);
       const values: Record<Facet, string[]> = {
         region: [region],
         subRegion: [a.subRegion || ""],
@@ -136,6 +139,9 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
 export type ActivityRow = ReturnType<typeof activityRows>[number];
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 export const compare = (a: string | number, b: string | number) => collator.compare(String(a), String(b));
+/** Missing values come last in either direction. */
+export const compareColumn = (a: string | number, b: string | number, descending: boolean) =>
+  Number(a === "") - Number(b === "") || (descending ? -1 : 1) * compare(a, b);
 
 const groupKey = (value: string) => value.trim().toLowerCase();
 
