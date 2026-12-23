@@ -234,6 +234,12 @@
   margin: 0;
   accent-color: var(--action);
 }
+/* A question mark after a name. Its hint explains the setting. */
+.help-mark {
+  margin-left: 5px;
+  color: var(--muted);
+  vertical-align: -2px;
+}
 .settings-value {
   display: inline-flex;
   align-items: center;

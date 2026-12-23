@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Settings, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleQuestionMark, Settings, X } from "lucide-react";
 import { formatTime } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import type { Palette } from "../ui/CategoryColors";
@@ -63,6 +63,8 @@ export function ViewSettings({ settings, colors }: { settings: Controls; colors:
   );
 }
 
+const timeHelp = "The Everyone view shows the time where this traveler is.";
+
 function Rows({ settings: s }: { settings: Controls }) {
   const names = useItineraryNames();
   return (
@@ -111,12 +113,11 @@ function Rows({ settings: s }: { settings: Controls }) {
       </button>
       <label className="settings-row">
         <span>
-          Everyone’s time follows
-          <br />
-          <small>Everyone view only</small>
+          Itinerary time
+          <CircleQuestionMark size={14} className="help-mark" role="img" tabIndex={0} aria-label={timeHelp} />
         </span>
         <select
-          aria-label="Everyone’s time follows"
+          aria-label="Itinerary time"
           value={s.follows ?? ""}
           disabled={!s.travelers.length}
           onChange={(e) => s.change({ follows: e.target.value })}
