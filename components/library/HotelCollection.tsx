@@ -1,6 +1,13 @@
 import { type ReactNode, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronRight, Columns2, GripVertical, X } from "lucide-react";
-import { differentStayDates, formatDate, type HotelStay, type SavedActivity, stayOptions } from "@/lib/model";
+import {
+  areaLabel,
+  differentStayDates,
+  formatDate,
+  type HotelStay,
+  type SavedActivity,
+  stayOptions,
+} from "@/lib/model";
 import { dateRange, nightCount, quoteAmounts, sameDates } from "@/lib/accommodation";
 import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading } from "../ui/CollectionHeading";
@@ -127,7 +134,7 @@ export function HotelCollection({
     const { a, regionName } = row;
     const stays = reservations(row);
     const checked = selected.includes(a.id);
-    const location = [!grouped && regionName, a.subRegion].filter(Boolean).join(" · ");
+    const location = areaLabel(grouped ? "" : regionName, a.subRegion);
     return (
       <div className="hotel-item" key={a.id}>
         <div className="hotel-row" data-selected={checked}>

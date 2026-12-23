@@ -76,10 +76,8 @@ test("select all shown and bulk changes omit collapsed rows", async ({ page }) =
   await headings(page).nth(1).click();
   await button(page, "Select all shown").click();
   await button(page, "Edit activities").click();
-  await page
-    .getByRole("dialog")
-    .getByLabel(/Suggested duration/)
-    .fill("47");
+  await page.getByRole("dialog").getByText("More", { exact: true }).click();
+  await page.getByRole("dialog").getByLabel("Usual duration (min)").fill("47");
   await button(page, "Apply changes").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const saved = await read(page);

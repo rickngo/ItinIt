@@ -147,7 +147,7 @@ test("choosing a group or order moves no control, and the checkboxes appear unde
 }) => {
   await open(page);
   for (const [tab, group, order] of [
-    ["Activities", "Subregion", "Category"],
+    ["Activities", "Subregion", "Usual duration"],
     ["Stays", "None", "Subregion"],
   ] as const) {
     await button(page, tab).click();

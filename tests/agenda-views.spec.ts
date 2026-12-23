@@ -204,7 +204,7 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
     "Time range",
     "Duration",
     "Category name",
-    "Location or region",
+    "Region",
     "Traveler interest",
   ])
     await page.getByRole("checkbox", { name: label }).click();
@@ -213,7 +213,7 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
   await expect(sample).not.toContainText("Booked");
   await expect(sample.getByRole("img", { name: "Booked" })).toBeVisible();
   await button(page, "Apply").click();
-  await expect(card).toContainText(/1h 30m.*Activity.*Gojozaka/);
+  await expect(card).toContainText(/1h 30m.*Activity.*Higashiyama/);
   await expect(card.locator(".ag-marks svg")).toBeVisible();
   await expect(card.locator(".ag-event-title")).toHaveAccessibleName(/2:00–3:30 PM.*Booked/);
   await expect(card.locator(".lucide-palette")).toHaveCount(0);

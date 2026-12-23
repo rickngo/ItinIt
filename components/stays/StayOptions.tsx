@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Check } from "lucide-react";
 import {
+  areaLabel,
   formatDate,
   formatTime,
   type HotelStay,
@@ -86,9 +87,7 @@ export function Comparison({
       <div className="stay-options">
         {options.map((o, i) => {
           const a = o.property;
-          const area = [trip.regions.find((r) => r.id === a.regionId)?.name, a.subRegion]
-            .filter(Boolean)
-            .join(" · ");
+          const area = areaLabel(trip.regions.find((r) => r.id === a.regionId)?.name, a.subRegion);
           const price = money(o, dates);
           const selected = chosen === a.id;
           return (

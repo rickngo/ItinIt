@@ -285,7 +285,7 @@ export function useItemForm(props: ItemFormProps) {
     if (!title) return setError("Enter a name.");
     if (block && !region) return setError("Enter a region for this block.");
     if (!validDuration)
-      return setError(`Enter a suggested duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
+      return setError(`Enter a usual duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
     if (!savedActivity && url && !isWebUrl(url))
       return setError("Enter a website starting with https:// or http://.");
     if (enteringTicket && !ticket) return setError(ticketError);

@@ -14,7 +14,7 @@ In the desktop **Library**, choose the plus beside the heading and press Enter a
 
 In **Activities**, switch between **List** and **Gallery**. Group by region, subregion, category or status. Your browser remembers the grouping. Search reveals matches inside collapsed groups. Clear the search to restore the groups you had open. **Select all shown** includes only visible matches. You can select a recently added idea outside the current filters individually. Open an itinerary date to review existing visits or use the calendar-plus button to add a visit.
 
-In **Activities**, choose **Select → Edit activities** for shared categories, subcategories, regions, subregions and suggested durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
+In **Activities**, choose **Select → Edit activities** for shared categories, subcategories, regions, subregions and usual durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
 
 ## Editing visits
 
