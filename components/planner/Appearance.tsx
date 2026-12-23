@@ -142,7 +142,12 @@ export function SettingsMenu({
             </button>
           )}
           <h2 id="settings-heading">{title ?? "Settings"}</h2>
-          <button aria-label="Close settings" popoverTarget="settings-menu" popoverTargetAction="hide">
+          <button
+            aria-label="Close settings"
+            data-hint="Close"
+            popoverTarget="settings-menu"
+            popoverTargetAction="hide"
+          >
             <X size={18} />
           </button>
         </header>

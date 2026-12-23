@@ -3,7 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { areaLabel, formatTime, localEndpoint, type VisitItem } from "@/lib/model";
 import { itemIcon } from "../ui/itemIcons";
-import { categoryNames } from "../ui/items";
+import { categoryNames, iconLabel } from "../ui/items";
 import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
 import { ResizeHandle } from "./ResizeHandle";
 import type { Positioned, Span } from "./agendaLayout";
@@ -46,7 +46,7 @@ function LegContent({
         </span>
       )}
       <span className="ag-event-name ag-activity-title">
-        <Icon size={14} aria-hidden="true" />
+        <Icon size={14} aria-hidden="true" data-hint={iconLabel(item.category, item.subcategory)} />
         <span data-name>{leg.route}</span>
       </span>
       <span className="ag-leg-times">
@@ -109,6 +109,7 @@ export function VisitCard({
     <CardContent
       settings={cards}
       icon={icon}
+      iconLabel={iconLabel(item.category, item.subcategory)}
       title={title}
       time={time}
       participants={participants}

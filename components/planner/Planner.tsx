@@ -19,7 +19,6 @@ import { AgendaView } from "./AgendaView";
 import { useAppearance } from "./Appearance";
 import { DraftNotice } from "./DraftNotice";
 import { EditorPanels } from "./EditorPanels";
-import { Hints } from "../ui/Hints";
 import { ItineraryNames } from "../travelers/ItineraryNames";
 import { OfflineTrip } from "../trips/OfflineTrip";
 import { PausedDrafts } from "./PausedDrafts";
@@ -76,7 +75,6 @@ function Workspace(props: PlannerProps) {
     <ItineraryNames.Provider value={labels}>
       <div className="planner" data-navigation={layout.navigation} style={layout.style}>
         <TripHeader planner={planner} />
-        <Hints />
         <main className="workspace">
           <TripMessages planner={planner} />
           <PausedDrafts.Provider value={<DraftNotice planner={planner} />}>

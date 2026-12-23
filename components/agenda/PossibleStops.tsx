@@ -28,7 +28,7 @@ export function PossibleStops({
     >
       <div className="ag-stops-heading">
         <strong>Possible stops</strong>
-        <button type="button" aria-label="Close possible stops" onClick={closeStops}>
+        <button type="button" aria-label="Close possible stops" data-hint="Close" onClick={closeStops}>
           <X size={16} />
         </button>
       </div>
