@@ -16,29 +16,24 @@ const filterCount = (facets: FacetList) => facets.reduce((sum, f) => sum + f.cho
 
 /**
  * Fields on the left and the choices of one field on the right, so moving between
- * fields never changes the window's size. The Library adds its sorting and layout.
+ * fields never changes the window's size.
  */
-function FilterPanes({ facets, clear, sort, layout }: Filters & { sort?: ReactNode; layout?: ReactNode }) {
+function FilterPanes({ facets, clear, layout }: Filters & { layout?: ReactNode }) {
   const id = useId();
   const [picked, pick] = useState("");
-  const fields = [
-    ...facets.map(({ key, label, chosen }) => ({ key, label, count: chosen.length })),
-    ...(sort ? [{ key: "sort", label: "Sort", count: 0 }] : []),
-  ];
-  const current = fields.find((f) => f.key === picked) ?? fields[0];
-  const facet = facets.find((f) => f.key === current?.key);
+  const current = facets.find((f) => f.key === picked) ?? facets[0];
   function move(e: KeyboardEvent<HTMLDivElement>) {
-    const at = fields.findIndex((f) => f.key === current?.key);
-    const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: fields.length - 1 }[e.key];
+    const at = facets.findIndex((f) => f.key === current?.key);
+    const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: facets.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
-    const next = (to + fields.length) % fields.length;
-    pick(fields[next]!.key);
+    const next = (to + facets.length) % facets.length;
+    pick(facets[next]!.key);
     e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[next]?.focus();
   }
   return (
     <>
-      <div className="filter-panes" data-sort={!!sort}>
+      <div className="filter-panes">
         <div
           className="filter-fields"
           role="tablist"
@@ -46,7 +41,7 @@ function FilterPanes({ facets, clear, sort, layout }: Filters & { sort?: ReactNo
           aria-orientation="vertical"
           onKeyDown={move}
         >
-          {fields.map(({ key, label, count }) => (
+          {facets.map(({ key, label, chosen }) => (
             <button
               key={key}
               type="button"
@@ -58,7 +53,7 @@ function FilterPanes({ facets, clear, sort, layout }: Filters & { sort?: ReactNo
               onClick={() => pick(key)}
             >
               {label}
-              {count > 0 && <b>{count}</b>}
+              {chosen.length > 0 && <b>{chosen.length}</b>}
             </button>
           ))}
         </div>
@@ -71,18 +66,16 @@ function FilterPanes({ facets, clear, sort, layout }: Filters & { sort?: ReactNo
             id={id}
             aria-labelledby={id + current.key}
           >
-            {facet
-              ? facet.choices.map(({ value, label }) => (
-                  <label key={value}>
-                    <input
-                      type="checkbox"
-                      checked={facet.chosen.includes(value)}
-                      onChange={() => facet.toggle(value)}
-                    />
-                    {label}
-                  </label>
-                ))
-              : sort}
+            {current.choices.map(({ value, label }) => (
+              <label key={value}>
+                <input
+                  type="checkbox"
+                  checked={current.chosen.includes(value)}
+                  onChange={() => current.toggle(value)}
+                />
+                {label}
+              </label>
+            ))}
           </div>
         )}
       </div>
@@ -96,31 +89,18 @@ function FilterPanes({ facets, clear, sort, layout }: Filters & { sort?: ReactNo
   );
 }
 
-export function FilterMenu(props: Filters) {
+/** The Library shows only the icon in its search, and keeps its layout switch in the window. */
+export function FilterMenu({
+  compact = false,
+  ...props
+}: Filters & { compact?: boolean; layout?: ReactNode }) {
   return (
     <ViewMenu
       label="Filter"
-      text="Filter"
-      icon={<ListFilter size={16} />}
+      text={compact ? undefined : "Filter"}
+      icon={<ListFilter size={16} aria-hidden="true" />}
       count={filterCount(props.facets)}
-      menuClass="filter-window"
-    >
-      <FilterPanes {...props} />
-    </ViewMenu>
-  );
-}
-
-/** The same window behind the icon in the Library's search, with sorting and layout. */
-export function LibraryMenu({
-  icon,
-  ...props
-}: Filters & { icon: ReactNode; sort: ReactNode; layout: ReactNode }) {
-  return (
-    <ViewMenu
-      label="Filter and sort"
-      icon={icon}
-      count={filterCount(props.facets)}
-      className="icon library-options"
+      className={compact ? "icon library-option" : undefined}
       menuClass="filter-window"
     >
       <FilterPanes {...props} />
