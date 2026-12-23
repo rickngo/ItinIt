@@ -16,6 +16,7 @@ import { zoneName } from "@/lib/timeZones";
 import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading, SidebarHeading } from "../ui/CollectionHeading";
 import { startDraftDrag } from "../agenda/agendaDrag";
+import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
 
 export function journeyRow(trip: Trip, journey: Journey) {
@@ -143,9 +144,11 @@ export default function Transport({
   onExpand,
   onOpen,
   searches,
+  colors,
 }: {
   trip: Trip;
   person: string;
+  colors: Palette;
   profiles: ReactNode;
   typePicker?: ReactNode;
   full: boolean;
@@ -192,7 +195,10 @@ export default function Transport({
     </label>
   );
   return (
-    <section className={"ideas journeys" + (full ? " full" : "")}>
+    <section
+      className={"ideas journeys" + (full ? " full" : "")}
+      style={colorStyle(categoryColor("transport", colors))}
+    >
       {full ? (
         <>
           <CollectionHeading {...heading}>{profiles}</CollectionHeading>
@@ -347,8 +353,8 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
   return (
     <>
       <span className="journey-service">
-        <span className="leg-icon" data-mode={first.mode.subcategory} data-hint={modes}>
-          <ItemIcon kind="transport" subcategory={first.mode.subcategory} size={21} />
+        <span className="leg-icon" data-hint={modes}>
+          <ItemIcon kind="transport" subcategory={first.mode.subcategory} size={16} />
         </span>
         <span>
           <strong>{title}</strong>

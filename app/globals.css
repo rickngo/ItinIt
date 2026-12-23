@@ -461,11 +461,11 @@ button:disabled {
   display: flex;
   gap: 4px;
 }
-.dialog-header-actions .dialog-delete,
+.dialog-delete,
 .required-mark {
   color: var(--alert);
 }
-.dialog-header-actions .dialog-delete:not(:disabled):hover {
+.dialog-delete:not(:disabled):hover {
   background: var(--alert-bg);
 }
 .required-mark::after {
@@ -653,9 +653,23 @@ button:disabled {
   justify-content: flex-end;
   gap: 6px;
 }
-.library-swatch {
-  color: var(--ag-detail);
+.library-swatch,
+.leg-icon {
   background: var(--ag-tint);
+}
+/* A category’s icon has one shade on every screen. Stays are neutral on the calendar. */
+.library-swatch,
+.leg-icon,
+.planner .ag-event-name > svg,
+.planner .ag-anytime .ag-chip-title > svg:first-child,
+.ag-outing-edge svg {
+  color: color-mix(in srgb, var(--ag-accent) 60%, var(--ink));
+}
+/* Close buttons, drag handles and the arrows that open something are gray everywhere. */
+.lucide-x,
+.lucide-grip-vertical,
+.lucide-chevron-right:not(.ag-pager *) {
+  color: var(--muted);
 }
 .idea-list.view-list {
   grid-template-columns: minmax(0, 1fr);
@@ -757,8 +771,6 @@ button:disabled {
   place-items: center;
   height: 28px;
   width: 28px;
-  background: var(--canvas);
-  color: var(--muted);
   border-radius: var(--radius);
 }
 .leg-list strong {
@@ -779,10 +791,6 @@ button:disabled {
   border: 0;
   text-align: left;
   color: var(--ink);
-}
-.leg-icon {
-  background: #e7eef4;
-  color: #42647e;
 }
 .leg-list small {
   display: block;

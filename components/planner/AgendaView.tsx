@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef } from "react";
-import { PanelLeftClose, PanelLeftOpen, Route, TrainFront } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { journeysFor, tripDays } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { AgendaControls } from "../agenda/AgendaControls";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { startDraftDrag } from "../agenda/agendaDrag";
+import { SplitDown, TrainPlus } from "../ui/toolIcons";
 import { PlannerLibrary } from "./PlannerLibrary";
 import { ProfileSwitch } from "./ProfileSwitch";
 import type { Planner } from "./usePlanner";
@@ -75,7 +76,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
                 onDragStart={(event) => startDraftDrag(event, "transport")}
                 onClick={() => openJourney()}
               >
-                <TrainFront size={16} />
+                <TrainPlus size={16} />
               </button>
               <button
                 type="button"
@@ -87,7 +88,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
                 onDragStart={(event) => startDraftDrag(event, "split")}
                 onClick={() => show({ kind: "split", base: trip })}
               >
-                <Route size={16} />
+                <SplitDown size={16} />
               </button>
             </div>
           )}

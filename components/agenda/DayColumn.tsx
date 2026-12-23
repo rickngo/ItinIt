@@ -67,7 +67,7 @@ export function DayColumn({
   return (
     <div
       data-ag-day={day}
-      className={`ag-column${dropTarget?.day === day ? " ag-over" : ""}`}
+      className={`ag-column${dropTarget?.day === day && dropTarget.strip !== "idea" ? " ag-over" : ""}`}
       onDragOver={(event) => {
         allowDrop(event, {
           day,

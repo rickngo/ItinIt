@@ -64,6 +64,7 @@ export function PlannerLibrary({
       trip={trip}
       person={travelerId}
       searches={journeySearches}
+      colors={colors}
       disabled={disabled}
       full={full}
       drawer={compact}

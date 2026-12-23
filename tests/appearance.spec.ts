@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { account, chooseLook, open, read, test, tripId, clickDay } from "./app";
 import { uid } from "./cloudFixture";
 import { validateTrip } from "../lib/model";
@@ -323,4 +323,31 @@ test("every toggle looks the same", async ({ page }) => {
   expect(await look("Layout")).toEqual(agenda);
   await button(page, "Profile").click();
   expect(await look("Color mode")).toEqual(agenda);
+});
+
+test("category, close and arrow icons keep one color on every screen", async ({ page }) => {
+  await open(page);
+  const color = (icon: Locator) => icon.first().evaluate((node) => getComputedStyle(node).color);
+  const event = (name: string) =>
+    page.locator(".ag-event").filter({ hasText: name }).locator(".ag-event-name > svg");
+  const activity = await color(event("Bamboo grove walk"));
+  const transport = await color(event("Train to Arashiyama"));
+  expect(transport).not.toBe(activity);
+  expect(await color(page.locator(".ag-anytime .ag-chip-title > svg"))).toBe(activity);
+  expect(await color(page.locator("#planning-sidebar .library-swatch"))).toBe(activity);
+  await button(page, "View settings").click();
+  const close = await color(page.locator("#view-settings .lucide-x"));
+  await page.keyboard.press("Escape");
+  await button(page, "Profile").click();
+  expect(await color(page.locator("dialog[open] .lucide-x"))).toBe(close);
+  await page.keyboard.press("Escape");
+  await page.locator(".tabs").getByRole("button", { name: "Activities" }).click();
+  expect(await color(page.locator(".activity-row", { hasText: "Bamboo grove" }).locator("svg"))).toBe(
+    activity,
+  );
+  await page.locator(".tabs").getByRole("button", { name: "Transport" }).click();
+  expect(await color(page.locator(".leg-icon"))).toBe(transport);
+  await page.locator(".tabs").getByRole("button", { name: "Stays" }).click();
+  expect(await color(page.locator(".hotel-add svg"))).toBe(close);
+  expect(await color(page.locator(".night-handle svg"))).toBe(close);
 });

@@ -475,6 +475,20 @@ test("reviews a booked stay before moving its nights and preserves the booking o
   await expect(page.getByRole("dialog").getByLabel("Checkout")).toHaveValue("2027-04-11");
 });
 
+test("marks only the Anytime cell a visit is dragged over", async ({ page }) => {
+  await open(page);
+  const cells = page.locator(".ag-anytime .ag-strip-cell");
+  await visit(page, "Morning coffee").hover();
+  await page.mouse.down();
+  await cells.nth(1).hover();
+  await cells.nth(1).hover();
+  await expect(cells.nth(1)).toHaveAttribute("data-drop", "true");
+  await expect(page.locator('.ag-strip-cell[data-drop="true"]')).toHaveCount(1);
+  await expect(page.locator(".ag-column.ag-over")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.locator('.ag-strip-cell[data-drop="true"]')).toHaveCount(0);
+});
+
 test("moves a visit into collapsed Anytime and reveals the same occurrence", async ({ page }) => {
   await open(page);
   const coffee = visit(page, "Morning coffee");

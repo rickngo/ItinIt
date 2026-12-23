@@ -744,8 +744,10 @@ button.ag-event-title {
 .ag-stays .ag-chip svg:last-child {
   color: var(--ag-detail);
 }
-.ag-stay-cell[data-drop="true"] {
-  background: var(--selected);
+/* Dragging over a Stay or Anytime cell marks where the card will land. */
+.ag-strip .ag-strip-cell[data-drop="true"] {
+  background: color-mix(in srgb, var(--action) 14%, var(--paper));
+  box-shadow: inset 0 0 0 2px var(--action);
 }
 .ag-anytime button[aria-expanded] {
   display: flex;
@@ -1406,10 +1408,6 @@ button + .day-places .day-areas {
   font-size: 0.75rem;
   line-height: 1.2;
 }
-.planner .ag-card-copy .ag-event-name svg {
-  flex: none;
-  color: color-mix(in srgb, var(--ag-accent) 60%, var(--ink));
-}
 .ag-place-detail {
   color: var(--muted);
   font-size: 0.75rem;
@@ -1536,9 +1534,6 @@ button + .day-places .day-areas {
   }
   .planner .ag-anytime .ag-chip-title {
     color: var(--ink);
-  }
-  .planner .ag-anytime .ag-chip-title svg {
-    color: var(--ag-detail);
   }
   .planner .ag-anytime .ag-chip-title:hover {
     background: var(--selected);

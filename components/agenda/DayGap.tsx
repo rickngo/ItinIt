@@ -1,6 +1,6 @@
 "use client";
 
-import { TrainFront } from "lucide-react";
+import { TrainPlus } from "../ui/toolIcons";
 import { durationLabel } from "./AgendaCard";
 import { clockLabel, type Gap, gapLocation, minuteTime, openLabel } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
@@ -84,7 +84,7 @@ export function DayGap({
                 onTransport(day, minuteTime(start), gapLocation(before, "to"), gapLocation(after, "from"))
               }
             >
-              <TrainFront size={14} />
+              <TrainPlus size={14} />
               <span>Add transport</span>
             </button>
           )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus, ChevronRight, CopyPlus, GripVertical } from "lucide-react";
+import { CalendarPlus, ChevronRight, GripVertical } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
 import { areaLabel, formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
@@ -142,11 +142,7 @@ export function LibraryEntry({
             disabled={disabled}
             onClick={() => actions.schedule(a)}
           >
-            {repeat ? (
-              <CopyPlus size={16} aria-hidden="true" />
-            ) : (
-              <CalendarPlus size={16} aria-hidden="true" />
-            )}
+            <CalendarPlus size={16} aria-hidden="true" />
           </button>
         )}
         {showInterest && !occurrence && (

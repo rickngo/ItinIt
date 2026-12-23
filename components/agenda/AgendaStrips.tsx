@@ -42,7 +42,7 @@ export function ClockRow({ agenda }: { agenda: AgendaState }) {
 
 /** Ideas that have a day but no time. */
 export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
-  const { allowDrop, days, drop, items, onAnytime, settings } = agenda;
+  const { allowDrop, days, drop, dropTarget, items, onAnytime, settings } = agenda;
   const ideas = (day: string) =>
     items.filter((item): item is IdeaItem => item.kind === "idea" && item.date === day && !item.blockId);
   return (
@@ -60,6 +60,7 @@ export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
         <div
           key={day}
           className="ag-strip-cell"
+          data-drop={dropTarget?.strip === "idea" && dropTarget.day === day}
           onDragOver={(event) => allowDrop(event, { day, strip: "idea" })}
           onDrop={(event) => drop(event, { day, strip: "idea" })}
         >

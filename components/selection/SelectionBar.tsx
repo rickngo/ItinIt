@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarDays, CheckSquare, Clock3, Copy, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, Clock3, Copy, Pencil, SquareDashedMousePointer, Trash2 } from "lucide-react";
 import type { Selection, Task } from "./selection";
 
 export function SelectButton({ selection, disabled }: { selection: Selection; disabled: boolean }) {
@@ -15,7 +15,7 @@ export function SelectButton({ selection, disabled }: { selection: Selection; di
       data-hint="Select"
       onClick={selection.active ? selection.cancel : selection.begin}
     >
-      <CheckSquare size={16} />
+      <SquareDashedMousePointer size={16} />
     </button>
   );
 }

@@ -135,7 +135,7 @@
   border: 0;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--ink);
+  color: var(--muted);
 }
 #view-settings > header button:first-child {
   margin-left: -9px;
@@ -580,13 +580,9 @@ button.settings-row:hover .settings-value {
     letter-spacing: -0.01em;
   }
   .planner .activity-title .library-swatch,
-  .planner .idea-card .library-swatch,
-  .planner .journeys .leg-icon {
+  .planner .idea-card .library-swatch {
     background: transparent;
     border: 0;
-  }
-  .planner .journeys .leg-icon {
-    color: var(--action);
   }
   .planner .activity-panel {
     background: var(--sidebar);
