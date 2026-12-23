@@ -58,7 +58,6 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
     activityNotes: a.notes || "",
     url: a.website || "",
     region: t.regions.find((r) => r.id === a.regionId)?.name || "",
-    tags: t.categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name),
     date: null,
     time: null,
     endTime: null,

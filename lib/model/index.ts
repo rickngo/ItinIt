@@ -84,5 +84,5 @@ export {
   itemTitle,
 } from "./items";
 export { SplitWindowError, validateTrip, isTrip } from "./validate";
-export { decodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
+export { decodeTrip, encodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
 export { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes, tripDays } from "./dates";

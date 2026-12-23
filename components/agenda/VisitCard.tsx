@@ -112,7 +112,7 @@ export function VisitCard({
       title={title}
       time={time}
       participants={participants}
-      category={item.tags.join(", ") || categoryNames[item.category]}
+      category={categoryNames[item.category]}
       duration={durationLabel(end - start)}
       location={item.category === "transport" ? location : areaLabel(item.region, item.subRegion)}
       attending={item.unusualAttendance ? item.attendeeIds.length : undefined}
