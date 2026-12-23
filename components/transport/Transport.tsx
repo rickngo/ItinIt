@@ -333,7 +333,7 @@ function Connection({ previous, next, adjacent }: { previous: Leg; next: Leg; ad
   }
   return (
     <span className="journey-note">
-      <ArrowRightLeft size={16} aria-hidden="true" />
+      <ArrowRightLeft size={16} aria-hidden="true" data-hint="Connection" />
       <span>{details.join(" · ")}</span>
     </span>
   );
@@ -349,7 +349,7 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
   return (
     <>
       <span className="journey-service">
-        <span className="leg-icon" data-mode={first.mode.subcategory}>
+        <span className="leg-icon" data-mode={first.mode.subcategory} data-hint={modes}>
           <ItemIcon kind="transport" subcategory={first.mode.subcategory} size={21} />
         </span>
         <span>

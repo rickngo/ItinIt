@@ -421,11 +421,11 @@ test("preserves a newer edit and keeps the competing draft available", async ({ 
     await tab.getByRole("button", { name: "Activities", exact: true }).click();
     await savedItem(tab.locator(".activity-collection"), /Viewpoint/).click();
   }
-  await page.getByLabel("Name", { exact: true }).fill("Sunset viewpoint");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Sunset viewpoint");
   await expect(page.locator(".activity-feedback")).toContainText("Name saved");
-  await other.getByLabel("Name", { exact: true }).fill("Morning viewpoint");
+  await other.getByRole("textbox", { name: "Name", exact: true }).fill("Morning viewpoint");
   await expect(other.getByRole("main").getByRole("alert")).toContainText("Someone else changed this too");
-  await expect(other.getByLabel("Name", { exact: true })).toHaveValue("Morning viewpoint");
+  await expect(other.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Morning viewpoint");
   await other.reload();
   await expect(savedItem(other.locator("aside"), /Sunset viewpoint/)).toBeVisible();
 });

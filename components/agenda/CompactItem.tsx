@@ -1,11 +1,12 @@
 "use client";
 
 import { createElement } from "react";
-import { LogIn, LogOut } from "lucide-react";
+import { LogIn, LogOut, type LucideProps } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
 import { formatDate, type IdeaItem, itemTitle, type StayItem } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
 import { itemIcon } from "../ui/itemIcons";
+import { iconLabel } from "../ui/items";
 import { itemColor } from "./itemColor";
 import type { AgendaState } from "./useAgenda";
 
@@ -38,7 +39,11 @@ export function CompactItem({
     .join(" · ");
   const content = (
     <>
-      {createElement(icon, { size: 14, "aria-hidden": true })}
+      {createElement(icon, {
+        size: 14,
+        "aria-hidden": true,
+        "data-hint": stayAction ? undefined : iconLabel(item.category, item.subcategory),
+      } as LucideProps)}
       <span data-name>{title}</span>
       {(reserved || item.booked) && (
         <BookingMark

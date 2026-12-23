@@ -6,6 +6,7 @@ import type { Trip } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
+import { iconLabel } from "../ui/items";
 import type { ActivityActions } from "./activityActions";
 import { ActivityField } from "./ActivityFields";
 import { InterestButton } from "./ActivityInterest";
@@ -148,7 +149,7 @@ export function CollectionRow({
               <span
                 className={"category-icon library-swatch" + (selection.active ? " group-check" : "")}
                 role="img"
-                aria-label={a.subcategory || row.category}
+                aria-label={iconLabel(a.kind, a.subcategory)}
                 style={colorStyle(categoryColor(a.kind, colors))}
               >
                 {selection.active ? (
@@ -203,7 +204,7 @@ export function CollectionRow({
         data-planned={visits.length > 0}
         onClick={() => (visits.length ? details(a.id, true) : schedule(a))}
       >
-        {visits.length > 0 && <CalendarDays size={14} aria-hidden="true" />}
+        {visits.length > 0 && <CalendarDays size={14} aria-hidden="true" data-hint="Planned" />}
         {visits.length > 1
           ? visits.length + " visits"
           : visits.length

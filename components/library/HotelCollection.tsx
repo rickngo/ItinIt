@@ -150,7 +150,7 @@ export function HotelCollection({
             onDragStart={(e) => startActivityDrag(e, a.id)}
             onDragEnd={endActivityDrag}
           >
-            <GripVertical size={14} />
+            <GripVertical size={14} data-hint="Drag to a night" />
             {a.name}
           </button>
           <span className="hotel-area">{location || "—"}</span>

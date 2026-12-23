@@ -63,6 +63,8 @@ function SortChoices<T extends string>({ choices, value, descending, change }: S
 const chosenLabel = <T extends string>(choices: Choices<T>, value: T) =>
   choices.find((c) => c.value === value)?.label ?? "";
 
+const directionName = (descending: boolean) => (descending ? "Descending" : "Ascending");
+
 /** The first choice is the usual order, so the button names only another one. */
 export function SortMenu<T extends string>(props: SortProps<T>) {
   const { choices, value, descending } = props;
@@ -72,7 +74,7 @@ export function SortMenu<T extends string>(props: SortProps<T>) {
     <ViewMenu
       label="Sort"
       text="Sort"
-      icon={<Icon size={16} />}
+      icon={<Icon size={16} data-hint={directionName(descending)} />}
       choice={changed ? chosenLabel(choices, value) : ""}
     >
       <SortChoices {...props} />
@@ -88,7 +90,8 @@ export function SortRow<T extends string>(props: SortProps<T>) {
       <summary className="library-view-row">
         <span>Sort</span>
         <b>
-          {chosenLabel(props.choices, props.value)} <Icon size={14} aria-hidden="true" />
+          {chosenLabel(props.choices, props.value)}{" "}
+          <Icon size={14} data-hint={directionName(props.descending)} />
         </b>
       </summary>
       <div className="library-facet">

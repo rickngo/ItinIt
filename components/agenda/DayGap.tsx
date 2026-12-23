@@ -78,6 +78,7 @@ export function DayGap({
               type="button"
               className="ag-transport-gap"
               disabled={!canAdd}
+              data-hint="Add transport"
               aria-label={`Add transport on ${day} at ${clockLabel(start)}`}
               onClick={() =>
                 onTransport(day, minuteTime(start), gapLocation(before, "to"), gapLocation(after, "from"))
