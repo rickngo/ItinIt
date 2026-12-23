@@ -200,12 +200,6 @@ export function useAgendaScroll(
     const header = shown && box.clientWidth && dayVisible(box, shown) ? shown : alignDay(box, reveal.day);
     if (!header) return;
     const inset = parseFloat(box.style.scrollPaddingTop) || header.offsetHeight;
-    if (reveal.now) {
-      const line = box.querySelector<HTMLElement>(".ag-now");
-      if (line)
-        box.scrollTop +=
-          line.getBoundingClientRect().top - box.getBoundingClientRect().top - (inset + box.clientHeight) / 2;
-    }
     if (reveal.entry) {
       if (reveal.region) setOpenRegion(reveal.region);
       const selector = `[data-ag-entry="${CSS.escape(reveal.region || reveal.entry)}"]`;

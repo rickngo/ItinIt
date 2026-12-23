@@ -70,7 +70,7 @@ In the full desktop tabs, put a plus right after each heading for **New activity
 
 The top-level tabs open each collection at full width, replacing the agenda. Each collection shares its search and filters across both views within the trip. For example, changing the region in the Activities tab updates the sidebar when the traveler returns to **Itinerary**. Support bulk editing in the full collection.
 
-Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Aim for about five readable days on a typical laptop in Auto. Restore the last planning day, day count and sidebar state per trip on each device. During the trip, use **Now** to reach today and the current local time in one action.
+Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Aim for about five readable days on a typical laptop in Auto. Restore the last planning day, day count and sidebar state per trip on each device.
 
 Provide a whole-trip overview with dates, destinations, overnight stays and major connections. Let travelers jump to any day. Plan for an optional map alongside the agenda with numbered stops and geographic grouping. Keep it hidden by default.
 
@@ -94,7 +94,7 @@ At any zoom, use side-by-side lanes when cards would cover one another. Keep eac
 
 In the grid, leave gaps visually quiet until hover or keyboard focus reveals the duration and **Add activity**. Between visits, also offer **Add transport**. Prefill the origin, destination and departure time from the surrounding visits where known. Let travelers correct these suggestions. Provide an equivalent touch action. **Focus mode** hides the sidebar, editing handles and secondary controls for review. Keep a clear way back to editing.
 
-Use **7 am to midnight** as the default planning hours. Let travelers set custom hours without a preset menu. Use these hours for **Fit day** and open-time indicators. Always include earlier and later scheduled plans. During an active trip, mark the current destination-local time on today’s column. **Now** scrolls to it on demand. Never move the grid automatically while someone is planning.
+Use **7 am to midnight** as the default planning hours. Let travelers set custom hours without a preset menu. Use these hours for **Fit day** and open-time indicators. Always include earlier and later scheduled plans. During an active trip, mark the current destination-local time on today’s column. Never move the grid automatically while someone is planning.
 
 In the compact list, show the duration of gaps of 15 minutes or more and a subtle separator for shorter gaps. Selecting a gap starts scheduling. Use cues such as **Morning open** or **Afternoon open** for unscheduled portions before or after the day’s plans.
 
@@ -286,6 +286,7 @@ Create two trips. In one, save a suggestion, schedule it, move it across days by
 - The phone agenda’s day navigation and its default day after the trip ends are open.
 - [x] Support the five initial Activities fields and the four itinerary selection actions.
 - Defer bulk data entry. Its workflow remains open.
+- The **Now** button in the agenda toolbar is removed for now. It may come back later.
 - Choose how to present the whole-trip overview. Map timing, data sources and provider requirements remain open.
 
 ### Desktop review, December 22, 2026

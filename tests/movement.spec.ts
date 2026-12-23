@@ -237,26 +237,6 @@ test("search has the same place and size on Activities and Transport", async ({ 
   expect({ ...stays, y: activities.y }).toEqual(activities);
 });
 
-test("Now takes free space in the toolbar and moves no other control", async ({ page }) => {
-  const at = () =>
-    page
-      .locator(".board-heading :is(button, select)")
-      .evaluateAll((all) =>
-        all
-          .filter((el) => el.getAttribute("aria-label") !== "Now")
-          .map((el) => [el.getAttribute("aria-label"), el.getBoundingClientRect().x]),
-      );
-  await page.clock.setFixedTime("2027-03-01T03:00:00Z");
-  await open(page);
-  await expect(button(page, "Grid")).toBeVisible();
-  await expect(button(page, "Now")).toHaveCount(0);
-  const before = await at();
-  await page.clock.setFixedTime("2027-04-07T03:00:00Z");
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(button(page, "Now")).toBeVisible();
-  expect(await at()).toEqual(before);
-});
-
 test("toolbar icons share one size and gap on every page", async ({ page }) => {
   await open(page);
   await expect(button(page, "Grid")).toBeVisible();
@@ -276,19 +256,24 @@ test("toolbar icons share one size and gap on every page", async ({ page }) => {
     "List",
   ]);
   for (const [tab, count] of [
-    ["Itinerary", 8],
-    ["Activities", 3],
+    ["Itinerary", 6],
+    ["Activities", 1],
   ] as const) {
     await button(page, tab).click();
     const groups = await page.locator(".tools:not(.tools .tools):visible").evaluateAll((all) =>
       all.map((group) =>
-        Array.from(group.querySelectorAll(".tool"), (el) => {
+        Array.from(group.querySelectorAll(".tool:not(.toggle .tool)"), (el) => {
           const { x, width, height } = el.getBoundingClientRect();
           return { x, width, height, icon: el.querySelector("svg")!.getBoundingClientRect().width };
         }),
       ),
     );
     expect(groups.flat()).toHaveLength(count);
+    // The two views share one track, as tall as the icons beside it.
+    const toggle = page.locator(".toggle:visible");
+    expect((await toggle.boundingBox())!.height).toBe(32);
+    await expect(toggle.locator(".tool")).toHaveCount(2);
+    await expect(toggle.locator('[aria-pressed="true"]')).toHaveCount(1);
     for (const group of groups)
       group.forEach((tool, i) => {
         expect(tool).toMatchObject({ width: 32, height: 32, icon: 16 });
