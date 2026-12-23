@@ -4,7 +4,7 @@ ItinIt is a trip planner organized around a horizontal agenda. Scroll across day
 
 The tests use a [fictional Kyoto trip](lib/sampleTrip.ts). The [product brief](docs/first-release.md) describes what the planner should do and what is still open. The [code map](docs/code-map.md) shows where everything is, and the [contributor guide](AGENTS.md) explains how to work on it.
 
-For work on the interface, start with the [implementation guide](docs/implementation.md). The [product context](PRODUCT.md), [design rules](DESIGN.md) and [glossary](GLOSSARY.md) explain the decisions behind it. The [early design studies](docs/design/README.md) are kept as background.
+For work on the interface, start with the [implementation guide](docs/implementation.md). The [product context](PRODUCT.md), [design rules](DESIGN.md) and [glossary](GLOSSARY.md) explain the decisions behind it.
 
 ## Run the planner
 

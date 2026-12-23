@@ -44,11 +44,9 @@ export default defineConfig([
     files: ["tests/**"],
     rules: { "react-hooks/rules-of-hooks": "off" },
   },
-  // The prototypes in docs are kept as they were approved.
   globalIgnores([
     ".next/**",
     "next-env.d.ts",
-    "docs/**",
     ".claude/**",
     ".agents/**",
     "test-results/**",

@@ -32,7 +32,7 @@ Keep the ItinIt name. Use direct, familiar language. Name what will change and w
 
 ## Evidence on Hand
 
-Use the repository’s [fictional Kyoto trip](lib/sampleTrip.ts) and the [early design studies](docs/design/README.md). These are design examples, not customer data or user research. Keep personal bookings out of fixtures, screenshots and documentation.
+Use the repository’s [fictional Kyoto trip](lib/sampleTrip.ts). It is a design example, not customer data or user research. Keep personal bookings out of fixtures, screenshots and documentation.
 
 ## Product Principles
 
