@@ -73,7 +73,6 @@ export function useStayForm(props: StayFormProps) {
     name: initial.activityId ? "" : initial.title,
     kind: "hotel",
     regionId: null,
-    categoryIds: [],
   });
   const [options, setOptions] = useState<Candidate[]>(() =>
     original
