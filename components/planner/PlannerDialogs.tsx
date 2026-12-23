@@ -78,7 +78,6 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
       )}
       {editingColors && (
         <ColorEditor
-          trip={trip}
           colors={personalColors}
           baseColors={baseColors}
           onClose={() => editColors(false)}
@@ -236,7 +235,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
           >
             {overlay.kind === "legend" && (
               <div className="form">
-                <CategoryKey trip={trip} colors={colors} />
+                <CategoryKey colors={colors} />
               </div>
             )}
             {(overlay.kind === "new" || overlay.kind === "trip-settings") && (
@@ -287,7 +286,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
                         {dateRange({ checkIn: t.startDate, checkOut: t.endDate })} · {t.destination}
                       </small>
                     </span>
-                    {trip.id === t.id && <Check size={16} />}
+                    {trip.id === t.id && <Check size={16} data-hint="Current trip" />}
                   </button>
                 ))}
                 <button className="primary" disabled={disabled} onClick={() => open({ kind: "new" })}>

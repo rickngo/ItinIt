@@ -95,14 +95,13 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
       const booked = visits.filter((v) => bookedActivity(v, a.id));
       const people = interests.get(a.id) ?? [];
       const region = trip.regions.find((r) => r.id === a.regionId)?.name || "";
-      const tags = trip.categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name);
       const category = categoryNames[a.kind];
       const status = visits.length ? "Planned" : "Unplanned";
       const duration = a.suggestedDuration ?? 60;
       const values: Record<Facet, string[]> = {
         region: [region],
         subRegion: [a.subRegion || ""],
-        category: [category, ...tags],
+        category: [category],
         subcategory: [a.subcategory || ""],
         status: [
           status,
@@ -114,7 +113,7 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
         people: people.map((p) => p.userId),
         count: [String(people.length)],
       };
-      const search = [a.name, region, a.subRegion, a.address, category, a.subcategory, ...tags]
+      const search = [a.name, region, a.subRegion, a.address, category, a.subcategory]
         .join(" ")
         .toLowerCase();
       return {
@@ -126,7 +125,7 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
         search,
         region,
         subRegion: a.subRegion || "",
-        category: tags.join(", ") || category,
+        category,
         status,
         duration,
         interest: people.length,

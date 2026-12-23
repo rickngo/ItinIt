@@ -11,6 +11,9 @@ export function decodeTrip(value: unknown): Trip {
       // Earlier rosters could have unassigned people. Give them the original
       // plan, retaining unstaffed paths for review without inventing guests.
       const trip = structuredClone(normalized);
+      // Trips could once have their own categories.
+      Reflect.deleteProperty(trip, "categories");
+      for (const activity of trip.activities) Reflect.deleteProperty(activity, "categoryIds");
       for (const split of trip.splits) {
         for (const person of trip.travelers)
           if (!pathFor(split, person.id)) split.paths[0]!.travelerIds.push(person.id);
@@ -20,6 +23,9 @@ export function decodeTrip(value: unknown): Trip {
   }
   throw Error("The saved trip could not be read.");
 }
+
+/** A trip as the database saves it. It still requires the list of custom categories, which trips no longer have. */
+export const encodeTrip = (trip: Trip) => ({ ...trip, categories: [] });
 
 const sharedPlan = z.object({ time: range, groups: z.array(z.array(id)).min(2) });
 

@@ -739,21 +739,6 @@ textarea::placeholder {
   color: var(--action);
   background: var(--selected);
 }
-.hint {
-  position: fixed;
-  inset: auto;
-  max-width: min(18rem, 80vw);
-  margin: 0;
-  padding: 5px 8px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 0.75rem;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-}
 .agenda-controls .ag-views {
   padding: 2px;
   gap: 1px;

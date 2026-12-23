@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import { agendaItems } from "../lib/model";
+import { agendaItems, newRow } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
-import { open, read, test } from "./app";
+import { account, open, read, row, test, tripId } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const day = (page: Page, date: string) => page.locator(`[data-ag-day="${date}"]`);
@@ -135,4 +135,23 @@ test("a save doesn't load every trip again", async ({ page }) => {
   await expect(status(page)).toHaveText("Saved");
   await page.waitForTimeout(500);
   expect(loads).toBe(0);
+});
+
+test("a trip saved with its own categories opens, and loses them on the next save", async ({ page }) => {
+  const own = { ...newRow(sampleTrip, "local"), name: "Local favorites" };
+  const earlier = {
+    ...sampleTrip,
+    categories: [own],
+    activities: sampleTrip.activities.map((a) => ({ ...a, categoryIds: [own.id] })),
+  };
+  await open(page, earlier);
+  const stored = async () => JSON.stringify((await row(account(page), tripId(page))).trip);
+  expect(await stored()).toContain("Local favorites");
+  await expect(card(page, monday, "Morning coffee")).toBeVisible();
+  await expect(page.getByText("Local favorites")).toHaveCount(0);
+  await drag(page, monday, thursday);
+  await expect(card(page, thursday, "Morning coffee")).toBeVisible();
+  const trip = await read(page);
+  expect(trip.activities).toEqual(sampleTrip.activities);
+  expect(await stored()).not.toMatch(/Local favorites|categoryIds/);
 });

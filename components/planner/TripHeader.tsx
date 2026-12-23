@@ -112,7 +112,7 @@ function ViewTools({ planner }: { planner: Planner }) {
         </button>
         {overlay?.kind !== "legend" && (
           <div className="legend-preview" aria-hidden="true">
-            <CategoryKey trip={trip} colors={colors} />
+            <CategoryKey colors={colors} />
           </div>
         )}
       </div>

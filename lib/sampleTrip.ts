@@ -34,7 +34,6 @@ function save([name, kind, subcategory, address, region]: Place) {
     subcategory,
     address,
     regionId: region && "region-" + region,
-    categoryIds: [],
     website: "",
     notes: "",
   };

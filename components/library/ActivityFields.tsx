@@ -10,7 +10,7 @@ import { type ActivityEdits, type Field, labels, type Values } from "./useActivi
 export type FieldSource = {
   values: (activity: SavedActivity) => Values;
   change: (activity: SavedActivity, field: Field, value: string) => void;
-  draft: (id: string) => { invalid?: Field; changes?: Partial<Values> } | undefined;
+  draft: (id: string) => { invalid?: Field } | undefined;
 };
 
 export type FieldProps = {
@@ -56,36 +56,14 @@ export function ActivityField({
     ? trip.regions.map((r) => r.name)
     : field === "subRegion"
       ? [...new Set(trip.activities.flatMap((a) => (a.subRegion ? [a.subRegion] : [])))]
-      : field === "tags"
-        ? trip.categories.map((c) => c.name)
-        : [];
+      : [];
   const options =
     subcategories[values.category === "hotel" ? "hotel" : values.category === "food" ? "food" : "activity"];
   const control =
     field === "category" ? (
-      <select
-        {...props}
-        onChange={(event) => {
-          const choice = trip.categories.find((c) => "tag:" + c.id === event.target.value);
-          if (!choice) return props.onChange(event);
-          const existing = values.tags
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean);
-          edits.change(activity, "tags", [...new Set([...existing, choice.name])].join(", "));
-        }}
-      >
+      <select {...props}>
         <option value="activity">{categoryNames.activity}</option>
         <option value="food">{categoryNames.food}</option>
-        {trip.categories.length > 0 && (
-          <optgroup label="Add custom category">
-            {trip.categories.map((c) => (
-              <option key={c.id} value={"tag:" + c.id}>
-                {c.name}
-              </option>
-            ))}
-          </optgroup>
-        )}
       </select>
     ) : field === "subcategory" ? (
       <select {...props}>
@@ -105,9 +83,7 @@ export function ActivityField({
           required={field === "title"}
           type={field === "url" ? "url" : field.startsWith("policy") ? "time" : "text"}
           list={suggestions.length ? id : undefined}
-          placeholder={
-            field === "title" ? "Name" : inline ? "—" : field === "tags" ? "Separate with commas" : "Optional"
-          }
+          placeholder={field === "title" ? "Name" : inline ? "—" : "Optional"}
         />
         {suggestions.length > 0 && (
           <datalist id={id}>
@@ -133,11 +109,6 @@ export function ActivityField({
 /** Every field an activity or hotel has besides its name, in one order everywhere. */
 export function ActivityFieldSet({ trip, activity, edits, interest }: FieldProps & { interest?: ReactNode }) {
   const values = edits.values(activity);
-  const changes = edits.draft(activity.id)?.changes;
-  const tags = values.tags
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
   const field = (field: Field) => <ActivityField {...{ field, trip, activity, edits }} />;
   return (
     <>
@@ -169,40 +140,8 @@ export function ActivityFieldSet({ trip, activity, edits, interest }: FieldProps
       )}
       {field("location")}
       {field("activityNotes")}
-      <details
-        open={!!activity.website || !!changes?.url || !!activity.categoryIds.length || !!changes?.tags}
-      >
-        <summary>Website & custom categories</summary>
-        <div className="extra">
-          {field("url")}
-          <WebsiteLink url={values.url} />
-          {field("tags")}
-          {trip.categories.length > 0 && (
-            <div className="buttons">
-              {trip.categories.map((c) => {
-                const selected = tags.includes(c.name);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className="filter-chip"
-                    aria-pressed={selected}
-                    onClick={() =>
-                      edits.change(
-                        activity,
-                        "tags",
-                        (selected ? tags.filter((n) => n !== c.name) : [...tags, c.name]).join(", "),
-                      )
-                    }
-                  >
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </details>
+      {field("url")}
+      <WebsiteLink url={values.url} />
     </>
   );
 }

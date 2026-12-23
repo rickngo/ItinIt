@@ -21,13 +21,12 @@ import {
 import { shareVisit, splitVisits } from "./attendance";
 import { finishTravelEdit } from "./clocks";
 import { EditConflict } from "./merging";
-import { clean, named, rememberConfirmation } from "./records";
+import { clean, findOrAddRegion, rememberConfirmation } from "./records";
 import { preserveReservations } from "./stays";
 
 // A missing property means leave that field alone. Empty text or null clears it.
 export type ActivityChanges = {
   category?: "activity" | "food";
-  customCategory?: string;
   subcategory?: string;
   region?: string;
   subRegion?: string;
@@ -46,14 +45,9 @@ export function editActivities(trip: Trip, ids: string[], changes: ActivityChang
       a.kind = changes.category;
       delete a.subcategory;
     }
-    if (changes.customCategory) {
-      const id = changes.customCategory;
-      if (!next.categories.some((c) => c.id === id)) throw Error("Choose a saved category.");
-      if (!a.categoryIds.includes(id)) a.categoryIds.push(id);
-    }
     if (changes.subcategory !== undefined) a.subcategory = clean(changes.subcategory) || undefined;
     if (changes.region !== undefined)
-      a.regionId = clean(changes.region) ? named(next, "regions", changes.region) : null;
+      a.regionId = clean(changes.region) ? findOrAddRegion(next, changes.region) : null;
     if (changes.subRegion !== undefined) a.subRegion = clean(changes.subRegion) || undefined;
     if (changes.duration !== undefined) {
       const value = changes.duration;
