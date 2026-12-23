@@ -23,7 +23,6 @@ interface FromActivity {
   policyIn?: string;
   policyOut?: string;
   activityNotes: string;
-  tags: string[];
 }
 
 interface Untimed {
@@ -237,7 +236,6 @@ const activity = row.extend({
   subRegion: text.trim().min(1).optional(),
   suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
   regionId: id.nullable(),
-  categoryIds: z.array(id),
   address: text.optional(),
   website: text.optional(),
   policyIn: z.iso.time({ precision: -1 }).optional(),
@@ -412,7 +410,6 @@ export const tripSchema = z.object({
   journeys: z.array(journey),
   nightOverrides: z.array(nightOverride),
   regions: z.array(named),
-  categories: z.array(named),
   travelers: z.array(named),
   splits: z.array(split),
 });
@@ -436,7 +433,6 @@ export const collections = [
   "journeys",
   "nightOverrides",
   "regions",
-  "categories",
   "travelers",
   "splits",
 ] as const;

@@ -269,7 +269,7 @@ const fields = {
   time: "Time range",
   duration: "Duration",
   category: "Category name",
-  location: "Location or region",
+  location: "Region",
   interest: "Traveler interest",
 };
 function Styles({

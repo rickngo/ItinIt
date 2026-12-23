@@ -470,15 +470,13 @@ test("another tab editing a selection during review stops the whole change", asy
   expect(visit(await read(p), temple.id).time).toBe("10:15");
 });
 
-test("bulk activity changes keep custom categories and clear only explicit fields", { tag: "@rules" }, () => {
+test("bulk activity changes clear only explicit fields", { tag: "@rules" }, () => {
   const t = structuredClone(sampleTrip);
-  t.categories.push({ ...newRow(t, "local"), name: "Local favorites" });
   const ids = t.activities.slice(0, 3).map((a) => a.id);
-  const next = editActivities(t, ids, { customCategory: "local", subRegion: "Central", duration: 90 });
+  const next = editActivities(t, ids, { subRegion: "Central", duration: 90 });
   const cleared = editActivities(next, ids, { duration: null, region: "", subRegion: "", subcategory: "" });
   expect(cleared.visits).toEqual(t.visits);
   for (const a of cleared.activities.slice(0, 3)) {
-    expect(a.categoryIds).toEqual(["local"]);
     expect(a.regionId).toBeNull();
     expect(a.subcategory).toBeUndefined();
     expect(a.suggestedDuration).toBeUndefined();

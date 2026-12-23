@@ -36,6 +36,11 @@ export function activityVisit(trip: Trip, visit: TimedVisit) {
   );
 }
 
+/** Where something is, as its cards and rows show it. */
+export function areaLabel(region?: string, subRegion?: string) {
+  return [region, subRegion].filter(Boolean).join(" · ");
+}
+
 export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
   return {
     id: a.id,
@@ -53,7 +58,6 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
     activityNotes: a.notes || "",
     url: a.website || "",
     region: t.regions.find((r) => r.id === a.regionId)?.name || "",
-    tags: t.categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name),
     date: null,
     time: null,
     endTime: null,

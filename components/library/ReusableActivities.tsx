@@ -31,7 +31,7 @@ export function ReusableActivities({
             onDragEnd={endActivityDrag}
             onClick={() => onUse(a.id)}
           >
-            <GripVertical size={14} aria-hidden="true" />
+            <GripVertical size={14} aria-hidden="true" data-hint="Drag to a time" />
             {a.name}
             <small>{a.suggestedDuration} min</small>
           </button>
