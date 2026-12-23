@@ -130,13 +130,6 @@ function Rows({ settings: s }: { settings: Controls }) {
           </select>
         </span>
       </div>
-      <button className="settings-row" aria-label="Card style" onClick={() => s.setPanel("style")}>
-        <span>Card style</span>
-        <span className="settings-value">
-          {s.cards.style}
-          <ChevronRight size={16} aria-hidden="true" />
-        </span>
-      </button>
       <label className="settings-row">
         <span>
           Itinerary time
@@ -155,6 +148,13 @@ function Rows({ settings: s }: { settings: Controls }) {
           ))}
         </select>
       </label>
+      <button className="settings-row" aria-label="Card style" onClick={() => s.setPanel("style")}>
+        <span>Card style</span>
+        <span className="settings-value">
+          {s.cards.style}
+          <ChevronRight size={16} aria-hidden="true" />
+        </span>
+      </button>
     </div>
   );
 }
