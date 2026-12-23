@@ -1062,25 +1062,30 @@ button.ag-count:hover {
 /* The length sits at the left edge and the words in the middle of the whole gap, icons included. */
 .ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-length {
   left: 0;
+  background: none;
 }
 .ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-choose {
   left: calc(50% + 14px);
+  padding-inline: 8px;
   transform: translate(-50%, -50%);
   white-space: nowrap;
 }
 .ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
   left: calc(50% + 28px);
 }
-/* Many days at once: the words shorten and keep clear of the length and the icons. */
+/* Many days at once: the words shorten, then make way for the icons. */
 @container ag-gap (width < 200px) {
-  .ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-choose,
-  .ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
-    right: 4px;
-    left: auto;
-    transform: translateY(-50%);
-  }
   .ag-gap-choose > span {
     display: none;
+  }
+}
+@container ag-gap (width < 150px) {
+  .ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-choose,
+  .ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
+    right: 2px;
+    left: auto;
+    padding-inline: 5px;
+    transform: translateY(-50%);
   }
 }
 .ag-list .ag-column {
