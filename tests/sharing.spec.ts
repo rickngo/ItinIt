@@ -202,6 +202,9 @@ test.describe("sharing", () => {
     await button(friend, "Join trip").click();
     await expect(friend).toHaveURL("/trips/" + tripId(page));
     await button(friend, "Got it").click();
+    // The calendar takes no keys until this is saved.
+    await expect(button(friend, "Got it")).toHaveCount(0);
+    await expect(status(friend)).toHaveText("Saved");
     await expect(share.getByRole("group", { name: email(account(friend)) })).toContainText("Joined");
     await visit(friend, "Morning coffee").press("Enter");
     await notes(friend).fill("From a friend");

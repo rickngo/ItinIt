@@ -1012,10 +1012,10 @@ button.ag-count:hover {
 .ag-add-gap {
   flex: 1;
 }
-.ag-add-gap span {
+.ag-add-gap > span:last-child {
   anchor-name: var(--menu-anchor);
 }
-.ag-add-gap span,
+.ag-add-gap > span,
 .ag-gap-tool {
   opacity: 0;
 }
@@ -1026,7 +1026,7 @@ button.ag-count:hover {
 .ag-gap-tool span {
   display: none;
 }
-.ag-gap:is(:hover, :focus-within, [data-open="true"]) :is(.ag-add-gap span, .ag-gap-tool) {
+.ag-gap:is(:hover, :focus-within, [data-open="true"]) :is(.ag-add-gap > span, .ag-gap-tool) {
   opacity: 1;
 }
 .ag-gap button:is(:hover, :focus-visible) {
@@ -1043,7 +1043,7 @@ button.ag-count:hover {
   min-height: 0;
   min-width: 0;
 }
-.ag-board:not(.ag-list) .ag-gap :is(.ag-add-gap span, .ag-gap-tool svg) {
+.ag-board:not(.ag-list) .ag-gap :is(.ag-add-gap > span, .ag-gap-tool svg) {
   position: absolute;
   top: clamp(9px, var(--ag-pointer, 50%), 100% - 9px);
   transform: translateY(-50%);
@@ -1055,6 +1055,33 @@ button.ag-count:hover {
 }
 .ag-board:not(.ag-list) .ag-gap-tool svg {
   box-sizing: content-box;
+}
+.ag-board:not(.ag-list) .ag-gap {
+  container: ag-gap / inline-size;
+}
+/* The length sits at the left edge and the words in the middle of the whole gap, icons included. */
+.ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-length {
+  left: 0;
+}
+.ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-choose {
+  left: calc(50% + 14px);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
+  left: calc(50% + 28px);
+}
+/* Many days at once: the words shorten and keep clear of the length and the icons. */
+@container ag-gap (width < 200px) {
+  .ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-choose,
+  .ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
+    right: 4px;
+    left: auto;
+    transform: translateY(-50%);
+  }
+  .ag-gap-choose > span {
+    display: none;
+  }
 }
 .ag-list .ag-column {
   background: none;
@@ -1093,7 +1120,7 @@ button.ag-count:hover {
   justify-content: start;
   padding-left: 4px;
 }
-.ag-list .ag-add-gap span {
+.ag-list .ag-add-gap > span {
   opacity: 1;
 }
 .ag-list .ag-gap[data-short="true"]:not(:hover, :focus-within) {
@@ -1860,4 +1887,15 @@ button + .day-places .day-areas {
 }
 .activity-choices button > svg {
   color: var(--action);
+}
+.activity-choices .activity-choice-new {
+  flex: none;
+  width: auto;
+  margin: 6px;
+}
+.activity-choice-list + .activity-choice-new::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 44px;
+  border-top: 1px solid var(--line);
 }

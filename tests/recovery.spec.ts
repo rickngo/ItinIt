@@ -4,7 +4,7 @@ import { agendaItems, itineraryNames } from "../lib/model";
 import { databaseMessage } from "../lib/cloud";
 import { applyItem, keepMine } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
-import { failNextSave, loseSignals, open, read, test, write } from "./app";
+import { newActivity, failNextSave, loseSignals, open, read, test, write } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const card = (page: Page, name: string) => page.locator(".ag-event-title").filter({ hasText: name });
@@ -93,10 +93,7 @@ test("says Offline in words", async ({ page, context }) => {
 
 test("switching a new plan to transport leaves no empty draft", async ({ page }) => {
   await open(page);
-  await page
-    .getByRole("button", { name: /^Add an activity on/ })
-    .first()
-    .click();
+  await newActivity(page, "2027-04-05");
   await button(page, "More options").click();
   await page.getByRole("combobox", { name: /^Type/ }).selectOption("transport");
   await expect(page.getByRole("dialog", { name: "Add transport" })).toBeVisible();

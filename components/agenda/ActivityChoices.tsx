@@ -1,11 +1,12 @@
 "use client";
 
 import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { CalendarDays, Search } from "lucide-react";
-import { formatDate, reusableActivities, type SavedActivity, type Trip } from "@/lib/model";
-import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
+import { CalendarDays, Plus, Search } from "lucide-react";
+import { type AgendaItem, formatDate, reusableActivities, type SavedActivity, type Trip } from "@/lib/model";
+import { categoryColor, colorStyle } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
-import { clockLabel } from "./agendaLayout";
+import { clockLabel, minuteTime } from "./agendaLayout";
+import type { AgendaState } from "./useAgenda";
 
 type Group = { name: string; activities: SavedActivity[] };
 
@@ -36,32 +37,43 @@ export function choiceGroups(trip: Trip, query: string, nearby: string[], placed
   return always.length ? [...groups, { name: "Reusable", activities: always }] : groups;
 }
 
-/** The window that opens at free time. Choosing an activity plans it there. */
+/** Saved activities to plan on a day, at a time or as Anytime, with a way to make a new one. */
 export function ActivityChoices({
-  trip,
-  colors,
+  agenda: { colors, items, onAdd, onMove, trip },
   day,
   minute,
-  nearby,
-  placed,
+  near = [],
   anchor,
-  onChoose,
   onClose,
 }: {
-  trip: Trip;
-  colors: Palette;
+  agenda: AgendaState;
   day: string;
-  minute: number;
-  nearby: string[];
-  placed: Set<string>;
-  /** The CSS anchor name of the free time it belongs to. */
+  /** Without one, the activity goes to Anytime. */
+  minute?: number;
+  /** The plans on either side. Their regions come before the day's other regions. */
+  near?: (AgendaItem | undefined)[];
+  /** The CSS anchor name of what was pressed. */
   anchor: string;
-  onChoose: (id: string) => void;
   onClose: () => void;
 }) {
   const [query, search] = useState("");
   const panel = useRef<HTMLDivElement>(null);
+  const time = minute === undefined ? undefined : minuteTime(minute);
+  const nearby = [...near, ...items.filter((item) => item.date === day)].flatMap((item) =>
+    item && "region" in item && item.region ? [item.region] : [],
+  );
+  const placed = new Set([
+    ...trip.dayIdeas.map((idea) => idea.activityId),
+    ...trip.visits.flatMap(({ plan }) =>
+      plan.kind === "activity" ? [plan.activityId] : plan.candidateActivityIds,
+    ),
+  ]);
   const groups = choiceGroups(trip, query, nearby, placed);
+  function plan(id: string) {
+    onClose();
+    // The new card is already in view, so the calendar stays where it is.
+    void onMove?.(id, day, time, undefined, "drag");
+  }
   useLayoutEffect(() => {
     panel.current?.showPopover();
     panel.current?.querySelector("input")?.focus({ preventScroll: true });
@@ -80,7 +92,7 @@ export function ActivityChoices({
       className="view-menu activity-choices"
       style={{ "--menu-anchor": anchor } as CSSProperties}
       role="group"
-      aria-label={`Choose activity for ${formatDate(day)} at ${clockLabel(minute)}`}
+      aria-label={`Choose activity for ${formatDate(day)}${minute === undefined ? "" : " at " + clockLabel(minute)}`}
       onKeyDown={move}
       onToggle={(event) => event.newState === "closed" && onClose()}
     >
@@ -93,7 +105,7 @@ export function ActivityChoices({
           onChange={(event) => search(event.target.value)}
           onKeyDown={(event) => {
             const first = groups[0]?.activities[0];
-            if (event.key === "Enter" && query.trim() && first) onChoose(first.id);
+            if (event.key === "Enter" && query.trim() && first) plan(first.id);
           }}
         />
       </label>
@@ -102,7 +114,7 @@ export function ActivityChoices({
           <section key={group.name} aria-label={group.name}>
             <h3>{group.name}</h3>
             {group.activities.map((a) => (
-              <button key={a.id} type="button" onClick={() => onChoose(a.id)}>
+              <button key={a.id} type="button" onClick={() => plan(a.id)}>
                 <span
                   className="category-icon library-swatch"
                   style={colorStyle(categoryColor(a.kind, colors))}
@@ -119,6 +131,17 @@ export function ActivityChoices({
         ))}
         {!groups.length && <p className="shelf-caption">No matching activities.</p>}
       </div>
+      <button
+        type="button"
+        className="activity-choice-new"
+        onClick={() => {
+          onClose();
+          onAdd?.(day, time);
+        }}
+      >
+        <Plus size={16} />
+        <span>New activity</span>
+      </button>
     </div>
   );
 }

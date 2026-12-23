@@ -144,3 +144,12 @@ export async function viewAs(page: Page, name: string) {
   await viewer(page).click();
   await page.locator(".pill-choices:visible").getByRole("button", { name, exact: true }).click();
 }
+
+/** Start a new activity from the plus at the top of a day. */
+export async function newActivity(page: Page, day: string) {
+  await page.getByRole("button", { name: `Add an activity on ${day}`, exact: true }).click();
+  await page
+    .getByRole("group", { name: /^Choose activity for/ })
+    .getByRole("button", { name: "New activity", exact: true })
+    .click();
+}

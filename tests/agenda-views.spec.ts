@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { open, test, clickDay, viewer, viewAs } from "./app";
+import { newActivity, open, test, clickDay, viewer, viewAs } from "./app";
 import { makeRange, newRow, ticketEndpoint, validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 
@@ -251,7 +251,7 @@ test("selects a gap by keyboard and proposes an editable transport route between
   await open(page);
   const gap = button(page, "Choose activity on 2027-04-05 at 11:30 AM · 1h gap");
   await gap.focus();
-  await expect(gap.locator("span")).toHaveCSS("opacity", "1");
+  await expect(gap.getByText("Choose activity")).toHaveCSS("opacity", "1");
   await gap.press("Enter");
   await expect(page.getByLabel("Search saved activities")).toBeFocused();
   await page.keyboard.press("Escape");
@@ -305,7 +305,7 @@ test("includes early trains and late-night visits in both views even outside cus
   await form.getByLabel("Departure time", { exact: true }).fill("05:00");
   await form.getByLabel("Arrival time", { exact: true }).fill("06:00");
   await form.getByRole("button", { name: "Add transport", exact: true }).click();
-  await button(page, "Add an activity on 2027-04-05").click();
+  await newActivity(page, "2027-04-05");
   await button(page, "More options").click();
   const long = "Midnight lantern walk along the river with a local guide";
   await form.getByLabel("Name", { exact: true }).fill(long);
@@ -490,12 +490,37 @@ test("free time offers saved activities by region and plans the chosen one there
   const saved = choices.getByRole("button").first();
   const name = (await saved.innerText()).trim();
   await choices.getByLabel("Search saved activities").fill(name);
-  await expect(choices.getByRole("button")).toHaveCount(1);
+  // The match, then New activity.
+  await expect(choices.getByRole("button")).toHaveCount(2);
   const top = await grid(page).evaluate((el) => el.scrollTop);
-  await choices.getByRole("button").click();
+  await choices.getByRole("button").first().click();
   await expect(choices).toHaveCount(0);
   await expect(day(page).locator(".ag-event", { hasText: name }).first()).toContainText("11:30");
   expect(await grid(page).evaluate((el) => el.scrollTop)).toBe(top);
+});
+
+test("the plus on a day adds a saved activity to Anytime and closes its window again", async ({ page }) => {
+  await open(page);
+  const add = button(page, "Add an activity on 2027-04-06");
+  const choices = page.getByRole("group", { name: /^Choose activity for/ });
+  await add.click();
+  await expect(choices.getByRole("heading").first()).toHaveText("Arashiyama");
+  await add.click();
+  await expect(choices).toHaveCount(0);
+  await add.click();
+  await choices.getByRole("button", { name: "Evening on the Kamo River" }).click();
+  await expect(page.locator(".ag-anytime .ag-strip-cell").nth(1)).toContainText("Evening on the Kamo River");
+});
+
+test("free time shows its length at the left and its action in the middle", async ({ page }) => {
+  await open(page);
+  const gap = button(page, "Choose activity on 2027-04-05 at 11:30 AM · 1h gap");
+  await gap.hover();
+  const space = (await page.locator(".ag-gap", { has: gap }).boundingBox())!;
+  const length = (await gap.getByText("1h", { exact: true }).boundingBox())!;
+  const words = (await gap.getByText("Choose activity").boundingBox())!;
+  expect(length.x - space.x).toBeLessThan(2);
+  expect(Math.abs(words.x + words.width / 2 - (space.x + space.width / 2))).toBeLessThan(1);
 });
 
 test("collapsed Anytime names the first plan and counts the rest", async ({ page }) => {

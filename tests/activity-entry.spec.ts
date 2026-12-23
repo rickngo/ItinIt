@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { choose, failNextSave, open, test } from "./app";
+import { newActivity, choose, failNextSave, open, test } from "./app";
 
 test.describe("saved entries", () => {
   test.use({ reducedMotion: "reduce" });
@@ -133,7 +133,7 @@ test.describe("saved entries", () => {
     await expect(
       page.locator('[data-ag-day="2027-04-09"]').getByRole("button", { name: /^Textile studio,/ }),
     ).toBeInViewport();
-    await page.getByRole("button", { name: "Add an activity on 2027-04-09" }).click();
+    await newActivity(page, "2027-04-09");
     await dialog.getByLabel("Activity").fill("textile studio");
     await expect(dialog.getByText("From your saved activities")).toBeVisible();
     await dialog.getByRole("button", { name: "Add to Friday" }).click();
@@ -190,7 +190,7 @@ test("typing a new name when scheduling an existing idea leaves the saved idea u
   page,
 }) => {
   await open(page);
-  await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
+  await newActivity(page, "2027-04-05");
   const dialog = page.getByRole("dialog");
   const name = dialog.getByLabel("Activity");
   await name.fill("Kyoto Railway Museum");
