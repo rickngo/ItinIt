@@ -602,6 +602,14 @@ button:disabled {
   display: block;
   color: var(--muted);
 }
+/* Keeps its line while empty, so a message never moves the centered dialog. */
+.share-status {
+  min-height: 1lh;
+}
+.share-link {
+  display: grid;
+  gap: 13px;
+}
 .invitation {
   display: grid;
   gap: 8px;

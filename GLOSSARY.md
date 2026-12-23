@@ -24,6 +24,10 @@ _Avoid_: Admin, host
 A person the **Owner** has invited to change a **Trip**. An editor may or may not be a **Traveler** on it.
 _Avoid_: Collaborator, member
 
+**Invite link**:
+An address that lets anyone who has it become an **Editor** of a **Trip** after signing in.
+_Avoid_: Share link, join link
+
 **View link**:
 An address that lets anyone who has it read a **Trip**'s schedule without an account.
 _Avoid_: Public link, share link, invitation

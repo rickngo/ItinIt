@@ -137,28 +137,100 @@ test.describe("sharing", () => {
     await expect(share.getByRole("button", { name: "Copy message" })).toHaveCount(0);
   });
 
-  test("keeps one lasting link until it is reset or turned off", async ({ page, friend }) => {
-    await open(page);
-    await button(page, "Share trip").click();
-    const link = page.getByLabel("View link", { exact: true });
-    await button(page, "Create link").click();
-    const first = await link.inputValue();
-    await page.reload();
-    await button(page, "Share trip").click();
-    await expect(link).toHaveValue(first);
-    await friend.goto(first);
-    await expect(heading(friend, "Kyoto in Spring")).toBeVisible();
+  for (const name of ["View link", "Invite link"])
+    test(`keeps one lasting ${name.toLowerCase()} until it is reset or turned off`, async ({
+      page,
+      friend,
+    }) => {
+      await open(page);
+      await button(page, "Share trip").click();
+      const section = page.getByRole("region", { name });
+      const link = section.getByRole("textbox");
+      const act = (action: string) => section.getByRole("button", { name: action, exact: true });
+      const top = async () =>
+        (await page.getByRole("heading", { name: "People who can edit" }).boundingBox())!.y;
+      await expect(act("Create link")).toBeEnabled();
+      const before = await top();
+      await act("Create link").click();
+      await expect(link).not.toHaveValue("");
+      const first = await link.inputValue();
+      await page.reload();
+      await button(page, "Share trip").click();
+      await expect(link).toHaveValue(first);
+      const works = async (url: string) => {
+        const response = (await friend.goto(url))!;
+        if (name === "View link") return response.status() === 200;
+        expect(response.headers()["referrer-policy"]).toBe("no-referrer");
+        const title = friend.getByRole("heading", { level: 1 });
+        await expect(title).toHaveText(/^Join Kyoto|no longer works/);
+        return (await title.textContent()) === "Join Kyoto in Spring";
+      };
+      expect(await works(first)).toBe(true);
 
-    await button(page, "Reset link…").click();
-    await button(page, "Reset link").click();
-    await expect(page.getByText("New link created.")).toBeVisible();
-    const second = await link.inputValue();
-    expect(second).not.toBe(first);
-    expect((await friend.goto(first))!.status()).toBe(404);
-    expect((await friend.goto(second))!.status()).toBe(200);
-    await button(page, "Turn off").click();
-    await expect(button(page, "Create link")).toBeVisible();
-    expect((await friend.goto(second))!.status()).toBe(404);
+      await act("Reset link…").click();
+      await act("Reset link").click();
+      await expect(page.getByText("New link created.")).toBeVisible();
+      const second = await link.inputValue();
+      expect(second).not.toBe(first);
+      expect(await works(first)).toBe(false);
+      expect(await works(second)).toBe(true);
+      await act("Turn off").click();
+      await expect(act("Create link")).toBeVisible();
+      expect(await works(second)).toBe(false);
+      expect(await top()).toBe(before);
+    });
+
+  test("somebody with the invite link signs in, joins and edits, until they are removed", async ({
+    page,
+    friend,
+  }) => {
+    await open(page);
+    const link = "/invite/" + (await rpc(account(page), "change_invite_link", tripId(page), "create"));
+    // Google is out of reach here, so it "returns" to the plain address with a session.
+    await friend.route(fixtureUrl + "/auth/v1/authorize**", (route) => route.abort());
+    await friend.goto(link);
+    await expect(heading(friend, "Join Kyoto in Spring")).toBeVisible();
+    const leaving = friend.waitForRequest(fixtureUrl + "/auth/v1/authorize**");
+    await button(friend, "Continue with Google").click();
+    await leaving;
+    await signIn(friend);
+    await expect(friend).toHaveURL(link);
+    await expect(friend.getByText(email(account(friend)))).toBeVisible();
+    expect(await rpc(account(friend), "load_trips")).toEqual([]);
+
+    await button(page, "Share trip").click();
+    const share = page.getByRole("dialog", { name: "Share trip" });
+    await button(friend, "Join trip").click();
+    await expect(friend).toHaveURL("/trips/" + tripId(page));
+    await button(friend, "Got it").click();
+    await expect(share.getByRole("group", { name: email(account(friend)) })).toContainText("Joined");
+    await visit(friend, "Morning coffee").press("Enter");
+    await notes(friend).fill("From a friend");
+    await button(friend, "Save changes").click();
+    await expect(status(friend)).toHaveText("Saved");
+    expect(find(await read(page), "Morning coffee").notes).toBe("From a friend");
+
+    // A second visit goes straight to the trip.
+    await friend.goto(link);
+    await expect(friend).toHaveURL("/trips/" + tripId(page));
+    await share.getByRole("button", { name: "Remove " + email(account(friend)) }).click();
+    await expect(share.getByText(/Reset the invite link too/)).toBeVisible();
+    await expect(heading(friend, "No trips yet")).toBeVisible();
+  });
+
+  test("an invite link that stops working while it is open says so", async ({ page, friend }) => {
+    await open(page);
+    const token = await rpc(account(page), "change_invite_link", tripId(page), "create");
+    await signIn(friend);
+    await friend.goto("/invite/" + token);
+    await expect(button(friend, "Join trip")).toBeVisible();
+    await rpc(account(page), "change_invite_link", tripId(page), "off");
+    await button(friend, "Join trip").click();
+    await expect(friend.getByRole("alert").filter({ hasText: "no longer works" })).toBeVisible();
+    await friend.reload();
+    await button(friend, "Open my trips").click();
+    await expect(heading(friend, "No trips yet")).toBeVisible();
+    await expect(friend).toHaveURL("/");
   });
 
   test("names everyone who loses access before a trip is deleted", async ({ page, friend }) => {
@@ -321,6 +393,65 @@ test("a save reads one trip, and only for its members", { tag: "@rules" }, async
   expect(await load(2)).toBeNull();
   await expect(load(0)).rejects.toThrow(/permission denied/);
 });
+
+test(
+  "only the owner has the invite link, and joining works like an emailed invitation",
+  {
+    tag: "@rules",
+  },
+  async () => {
+    const db = await database();
+    await db.upgrade();
+    // Everyone on it is linked, so somebody who joins becomes a new traveler.
+    const trip = copyTrip(sampleTrip);
+    await db.rpc(1, "save_trip", copyTrip(sampleTrip), null);
+    await db.rpc(1, "save_trip", trip, null);
+    const change = (n: number, to: string) => db.rpc(n, "change_invite_link", trip.id, to);
+    expect(await db.rpc(1, "invite_link", trip.id)).toBeNull();
+    const token = await change(1, "create");
+    expect(token).toMatch(/^[a-f0-9]{64}$/);
+    expect(await change(1, "create")).toBe(token);
+    await expect(change(1, "other")).rejects.toThrow("Unknown change");
+
+    expect(await db.rpc(0, "invitation", token)).toEqual({ title: trip.title, trip: null });
+    expect(await db.rpc(1, "invitation", token)).toEqual({ title: trip.title, trip: trip.id });
+    for (const wrong of ["", null, "0".repeat(64)]) {
+      expect(await db.rpc(0, "invitation", wrong)).toBeNull();
+      await expect(db.rpc(2, "join_trip", wrong)).rejects.toThrow("no longer works");
+    }
+    await expect(db.rpc(0, "join_trip", token)).rejects.toThrow(/permission denied/);
+
+    // The owner, a repeated click and an emailed invitation each leave one editor.
+    await db.rpc(1, "invite_editor", trip.id, email(3));
+    for (const n of [1, 2, 2, 3]) expect(await db.rpc(n, "join_trip", token)).toBe(trip.id);
+    for (const n of [2, 3]) {
+      const [joined] = await db.rpc(n, "load_trips");
+      expect(joined).toMatchObject({ role: "editor", automatic: true, trip: { id: trip.id } });
+      expect(await db.rpc(n, "join_trip", token)).toBe(trip.id);
+    }
+    expect(await db.rpc(1, "list_editors", trip.id)).toEqual([
+      { email: email(2), accepted: true },
+      { email: email(3), accepted: true },
+    ]);
+    expect((await db.rpc(1, "load_trip", trip.id))!.trip.travelers).toHaveLength(3);
+    expect(JSON.stringify(await db.rpc(2, "load_trips"))).not.toContain(token);
+    for (const n of [0, 2, 4]) {
+      await expect(change(n, "reset")).rejects.toThrow();
+      await expect(db.rpc(n, "invite_link", trip.id)).rejects.toThrow();
+    }
+
+    // Replacing or stopping the link keeps the people who joined.
+    const second = await change(1, "reset");
+    expect(second).not.toBe(token);
+    await expect(db.rpc(4, "join_trip", token)).rejects.toThrow("no longer works");
+    expect(await change(1, "off")).toBeNull();
+    await expect(db.rpc(4, "join_trip", second)).rejects.toThrow("no longer works");
+    expect(await db.rpc(2, "load_trips")).toHaveLength(1);
+    await db.rpc(1, "remove_editor", trip.id, email(2));
+    expect(await db.rpc(2, "load_trips")).toEqual([]);
+    await db.close();
+  },
+);
 
 test("signals reach current members only, and carry no plans", { tag: "@rules" }, async () => {
   const db = await database();

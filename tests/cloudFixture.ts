@@ -6,7 +6,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { readFileSync, readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { AccountSettings } from "../lib/accountSettings";
-import type { ActivityInterest, CloudTrip } from "../lib/cloud";
+import type { ActivityInterest, CloudTrip, InvitedTrip } from "../lib/cloud";
 import type { AccountName, Trip } from "../lib/model";
 
 const port = 3165;
@@ -76,6 +76,10 @@ type Answers = {
   delete_trip: void;
   leave_trip: void;
   revoke_link: void;
+  invite_link: string | null;
+  change_invite_link: string | null;
+  invitation: InvitedTrip | null;
+  join_trip: string;
 };
 type Method = keyof Answers;
 
@@ -98,6 +102,10 @@ const methods: Record<Method, string[]> = {
   delete_trip: ["id"],
   leave_trip: ["id"],
   revoke_link: ["id"],
+  invite_link: ["id"],
+  change_invite_link: ["id", "change"],
+  invitation: ["token"],
+  join_trip: ["token"],
   read_link: ["token"],
   activity_interests: ["id"],
   set_activity_interest: ["id", "activity_id", "interested"],

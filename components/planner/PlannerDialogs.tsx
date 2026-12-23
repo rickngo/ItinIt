@@ -180,7 +180,6 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
       {overlay?.kind === "remove" && (
         <RemoveTrip
           entry={cloudEntry}
-          account={account}
           close={() => open(null)}
           removed={(id) => {
             const rest = cloud.filter((c) => c.trip.id !== id);

@@ -30,6 +30,7 @@ import { ProfileSwitch } from "./ProfileSwitch";
 import { TripHeader } from "./TripHeader";
 import { Accommodation } from "../stays/Accommodation";
 import { TripMessages } from "./TripMessages";
+import { Invited } from "../trips/Invited";
 import { MissingTrip, NoTrips, Opening, SignIn, Unavailable } from "../trips/Welcome";
 import { useOfflineShell } from "../trips/useOfflineShell";
 import { type PlannerProps, usePlanner } from "./usePlanner";
@@ -41,10 +42,19 @@ export default function Planner() {
   const { account, trips, offline } = store;
   if (offline) return <OfflineTrip copy={offline} design={appearance.design} />;
   if (store.error) return <Unavailable message={store.error} retry={store.open} />;
-  if (cloudConfigured && !trips) return <Opening />;
-  if (!account || !trips) return <SignIn />;
-  if (!trips.length) return <NoTrips account={account} store={store} appearance={appearance} />;
-  return <OpenTrip key={account.id} store={store} account={account} cloud={trips} appearance={appearance} />;
+  if (!cloudConfigured) return <SignIn />;
+  if (!trips) return <Opening />;
+  return (
+    <Invited store={store}>
+      {!account ? (
+        <SignIn />
+      ) : !trips.length ? (
+        <NoTrips account={account} store={store} appearance={appearance} />
+      ) : (
+        <OpenTrip key={account.id} store={store} account={account} cloud={trips} appearance={appearance} />
+      )}
+    </Invited>
+  );
 }
 
 /** Opens the planner, unless the address names a trip that this account can't open. */

@@ -1,19 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { type Account, type CloudTrip, deleteTrip, getViewLink, leaveTrip, listEditors } from "@/lib/cloud";
+import { type CloudTrip, deleteTrip, getViewLink, leaveTrip, listEditors } from "@/lib/cloud";
 import { message } from "../ui/message";
 import { Dialog } from "../ui/Dialog";
 
 /** Deleting a trip as its owner, or leaving one as an editor. Neither can be undone. */
 export function RemoveTrip({
   entry,
-  account,
   close,
   removed,
 }: {
   entry: CloudTrip;
-  account: Account;
   close: () => void;
   removed: (id: string) => void;
 }) {
@@ -67,8 +65,8 @@ export function RemoveTrip({
           </p>
         ) : (
           <p>
-            Leave <strong>{trip.title}</strong>? Your traveler and plans stay. The owner has to invite{" "}
-            {account.email} again for you to come back.
+            Leave <strong>{trip.title}</strong>? Your traveler and plans stay. You’ll need an invitation to
+            come back.
           </p>
         )}
         {!!people?.length && (

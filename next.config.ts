@@ -18,11 +18,20 @@ const config: NextConfig = {
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     },
+    // The address is the invitation, so no other site or search engine learns it.
+    {
+      source: "/invite/:token",
+      headers: [
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      ],
+    },
   ],
-  // One page shows every trip and section, and reads the address itself. See lib/address.ts.
+  // One page shows every trip and section and opens invite links, and reads the address itself. See lib/address.ts.
   rewrites: () => [
     { source: "/trips/:trip", destination: "/" },
     { source: "/trips/:trip/:section(activities|stays|transport)", destination: "/" },
+    { source: "/invite/:token", destination: "/" },
   ],
   // Offers a sample trip on beta and in local development, never in production.
   env: {

@@ -305,6 +305,30 @@ export async function revokeViewLink(tripId: string): Promise<void> {
   await rpc("itinit_revoke_link", { p_id: tripId });
 }
 
+const inviteUrl = (token: string | null) => (token ? window.location.origin + "/invite/" + token : "");
+
+export async function getInviteLink(tripId: string): Promise<string> {
+  return inviteUrl(await rpc("itinit_invite_link", { p_id: tripId }));
+}
+
+/** `create` returns the trip's existing link when there is one. `reset` replaces it. */
+export async function changeInviteLink(tripId: string, change: "create" | "reset" | "off"): Promise<string> {
+  return inviteUrl(await rpc("itinit_change_invite_link", { p_id: tripId, p_change: change }));
+}
+
+/** `trip` is the trip's ID, for somebody who is already on it. */
+export type InvitedTrip = { title: string; trip: string | null };
+
+/** The trip behind an invite link, or null when the link no longer works. */
+export async function readInvitation(token: string): Promise<InvitedTrip | null> {
+  return await rpc("itinit_invitation", { p_token: token });
+}
+
+/** Returns the trip's ID. Loading the trips finishes joining. */
+export async function joinTrip(token: string): Promise<string> {
+  return await rpc("itinit_join_trip", { p_token: token });
+}
+
 export async function deleteTrip(tripId: string): Promise<void> {
   await rpc("itinit_delete_trip", { p_id: tripId });
 }

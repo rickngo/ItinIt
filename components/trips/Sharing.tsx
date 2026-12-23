@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, Link2, UserPlus, X } from "lucide-react";
+import { Copy, UserPlus, X } from "lucide-react";
 import {
+  changeInviteLink,
   type CloudTrip,
   enableViewLink,
+  getInviteLink,
   getViewLink,
   inviteEditor,
   listEditors,
@@ -13,6 +15,7 @@ import {
   revokeViewLink,
 } from "@/lib/cloud";
 import { message } from "../ui/message";
+import { ShareLink } from "./ShareLink";
 
 // ItinIt sends no email. The owner passes this on however the group talks.
 const invitation = (title: string, email: string) =>
@@ -25,7 +28,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
   const [editors, setEditors] = useState<{ email: string; accepted: boolean }[]>([]);
   const [invited, setInvited] = useState("");
   const [url, setUrl] = useState<string>();
-  const [resetting, reset] = useState(false);
+  const [inviteUrl, setInviteUrl] = useState<string>();
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   // Reload the list when somebody joins while this is open.
@@ -38,9 +41,9 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
   }, [owner, trip.id, joined]);
   useEffect(() => {
     if (owner)
-      getViewLink(trip.id)
-        .then(setUrl)
-        .catch((e) => setStatus(message(e)));
+      Promise.all([getViewLink(trip.id).then(setUrl), getInviteLink(trip.id).then(setInviteUrl)]).catch((e) =>
+        setStatus(message(e)),
+      );
   }, [owner, trip.id]);
   async function run(action: () => Promise<string | void>) {
     if (pending) return;
@@ -59,14 +62,25 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
       await navigator.clipboard.writeText(text);
       return done;
     });
+  const links = { pending, run, copy };
   if (!owner)
     return (
       <div className="form">
-        <p>The trip owner manages invitations and the view link.</p>
+        <p>The trip owner manages invitations and links.</p>
       </div>
     );
   return (
     <div className="form">
+      <ShareLink
+        name="Invite link"
+        note="Anyone with the link can sign in and edit the trip."
+        url={inviteUrl}
+        {...links}
+        create={async () => setInviteUrl(await changeInviteLink(trip.id, "create"))}
+        reset={async () => setInviteUrl(await changeInviteLink(trip.id, "reset"))}
+        turnOff={async () => setInviteUrl(await changeInviteLink(trip.id, "off"))}
+      />
+      <hr />
       <h3>People who can edit</h3>
       <form
         className="invite"
@@ -138,7 +152,10 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
                   await removeEditor(trip.id, ed.email);
                   await onRevoke();
                   setEditors(await listEditors(trip.id));
-                  return "Editor access removed. Their traveler and plans stay.";
+                  return (
+                    "Editor access removed. Their traveler and plans stay." +
+                    (inviteUrl ? " Reset the invite link too, or they can join again." : "")
+                  );
                 })
               }
             >
@@ -148,62 +165,21 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
         );
       })}
       <hr />
-      <h3>View link</h3>
-      <p>Anyone with the link can see the schedule and hotel address.</p>
-      {url && <input readOnly aria-label="View link" value={url} onFocus={(e) => e.target.select()} />}
-      {resetting ? (
-        <div className="buttons" role="group" aria-label="Reset link">
-          <span>The current link will stop working.</span>
-          <button disabled={pending} onClick={() => reset(false)}>
-            Cancel
-          </button>
-          <button
-            disabled={pending}
-            onClick={() =>
-              void run(async () => {
-                setUrl(await resetViewLink(trip.id));
-                reset(false);
-                return "New link created.";
-              })
-            }
-          >
-            Reset link
-          </button>
-        </div>
-      ) : url ? (
-        <div className="buttons">
-          <button disabled={pending} onClick={() => copy(url, "Link copied.")}>
-            <Copy size={16} />
-            Copy link
-          </button>
-          <button disabled={pending} onClick={() => reset(true)}>
-            Reset link…
-          </button>
-          <button
-            disabled={pending}
-            onClick={() =>
-              void run(async () => {
-                await revokeViewLink(trip.id);
-                setUrl("");
-                return "Link turned off.";
-              })
-            }
-          >
-            Turn off
-          </button>
-        </div>
-      ) : (
-        <div className="buttons">
-          <button
-            disabled={pending || url === undefined}
-            onClick={() => void run(async () => setUrl(await enableViewLink(trip.id)))}
-          >
-            <Link2 size={16} />
-            Create link
-          </button>
-        </div>
-      )}
-      {status && <p role="status">{status}</p>}
+      <ShareLink
+        name="View link"
+        note="Anyone with the link can see the schedule and hotel address."
+        url={url}
+        {...links}
+        create={async () => setUrl(await enableViewLink(trip.id))}
+        reset={async () => setUrl(await resetViewLink(trip.id))}
+        turnOff={async () => {
+          await revokeViewLink(trip.id);
+          setUrl("");
+        }}
+      />
+      <p role="status" className="share-status">
+        {status}
+      </p>
     </div>
   );
 }

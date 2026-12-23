@@ -54,11 +54,11 @@ export function Unavailable({
   );
 }
 
-export function SignIn() {
+export function SignIn({ title = "Plan your trips together" }: { title?: string }) {
   const [error, setError] = useState("");
   return (
     <Welcome>
-      <h1>Plan your trips together</h1>
+      <h1>{title}</h1>
       {cloudConfigured ? (
         <>
           <button className="primary" onClick={() => void signInGoogle().catch((e) => setError(message(e)))}>
@@ -74,7 +74,7 @@ export function SignIn() {
   );
 }
 
-function OtherAccount() {
+export function OtherAccount() {
   const [error, setError] = useState("");
   return (
     <>
@@ -137,7 +137,7 @@ export function NoTrips({
       <Welcome>
         <h1>No trips yet</h1>
         <p>
-          Signed in as <strong>{account.email}</strong>. Invitations must be sent to this address.
+          Signed in as <strong>{account.email}</strong>. Email invitations must use this address.
         </p>
         {invited && invitation && (
           <button
