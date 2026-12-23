@@ -359,3 +359,29 @@ test("the traveler's name stays centered, and selecting takes its place without 
     expect(await controls()).toEqual(before);
   }
 });
+
+test("the traveler's pill explains on hover whose plan is shown", async ({ page }) => {
+  const trip = structuredClone(sampleTrip);
+  await open(
+    page,
+    addTravelers(
+      trip,
+      [me, "Jo"].map((id) => ({ ...newRow(trip, id), name: id })),
+    ),
+  );
+  const hint = page.locator(".hint");
+  const explains = async (text: string) => {
+    await page.mouse.move(700, 600);
+    await expect(hint).toBeHidden();
+    await viewer(page).hover();
+    await expect(hint).toHaveText(text);
+    await expect(hint).toBeVisible();
+  };
+  await explains("You’re seeing your own plan. Click to switch.");
+  await viewAs(page, "Jo");
+  await explains("You’re seeing Jo’s plan. Click to switch.");
+  await viewAs(page, "Everyone");
+  await explains("You’re seeing everyone’s plans. Click to switch.");
+  await page.locator(".tabs").getByRole("button", { name: "Stays", exact: true }).click();
+  await explains("You’re seeing Jo’s plan. Click to switch.");
+});

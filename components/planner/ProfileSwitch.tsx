@@ -12,11 +12,12 @@ export function ProfileSwitch({ planner }: { planner: Planner }) {
   if (profiles.length < 2) return null;
   const people = profiles.map((t) => ({ id: t.id, name: labels.get(t.id) ?? t.name }));
   const name = overview ? "Everyone" : people.find((p) => p.id === travelerId)?.name;
+  const whose = overview ? "everyone’s plans" : travelerId === identity ? "your own plan" : name + "’s plan";
   return (
     <div className="plan-switch">
       <ViewMenu
         label={"Viewing itinerary: " + name}
-        hint="Switch traveler"
+        hint={`You’re seeing ${whose}. Click to switch.`}
         icon={<span className="traveler-name">{name}</span>}
         className="traveler-pill"
         menuClass="traveler-menu"
