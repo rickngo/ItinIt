@@ -1,68 +1,17 @@
-import { type FocusEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { useTooltip } from "./useTooltip";
 
 // Match the name's type, so that it stays still while the window opens around it.
-function matchType(name: HTMLElement, panel: HTMLElement) {
+export function matchType(name: HTMLElement, panel: HTMLElement) {
   const { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing } = getComputedStyle(name);
   Object.assign(panel.style, { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing });
 }
 
 /**
- * Expands a shortened name in place on hover and keyboard focus. The window opens
- * exactly over the name and nothing else moves. Spread `anchor` on the element whose
- * first span holds the name, and render `expansion` beside it. The element needs an
- * accessible name with the full text, because the window is only visual.
- */
-export function useExpandingNames(names: string[], blocked = false) {
-  const element = useRef<HTMLElement | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  useTooltip(element, panel, open && !blocked, close, "over", names.join("\n"));
-
-  function expand() {
-    const anchor = element.current;
-    const name = anchor?.querySelector("span");
-    if (!anchor || !panel.current || !name) return;
-    matchType(anchor, panel.current);
-    // Only expand when something is left out.
-    setOpen(names.length > 1 || name.scrollWidth > name.clientWidth);
-  }
-
-  return {
-    close,
-    anchor: {
-      ref: (node: HTMLElement | null) => {
-        element.current = node;
-      },
-      onPointerEnter: (event: PointerEvent) => {
-        if (event.pointerType !== "touch") expand();
-      },
-      onPointerLeave: (event: PointerEvent) => {
-        if (!event.currentTarget.matches(":focus-visible")) close();
-      },
-      onFocus: (event: FocusEvent) => {
-        if (event.currentTarget.matches(":focus-visible")) expand();
-      },
-      onBlur: (event: FocusEvent) => {
-        if (!event.currentTarget.matches(":hover")) close();
-      },
-    },
-    expansion: (
-      <div ref={panel} popover="manual" aria-hidden="true" className="interest-tooltip expanding-names">
-        <ul>
-          {names.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ul>
-      </div>
-    ),
-  };
-}
-
-/**
- * The same expansion for every shortened `[data-name]` on the board's cards. One window
- * serves them all. It closes on a press, so it never covers a drag.
+ * Expands every shortened `[data-name]` on the board's cards in place, on hover and
+ * keyboard focus. The window opens exactly over the name and nothing else moves. One
+ * window serves them all. It closes on a press, so it never covers a drag. The card
+ * needs an accessible name with the full text, because the window is only visual.
  */
 export function useExpandingCardNames(board: RefObject<HTMLElement | null>) {
   const element = useRef<HTMLElement | null>(null);

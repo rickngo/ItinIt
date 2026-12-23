@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { failNextSave, menuButton, open, read, test } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -345,54 +345,133 @@ test("keeps area names visible in narrow day columns", async ({ page }) => {
   }
 });
 
-test("lists every area of a day on hover and keyboard focus", async ({ page }) => {
+const dayLabel = (page: Page, day: string) => page.locator(`[data-ag-header="${day}"] button.ag-place`);
+const dayWindow = (page: Page) => page.locator(".day-places:popover-open");
+const dayAgenda = (page: Page) => page.locator('.day-places[data-view="agenda"]:popover-open');
+
+/** How far the window's first name and arrow are from the label's own. */
+async function drift(page: Page, day: string) {
+  const at = async (target: Locator) => {
+    const box = (await target.boundingBox())!;
+    return [box.x, box.y + box.height / 2];
+  };
+  const [label, open] = [dayLabel(page, day), dayWindow(page)];
+  const pairs = [
+    [await at(label.locator("span").first()), await at(open.locator("li > span").first())],
+    [await at(label.locator("svg")), await at(open.locator(".day-areas svg"))],
+  ];
+  return Math.max(...pairs.flatMap(([from, to]) => from!.map((n, i) => Math.abs(n - to![i]!))));
+}
+
+test("one window shows a day's areas on hover and grows into its agenda", async ({ page }) => {
+  const day = "2027-04-05";
   await open(page);
-  const area = (day: string) => page.locator(`[data-ag-header="${day}"] button.ag-place`);
-  const list = page.locator(".expanding-names:popover-open");
-  await area("2027-04-05").hover();
-  await expect(list.getByText("Higashiyama", { exact: true })).toBeVisible();
-  expect(await list.locator("li").count()).toBe(3);
-  // The name stays where it was while the window opens around it.
-  const name = (await area("2027-04-05").locator("span").boundingBox())!;
-  const first = (await list.locator("li").first().boundingBox())!;
-  expect(Math.abs(first.x - name.x)).toBeLessThan(1);
-  expect(Math.abs(first.y + first.height / 2 - name.y - name.height / 2)).toBeLessThan(1);
+  const list = dayWindow(page);
+  await dayLabel(page, day).hover();
+  await expect(list.locator("li > span")).toHaveText(["Higashiyama", "Downtown Kyoto", "Gion"]);
+  expect(await drift(page, day)).toBeLessThan(1);
+  await list.locator("li").last().click();
+  await expect(dayAgenda(page)).toHaveCount(1);
+  await expect(list).toHaveCount(1);
+  await expect(list.getByRole("button", { name: /Kiyomizu-dera/ })).toBeVisible();
+  await expect.poll(async () => (await list.boundingBox())!.width).toBe(340);
+  expect(await drift(page, day)).toBeLessThan(1);
+  // Another day's areas wait until this agenda closes.
+  await dayLabel(page, "2027-04-08").hover();
+  await expect(list).toHaveCount(1);
+  await expect(dayAgenda(page)).toHaveCount(1);
+  // A second click on the names goes back to them.
+  await list.locator("li > span").first().click();
+  await expect(dayAgenda(page)).toHaveCount(0);
+  await expect(list).toHaveCount(1);
   await page.mouse.move(700, 600);
   await expect(list).toHaveCount(0);
-  // One area that already fits has nothing more to show.
-  await area("2027-04-06").hover();
+  await dayLabel(page, day).click();
+  await expect(dayAgenda(page)).toHaveCount(1);
+  await page.mouse.click(700, 90);
   await expect(list).toHaveCount(0);
-  await area("2027-04-05").focus();
+  await dayLabel(page, day).click();
+  await list.getByRole("button", { name: /Kiyomizu-dera/ }).click();
+  await expect(list).toHaveCount(0);
+  await expect(page.locator(".activity-panel:not([hidden])")).toContainText("Kiyomizu-dera");
+});
+
+test("the day window works from the keyboard", async ({ page }) => {
+  await open(page);
+  const label = dayLabel(page, "2027-04-05");
+  const list = dayWindow(page);
+  await label.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(list).toBeVisible();
+  await expect(label).toHaveAttribute("aria-expanded", "false");
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
-  await area("2027-04-05").click();
-  await expect(page.locator(".day-places:popover-open")).toBeVisible();
+  await expect(label).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(label).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(list.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(label).toBeFocused();
+  // Leaving the window closes it.
+  await page.keyboard.press("Enter");
+  await expect(dayAgenda(page)).toHaveCount(1);
+  await page.keyboard.press("Shift+Tab");
   await expect(list).toHaveCount(0);
 });
 
-test("a day's list of places stays with its day while the calendar scrolls", async ({ page }) => {
+test("a day with one short area name opens straight into its agenda", async ({ page }) => {
+  const day = "2027-04-06";
   await open(page);
-  const day = page.locator('[data-ag-header="2027-04-06"] button.ag-place');
-  const list = page.locator(".day-places:popover-open");
-  const gap = async () => {
-    const [name, box] = [(await day.boundingBox())!, (await list.boundingBox())!];
-    return [Math.round(box.x - name.x), Math.round(box.y - name.y - name.height)];
-  };
-  await day.click();
-  expect(await gap()).toEqual([-10, 8]);
-  const before = (await day.boundingBox())!.x;
+  await dayLabel(page, day).hover();
+  await page.waitForTimeout(200);
+  await expect(dayWindow(page)).toHaveCount(0);
+  await dayLabel(page, day).click();
+  await expect(dayAgenda(page)).toHaveCount(1);
+  expect(await drift(page, day)).toBeLessThan(1);
+});
+
+test("the day window follows its day and stays inside the screen", async ({ page }) => {
+  await open(page);
+  const list = dayWindow(page);
+  const label = dayLabel(page, "2027-04-06");
+  await label.click();
+  const before = (await label.boundingBox())!.x;
   await page.locator(".ag-scroll").evaluate((box) => (box.scrollLeft += 120));
-  await expect.poll(async () => (await day.boundingBox())!.x).toBeLessThan(before - 50);
-  await expect.poll(gap).toEqual([-10, 8]);
-  // Never past the window's edges.
-  await page.setViewportSize({ width: 1200, height: 420 });
-  await expect.poll(async () => (await gap())[1]).toBe(8);
-  const box = (await list.boundingBox())!;
-  expect(box.y + box.height).toBeLessThanOrEqual(420);
-  expect(box.x + box.width).toBeLessThanOrEqual(1200);
+  await expect.poll(async () => (await label.boundingBox())!.x).toBeLessThan(before - 50);
+  await expect.poll(() => drift(page, "2027-04-06")).toBeLessThan(1);
+  await page.keyboard.press("Escape");
+  // The last day at the right edge, on a screen too short for the whole list.
+  await page.setViewportSize({ width: 1200, height: 340 });
+  await page.locator(".ag-scroll").evaluate((box) => (box.scrollLeft = box.scrollWidth));
+  for (const day of ["2027-04-10", "2027-04-09", "2027-04-08"]) {
+    await dayLabel(page, day).click();
+    await expect.poll(async () => (await list.boundingBox())!.width).toBe(340);
+    expect(await drift(page, day)).toBeLessThan(1);
+    const box = (await list.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(1200);
+    expect(box.y + box.height).toBeLessThanOrEqual(340);
+    const last = list.getByRole("button").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("a day only lists its areas while its plans can't be opened", async ({ page }) => {
+  await open(page);
+  await button(page, "Select").click();
+  const label = page.locator('[data-ag-header="2027-04-05"] .ag-place');
+  await label.hover();
+  const list = dayWindow(page);
+  await expect(list.locator("li")).toHaveCount(3);
+  await expect(list.locator("svg")).toHaveCount(0);
+  await list.locator("li").last().click();
+  await expect(dayAgenda(page)).toHaveCount(0);
+  await page.mouse.move(700, 600);
+  await expect(list).toHaveCount(0);
 });
 
 test("gives every side panel the same width", async ({ page }) => {

@@ -1187,63 +1187,148 @@ button.ag-place:hover > span {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-button.ag-place {
+.ag-place-window > .ag-place {
   anchor-name: var(--menu-anchor);
 }
-/* Stays with its day while the calendar scrolls, inside the window's edges. */
+/* How far the agenda reaches back from the names when its day is near the right edge. */
+@property --day-shift {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+/*
+ * One window over the label. The first name covers the label's own, and the window stays
+ * with its day while the calendar scrolls. A click grows it into the day's agenda.
+ */
 .day-places:popover-open {
+  --day-line: 22px;
   position: fixed;
   position-anchor: var(--menu-anchor);
   position-visibility: anchors-visible;
-  inset: 176px auto 16px 86px;
-  top: calc(anchor(bottom) + 8px);
-  left: clamp(12px, anchor(left) - 10px, 100vw - 352px);
+  inset: 142px auto 16px 86px;
+  top: calc(anchor(center) - var(--day-line) / 2 - 4px);
+  left: calc(anchor(left) - 13px - var(--day-shift));
   align-self: start;
-  width: min(340px, 100vw - 24px);
-  max-height: calc(100dvh - 200px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: var(--day-room);
+  max-height: calc(100dvh - 160px);
   max-height: stretch;
   margin: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-popup);
-  padding: 13px 16px;
   color: var(--ink);
   background: var(--paper);
   box-shadow: 0 6px 32px rgb(16 32 51 / 18%);
+  interpolate-size: allow-keywords;
+  transition:
+    width 0.18s,
+    --day-shift 0.18s;
 }
-.day-places h3 {
-  font: 610 1.25rem/1.25 var(--serif);
-  margin: 3px 0 12px;
+.day-places[data-view="agenda"]:popover-open {
+  width: var(--day-width);
+  max-width: none;
 }
-.day-places button {
+.day-areas {
+  flex: none;
+  padding: 3px 12px 6px calc(12px + var(--day-shift));
+  line-height: var(--day-line);
+  overflow-wrap: anywhere;
+}
+button + .day-places .day-areas {
+  cursor: pointer;
+}
+.day-areas ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day-areas li {
+  display: flex;
+  gap: 3px;
+}
+/* Only holds the arrow where it is in the label. */
+.day-areas small {
+  visibility: hidden;
+  font: 510 0.6875rem var(--sans);
+}
+.day-areas svg {
+  flex: none;
+  width: 14px;
+  height: var(--day-line);
+  color: var(--muted);
+  transition: rotate 0.18s;
+}
+.day-places[data-view="agenda"] .day-areas svg {
+  rotate: 180deg;
+}
+.day-agenda {
+  contain: inline-size;
   display: grid;
-  grid-template-columns: 66px 1fr 15px;
-  width: 100%;
+  grid-template-rows: 0fr;
+  min-height: 0;
+  transition: grid-template-rows 0.18s;
+}
+.day-places[data-view="agenda"] .day-agenda {
+  grid-template-rows: 1fr;
+}
+.day-agenda > div {
+  width: calc(var(--day-width) - 2px);
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.day-agenda > div::before {
+  content: "";
+  display: block;
+  border-top: 1px solid var(--line);
+}
+.day-agenda button {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  width: calc(100% - 10px);
+  margin: 0 5px;
   gap: 7px;
-  padding: 10px 2px;
+  padding: 7px;
   text-align: left;
   align-items: baseline;
   background: transparent;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-radius: var(--radius);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-.day-places button:hover {
+.day-agenda button:first-of-type {
+  margin-top: 5px;
+}
+.day-agenda button:last-of-type {
+  margin-bottom: 5px;
+}
+.day-agenda button:hover {
   background: var(--selected);
 }
-.day-places b {
+.day-agenda button:focus-visible {
+  outline-offset: -2px;
+}
+.day-agenda b {
   font: var(--place);
 }
-.day-places button > span:first-child,
-.day-places small {
+.day-agenda button > span:first-child,
+.day-agenda small {
   display: block;
   color: var(--muted);
   font: 500 0.8125rem/1.4 var(--sans);
 }
-.day-places svg {
-  color: var(--action);
+@media (prefers-reduced-motion: reduce) {
+  .day-places:popover-open,
+  .day-places :is(.day-agenda, svg) {
+    transition: none;
+  }
 }
 .ag-place-detail {
   display: none;

@@ -1,5 +1,5 @@
-import { type CSSProperties, useId, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import type { CSSProperties } from "react";
+import { ChevronDown } from "lucide-react";
 import {
   areaLabel,
   type AgendaItem,
@@ -9,9 +9,9 @@ import {
   type PlacedActivity,
   timeMinutes,
 } from "@/lib/model";
-import { useExpandingNames } from "../ui/ExpandingNames";
 import { clockLabel } from "./agendaLayout";
 import { visitBookingLabel } from "./AgendaCard";
+import { useDayWindow } from "./useDayWindow";
 
 function undecided(item: PlacedActivity) {
   return item.kind === "visit" && !!item.options?.length && !item.primaryOptionId;
@@ -44,10 +44,6 @@ export function DayPlaces({
   plans: PlacedActivity[];
   edit?: (id: string) => void;
 }) {
-  const id = "day-places-" + useId().replace(/\W/g, "");
-  const position = { "--menu-anchor": "--" + id } as CSSProperties;
-  const popover = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
   const areas = Array.from(
     new Set(
       plans
@@ -58,84 +54,98 @@ export function DayPlaces({
   );
   const first = plans[0]!;
   const label = areas[0] || (!undecided(first) && first.location) || "Day plan";
-
   const names = areas.length ? areas : [label];
-  const { anchor, expansion, close } = useExpandingNames(names, open);
+  const others = areas.length - 1;
 
-  if (!edit)
-    return (
-      <>
-        <span className="ag-place" {...anchor}>
-          <span>{label}</span>
-        </span>
-        {expansion}
-      </>
-    );
+  const { id, view, close, toggle, wrapper, trigger, panel } = useDayWindow(names);
+  const agenda = view === "agenda";
+  const position = { "--menu-anchor": "--" + id } as CSSProperties;
 
   return (
-    <>
-      <button
-        type="button"
-        className="ag-place"
-        {...anchor}
-        style={position}
-        aria-label={"Explore " + formatDate(day) + " · " + (areas.join(", ") || label)}
-        popoverTarget={id}
-        onClick={close}
-      >
-        <span>{label}</span>
-        {areas.length > 1 && <small>+{areas.length - 1}</small>}
-        <ChevronDown size={14} />
-      </button>
-      {expansion}
+    <div {...wrapper} className="ag-place-window" style={position}>
+      {edit ? (
+        <button
+          type="button"
+          className="ag-place"
+          {...trigger}
+          aria-label={"Explore " + formatDate(day) + " · " + names.join(", ")}
+          aria-expanded={agenda}
+          aria-controls={id}
+          onClick={toggle}
+        >
+          <span>{label}</span>
+          {others > 0 && <small>+{others}</small>}
+          <ChevronDown size={14} />
+        </button>
+      ) : (
+        <span className="ag-place" {...trigger}>
+          <span>{label}</span>
+        </span>
+      )}
       <section
-        ref={popover}
-        popover="auto"
+        ref={panel}
+        popover="manual"
         id={id}
         className="day-places"
-        style={position}
+        data-view={view}
         aria-label={"Places on " + formatDate(day)}
-        onToggle={(e) => setOpen(e.currentTarget.matches(":popover-open"))}
+        aria-hidden={!agenda}
       >
-        {open && (
-          <>
-            <h3>
-              {formatDate(day, {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
-            </h3>
-            {plans.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  popover.current?.hidePopover();
-                  edit(item.id);
-                }}
-              >
-                <span>{item.time ? clockLabel(timeMinutes(item.time)) : "Anytime"}</span>
-                <span>
-                  <b>{itemTitle(item)}</b>
-                  <small>
-                    {undecided(item)
-                      ? "Undecided"
-                      : item.category === "transport"
-                        ? item.location
-                        : areaLabel(item.region, item.subRegion)}
-                  </small>
-                  {item.kind === "visit" && item.booked && (
-                    <small className={item.mismatchedBookings.length ? "booking-warning" : undefined}>
-                      {visitBookingLabel(item)}
-                    </small>
-                  )}
-                </span>
-                <ArrowUpRight size={16} />
-              </button>
+        {/* The label again, in the same place. The keyboard and screen readers use the label itself. */}
+        <div
+          className="day-areas"
+          aria-hidden="true"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={edit && toggle}
+        >
+          <ul>
+            {names.map((name, i) => (
+              <li key={name}>
+                <span>{name}</span>
+                {edit && i === 0 && (
+                  <>
+                    {others > 0 && <small>+{others}</small>}
+                    <ChevronDown size={14} />
+                  </>
+                )}
+              </li>
             ))}
-          </>
+          </ul>
+        </div>
+        {edit && view && (
+          <div className="day-agenda" inert={!agenda}>
+            <div>
+              {plans.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  onClick={() => {
+                    close();
+                    edit(item.id);
+                  }}
+                >
+                  <span>{item.time ? clockLabel(timeMinutes(item.time)) : "Anytime"}</span>
+                  <span>
+                    <b>{itemTitle(item)}</b>
+                    <small>
+                      {undecided(item)
+                        ? "Undecided"
+                        : item.category === "transport"
+                          ? item.location
+                          : areaLabel(item.region, item.subRegion)}
+                    </small>
+                    {item.kind === "visit" && item.booked && (
+                      <small className={item.mismatchedBookings.length ? "booking-warning" : undefined}>
+                        {visitBookingLabel(item)}
+                      </small>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
         )}
       </section>
-    </>
+    </div>
   );
 }
