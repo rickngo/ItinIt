@@ -168,6 +168,22 @@ In the Transport sidebar, show **Add transport**, upcoming journeys in chronolog
 - **Add a connection.** **Add connection** suggests the previous destination, arrival day and zone. Each leg keeps its own locations, dates, times, passengers and booking details. Calculate layovers only between adjacent timed legs and show the total elapsed time when all legs are timed. Use actual instants across zones and clock changes. Reject impossible sequences, including conflicting local days when some times are pending. Name each changed route, retain the draft on error and protect the original confirmation.
 - **Passengers.** Allow different travelers on every leg, independently of separate plans. Default to everyone, or the selected traveler’s group at a known departure during a split. Carry an explicit choice forward when adding a connection and let travelers change it there. Show only the selected traveler’s legs and switch their clock at their own landings. Open the whole journey for editing so the planner can check the connection and the impact on other passengers.
 
+#### Planned: destination time
+
+Decided on December 23, 2026 and not built yet. Until it is, the paragraphs above describe the app. Where they differ, this plan wins.
+
+- **Starting time.** A trip uses its destination’s time from the first day. Once a transport leg changes the time zone, the days before it use that leg’s departure zone, so travelers see home time before they leave. Other transport added earlier, such as a taxi, does not decide this.
+- **Only transport changes the zone.** Any mode can: when a leg arrives in another zone, the clock switches. Days have no time zone setting of their own. An untimed leg counts too, from its arrival day onward.
+- **Finding places.** **Destination** and the **From** and **To** of transport without airport codes suggest places as the traveler types: towns, countries, states, islands and parks. Well-known places come first, with enough detail to tell two towns of the same name apart. Free text stays allowed.
+- **Create trip.** The time zone field stays visible and fills itself in when a place is picked. It stays empty, for the traveler to choose, when the place is unknown or has several zones.
+- **Plans keep their clock times.** Adding or changing transport never moves a plan to another day or hour. This includes booked plans, unless someone chose the booking’s zone by hand. A plan for some of the travelers uses the zone those travelers are in.
+- **Whose time.** Each traveler’s itinerary follows that traveler. The Everyone view and the view link follow the owner, or the first traveler when the owner isn’t on the trip. View settings has a row, **Everyone’s time follows**, to pick another traveler. The row is always there, marked **Everyone view only**, and saves for the person who changes it.
+- **Plans in another zone.** A plan sits at its own local time. When that differs from the calendar’s time at that moment, the zone follows the time on the card, as in “9:00–11:00 AM · Taipei time”. The **Clock** row keeps showing where the calendar itself switches.
+- **Existing trips.** They keep their time zone, and every plan keeps the day and time it shows now.
+- **Profile.** Remove the home time zone, which would have no use. The home airport stays.
+
+The place list is built from GeoNames (towns and countries) and Natural Earth (states, islands and parks), like the airport list. A few names missing from both, such as Santorini, are added by hand. The list stays on the server, which answers with the best matches, so the app’s download does not grow.
+
 ### Overnight stays
 
 Show an interactive date-based timeline of nights above saved accommodation. Display the hotel’s region when known. Leave uncovered nights without an assumed destination. Select a stay to edit it or an uncovered night to start a stay. Let travelers drop a saved hotel on a night, move a stay without changing its length and resize it from either end. Offer equivalent date controls and protect confirmed bookings.
@@ -302,7 +318,7 @@ Ideas to consider, found while planning a fictional group trip on the desktop. N
 
 **Creating and planning a trip**
 
-- [ ] Suggest the destination's time zone for a new trip, or ask for confirmation. It currently defaults to the planner's own zone.
+- [ ] Use the destination's time for a new trip. It currently defaults to the planner's own zone. The plan is under [Planned: destination time](#planned-destination-time).
 - [x] Make an activity's saved website open as a link.
 - [ ] Consider a cost total for the trip.
 - [ ] Decide on the optional map described above.
