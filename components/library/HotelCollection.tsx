@@ -19,6 +19,7 @@ import {
 import { dateRange, nightCount, quoteAmounts, sameDates } from "@/lib/accommodation";
 import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading } from "../ui/CollectionHeading";
+import { ListCount } from "../ui/ListCount";
 import { GroupMenu, SortMenu } from "../ui/ListMenus";
 import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
@@ -293,7 +294,10 @@ export function HotelCollection({
             <Columns2 size={16} /> Compare
           </button>
         )}
-        {layout}
+        <div className="tools view-tools">
+          <ListCount shown={rows.length} total={hotels.length} one="hotel" many="hotels" />
+          {layout}
+        </div>
       </div>
       {stored.failed && (
         <p role="status">
