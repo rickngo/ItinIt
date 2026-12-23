@@ -358,9 +358,9 @@ test("keyboard users can start at the beginning of an empty separate plan in Lis
   const editor = await start(page, [name]);
   await button(editor, "Plan separately").press("Enter");
   await button(page, "List").click();
-  const gap = button(page, "Add activity on " + firstDay + " at 10:00 AM · 1h gap");
+  const gap = button(page, "Choose activity on " + firstDay + " at 10:00 AM · 1h gap");
   await expect(gap).toHaveText("1h gap");
-  await gap.press("Enter");
+  await button(page, "New activity on " + firstDay + " at 10:00 AM").press("Enter");
   await expect(page.getByLabel("Start time")).toHaveValue("10:00");
   await button(page, "Cancel").click();
   await viewAs(page, name);

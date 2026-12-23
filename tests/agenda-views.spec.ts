@@ -167,7 +167,7 @@ test("keeps the date, stay and time axis pinned and restores independent zoom an
   await zoom.selectOption("Fit day");
   await expect.poll(() => grid(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThan(2);
   await button(page, "Anytime").click();
-  await expect(page.locator(".ag-anytime").getByText("Browse the bookshops", { exact: true })).toBeHidden();
+  await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "false");
   await button(page, "Focus mode").click();
   await expect(page.locator("#planning-sidebar")).toBeHidden();
   await expect(page.locator(".ag-resize,.ag-add,.ag-add-gap")).toHaveCount(0);
@@ -188,7 +188,7 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
 }) => {
   await open(page);
   const card = visit(page, "Pottery studio visit");
-  await expect(card.locator(".lucide-palette")).toBeVisible();
+  await expect(card.locator(".lucide-brush")).toBeVisible();
   await expect(card.locator(".ag-event-time")).toHaveText("2:00–3:30 PM");
   await expect(card).toHaveAttribute("data-style", "Essentials");
   await openSettings(page);
@@ -216,7 +216,7 @@ test("previews personal card fields, keeps the booking mark, and remembers the s
   await expect(card).toContainText(/1h 30m.*Activity.*Higashiyama/);
   await expect(card.locator(".ag-marks svg")).toBeVisible();
   await expect(card.locator(".ag-event-title")).toHaveAccessibleName(/2:00–3:30 PM.*Booked/);
-  await expect(card.locator(".lucide-palette")).toHaveCount(0);
+  await expect(card.locator(".lucide-brush")).toHaveCount(0);
   await openSettings(page);
   await page.getByLabel("Visible days").selectOption("1");
   await page.keyboard.press("Escape");
@@ -249,10 +249,15 @@ test("selects a gap by keyboard and proposes an editable transport route between
   page,
 }) => {
   await open(page);
-  const gap = button(page, "Add activity on 2027-04-05 at 11:30 AM · 1h gap");
+  const gap = button(page, "Choose activity on 2027-04-05 at 11:30 AM · 1h gap");
   await gap.focus();
   await expect(gap.locator("span")).toHaveCSS("opacity", "1");
   await gap.press("Enter");
+  await expect(page.getByLabel("Search saved activities")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Search saved activities")).toHaveCount(0);
+  await expect(gap).toBeFocused();
+  await button(page, "New activity on 2027-04-05 at 11:30 AM").press("Enter");
   await expect(page.getByLabel("Start time")).toHaveValue("11:30");
   await button(page, "Cancel").click();
   await button(page, "List").click();
@@ -389,14 +394,14 @@ test("keeps small Fit day openings clickable and Now clear of a booked activity"
   await openSettings(page);
   await page.getByLabel("Grid zoom").selectOption("Fit day");
   await page.keyboard.press("Escape");
-  const opening = button(page, "Add activity on 2027-04-06 at 9:30 AM · 30m gap");
+  const opening = button(page, "Choose activity on 2027-04-06 at 9:30 AM · 30m gap");
   const box = (await opening.boundingBox())!;
   expect(box.height).toBeLessThan(24);
   await opening.hover();
   expect((await opening.boundingBox())!.height).toBe(box.height);
   await opening.click({ position: { x: 32, y: box.height - 1 } });
-  await expect(page.getByLabel("Start time")).toHaveValue("09:30");
-  await button(page, "Cancel").click();
+  await expect(page.getByRole("group", { name: /^Choose activity for .* at 9:30 AM$/ })).toBeVisible();
+  await page.keyboard.press("Escape");
   const train = visit(page, "Train to the airport");
   await expect(train.locator(".ag-leg-times")).toBeVisible();
   expect(
@@ -473,6 +478,37 @@ test("reviews a booked stay before moving its nights and preserves the booking o
   );
   await next.getByRole("button", { name: "Check in Hana House" }).click();
   await expect(page.getByRole("dialog").getByLabel("Checkout")).toHaveValue("2027-04-11");
+});
+
+test("free time offers saved activities by region and plans the chosen one there", async ({ page }) => {
+  await open(page);
+  const gap = button(page, "Choose activity on 2027-04-05 at 11:30 AM · 1h gap");
+  await gap.press("Enter");
+  const choices = page.getByRole("group", { name: /^Choose activity for .* at 11:30 AM$/ });
+  await expect(choices.getByRole("heading").first()).toHaveText("Higashiyama");
+  await expect(choices.getByRole("heading").last()).toHaveText("Reusable");
+  const saved = choices.getByRole("button").first();
+  const name = (await saved.innerText()).trim();
+  await choices.getByLabel("Search saved activities").fill(name);
+  await expect(choices.getByRole("button")).toHaveCount(1);
+  const top = await grid(page).evaluate((el) => el.scrollTop);
+  await choices.getByRole("button").click();
+  await expect(choices).toHaveCount(0);
+  await expect(day(page).locator(".ag-event", { hasText: name }).first()).toContainText("11:30");
+  expect(await grid(page).evaluate((el) => el.scrollTop)).toBe(top);
+});
+
+test("collapsed Anytime names the first plan and counts the rest", async ({ page }) => {
+  await open(page);
+  const cell = page.locator(".ag-anytime .ag-strip-cell").first();
+  for (const name of ["Morning coffee", "Walk through Gion"]) await visit(page, name).dragTo(cell);
+  const names = cell.locator(".ag-chip");
+  const total = await names.count();
+  expect(total).toBeGreaterThan(1);
+  await button(page, "Anytime").click();
+  await expect(names).toHaveCount(1);
+  await cell.getByRole("button", { name: `Show ${total - 1} more on` }).click();
+  await expect(names).toHaveCount(total);
 });
 
 test("marks only the Anytime cell a visit is dragged over", async ({ page }) => {

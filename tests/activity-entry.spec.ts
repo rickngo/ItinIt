@@ -155,13 +155,12 @@ test.describe("saved entries", () => {
   });
 });
 
-test("a grid click uses the slot and the saved activity's duration; cancel leaves no visit", async ({
+test("a grid click uses the slot and the saved activity's duration; Escape leaves no visit", async ({
   page,
 }) => {
   await open(page);
   await page.getByRole("button", { name: "Activities", exact: true }).click();
   await page.getByRole("button", { name: "New activity" }).click();
-  const dialog = page.getByRole("dialog");
   await page.getByLabel("Activity name").fill("Garden drawing");
   await page.getByLabel("Activity name").press("Enter");
   await page.getByText("More", { exact: true }).click();
@@ -174,14 +173,17 @@ test("a grid click uses the slot and the saved activity's duration; cancel leave
   await tick.scrollIntoViewIfNeeded();
   const tickBox = (await tick.boundingBox())!,
     dayBox = (await day.boundingBox())!;
+  const choices = page.getByRole("group", { name: /^Choose activity for .* at 4:00 PM$/ });
+  const visit = day.getByRole("button", { name: /^Garden drawing,/ });
   await page.mouse.click(dayBox.x + 14, tickBox.y + 4);
-  await expect(dialog.getByLabel("Set a time")).toBeChecked();
-  await expect(dialog.getByLabel("Start time")).toHaveValue("16:00");
-  await dialog.getByLabel("Activity").fill("Garden draw");
-  await dialog.getByRole("button", { name: "Garden drawing", exact: true }).click();
-  await expect(dialog.getByLabel("End time")).toHaveValue("16:45");
-  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(day.getByRole("button", { name: /^Garden drawing,/ })).toHaveCount(0);
+  await expect(choices).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(choices).toHaveCount(0);
+  await expect(visit).toHaveCount(0);
+  await page.mouse.click(dayBox.x + 14, tickBox.y + 4);
+  await choices.getByLabel("Search saved activities").fill("Garden draw");
+  await choices.getByRole("button", { name: "Garden drawing", exact: true }).click();
+  await expect(day.locator(".ag-event", { hasText: "Garden drawing" })).toContainText("4:00–4:45 PM");
 });
 
 test("typing a new name when scheduling an existing idea leaves the saved idea unchanged", async ({

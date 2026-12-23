@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarDays, Clock3, Copy, Pencil, SquareDashedMousePointer, Trash2 } from "lucide-react";
+import { CalendarArrowRight, Clock3, Copy, Pencil, SquareDashedMousePointer, Trash2 } from "lucide-react";
 import type { Selection, Task } from "./selection";
 
 export function SelectButton({ selection, disabled }: { selection: Selection; disabled: boolean }) {
@@ -68,7 +68,7 @@ export function SelectionBar({
         action("edit", <Pencil size={16} />)
       ) : (
         <>
-          {action("move", <CalendarDays size={16} />)}
+          {action("move", <CalendarArrowRight size={16} />)}
           {action("shift", <Clock3 size={16} />)}
           {action("duplicate", <Copy size={16} />)}
           {action("remove", <Trash2 size={16} />)}

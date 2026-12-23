@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Clock3 } from "lucide-react";
+import { Clock3, ClockFading } from "lucide-react";
 import { endpointLabel } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { RequiredLabel } from "../ui/RequiredLabel";
@@ -8,7 +8,7 @@ import { TicketFields, TicketSummary } from "./TicketTimes";
 import type { ItemFormState } from "./useItemForm";
 
 const placementOptions = [
-  { value: "anytime", label: "Anytime", Icon: CalendarDays },
+  { value: "anytime", label: "Anytime", Icon: ClockFading },
   { value: "timed", label: "Timed", Icon: Clock3 },
 ] as const;
 

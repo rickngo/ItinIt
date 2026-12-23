@@ -1,7 +1,7 @@
 "use client";
 
 import type { DragEvent } from "react";
-import { Backpack, List, TriangleAlert } from "lucide-react";
+import { Backpack, Sparkles, TriangleAlert } from "lucide-react";
 import type { IdeaItem, OutingItem } from "@/lib/model";
 import { OutingHeader } from "./OutingHeader";
 import { PossibleStops } from "./PossibleStops";
@@ -122,7 +122,7 @@ export function RegionCard({
             data-hint="Possible stops"
             onClick={() => setOpenRegion(expanded ? null : item.id)}
           >
-            <List size={16} aria-hidden="true" />
+            <Sparkles size={16} aria-hidden="true" />
           </button>
         )}
       </div>

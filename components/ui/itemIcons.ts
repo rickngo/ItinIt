@@ -1,10 +1,12 @@
 import {
   BedDouble,
   Bike,
+  Brush,
   Building2,
   Bus,
   Camera,
   Car,
+  CarTaxiFront,
   Castle,
   Coffee,
   Compass,
@@ -13,7 +15,6 @@ import {
   House,
   Landmark,
   Mountain,
-  Palette,
   Plane,
   Sailboat,
   ShoppingBag,
@@ -33,7 +34,7 @@ const icons = {
   Garden: Trees,
   Outdoors: Mountain,
   Shopping: ShoppingBag,
-  Workshop: Palette,
+  Workshop: Brush,
   Restaurant: Utensils,
   Café: Coffee,
   Bar: Wine,
@@ -49,7 +50,7 @@ const icons = {
   Car,
   Cycling: Bike,
   Walking: Footprints,
-  Taxi: Car,
+  Taxi: CarTaxiFront,
 };
 type Subcategory = keyof typeof icons;
 export const subcategories: Record<Category, Subcategory[]> = {

@@ -764,9 +764,27 @@ button.ag-event-title {
 .ag-anytime button[aria-expanded="false"] svg {
   transform: rotate(-90deg);
 }
+/* Closed, each day keeps one line: the first name, then how many more. */
+.ag-anytime .ag-strip-cell:has(> .ag-count) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: start;
+}
+.ag-strip-cell:has(> .ag-count) > .ag-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .ag-count {
+  flex: none;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
   font-size: 0.75rem;
   color: var(--muted);
+}
+button.ag-count:hover {
+  background: var(--selected);
 }
 .ag-tick[data-skip="true"] {
   visibility: hidden;
@@ -994,18 +1012,21 @@ button.ag-event-title {
 .ag-add-gap {
   flex: 1;
 }
+.ag-add-gap span {
+  anchor-name: var(--menu-anchor);
+}
 .ag-add-gap span,
-.ag-transport-gap {
+.ag-gap-tool {
   opacity: 0;
 }
-.ag-gap .ag-transport-gap {
+.ag-gap .ag-gap-tool {
   width: 28px;
   flex: none;
 }
-.ag-transport-gap span {
+.ag-gap-tool span {
   display: none;
 }
-.ag-gap:is(:hover, :focus-within) :is(.ag-add-gap span, .ag-transport-gap) {
+.ag-gap:is(:hover, :focus-within, [data-open="true"]) :is(.ag-add-gap span, .ag-gap-tool) {
   opacity: 1;
 }
 .ag-gap button:is(:hover, :focus-visible) {
@@ -1022,7 +1043,7 @@ button.ag-event-title {
   min-height: 0;
   min-width: 0;
 }
-.ag-board:not(.ag-list) .ag-gap :is(.ag-add-gap span, .ag-transport-gap svg) {
+.ag-board:not(.ag-list) .ag-gap :is(.ag-add-gap span, .ag-gap-tool svg) {
   position: absolute;
   top: clamp(9px, var(--ag-pointer, 50%), 100% - 9px);
   transform: translateY(-50%);
@@ -1032,7 +1053,7 @@ button.ag-event-title {
   border-radius: var(--radius);
   line-height: 1.15;
 }
-.ag-board:not(.ag-list) .ag-transport-gap svg {
+.ag-board:not(.ag-list) .ag-gap-tool svg {
   box-sizing: content-box;
 }
 .ag-list .ag-column {
@@ -1084,7 +1105,7 @@ button.ag-event-title {
   opacity: 0;
 }
 @media (hover: none) {
-  .ag-gap .ag-transport-gap {
+  .ag-gap .ag-gap-tool {
     opacity: 1;
   }
   .ag-resize span {
@@ -1771,4 +1792,72 @@ button + .day-places .day-areas {
     border-radius: var(--radius);
     background: var(--ag-detail);
   }
+}
+
+/* Saved activities for a free time. Opens below it, or above when there is too little room. */
+.view-menu.activity-choices {
+  inset: calc(anchor(bottom) + 6px) auto 12px anchor(left);
+  align-self: start;
+  width: min(300px, calc(100vw - 24px));
+  /* At most half the screen, so it always fits on one side. */
+  height: min(400px, calc(50dvh - 40px));
+  max-height: none;
+  padding: 10px 0 0;
+  overflow: hidden;
+}
+.activity-choices:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+.activity-choices .search-input {
+  flex: none;
+  width: auto;
+  min-height: 36px;
+  margin: 0 10px;
+}
+.activity-choices .search-input > input {
+  flex: 1;
+}
+.activity-choice-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+  padding: 0 6px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--field) transparent;
+}
+.activity-choices h3 {
+  margin: 0;
+  padding: 10px 8px 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.activity-choices button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+.activity-choices button:hover {
+  background: var(--selected);
+}
+.activity-choices .library-swatch {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+}
+.activity-choices button > svg {
+  color: var(--action);
 }

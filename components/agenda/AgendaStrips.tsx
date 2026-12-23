@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Clock3 } from "lucide-react";
-import { formatTime, type IdeaItem, localEndpoint, zoneBefore } from "@/lib/model";
+import { formatDate, formatTime, type IdeaItem, localEndpoint, zoneBefore } from "@/lib/model";
 import { zoneName, zonePlace } from "@/lib/timeZones";
 import { CompactItem } from "./CompactItem";
 import type { AgendaState } from "./useAgenda";
@@ -64,10 +64,21 @@ export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
           onDragOver={(event) => allowDrop(event, { day, strip: "idea" })}
           onDrop={(event) => drop(event, { day, strip: "idea" })}
         >
-          {settings.anytime ? (
-            ideas(day).map((idea) => <CompactItem key={idea.id} agenda={agenda} item={idea} />)
-          ) : (
-            <span className="ag-count">{ideas(day).length || ""}</span>
+          {ideas(day)
+            .slice(0, settings.anytime ? undefined : 1)
+            .map((idea) => (
+              <CompactItem key={idea.id} agenda={agenda} item={idea} />
+            ))}
+          {!settings.anytime && ideas(day).length > 1 && (
+            <button
+              type="button"
+              className="ag-count"
+              aria-label={`Show ${ideas(day).length - 1} more on ${formatDate(day)}`}
+              data-hint="Show all"
+              onClick={onAnytime}
+            >
+              +{ideas(day).length - 1}
+            </button>
           )}
         </div>
       ))}
