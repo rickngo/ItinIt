@@ -55,6 +55,7 @@ test("saves an untimed train, schedules it by sidebar drag only once and reopens
   const before = await read(p);
   expect(before.visits).toHaveLength(0);
   expect(coverage(before)[0].status).toBe("Needs accommodation");
+  await btn(p, "Itinerary").click();
   await p.reload();
   await p.getByLabel("Library type").selectOption("transport");
   await expect(row).toHaveAttribute("draggable", "true");

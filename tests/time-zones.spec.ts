@@ -167,6 +167,7 @@ test("places a date-line flight and overnight connection and labels each change 
       .locator("strong"),
   ).toHaveText(["HND → LAX", "LAX → JFK"]);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await page.reload();
   const tuesday = page.locator('[data-ag-day="2027-04-06"]');
   const wednesday = page.locator('[data-ag-day="2027-04-07"]');

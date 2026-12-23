@@ -427,6 +427,7 @@ test("preserves a newer edit and keeps the competing draft available", async ({ 
   await other.getByRole("textbox", { name: "Name", exact: true }).fill("Morning viewpoint");
   await expect(other.getByRole("main").getByRole("alert")).toContainText("Someone else changed this too");
   await expect(other.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Morning viewpoint");
+  await other.getByRole("button", { name: "Itinerary", exact: true }).click();
   await other.reload();
   await expect(savedItem(other.locator("aside"), /Sunset viewpoint/)).toBeVisible();
 });
@@ -647,6 +648,7 @@ test("organizes library entries by type and keeps a removed visit available", as
   await expect(colorEditor).toHaveCount(0);
   await expect(legend.getByText("Activity", { exact: true })).toBeVisible();
   await legend.getByRole("button", { name: "Close dialog" }).click();
+  await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await page.reload();
   const visit = calendarDay(page, firstDay).getByRole("button", {
     name: /Castle walk.*9:00–9:30 AM/,
@@ -716,6 +718,7 @@ test("reuses a transport mode for independently timed routes", async ({ page }) 
     await expect(editor).toHaveCount(0);
   }
 
+  await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await page.reload();
   for (const [day, time, from, to] of [
     [firstDay, /8:30–9:15 AM/, "Lisbon", "Sintra"],
