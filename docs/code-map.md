@@ -25,6 +25,8 @@ Import from `@/lib/model` and `@/lib/planning`, not from the files inside them.
 
 ## Components
 
+The build runs [React Compiler](https://react.dev/learn/react-compiler), which redraws only what changed. It leaves a component or hook as written when it can't handle the code, for example `try` with `finally`.
+
 | Folder | What |
 | --- | --- |
 | [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels |
