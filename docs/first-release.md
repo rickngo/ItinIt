@@ -66,7 +66,7 @@ Use a collapsible left sidebar for planning. Selecting an event opens its detail
 
 Keep **Itinerary**, **Activities**, **Stays** and **Transport** as top-level tabs. In the itinerary sidebar, use the heading as a menu so travelers can switch between activities, stays, transport and all types without leaving the agenda.
 
-In the full desktop tabs, put **New activity**, **Add stay** and **Add transport** on the left beside their respective headings. Keep them in the same position as travelers switch tabs. The new activity’s name is typed where search was. In **Saved accommodation**, keep **New hotel** beside its own heading. Saving a property and adding a dated stay are separate actions.
+In the full desktop tabs, put a plus right after each heading for **New activity**, **Add stay** and **Add transport**. The new activity’s name is typed where search was. In **Saved accommodation**, the plus beside its own heading is **New hotel**. Saving a property and adding a dated stay are separate actions.
 
 The top-level tabs open each collection at full width, replacing the agenda. Each collection shares its search and filters across both views within the trip. For example, changing the region in the Activities tab updates the sidebar when the traveler returns to **Itinerary**. Support bulk editing in the full collection.
 
