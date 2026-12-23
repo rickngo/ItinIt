@@ -410,7 +410,7 @@ test.describe("offline", () => {
     await expect(page.getByText(/Read-only copy from/)).toBeVisible();
     await context.unroute(fixtureUrl + "/**");
     await page.reload();
-    await button(page, "Account settings").click();
+    await button(page, "Profile").click();
     // Signing out reloads the page.
     const reloaded = page.waitForEvent("load");
     await page.getByRole("button", { name: "Sign out" }).click();

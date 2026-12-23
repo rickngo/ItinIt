@@ -122,7 +122,7 @@ test.describe("local account sessions", () => {
     await button(p, "Got it").click();
     await expect(p.locator(".joined-trip")).toHaveCount(0);
     const before = await row(5, t.id);
-    await button(p, "Account settings").click();
+    await button(p, "Profile").click();
     const first = p.getByLabel("First name"),
       last = p.getByLabel("Last name"),
       preferred = p.getByLabel("Preferred display name");
@@ -150,7 +150,7 @@ test.describe("local account sessions", () => {
     await p.reload();
     await expect(viewer(p).locator("option:checked")).toHaveText("Nori (you)");
     await expect(p.locator(".joined-trip")).toHaveCount(0);
-    await button(p, "Account settings").click();
+    await button(p, "Profile").click();
     await expect(last).toHaveValue("");
     await preferred.clear();
     await button(p, "Save name").click();

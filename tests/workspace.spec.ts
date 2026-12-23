@@ -297,7 +297,7 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   for (const width of [1440, 1280, 1024, 800, 390]) {
     await page.setViewportSize({ width, height: 640 });
     const switcher = width <= 730 ? "My trips" : name + " · My trips";
-    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Account settings", "Settings"]) {
+    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Profile", "Settings"]) {
       await expect(button(page, label)).toBeInViewport({ ratio: 0.99 });
     }
     await expect(page.locator(".save-state")).toHaveText("Saved");

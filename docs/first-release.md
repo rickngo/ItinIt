@@ -225,7 +225,7 @@ Offer **Delete traveler** separately in **Manage travelers**. Only unlinked trav
 
 The first successful claim wins. If a claim or switch fails, preserve the existing link and both profiles, explain the conflict and refresh the available choices. Keep linking, switching, unlinking and permanent traveler deletion outside Undo and Redo.
 
-**Current controls.** Open **Account settings** to edit names. A single name goes in the first field. If two people also share the same last initial or have none, a number distinguishes them. The itinerary label is separate from the stored traveler name shown in **Manage travelers**. A distinct name entered explicitly when joining as a new traveler applies to that trip.
+**Current controls.** Open **Profile** to edit names. A single name goes in the first field. If two people also share the same last initial or have none, a number distinguishes them. The itinerary label is separate from the stored traveler name shown in **Manage travelers**. A distinct name entered explicitly when joining as a new traveler applies to that trip.
 
 After automatic joining, **I'm just helping plan → Help plan only** unlinks the account and preserves the traveler, reservations and editing access. **Got it** dismisses the notice. Afterward, **Unlink account** remains available. Owners can use **Manage travelers → Link an account** to review a correction. Pending invitations stay in **Share trip** until accepted.
 

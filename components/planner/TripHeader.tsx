@@ -247,8 +247,8 @@ export function TripHeader({ planner }: { planner: Planner }) {
           )}
           <button
             className="profile"
-            aria-label="Account settings"
-            data-hint="Account settings"
+            aria-label="Profile"
+            data-hint="Profile"
             onClick={() => show({ kind: "account" })}
           >
             <span className="initial">{account.name.charAt(0).toUpperCase()}</span>

@@ -609,7 +609,7 @@ test("organizes library entries by type and keeps a removed visit available", as
   await saveLibraryItem(page, "activity", "Courtyard cafe", "Café");
   await library.getByRole("button", { name: "Dismiss" }).click();
   await library.getByRole("button", { name: "Filter" }).click();
-  await library.locator(".view-menu:popover-open summary").filter({ hasText: "Subcategory" }).click();
+  await library.getByRole("tab", { name: "Subcategory" }).click();
   await library.getByRole("checkbox", { name: "Café", exact: true }).check();
   const cafe = savedItem(library, /Courtyard cafe/);
   await expect(cafe.getByRole("img", { name: "Café", exact: true })).toBeVisible();
