@@ -371,7 +371,7 @@ button.settings-row:hover .settings-value {
   #planning-sidebar .library-type:hover {
     background-color: var(--selected);
   }
-  #planning-sidebar .library-options {
+  #planning-sidebar .library-option {
     flex: none;
     width: 30px;
     height: 32px;
@@ -388,14 +388,15 @@ button.settings-row:hover .settings-value {
     margin: 0;
     anchor-name: --library-new;
   }
-  #planning-sidebar .library-options:enabled:hover {
+  #planning-sidebar .library-option:is(:enabled:hover, [data-active="true"]) {
     background: var(--selected);
     color: var(--action);
   }
   #planning-sidebar .library-search:has(.library-options) .search-input {
-    padding-right: 38px;
+    padding-right: 68px;
   }
   #planning-sidebar .library-options {
+    display: flex;
     position: absolute;
     top: 50%;
     right: 3px;
@@ -404,7 +405,7 @@ button.settings-row:hover .settings-value {
   #planning-sidebar .library-search {
     anchor-name: --library-search;
   }
-  #planning-sidebar .view-menu {
+  #planning-sidebar .filter-window {
     left: anchor(--library-search left);
   }
   #library-create {

@@ -224,10 +224,6 @@
   grid-template-columns: 176px minmax(0, 1fr);
   min-height: 216px;
 }
-/* Every way to sort fits without scrolling. */
-.filter-panes[data-sort="true"] {
-  min-height: 284px;
-}
 .filter-fields {
   padding: 8px;
   border-right: 1px solid var(--line);

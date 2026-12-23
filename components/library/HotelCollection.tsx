@@ -239,7 +239,6 @@ export function HotelCollection({
     <section className="ideas full hotel-library">
       <CollectionHeading
         title="Saved hotels"
-        count={hotels.length}
         action="New hotel"
         disabled={disabled || comparing}
         onCreate={onCreate}

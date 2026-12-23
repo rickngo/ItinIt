@@ -10,20 +10,11 @@ type HeadingProps = {
   children?: ReactNode;
 };
 
-export function CollectionHeading({
-  title,
-  action,
-  disabled,
-  onCreate,
-  buttonRef,
-  count,
-  children,
-}: HeadingProps & { count?: number | string }) {
+export function CollectionHeading({ title, action, disabled, onCreate, buttonRef, children }: HeadingProps) {
   return (
     <header className="shelf-heading collection-heading">
       <div className="collection-title">
         <h2>{title}</h2>
-        {count !== undefined && <span className="count">{count}</span>}
       </div>
       <button
         ref={buttonRef}

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
 import {
   type Category,
@@ -17,9 +17,9 @@ import type { Palette } from "../ui/CategoryColors";
 import { SidebarHeading } from "../ui/CollectionHeading";
 import { subcategories } from "../ui/itemIcons";
 import { JourneyList, journeyRow } from "../transport/Transport";
-import { type FacetList, FilterMenu, LibraryMenu } from "../ui/FilterMenu";
+import { type FacetList, FilterMenu } from "../ui/FilterMenu";
 import { LayoutToggle } from "../ui/ViewMenu";
-import { SortChoices, SortMenu } from "../ui/ListMenus";
+import { SortMenu } from "../ui/ListMenus";
 import ActivityCollection from "./ActivityCollection";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
@@ -368,14 +368,12 @@ export default function Library({
         onCompare={onCompareHotels}
       />
     );
-  // One menu keeps the Library's filters, order and layout beside its search.
+  // The Library's filters and order stay inside its search.
   const viewOptions = desktop && !mixed && (
-    <LibraryMenu
-      {...filterProps}
-      icon={<SlidersHorizontal size={16} aria-hidden="true" />}
-      sort={<SortChoices {...sortProps} />}
-      layout={layoutToggle}
-    />
+    <div className="library-options">
+      <FilterMenu {...filterProps} compact layout={layoutToggle} />
+      <SortMenu {...sortProps} compact />
+    </div>
   );
   return (
     <section className={"ideas " + section + "-library"}>

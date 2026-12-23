@@ -117,7 +117,7 @@ test("turning on filters keeps the filter button and its neighbors in place", as
     .filter({ visible: true });
   const boxes = () => controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
   for (const [tab, label] of [
-    ["Itinerary", "Filter and sort"],
+    ["Itinerary", "Filter"],
     ["Activities", "Filter"],
   ] as const) {
     await button(page, tab).click();
@@ -192,7 +192,7 @@ test("the filter window keeps its size and place in every field, by mouse and ke
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);
   for (const [tab, label] of [
-    ["Itinerary", "Filter and sort"],
+    ["Itinerary", "Filter"],
     ["Activities", "Filter"],
     ["Stays", "Filter"],
   ] as const) {

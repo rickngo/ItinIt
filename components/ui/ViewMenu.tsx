@@ -33,7 +33,7 @@ export function ViewMenu({
         style={anchor}
         popoverTarget={id}
         aria-label={label + (count ? " · " + count : "") + (choice && ": " + choice)}
-        data-hint={text ? undefined : label}
+        data-hint={text ? undefined : label + (choice && ": " + choice)}
         data-active={count > 0 || !!choice}
       >
         {icon}

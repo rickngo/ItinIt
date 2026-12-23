@@ -48,7 +48,7 @@ test("shares each collection's search and filters without losing the working day
     expect(await grid.evaluate((el) => el.scrollTop)).toBe(top);
   }
   await page.getByLabel("Library type").selectOption("activity");
-  await expect(button(page, "Filter and sort · 2")).toBeVisible();
+  await expect(button(page, "Filter · 2")).toBeVisible();
   await expect(sidebar.getByText("Evening on the Kamo River")).toBeVisible();
 });
 
@@ -228,7 +228,7 @@ test("follows the sidebar heading, search and view options in visual and keyboar
     }
     await page.keyboard.press("Tab");
     await expect(sidebar.getByRole("textbox")).toBeFocused();
-    const options = button(page, "Filter and sort");
+    const options = button(page, "Filter");
     if (section === "Transport") {
       await expect(options).toHaveCount(0);
       continue;
@@ -236,13 +236,23 @@ test("follows the sidebar heading, search and view options in visual and keyboar
     await page.keyboard.press("Tab");
     await expect(options).toBeFocused();
     await options.press("Enter");
-    const menu = page.getByRole("group", { name: "Filter and sort" });
+    const menu = page.getByRole("group", { name: "Filter" });
     await expect(menu).toBeInViewport({ ratio: 1 });
     await menu.getByRole("button", { name: "Card view" }).click();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(options).toBeFocused();
     await expect(sidebar.locator(".idea-list")).toHaveClass(/view-cards/);
+    await page.keyboard.press("Tab");
+    await expect(button(page, "Sort")).toBeFocused();
+    await page.keyboard.press("Enter");
+    const order = page.getByRole("group", { name: "Sort", exact: true });
+    await expect(order).toBeInViewport({ ratio: 1 });
+    await order.getByRole("radio", { name: "Descending" }).check();
+    await expect(button(page, "Sort: Name")).toBeVisible();
+    await order.getByRole("radio", { name: "Ascending" }).check();
+    await page.keyboard.press("Escape");
+    await expect(button(page, "Sort")).toBeFocused();
   }
 });
 
