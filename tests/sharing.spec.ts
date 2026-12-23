@@ -270,6 +270,20 @@ test.describe("live changes", () => {
     await expect(visit(page, "Their coffee")).toBeVisible();
   });
 
+  test("a friend's change still arrives when loading it fails at first", async ({ page }) => {
+    await open(page);
+    await expect(visit(page, "Morning coffee")).toBeVisible();
+    await expect(status(page)).toHaveText("Saved");
+    const changed = renamed(await read(page), "Morning coffee", "Their coffee");
+    let failed = 0;
+    await page.route(fixtureUrl + "/rest/v1/rpc/itinit_load_trips", (route) =>
+      failed++ ? route.fallback() : route.abort(),
+    );
+    await write(page, changed);
+    await expect(visit(page, "Their coffee")).toBeVisible();
+    expect(failed).toBeGreaterThan(1);
+  });
+
   test("losing access keeps a draft readable until it is discarded", async ({ page, friend }) => {
     await open(page);
     const n = await invite(page, friend);

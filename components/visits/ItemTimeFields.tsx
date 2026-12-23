@@ -78,12 +78,19 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
             <>
               <TicketFields
                 label="Booking start"
+                field="ticketStart"
                 value={ticketStart}
                 onChange={setTicketStart}
                 showZone
                 suggestedZones={[trip.timeZone]}
               />
-              <TicketFields label="Booking end" value={localEnd} onChange={setTicketEnd} showZone={false} />
+              <TicketFields
+                label="Booking end"
+                field="ticketEnd"
+                value={localEnd}
+                onChange={setTicketEnd}
+                showZone={false}
+              />
               {itineraryStart && ticket && (
                 <div className="ticket-summary">
                   <strong>On the itinerary</strong>
@@ -106,6 +113,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
           <input
             type="date"
             ref={dayField}
+            data-field="date"
             autoFocus={savedActivity}
             required
             min={trip.startDate}
@@ -122,6 +130,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
             <input
               type="time"
               aria-label="Start time"
+              data-field="time"
               required={initial.booked || booked}
               value={start}
               onChange={(e) => {
@@ -135,6 +144,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
             {timed ? <RequiredLabel>End time</RequiredLabel> : "End time"}
             <input
               type="time"
+              data-field="endTime"
               required={timed}
               disabled={!timed}
               value={timed ? end : ""}
@@ -158,6 +168,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
                 <RequiredLabel>Start time</RequiredLabel>
                 <input
                   type="time"
+                  data-field="time"
                   required
                   value={start}
                   onChange={(event) => changeStart(event.target.value)}
@@ -167,6 +178,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
                 <RequiredLabel>End time</RequiredLabel>
                 <input
                   type="time"
+                  data-field="endTime"
                   required
                   value={end}
                   onChange={(event) => {
