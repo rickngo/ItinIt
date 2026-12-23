@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { formatDate, tripDays } from "@/lib/model";
 import { Swallow, TripArtwork } from "../trips/TripArtwork";
+import { Avatar } from "../ui/Avatar";
 import { CategoryKey } from "./Legend";
 import { Recovery } from "./Recovery";
 import { SaveState } from "./SaveState";
@@ -131,6 +132,7 @@ export function TripHeader({ planner }: { planner: Planner }) {
     layout,
     navigate,
     show,
+    store,
     tab,
     trip,
   } = planner;
@@ -248,7 +250,7 @@ export function TripHeader({ planner }: { planner: Planner }) {
             data-hint="Profile"
             onClick={() => show({ kind: "account" })}
           >
-            <span className="initial">{account.name.charAt(0).toUpperCase()}</span>
+            <Avatar name={account.name} photo={store.photos.own} />
           </button>
         </div>
         {compact && sections}

@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { homeRoute } from "../components/transport/journeyDraft";
 import { sampleTrip } from "../lib/sampleTrip";
-import { account, chooseLook, copyTrip, loseSignals, open, signIn, test, tripId } from "./app";
+import { account, chooseLook, copyTrip, loseSignals, open, signIn, test, tripId, viewer } from "./app";
 import { database, email, login, rpc, uid } from "./cloudFixture";
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
@@ -166,4 +166,130 @@ test("someone without trips can open their profile", async ({ page }) => {
   await button(page, "Save changes").click();
   await expect(profile(page)).toHaveCount(0);
   await expect.poll(async () => (await rpc(account(page), "account_name")).name).toBe("Sam");
+});
+
+/** A picture with a blue middle and red ends, as a file somebody would choose. */
+async function picture(page: Page, middle = "#0000ff") {
+  const url = await page.evaluate((middle) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 900;
+    canvas.height = 300;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#ff0000";
+    context.fillRect(0, 0, 900, 300);
+    context.fillStyle = middle;
+    context.fillRect(300, 0, 300, 300);
+    return canvas.toDataURL("image/png");
+  }, middle);
+  return { name: "me.png", mimeType: "image/png", buffer: Buffer.from(url.split(",")[1]!, "base64") };
+}
+
+test("a profile photo is cropped, kept and shown to friends", async ({ page, browser }) => {
+  await open(page);
+  const header = button(page, "Profile");
+  await expect(header).toHaveText("A");
+  const friend = account(page) + 600_000;
+  await rpc(account(page), "invite_editor", tripId(page), email(friend));
+  await rpc(friend, "load_trips");
+  const context = await browser.newContext({
+    serviceWorkers: "block",
+    viewport: { width: 1440, height: 900 },
+  });
+  const other = await context.newPage();
+  await login(other, friend, tripId(page));
+  await expect(button(other, "Profile")).toBeVisible();
+
+  await header.click();
+  const before = await profile(page).boundingBox();
+  const file = profile(page).locator("input[type=file]");
+  await file.setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("no picture") });
+  await expect(profile(page).getByRole("alert")).toContainText("couldn’t be opened");
+  await file.setInputFiles(await picture(page));
+  await expect(button(page, "Change photo")).toBeVisible();
+  await expect(profile(page).getByRole("alert")).toHaveCount(0);
+  // The added Remove button moves nothing.
+  expect(await profile(page).boundingBox()).toEqual(before);
+  // Nothing is kept until it is saved.
+  await profile(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(header.locator("img")).toHaveCount(0);
+
+  await header.click();
+  await file.setInputFiles(await picture(page));
+  await button(page, "Save changes").click();
+  await expect(profile(page)).toHaveCount(0);
+  const shown = header.locator("img");
+  await expect(shown).toBeVisible();
+  const look = await shown.evaluate((img: HTMLImageElement) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 192;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(img, 0, 0);
+    return {
+      size: [img.naturalWidth, img.naturalHeight],
+      corner: [...context.getImageData(4, 4, 1, 1).data],
+    };
+  });
+  expect(look.size).toEqual([192, 192]);
+  expect(look.corner[2]).toBeGreaterThan(200);
+  expect(look.corner[0]).toBeLessThan(60);
+
+  // The friend's open page hears about it.
+  await viewer(other).click();
+  await expect(other.locator(".pill-choices:visible img")).toHaveCount(1);
+  await other.keyboard.press("Escape");
+  await button(other, "Manage travelers").click();
+  await expect(other.locator(".traveler-row img")).toHaveCount(1);
+  await expect(button(other, "Profile").locator("img")).toHaveCount(0);
+
+  await page.reload();
+  await expect(shown).toBeVisible();
+  await header.click();
+  await button(page, "Remove photo").click();
+  await expect(button(page, "Add photo")).toBeFocused();
+  await button(page, "Save changes").click();
+  await expect(header).toHaveText("A");
+  await expect(other.locator(".traveler-row img")).toHaveCount(0);
+  await context.close();
+});
+
+test("only people on a shared trip can load a photo", { tag: "@rules" }, async () => {
+  const db = await database();
+  await db.upgrade();
+  const trip = copyTrip(sampleTrip);
+  await db.rpc(1, "save_trip", trip, null);
+  await db.rpc(1, "invite_editor", trip.id, email(2));
+  // Signed in on the site, but not on this trip.
+  await db.rpc(3, "save_trip", copyTrip(sampleTrip), null);
+  await db.rpc(2, "load_trips");
+  await db.signals();
+  const photo = "data:image/jpeg;base64,/9j/4AAQ";
+  await db.rpc(1, "save_photo", photo);
+  expect((await db.signals()).map((s) => [s.topic, s.event]).sort()).toEqual([
+    ["itinit:" + uid(1), "photo"],
+    ["itinit:" + uid(2), "photo"],
+  ]);
+  const seen = await db.rpc(2, "photos");
+  expect(seen.photos).toEqual({ [uid(1)]: photo });
+  expect(Object.values(seen.travelers[trip.id]!)).toEqual([uid(1)]);
+  expect(await db.rpc(3, "photos")).toEqual({ photos: {}, travelers: {} });
+  await expect(db.rpc(0, "photos")).rejects.toThrow(/permission denied/);
+  await expect(db.rpc(0, "save_photo", photo)).rejects.toThrow(/permission denied/);
+  const link = await db.rpc(1, "enable_link", trip.id);
+  expect(JSON.stringify(await db.rpc(0, "read_link", link.split("/").pop()))).not.toContain("data:image");
+
+  for (const wrong of [
+    "https://example.test/me.jpg",
+    "data:image/svg+xml;base64,AAAA",
+    photo + "A".repeat(60_000),
+  ])
+    await expect(db.rpc(1, "save_photo", wrong)).rejects.toThrow("Choose another photo");
+  // Someone who left no longer sees the others, and the photo goes with its account.
+  await db.rpc(2, "leave_trip", trip.id);
+  expect((await db.rpc(2, "photos")).photos).toEqual({});
+  await db.rpc(1, "save_photo", null);
+  expect(await db.rpc(1, "photos")).toEqual({ photos: {}, travelers: {} });
+  await db.rpc(1, "save_photo", photo);
+  await db.rpc(1, "delete_account", {});
+  expect((await db.rpc(1, "photos")).photos).toEqual({});
+  await db.close();
 });

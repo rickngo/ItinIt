@@ -1,5 +1,6 @@
 import { createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import { accountSettings, type AccountSettings } from "./accountSettings";
+import { z } from "zod";
 import { rememberAddress, returnToAddress } from "./address";
 import {
   accountName,
@@ -139,6 +140,24 @@ export async function saveAccountName(account: Account, first: string, last: str
 /** Changes only the choices it is given. */
 export async function saveAccountSettings(change: Partial<AccountSettings>): Promise<AccountSettings> {
   return accountSettings.parse(await rpc("itinit_save_settings", { p_settings: change }));
+}
+
+const photos = z.object({
+  /** By account. */
+  photos: z.record(z.string(), z.string().startsWith("data:image/jpeg;base64,")),
+  /** The account of each traveler with a photo, by trip and traveler. */
+  travelers: z.record(z.string(), z.record(z.string(), z.string())),
+});
+export type Photos = z.infer<typeof photos>;
+
+/** The account's own photo and those of the travelers on its trips. */
+export async function loadPhotos(): Promise<Photos> {
+  return photos.parse(await rpc("itinit_photos"));
+}
+
+/** Null removes it. */
+export async function savePhoto(photo: string | null): Promise<void> {
+  await rpc("itinit_save_photo", { p_photo: photo });
 }
 
 /** Permanent. `heirs` names the account that takes over each trip somebody else joined. */
@@ -337,7 +356,10 @@ export async function leaveTrip(tripId: string): Promise<void> {
   await rpc("itinit_leave_trip", { p_id: tripId });
 }
 
-export type TripSignal = { event: "trip" | "interest"; trip: string; revision: number | null };
+export type TripSignal =
+  | { event: "trip" | "interest"; trip: string; revision: number | null }
+  /** Somebody on one of the account's trips changed their photo. */
+  | { event: "photo"; trip: null; revision: null };
 
 /**
  * Listen on the account's own private topic. The database addresses signals to
@@ -351,7 +373,7 @@ export function watchTrips(accountId: string, receive: (signal: TripSignal) => v
   void db.realtime.setAuth().then(() => {
     if (stopped) return;
     channel = db.channel("itinit:" + accountId, { config: { private: true } });
-    for (const event of ["trip", "interest"] as const)
+    for (const event of ["trip", "interest", "photo"] as const)
       channel.on("broadcast", { event }, ({ payload }) => receive({ ...payload, event }));
     channel.subscribe((status) => {
       if (status === "SUBSCRIBED") connected();

@@ -31,6 +31,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 14 | `202612230001_account_settings` | A person's appearance and home airport, and deleting their account |
 | 15 | `202612230002_invite_link` | One link per trip that lets people join as editors |
 | 16 | `202612230003_owner_clock` | Whose clock everyone's calendar and the view link show |
+| 17 | `202612230004_profile_photos` | One photo per account, shown to people on the same trips |
 
 Existing cloud trips upgrade on their next edit.
 

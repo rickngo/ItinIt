@@ -21,6 +21,7 @@ This page explains the current design, the decisions behind it and the plan. For
 | Change or remove plans, and delete an unlinked traveler | Yes | Yes | No |
 | Mark interest in an activity | Yes | Yes | No |
 | Invite or remove editors | Yes | No | No |
+| See travelers’ profile photos | Yes | Yes | No |
 | See the email addresses of invited people | Yes | No | No |
 | Copy, reset or turn off the invite link and the view link | Yes | No | No |
 | Connect another person's account to a traveler | Yes | No | No |
@@ -76,6 +77,7 @@ Email matching is only as safe as email verification. Supabase [joins sign-in me
 **Profile** opens from the header, and from the page an account without trips sees. It holds what belongs to a person on every trip:
 
 - **Name.** The name friends see.
+- **Photo.** Optional. The middle square of a picture, shrunk on the device before it is sent. The original never leaves the device. People on the same trips see it in place of the initial, and the view link never includes it. It is stored in the database, so it has no address of its own, and it is deleted with the account. Without one, the initial shows. The Google picture is not used.
 - **Home airport.** The first flight of a trip starts from it and the next one goes back to it. It is only a suggestion.
 - **Appearance.** Theme, light or dark, and the trip illustration. The account keeps them, so they follow the person to other devices. Each device also keeps the last look, for before the account has loaded and for reading offline.
 
@@ -161,6 +163,7 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 - **Owners can delete a trip and editors can leave one** (Rick, December 22, 2026). Deleting is permanent right away, after a warning that names everyone who will lose access. When an editor leaves, their traveler and plans stay.
 - **Deleting an account passes shared trips to a friend** (Rick, December 23, 2026). The person picks who takes over. Deleting those trips for everyone, and blocking the deletion until they are gone, were considered and set aside.
 - **Appearance and home follow the account** (Rick, December 23, 2026). **Profile** stays a pop-up.
+- **People can add a profile photo** (Rick, December 23, 2026).
 - **Every trip and section has its own address** (Rick, December 23, 2026). The address uses the trip’s ID, which gives no access by itself.
 - **Friends' changes appear live** (Rick, December 22, 2026). The database signals the trip's members that something changed, and the app loads the latest version. It also checks when a person returns to the tab. A change must never disturb an edit in progress.
 - **The app is stable before anybody is invited** (Rick, December 22, 2026). Once it is live, anyone who receives the site address can sign in and try it. There is no trial with a single friend first.

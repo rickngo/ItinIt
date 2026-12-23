@@ -7,6 +7,7 @@ import { newRow, type Traveler, type TravelerAction, type Trip } from "@/lib/mod
 import { addTravelers, EditConflict, travelerPlans } from "@/lib/planning";
 import { message } from "../ui/message";
 import { AccountLinks } from "../trips/Account";
+import { Avatar, useTravelerPhotos } from "../ui/Avatar";
 import { Dialog } from "../ui/Dialog";
 import { useItineraryNames } from "./ItineraryNames";
 import { GuestEntry } from "./SplitParts";
@@ -47,6 +48,7 @@ export function Travelers({
   change,
 }: Props) {
   const labels = useItineraryNames();
+  const photos = useTravelerPhotos();
   const [screen, setScreen] = useState<Screen>(helping ? "help" : joining ? "join" : "manage");
   const [target, choose] = useState<Traveler>();
   const [name, setName] = useState(accountName);
@@ -341,6 +343,7 @@ export function Travelers({
             const draft = guests.includes(t);
             return (
               <div key={t.id} role="group" aria-label={t.name} className="traveler-row">
+                <Avatar name={labels.get(t.id) ?? t.name} photo={photos.get(t.id)} />
                 <div>
                   <strong>{t.name}</strong>
                   <small>

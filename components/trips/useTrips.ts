@@ -10,6 +10,7 @@ import {
 } from "@/lib/cloud";
 import { eraseOffline, type OfflineCopy, readOffline } from "@/lib/offline";
 import { message } from "../ui/message";
+import { usePhotos } from "./usePhotos";
 
 export type TripsStore = ReturnType<typeof useTrips>;
 
@@ -38,6 +39,8 @@ export function useTrips() {
   // A list from the server waits here until no edit would be disturbed.
   const [incoming, setIncoming] = useState<CloudTrip[]>();
   const [interestSignal, setInterestSignal] = useState(0);
+  const [photoSignal, setPhotoSignal] = useState(0);
+  const photos = usePhotos(account?.id, trips, photoSignal);
   const known = useRef<CloudTrip[]>([]);
   useLayoutEffect(() => {
     known.current = trips ?? [];
@@ -123,6 +126,7 @@ export function useTrips() {
     const stop = watchTrips(
       accountId,
       ({ event, trip, revision }) => {
+        if (event === "photo") return setPhotoSignal((n) => n + 1);
         if (event === "interest") return setInterestSignal((n) => n + 1);
         // Our own saves come back too. Only load what we don't have.
         if (lock.current && revision !== null)
@@ -134,6 +138,7 @@ export function useTrips() {
       () => {
         void refresh();
         setInterestSignal((n) => n + 1);
+        setPhotoSignal((n) => n + 1);
       },
     );
     const returned = () => {
@@ -182,6 +187,7 @@ export function useTrips() {
     loadedAt,
     incoming,
     interestSignal,
+    photos,
     /** The trip as this device last saw it saved, also between a save and the next render. */
     latest: (id: string) => known.current.find((c) => c.trip.id === id)?.trip,
     /** Record a finished write, so that an older list can't replace it. */

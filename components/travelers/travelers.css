@@ -156,3 +156,23 @@
   width: 100%;
   text-overflow: ellipsis;
 }
+.profile-person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.profile-person > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* One row, so that a photo being added or removed moves nothing. */
+.profile-person > div > div {
+  display: flex;
+  gap: 6px;
+  margin-left: -6px;
+}
+.profile-person > .activity-link {
+  align-self: flex-start;
+  margin: -8px -6px 0 0;
+}

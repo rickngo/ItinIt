@@ -154,22 +154,6 @@
   border: 0;
   border-top: 1px solid var(--line);
 }
-.traveler-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--selected);
-  color: var(--action);
-  font-size: 0.6875rem;
-  font-weight: 650;
-}
-[aria-current="true"] > .traveler-mark {
-  background: var(--action);
-  color: var(--paper);
-}
 @media (pointer: coarse) {
   .plan-form :is(button, .outline-new, .activity-link),
   .visit-attendance .activity-link {

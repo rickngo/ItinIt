@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import type { AccountSettings } from "@/lib/accountSettings";
-import { type Account, saveAccountName, saveAccountSettings, signOut } from "@/lib/cloud";
+import { type Account, saveAccountName, saveAccountSettings, savePhoto, signOut } from "@/lib/cloud";
 import type { useAppearance } from "../planner/Appearance";
+import { squarePhoto } from "@/lib/photo";
 import { airportCode } from "../transport/journeyDraft";
 import { message } from "../ui/message";
+import { Avatar } from "../ui/Avatar";
 import { Dialog } from "../ui/Dialog";
 import { DeleteAccount } from "./DeleteAccount";
 import { ProfileAppearance } from "./ProfileAppearance";
@@ -29,6 +31,11 @@ export function Profile({
   const [last, setLast] = useState(account.last);
   const [preferred, setPreferred] = useState(account.preferred);
   const [airport, setAirport] = useState(settings.homeAirport ?? "");
+  // Undefined leaves the photo alone, and null removes it.
+  const [picked, pick] = useState<string | null>();
+  const photo = picked === undefined ? store.photos.own : (picked ?? undefined);
+  const file = useRef<HTMLInputElement>(null);
+  const choosePhoto = useRef<HTMLButtonElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [status, report] = useState("");
   const busy = !!status;
@@ -37,7 +44,7 @@ export function Profile({
     first.trim() !== account.first || last.trim() !== account.last || preferred.trim() !== account.preferred;
   const homeAirport = airport.trim();
   const moved = homeAirport !== (settings.homeAirport ?? "");
-  const changed = renamed || moved;
+  const changed = renamed || moved || picked !== undefined;
   async function run(status: string, action: () => Promise<void>) {
     if (busy) return;
     report(status);
@@ -68,6 +75,11 @@ export function Profile({
   }
   async function save() {
     if (homeAirport && !airportCode(homeAirport)) throw Error("Enter a three-letter airport code.");
+    if (picked !== undefined) {
+      await savePhoto(picked);
+      await store.photos.load();
+      pick(undefined);
+    }
     if (moved) keep(await saveAccountSettings({ homeAirport }));
     if (renamed) {
       const { updated, conflict } = await saveAccountName(account, first, last, preferred);
@@ -107,8 +119,49 @@ export function Profile({
         }}
       >
         <div className="traveler-body">
-          <div className="settings-row">
-            <strong>{account.email}</strong>
+          <div className="profile-person">
+            <Avatar large name={preferred.trim() || first} photo={photo} />
+            <div>
+              <strong>{account.email}</strong>
+              <div>
+                <button
+                  ref={choosePhoto}
+                  type="button"
+                  className="activity-link"
+                  disabled={busy}
+                  onClick={() => file.current?.click()}
+                >
+                  {photo ? "Change photo" : "Add photo"}
+                </button>
+                {photo && (
+                  <button
+                    type="button"
+                    className="activity-link"
+                    aria-label="Remove photo"
+                    disabled={busy}
+                    onClick={() => {
+                      pick(store.photos.own ? null : undefined);
+                      choosePhoto.current?.focus();
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <input
+                ref={file}
+                type="file"
+                accept="image/*"
+                hidden
+                aria-label="Photo"
+                onChange={(e) => {
+                  const chosen = e.target.files?.[0];
+                  // Choosing the same file again counts too.
+                  e.target.value = "";
+                  if (chosen) void run("Opening…", async () => pick(await squarePhoto(chosen)));
+                }}
+              />
+            </div>
             <button
               type="button"
               className="activity-link"

@@ -291,4 +291,4 @@ Only what is still open. Take an item out when it is built. Building the live si
 - Imports with AI from pasted text, email files, PDFs and screenshots. Review data handling and verification first.
 - Adding many activities at once. How it works is open.
 - Notifications outside the app, such as for cancellation deadlines.
-- Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, sharing links for one traveler, and profile photos.
+- Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, and sharing links for one traveler.

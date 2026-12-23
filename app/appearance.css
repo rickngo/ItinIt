@@ -688,16 +688,10 @@ button.settings-row:hover .settings-value {
     padding-right: 8px;
     margin-right: 4px;
   }
-  .profile .initial {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
+  .profile .avatar {
     background: var(--frame-action);
     color: var(--frame);
     font-size: 0.75rem;
-    font-weight: 650;
   }
 }
 @media (max-width: 730px) {

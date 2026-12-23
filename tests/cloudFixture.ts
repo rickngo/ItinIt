@@ -6,7 +6,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { readFileSync, readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { AccountSettings } from "../lib/accountSettings";
-import type { ActivityInterest, CloudTrip, InvitedTrip } from "../lib/cloud";
+import type { ActivityInterest, CloudTrip, InvitedTrip, Photos } from "../lib/cloud";
 import type { AccountName, Trip } from "../lib/model";
 
 const port = 3165;
@@ -60,6 +60,8 @@ type Answers = {
   save_name: AccountName;
   account_settings: AccountSettings;
   save_settings: AccountSettings;
+  photos: Photos;
+  save_photo: void;
   delete_account: void;
   save_trip: CloudTrip;
   change_traveler: CloudTrip;
@@ -90,6 +92,8 @@ const methods: Record<Method, string[]> = {
   save_name: ["first", "last", "preferred", "revision"],
   account_settings: [],
   save_settings: ["settings"],
+  photos: [],
+  save_photo: ["photo"],
   delete_account: ["heirs"],
   assign_traveler: ["id", "revision", "traveler", "account"],
   save_trip: ["trip", "revision"],
