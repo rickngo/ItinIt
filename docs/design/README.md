@@ -35,7 +35,7 @@ Captured in desktop Chrome at 1440 × 900 CSS pixels, including content below th
 | --- | --- |
 | [Agenda](screenshots/agenda.png) and [dark appearance](screenshots/agenda-dark.png) | Agenda density and exact ranges. Use the Phase 7 references above for visual styling. |
 | [Card styles](screenshots/card-styles.png) | Live example before applying a personal preference. Add the agreed Custom option. |
-| [Activities](screenshots/activities.png) | Compare rows while editing Tea ceremony. Preserve the selected row and default duration explanation. |
+| [Activities](screenshots/activities.png) | Compare rows while editing Tea ceremony. Preserve the selected row. |
 | [Booking warning](screenshots/booking-warning.png) | Edit the Apr 12 Tea ceremony, change the day to Apr 13 and try to save. Show both plan and reservation. |
 | [Hotel edit](screenshots/stay-edit.png) | Shorten Kamo House by one night. Explain the uncovered night and flag unchanged pricing. |
 | [Hotel comparison](screenshots/comparison.png) | Compare three options beneath one date range. Selecting a hotel leaves it Planned. |

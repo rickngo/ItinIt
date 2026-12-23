@@ -44,7 +44,7 @@ The usual span of a traveler’s day. Plans can start or finish outside these ho
 An interval between timed plans with nothing scheduled. Travel between locations may still take up some or all of that time.
 
 **Activity**:
-A saved idea for something to do on a **Trip**, including a meal. Its name, location, category, suggested duration, research notes and traveler interest are shared across its visits.
+A saved idea for something to do on a **Trip**, including a meal. Its name, location, category, optional usual duration, research notes and traveler interest are shared across its visits.
 
 **Visit**:
 One occurrence of an **Activity** in an **Itinerary**. Each visit has its own schedule, notes and booking details.

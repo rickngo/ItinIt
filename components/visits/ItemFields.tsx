@@ -50,6 +50,7 @@ export function IdentityFields({ form }: { form: ItemFormState }) {
           <RequiredLabel>Name</RequiredLabel>
           <input
             ref={nameField}
+            data-field="title"
             aria-label="Name"
             autoFocus
             data-autofocus
@@ -122,6 +123,7 @@ export function IdentityFields({ form }: { form: ItemFormState }) {
           <RequiredLabel>Region</RequiredLabel>
           <input
             required
+            data-field="region"
             list={regionsId}
             value={item.region ?? ""}
             onChange={(event) => change("region", event.target.value)}

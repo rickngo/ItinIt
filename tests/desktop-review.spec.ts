@@ -207,9 +207,10 @@ test("puts keyboard entry and validation recovery on the relevant field", async 
   await quick.press("Enter");
   const form = active(page);
   await expect(form.getByLabel("Name", { exact: true })).toBeFocused();
-  const duration = form.getByLabel("Duration (min)");
+  await form.getByText("More", { exact: true }).click();
+  const duration = form.getByLabel("Usual duration (min)");
   await duration.fill("0");
-  await expect(duration).toHaveAccessibleDescription(/Duration must be/);
+  await expect(duration).toHaveAccessibleDescription(/Usual duration must be/);
   await button(page, "Stays").click();
   await button(page, "Review edits").click();
   await expect(duration).toBeFocused();
@@ -218,6 +219,33 @@ test("puts keyboard entry and validation recovery on the relevant field", async 
   await page.reload();
   const trip = await read(page);
   expect(trip.activities.find((a) => a.name === "Kyoto evening market")?.suggestedDuration).toBe(75);
+});
+
+test("a usual duration can be cleared without the form jumping, and its visits then last an hour", async ({
+  page,
+}) => {
+  await openPlanner(page);
+  await button(page, "New activity").press("Enter");
+  const quick = page.locator(".quick-activity input");
+  await quick.fill("Kyoto evening market");
+  await quick.press("Enter");
+  const form = active(page);
+  await form.getByText("More", { exact: true }).click();
+  const duration = form.getByLabel("Usual duration (min)");
+  await duration.fill("75");
+  await expect(form.getByText("Usual duration saved")).toBeVisible();
+  await page.reload();
+  await button(page, "Activities").click();
+  await page.locator(".activity-title").filter({ hasText: "Kyoto evening market" }).click();
+  await expect(duration).toHaveValue("75");
+  await duration.fill("");
+  await expect(form.getByText("Usual duration saved")).toBeVisible();
+  await expect(duration).toBeVisible();
+  const trip = await read(page);
+  expect(trip.activities.find((a) => a.name === "Kyoto evening market")?.suggestedDuration).toBeUndefined();
+  await form.getByRole("button", { name: "Add to itinerary" }).click();
+  await page.getByLabel("Start time", { exact: true }).fill("09:00");
+  await expect(page.getByLabel("End time", { exact: true })).toHaveValue("10:00");
 });
 
 test("keeps Custom keyboard controls above Apply at laptop zoom with the editor open", async ({ page }) => {

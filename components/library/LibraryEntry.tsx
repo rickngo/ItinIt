@@ -2,7 +2,7 @@
 
 import { CalendarPlus, ChevronRight, CopyPlus, GripVertical } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
-import { formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
+import { areaLabel, formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
@@ -76,7 +76,8 @@ export function LibraryEntry({
       ? formatDate(stay.checkIn) +
         " · " +
         (stay.comparing ? "Option" : stay.activityId === a.id ? stayStatus(stay) : "Backup")
-      : [regionName, a.subRegion, !regionName && !a.subRegion && category].filter(Boolean).join(" · ");
+      : areaLabel(regionName, a.subRegion);
+  const line = desktop ? detail : areaLabel(regionName, a.subRegion);
   const repeat = a.kind !== "hotel" && (occurrence || scheduled);
   const scheduleLabel =
     (a.kind === "hotel" ? "Add stay at " : repeat ? "Add another visit to " : "Schedule ") + a.name;
@@ -115,9 +116,7 @@ export function LibraryEntry({
       </span>
       <span className="library-name">
         <strong>{a.name}</strong>
-        <small className="compact-meta">
-          {desktop ? detail : [regionName, a.subRegion, category].filter(Boolean).join(" · ")}
-        </small>
+        {line && <small className="compact-meta">{line}</small>}
       </span>
       {occurrence && <ChevronRight size={16} aria-hidden="true" />}
       {full && groupActivities && view === "list" && (
@@ -138,7 +137,7 @@ export function LibraryEntry({
           <button
             className="icon library-schedule"
             aria-label={scheduleLabel}
-            aria-description={detail}
+            aria-description={detail || undefined}
             data-hint={repeat ? "Add another visit" : a.kind === "hotel" ? "Add stay" : "Schedule"}
             disabled={disabled}
             onClick={() => actions.schedule(a)}
