@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import {
+  areaLabel,
   type AgendaItem,
   formatDate,
   itemTitle,
@@ -120,7 +121,13 @@ export function DayPlaces({
                 <span>{item.time ? clockLabel(timeMinutes(item.time)) : "Anytime"}</span>
                 <span>
                   <b>{itemTitle(item)}</b>
-                  <small>{undecided(item) ? "Undecided" : item.location || item.region}</small>
+                  <small>
+                    {undecided(item)
+                      ? "Undecided"
+                      : item.category === "transport"
+                        ? item.location
+                        : areaLabel(item.region, item.subRegion)}
+                  </small>
                   {item.kind === "visit" && item.booked && (
                     <small className={item.mismatchedBookings.length ? "booking-warning" : undefined}>
                       {visitBookingLabel(item)}

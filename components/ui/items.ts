@@ -14,6 +14,9 @@ export const categoryNames: Record<Category, string> = {
   transport: "Transport",
 };
 
+/** The words for an activity's icon. */
+export const iconLabel = (kind: Category, subcategory?: string) => subcategory || categoryNames[kind];
+
 export function timeString(minutes: number): string {
   return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
 }
