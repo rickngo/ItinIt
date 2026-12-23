@@ -73,11 +73,11 @@ export function RegionCard({
     <>
       {item.conflict && (
         <span className="ag-event-meta">
-          <TriangleAlert size={14} className="ag-conflict" aria-hidden="true" />
+          <TriangleAlert size={14} className="ag-conflict" aria-hidden="true" data-hint="Time conflict" />
         </span>
       )}
       <span className="ag-event-name ag-activity-title">
-        <Backpack size={14} aria-hidden="true" />
+        <Backpack size={14} aria-hidden="true" data-hint="Outing" />
         <span>{title}</span>
       </span>
       <span className="ag-event-time">{rangeLabel(start, end)}</span>
