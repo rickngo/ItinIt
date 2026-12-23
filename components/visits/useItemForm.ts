@@ -375,7 +375,6 @@ export function useItemForm(props: ItemFormProps) {
     ...newRow(trip, item.id),
     name: item.title,
     regionId: null,
-    categoryIds: [],
     kind: item.category === "hotel" || item.category === "food" ? item.category : "activity",
   };
   const draftFields: FieldSource = {
@@ -392,16 +391,13 @@ export function useItemForm(props: ItemFormProps) {
       policyIn: item.policyIn ?? "",
       policyOut: item.policyOut ?? "",
       activityNotes: item.activityNotes ?? "",
-      tags: item.tags?.join(",") ?? "",
     }),
     change: (_, field, value) =>
       setItem((current) => ({
         ...current,
         ...(field === "duration"
           ? { suggestedDuration: value ? Number(value) : undefined }
-          : field === "tags"
-            ? { tags: value.split(",") }
-            : { [field]: value || (field === "subcategory" ? undefined : "") }),
+          : { [field]: value || (field === "subcategory" ? undefined : "") }),
         ...(field === "category" ? { subcategory: undefined } : {}),
       })),
   };

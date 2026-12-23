@@ -138,7 +138,7 @@ export function CardSample({ settings, colors }: { settings: CardSettings; color
     <span
       className="ag-sample"
       data-style={settings.style}
-      style={colorStyle(categoryColor("activity", [], colors))}
+      style={colorStyle(categoryColor("activity", colors))}
     >
       <CardContent
         settings={settings}

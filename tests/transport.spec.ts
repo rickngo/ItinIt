@@ -235,7 +235,6 @@ function train(t: Trip, id: string, start: string, end: string, people?: string[
       name: "Train",
       subcategory: "Train",
       regionId: null,
-      categoryIds: [],
     },
     route: { from: "North", to: "South" },
     time: makeRange(date, start, end, t.timeZone),
@@ -290,7 +289,6 @@ test(
         name: "Flight",
         subcategory: "Flight",
         regionId: null,
-        categoryIds: [],
       },
       route: { from, to },
       time: {
@@ -319,7 +317,6 @@ test(
       ...newRow(t, "museum"),
       name: "Museum",
       kind: "activity",
-      categoryIds: [],
       regionId: null,
     });
     withVisit.visits.push({

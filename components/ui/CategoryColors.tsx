@@ -1,6 +1,6 @@
 "use client";
 import { type CSSProperties, useState } from "react";
-import type { Category, Trip } from "@/lib/model";
+import type { Category } from "@/lib/model";
 import { Dialog } from "./Dialog";
 import { categoryNames } from "./items";
 
@@ -18,9 +18,8 @@ export const designColors = {
   rosewood: { activity: "#ab8da8", food: "#dc926d", transport: "#729fbb", hotel: "#889379" },
 };
 
-export function categoryColor(kind: Category, categoryIds: string[], colors: Palette): string {
-  const custom = categoryIds.map((id) => colors[id]).find(Boolean);
-  return custom || colors[kind] || defaults[kind];
+export function categoryColor(kind: Category, colors: Palette): string {
+  return colors[kind] || defaults[kind];
 }
 
 export function colorStyle(color: string): CSSProperties {
@@ -33,13 +32,11 @@ export function colorStyle(color: string): CSSProperties {
 }
 
 export function ColorEditor({
-  trip,
   colors,
   baseColors,
   onSave,
   onClose,
 }: {
-  trip: Trip;
   colors: Palette;
   baseColors: Record<Category, string>;
   onSave: (colors: Palette) => void;
@@ -47,10 +44,6 @@ export function ColorEditor({
 }) {
   const [draft, setDraft] = useState(colors);
   const [error, setError] = useState("");
-  const categories = [
-    ...Object.entries(categoryNames),
-    ...trip.categories.map((c): [string, string] => [c.id, c.name]),
-  ];
   return (
     <Dialog title="Category colors" onClose={onClose}>
       <form
@@ -66,12 +59,12 @@ export function ColorEditor({
         }}
       >
         <p>Only you see these colors.</p>
-        {categories.map(([id, name]) => (
+        {(Object.entries(categoryNames) as [Category, string][]).map(([id, name]) => (
           <label key={id}>
             {name}
             <input
               type="color"
-              value={draft[id] || baseColors[id as Category] || baseColors.activity}
+              value={draft[id] || baseColors[id]}
               onChange={(e) => setDraft({ ...draft, [id]: e.target.value })}
             />
           </label>
