@@ -24,7 +24,7 @@ Design desktop planning first. Travelers compare dates, collect suggestions, coo
 
 ## Capabilities and Constraints
 
-Trip data stays separate. Protect confirmed reservations and never silently rearrange later plans. The shared plan excludes private notes, confirmation details, unscheduled ideas and traveler assignments. Preserve editing rights at the data boundary. The [brief](docs/first-release.md) records target behavior and open decisions. The [glossary](GLOSSARY.md) distinguishes saved ideas from individual occurrences.
+Trip data stays separate. Protect confirmed reservations and never silently rearrange later plans. The shared plan excludes private notes, confirmation details, unscheduled ideas and traveler assignments. Preserve editing rights at the data boundary. The [brief](docs/first-release.md) records intended behavior and what is open. The [glossary](GLOSSARY.md) distinguishes saved ideas from individual occurrences.
 
 ## Brand Commitments
 
@@ -32,7 +32,7 @@ Keep the ItinIt name. Use direct, familiar language. Name what will change and w
 
 ## Evidence on Hand
 
-Use the [fictional Japan prototypes and screenshots](docs/design/README.md) and the repository’s Kyoto starter trip. These are design examples, not customer data or user research. Keep personal bookings out of fixtures, screenshots and documentation.
+Use the repository’s [fictional Kyoto trip](lib/sampleTrip.ts) and the [early design studies](docs/design/README.md). These are design examples, not customer data or user research. Keep personal bookings out of fixtures, screenshots and documentation.
 
 ## Product Principles
 

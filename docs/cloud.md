@@ -4,12 +4,35 @@ This page covers setup and database rules. [How sign-in and sharing work](sharin
 
 Planning needs this setup, because trips live only in the cloud. Use a Supabase project and credentials for a Google OAuth web client.
 
-1. Apply the SQL files in `supabase/migrations` to the selected project in filename order. The first migration creates trips and editor access. The second stores activities and agenda entries in individually versioned rows. The third exposes transport endpoints and subcategory icons on public itineraries. The fourth stores each traveler's interest in a saved activity. The fifth validates group splits. The sixth, [separate plans](../supabase/migrations/202612170001_separate_plans.sql), supports multi-day periods, validates attendance exceptions and projects anonymous schedules. The seventh, [accommodation](../supabase/migrations/202612170002_accommodation.sql), validates stay guests, options and private overnight overrides. The eighth, [transport](../supabase/migrations/202612180001_transport.sql), validates journeys, local dates, connections and per-leg passengers. The ninth, [traveler links](../supabase/migrations/202612180002_traveler_links.sql), adds private account associations and protects the roster. The tenth, [joining and owner corrections](../supabase/migrations/202612180003_joining.sql), adds account names, first-join behavior and owner reassignment. The eleventh, [sharing](../supabase/migrations/202612220001_sharing.sql), keeps one lasting view link, signals trip members about changes, and lets owners delete a trip and editors leave one. The twelfth adds one index for finding an account’s traveler. The thirteenth lets a save read one trip instead of all of them. The fourteenth, [account settings](../supabase/migrations/202612230001_account_settings.sql), keeps a person’s appearance and home, and lets them delete their account. The fifteenth, [invite link](../supabase/migrations/202612230002_invite_link.sql), adds one link per trip that lets people join as editors. The sixteenth, [owner clock](../supabase/migrations/202612230003_owner_clock.sql), tells everyone’s calendar and the view link whose clock to show. Apply all sixteen before using this client. Older projections can show a candidate as the chosen hotel or expose private group labels. Existing cloud trips upgrade on their next edit.
+1. Apply every SQL file in `supabase/migrations` to the selected project, in filename order, before using this client. The [list below](#migrations) says what each one does.
 2. In Supabase Authentication, enable Google. Register the provider callback URL displayed by Supabase as an authorized redirect URI in the Google client. Enter the Google client ID and secret in Supabase. [Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 3. Under Supabase Authentication URL Configuration, set the deployed site origin and allow the development URL used for sign-in, such as `http://localhost:3000/`.
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the project's ignored `.env.local`. See [.env.example](../.env.example). Restart the development server or rebuild the deployment.
 5. Sign in with Google and create a trip. The owner can copy an invite link for friends, or grant editor access by verified Google email and copy the message to send. Joining, or signing in with that email, opens the shared trip.
 6. A read-only link shows scheduled plans and excludes private booking details, candidate lists and library-only activities. Resetting the link replaces it. Turning it off takes effect on future reads.
+
+## Migrations
+
+| | File | What it adds |
+| --- | --- | --- |
+| 1 | `202612070001_trip_planner` | Trips and editor access |
+| 2 | `202612070002_agenda_records` | Activities and agenda entries in individually versioned rows |
+| 3 | `202612070003_public_travel_details` | Transport endpoints and subcategory icons on the view link |
+| 4 | `202612070004_activity_interest` | Each traveler's interest in a saved activity |
+| 5 | `202612080001_group_splits` | Validation of group splits |
+| 6 | `202612170001_separate_plans` | Periods of several days, attendance exceptions and anonymous schedules |
+| 7 | `202612170002_accommodation` | Stay guests, hotel options and private overnight overrides |
+| 8 | `202612180001_transport` | Journeys, local dates, connections and passengers per leg |
+| 9 | `202612180002_traveler_links` | Private links between accounts and travelers, and a protected roster |
+| 10 | `202612180003_joining` | Account names, what happens on first joining, and owner corrections |
+| 11 | `202612220001_sharing` | One lasting view link, live signals, deleting and leaving a trip |
+| 12 | `202612220002_traveler_links_account` | An index for finding an account's traveler |
+| 13 | `202612220003_load_one_trip` | A save reads one trip instead of all of them |
+| 14 | `202612230001_account_settings` | A person's appearance and home airport, and deleting their account |
+| 15 | `202612230002_invite_link` | One link per trip that lets people join as editors |
+| 16 | `202612230003_owner_clock` | Whose clock everyone's calendar and the view link show |
+
+Existing cloud trips upgrade on their next edit.
 
 ## Beta setup
 
@@ -66,13 +89,11 @@ Any editor can permanently remove an unlinked traveler after review. The server 
 
 The read-only RPC returns the public schedule and an ordered set of anonymous groups for each period. Each group contains only the IDs of its visible separate visits. A linked occurrence can appear in multiple groups and still has one public visit record. Shared visits appear in every view. The public page assigns labels such as **Group A** and **Group B** locally. Check the RPC response as well as the rendered page when testing privacy and link revocation.
 
-
 ## Accommodation and public links
 
 Each stay and all its hotel options share one versioned row. Properties keep their own revisions. The trip document holds private overnight overrides, each with its own ID and revision for merging. The API validates the trip and merges against the latest revision. The database writer checks access inside the existing transaction and rejects unknown hotels and guests.
 
 On a public link, an undecided comparison exposes dates and a generated **Comparing · X options** label. A chosen stay exposes its scheduled property. Keep backups, traveler assignments, notes, overrides, quotes, deadlines, booking links and confirmation references out of the public response. Test both the raw RPC and the phone page after changing these projections.
-
 
 ## Transport and public links
 
@@ -84,4 +105,4 @@ The database writer uses the existing membership and revision checks within the 
 
 A group change sends a single proposed trip and its original version to the existing trip route. The optional `reviewed` list contains IDs for the selected records. The server checks the reviewed source records, nested plans and journey dependencies against the latest trip. This protects a duplicate even if the operation would only write new rows. A concurrent change that introduces an unreviewed overlap requires a fresh review. The existing membership check and revision lock still govern the single database transaction.
 
-The browser keeps each editor’s history in memory, scoped to the trip and account. It records the proposed change only after a successful write. A reversal compares the expected record contents before adopting fresh revisions from earlier reversals. The normal merge and permission checks run again on save. Unrelated writes from the server never become part of the personal undo step. No history, selection or review state enters the trip document or public projection. Phase 6 needs no additional migration.
+The browser keeps each editor’s history in memory, scoped to the trip and account. It records the proposed change only after a successful write. A reversal compares the expected record contents before adopting fresh revisions from earlier reversals. The normal merge and permission checks run again on save. Unrelated writes from the server never become part of the personal undo step. No history, selection or review state enters the trip document or public projection.

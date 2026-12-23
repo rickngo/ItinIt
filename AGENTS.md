@@ -1,8 +1,8 @@
 # Working on ItinIt
 
-Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack recommendation. The MVP is implemented in the workspace. Record confirmed product decisions in the brief, and sharing and account decisions in [docs/sharing.md](docs/sharing.md#decisions). Leave unresolved product choices visible. Do not create separate decision records (ADRs) in `docs/adr/`, even when a skill offers them.
+Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack. Record confirmed product decisions in the brief, and sharing and account decisions in [docs/sharing.md](docs/sharing.md#decisions). Leave unresolved product choices visible. Do not create separate decision records (ADRs) in `docs/adr/`, even when a skill offers them.
 
-For interface work, follow the [implementation guide](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the [glossary](GLOSSARY.md) and [reference guide](docs/design/README.md) before changing the UI. Use archived prototypes for appearance and interaction examples. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
+For interface work, follow the [implementation guide](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the and [glossary](GLOSSARY.md) before changing the UI. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
 
 ## UI rules
 
@@ -31,13 +31,13 @@ Never make decisions based on time, such as deadlines, the trip date or how long
 
 ## Impeccable review
 
-Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. Review what the user asked for, whether that is one component or the whole app. Read completed reviews first so settled points are not raised again. The [Explorer rollout](docs/history/explorer-plan.md#impeccable-review-schedule) records the completed reviews.
+Use the Impeccable skill only when the user explicitly asks to use it, for example with `$impeccable`. Keep automatic hooks disabled. Review what the user asked for, whether that is one component or the whole app. Read the brief, DESIGN.md and the [sharing decisions](docs/sharing.md#decisions) first so settled points are not raised again.
 
-When you change the interface, compare browser screenshots with the approved references, run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Ask before changing a screen’s layout, navigation, theme or an approved reference. Fix spacing, alignment, wrapping and contrast defects without asking, and list them in your summary.
+When you change the interface, compare browser screenshots from before and after with [DESIGN.md](DESIGN.md), run relevant tests and type checking, and fix and verify clear usability defects and visual inconsistencies. Ask before changing a screen’s layout, navigation or theme. Fix spacing, alignment, wrapping and contrast defects without asking, and list them in your summary.
 
 ## Release workflow
 
-1. When a code or docs change is finished, commit it and push it straight to `codex/beta` without asking. Do not leave finished work uncommitted on the Mac or waiting in another branch. This is the user's explicit permission for cloud sessions too, even when a session is assigned its own branch. It does not cover `main`. If you were asked only to review or suggest, report first and change nothing.
+1. When a code or docs change is finished, commit it and push it straight to `codex/beta` without asking. Do not leave finished work uncommitted or waiting in another branch. This is the user's explicit permission for cloud sessions too, even when a session is assigned its own branch. It does not cover `main`. If you were asked only to review or suggest, report first and change nothing.
 2. Check the change before pushing. Run type checking, `npm run lint` and the relevant tests. Afterwards, check that the GitHub checks pass on the commit. Commit only the files that belong to the change and leave other people's edits alone. The repository is public, so keep credentials and personal travel details out of it.
 3. Several threads push to this branch. Fetch and merge the latest `origin/codex/beta` before pushing. If the push is rejected, fetch, merge and push again. Never force-push.
 4. After the push, run the sync check below from the checkout you pushed from. An ahead/behind count of `0 0` confirms that the commit matches GitHub. If you pushed from another checkout, bring the user's workspace branch forward when you can do so without touching uncommitted edits. Otherwise say that it is behind.
@@ -62,7 +62,7 @@ git status --short --branch
 
 ## Development
 
-Use React and TypeScript. Follow the recommended application and database boundaries in the README. Find your way with the [code map](docs/code-map.md), and update it when a folder changes its purpose. Keep normalization, reference validation and reading older trips in lib/model. Apply edits and resolve concurrent changes through lib/planning. Use the README for development and verification commands.
+Use React and TypeScript. Follow the application and database boundaries in the README. Find your way with the [code map](docs/code-map.md), and update it when a folder changes its purpose. Keep normalization, reference validation and reading older trips in lib/model. Apply edits and resolve concurrent changes through lib/planning. Use the README for development and verification commands.
 
 Test the traveler’s experience through ordinary actions. Create two trips, schedule an idea, move it between days by drag and by keyboard, and edit a multi-night stay. Reopen the trip and check that the plan survived. For changes to collaboration, also check competing edits, an anonymous viewer, an invited editor and a revoked view link. For split planning changes, verify that parallel paths can overlap, personal views retain shared events, and removing a split keeps its visits on the agenda.
 

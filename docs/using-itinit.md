@@ -4,17 +4,17 @@ What a traveler can do and where to find it. See [sharing](sharing.md) for who c
 
 ## Looks and layout
 
-Open the gear in the top bar and use **Theme** to choose **Daybreak**, **Explorer** or **Rosewood**. All three support light and dark mode. Explorer uses a plain header. You can hide the desktop illustration in Daybreak and Rosewood. This browser remembers the choices across trips. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
+Open **Profile** at the top right and use **Appearance** to choose **Daybreak**, **Explorer** or **Rosewood**, light or dark. Explorer uses a plain header. You can hide the illustration in Daybreak and Rosewood. Your account remembers these on every device. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
 
-Open the gear and use **View** for visible days, grid zoom, planning hours and card appearance. **Focus** gives the itinerary more room. On a group trip, select **Everyone · Overview** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
+Use **View settings**, the gear above the agenda, for visible days, grid zoom, planning hours and card appearance. **Focus mode** gives the itinerary more room. On a group trip, select the name above the calendar and choose **Everyone** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
 
 ## Library and Activities
 
 In the desktop **Library**, choose the plus beside the heading and press Enter after typing a name. Open a row for details or use its calendar button to schedule it. Leave the time blank to put the visit in **Anytime**. Open its dated row to give it a time, or choose **Add another visit** to repeat it. Open the heading to choose **Stays**, **Transport** or **All types** and change what you can search and add.
 
-In **Activities**, switch between **List** and **Gallery**. Group by region, subregion, category or status. Your browser remembers the grouping. Search reveals matches inside collapsed groups. Clear the search to restore the groups you had open. **Select all shown** includes only visible matches. You can select a recently added idea outside the current filters individually. Open an itinerary date to review existing visits or use the calendar-plus button to add a visit.
+In **Activities**, switch between **List** and **Cards**. Use **Filter**, **Group** and **Sort** beside the search. Group by region, subregion, category or status. Your browser remembers the grouping. Search reveals matches inside collapsed groups. Clear the search to restore the groups you had open. **Select all shown** includes only visible matches. You can select a recently added idea outside the current filters individually. Open an itinerary date to review existing visits or use the calendar-plus button to add a visit.
 
-In **Activities**, choose **Select → Edit activities** for shared categories, subcategories, regions, subregions and usual durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
+Choose **Select**, above the list's icons, then **Edit activities** for shared categories, subcategories, regions, subregions and usual durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
 
 ## Editing visits
 
@@ -26,9 +26,9 @@ The **Undo** and **Redo** icons cover your own saved trip changes in this open p
 
 ## Travelers and accounts
 
-Choose **Manage travelers**, the people button at the top right, to add travelers. Once there are several travelers, switch names to view each itinerary. Viewing a plan leaves your account and access unchanged.
+Choose **Manage travelers**, the people button at the top right, to add travelers. Once there are several travelers, select the name above the calendar to view another itinerary. Viewing a plan leaves your account and access unchanged.
 
-Open **Profile** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
+Open **Profile** to edit your first name, optional last name, preferred name and home airport. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available. You can also delete your account there.
 
 Creating a trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
 
@@ -44,7 +44,7 @@ Start a split with **Plan separately**. Open the tinted interval to preview othe
 
 Open **Stays** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The date fields and **Move entire stay** offer the same changes by keyboard or touch. Review the affected nights before saving.
 
-Use **Plan** to cycle through uncovered nights. In **Saved hotels**, select **Booked** to reopen a reservation by check-in date. Select two or more hotels and choose **Compare** to start a dated comparison. The region grouping preference is separate from Activities.
+The button with a plus and a date above the nights starts a stay on the next uncovered night. In **Saved hotels**, select **Booked** to reopen a reservation by check-in date. Choose **Compare**, pick two or more hotels and select **Compare hotels** to start a dated comparison. The region grouping preference is separate from Activities.
 
 Use **Staying** to select guests independently of separate plans. **Compare hotels** keeps quotes and confirmations with each property. A comparison can stay undecided. Choosing an unbooked hotel leaves it planned. Open a night without a hotel to override automatic overnight coverage or add an explanation.
 

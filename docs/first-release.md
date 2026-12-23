@@ -1,6 +1,6 @@
-# ItinIt MVP brief
+# ItinIt product brief
 
-This brief includes approved goals that have yet to ship. See the [implementation guide](implementation.md) for how to work on the interface and the [design references](design/README.md) for examples.
+What ItinIt should do for travelers, and why. Most of it is built and on beta. What isn’t is listed under [Backlog and open choices](#backlog-and-open-choices). Current sizes, colors and controls are in [DESIGN.md](../DESIGN.md), and [the guide to the planner](using-itinit.md) says where to find things.
 
 ItinIt helps travelers see what they’re doing today, where they’re staying tonight, and whether a stop fits better tomorrow. Each trip has its own dates, itinerary, saved ideas and sharing settings.
 
@@ -8,71 +8,37 @@ ItinIt helps travelers see what they’re doing today, where they’re staying t
 
 Start with useful defaults across the app. Ask only for information needed to complete the current task. Keep optional details easy to find and let travelers fill them in later. Show comparison, customization and group controls when travelers choose those tasks. Keep booking warnings and unsaved changes visible.
 
-Test each design with a simple weekend trip. A traveler should be able to save an idea, schedule a visit and add a two-night stay without configuring views, assigning destinations, comparing options or dismissing prompts about missing optional details.
+Test each design with a simple weekend trip. A traveler should be able to save an idea, schedule a visit and add a two-night stay without configuring views, assigning destinations, comparing options or dismissing prompts about missing optional details. Then test it with a fictional two-week trip across several cities, with six travelers, connecting flights, several hotels, alternatives and separate plans.
 
 ## The planner comes first
 
-Open on the agenda. On desktop, arrange days side by side and time from top to bottom so travelers can compare openings. Keep the date, destination and time easy to find while scrolling. On phones, open to a chronological list of today's plans during the trip. Before the trip starts, open to the first trip day's plans. Let a stop after midnight belong to the preceding evening.
+Open on the agenda. On desktop, arrange days side by side and time from top to bottom so travelers can compare openings. Keep the date, destination and time easy to find while scrolling. Let a stop after midnight belong to the preceding evening.
 
 Use spacing and typography to make the day, time, activity and overnight stay easy to scan. Color and icons reinforce category labels. Keep directions, links and booking notes one action away. On every trip tab, put **Legend** beside the save status. Hover previews the key. Click, touch or keyboard opens it and gives access to **Category colors**, which can be customized per trip on the device. The categories themselves are fixed. Travelers cannot add their own.
 
-### Desktop redesign
+### Desktop workspace
 
-#### Approved desktop direction
+Design the desktop planner first. Phone design is on hold, so keep the phone version usable without letting it hold back desktop decisions.
 
-The [Explorer rollout](history/explorer-plan.md) records how this direction was built. The [early Kyoto study](design/prototypes/workspace.html) records earlier visual alternatives. Keep the trip name as the trip switcher and dates beside it when space allows.
+Prioritize building the trip before departure. Travelers should be able to compare openings, place ideas and revise the schedule quickly. Give dates, times and activities visual priority over destination imagery. Keep photography out of the planner.
 
-Keep date navigation, traveler selection, Grid / List and view settings prominent. Combine saved items in a searchable Library with a type selector, visible drag affordances and explicit scheduling actions. Keep dedicated management pages. Offer quick edits and a full details panel. Preserve booking and draft safeguards in the app.
+**Navigation.** Keep **Itinerary**, **Activities**, **Stays** and **Transport** as top-level tabs, in a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a visible day. Choose between them from the window width alone, so opening a visit never moves the navigation or the calendar. The trip name is the trip switcher, with the dates below it.
 
-Use icons with accessible names for the itinerary toolbar. Put theme, visible days and view settings in the gear menu. Put Previous day and Next day in the time gutter and use the day headers for dates. Keep save problems visible. Trips save to Supabase.
+**Toolbar.** What changes the plan is on the left (**Select**, **Add transport**, **Plan separately**), whose plan it is in the middle, and what changes the view on the right. Previous day and Next day sit in the time gutter, and the day headers show the dates.
 
-[Explorer V2](design/prototypes/explorer.html) is the selected direction. Use a rail with a short name under each icon. Switch to labeled top tabs when the rail would cost a visible day. Choose between them from the window width alone, so opening a visit never moves the navigation or the calendar. Keep the same layout and controls across themes. Separate Library rows with thin rules. Default to Daybreak. Use the swallow, compact mountain illustration, a deep blue frame, a white calendar and softly tinted pastel visits. Distinguish the italic wordmark from the upright serif trip name. Keep photography out of the planner.
+**Library.** A collapsible left sidebar holds saved items for scheduling. Its heading switches between activities, stays, transport and all types without leaving the agenda. Rows are separated by thin rules, can be dragged and have an accessible calendar-plus button. Keep the Library focused on scheduling.
 
-Give each management tab a distinct purpose. Activities supports search, filters and list or card browsing. Stays shows night coverage and compares stays. Transport puts journeys and their connections in chronological order. Keep the Library focused on scheduling.
+**Details.** Selecting an event opens its details for viewing and editing on the right while the agenda stays usable. Reserve centered dialogs for decisions that require focused attention.
 
-Keep Explorer’s distinct wordmark and compact activity rows. Use an accessible calendar-plus icon for scheduling. In Activities, stack region above subregion under **Location** and category above subcategory under **Category**. Use lighter text on the second line and a dash for a missing value. Keep the existing traveler Interest hearts. Return to a dated night strip above saved hotels so travelers can distinguish booked, planned and uncovered nights. Focus Transport on departures the traveler intends to catch and remove the “Needs a time” section.
+**Full tabs.** Each one opens its collection at full width and has a distinct purpose. Activities supports search, filters and list or card browsing. Stays shows night coverage and compares hotels. Transport puts departures in chronological order. A plus right after each heading adds to that collection: **New activity**, **Add stay**, **New hotel** and **Add transport**. Saving a hotel and adding a dated stay are separate actions.
 
-In Stays, selecting **Booked** in Saved hotels opens that reservation’s full stay. Distinguish separate bookings at the same hotel by check-in date. Start the planning shortcut at the earliest uncovered night. Each use advances to the next uncovered night and wraps around. Skip nights in transit or under comparison and hide the shortcut once all nights are covered.
+**Themes.** Daybreak is the default, with Rosewood and Explorer as alternatives. They differ only in colors, fonts and artwork. **Appearance** in **Profile** sets the theme, light or dark, and the trip illustration independently, and the account keeps them. Until someone chooses, light or dark follows the device. Switching keeps drafts, trip colors and planning settings, and never changes shared links or what others see.
 
-In Transport, group departures by date. Align the mode, departure, duration and connections, arrival, status and action across journeys. Show local times and the arrival date for overnight flights.
+**Visible days.** Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Auto aims for about five readable days on a typical laptop and never makes a day narrower than 176 px. Restore the last planning day, day count and sidebar state per trip on each device.
 
-Split a stay by night, as in the agenda’s **Stay** row. Every night shows the hotel name and booking status. Mark check-in on the first night and checkout on the day people leave, including the trip’s last day. Frame the nights of one stay together, so each reservation can be selected and resized as a whole. Keep individual dates clickable and make uncovered nights easy to spot. The [two-week Japan study](design/prototypes/explorer.html#japan-stays) tests wrapping after seven dates. A stay crossing the row boundary opens the same editor from either row. Use seven dates per row for longer desktop trips. Group saved hotels by their recorded region in collapsible sections with counts. Order groups alphabetically, with missing regions under **Unassigned**. Never infer visit order from hotel locations. Use the existing region, subregion, category and status choices in Activities. Default Activities to no grouping and Stays to region groups. Remember grouping independently per tab. Provide labeled Expand all and Collapse all controls inside the **Group** menu. When grouping by region or category, show only the subregion or subcategory in the corresponding row field.
+**Saving.** Save changes to descriptive fields such as names, categories and notes automatically, and show which were saved. Schedule and booking changes need an explicit save. Before applying one, summarize the impact and flag affected nights, connections and confirmed reservations. Show optional confirmation number, booking link, price and cancellation deadline when the traveler marks a visit, stay or journey **Booked**.
 
-When all saved entries have one region, omit the redundant regional heading and group controls. Keep the preference for future multi-region views. Show an Unassigned group when both assigned and unassigned records are present.
-
-Preserve the existing app’s capabilities unless a specific removal is agreed. Keep advanced planning actions contextual. Retain Focus and card customization, with a visible Focus shortcut and settings in View. The [six-traveler study](design/prototypes/explorer.html#group) illustrates the calendar and Library together. Transport includes confirmed tickets and departures travelers intend to catch without a reservation.
-
-Open activity details for direct editing. Save changes to existing descriptive fields such as names, categories and notes automatically. Require explicit confirmation in the editor for schedule and booking changes. Show optional confirmation number, booking link, price and cancellation deadline when the traveler marks a visit, stay or journey **Booked**. The existing beta still supports untimed journeys. Use a 176 px minimum day width in Auto. Keep dated hotel comparisons with no three-hotel limit.
-
-Design the desktop planner first. Phone design is on hold, so keep the phone version usable without letting it hold back desktop decisions. Preserve existing capabilities and confirmed traveler needs. Reconsider the layout, navigation, interactions and visual identity, including the specific controls described below.
-
-Prioritize building the trip before departure. Keep the agenda at the center of planning. Travelers should be able to compare openings, place ideas and revise the schedule quickly. Give dates, times and activities visual priority over destination imagery. Use typography, spacing and color to make a dense itinerary feel welcoming.
-
-Keep the ItinIt name and swallow mark. Lead with places and experiences. Keep all three themes in **Appearance**. **Daybreak** uses a deep blue header and navigation, a mountain print and gently tinted visits. **Rosewood** uses a flowering branch, plum type and an open schedule. **Explorer** uses sans-serif labels, teal accents and a compact plain header. All three use rounded corners, quiet hour lines and category icons without colored side stripes.
-
-The visible Daybreak and Explorer switcher belongs only in the comparison prototype. In the app, switch themes through **Appearance** to keep the trip header clear.
-
-Keep the choice personal across trips in this browser. The initial theme is Daybreak. Honor the existing light or dark preference, otherwise start with the device setting. Let the traveler change the theme, color mode and desktop illustration independently. A switch preserves drafts, bookings, per-trip colors and planning settings. Leave shared links and other travelers’ preferences independent.
-
-Keep the trip title and dates together in the header. In the agenda toolbar, place **Select**, **Add transport** and **Plan separately** on the left and the view controls on the right, ending with **Grid / List**.
-
-Test competing layouts with mockups and interactive prototypes before changing the app. Use a fictional two-week trip across several cities with six travelers, connecting flights, multiple hotels, alternatives and split groups. Also check that a traveler planning a simple weekend can get started easily.
-
-Review the integrated desktop prototype before implementation. For Activities, schedule the same idea twice, edit one visit and verify the other keeps its time and notes. Change the usual duration and check that only new visits use it. For Accommodation and Transport, test changing a checkout date, updating a price, adding times to an untimed train and revising one leg of a connection. Check that unchanged entries and booking details survive without retyping.
-
-Autosave ordinary descriptive edits and show which fields were saved. For schedule or booking changes, summarize the impact and require an explicit save. Flag affected nights, connections and confirmed reservations before applying the edit.
-
-Use a collapsible left sidebar for planning. Selecting an event opens its details for viewing and editing on the right while the agenda stays usable. Reserve centered dialogs for decisions that require focused attention.
-
-Keep **Itinerary**, **Activities**, **Stays** and **Transport** as top-level tabs. In the itinerary sidebar, use the heading as a menu so travelers can switch between activities, stays, transport and all types without leaving the agenda.
-
-In the full desktop tabs, put a plus right after each heading for **New activity**, **Add stay** and **Add transport**. The new activity’s name is typed where search was. In **Saved accommodation**, the plus beside its own heading is **New hotel**. Saving a property and adding a dated stay are separate actions.
-
-The top-level tabs open each collection at full width, replacing the agenda. Each collection shares its search and filters across both views within the trip. For example, changing the region in the Activities tab updates the sidebar when the traveler returns to **Itinerary**. Support bulk editing in the full collection.
-
-Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Aim for about five readable days on a typical laptop in Auto. Restore the last planning day, day count and sidebar state per trip on each device.
-
-Provide a whole-trip overview with dates, destinations, overnight stays and major connections. Let travelers jump to any day. Plan for an optional map alongside the agenda with numbered stops and geographic grouping. Keep it hidden by default.
+Preserve existing capabilities unless a specific removal is agreed.
 
 ### Desktop agenda
 
@@ -84,9 +50,9 @@ Keep the date and overnight stay visible while scrolling. When space allows, sho
 
 Default to **Essentials**. Put the subcategory icon immediately to the left of the activity name and the exact time range below. Use the category icon if no subcategory icon is available. Omit category text by default and keep it available in details and the legend. Prioritize the title when space is tight and keep the full time range accessible.
 
-Keep **Focus mode** and **Grid / List** in the agenda toolbar on desktop. Group visible days, grid zoom, **Planning hours** and **Card style** under **View settings** beside them. Show zoom only in Grid. Show live samples for **Essentials**, **Outline**, **With category** and **Custom**. In **Custom**, let travelers independently show or hide the activity icon, time range, duration, category name, location or region, **Booked** label and traveler interest. Update the sample as each setting changes.
+Keep **Focus mode** and **Grid / List** in the agenda toolbar on desktop. Group visible days, grid zoom, **Planning hours** and **Card style** under **View settings** beside them. Show zoom only in Grid. Show live samples for **Essentials**, **Outline**, **With category** and **Custom**. In **Custom**, let travelers independently show or hide the activity icon, time range, duration, category name, region and traveler interest. Update the sample as each setting changes.
 
-Always show a small, accessible booking indicator in the upper-right corner of a confirmed visit, even when the **Booked** label is hidden. Remember card appearance across the traveler’s trips on this device without changing collaborators’ views. Category colors remain specific to each trip.
+Always show a small, accessible booking indicator in the upper-right corner of a confirmed visit. Remember card appearance across the traveler’s trips on this device without changing collaborators’ views. Category colors remain specific to each trip.
 
 At any zoom, use side-by-side lanes when cards would cover one another. Keep each visit anchored to its start. As space runs out, hide secondary details first, then the time line if it cannot fit. Keep the title, booking mark and full accessible description. A traveler can read the exact range in the editor or switch to List, where names wrap.
 
@@ -114,7 +80,7 @@ Apply the whole selection together or leave it unchanged. Show overlaps and let 
 
 Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the current session only. Undo a bulk change in one step. Undo affects the traveler’s own changes and preserves unrelated edits by others. If someone else has since edited the same item, explain the conflict before allowing a reversal.
 
-#### Phase 6 controls
+#### Selection, group edits and Undo
 
 - **Select** starts a deliberate selection in either agenda view or the full Activities collection. Click or tap again to toggle an item. Cmd/Ctrl-click can start directly. Shift-click selects a range in the displayed activity order or the agenda’s chronological order. Keep stays and untimed ideas out of timed ranges. A repeated stay or a multi-day leg counts once. **Cancel** or Escape leaves selection mode. Canceling a review returns to the selection.
 - Selected agenda cards keep their activity colors and use a rounded outline in the current theme’s action color. Keyboard focus has a separate outer ring.
@@ -126,7 +92,7 @@ Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the curr
 ## Planning and changing a trip
 
 - **Save an idea.** Use **New activity** for activities and meals or **New hotel** for a property. A name is enough in either list or card view. In the itinerary sidebar, a plus opposite the heading adds an activity, stay or journey to match the selected type. A stay starts on the working day. Saved-item editors put **Add to itinerary** in the footer and delete in the header.
-- **Find an idea.** Keep search, filters, sorting and list/card controls available in collections. In the itinerary sidebar, two buttons inside search open the filters, with the layout, and the sorting. The filter button shows how many filters are active. Sort A to Z by default. Keep filters when switching tabs. The itinerary sidebar starts with **Unplanned** open and **Planned** collapsed. Keep the sidebar focused on scheduling.
+- **Find an idea.** Keep search, filters, sorting and list/card controls available in collections. In the itinerary sidebar, two buttons inside search open the filters, with the layout, and the sorting. The filter button shows how many filters are active. Sort A to Z by default. Keep filters when switching tabs. For activities, the itinerary sidebar starts with **Unplanned** open and **Scheduled** collapsed.
 - **Schedule a visit.** A day’s plus button starts an anytime idea. Selecting a grid time starts a timed visit. Both let travelers pick a saved activity or enter a new name. **More options** opens the editor for bookings, alternatives and region outings. **Add to itinerary** from another tab starts on the working day. Every timed visit has a start and end, using the activity’s usual duration, or one hour when it has none.
 - **Start a split or add transport.** Click **Plan separately** to start parallel planning on the working day or **Add transport** to open the journey editor. Drag either onto the timed agenda to use the dropped day and start time. Save a leg once the required details are complete.
 - **Move a visit.** A sidebar drop creates another occurrence. Dragging an existing visit moves it and preserves its duration. Snap its top edge to the grid and show the drop line with the proposed time range beside it. Travelers can also move by date or time using touch or keyboard, or edit or resize a timed visit. After scheduling or moving, show the destination day and make the saved result clear. Keep input available if saving fails.
@@ -140,21 +106,27 @@ Open to a continuous list of saved activities, including scheduled ones. Keep ca
 
 Distinguish unplanned activities, day assignments without a time, timed visits, alternatives and multiple visits. Show confirmed bookings in the list independently of placement status. Selecting the status reveals every placement and lets travelers jump to it. Make it clear which visits are booked when only some are confirmed.
 
-Use **Select** in the full Activities list or card view to edit categories, subcategories, regions, subregions and usual durations together. **Select all shown** follows the current results. Narrowing results drops hidden rows from the selection. Leave untouched fields alone. A change between Activity and Food & drink resets an incompatible subcategory to General unless a replacement is chosen. Changes to the usual duration affect future visits only. Defer bulk data entry.
+Use **Select** in the full Activities list or card view to edit categories, subcategories, regions, subregions and usual durations together. **Select all shown** follows the current results. Narrowing results drops hidden rows from the selection. Leave untouched fields alone. A change between Activity and Food & drink resets an incompatible subcategory to General unless a replacement is chosen. Changes to the usual duration affect future visits only.
 
 Allow inline edits to name, region, subregion, category, subcategory, usual duration and interest. Make adding one activity by name the primary flow. Support Enter and a visible add button. Keep bulk entry out of the default experience.
 
 After adding an activity, open its details panel and show it once at the top of **Recently added**, newest first. Give this section a heading and a small gap before the rest of the list. Keep each new activity visible even if it falls outside the current search or filters and label those exceptions. Keep the current filters and sort order intact. Dismissing the section or leaving Activities returns the entries to their usual positions and applies the filters. Never dismiss the section on a timer.
 
-In the itinerary’s Activities sidebar, list **General** as a collapsed group after the saved activities. Selecting an item opens scheduling. Dragging it onto the agenda uses its default duration. Start **Break** and **Freshen Up** at 30 minutes each and **Check In** and **Check Out** at 15 minutes each. Use **Manage** to customize entries and their defaults. Keep them separate from researched ideas. Travelers can adjust each scheduled visit independently.
+In the itinerary’s Activities sidebar, list **Reusable activities** as a collapsed group after the saved activities. Selecting an item opens scheduling. Dragging it onto the agenda uses its default duration. Start **Break** and **Freshen Up** at 30 minutes each and **Check In** and **Check Out** at 15 minutes each. Use **Manage** to customize entries and their defaults. Keep them separate from researched ideas. Travelers can adjust each scheduled visit independently.
 
-Replace the Activities modal with a right-hand details panel. Leave the list usable and preserve its filters and scroll position. Selecting another activity updates the same panel. Support keyboard navigation between activities. Offer a direct scheduling action on each row and use a separate panel for visit details.
+Show details in a right-hand panel. Leave the list usable and preserve its filters and scroll position. Selecting another activity updates the same panel. Support keyboard navigation between activities. Offer a direct scheduling action on each row and use a separate panel for visit details.
 
 Use labeled, clearly editable fields with visible focus feedback. Keep failed edits available for retry, and name what didn’t change. When two people change the same thing, offer **Keep mine** and **Use theirs**. Support Undo. Require explicit confirmation when scheduling a visit or taking a destructive action.
 
 Autosave shared activity details and show which fields were saved. Keep a failed edit available when the traveler switches rows. Leave the start time blank to schedule an Anytime visit. Save visit times and visit notes together on confirmation. Let travelers resume unfinished visits during the session. Show the original reservation alongside the proposed itinerary before confirming a booked move.
 
 Allow multiple filter selections for geography, categories and subcategories, planning status, duration, interested travelers and interest count. Open them in a window of one size, with fields on the left, the choices of one field on the right, a count beside each field and **Clear all**. Defer additional research fields until map integration is designed.
+
+Default to no grouping. Show region above subregion under **Location** and category above subcategory under **Category**, with lighter text on the second line and a dash for a missing value. When grouping by region or category, show only the subregion or subcategory in that field.
+
+### Grouping in Activities and Saved hotels
+
+Order region groups alphabetically, with missing regions last under **Unassigned**. Never infer visit order from locations. Each group can be collapsed and shows a count. **Expand all** and **Collapse all** are inside the **Group** menu. Remember the grouping independently per tab. When all entries have one region, omit the regional heading and keep the preference for later. Saved hotels are grouped by region by default.
 
 ### Time zones and transport
 
@@ -163,10 +135,12 @@ In the Transport sidebar, show **Add transport**, upcoming journeys in chronolog
 - **Time entry.** The searchable IANA list works without browser suggestions. On open, show up to six distinct zones, starting with the selected zone and drawing on trip, device and airport context. Typing searches the full list. Changing the trip’s zone preserves ordinary plans’ dates and local times.
 - **Bookings and flights.** Enter a booking as shown on its confirmation. It is in the time of that day unless the traveler chooses another zone, which the agenda then converts for display. The visit keeps the confirmed date and time even when moved. Flights have a local date and time at each airport. Fill the zone from the IATA code or let the traveler choose it if the airport is missing.
 - **Agenda clocks.** Switch to the arrival zone whenever transport arrives in another one, including connections. [Destination time](#destination-time) has the rules. Label zone changes and show departures and landings on their respective local days. Each transport leg spans the days it occupies and shows its route, local endpoint times and elapsed duration. If the local arrival time falls before the local departure time, draw the span on the departure clock and mark arrival at its own local date and time. During a repeated date or hour, use the latest applicable arrival. A booking in a zone somebody chose retains its confirmed instant.
-- **Review journeys.** Open Transport to a chronological list of journeys. Show the date, route, mode, available local times, elapsed duration when known and **Booked** or **Planned** status. Keep mode selection and custom mode management in the journey editor. Remove the separate modes collection.
+- **Review journeys.** Open Transport to a chronological list of journeys. Show the date, route, mode, available local times, elapsed duration when known and **Booked** or **Planned** status. Keep mode selection and custom mode management in the journey editor.
 - **Plan a journey.** Start **Add transport** on the working day. Choose Flight, Train, Bus, Car, Ferry, Walk, Taxi or a custom mode. Show fields relevant to that mode. Let travelers save the route for a day before deciding on times. An untimed journey does not occupy the grid or establish overnight coverage. Once timed, each leg has a start and end. For a walk, a start and duration determine the end. Keep notes and booking details optional.
 - **Add a connection.** **Add connection** suggests the previous destination, arrival day and zone. Each leg keeps its own locations, dates, times, passengers and booking details. Calculate layovers only between adjacent timed legs and show the total elapsed time when all legs are timed. Use actual instants across zones and clock changes. Reject impossible sequences, including conflicting local days when some times are pending. Name each changed route, retain the draft on error and protect the original confirmation.
 - **Passengers.** Allow different travelers on every leg, independently of separate plans. Default to everyone, or the selected traveler’s group at a known departure during a split. Carry an explicit choice forward when adding a connection and let travelers change it there. Show only the selected traveler’s legs and switch their clock at their own arrivals. Open the whole journey for editing so the planner can check the connection and the impact on other passengers.
+
+In the Transport tab, group departures by date and align the mode, departure, duration and connections, arrival, status and action across journeys. Include departures travelers intend to catch without a reservation. Show local times and the arrival date for overnight flights.
 
 #### Destination time
 
@@ -188,11 +162,15 @@ The place list is built from GeoNames (towns and countries) and Natural Earth (s
 
 Show an interactive date-based timeline of nights above saved accommodation. Display the hotel’s region when known. Leave uncovered nights without an assumed destination. Select a stay to edit it or an uncovered night to start a stay. Let travelers drop a saved hotel on a night, move a stay without changing its length and resize it from either end. Offer equivalent date controls and protect confirmed bookings.
 
+Split a stay by night, as in the agenda’s **Stay** row. Every night shows the hotel name and booking status. Mark check-in on the first night and checkout on the day people leave, including the trip’s last day. Frame the nights of one stay together, so each reservation can be selected and resized as a whole. Show up to seven dates per row. A stay crossing the row boundary opens the same editor from either row.
+
+A shortcut starts a stay at the earliest uncovered night. Each use advances to the next one and wraps around. It skips nights in transit or under comparison and disappears once all nights are covered. In Saved hotels, selecting **Booked** opens that reservation. Tell separate bookings at the same hotel apart by check-in date.
+
 Label each night **Booked**, **Planned**, **Comparing · X options**, **In transit**, **No stay yet** or **No stay needed**. A Friday check-in and Sunday checkout covers Friday and Saturday. Editing or moving the stay updates every affected night. Count through the night before the trip ends. Include the final night if a stay checks out after the trip’s end date. On the final day, show scheduled stays and omit the missing-accommodation prompt.
 
 Save accommodation with a name alone. To plan a stay, select or name the property and set the dates. Optional details include region, subregion, address, check-in and checkout times, notes, booking link, price, currency, cancellation deadline and confirmation number. Highlight cancellation deadlines in the app from seven days before the deadline through the deadline day. Defer external notifications. Allow concurrent stays and defer room management.
 
-When travelers choose to compare hotels, show the options side by side beneath the selected date range. While undecided, show **Comparing · X options** on each affected night. Count these nights separately from planned and booked nights, even if a candidate has a reservation. Choosing one sets the plan and automatically keeps the others as backups. A choice alone does not confirm a booking.
+When travelers choose to compare hotels, show the options side by side beneath the selected date range, with no limit on how many. While undecided, show **Comparing · X options** on each affected night. Count these nights separately from planned and booked nights, even if a candidate has a reservation. Choosing one sets the plan and automatically keeps the others as backups. A choice alone does not confirm a booking.
 
 Accept a nightly rate or total in the quoted currency, calculate the other amount and indicate whether taxes and fees are included when known. Changing the shared dates updates every option’s intended dates. Preserve the original quotes and flag them for review.
 
@@ -257,13 +235,13 @@ Let travelers toggle **Interested** from the Activities list or the activity det
 
 ### Split paths and personal itineraries
 
-**Phase 3.5.** Start from a traveler's itinerary. Default to the viewer's own profile when known and make switching travelers easy. Show the selected traveler's plans and shared events. Indicate separate time with a subtle background and a small editable header such as **You & Amy · until 5 PM**. Keep ordinary cards and calendar interactions. The end of the split indicates everyone is together again without a meetup event.
+Start from a traveler's itinerary. Default to the viewer's own profile when known and make switching travelers easy. Show the selected traveler's plans and shared events. Indicate separate time with a subtle background and a small editable header such as **You & Amy · until 5 PM**. Keep ordinary cards and calendar interactions. The end of the split indicates everyone is together again without a meetup event.
 
 **Plan separately** opens a dialog for a period of hours or days. When viewing someone else's itinerary, confirm who the plan is for. Start with that person, ask who's joining and keep the remaining travelers together automatically. Use names instead of group or split titles. Editors can add guests by name without an account. Starting from a visit prefills its times and takes that visit into the separate plan.
 
-During an existing split, someone can plan separately from their current group for the same period without disturbing other groups. Edit the participants later to let someone join an existing plan without reassigning each visit. Preserve booking warnings, personal views and public-link privacy. Support group-specific journeys and stays in the corresponding phases.
+During an existing split, someone can plan separately from their current group for the same period without disturbing other groups. Edit the participants later to let someone join an existing plan without reassigning each visit. Preserve booking warnings, personal views and public-link privacy.
 
-Use the selected traveler's name in the confirmation action when planning for someone else. Offer a small read-only preview of the other travelers' plans from the split header and switch profiles to edit those plans. Omit an Everyone profile from the personal calendar.
+Use the selected traveler's name in the confirmation action when planning for someone else. Offer a small read-only preview of the other travelers' plans from the split header and switch profiles to edit those plans. **Everyone**, a read-only overview on the itinerary, shows all plans together.
 
 Offer per-visit exceptions under **Customize**. Keep confirmed bookings shared by default. Keep visits crossing a boundary shared and flag the overlap. Offer to adjust the split or explicitly reassign the visit without dividing or moving it automatically. Removing a participant returns them to the original plan without changing the remaining participants' visits. Before dissolving the last separate plan, ask what to do with its visits.
 
@@ -295,48 +273,22 @@ Create two trips. In one, save a suggestion, schedule it, move it across days by
 
 ## Backlog and open choices
 
-- Defer AI-assisted imports from pasted text, email files, PDFs and screenshots to a later phase. Review data handling and verification before enabling imports.
-- [x] Show check-in and checkout in the itinerary’s **Stay** row.
-- [x] Show activity interest as stacked hearts with a list of interested travelers on hover and keyboard focus.
-- The agenda’s visual treatment and exact controls are open where the brief gives an experience goal.
-- The phone agenda’s day navigation and its default day after the trip ends are open.
-- [x] Support the five initial Activities fields and the four itinerary selection actions.
-- Defer bulk data entry. Its workflow remains open.
-- The **Now** button in the agenda toolbar is removed for now. It may come back later.
-- Choose how to present the whole-trip overview. Map timing, data sources and provider requirements remain open.
+Only what is still open. Take an item out when it is built. Building the live site's sign-in and database is step 4 of the [sharing plan](sharing.md#plan).
 
-### Desktop review, December 22, 2026
+**Waiting for a decision**
 
-Ideas to consider, found while planning a fictional group trip on the desktop. Nothing here is scheduled yet.
+- Show who is editing an activity, without locking it.
+- Give a trip a cost total.
+- Add a map beside the agenda, with numbered stops and grouping by area, hidden by default. The data source and provider are open.
+- Add an overview of the whole trip with dates, destinations, overnight stays and major connections, from which travelers can jump to any day. How it looks is open.
+- Make **Add transport**, **Plan separately** and **Select** easier to recognize while keeping text light. **Add transport** has the same icon as the Transport tab.
+- Bring back a **Now** button in the agenda toolbar. It was removed for now.
+- Add a welcome page for people who are signed out.
 
-**Planning with friends**
+**Later**
 
-- [x] Show friends' changes without a page reload.
-- [x] Keep the read-only link available after closing **Share trip**. Each trip has one lasting link, and only **Reset link** replaces it.
-- [x] Show which invited editors have joined and which are still pending.
-- [x] Offer a choice when two people edit the same thing. A visit, stay, journey or activity shows the other version with **Keep mine** and **Use theirs**.
-
-**Creating and planning a trip**
-
-- [x] Use the destination's time for a new trip. See [Destination time](#destination-time).
-- [x] Make an activity's saved website open as a link.
-- [ ] Consider a cost total for the trip.
-- [ ] Decide on the optional map described above.
-
-**Design**
-
-- [x] Keep the navigation in place when a visit opens. Its place now depends on the window width alone.
-- [ ] Make **Add transport**, **Plan separately** and **Select** easier to recognize while keeping text light. **Add transport** has the same icon as the Transport tab.
-- [x] Use a neutral color for **Add stay** on a new trip. Every night started out red.
-- [x] Choose one clock format. Times read as AM/PM throughout.
-- [x] Open and close the Library and the details panel without moving the toolbar. The details panel slides over the calendar. The days still make room for the Library.
-- [x] Keep the image in the top banner still while a change saves.
-- [x] While something is dragged on the calendar, show only its new time period, without the separate start time.
-
-**Tests**
-
-- [ ] Watch the edge-scrolling drag test in [agenda-views](../tests/agenda-views.spec.ts). It failed once in a full run, then passed five repeat runs.
-
-**Code**
-
-- [x] Split up the largest files, with no change in behavior. The [code map](code-map.md) shows where everything is now.
+- Phone design. On phones, open to a chronological list of today’s plans during the trip and to the first day before it. Day navigation and the default day after the trip ends are open.
+- Imports with AI from pasted text, email files, PDFs and screenshots. Review data handling and verification first.
+- Adding many activities at once. How it works is open.
+- Notifications outside the app, such as for cancellation deadlines.
+- Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, sharing links for one traveler, and profile photos.
