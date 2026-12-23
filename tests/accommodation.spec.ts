@@ -426,8 +426,12 @@ test("opens the same four nights from either week and separates reservations at 
     await page.setViewportSize({ width, height: 800 });
     await expect(page.locator(".night-strip ol")).toHaveCount(2);
     await expect(page.locator(".night-strip ol").first().locator("time")).toHaveCount(7);
-    await expect(segment(page, 5)).toContainText("Nights 1–2 of 4");
-    await expect(segment(page, 8)).toContainText("Nights 3–4 of 4");
+    // Every night names its hotel, on both sides of the week's end.
+    for (const n of [1, 4, 5, 6, 7, 8]) await expect(night(page, n)).toContainText("Hana House");
+    await expect(night(page, 1).locator(".night-checkout")).toHaveCount(0);
+    // One reservation ends as the next begins.
+    await expect(night(page, 5).locator(".night-checkout")).toHaveText("Hana House");
+    await expect(night(page, 9).locator(".night-checkout")).toHaveText("Hana House");
   }
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByRole("checkbox", { name: "Compare Hana House" })).toHaveCount(0);
@@ -596,8 +600,7 @@ test("shows split comparison ranges and keeps hotel cards legible in dark mode",
   validateTrip(t);
   await page.setViewportSize({ width: 1280, height: 800 });
   await openStays(page, t);
-  await expect(segment(page, 6)).toContainText("Night 1 of 4");
-  await expect(segment(page, 7)).toContainText("Nights 2–4 of 4");
+  for (const n of [6, 7, 8, 9]) await expect(night(page, n)).toContainText("Comparing · 2 options");
   await button(page, "Settings").click();
   await button(page, "Dark").click();
   await button(page, "Close settings").click();
