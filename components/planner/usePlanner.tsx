@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
 import { agendaItems, type AgendaItem } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
-import type { LibraryMemory, LibrarySection } from "../library/Library";
+import type { LibraryMemory } from "../library/Library";
 import { useSelection } from "../selection/selection";
 import { useActivityEdits } from "../library/useActivityEdits";
 import { useOnline } from "../ui/useQuiet";
@@ -20,6 +21,7 @@ import { useDrafts } from "./useDrafts";
 import { useIncomingTrips } from "./useIncomingTrips";
 import { useNotices } from "./useNotices";
 import { usePanelFocus } from "./usePanelFocus";
+import { useBackButton, usePlace } from "./usePlace";
 import { useSaveQueue } from "./useSaveQueue";
 import { useTripColors } from "./useTripColors";
 import { useTripSaves } from "./useTripSaves";
@@ -28,35 +30,22 @@ import { useVisitEdits } from "./useVisitEdits";
 import { useVisitPanels } from "./useVisitPanels";
 import { useWorkspace, useWorkspaceLayout } from "./useWorkspace";
 
-export type PlannerTab = "agenda" | LibrarySection;
+export type PlannerTab = TripSection;
+const sectionNames = { agenda: "", activity: "Activities", hotel: "Stays", transport: "Transport" };
 export type PlannerProps = {
   store: TripsStore;
   account: Account;
   cloud: CloudTrip[];
   appearance: ReturnType<typeof useAppearance>;
 };
-function openingTrip(cloud: CloudTrip[]) {
-  let last: string | null = null;
-  try {
-    last = localStorage.getItem("itinit.active");
-  } catch {
-    // Without storage, open the first trip.
-  }
-  return (
-    cloud.find((c) => c.trip.id === last) ??
-    cloud.find((c) => c.access.prompt || c.automatic) ??
-    cloud[0]!
-  ).trip.id;
-}
-
 /** Everything the planner's parts share: the open trip, what is on screen, and how to change it. */
 export function usePlanner({ store, account, cloud, appearance }: PlannerProps) {
-  const [selection, select] = useState(() => openingTrip(cloud));
+  const { trip: selection, section: tab, go } = usePlace(cloud);
+  const setTab = (section: PlannerTab) => go({ section });
   const queue = useSaveQueue(store);
   const { busy, writing } = queue;
   const online = useOnline();
   const [overlay, open] = useState<Overlay | null>(null);
-  const [tab, setTab] = useState<PlannerTab>("agenda");
   const notices = useNotices();
   const { setError, setResult } = notices;
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
@@ -134,17 +123,14 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     switchProfile,
     setResult,
   });
-  const setActive = (id: string) => {
+  /** `instead` takes the place of a trip that is gone, so that Back doesn't return to it. */
+  const setActive = (id: string, instead = false, section: PlannerTab = "agenda") => {
     group.cancel();
     setResult("");
     panels.switchTo();
-    select(id);
-    try {
-      localStorage.setItem("itinit.active", id);
-    } catch {}
     workspace.closeDrawer();
     setReveal(undefined);
-    setTab("agenda");
+    go({ trip: id, section }, instead);
   };
   const edits = useActivityEdits(trip, writing, (next) => persist(next, false, trip, { background: true }));
   const openers = panelOpeners({
@@ -274,7 +260,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panels,
     edits,
     open,
-    openTrip: setActive,
+    openTrip: (id) => setActive(id, true),
     reopen: (id) => {
       const journey = trip.journeys.find((j) => j.id === id);
       if (journey) openJourney(journey);
@@ -282,6 +268,25 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     },
     setResult,
   });
+  useBackButton({ trip: selection, section: tab }, (next) => {
+    // Like a click, Back doesn't reach behind a dialog. It closes one that holds no answers.
+    if (overlay || asking || group.review || editingColors) {
+      if (overlay && ["trips", "legend", "share"].includes(overlay.kind) && !editingColors) open(null);
+      return false;
+    }
+    if (next.trip === trip.id) navigate(next.section);
+    else if (cloud.some((c) => c.trip.id === next.trip)) setActive(next.trip, false, next.section);
+    else {
+      setResult("That trip was deleted or is no longer shared with you");
+      return false;
+    }
+    return true;
+  });
+  useEffect(() => {
+    const before = document.title;
+    document.title = [trip.title, sectionNames[tab], "ItinIt"].filter(Boolean).join(" · ");
+    return () => void (document.title = before);
+  }, [trip.title, tab]);
   const editing =
     group.review ||
     editingColors ||

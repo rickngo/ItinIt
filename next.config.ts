@@ -19,6 +19,11 @@ const config: NextConfig = {
       ],
     },
   ],
+  // One page shows every trip and section, and reads the address itself. See lib/address.ts.
+  rewrites: () => [
+    { source: "/trips/:trip", destination: "/" },
+    { source: "/trips/:trip/:section(activities|stays|transport)", destination: "/" },
+  ],
   // Offers a sample trip on beta and in local development, never in production.
   env: {
     SAMPLE_TRIP: process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development" ? "1" : "",

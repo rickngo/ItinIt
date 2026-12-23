@@ -116,7 +116,8 @@ export function AccountSettings({
             onClick={() =>
               void run("Signing out…", async () => {
                 await signOut();
-                window.location.reload();
+                // Whoever signs in next starts at their own trips.
+                window.location.replace("/");
               })
             }
           >

@@ -1,4 +1,5 @@
 import { createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
+import { rememberAddress, returnToAddress } from "./address";
 import {
   accountName,
   workspaceIdentity,
@@ -110,6 +111,7 @@ export async function getAccount(): Promise<Account | null> {
 
 export async function openAccount(): Promise<{ account: Account | null; trips: CloudTrip[] }> {
   const opened = await signedIn(loadCloudTrips);
+  if (opened) returnToAddress();
   return { account: opened?.account ?? null, trips: opened?.loaded ?? [] };
 }
 
@@ -130,6 +132,7 @@ export async function saveAccountName(account: Account, first: string, last: str
 }
 
 export async function signInGoogle(): Promise<void> {
+  rememberAddress();
   const { error } = await browserClient().auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: window.location.origin + "/" },

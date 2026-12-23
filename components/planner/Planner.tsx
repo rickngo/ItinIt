@@ -12,6 +12,8 @@ import "../stays/accommodation.css";
 import "../visits/options.css";
 import "../trips/welcome.css";
 
+import { useState } from "react";
+import { askedPlace } from "@/lib/address";
 import { cloudConfigured } from "@/lib/cloud";
 import { deleteEntry } from "@/lib/planning";
 import ActivityPanel, { ManageGeneral } from "../library/ActivityPanel";
@@ -28,7 +30,7 @@ import { ProfileSwitch } from "./ProfileSwitch";
 import { TripHeader } from "./TripHeader";
 import { Accommodation } from "../stays/Accommodation";
 import { TripMessages } from "./TripMessages";
-import { NoTrips, Opening, SignIn, Unavailable } from "../trips/Welcome";
+import { MissingTrip, NoTrips, Opening, SignIn, Unavailable } from "../trips/Welcome";
 import { useOfflineShell } from "../trips/useOfflineShell";
 import { type PlannerProps, usePlanner } from "./usePlanner";
 import { useTrips } from "../trips/useTrips";
@@ -42,10 +44,21 @@ export default function Planner() {
   if (cloudConfigured && !trips) return <Opening />;
   if (!account || !trips) return <SignIn />;
   if (!trips.length) return <NoTrips account={account} store={store} />;
-  return <Workspace key={account.id} store={store} account={account} cloud={trips} appearance={appearance} />;
+  return <OpenTrip key={account.id} store={store} account={account} cloud={trips} appearance={appearance} />;
 }
 
-function Workspace(props: PlannerProps) {
+/** Opens the planner, unless the address names a trip that this account can't open. */
+function OpenTrip(props: PlannerProps) {
+  const { account, cloud, store } = props;
+  const [missing, setMissing] = useState(() => {
+    const asked = askedPlace();
+    return !!asked && !cloud.some((c) => c.trip.id === asked.trip);
+  });
+  if (missing) return <MissingTrip account={account} store={store} leave={() => setMissing(false)} />;
+  return <Planning {...props} />;
+}
+
+function Planning(props: PlannerProps) {
   const planner = usePlanner(props);
   const {
     actions,

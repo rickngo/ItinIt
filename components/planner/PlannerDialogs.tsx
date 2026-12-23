@@ -197,7 +197,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
             const rest = cloud.filter((c) => c.trip.id !== id);
             store.wrote();
             panels.forget(id);
-            if (rest[0]) setActive(rest[0].trip.id);
+            if (rest[0]) setActive(rest[0].trip.id, true);
             open(null);
             store.setTrips(rest);
             if (!rest.length) eraseOffline();

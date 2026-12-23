@@ -52,6 +52,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
-  if (request.mode === "navigate" && url.pathname === "/") event.respondWith(page(request));
+  // Every trip address is the same page.
+  if (request.mode === "navigate" && /^\/(trips\/|$)/.test(url.pathname)) event.respondWith(page(request));
   else if (url.pathname.startsWith("/_next/static/")) event.respondWith(asset(request));
 });

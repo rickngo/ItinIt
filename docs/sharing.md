@@ -44,6 +44,14 @@ Without a custom domain, Google's screen names the [Supabase project address](ht
 
 Any Google account can sign in and create its own trips. Signing in shows nobody else's trips.
 
+## Page addresses
+
+- Each trip and section has its own address: `/trips/<trip id>`, then `/activities`, `/stays` or `/transport`. Refresh, Back, Forward and bookmarks keep the place. The plain site address opens the last trip.
+- The address gives no access. Somebody who can't open the trip is told so, with the Google address in use. The page doesn't say whether the trip exists.
+- Google always returns to the plain address, which is the one on the allowlist. The browser tab remembers where the person was going and takes them there.
+- Back never reaches behind an open form. A changed visit, stay or journey is paused, like when switching tabs.
+- One page serves every address ([lib/address.ts](../lib/address.ts)), so switching loads nothing. The view link keeps its own address.
+
 ## Accounts, invitations and travelers
 
 These are three separate things:
@@ -129,6 +137,7 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 - **A read-only copy works without a connection** (Rick, December 22, 2026). The device keeps the last trip opened, for reading while traveling. Changes still need a connection. The copy includes booking details. It is erased on sign-out. If a person is removed from the trip, their copy is erased the next time they connect.
 - **The offline copy has its own simpler page** (Rick, December 22, 2026). It keeps the calendar and cards under a plain title bar, without planning buttons. This is an approved special case. The view link uses the same page, in the app’s look.
 - **Owners can delete a trip and editors can leave one** (Rick, December 22, 2026). Deleting is permanent right away, after a warning that names everyone who will lose access. When an editor leaves, their traveler and plans stay.
+- **Every trip and section has its own address** (Rick, December 23, 2026). The address uses the trip’s ID, which gives no access by itself.
 - **Friends' changes appear live** (Rick, December 22, 2026). The database signals the trip's members that something changed, and the app loads the latest version. It also checks when a person returns to the tab. A change must never disturb an edit in progress.
 - **The app is stable before anybody is invited** (Rick, December 22, 2026). Once it is live, anyone who receives the site address can sign in and try it. There is no trial with a single friend first.
 
