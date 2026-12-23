@@ -150,7 +150,7 @@ test("keeps a failed interest update visible across tabs and reloads it without 
   await expect(heart).toHaveAttribute("aria-pressed", "true");
 });
 
-test("keeps creation in the same left-hand position across the three desktop tabs", async ({ page }) => {
+test("puts the same plus right after the title on the three desktop tabs", async ({ page }) => {
   await open(page);
   await expect(button(page, "Edit trip")).toBeEnabled();
   const view = page.locator(".collection-view");
@@ -173,8 +173,13 @@ test("keeps creation in the same left-hand position across the three desktop tab
       await expect(action).toBeInViewport();
       await page.evaluate(() => document.fonts.ready);
       const box = (await action.boundingBox())!;
-      positions.push(box);
-      expect(box.x + box.width).toBeLessThan(width / 2);
+      const title = (await view.locator(".collection-title").first().boundingBox())!;
+      positions.push({
+        after: box.x - title.x - title.width,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+      });
       if (tab === "Activities") {
         const search = await view.locator(".search-input").boundingBox();
         await action.press("Enter");
@@ -193,7 +198,7 @@ test("keeps creation in the same left-hand position across the three desktop tab
       }
     }
     for (const box of positions.slice(1)) {
-      expect(box.x).toBe(positions[0].x);
+      expect(Math.abs(box.after - positions[0].after)).toBeLessThan(1);
       expect(Math.abs(box.y - positions[0].y)).toBeLessThan(1);
       expect(box.width).toBe(positions[0].width);
       expect(box.height).toBe(positions[0].height);

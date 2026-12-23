@@ -28,11 +28,13 @@ export function CollectionHeading({
       <button
         ref={buttonRef}
         type="button"
-        className="primary library-new"
+        className="icon library-new"
+        aria-label={action}
+        data-hint={action}
         disabled={disabled}
         onClick={onCreate}
       >
-        <Plus size={16} aria-hidden="true" /> {action}
+        <Plus size={16} aria-hidden="true" />
       </button>
       {children}
     </header>

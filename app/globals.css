@@ -196,11 +196,6 @@ button:disabled {
 .collection-heading {
   min-height: 40px;
 }
-.collection-heading .library-new {
-  flex: none;
-  min-height: 36px;
-  padding: 5px 14px 5px 10px;
-}
 .collection-title {
   display: flex;
   align-items: center;
@@ -209,15 +204,6 @@ button:disabled {
 }
 .collection-heading > .plan-switch {
   margin-inline-start: auto;
-}
-@media (min-width: 731px) {
-  /* The first action stays put when switching between collection tabs. */
-  .collection-title {
-    min-width: 11rem;
-  }
-  .collection-heading .library-new {
-    min-width: 8.75rem;
-  }
 }
 .shelf-caption {
   margin: 8px 0 13px;
@@ -744,11 +730,6 @@ button:disabled {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23496150' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
   background-position: right 9px center;
   background-repeat: no-repeat;
-}
-@media (max-width: 500px) {
-  .full .shelf-heading .library-new {
-    padding-inline: 8px 12px;
-  }
 }
 @media (max-width: 365px) {
   .full .shelf-heading .count {
