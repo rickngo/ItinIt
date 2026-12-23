@@ -150,7 +150,7 @@ test("choosing a group or order moves no control, and the checkboxes appear unde
   ] as const) {
     await button(page, tab).click();
     const controls = page.locator(
-      ":is(.activity-toolbar, .hotel-tools) :is(.search-input, .view-menu-button, .tools)",
+      ":is(.activity-toolbar, .hotel-tools) :is(.search-input, .view-menu-button, .tools, .toggle)",
     );
     const boxes = () => controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
     const before = await boxes();
@@ -266,7 +266,7 @@ test("toolbar icons share one size and gap on every page", async ({ page }) => {
   // What changes the plan is on the left, and what changes the view is on the right.
   expect(
     await page
-      .locator(".board-heading .tool")
+      .locator(".board-heading .tools > button, .board-heading .toggle button")
       .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))),
   ).toEqual([
     "Collapse sidebar",
@@ -285,7 +285,7 @@ test("toolbar icons share one size and gap on every page", async ({ page }) => {
     await button(page, tab).click();
     const groups = await page.locator(".tools:not(.tools .tools):visible").evaluateAll((all) =>
       all.map((group) =>
-        Array.from(group.querySelectorAll(".tool:not(.toggle .tool)"), (el) => {
+        Array.from(group.querySelectorAll(".tool"), (el) => {
           const { x, width, height } = el.getBoundingClientRect();
           return { x, width, height, icon: el.querySelector("svg")!.getBoundingClientRect().width };
         }),
@@ -295,7 +295,7 @@ test("toolbar icons share one size and gap on every page", async ({ page }) => {
     // The two views share one track, as tall as the icons beside it.
     const toggle = page.locator(".toggle:visible");
     expect((await toggle.boundingBox())!.height).toBe(32);
-    await expect(toggle.locator(".tool")).toHaveCount(2);
+    await expect(toggle.getByRole("button")).toHaveCount(2);
     await expect(toggle.locator('[aria-pressed="true"]')).toHaveCount(1);
     for (const group of groups)
       group.forEach((tool, i) => {

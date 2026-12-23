@@ -244,7 +244,7 @@ function VisitPanel({ planner, editor, close, cancel }: PanelProps) {
         if (
           !editor.dirty &&
           (e.target as Element).closest(
-            ".seg button, .activity-suggestions button, .extra button, .form > div > .outline-new",
+            ".toggle button, .activity-suggestions button, .extra button, .form > div > .outline-new",
           )
         )
           panels.update(editor, {});

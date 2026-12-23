@@ -178,8 +178,45 @@
 .settings-row > :last-child {
   flex: none;
 }
-.settings-row > select,
-.settings-modes {
+/* Every choice that is always on one of a few settings: a darker track with the chosen one raised. */
+.toggle {
+  display: flex;
+  gap: 2px;
+  height: 32px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: light-dark(
+    color-mix(in srgb, var(--ink) 11%, var(--paper)),
+    color-mix(in srgb, #000 38%, var(--paper))
+  );
+}
+.toggle button {
+  display: flex;
+  flex: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.toggle button:enabled:hover {
+  color: var(--action);
+}
+.toggle button[aria-pressed="true"] {
+  background: light-dark(var(--paper), color-mix(in srgb, var(--ink) 17%, var(--paper)));
+  color: var(--action);
+  box-shadow: 0 1px 3px rgb(15 28 40 / 28%);
+}
+.form .toggle {
+  height: 36px;
+}
+.settings-row > :is(select, .toggle) {
   width: 158px;
   height: 32px;
   border-radius: var(--radius);
@@ -206,30 +243,6 @@
 button.settings-row:hover,
 button.settings-row:hover .settings-value {
   color: var(--action);
-}
-.settings-modes {
-  display: flex;
-  align-items: stretch;
-  padding: 2px;
-  background: var(--selected);
-}
-.settings-modes button {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-}
-.settings-modes button[aria-pressed="true"] {
-  background: var(--paper);
-  color: var(--action);
-  font-weight: 650;
 }
 /* The same rows inside a form, such as Profile. */
 .form .settings-group {
@@ -623,22 +636,6 @@ button.settings-row:hover .settings-value {
   background: var(--selected);
   color: var(--action);
 }
-/* One of two views is always on, so they share a track that is as tall as the buttons beside it. */
-.toggle {
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--canvas);
-}
-.planner .toggle .tool {
-  width: 32px;
-  height: 30px;
-}
-.planner .toggle .tool[aria-pressed="true"] {
-  background: var(--paper);
-  box-shadow: 0 0 0 1px var(--line);
-}
 .tool[draggable="true"] {
   cursor: grab;
 }
@@ -650,10 +647,6 @@ button.settings-row:hover .settings-value {
   .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) {
     width: 32px;
     height: 32px;
-  }
-  .planner .toggle .tool {
-    width: 30px;
-    height: 26px;
   }
   .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) {
     display: inline-flex;
@@ -700,5 +693,10 @@ button.settings-row:hover .settings-value {
     color: var(--frame);
     font-size: 0.75rem;
     font-weight: 650;
+  }
+}
+@media (max-width: 730px) {
+  .toggle {
+    height: 36px;
   }
 }

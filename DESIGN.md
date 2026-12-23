@@ -101,7 +101,7 @@ Use two corner sizes in every theme. Controls, cards, fields, hints and messages
 
 Follow the [UI rules](AGENTS.md#ui-rules) on consistency, special cases and movement.
 
-Use two control heights: 36px for buttons and fields, 32px in toolbars and rows. Toolbar icons share one button: the `tool` class, 32px with a 16px icon and no border, in a `tools` group with 4px gaps. Give a pressed one the selected background. A choice between two views, such as Grid / List or List / Cards, is a `toggle`: a bordered track of the same height with the chosen view raised. Fields people type in have a border with at least 3:1 contrast (`--field`). Buttons and toolbar menus use the lighter `--line`.
+Use two control heights: 36px for buttons and fields, 32px in toolbars and rows. Toolbar icons share one button: the `tool` class, 32px with a 16px icon and no border, in a `tools` group with 4px gaps. Give a pressed one the selected background. Every switch between a few settings, such as Grid / List, List / Cards, Timed / Anytime or Light / Dark, is a `toggle`: a darker track as tall as the controls beside it, with no border, and the chosen one raised on a soft shadow. Use it for new ones too. Fields people type in have a border with at least 3:1 contrast (`--field`). Buttons and toolbar menus use the lighter `--line`.
 
 Build every side panel the same way: [a header](components/library/ActivityPanel.tsx) with the title, a trash button and close, then the fields, then a fixed footer with a short summary, Cancel and one main action. Confirm removals in [one dialog](components/ui/RemoveDialog.tsx). **Remove** takes something out of the itinerary and **Delete** erases it from the library.
 

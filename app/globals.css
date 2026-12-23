@@ -634,35 +634,6 @@ button:disabled {
   background: var(--alert-bg);
 }
 
-.seg {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--canvas);
-}
-.seg button {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 4px 5px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 650;
-}
-.seg button[aria-pressed="true"] {
-  background: var(--paper);
-  color: var(--action-hover);
-  border-color: var(--line);
-}
-
 @media (max-width: 540px) {
   .form :is(input, select, textarea):not([type="checkbox"]) {
     font-size: 1rem;

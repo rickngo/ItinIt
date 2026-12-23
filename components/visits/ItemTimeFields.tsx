@@ -52,7 +52,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
   return (
     <>
       {inPlan && !block && !choice && !savedActivity && (
-        <div className="seg" role="group" aria-label="Placement">
+        <div className="toggle" role="group" aria-label="Placement">
           {placementOptions.map(({ value, label, Icon }) => (
             <button
               key={value}

@@ -68,10 +68,9 @@ export function LayoutToggle({
   change: (view: "list" | "cards") => void;
 }) {
   return (
-    <div className="tools toggle" role="group" aria-label="Layout">
+    <div className="toggle" role="group" aria-label="Layout">
       <button
         type="button"
-        className="tool"
         aria-label="List view"
         data-hint="List"
         aria-pressed={view === "list"}
@@ -81,7 +80,6 @@ export function LayoutToggle({
       </button>
       <button
         type="button"
-        className="tool"
         aria-label="Card view"
         data-hint="Cards"
         aria-pressed={view === "cards"}

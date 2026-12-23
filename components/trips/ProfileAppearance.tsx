@@ -50,7 +50,7 @@ export function ProfileAppearance({
       </label>
       <div className="settings-row">
         <span>Color mode</span>
-        <div className="settings-modes" role="group" aria-label="Color mode">
+        <div className="toggle" role="group" aria-label="Color mode">
           <button type="button" aria-pressed={!dark} onClick={() => choose({ dark: false })}>
             <Sun size={14} aria-hidden="true" /> Light
           </button>

@@ -307,3 +307,26 @@ test("names every icon on hover after a short delay, without moving anything", a
   await expect(button(page, "Close panel")).toBeVisible();
   expect(await silent()).toEqual([]);
 });
+
+test("every toggle looks the same", async ({ page }) => {
+  await open(page);
+  const look = (name: string) =>
+    page.getByRole("group", { name, exact: true }).evaluate((track) => {
+      const chosen = getComputedStyle(track.querySelector('[aria-pressed="true"]')!);
+      const { backgroundColor, borderTopWidth, borderRadius, padding } = getComputedStyle(track);
+      return {
+        track: [backgroundColor, borderTopWidth, borderRadius, padding],
+        chosen: [chosen.backgroundColor, chosen.color, chosen.boxShadow, chosen.borderRadius],
+      };
+    });
+  const agenda = await look("Agenda view");
+  expect(agenda.chosen[0]).not.toBe(agenda.track[0]);
+  await page.getByRole("button", { name: "Add an activity on 2027-04-05" }).click();
+  await button(page, "More options").click();
+  expect(await look("Placement")).toEqual(agenda);
+  await button(page, "Close panel").click();
+  await button(page, "Activities").click();
+  expect(await look("Layout")).toEqual(agenda);
+  await button(page, "Profile").click();
+  expect(await look("Color mode")).toEqual(agenda);
+});

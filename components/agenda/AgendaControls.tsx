@@ -44,9 +44,8 @@ export function AgendaControls({
         {s.review ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
       </button>
       <ViewSettings settings={s} colors={colors} />
-      <div className="tools toggle" role="group" aria-label="Agenda view">
+      <div className="toggle" role="group" aria-label="Agenda view">
         <button
-          className="tool"
           aria-label="Grid"
           data-hint="Grid"
           aria-pressed={!s.list}
@@ -55,7 +54,6 @@ export function AgendaControls({
           <CalendarDays size={16} />
         </button>
         <button
-          className="tool"
           aria-label="List"
           data-hint="List"
           aria-pressed={s.list}

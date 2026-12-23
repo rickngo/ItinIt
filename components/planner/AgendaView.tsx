@@ -120,7 +120,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
           }}
         >
           {compact && (
-            <div className="seg" role="group" aria-label="Sidebar collection">
+            <div className="toggle" role="group" aria-label="Sidebar collection">
               {(
                 [
                   ["activity", "Activities"],

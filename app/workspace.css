@@ -440,27 +440,6 @@ textarea::placeholder {
   overflow: auto;
   scrollbar-width: thin;
 }
-#planning-sidebar .seg {
-  padding: 2px;
-  gap: 1px;
-}
-#planning-sidebar .seg button {
-  font-size: 0.6875rem;
-  font-weight: 500;
-  padding: 4px 3px;
-  min-height: 26px;
-  flex: auto;
-  color: var(--warm-muted);
-}
-#planning-sidebar .seg button[aria-pressed="true"] {
-  color: var(--action);
-  font-weight: 650;
-  border-color: transparent;
-  box-shadow: 0 1px 3px #0002;
-}
-#planning-sidebar .seg button[aria-pressed="false"]:hover {
-  background: var(--selected);
-}
 #planning-sidebar .shelf-heading {
   margin: 14px 0 8px;
 }
@@ -656,10 +635,6 @@ textarea::placeholder {
   }
   #planning-sidebar:not([hidden]) + .calendar-wrap {
     display: none;
-  }
-  #planning-sidebar .seg button {
-    min-height: 36px;
-    font-size: 0.8125rem;
   }
   .shelf-actions .icon {
     width: 36px;
