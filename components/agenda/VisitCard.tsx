@@ -50,8 +50,8 @@ function LegContent({
         <span data-name>{leg.route}</span>
       </span>
       <span className="ag-leg-times">
-        {leg.clocks}
-        <span>{leg.duration}</span>
+        <span className="ag-event-time">{leg.clocks}</span>
+        <span className="ag-leg-duration">{leg.duration}</span>
       </span>
       {leg.differentClocks && (list || end - start >= 80) && (
         <span className="ag-leg-endpoints">

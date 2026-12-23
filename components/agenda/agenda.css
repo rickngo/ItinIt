@@ -528,9 +528,10 @@ button.ag-event-title {
 .ag-event-time {
   flex: none;
   color: var(--ag-detail);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .ag-region-visit .ag-event-title {
   padding-block: 2px;
@@ -617,7 +618,7 @@ button.ag-event-title {
 .ag-region-header .ag-event-title {
   border-radius: var(--radius);
   height: auto;
-  padding-bottom: 2px;
+  padding-block: 3px 1px;
 }
 .ag-region-header .ag-event-name {
   line-height: 1.25;
@@ -890,6 +891,7 @@ button.ag-event-title {
   overflow-wrap: anywhere;
 }
 .ag-leg .ag-leg-times span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -950,8 +952,8 @@ button.ag-event-title {
     height: 5px;
   }
 }
-@container (width < 182px) {
-  .ag-leg .ag-leg-times span {
+@container (width < 196px) {
+  .ag-leg .ag-leg-duration {
     display: none;
   }
 }
@@ -1305,13 +1307,9 @@ button.ag-place:hover > span {
   letter-spacing: -0.016em;
   min-width: 0;
 }
-.planner .ag-card-copy .ag-event-time,
 .planner .ag-card-copy .ag-event-detail {
   font-size: 0.75rem;
   line-height: 1.2;
-}
-.planner .ag-card-copy .ag-event-time {
-  font-weight: 510;
 }
 .planner .ag-card-copy .ag-event-name svg {
   flex: none;
@@ -1450,12 +1448,8 @@ button.ag-place:hover > span {
   .planner .ag-anytime .ag-chip-title:hover {
     background: var(--selected);
   }
-  .planner .ag-event .ag-card-copy .ag-event-time,
   .planner .ag-event .ag-card-copy .ag-event-detail {
     font-size: 0.75rem;
-  }
-  .planner .ag-event .ag-card-copy .ag-event-time {
-    font-weight: 550;
   }
   .planner .ag-event .ag-card-copy .ag-participants {
     color: var(--muted);
