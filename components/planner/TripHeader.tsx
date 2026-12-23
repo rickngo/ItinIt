@@ -10,6 +10,7 @@ import {
   Pencil,
   Share2,
   TrainFront,
+  Users,
 } from "lucide-react";
 import { formatDate, tripDays } from "@/lib/model";
 import { ViewSettings, viewSettingsPage } from "../agenda/AgendaSettings";
@@ -126,6 +127,7 @@ export function TripHeader({ planner }: { planner: Planner }) {
     colors,
     compact,
     disabled,
+    group,
     layout,
     navigate,
     show,
@@ -220,6 +222,15 @@ export function TripHeader({ planner }: { planner: Planner }) {
             onClick={() => show({ kind: "trip-settings", base: trip })}
           >
             {compact ? "Edit trip" : <Pencil size={16} />}
+          </button>
+          <button
+            className="manage-travelers"
+            aria-label="Manage travelers"
+            data-hint="Manage travelers"
+            disabled={disabled || group.active || (tab === "agenda" && !!agenda.review)}
+            onClick={() => show({ kind: "travelers" })}
+          >
+            <Users size={16} aria-hidden="true" />
           </button>
           {cloudEntry.role === "owner" && (
             <button

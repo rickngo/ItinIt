@@ -184,6 +184,13 @@ test("keeps a linked booking once per traveler, previews separation and protects
   await button(edit, "Cancel").click();
   await profile(page).selectOption({ label: "Alex (you)" });
   await expect(pottery).toHaveAccessibleName(/Booked/);
+  // The same button sits in the same place on every tab.
+  const places = new Set<string>();
+  for (const tab of ["Activities", "Stays", "Transport", "Itinerary"]) {
+    await button(page, tab).click();
+    places.add(JSON.stringify(await button(page, "Manage travelers").boundingBox()));
+  }
+  expect(places.size).toBe(1);
   await button(page, "Manage travelers").click();
   const roster = dialog(page, "Manage travelers");
   await guest(roster, "Priya");

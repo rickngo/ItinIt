@@ -91,7 +91,7 @@ test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
   await open(page);
   await expect(button(page, "Edit trip")).toBeEnabled();
   await button(page, "Legend").focus();
-  for (const label of ["Edit trip", "Share trip", "Account settings", "Settings"]) {
+  for (const label of ["Edit trip", "Manage travelers", "Share trip", "Account settings", "Settings"]) {
     await page.keyboard.press("Tab");
     const action = button(page, label);
     await expect(action).toBeFocused();
