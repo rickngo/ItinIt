@@ -26,7 +26,7 @@ The **Undo** and **Redo** icons cover your own saved trip changes in this open p
 
 ## Travelers and accounts
 
-Choose **Manage travelers**, the people button at the top right, to add guests. Once there are several travelers, switch names to view each itinerary. Viewing a plan leaves your account and access unchanged.
+Choose **Manage travelers**, the people button at the top right, to add travelers. Once there are several travelers, switch names to view each itinerary. Viewing a plan leaves your account and access unchanged.
 
 Open **Profile** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
 

@@ -126,7 +126,7 @@ export function NewPlan({ form }: { form: SplitFormState }) {
         ) : (
           <button type="button" className="activity-link" onClick={() => setAddOpen(true)}>
             <UserPlus size={16} />
-            Add guest
+            Add a traveler
           </button>
         ))}
       {visit && (

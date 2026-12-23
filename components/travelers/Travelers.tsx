@@ -405,14 +405,13 @@ export function Travelers({
       )}
       {!me && create}
       <div ref={guestArea}>
-        <strong>Add a guest</strong>
+        <strong>Add a traveler</strong>
         <GuestEntry
           people={roster}
           name={pending}
           setName={setPending}
           add={(name) => setGuests([...guests, { ...newRow(trip), name }])}
         />
-        <small>Guests can’t sign in.</small>
       </div>
     </>,
     editing && (

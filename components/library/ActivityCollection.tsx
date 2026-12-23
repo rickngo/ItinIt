@@ -237,34 +237,36 @@ export default function ActivityCollection({
             collapse={() => foldAll(true)}
           />
           <SortMenu choices={sortChoices(headers)} value={order} descending={descending} change={sort} />
-          <ViewMenu label="Columns" icon={<Columns3 size={16} />} className="outline-new columns-toggle">
-            {view === "list" && (
-              <span className="compact-columns-note">Widen the list to see every column.</span>
-            )}
-            {keys.slice(1).map((k) => (
-              <label key={k}>
-                <input
-                  type="checkbox"
-                  checked={!hidden.includes(k)}
-                  onChange={() =>
-                    update({
-                      ...settings,
-                      hidden: hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k],
-                    })
-                  }
-                />
-                {headers[k]}
-              </label>
-            ))}
-            <button
-              type="button"
-              className="activity-link"
-              onClick={() => update({ ...settings, hidden: undefined, widths: {} })}
-            >
-              Reset columns
-            </button>
-          </ViewMenu>
-          {layout}
+          <div className="tools view-tools">
+            <ViewMenu label="Columns" icon={<Columns3 size={16} />} className="tool columns-toggle">
+              {view === "list" && (
+                <span className="compact-columns-note">Widen the list to see every column.</span>
+              )}
+              {keys.slice(1).map((k) => (
+                <label key={k}>
+                  <input
+                    type="checkbox"
+                    checked={!hidden.includes(k)}
+                    onChange={() =>
+                      update({
+                        ...settings,
+                        hidden: hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k],
+                      })
+                    }
+                  />
+                  {headers[k]}
+                </label>
+              ))}
+              <button
+                type="button"
+                className="activity-link"
+                onClick={() => update({ ...settings, hidden: undefined, widths: {} })}
+              >
+                Reset columns
+              </button>
+            </ViewMenu>
+            {layout}
+          </div>
           {stored.failed && (
             <div className="filter-chips" role="alert">
               Couldn’t save grouping on this device.

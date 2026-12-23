@@ -79,9 +79,6 @@
 .activity-panel .form select:not([type="checkbox"]) {
   padding-right: 25px;
 }
-.activity-toolbar .columns-toggle {
-  margin-left: auto;
-}
 /* The new name takes the search field's place, so the list stays where it is. */
 .quick-activity {
   position: relative;
@@ -757,9 +754,6 @@ button.activity-link,
   .activity-toolbar > :is(.search-input, .quick-activity) {
     flex: 1 1 185px;
   }
-  .activity-toolbar .columns-toggle {
-    margin-left: 0;
-  }
   .list .activity-head {
     display: block;
   }
@@ -805,9 +799,6 @@ button.activity-link,
   }
   .activity-toolbar .columns-toggle {
     display: none;
-  }
-  .activity-toolbar .library-layout {
-    margin-left: auto;
   }
   .shelf-heading small {
     order: 1;

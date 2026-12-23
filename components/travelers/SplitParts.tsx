@@ -65,7 +65,7 @@ export function GuestEntry({
       <div className="plan-add">
         <input
           aria-label="Traveler name"
-          placeholder="Guest name"
+          placeholder="Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
@@ -82,7 +82,7 @@ export function GuestEntry({
       {duplicate ? (
         <small role="alert">That name is already on this trip.</small>
       ) : (
-        name.trim() && <small>Press Enter or Add traveler to include this guest.</small>
+        name.trim() && <small>Press Enter or Add traveler to include them.</small>
       )}
     </div>
   );
