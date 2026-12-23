@@ -103,7 +103,7 @@
   top: anchor(bottom, var(--menu-top));
   right: max(12px, anchor(right, 14px));
   margin: 6px 0 0;
-  width: min(342px, calc(100vw - 24px));
+  width: min(360px, calc(100vw - 24px));
   max-height: calc(100dvh - var(--menu-top) - 18px);
   padding: 12px 18px 14px;
   overflow: auto;
@@ -216,12 +216,12 @@
 .form .toggle {
   height: 36px;
 }
-.settings-row > :is(select, .toggle) {
+.settings-row :is(select, .toggle) {
   width: 158px;
   height: 32px;
   border-radius: var(--radius);
 }
-.settings-row > select {
+.settings-row select {
   padding: 4px 28px 4px 10px;
   border: 1px solid var(--field);
   background-color: var(--paper);
@@ -233,6 +233,17 @@
   height: 16px;
   margin: 0;
   accent-color: var(--action);
+}
+/* Two times share one row. */
+.settings-times {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.settings-row .settings-times select {
+  width: 88px;
+  padding: 4px 18px 4px 7px;
+  background-position: right 4px center;
 }
 /* A question mark after a name. Its hint explains the setting. */
 .help-mark {
@@ -285,18 +296,6 @@ button.settings-row:hover .settings-value {
   border-top: 1px solid var(--line);
   border-radius: 0;
   box-shadow: none;
-}
-/* Leave the focus ring unclipped. */
-#view-settings .ag-hours {
-  overflow: visible;
-}
-#view-settings .ag-hours > div {
-  margin: 0;
-}
-#view-settings .ag-hours input {
-  min-height: 36px;
-  margin-top: 4px;
-  border-radius: var(--radius);
 }
 #view-settings .ag-options footer {
   margin-top: 12px;

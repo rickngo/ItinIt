@@ -57,7 +57,7 @@ export function useAgendaSettings(trip: Trip, traveler: string, { person, owner,
   const on = (id?: string | null) => trip.travelers.find((t) => t.id === id)?.id;
   const follows = on(agenda.value.follows) ?? on(owner) ?? trip.travelers[0]?.id;
   const watch = everyone ? follows : person;
-  const [panel, setPanel] = useScoped<"hours" | "style" | undefined>(key, undefined);
+  const [panel, setPanel] = useScoped<"style" | undefined>(key, undefined);
   const [now, setNow] = useState<{ day: string; time: string }>();
   useEffect(() => {
     const clock = ownClock ?? travelClock(trip, watch);

@@ -117,21 +117,15 @@ test("keeps View settings below its toggle and scrollable on short screens", asy
   }
 });
 
-test("opens Planning hours and Card style as pages of the view settings", async ({ page }) => {
+test("opens Card style as a page of the view settings", async ({ page }) => {
   await open(page);
   await button(page, "View settings").click();
   const menu = page.locator("#view-settings");
-  for (const name of ["Planning hours", "Card style"]) {
-    await button(page, name).click();
-    await expect(menu.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(page.getByLabel("Grid zoom")).toHaveCount(0);
-    if (name === "Planning hours") {
-      for (const label of ["Start", "End"])
-        expect((await menu.getByLabel(label).boundingBox())!.width).toBeGreaterThan(100);
-    }
-    await button(page, "Back to view settings").click();
-    await expect(button(page, name)).toBeFocused();
-  }
+  await button(page, "Card style").click();
+  await expect(menu.getByRole("heading", { name: "Card style", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Grid zoom")).toHaveCount(0);
+  await button(page, "Back to view settings").click();
+  await expect(button(page, "Card style")).toBeFocused();
   await page.getByLabel("Grid zoom").selectOption("Compact");
   await expect(menu).toBeVisible();
 });

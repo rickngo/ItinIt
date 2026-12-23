@@ -233,7 +233,7 @@ test("everyone's calendar follows the owner until someone else is chosen", async
   await expect(page.getByText("Tokyo → Taipei time")).toBeVisible();
 
   await page.getByRole("button", { name: "View settings", exact: true }).click();
-  await page.locator(".help-mark").hover();
+  await page.locator(".help-mark").last().hover();
   await expect(page.locator(".hint")).toHaveText("The Everyone view shows the time where this traveler is.");
   const follows = page.getByLabel("Itinerary time", { exact: true });
   await expect(follows).toHaveValue(/^member-/);

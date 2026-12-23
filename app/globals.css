@@ -695,7 +695,7 @@ button:disabled {
 }
 .editing-cell select,
 .library-type,
-.settings-row > select,
+.settings-row select,
 .day-select select,
 .form select:not([type="checkbox"]) {
   appearance: none;

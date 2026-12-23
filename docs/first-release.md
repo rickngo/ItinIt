@@ -94,7 +94,7 @@ At any zoom, use side-by-side lanes when cards would cover one another. Keep eac
 
 In the grid, leave gaps visually quiet until hover or keyboard focus reveals the duration and **Add activity**. Between visits, also offer **Add transport**. Prefill the origin, destination and departure time from the surrounding visits where known. Let travelers correct these suggestions. Provide an equivalent touch action. **Focus mode** hides the sidebar, editing handles and secondary controls for review. Keep a clear way back to editing.
 
-Use **7 am to midnight** as the default planning hours. Let travelers set custom hours without a preset menu. Use these hours for **Fit day** and open-time indicators. Always include earlier and later scheduled plans. During an active trip, mark the current destination-local time on today’s column. Never move the grid automatically while someone is planning.
+Use **7 am to midnight** as the default planning hours. Let travelers choose any half hour as the start and end, right in the row in **View settings**. Use these hours for **Fit day** and open-time indicators. Always include earlier and later scheduled plans. During an active trip, mark the current destination-local time on today’s column. Never move the grid automatically while someone is planning.
 
 In the compact list, show the duration of gaps of 15 minutes or more and a subtle separator for shorter gaps. Selecting a gap starts scheduling. Use cues such as **Morning open** or **Afternoon open** for unscheduled portions before or after the day’s plans.
 

@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, CircleQuestionMark, Settings, X } from "lucide-react";
-import { formatTime } from "@/lib/model";
+import { formatTime, timeMinutes } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import type { Palette } from "../ui/CategoryColors";
+import { timeString } from "../ui/items";
 import { CardSample, cardSettings, type CardSettings } from "./AgendaCard";
 import { type AgendaSettings, type Controls, densities, zooms } from "./AgendaSettings";
 
@@ -63,7 +64,24 @@ export function ViewSettings({ settings, colors }: { settings: Controls; colors:
   );
 }
 
-const timeHelp = "The Everyone view shows the time where this traveler is.";
+/** A question mark after a setting's name, with what it does as its hint. */
+function Help({ children }: { children: string }) {
+  return <CircleQuestionMark size={14} className="help-mark" role="img" tabIndex={0} aria-label={children} />;
+}
+
+/** Every half hour of a day that begins at `from`, and the chosen time if it lies in between. */
+function times(from: number, chosen: string) {
+  const after = (minutes: number) => (minutes - from + 1440) % 1440;
+  const all = new Set([timeMinutes(chosen), ...Array.from({ length: 48 }, (_, i) => i * 30)]);
+  return [...all]
+    .sort((a, b) => after(a) - after(b))
+    .map(timeString)
+    .map((time) => (
+      <option key={time} value={time}>
+        {formatTime(time)}
+      </option>
+    ));
+}
 
 function Rows({ settings: s }: { settings: Controls }) {
   const names = useItineraryNames();
@@ -97,13 +115,21 @@ function Rows({ settings: s }: { settings: Controls }) {
           </select>
         </label>
       )}
-      <button className="settings-row" aria-label="Planning hours" onClick={() => s.setPanel("hours")}>
-        <span>Planning hours</span>
-        <span className="settings-value">
-          {formatTime(s.start)} – {formatTime(s.end)}
-          <ChevronRight size={16} aria-hidden="true" />
+      <div className="settings-row" role="group" aria-label="Planning hours">
+        <span>
+          Planning hours
+          <Help>Earlier and later plans stay visible.</Help>
         </span>
-      </button>
+        <span className="settings-times">
+          <select aria-label="Start" value={s.start} onChange={(e) => s.change({ start: e.target.value })}>
+            {times(0, s.start)}
+          </select>
+          –
+          <select aria-label="End" value={s.end} onChange={(e) => s.change({ end: e.target.value })}>
+            {times(timeMinutes(s.start) + 30, s.end)}
+          </select>
+        </span>
+      </div>
       <button className="settings-row" aria-label="Card style" onClick={() => s.setPanel("style")}>
         <span>Card style</span>
         <span className="settings-value">
@@ -114,7 +140,7 @@ function Rows({ settings: s }: { settings: Controls }) {
       <label className="settings-row">
         <span>
           Itinerary time
-          <CircleQuestionMark size={14} className="help-mark" role="img" tabIndex={0} aria-label={timeHelp} />
+          <Help>The Everyone view shows the time where this traveler is.</Help>
         </span>
         <select
           aria-label="Itinerary time"
@@ -135,16 +161,6 @@ function Rows({ settings: s }: { settings: Controls }) {
 
 function openPage(s: Controls, colors: Palette): Page | undefined {
   const back = () => s.setPanel(undefined);
-  function finish() {
-    back();
-    document.getElementById("view-settings")?.hidePopover();
-  }
-  if (s.panel === "hours")
-    return {
-      title: "Planning hours",
-      back,
-      content: <Hours settings={s} cancel={back} finish={finish} />,
-    };
   if (s.panel === "style")
     return {
       title: "Card style",
@@ -156,7 +172,8 @@ function openPage(s: Controls, colors: Palette): Page | undefined {
           close={back}
           apply={(value) => {
             s.saveCards(value);
-            finish();
+            back();
+            document.getElementById("view-settings")?.hidePopover();
           }}
         />
       ),
@@ -172,34 +189,6 @@ function Actions({ close, children }: { close: () => void; children: ReactNode }
       </button>
       <button className="primary">Apply</button>
     </footer>
-  );
-}
-
-function Hours({ settings, cancel, finish }: { settings: Controls; cancel: () => void; finish: () => void }) {
-  const [start, setStart] = useState(settings.start);
-  const [end, setEnd] = useState(settings.end);
-  return (
-    <form
-      className="ag-options ag-hours"
-      aria-label="Planning hours"
-      onSubmit={(e) => {
-        e.preventDefault();
-        settings.change({ start, end });
-        finish();
-      }}
-    >
-      <div>
-        <label>
-          Start{" "}
-          <input autoFocus required type="time" value={start} onChange={(e) => setStart(e.target.value)} />
-        </label>
-        <label>
-          End {end <= start && "(next day)"}{" "}
-          <input required type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
-        </label>
-      </div>
-      <Actions close={cancel}>Earlier and later plans stay visible.</Actions>
-    </form>
   );
 }
 

@@ -283,13 +283,13 @@ test("includes early trains and late-night visits in both views even outside cus
 }) => {
   await open(page);
   await openSettings(page);
-  await button(page, "Planning hours").click();
-  const hours = page.getByRole("form", { name: "Planning hours" });
+  const hours = page.getByRole("group", { name: "Planning hours" });
   await expect(hours.getByLabel("Start")).toHaveValue("07:00");
   await expect(hours.getByLabel("End")).toHaveValue("00:00");
-  await hours.getByLabel("Start").fill("09:00");
-  await hours.getByLabel("End").fill("20:00");
-  await button(page, "Apply").click();
+  await hours.getByLabel("Start").selectOption("09:00");
+  await expect(hours.getByLabel("End").getByRole("option").first()).toHaveText("9:30 AM");
+  await hours.getByLabel("End").selectOption("20:00");
+  await page.keyboard.press("Escape");
   await expect(page.locator(".ag-tick").first()).toHaveText("8 AM");
   await expect(page.locator(".ag-tick").last()).toHaveText("7 PM");
   await button(page, "Add transport").click();
