@@ -61,6 +61,15 @@ export async function open(page: Page, trip: Trip = sampleTrip) {
   await signIn(page, person.id);
 }
 
+/** Change the look of the app in Profile. */
+export async function chooseLook(page: Page, { theme, mode }: { theme?: string; mode?: "Light" | "Dark" }) {
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  const profile = page.getByRole("dialog", { name: "Profile" });
+  if (theme) await profile.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
+  if (mode) await profile.getByRole("button", { name: mode, exact: true }).click();
+  await profile.getByRole("button", { name: "Close dialog" }).click();
+}
+
 /** The Group or Sort button above a list, whose name ends with what is chosen. */
 export const menuButton = (page: Page, menu: "Filter" | "Group" | "Sort") =>
   page.getByRole("button", { name: new RegExp("^" + menu + "(:| ·|$)") }).filter({ visible: true });

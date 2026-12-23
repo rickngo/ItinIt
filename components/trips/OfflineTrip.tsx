@@ -18,7 +18,7 @@ import type { OfflineCopy } from "@/lib/offline";
 import Agenda from "../agenda/Agenda";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import { designColors } from "../ui/CategoryColors";
-import type { Design } from "../planner/Appearance";
+import type { Design } from "@/lib/accountSettings";
 import { Dialog } from "../ui/Dialog";
 import { ItineraryNames } from "../travelers/ItineraryNames";
 import { WebsiteLink } from "../ui/WebsiteLink";

@@ -4,6 +4,7 @@ import {
   endpointLabel,
   formatTime,
   localEndpoint,
+  type Route,
   type SavedActivity,
   ticketEndpoint,
   type TimeRange,
@@ -65,6 +66,7 @@ export default function LegFields({
   connection,
   ticket,
   reservedRoute,
+  home,
 }: {
   passengers: React.ReactNode;
   l: LegDraft;
@@ -80,6 +82,8 @@ export default function LegFields({
   connection: string;
   ticket?: TimeRange;
   reservedRoute?: string;
+  /** What a new flight starts with. */
+  home?: Route;
 }) {
   const [datesOpen, showArrival] = useState(false);
   const type = l.mode.subcategory ?? "";
@@ -108,10 +112,15 @@ export default function LegFields({
     if (!mode) return manage();
     const air = mode.subcategory === "Flight";
     const zoneAt = (place: string, current: string) => airportZone(place) || (unknown(place) ? "" : current);
-    const startZone = air ? zoneAt(l.from, l.start.zone) : flight ? zone : l.start.zone;
-    const endZone = air ? zoneAt(l.to, l.end.zone) : flight ? startZone : l.end.zone;
+    const suggested = !!home && flight && l.from === home.from && l.to === home.to;
+    const { from, to } =
+      home && air && !l.from && !l.to ? home : suggested && !air ? { from: "", to: "" } : l;
+    const startZone = air ? zoneAt(from, l.start.zone) : flight ? zone : l.start.zone;
+    const endZone = air ? zoneAt(to, l.end.zone) : flight ? startZone : l.end.zone;
     update({
       mode,
+      from,
+      to,
       start: { ...l.start, zone: startZone },
       end: { ...l.end, zone: endZone },
       duration:

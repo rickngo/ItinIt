@@ -36,14 +36,14 @@ import { type PlannerProps, usePlanner } from "./usePlanner";
 import { useTrips } from "../trips/useTrips";
 export default function Planner() {
   const store = useTrips();
-  const appearance = useAppearance();
+  const appearance = useAppearance(store.account);
   useOfflineShell();
   const { account, trips, offline } = store;
   if (offline) return <OfflineTrip copy={offline} design={appearance.design} />;
   if (store.error) return <Unavailable message={store.error} retry={store.open} />;
   if (cloudConfigured && !trips) return <Opening />;
   if (!account || !trips) return <SignIn />;
-  if (!trips.length) return <NoTrips account={account} store={store} />;
+  if (!trips.length) return <NoTrips account={account} store={store} appearance={appearance} />;
   return <OpenTrip key={account.id} store={store} account={account} cloud={trips} appearance={appearance} />;
 }
 

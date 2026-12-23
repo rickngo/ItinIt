@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { choose, failNextSave, foldAll, menuButton, open, test } from "./app";
+import { chooseLook, choose, failNextSave, foldAll, menuButton, open, test } from "./app";
 import { coverage, defaultGuests, nightInfo, quoteAmounts } from "../lib/accommodation";
 import {
   addDays,
@@ -610,9 +610,7 @@ test("shows split comparison ranges and keeps hotel cards legible in dark mode",
   await page.setViewportSize({ width: 1280, height: 800 });
   await openStays(page, t);
   for (const n of [6, 7, 8, 9]) await expect(night(page, n)).toContainText("Comparing · 2 options");
-  await button(page, "Settings").click();
-  await button(page, "Dark").click();
-  await button(page, "Close settings").click();
+  await chooseLook(page, { mode: "Dark" });
   await button(page, "Card view").click();
   await expect(page.locator(".hotel-labels")).toBeHidden();
   await expect(page.locator(".hotel-rate")).toHaveText(/JPY.*18,000/);

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { failNextSave, menuButton, open, read, test, clickDay } from "./app";
+import { chooseLook, failNextSave, menuButton, open, read, test, clickDay } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -89,10 +89,9 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
   await page.getByLabel("Library type").selectOption("hotel");
   await button(page, "Collapse sidebar").click();
-  await button(page, "Settings").click();
-  await button(page, "Dark").click();
+  await chooseLook(page, { mode: "Dark" });
   await page.reload();
-  await button(page, "Settings").click();
+  await button(page, "Profile").click();
   await expect(button(page, "Dark")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.keyboard.press("Escape");
@@ -156,9 +155,7 @@ test("puts the same plus right after the title on the three desktop tabs", async
     [800, "Rosewood"],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
-    await button(page, "Settings").click();
-    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
-    await button(page, "Close settings").click();
+    await chooseLook(page, { theme });
     const positions = [];
     for (const [tab, name] of [
       ["Activities", "New activity"],
@@ -297,7 +294,7 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   for (const width of [1440, 1280, 1024, 800, 390]) {
     await page.setViewportSize({ width, height: 640 });
     const switcher = width <= 730 ? "My trips" : name + " · My trips";
-    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Profile", "Settings"]) {
+    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Profile"]) {
       await expect(button(page, label)).toBeInViewport({ ratio: 0.99 });
     }
     await expect(page.locator(".save-state")).toHaveText("Saved");
@@ -328,7 +325,7 @@ test("opens a saved website from the activity and its visits", async ({ page }) 
 
 test("keeps area names visible in narrow day columns", async ({ page }) => {
   await open(page);
-  await button(page, "Settings").click();
+  await button(page, "View settings").click();
   await page.getByLabel("Visible days").selectOption("7");
   await page.keyboard.press("Escape");
   for (const width of [1280, 1024]) {

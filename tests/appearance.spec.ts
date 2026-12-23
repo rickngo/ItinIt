@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { account, open, read, test, tripId, clickDay } from "./app";
+import { account, chooseLook, open, read, test, tripId, clickDay } from "./app";
 import { uid } from "./cloudFixture";
 import { validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
@@ -30,7 +30,7 @@ test("keeps theme, light level and illustration personal without changing trips 
   await expect(page.locator(".trip-art .mountains")).toBeVisible();
   await expect(event).toHaveCSS("--ag-accent", "#c44267");
   const before = await trips(page);
-  await button(page, "Settings").press("Enter");
+  await button(page, "Profile").press("Enter");
   await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("daybreak");
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
   await expect(page.locator(".trip-art .blossom")).toBeVisible();
@@ -40,14 +40,14 @@ test("keeps theme, light level and illustration personal without changing trips 
   await page.getByLabel("Trip illustration").uncheck();
   await button(page, "Light").click();
   await page.keyboard.press("Escape");
-  await expect(button(page, "Settings")).toBeFocused();
+  await expect(button(page, "Profile")).toBeFocused();
   expect(await trips(page)).toBe(before);
   await page.reload();
   await expect(html).toHaveAttribute("data-design", "rosewood");
   await expect(html).toHaveAttribute("data-theme", "light");
   await expect(page.locator(".trip-art")).toHaveCount(0);
   await expect(event).toHaveCSS("--ag-accent", "#c44267");
-  await button(page, "Settings").click();
+  await button(page, "Profile").click();
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Daybreak" });
   await expect(html).toHaveAttribute("data-design", "daybreak");
   await expect(button(page, "Light")).toHaveAttribute("aria-pressed", "true");
@@ -58,22 +58,14 @@ test("recovers a failed theme preference and follows the top navigation order", 
   await page.setViewportSize({ width: 1024, height: 640 });
   await open(page);
   await expect(page.locator("html")).toHaveAttribute("data-design", "daybreak");
-  await page.evaluate(() => {
-    const write = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key === "itinit.design") {
-        Storage.prototype.setItem = write;
-        throw Error("Device full");
-      }
-      write.call(this, key, value);
-    };
-  });
-  await button(page, "Settings").click();
+  await page.route("**/rpc/itinit_save_settings", (route) => route.abort(), { times: 1 });
+  await button(page, "Profile").click();
+  const alert = page.getByRole("dialog", { name: "Profile" }).getByRole("alert");
   await page.getByLabel("Theme", { exact: true }).selectOption({ label: "Rosewood" });
-  await expect(page.locator("#settings-menu").getByRole("alert")).toContainText("until you reload");
+  await expect(alert).toContainText("on this device only");
   await expect(page.locator("html")).toHaveAttribute("data-design", "rosewood");
-  await button(page, "Retry saving").click();
-  await expect(page.locator("#settings-menu").getByRole("alert")).toHaveCount(0);
+  await button(page, "Retry").click();
+  await expect(alert).toHaveCount(0);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-design", "rosewood");
   await page.getByRole("link", { name: "ItinIt home" }).focus();
@@ -90,7 +82,7 @@ test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
   await open(page);
   await expect(button(page, "Edit trip")).toBeEnabled();
   await button(page, "Legend").focus();
-  for (const label of ["Edit trip", "Manage travelers", "Share trip", "Profile", "Settings"]) {
+  for (const label of ["Edit trip", "Manage travelers", "Share trip", "Profile"]) {
     await page.keyboard.press("Tab");
     const action = button(page, label);
     await expect(action).toBeFocused();
@@ -99,10 +91,10 @@ test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
   }
 });
 
-test("keeps Settings below its toggle and scrollable on short screens", async ({ page }) => {
+test("keeps View settings below its toggle and scrollable on short screens", async ({ page }) => {
   await open(page);
-  const toggle = button(page, "Settings");
-  const menu = page.getByRole("dialog", { name: "Settings" });
+  const toggle = button(page, "View settings");
+  const menu = page.getByRole("dialog", { name: "View settings" });
   for (const [width, height] of [
     [1440, 900],
     [1024, 640],
@@ -116,26 +108,28 @@ test("keeps Settings below its toggle and scrollable on short screens", async ({
     const panel = (await menu.boundingBox())!;
     expect(panel.y).toBeGreaterThanOrEqual(trigger.y + trigger.height);
     expect(panel.y + panel.height).toBeLessThanOrEqual(height);
-    await button(page, "Dark").click();
-    await expect(button(page, "Dark")).toBeInViewport();
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    await button(page, "Card style").click();
+    await button(page, "Back to view settings").click();
+    await expect(button(page, "Card style")).toBeInViewport();
     await toggle.click();
     await expect(menu).toBeHidden();
   }
 });
 
-test("opens Planning hours and Card style as pages of one settings menu", async ({ page }) => {
+test("opens Planning hours and Card style as pages of the view settings", async ({ page }) => {
   await open(page);
-  await button(page, "Settings").click();
-  const menu = page.locator("#settings-menu");
+  await button(page, "View settings").click();
+  const menu = page.locator("#view-settings");
   for (const name of ["Planning hours", "Card style"]) {
     await button(page, name).click();
     await expect(menu.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(page.getByLabel("Theme", { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel("Grid zoom")).toHaveCount(0);
     if (name === "Planning hours") {
       for (const label of ["Start", "End"])
         expect((await menu.getByLabel(label).boundingBox())!.width).toBeGreaterThan(100);
     }
-    await button(page, "Back to settings").click();
+    await button(page, "Back to view settings").click();
     await expect(button(page, name)).toBeFocused();
   }
   await page.getByLabel("Grid zoom").selectOption("Compact");
@@ -167,11 +161,8 @@ test("tints regular visits and matches possible stops to the active theme", asyn
   const event = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" }).first();
   const stops = page.locator('[data-hint="Possible stops"]').first();
   for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
-    await button(page, "Settings").click();
-    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
-    for (const mode of ["Light", "Dark"]) {
-      await button(page, mode).click();
-      await page.keyboard.press("Escape");
+    for (const mode of ["Light", "Dark"] as const) {
+      await chooseLook(page, { theme, mode });
       const expected = await event.evaluate((card) => {
         const probe = document.createElement("span");
         probe.style.color = "var(--action)";
@@ -185,7 +176,6 @@ test("tints regular visits and matches possible stops to the active theme", asyn
       await expect(stops).toHaveCSS("color", expected.color);
       await stops.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath(theme + "-" + mode + ".png") });
-      if (mode === "Light") await button(page, "Settings").click();
     }
   }
 });
@@ -204,8 +194,8 @@ test("uses two corner sizes and the same shapes in every theme", async ({ page }
     });
   const views: Record<string, string[][]> = {};
   for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
-    await button(page, "Settings").click();
-    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
+    await chooseLook(page, { theme });
+    await button(page, "View settings").click();
     (views.Settings ??= []).push(await shapes());
     await page.keyboard.press("Escape");
     for (const tab of ["Activities", "Stays", "Transport", "Itinerary"]) {

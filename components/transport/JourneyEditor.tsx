@@ -19,12 +19,21 @@ import type { VisitEditor } from "../planner/useVisitPanels";
 import { PanelHeader } from "../library/ActivityPanel";
 import { clearMarks, markField } from "../ui/markField";
 import { RemoveDialog } from "../ui/RemoveDialog";
-import { blankLeg, changes, inspectLegs, type LegDraft, openJourney, routeName } from "./journeyDraft";
+import {
+  blankLeg,
+  changes,
+  homeRoute,
+  inspectLegs,
+  type LegDraft,
+  openJourney,
+  routeName,
+} from "./journeyDraft";
 import LegFields from "./LegFields";
 import ModeDialog from "./ModeDialog";
 
 export default function JourneyEditor({
   editor,
+  homeAirport,
   visible,
   busy,
   cancel,
@@ -34,6 +43,7 @@ export default function JourneyEditor({
   saveMode,
 }: {
   editor: VisitEditor;
+  homeAirport?: string;
   visible: boolean;
   busy: boolean;
   cancel: () => void;
@@ -278,6 +288,7 @@ export default function JourneyEditor({
                 presets={presets}
                 custom={custom}
                 manage={(mode) => setManage({ index: i, mode })}
+                home={original || i ? undefined : homeRoute(t, homeAirport, person)}
                 zone={t.timeZone}
                 time={check.time}
                 connection={check.connection}
