@@ -22,6 +22,8 @@ test("retains a visit note across all three themes, dark mode, a paused draft an
   await notes.fill(text);
   const persisted = async () => JSON.stringify(await read(page));
   const before = await persisted();
+  const banner = () => page.locator(".trip-art").boundingBox();
+  const initialBanner = await banner();
   for (const theme of ["Explorer", "Rosewood", "Daybreak"]) {
     await button(page, "Settings").click();
     await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
@@ -34,6 +36,7 @@ test("retains a visit note across all three themes, dark mode, a paused draft an
   await button(page, "Close panel").click();
   await button(page, "Transport").click();
   await expect(button(page, "Resume")).toHaveAccessibleDescription(/Morning coffee/);
+  expect(await banner()).toEqual(initialBanner);
   expect(await persisted()).toBe(before);
   await button(page, "Resume").press("Enter");
   await expect(notes).toHaveValue(text);

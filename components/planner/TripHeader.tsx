@@ -26,6 +26,7 @@ function ViewTools({ planner }: { planner: Planner }) {
     agenda,
     asking,
     colors,
+    compact,
     disabled,
     draftLabel,
     editingColors,
@@ -48,6 +49,7 @@ function ViewTools({ planner }: { planner: Planner }) {
     trip,
     unfinished,
   } = planner;
+  const canResume = Boolean(resumable || (unfinished && !sideOpen));
   const resumeLabel = !resumable
     ? "Unfinished activity"
     : paused.length > 1
@@ -55,12 +57,13 @@ function ViewTools({ planner }: { planner: Planner }) {
       : "Unsaved " + draftLabel(resumable);
   return (
     <div className="trip-view-tools">
-      {/* These come and go, so they sit first and leave the other buttons in place. */}
+      {/* These come and go. On desktop each keeps its place, so nothing beside them moves. */}
       <SaveState planner={planner} />
-      {(resumable || (unfinished && !sideOpen)) && (
+      {(canResume || !compact) && (
         <button
           type="button"
           className="icon resume-draft"
+          style={canResume ? undefined : { visibility: "hidden" }}
           aria-label="Resume"
           aria-description={resumeLabel}
           data-hint={resumeLabel}
