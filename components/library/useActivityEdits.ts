@@ -16,7 +16,7 @@ export const labels = {
   subRegion: "Subregion",
   category: "Category",
   subcategory: "Subcategory",
-  duration: "Default duration",
+  duration: "Usual duration",
   location: "Address",
   tags: "Custom categories",
   activityNotes: "Notes",
@@ -82,7 +82,7 @@ function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Value
     duration !== undefined &&
     (!Number.isInteger(duration) || duration < 1 || duration > MAX_SUGGESTED_DURATION)
   )
-    throw new FieldError("duration", "Duration must be 1 to 1,439 whole minutes.");
+    throw new FieldError("duration", "Usual duration must be 1 to 1,439 whole minutes.");
   if (
     changes.url !== undefined &&
     v.url.trim() &&

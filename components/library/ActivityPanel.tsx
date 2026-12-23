@@ -228,7 +228,6 @@ export function ManageGeneral({
       <PanelHeader title="Reusable activities" close={close} disabled={busy} />
       <div className="form activity-fields">
         <div className="panel-inputs">
-          <small>For new visits in this trip</small>
           {reusableActivities(trip).map((activity) => (
             <div key={activity.id}>
               <div className="fields">

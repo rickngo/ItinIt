@@ -165,8 +165,10 @@ test("a grid click uses the slot and the saved activity's duration; cancel leave
   const dialog = page.getByRole("dialog");
   await page.getByLabel("Activity name").fill("Garden drawing");
   await page.getByLabel("Activity name").press("Enter");
-  await page.getByLabel("Duration (min)").fill("45");
-  await expect(page.getByText("Default duration saved")).toBeVisible();
+  await page.getByText("More", { exact: true }).click();
+  await expect(page.getByLabel("Usual duration (min)")).toHaveValue("");
+  await page.getByLabel("Usual duration (min)").fill("45");
+  await expect(page.getByText("Usual duration saved")).toBeVisible();
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   const day = page.locator('[data-ag-day="2027-04-07"]');
   const tick = page.getByText("4 PM", { exact: true }).and(page.locator(".ag-tick"));
@@ -310,7 +312,8 @@ test("two visits keep separate dates, notes, bookings and times across a default
   await expect(first).toContainText("2 visits");
   await expect(first).toContainText("1 booked");
   await first.locator(".placement").click();
-  await panel.getByLabel("Duration (min)").fill("90");
+  await panel.getByText("More", { exact: true }).click();
+  await panel.getByLabel("Usual duration (min)").fill("90");
   await panel.getByLabel("Notes · shared across visits").fill("Research");
   await expect(panel.locator(".activity-feedback")).toContainText("saved");
   const visits = page.locator(".visit-line");
@@ -372,10 +375,12 @@ test("filters by interest and status, groups, resizes and hides fields", async (
   await button("Resize Activity").press("ArrowRight");
   expect((await name.boundingBox())!.width).toBeGreaterThan(width);
   await button("Columns").click();
-  await page.getByRole("checkbox", { name: "Duration", exact: true }).uncheck();
-  await expect(page.locator(".activity-col-duration")).toHaveCount(0);
+  const duration = page.locator(".activity-col-duration");
+  await expect(duration).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Usual duration", exact: true }).check();
+  await expect(duration).toHaveText("—");
   await button("Reset columns").click();
-  await expect(page.locator(".activity-col-duration")).toBeVisible();
+  await expect(duration).toHaveCount(0);
 });
 
 test("schedules directly from the sidebar, recovers a failed visit and undoes just that placement", async ({
@@ -416,8 +421,8 @@ test("edits a General routine without moving existing visits or adding it to res
   await button("Manage").click();
   const panel = page.locator(".activity-panel");
   await panel.getByLabel("Name", { exact: true }).first().fill("Rest");
-  await panel.getByLabel("Duration (min)").first().fill("40");
-  await expect(panel.getByText(/Default duration saved/)).toBeVisible();
+  await panel.getByLabel("Usual duration (min)").first().fill("40");
+  await expect(panel.getByText(/Usual duration saved/)).toBeVisible();
   await button("Close panel").click();
   await page.reload();
   await page
