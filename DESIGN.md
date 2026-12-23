@@ -129,6 +129,7 @@ At 600 CSS pixels and below, the phone layout applies and the sidebar opens in t
 - **Do** put the subcategory icon immediately before the title and preserve a booking indicator in every card style.
 - **Do** show draft, saving, saved and failed states accurately. Place a change summary and explicit action beside consequential edits.
 - **Do** offer keyboard and touch alternatives to drag, resize and hover.
+- **Do** mark where a dragged card will land with the `--selected` fill, the same for a day, a cell or an outing, with no added outline.
 - **Do** compare real app screenshots from before and after a change. Use Impeccable only when the user explicitly asks for it.
 
 ### Don't

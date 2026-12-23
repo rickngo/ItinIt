@@ -544,8 +544,16 @@ test("marks only the Anytime cell a visit is dragged over", async ({ page }) => 
   await cells.nth(1).hover();
   await cells.nth(1).hover();
   await expect(cells.nth(1)).toHaveAttribute("data-drop", "true");
+  const fill = await cells.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor);
   await expect(page.locator('.ag-strip-cell[data-drop="true"]')).toHaveCount(1);
   await expect(page.locator(".ag-column.ag-over")).toHaveCount(0);
+  // A day under the card looks the same.
+  for (const y of [20, 30])
+    await page
+      .locator(".ag-column")
+      .nth(1)
+      .hover({ position: { x: 20, y } });
+  await expect(page.locator(".ag-column.ag-over")).toHaveCSS("background-color", fill);
   await page.mouse.up();
   await expect(page.locator('.ag-strip-cell[data-drop="true"]')).toHaveCount(0);
 });

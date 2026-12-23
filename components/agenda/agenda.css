@@ -746,8 +746,7 @@ button.ag-event-title {
 }
 /* Dragging over a Stay or Anytime cell marks where the card will land. */
 .ag-strip .ag-strip-cell[data-drop="true"] {
-  background: color-mix(in srgb, var(--action) 14%, var(--paper));
-  box-shadow: inset 0 0 0 2px var(--action);
+  background: var(--selected);
 }
 .ag-anytime button[aria-expanded] {
   display: flex;
