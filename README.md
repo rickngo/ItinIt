@@ -30,7 +30,7 @@ npx playwright install chromium
 npm test
 ```
 
-`npm run test:rules` runs the tests tagged `@rules`. They need no browser or build, so they finish in seconds. Tag a new test that way when it doesn't open a page, and check rules such as error messages, sorting and dates there instead of through a form. Browser tests are for what a traveler does. Start them from a prepared trip ([tests/trips.ts](tests/trips.ts)) unless filling in the form is what you test. Tests run side by side, so each one needs its own account and trip. GitHub runs the type check, the linter and all tests on every push to `codex/beta` and `main` ([workflow](.github/workflows/checks.yml)).
+`npm run test:rules` runs the tests tagged `@rules`. They need no browser or build, so they finish in seconds. Tag a new test that way when it doesn't open a page, and check rules such as error messages, sorting and dates there instead of through a form. Browser tests are for what a traveler does. Start them from a prepared trip ([tests/trips.ts](tests/trips.ts)) unless filling in the form is what you test. Tests run side by side, so each one needs its own account and trip. GitHub runs the type check, the linter and all tests, split over three machines, on every push to `codex/beta` and `main` ([workflow](.github/workflows/checks.yml)).
 
 For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100 and 3165 free so Playwright can start the app and a [local cloud fixture](tests/cloudFixture.ts). The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 
