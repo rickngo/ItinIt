@@ -1,7 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { formatTime, localEndpoint, type VisitItem } from "@/lib/model";
+import { areaLabel, formatTime, localEndpoint, type VisitItem } from "@/lib/model";
 import { itemIcon } from "../ui/itemIcons";
 import { categoryNames, iconLabel } from "../ui/items";
 import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
@@ -115,7 +115,7 @@ export function VisitCard({
       participants={participants}
       category={categoryNames[item.category]}
       duration={durationLabel(end - start)}
-      location={location || item.region}
+      location={item.category === "transport" ? location : areaLabel(item.region, item.subRegion)}
       attending={item.unusualAttendance ? item.attendeeIds.length : undefined}
       conflict={item.conflict || item.crossing}
       decision={decision}

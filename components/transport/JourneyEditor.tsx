@@ -17,6 +17,7 @@ import { saveJourney } from "@/lib/planning";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import type { VisitEditor } from "../planner/useVisitPanels";
 import { PanelHeader } from "../library/ActivityPanel";
+import { clearMarks, markField } from "../ui/markField";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { blankLeg, changes, inspectLegs, type LegDraft, openJourney, routeName } from "./journeyDraft";
 import LegFields from "./LegFields";
@@ -175,9 +176,7 @@ export default function JourneyEditor({
     if (editor.dirty && editor.journeyError !== (error || problem)) dirty(error || problem);
   }, [editor.dirty, editor.journeyError, error, problem, dirty]);
   function change(next: LegDraft[]) {
-    form.current
-      ?.querySelectorAll('[aria-describedby="' + errorId + '"]')
-      .forEach((el) => el.removeAttribute("aria-describedby"));
+    clearMarks(form.current, errorId);
     setLegs(next);
     dirty();
     fail("");
@@ -190,14 +189,7 @@ export default function JourneyEditor({
     attempt(true);
     if (invalid) {
       const fieldset = form.current?.querySelectorAll("fieldset")[invalid.index];
-      const target = fieldset?.querySelector<HTMLElement>('[data-field="' + invalid.field + '"]');
-      const details = target?.closest("details");
-      if (details) details.open = true;
-      requestAnimationFrame(() => {
-        target?.setAttribute("aria-describedby", errorId);
-        target?.focus();
-      });
-      return;
+      return markField(fieldset, invalid.field, errorId);
     }
     try {
       const next = proposal();

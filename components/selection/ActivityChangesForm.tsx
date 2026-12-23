@@ -116,28 +116,33 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
               ...new Set(base.activities.flatMap((a) => (a.subRegion ? [a.subRegion] : []))),
             ])}
           </div>
-          <label>
-            Suggested duration (minutes)
-            <input
-              type="number"
-              min={1}
-              max={MAX_SUGGESTED_DURATION}
-              value={fields.duration ?? ""}
-              disabled={fields.duration === null}
-              placeholder={fields.duration === null ? "60" : "Keep current"}
-              onChange={(e) =>
-                set({ ...fields, duration: e.target.value ? Number(e.target.value) : undefined })
-              }
-            />
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={fields.duration === null}
-              onChange={(e) => set({ ...fields, duration: e.target.checked ? null : undefined })}
-            />{" "}
-            Use the one-hour default
-          </label>
+          <details>
+            <summary>More</summary>
+            <div className="extra">
+              <label>
+                Usual duration (min)
+                <input
+                  type="number"
+                  min={1}
+                  max={MAX_SUGGESTED_DURATION}
+                  value={fields.duration ?? ""}
+                  disabled={fields.duration === null}
+                  placeholder={fields.duration === null ? "Clear value" : "Keep current"}
+                  onChange={(e) =>
+                    set({ ...fields, duration: e.target.value ? Number(e.target.value) : undefined })
+                  }
+                />
+              </label>
+              <label className="check clear-choice">
+                <input
+                  type="checkbox"
+                  checked={fields.duration === null}
+                  onChange={(e) => set({ ...fields, duration: e.target.checked ? null : undefined })}
+                />{" "}
+                Clear usual duration
+              </label>
+            </div>
+          </details>
           <p>Existing visits keep their times, notes and bookings.</p>
         </div>
         <ConfirmChange

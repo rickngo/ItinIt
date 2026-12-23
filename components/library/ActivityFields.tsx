@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Check, Pencil } from "lucide-react";
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
@@ -36,7 +36,7 @@ export function ActivityField({
     : field === "title"
       ? "Name"
       : field === "duration"
-        ? "Duration (min)"
+        ? labels.duration + " (min)"
         : field === "activityNotes"
           ? activity.kind === "hotel"
             ? "Hotel notes"
@@ -44,6 +44,7 @@ export function ActivityField({
           : labels[field];
   const invalid = edits.draft(activity.id)?.invalid === field;
   const props = {
+    "data-field": field,
     "aria-invalid": invalid || undefined,
     "aria-describedby": invalid ? "field-error-" + activity.id : undefined,
     "aria-label": label,
@@ -75,7 +76,13 @@ export function ActivityField({
     ) : field === "activityNotes" ? (
       <textarea {...props} rows={3} placeholder="What’s worth remembering?" />
     ) : field === "duration" ? (
-      <input {...props} type="number" min={1} max={MAX_SUGGESTED_DURATION} placeholder="60" />
+      <input
+        {...props}
+        type="number"
+        min={1}
+        max={MAX_SUGGESTED_DURATION}
+        placeholder={inline ? "—" : "Optional"}
+      />
     ) : (
       <>
         <input
@@ -109,6 +116,9 @@ export function ActivityField({
 /** Every field an activity or hotel has besides its name, in one order everywhere. */
 export function ActivityFieldSet({ trip, activity, edits, interest }: FieldProps & { interest?: ReactNode }) {
   const values = edits.values(activity);
+  const invalid = edits.draft(activity.id)?.invalid === "duration";
+  // Emptying the field leaves the section open, so nothing jumps.
+  const [more, setMore] = useState(!!values.duration);
   const field = (field: Field) => <ActivityField {...{ field, trip, activity, edits }} />;
   return (
     <>
@@ -131,17 +141,19 @@ export function ActivityFieldSet({ trip, activity, edits, interest }: FieldProps
             {field("category")}
             {field("subcategory")}
           </div>
-          <div className="fields">
-            {field("duration")}
-            {interest}
-          </div>
-          <small>For new visits</small>
+          {interest}
         </>
       )}
       {field("location")}
       {field("activityNotes")}
       {field("url")}
       <WebsiteLink url={values.url} />
+      {activity.kind !== "hotel" && (
+        <details open={more || invalid} onToggle={(e) => setMore(e.currentTarget.open)}>
+          <summary>More</summary>
+          <div className="extra">{field("duration")}</div>
+        </details>
+      )}
     </>
   );
 }

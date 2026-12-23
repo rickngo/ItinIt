@@ -48,27 +48,39 @@ export function useTrips() {
   const writes = useRef(0);
   const loading = useRef(false);
   const wanted = useRef(false);
+  /** Ends the pause after a failed load, so that the next attempt starts now. */
+  const wake = useRef<(() => void) | undefined>(undefined);
   // Signals that arrived while the planner was writing, by trip. Most are about its own saves.
   const heard = useRef(new Map<string, number>());
 
   const refresh = useCallback(async () => {
     wanted.current = true;
-    if (loading.current || lock.current) return;
+    if (loading.current) return wake.current?.();
+    if (lock.current) return;
     loading.current = true;
-    try {
-      while (wanted.current && !lock.current) {
-        wanted.current = false;
-        const before = writes.current;
+    let pause = 1000;
+    while (wanted.current && !lock.current) {
+      wanted.current = false;
+      const before = writes.current;
+      try {
         const rows = await loadCloudTrips();
         // A list that raced a save can miss a new trip. Ask again.
         if (lock.current || writes.current !== before) wanted.current = true;
         else setIncoming(rows);
+      } catch {
+        // Try again after a second, then less and less often. After a minute, the next
+        // signal, focus or reconnection starts over. A save reports its own failure.
+        if (pause > 32_000) break;
+        wanted.current = true;
+        await new Promise<void>((resolve) => {
+          wake.current = resolve;
+          window.setTimeout(resolve, pause);
+        });
+        wake.current = undefined;
+        pause *= 2;
       }
-    } catch {
-      // The next signal, focus or reconnection tries again. A save reports its own failure.
-    } finally {
-      loading.current = false;
     }
+    loading.current = false;
   }, []);
 
   const open = useCallback(() => {
@@ -132,6 +144,9 @@ export function useTrips() {
     document.addEventListener("visibilitychange", returned);
     return () => {
       stop();
+      // Nobody is waiting for this account's trips anymore.
+      wanted.current = false;
+      wake.current?.();
       window.removeEventListener("focus", returned);
       window.removeEventListener("online", returned);
       document.removeEventListener("visibilitychange", returned);

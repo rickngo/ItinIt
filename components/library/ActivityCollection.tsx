@@ -26,9 +26,11 @@ import {
   type Column,
   columns,
   compare,
+  compareColumn,
   facets,
   groupFields,
   hasMultipleRegions,
+  hiddenColumns,
   matches,
 } from "./activityRows";
 import { CollectionRow, type FocusTarget, type InlineEdit } from "./CollectionRow";
@@ -97,7 +99,7 @@ export default function ActivityCollection({
     const row = scroller.current?.querySelector<HTMLElement>('[data-selected="true"]');
     if (row?.offsetWidth) row.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected, view]);
-  const { sort: order = "name", widths = {}, hidden = [] } = settings;
+  const { sort: order = "name", widths = {}, hidden = hiddenColumns } = settings;
   const preference = "itinit.group.activities." + viewer;
   const stored = useStored(preference);
   const preferred: ActivityGroup = groupFields.find((field) => field === stored.value) ?? "";
@@ -115,7 +117,7 @@ export default function ActivityCollection({
     if (order === "category" && field === "category") return row.a.subcategory ?? "";
     return row[order];
   }
-  rest.sort((a, b) => (descending ? -1 : 1) * compare(sortValue(a), sortValue(b)) || compare(a.name, b.name));
+  rest.sort((a, b) => compareColumn(sortValue(a), sortValue(b), descending) || compare(a.name, b.name));
   const groups = activityGroups(rest, field);
   // Searching exposes matches without changing which sections were open before.
   const [folded, setFolded] = useState(new Set<string>());
@@ -284,9 +286,7 @@ export default function ActivityCollection({
           </select>
           <ViewMenu label="Columns" icon={<Columns3 size={16} />} className="outline-new columns-toggle">
             {view === "list" && (
-              <span className="compact-columns-note">
-                Widen the list to see location, category and duration.
-              </span>
+              <span className="compact-columns-note">Widen the list to see every column.</span>
             )}
             {keys.slice(1).map((k) => (
               <label key={k}>
@@ -306,7 +306,7 @@ export default function ActivityCollection({
             <button
               type="button"
               className="activity-link"
-              onClick={() => update({ ...settings, hidden: [], widths: {} })}
+              onClick={() => update({ ...settings, hidden: undefined, widths: {} })}
             >
               Reset columns
             </button>

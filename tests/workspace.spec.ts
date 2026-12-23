@@ -373,6 +373,28 @@ test("lists every area of a day on hover and keyboard focus", async ({ page }) =
   await expect(list).toHaveCount(0);
 });
 
+test("a day's list of places stays with its day while the calendar scrolls", async ({ page }) => {
+  await open(page);
+  const day = page.locator('[data-ag-header="2027-04-06"] button.ag-place');
+  const list = page.locator(".day-places:popover-open");
+  const gap = async () => {
+    const [name, box] = [(await day.boundingBox())!, (await list.boundingBox())!];
+    return [Math.round(box.x - name.x), Math.round(box.y - name.y - name.height)];
+  };
+  await day.click();
+  expect(await gap()).toEqual([-10, 8]);
+  const before = (await day.boundingBox())!.x;
+  await page.locator(".ag-scroll").evaluate((box) => (box.scrollLeft += 120));
+  await expect.poll(async () => (await day.boundingBox())!.x).toBeLessThan(before - 50);
+  await expect.poll(gap).toEqual([-10, 8]);
+  // Never past the window's edges.
+  await page.setViewportSize({ width: 1200, height: 420 });
+  await expect.poll(async () => (await gap())[1]).toBe(8);
+  const box = (await list.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(420);
+  expect(box.x + box.width).toBeLessThanOrEqual(1200);
+});
+
 test("gives every side panel the same width", async ({ page }) => {
   await open(page);
   const panel = page.locator(".activity-panel:not([hidden])");
