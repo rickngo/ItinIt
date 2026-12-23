@@ -318,7 +318,7 @@ button.settings-row:hover .settings-value {
     min-height: 48px;
     padding: 7px 15px;
   }
-  .board-heading .agenda-controls :is(.day-select, .ag-focus, .ag-display > .outline-new, .ag-views) {
+  .board-heading .agenda-controls :is(.day-select, .ag-focus, .ag-views) {
     border: 0;
     box-shadow: none;
   }
