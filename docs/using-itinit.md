@@ -12,7 +12,7 @@ Open the gear and use **View** for visible days, grid zoom, planning hours and c
 
 In the desktop **Library**, choose the plus beside the heading and press Enter after typing a name. Open a row for details or use its calendar button to schedule it. Leave the time blank to put the visit in **Anytime**. Open its dated row to give it a time, or choose **Add another visit** to repeat it. Open the heading to choose **Stays**, **Transport** or **All types** and change what you can search and add.
 
-In **Activities**, switch between **List** and **Gallery**. Group by region, subregion, category or planning status. Your browser remembers the grouping. Search reveals matches inside collapsed groups. Clear the search to restore the groups you had open. **Select all shown** includes only visible matches. You can select a recently added idea outside the current filters individually. Open an itinerary date to review existing visits or use the calendar-plus button to add a visit.
+In **Activities**, switch between **List** and **Gallery**. Group by region, subregion, category or status. Your browser remembers the grouping. Search reveals matches inside collapsed groups. Clear the search to restore the groups you had open. **Select all shown** includes only visible matches. You can select a recently added idea outside the current filters individually. Open an itinerary date to review existing visits or use the calendar-plus button to add a visit.
 
 In **Activities**, choose **Select → Edit activities** for shared categories, subcategories, regions, subregions and suggested durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
 

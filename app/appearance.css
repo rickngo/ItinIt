@@ -592,7 +592,7 @@ button.settings-row:hover .settings-value {
 /* The header and agenda toolbar share one icon button. Only its state changes its look. */
 @media (min-width: 731px) {
   .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button),
-  .collection-heading .select-plans,
+  .activity-head .select-plans,
   .agenda-tools .board-heading :is(.agenda-nav .icon, .ag-today, .select-plans, .ag-extra, .ag-focus) {
     display: inline-flex;
     align-items: center;
@@ -609,7 +609,7 @@ button.settings-row:hover .settings-value {
     color: var(--ink);
     box-shadow: none;
   }
-  .collection-heading .select-plans:is(:enabled:hover, [aria-pressed="true"]),
+  .activity-head .select-plans:is(:enabled:hover, [aria-pressed="true"]),
   .agenda-tools
     .board-heading
     :is(.agenda-nav .icon, .ag-today, .select-plans, .ag-extra, .ag-focus):is(

@@ -19,12 +19,18 @@ export const columns = {
   status: "Itinerary",
 };
 export type Column = keyof typeof columns;
+/** What the list can be sorted by, named after its column headings. */
+export const sortChoices = (headings: Record<Column, string> = columns) =>
+  (Object.keys(columns) as Column[]).map((value) => ({
+    value,
+    label: value === "name" ? "Name" : value === "status" ? facets.status : headings[value],
+  }));
 export const facets = {
   region: "Region",
   subRegion: "Subregion",
   category: "Category",
   subcategory: "Subcategory",
-  status: "Planning status",
+  status: "Status",
   duration: "Duration",
   people: "Interested travelers",
   count: "Interest count",

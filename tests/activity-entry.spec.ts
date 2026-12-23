@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { failNextSave, open, test } from "./app";
+import { choose, failNextSave, open, test } from "./app";
 
 test.describe("saved entries", () => {
   test.use({ reducedMotion: "reduce" });
@@ -44,7 +44,7 @@ test.describe("saved entries", () => {
       // Search, filters and sort share one toolbar row.
       const controls = await library
         .locator(".hotel-tools")
-        .locator(".search-input, .view-menu-button, .library-sort")
+        .locator(".search-input, .view-menu-button")
         .evaluateAll((elements) =>
           elements.map((el) => el.getBoundingClientRect()).map((r) => r.top + r.height / 2),
         );
@@ -211,10 +211,10 @@ test("pins new names once above filtered results and keeps selection, filters an
   await button("Activities").click();
   const search = page.getByLabel("Search activities");
   await search.fill("Kamo");
-  await button("Filters").click();
+  await button("Filter").click();
   await page.locator(".view-menu:popover-open summary").filter({ hasText: "Subcategory" }).click();
   await page.getByRole("checkbox", { name: "Outdoors", exact: true }).check();
-  await button("Filters · 1").click();
+  await button("Filter · 1").click();
   await button("Sort by Activity").click();
   const names = page.locator(".activity-title strong");
   for (const name of ["Pottery lesson", "Tea ceremony"]) {
@@ -240,11 +240,11 @@ test("pins new names once above filtered results and keeps selection, filters an
   await button("Dismiss").click();
   await expect(names).toHaveText(["Evening on the Kamo River"]);
   await expect(search).toHaveValue("Kamo");
-  await expect(button("Filters · 1")).toBeVisible();
-  await button("Filters · 1").click();
+  await expect(button("Filter · 1")).toBeVisible();
+  await button("Filter · 1").click();
   await button("Clear all").click();
-  await button("Filters").click();
-  await expect(page.getByLabel("Sort activities")).toHaveValue("name-");
+  await button("Filter").click();
+  await expect(button("Sort: Name")).toBeVisible();
   await search.fill("Pottery lesson");
   await names.first().click();
   await expect(page.getByLabel("Address", { exact: true })).toHaveValue("Near the river");
@@ -353,19 +353,19 @@ test("filters by interest and status, groups, resizes and hides fields", async (
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button("Activities").click();
   await button("Interested in Kyoto Railway Museum").click();
-  await button("Filters").click();
-  const filters = page.getByRole("group", { name: "Filters", exact: true });
+  await button("Filter").click();
+  const filters = page.getByRole("group", { name: "Filter", exact: true });
   for (const [facet, name] of [
     ["Interested travelers", "My interest"],
-    ["Planning status", "Unplanned"],
+    ["Status", "Unplanned"],
     ["Interest count", "1 interested"],
   ]) {
     await filters.locator("summary").filter({ hasText: facet }).click();
     await filters.getByRole("checkbox", { name, exact: true }).check();
   }
   await expect(page.locator(".activity-title")).toHaveText(["Kyoto Railway Museum"]);
-  await button("Filters · 3").click();
-  await page.getByLabel("Group by").selectOption("status");
+  await button("Filter · 3").click();
+  await choose(page, "Group", "Status");
   await expect(page.getByRole("heading", { name: "Unplanned" })).toBeVisible();
   const name = page.locator(".activity-col-name");
   const width = (await name.boundingBox())!.width;

@@ -606,14 +606,14 @@ test("organizes library entries by type and keeps a removed visit available", as
   await library.getByRole("button", { name: "List view" }).click();
   await saveLibraryItem(page, "activity", "Courtyard cafe", "Café");
   await library.getByRole("button", { name: "Dismiss" }).click();
-  await library.getByRole("button", { name: "Filters" }).click();
+  await library.getByRole("button", { name: "Filter" }).click();
   await library.locator(".view-menu:popover-open summary").filter({ hasText: "Subcategory" }).click();
   await library.getByRole("checkbox", { name: "Café", exact: true }).check();
   const cafe = savedItem(library, /Courtyard cafe/);
   await expect(cafe.getByRole("img", { name: "Café", exact: true })).toBeVisible();
   await expect(walk).toHaveCount(0);
   await library.getByRole("button", { name: "Clear all" }).click();
-  await library.getByRole("button", { name: "Filters", exact: true }).click();
+  await library.getByRole("button", { name: "Filter", exact: true }).click();
   for (const column of ["Activity", "Location", "Category", "Interest", "Itinerary"]) {
     await expect(library.locator(".activity-head").getByText(column, { exact: true })).toBeVisible();
   }

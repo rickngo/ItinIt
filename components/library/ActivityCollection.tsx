@@ -1,21 +1,14 @@
 "use client";
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  Columns3,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react";
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/CategoryColors";
 import { CollectionHeading } from "../ui/CollectionHeading";
 import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
+import { GroupMenu, SortMenu } from "../ui/ListMenus";
 import { ViewMenu } from "../ui/ViewMenu";
 import type { ActivityActions } from "./activityActions";
 import {
@@ -30,6 +23,7 @@ import {
   groupFields,
   hasMultipleRegions,
   matches,
+  sortChoices,
 } from "./activityRows";
 import { CollectionRow, type FocusTarget, type InlineEdit } from "./CollectionRow";
 import { QuickActivity } from "./QuickActivity";
@@ -133,6 +127,11 @@ export default function ActivityCollection({
     }
     (searching ? setSearchFolded : setFolded)(next);
   }
+  const foldAll = (close: boolean) =>
+    fold(
+      groups.map((g) => g.key),
+      close,
+    );
   const headers = {
     ...columns,
     region: field === "region" ? "Subregion" : field === "subRegion" ? "Region" : "Location",
@@ -204,7 +203,6 @@ export default function ActivityCollection({
           onCreate={() => actions.setEntry({ name: "" })}
         >
           <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length} />
-          <SelectButton selection={selection} disabled={disabled || creating} />
         </CollectionHeading>
         <div className="activity-toolbar">
           {creating ? (
@@ -226,62 +224,17 @@ export default function ActivityCollection({
             search
           )}
           {filters}
-          <div className="activity-grouping">
-            <select aria-label="Group by" value={group} onChange={(e) => stored.save(e.target.value)}>
-              <option value="">No grouping</option>
-              {groupFields
-                .filter((k) => k !== "region" || canGroupRegions)
-                .map((k) => (
-                  <option key={k} value={k}>
-                    Group by {facets[k].toLowerCase()}
-                  </option>
-                ))}
-            </select>
-            <>
-              <button
-                className="icon"
-                data-hint="Expand all"
-                aria-label="Expand all"
-                disabled={!field}
-                onClick={() =>
-                  fold(
-                    groups.map((g) => g.key),
-                    false,
-                  )
-                }
-              >
-                <ChevronsUpDown size={16} />
-              </button>
-              <button
-                className="icon"
-                data-hint="Collapse all"
-                aria-label="Collapse all"
-                disabled={!field}
-                onClick={() =>
-                  fold(
-                    groups.map((g) => g.key),
-                    true,
-                  )
-                }
-              >
-                <ChevronsDownUp size={16} />
-              </button>
-            </>
-          </div>
-          <select
-            className="activity-sort"
-            aria-label="Sort activities"
-            value={order + (descending ? "-" : "+")}
-            onChange={(e) => sort(e.target.value.slice(0, -1) as Column, e.target.value.endsWith("-"))}
-          >
-            {keys.flatMap((k) =>
-              ["+", "-"].map((d) => (
-                <option key={k + d} value={k + d}>
-                  {headers[k]} {d === "+" ? "↑" : "↓"}
-                </option>
-              )),
-            )}
-          </select>
+          <GroupMenu
+            choices={groupFields
+              .filter((k) => k !== "region" || canGroupRegions)
+              .map((k) => ({ value: k, label: facets[k] }))}
+            value={group}
+            choose={stored.save}
+            folding={!!field}
+            expand={() => foldAll(false)}
+            collapse={() => foldAll(true)}
+          />
+          <SortMenu choices={sortChoices(headers)} value={order} descending={descending} change={sort} />
           <ViewMenu label="Columns" icon={<Columns3 size={16} />} className="outline-new columns-toggle">
             {view === "list" && (
               <span className="compact-columns-note">
@@ -324,42 +277,41 @@ export default function ActivityCollection({
       </div>
       <div className={"activity-scroll " + view} ref={scroller}>
         <div className="activity-table" style={{ gridTemplateColumns: tracks }}>
-          {view === "list" && (
-            <div className="activity-head">
-              {visible.map((k) => (
-                <div key={k}>
-                  <button aria-label={"Sort by " + headers[k]} onClick={() => sort(k)}>
-                    {headers[k]}
-                    {order === k && (descending ? <ArrowDown size={14} /> : <ArrowUp size={14} />)}
-                  </button>
-                  <button
-                    className="column-grip"
-                    aria-label={"Resize " + headers[k]}
-                    data-hint="Drag to resize"
-                    onKeyDown={(e) => {
-                      if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
-                        e.preventDefault();
-                        resize(
-                          k,
-                          e.currentTarget.parentElement!.offsetWidth + (e.key === "ArrowLeft" ? -16 : 16),
-                        );
-                      }
-                    }}
-                    onPointerDown={(e) => {
-                      const start = e.clientX,
-                        width = e.currentTarget.parentElement!.offsetWidth,
-                        grip = e.currentTarget;
-                      grip.setPointerCapture(e.pointerId);
-                      grip.onpointermove = (event) => resize(k, width + event.clientX - start);
-                      grip.onlostpointercapture = () => {
-                        grip.onpointermove = null;
-                      };
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="activity-head">
+            {visible.map((k) => (
+              <div key={k} className={"head-" + k}>
+                {k === "name" && <SelectButton selection={selection} disabled={disabled || creating} />}
+                <button aria-label={"Sort by " + headers[k]} onClick={() => sort(k)}>
+                  {headers[k]}
+                  {order === k && (descending ? <ArrowDown size={14} /> : <ArrowUp size={14} />)}
+                </button>
+                <button
+                  className="column-grip"
+                  aria-label={"Resize " + headers[k]}
+                  data-hint="Drag to resize"
+                  onKeyDown={(e) => {
+                    if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+                      e.preventDefault();
+                      resize(
+                        k,
+                        e.currentTarget.parentElement!.offsetWidth + (e.key === "ArrowLeft" ? -16 : 16),
+                      );
+                    }
+                  }}
+                  onPointerDown={(e) => {
+                    const start = e.clientX,
+                      width = e.currentTarget.parentElement!.offsetWidth,
+                      grip = e.currentTarget;
+                    grip.setPointerCapture(e.pointerId);
+                    grip.onpointermove = (event) => resize(k, width + event.clientX - start);
+                    grip.onlostpointercapture = () => {
+                      grip.onpointermove = null;
+                    };
+                  }}
+                />
+              </div>
+            ))}
+          </div>
           {pinned.length > 0 && (
             <>
               <div className="recent-heading">

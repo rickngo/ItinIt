@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useId, useState } from "react";
-import { LayoutGrid, List, ListFilter } from "lucide-react";
+import { ChevronDown, LayoutGrid, List, ListFilter } from "lucide-react";
 
 /** One button and its pop-up, so filters and display choices never push the list down. */
 export function ViewMenu({
@@ -7,6 +7,7 @@ export function ViewMenu({
   icon,
   text,
   count = 0,
+  choice = "",
   className = "outline-new",
   children,
 }: {
@@ -14,6 +15,8 @@ export function ViewMenu({
   icon: ReactNode;
   text?: string;
   count?: number;
+  /** What is chosen, shown after the name. */
+  choice?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -26,13 +29,18 @@ export function ViewMenu({
         className={className + " view-menu-button"}
         style={anchor}
         popoverTarget={id}
-        aria-label={label + (count ? " · " + count : "")}
+        aria-label={label + (count ? " · " + count : "") + (choice && ": " + choice)}
         data-hint={text ? undefined : label}
-        data-active={count > 0}
+        data-active={count > 0 || !!choice}
       >
         {icon}
-        {text}
-        {count > 0 && <span aria-hidden="true">{count}</span>}
+        {text && <span className="view-menu-text">{choice ? text + ": " + choice : text}</span>}
+        {count > 0 && (
+          <span className="view-menu-count" aria-hidden="true">
+            {count}
+          </span>
+        )}
+        {text && <ChevronDown className="view-menu-arrow" size={14} aria-hidden="true" />}
       </button>
       <div popover="auto" id={id} className="view-menu" style={anchor} role="group" aria-label={label}>
         {children}
@@ -142,7 +150,7 @@ export function LayoutToggle({
 export function FilterMenu(props: { facets: FacetList; clear: () => void }) {
   const count = props.facets.reduce((sum, f) => sum + f.chosen.length, 0);
   return (
-    <ViewMenu label="Filters" text="Filters" icon={<ListFilter size={16} />} count={count}>
+    <ViewMenu label="Filter" text="Filter" icon={<ListFilter size={16} />} count={count}>
       <Facets {...props} />
     </ViewMenu>
   );

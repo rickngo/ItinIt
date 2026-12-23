@@ -524,9 +524,6 @@ textarea::placeholder {
   justify-content: space-between;
   gap: 4px;
 }
-#planning-sidebar .library-sort {
-  width: 72px;
-}
 #planning-sidebar .library-layout button {
   min-height: 26px;
 }

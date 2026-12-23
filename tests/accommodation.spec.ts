@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { failNextSave, open, test } from "./app";
+import { choose, failNextSave, foldAll, menuButton, open, test } from "./app";
 import { coverage, defaultGuests, nightInfo, quoteAmounts } from "../lib/accommodation";
 import {
   addDays,
@@ -506,24 +506,24 @@ test("keeps hotel grouping personal and starts a dated comparison with four save
     t.activities.push({ ...hotel, ...newRow(t), name, regionId });
   validateTrip(t);
   await openStays(page, t);
-  const group = page.getByLabel("Group hotels");
+  const group = menuButton(page, "Group");
   const headings = page.locator(".hotel-region");
   await expect(headings).toHaveText([/Gion.*1/, /Higashiyama.*2/, /Unassigned.*1/]);
-  await button(page, "Collapse all").click();
+  await foldAll(page, "Collapse all");
   const search = page.getByLabel("Search saved hotels");
   await search.fill("River House");
   await expect(headings).toHaveCount(0);
   await expect(page.locator(".hotel-name")).toHaveText("River House");
   await search.clear();
   await expect(page.locator(".hotel-name")).toHaveCount(0);
-  await button(page, "Expand all").click();
-  await group.selectOption("");
+  await foldAll(page, "Expand all");
+  await choose(page, "Group", "None");
   await button(page, "Activities").click();
-  await page.getByLabel("Group by", { exact: true }).selectOption("region");
+  await choose(page, "Group", "Region");
   await page.reload();
   await button(page, "Stays").click();
-  await expect(group).toHaveValue("");
-  await group.selectOption("region");
+  await expect(group).toHaveText("Group");
+  await choose(page, "Group", "Region");
   for (const name of ["Garden", "Hana House", "River House", "Inn"])
     await page.getByLabel("Compare " + name, { exact: true }).check();
   await search.fill("Garden");

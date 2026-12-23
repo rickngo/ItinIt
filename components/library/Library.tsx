@@ -18,10 +18,11 @@ import { SidebarHeading } from "../ui/CollectionHeading";
 import { subcategories } from "../ui/itemIcons";
 import { JourneyList, journeyRow } from "../transport/Transport";
 import { type FacetList, Facets, FilterMenu, LayoutToggle, ViewMenu } from "../ui/ViewMenu";
+import { SortMenu, SortRow } from "../ui/ListMenus";
 import ActivityCollection from "./ActivityCollection";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
-import { activityRows, type ActivityView, compare, matches } from "./activityRows";
+import { activityRows, type ActivityView, type Column, compare, matches, sortChoices } from "./activityRows";
 import { HotelCollection, type HotelOrder } from "./HotelCollection";
 import { ReusableActivities } from "./ReusableActivities";
 import { LibraryEntry, type LibraryRow, type Occurrence } from "./LibraryEntry";
@@ -34,6 +35,7 @@ type HotelFilters = Record<"region" | "category", string[]>;
 export type LibraryMemory = {
   activities?: ActivityView;
   hotelOrder?: HotelOrder;
+  hotelsDescending?: boolean;
   query: string;
   hotels: HotelFilters;
   view: "list" | "cards";
@@ -106,10 +108,19 @@ export default function Library({
   const [activities, setActivities] = useState<ActivityView>(previous?.activities ?? {});
   const [view, setView] = useState<"list" | "cards">(previous?.view || "list");
   const [hotelOrder, setHotelOrder] = useState<HotelOrder>(previous?.hotelOrder ?? "saved");
+  const [hotelsDescending, setHotelsDescending] = useState(previous?.hotelsDescending ?? false);
   const [sortOrder, setSortOrder] = useState<"az" | "za">(previous?.sortOrder || "az");
   useEffect(() => {
-    memory.set(memoryKey, { query, hotels: hotelFilters, view, sortOrder, hotelOrder, activities });
-  }, [memory, memoryKey, query, hotelFilters, view, sortOrder, hotelOrder, activities]);
+    memory.set(memoryKey, {
+      query,
+      hotels: hotelFilters,
+      view,
+      sortOrder,
+      hotelOrder,
+      hotelsDescending,
+      activities,
+    });
+  }, [memory, memoryKey, query, hotelFilters, view, sortOrder, hotelOrder, hotelsDescending, activities]);
   const createButton = useRef<HTMLButtonElement>(null);
   const groupActivities = section === "activity";
   const sidebarTitle = section === "hotel" ? "Stays" : "Activities";
@@ -265,25 +276,16 @@ export default function Library({
       toggle: toggle("category"),
     },
   ];
-  const sortControl = (
-    <select
-      className="library-sort"
-      aria-label="Sort by name"
-      value={groupActivities && sort !== "name" ? "column" : sortOrder}
-      onChange={(event) => {
-        setActivities({ ...activities, sort: "name" });
-        setSortOrder(event.target.value as "az" | "za");
-      }}
-    >
-      {groupActivities && sort !== "name" && (
-        <option value="column" disabled>
-          {sort}
-        </option>
-      )}
-      <option value="az">A → Z</option>
-      <option value="za">Z → A</option>
-    </select>
-  );
+  // Saved hotels in the Library sort by name only.
+  const sortProps = {
+    choices: groupActivities ? sortChoices() : sortChoices().slice(0, 1),
+    value: groupActivities ? sort : "name",
+    descending: sortOrder === "za",
+    change: (key: Column, descending: boolean) => {
+      setSortOrder(descending ? "za" : "az");
+      setActivities({ ...activities, sort: key });
+    },
+  } as const;
 
   const list = groupActivities
     ? activityFacets({
@@ -353,7 +355,11 @@ export default function Library({
         searching={hasFilters}
         filterKey={JSON.stringify([query.trim(), hotelFilters])}
         order={hotelOrder}
-        sort={setHotelOrder}
+        descending={hotelsDescending}
+        sort={(order, descending) => {
+          setHotelOrder(order);
+          setHotelsDescending(descending);
+        }}
         onCreate={() => onAdd("hotel")}
         onEdit={onEdit}
         onAdd={onAddStay}
@@ -371,10 +377,7 @@ export default function Library({
         className="icon library-options"
       >
         <Facets {...filterProps} />
-        <div className="library-view-row">
-          <span>Sort</span>
-          {sortControl}
-        </div>
+        <SortRow {...sortProps} />
         <div className="library-view-row">
           <span>Show as</span>
           {layoutToggle}
@@ -423,7 +426,7 @@ export default function Library({
         <>
           {!mixed && <div className="sidebar-filters">{filterMenu}</div>}
           <div className="library-tools">
-            {sortControl}
+            <SortMenu {...sortProps} />
             {layoutToggle}
           </div>
         </>

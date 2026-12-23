@@ -61,6 +61,28 @@ export async function open(page: Page, trip: Trip = sampleTrip) {
   await signIn(page, person.id);
 }
 
+/** The Group or Sort button above a list, whose name ends with what is chosen. */
+export const menuButton = (page: Page, menu: "Filter" | "Group" | "Sort") =>
+  page.getByRole("button", { name: new RegExp("^" + menu + "(:| ·|$)") }).filter({ visible: true });
+
+/** Choose something in the Group or Sort menu above a list. */
+export async function choose(page: Page, menu: "Group" | "Sort", choice: string) {
+  await menuButton(page, menu).click();
+  await page
+    .locator(".view-menu:popover-open")
+    .getByLabel(choice, { exact: true })
+    .and(page.locator("input"))
+    .check();
+  await page.keyboard.press("Escape");
+}
+
+/** Open or close every group in a list. */
+export async function foldAll(page: Page, action: "Expand all" | "Collapse all") {
+  await menuButton(page, "Group").press("Enter");
+  await page.getByRole("button", { name: action, exact: true }).press("Enter");
+  await page.keyboard.press("Escape");
+}
+
 /** Changes show before they are saved. Wait for the last one to arrive. */
 export const saved = (page: Page) =>
   expect(page.locator(".save-state", { hasText: "Saving…" })).toHaveCount(0);

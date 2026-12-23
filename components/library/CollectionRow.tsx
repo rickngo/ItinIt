@@ -69,6 +69,7 @@ export function CollectionRow({
   const scheduleLabel = (visits.length ? "Add another visit to " : "Schedule ") + a.name;
   const mismatch = booked.some((v) => mismatchedActivity(v, a.id));
   const active = selection.active ? selection.ids.includes(a.id) : selected === a.id;
+  const Check = active ? SquareCheck : Square;
   const outside = !matching.has(a.id);
   const editingField = editing?.id === a.id ? editing.field : undefined;
   function start(field: Field) {
@@ -144,19 +145,17 @@ export function CollectionRow({
                 if (!selection.active) target?.click();
               }}
             >
-              {selection.active &&
-                (active ? (
-                  <SquareCheck className="group-check" size={18} />
-                ) : (
-                  <Square className="group-check" size={18} />
-                ))}
               <span
-                className="category-icon library-swatch"
+                className={"category-icon library-swatch" + (selection.active ? " group-check" : "")}
                 role="img"
                 aria-label={a.subcategory || row.category}
                 style={colorStyle(categoryColor(a.kind, colors))}
               >
-                <ItemIcon kind={a.kind} subcategory={a.subcategory} size={16} />
+                {selection.active ? (
+                  <Check size={18} />
+                ) : (
+                  <ItemIcon kind={a.kind} subcategory={a.subcategory} size={16} />
+                )}
               </span>
               <span>
                 <strong>{a.name}</strong>

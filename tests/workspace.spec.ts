@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { failNextSave, open, read, test } from "./app";
+import { failNextSave, menuButton, open, read, test } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -32,7 +32,7 @@ test("shares each collection's search and filters without losing the working day
     await expect(button(page, tab)).toHaveAttribute("aria-current", "page");
     await expect(page.locator(".ideas.full").getByRole("textbox")).toHaveValue(query);
     if (section === "Activities") {
-      await button(page, "Filters").click();
+      await button(page, "Filter").click();
       const menu = page.locator(".view-menu:popover-open");
       await menu
         .locator("summary")
@@ -186,7 +186,7 @@ test("keeps creation in the same left-hand position across the three desktop tab
       }
       if (tab === "Stays") {
         const hotel = view.getByRole("button", { name: "New hotel" });
-        const sort = view.locator(".library-sort");
+        const sort = menuButton(page, "Sort");
         const saved = (await hotel.boundingBox())!;
         expect(saved.x).toBeLessThan(width / 2);
         expect(saved.x + saved.width).toBeLessThan((await sort.boundingBox())!.x);

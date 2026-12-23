@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { open, test } from "./app";
+import { choose, open, test } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -72,7 +72,7 @@ for (const [width, theme] of [
 
     await button(page, "Activities").click();
     const list = await places(page);
-    for (const name of ["Filters", "Columns", "New activity"]) {
+    for (const name of ["Filter", "Columns", "New activity"]) {
       await button(page, name).click();
       expect(await places(page)).toEqual(list);
       await page.keyboard.press("Escape");
@@ -113,12 +113,12 @@ test("turning on filters keeps the filter button and its neighbors in place", as
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);
   const controls = page
-    .locator(".view-menu-button, .view-menu-button svg, .search-input input, .library-sort")
+    .locator(".view-menu-button, .view-menu-button svg, .search-input input")
     .filter({ visible: true });
   const boxes = () => controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
   for (const [tab, label] of [
     ["Itinerary", "Filter and sort"],
-    ["Activities", "Filters"],
+    ["Activities", "Filter"],
   ] as const) {
     await button(page, tab).click();
     const filters = page.getByRole("button", { name: new RegExp("^" + label) }).filter({ visible: true });
@@ -135,9 +135,55 @@ test("turning on filters keeps the filter button and its neighbors in place", as
     expect(await boxes()).toEqual(before);
     // The number stays inside the button.
     const outer = (await filters.boundingBox())!,
-      count = (await filters.locator("span").boundingBox())!;
+      count = (await filters.locator(".view-menu-count").boundingBox())!;
     expect(count.y).toBeGreaterThanOrEqual(outer.y);
     expect(count.y + count.height).toBeLessThanOrEqual(outer.y + outer.height);
     expect(count.x + count.width).toBeLessThanOrEqual(outer.x + outer.width);
+  }
+});
+
+test("choosing a group or order moves no control, and the checkboxes appear under Select", async ({
+  page,
+}) => {
+  await open(page);
+  for (const [tab, group, order] of [
+    ["Activities", "Subregion", "Category"],
+    ["Stays", "None", "Subregion"],
+  ] as const) {
+    await button(page, tab).click();
+    const controls = page.locator(
+      ":is(.activity-toolbar, .hotel-tools) :is(.search-input, .view-menu-button, .library-layout)",
+    );
+    const boxes = () => controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+    const before = await boxes();
+    if (tab === "Activities") await choose(page, "Group", group);
+    await choose(page, "Sort", order);
+    await choose(page, "Sort", "Descending");
+    await expect(button(page, "Sort: " + order)).toBeVisible();
+    expect(await boxes()).toEqual(before);
+    // The whole choice fits.
+    for (const text of await page.locator(".view-menu-text").filter({ visible: true }).all())
+      expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+
+  await button(page, "Activities").click();
+  for (const view of ["List view", "Card view"]) {
+    await button(page, view).click();
+    const names = page.locator(".activity-row .activity-title strong");
+    const rows = () => names.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+    const before = await rows();
+    const select = button(page, "Select");
+    const place = (await select.boundingBox())!;
+    await select.click();
+    expect(await rows()).toEqual(before);
+    expect(await select.boundingBox()).toEqual(place);
+    const check = (await page.locator(".group-check").first().boundingBox())!;
+    expect(check.y).toBeGreaterThan(place.y);
+    expect(Math.abs(check.x + check.width / 2 - place.x - place.width / 2)).toBeLessThan(
+      // A card’s own border and padding set its checkbox in a little.
+      view === "List view" ? 3 : 8,
+    );
+    await select.click();
+    await expect(page.locator(".group-check")).toHaveCount(0);
   }
 });

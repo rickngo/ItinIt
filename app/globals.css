@@ -207,7 +207,7 @@ button:disabled {
   gap: 8px;
   min-height: 40px;
 }
-.collection-heading > :is(.select-plans, .plan-switch, .library-sort) {
+.collection-heading > .plan-switch {
   margin-inline-start: auto;
 }
 @media (min-width: 731px) {
@@ -667,7 +667,6 @@ button:disabled {
   display: flex;
   align-items: center;
 }
-.library-tools button,
 .library-layout button {
   display: inline-flex;
   align-items: center;
@@ -735,12 +734,9 @@ button:disabled {
   font-size: 0.875rem;
   color: var(--muted);
 }
-.hotel-tools .activity-grouping select,
-.activity-toolbar select,
 .editing-cell select,
 .library-type,
 .settings-row > select,
-.library-sort,
 .day-select select,
 .form select:not([type="checkbox"]) {
   appearance: none;
@@ -749,24 +745,9 @@ button:disabled {
   background-position: right 9px center;
   background-repeat: no-repeat;
 }
-.library-sort {
-  flex: none;
-  width: 82px;
-  min-height: 36px;
-  padding: 4px 19px 4px 10px;
-  background-position: right 12px center;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--action);
-  background-color: var(--paper);
-  font-size: 0.75rem;
-}
 @media (max-width: 500px) {
   .full .shelf-heading .library-new {
     padding-inline: 8px 12px;
-  }
-  .full .shelf-heading .library-sort {
-    width: 76px;
   }
 }
 @media (max-width: 365px) {

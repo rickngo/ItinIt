@@ -176,22 +176,16 @@
 }
 .hotel-tools {
   flex-wrap: wrap;
+  gap: 10px;
   margin-block: 10px;
 }
 .hotel-tools .search-input {
-  flex: 1 1 190px;
-  max-width: 320px;
+  flex: 1 1 180px;
+  max-width: 300px;
   margin: 0;
 }
-.hotel-tools .activity-grouping select {
-  width: 142px;
-}
-.hotel-tools select {
-  border-color: var(--line);
-}
-.hotel-tools .library-sort {
-  width: 124px;
-  padding-right: 24px;
+.hotel-tools > :not(.hotel-compare) + .library-layout {
+  margin-left: auto;
 }
 .hotel-compare {
   margin-left: auto;

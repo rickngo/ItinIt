@@ -1,24 +1,22 @@
 import { type ReactNode, useState } from "react";
-import {
-  CalendarDays,
-  ChevronDown,
-  ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  Columns2,
-  GripVertical,
-  X,
-} from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Columns2, GripVertical, X } from "lucide-react";
 import { differentStayDates, formatDate, type HotelStay, type SavedActivity, stayOptions } from "@/lib/model";
 import { dateRange, nightCount, quoteAmounts, sameDates } from "@/lib/accommodation";
 import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading } from "../ui/CollectionHeading";
+import { GroupMenu, SortMenu } from "../ui/ListMenus";
 import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { compare } from "./activityRows";
 
-export type HotelOrder = "saved" | "az" | "za" | "area" | "price";
+const hotelOrders = [
+  { value: "saved", label: "Saved order" },
+  { value: "name", label: "Name" },
+  { value: "price", label: "Price" },
+  { value: "area", label: "Subregion" },
+] as const satisfies { value: string; label: string }[];
+export type HotelOrder = (typeof hotelOrders)[number]["value"];
 type HotelRow = { a: SavedActivity; regionName: string; stays: HotelStay[] };
 
 function reservations({ a, stays }: HotelRow) {
@@ -48,6 +46,7 @@ export function HotelCollection({
   filterKey,
   searching,
   order,
+  descending,
   sort,
   onCreate,
   onEdit,
@@ -66,7 +65,8 @@ export function HotelCollection({
   filterKey: string;
   searching: boolean;
   order: HotelOrder;
-  sort: (order: HotelOrder) => void;
+  descending: boolean;
+  sort: (order: HotelOrder, descending: boolean) => void;
   onCreate: () => void;
   onEdit: (id: string) => void;
   onAdd: (id: string) => void;
@@ -108,16 +108,20 @@ export function HotelCollection({
       )
       .sort((a, b) => compare(a.currency, b.currency) || a.amount - b.amount)[0];
   }
+  const direction = descending ? -1 : 1;
   function byOrder(x: HotelRow, y: HotelRow) {
-    if (order === "saved") return 0;
+    if (order === "saved") return direction * (rows.indexOf(x) - rows.indexOf(y));
     if (order === "price") {
       const a = lowest(x),
         b = lowest(y);
-      if (a || b) return !a ? 1 : !b ? -1 : compare(a.currency, b.currency) || a.amount - b.amount;
+      // Hotels without a price come last either way.
+      if (a || b)
+        return !a ? 1 : !b ? -1 : compare(a.currency, b.currency) || direction * (a.amount - b.amount);
     }
-    if (order === "area")
-      return compare(x.a.subRegion ?? "", y.a.subRegion ?? "") || compare(x.a.name, y.a.name);
-    return (order === "za" ? -1 : 1) * compare(x.a.name, y.a.name);
+    return (
+      direction *
+      ((order === "area" && compare(x.a.subRegion ?? "", y.a.subRegion ?? "")) || compare(x.a.name, y.a.name))
+    );
   }
   function render(row: HotelRow) {
     const { a, regionName } = row;
@@ -225,50 +229,16 @@ export function HotelCollection({
         {search}
         {filters}
         {canGroup && (
-          <div className="activity-grouping">
-            <select
-              aria-label="Group hotels"
-              value={preferred ? "region" : ""}
-              onChange={(e) => stored.save(e.target.value)}
-            >
-              <option value="region">Group by region</option>
-              <option value="">No grouping</option>
-            </select>
-            {grouped && (
-              <>
-                <button
-                  className="icon"
-                  data-hint="Expand all"
-                  aria-label="Expand all"
-                  onClick={() => setCollapsed(new Set())}
-                >
-                  <ChevronsUpDown size={16} />
-                </button>
-                <button
-                  className="icon"
-                  data-hint="Collapse all"
-                  aria-label="Collapse all"
-                  onClick={() => setCollapsed(new Set(groups.keys()))}
-                >
-                  <ChevronsDownUp size={16} />
-                </button>
-              </>
-            )}
-          </div>
+          <GroupMenu
+            choices={[{ value: "region", label: "Region" }]}
+            value={preferred ? "region" : ""}
+            choose={stored.save}
+            folding={grouped}
+            expand={() => setCollapsed(new Set())}
+            collapse={() => setCollapsed(new Set(groups.keys()))}
+          />
         )}
-        <select
-          className="library-sort"
-          aria-label="Sort hotels"
-          value={order}
-          onChange={(e) => sort(e.target.value as HotelOrder)}
-        >
-          <option value="saved">Saved order</option>
-          <option value="az">A → Z</option>
-          <option value="za">Z → A</option>
-          <option value="price">Lowest price</option>
-          <option value="area">Subregion</option>
-        </select>
-        {layout}
+        <SortMenu choices={hotelOrders} value={order} descending={descending} change={sort} />
         {canCompare && (
           <div className="hotel-compare">
             {selected.length < 2 && <span>Select {selected.length ? "one more" : "2 or more"}</span>}
@@ -283,6 +253,7 @@ export function HotelCollection({
             </button>
           </div>
         )}
+        {layout}
       </div>
       {canCompare && choices.length > 0 && (
         <div className="hotel-picks" role="group" aria-label="Selected hotels">
@@ -333,7 +304,7 @@ export function HotelCollection({
                   {group.label} <span>{group.rows.length}</span>
                 </button>
               )}
-              {open && <div className="hotel-group">{group.rows.sort(byOrder).map(render)}</div>}
+              {open && <div className="hotel-group">{[...group.rows].sort(byOrder).map(render)}</div>}
             </div>
           );
         })}

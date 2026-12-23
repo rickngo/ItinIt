@@ -48,8 +48,7 @@
     flex-wrap: nowrap;
     white-space: nowrap;
   }
-  .selection-bar + .board-actions,
-  .collection-heading > .selection-bar + .select-plans {
+  .selection-bar + .board-actions {
     margin-inline-start: 0;
   }
   @container (max-width: 1180px) {
@@ -58,12 +57,14 @@
     }
   }
 }
-.group-check {
+/* The checkbox takes the icon’s place, so the name stays where it is. */
+.planner .activity-row .activity-title .library-swatch.group-check {
+  background: transparent;
   color: var(--action);
-  flex: none;
 }
+/* Hidden, not removed, so names keep their width. */
 .activity-row[data-selecting="true"] :is(.rename, .schedule) {
-  display: none;
+  visibility: hidden;
 }
 .activity-row[data-selecting="true"],
 .ag-board:has([aria-pressed]) [data-ag-entry] {
@@ -174,7 +175,4 @@
   .group-edit footer {
     gap: 6px;
   }
-}
-.activity-row[data-selecting="true"] .activity-title {
-  grid-template-columns: auto auto minmax(0, 1fr);
 }

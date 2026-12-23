@@ -65,7 +65,6 @@
 .activity-toolbar > :is(.search-input, .quick-activity) {
   flex: 0 1 350px;
 }
-.activity-toolbar > select,
 .editing-cell :is(input, select) {
   color: var(--ink);
   border: 1px solid var(--field);
@@ -76,27 +75,12 @@
   border-radius: var(--radius);
   font-size: 0.8125rem;
 }
-.activity-toolbar select {
-  border-color: var(--line);
-}
-.activity-toolbar > select {
-  max-width: 145px;
-  padding-right: 24px;
-}
 .editing-cell select,
 .activity-panel .form select:not([type="checkbox"]) {
   padding-right: 25px;
 }
 .activity-toolbar .columns-toggle {
   margin-left: auto;
-}
-.activity-toolbar .outline-new,
-.sidebar-filters .outline-new {
-  color: var(--ink);
-  font-weight: 500;
-  min-height: 36px;
-  padding: 5px 9px;
-  border-color: var(--grid);
 }
 /* The new name takes the search field's place, so the list stays where it is. */
 .quick-activity {
@@ -131,13 +115,42 @@
   box-shadow: 0 8px 28px rgb(15 28 40 / 19%);
 }
 
-.view-menu-button {
-  gap: 5px;
+/* Filter, Group and Sort match. Each has room for its longest choice, so choosing moves nothing. */
+.view-menu-button.outline-new {
+  flex: none;
+  gap: 6px;
+  padding: 5px 9px;
+  color: var(--ink);
+  font-weight: 500;
 }
-/* Room for the number, so choosing a filter moves nothing beside it. */
 .view-menu-button:not([data-hint]) {
-  min-width: 6.5rem;
+  width: 11rem;
   justify-content: start;
+}
+.view-menu-button[aria-label^="Filter"]:not([data-hint]) {
+  width: 7.25rem;
+}
+.view-menu-button > svg {
+  flex: none;
+}
+.view-menu-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.view-menu-arrow {
+  margin-left: auto;
+  color: var(--muted);
+}
+.menu-choices + .menu-choices {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+.menu-choices .activity-link {
+  display: flex;
+  width: 100%;
 }
 .view-menu-button[data-active="true"] {
   background: var(--selected);
@@ -206,6 +219,9 @@
 .view-menu summary.library-view-row:hover {
   color: var(--action);
 }
+.view-menu .library-view-row b > svg {
+  vertical-align: -2px;
+}
 .view-menu .library-view-row b {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -213,10 +229,10 @@
   color: var(--ink);
   font-weight: 600;
 }
-.view-menu > .activity-link:disabled {
+.view-menu .activity-link:disabled {
   opacity: 0.55;
 }
-.view-menu > :not(.library-view-row) + .library-view-row {
+.view-menu > .activity-link + details {
   margin-top: 4px;
   border-top: 1px solid var(--line);
   padding-top: 4px;
@@ -232,22 +248,16 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.view-menu input[type="checkbox"] {
+.view-menu input {
   flex: none;
   margin: 0;
   accent-color: var(--action);
 }
-.planner .view-menu :is(.library-sort, .library-layout) {
+.planner .view-menu .library-layout {
   width: auto;
   margin: 0;
   border: 0;
   background-color: transparent;
-}
-.planner .view-menu .library-sort {
-  padding-left: 6px;
-  color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 600;
 }
 .activity-link,
 .activity-head button,
@@ -369,6 +379,19 @@ button.activity-link,
 }
 .column-grip:hover::after {
   border-color: var(--action);
+}
+/* Select sits over the icons, where the checkboxes appear. */
+.activity-head > .head-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cards .activity-head {
+  display: block;
+}
+.cards .activity-head > :not(.head-name),
+.cards .head-name > :not(.select-plans) {
+  display: none;
 }
 .activity-row {
   min-height: 63px;
@@ -706,6 +729,10 @@ button.activity-link,
     margin-left: 0;
   }
   .list .activity-head {
+    display: block;
+  }
+  .list .activity-head > :not(.head-name),
+  .list .head-name > :not(.select-plans) {
     display: none;
   }
   .list .activity-table {
@@ -743,13 +770,6 @@ button.activity-link,
   }
   .activity-toolbar > :is(.search-input, .quick-activity) {
     flex: 1 1 58%;
-  }
-  .activity-toolbar .outline-new {
-    font-size: 0.75rem;
-  }
-  .activity-toolbar > select {
-    max-width: 105px;
-    font-size: 0.75rem;
   }
   .activity-toolbar .columns-toggle {
     display: none;
@@ -829,34 +849,6 @@ button.activity-link,
 }
 
 /* Explorer Activities. Group headings span the same tracks as the results. */
-.activity-grouping {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  max-width: 100%;
-}
-.activity-grouping select {
-  color: var(--ink);
-  background-color: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  font-size: 0.8125rem;
-  padding-left: 10px;
-  min-height: 36px;
-  min-width: 0;
-  max-width: 100%;
-}
-.activity-grouping .icon {
-  color: var(--muted);
-  width: 30px;
-  height: 32px;
-}
-@container (max-width: 530px) {
-  .activity-grouping select {
-    width: 120px;
-    font-size: 0.75rem;
-  }
-}
 .activity-table > h3.activity-group {
   padding: 0;
   margin: 0;
@@ -1008,9 +1000,12 @@ button.activity-link,
     .list .activity-row .activity-title {
       gap: 5px;
     }
-    .activity-head button {
+    .activity-head button:not(.select-plans) {
       gap: 1px;
       padding-inline: 0;
+    }
+    .activity-head > .head-name {
+      gap: 4px;
     }
     .activity-collection .activity-toolbar {
       gap: 5px;
