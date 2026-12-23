@@ -2,7 +2,7 @@
 
 Read the [product brief](docs/first-release.md) for the traveler experience and the [README](README.md) for the stack. Record confirmed product decisions in the brief, and sharing and account decisions in [docs/sharing.md](docs/sharing.md#decisions). Leave unresolved product choices visible. Do not create separate decision records (ADRs) in `docs/adr/`, even when a skill offers them.
 
-For interface work, follow the [implementation guide](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), the and [glossary](GLOSSARY.md) before changing the UI. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
+For interface work, follow the [implementation guide](docs/implementation.md). Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) and the [glossary](GLOSSARY.md) before changing the UI. Keep the app’s data and permission boundaries. Keep Impeccable’s automatic hooks disabled.
 
 ## UI rules
 
