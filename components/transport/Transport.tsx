@@ -195,10 +195,8 @@ export default function Transport({
     <section className={"ideas journeys" + (full ? " full" : "")}>
       {full ? (
         <>
-          <CollectionHeading {...heading}>
-            {field}
-            {profiles}
-          </CollectionHeading>
+          <CollectionHeading {...heading}>{profiles}</CollectionHeading>
+          <div className="list-tools">{field}</div>
           {!!visible.length && <JourneySummary rows={visible} />}
         </>
       ) : (

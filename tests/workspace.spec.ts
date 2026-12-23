@@ -34,12 +34,9 @@ test("shares each collection's search and filters without losing the working day
     if (section === "Activities") {
       await button(page, "Filter").click();
       const menu = page.locator(".view-menu:popover-open");
-      await menu
-        .locator("summary")
-        .filter({ hasText: /^Region/ })
-        .click();
+      await menu.getByRole("tab", { name: "Region" }).click();
       await menu.getByLabel("Downtown Kyoto", { exact: true }).check();
-      await menu.locator("summary").filter({ hasText: "Subcategory" }).click();
+      await menu.getByRole("tab", { name: "Subcategory" }).click();
       await menu.getByRole("checkbox", { name: "Outdoors", exact: true }).check();
       await page.keyboard.press("Escape");
     }

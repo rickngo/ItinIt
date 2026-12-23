@@ -154,7 +154,7 @@ Use labeled, clearly editable fields with visible focus feedback. Keep failed ed
 
 Autosave shared activity details and show which fields were saved. Keep a failed edit available when the traveler switches rows. Leave the start time blank to schedule an Anytime visit. Save visit times and visit notes together on confirmation. Let travelers resume unfinished visits during the session. Show the original reservation alongside the proposed itinerary before confirming a booked move.
 
-Allow multiple filter selections for geography, categories and subcategories, planning status, duration, interested travelers and interest count. Open them in a menu that names each choice and offers **Clear all**. Defer additional research fields until map integration is designed.
+Allow multiple filter selections for geography, categories and subcategories, planning status, duration, interested travelers and interest count. Open them in a window of one size, with fields on the left, the choices of one field on the right, a count beside each field and **Clear all**. Defer additional research fields until map integration is designed.
 
 ### Time zones and transport
 

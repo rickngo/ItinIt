@@ -17,8 +17,9 @@ import type { Palette } from "../ui/CategoryColors";
 import { SidebarHeading } from "../ui/CollectionHeading";
 import { subcategories } from "../ui/itemIcons";
 import { JourneyList, journeyRow } from "../transport/Transport";
-import { type FacetList, Facets, FilterMenu, LayoutToggle, ViewMenu } from "../ui/ViewMenu";
-import { SortMenu, SortRow } from "../ui/ListMenus";
+import { type FacetList, FilterMenu, LibraryMenu } from "../ui/FilterMenu";
+import { LayoutToggle } from "../ui/ViewMenu";
+import { SortChoices, SortMenu } from "../ui/ListMenus";
 import ActivityCollection from "./ActivityCollection";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
@@ -369,21 +370,12 @@ export default function Library({
     );
   // One menu keeps the Library's filters, order and layout beside its search.
   const viewOptions = desktop && !mixed && (
-    <>
-      <ViewMenu
-        label="Filter and sort"
-        icon={<SlidersHorizontal size={16} aria-hidden="true" />}
-        count={list.reduce((sum, f) => sum + f.chosen.length, 0)}
-        className="icon library-options"
-      >
-        <Facets {...filterProps} />
-        <SortRow {...sortProps} />
-        <div className="library-view-row">
-          <span>Show as</span>
-          {layoutToggle}
-        </div>
-      </ViewMenu>
-    </>
+    <LibraryMenu
+      {...filterProps}
+      icon={<SlidersHorizontal size={16} aria-hidden="true" />}
+      sort={<SortChoices {...sortProps} />}
+      layout={layoutToggle}
+    />
   );
   return (
     <section className={"ideas " + section + "-library"}>

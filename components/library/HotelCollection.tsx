@@ -232,7 +232,7 @@ export function HotelCollection({
         disabled={disabled}
         onCreate={onCreate}
       />
-      <div className="hotel-tools">
+      <div className="list-tools hotel-tools">
         {search}
         {filters}
         {canGroup && (

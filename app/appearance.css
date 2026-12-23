@@ -417,7 +417,6 @@ button.settings-row:hover .settings-value {
   }
   #planning-sidebar .view-menu {
     left: anchor(--library-search left);
-    width: anchor-size(--library-search width, 212px);
   }
   #library-create {
     inset: 135px auto auto 24px;

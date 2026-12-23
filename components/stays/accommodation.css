@@ -4,7 +4,6 @@
 }
 .night-summary,
 .night-copy > span,
-.hotel-tools,
 .hotel-compare,
 .hotel-compare button,
 .hotel-results button:not(.hotel-name) {
@@ -172,16 +171,6 @@
 }
 .hotel-library.full .shelf-heading h2 {
   font-size: 1.25rem;
-}
-.hotel-tools {
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-block: 10px;
-}
-.hotel-tools .search-input {
-  flex: 1 1 180px;
-  max-width: 300px;
-  margin: 0;
 }
 .hotel-tools > :not(.hotel-compare) + .library-layout {
   margin-left: auto;

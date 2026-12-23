@@ -213,7 +213,7 @@ test("pins new names once above filtered results and keeps selection, filters an
   const search = page.getByLabel("Search activities");
   await search.fill("Kamo");
   await button("Filter").click();
-  await page.locator(".view-menu:popover-open summary").filter({ hasText: "Subcategory" }).click();
+  await page.getByRole("tab", { name: "Subcategory" }).click();
   await page.getByRole("checkbox", { name: "Outdoors", exact: true }).check();
   await button("Filter · 1").click();
   await button("Sort by Activity").click();
@@ -362,7 +362,7 @@ test("filters by interest and status, groups, resizes and hides fields", async (
     ["Status", "Unplanned"],
     ["Interest count", "1 interested"],
   ]) {
-    await filters.locator("summary").filter({ hasText: facet }).click();
+    await filters.getByRole("tab", { name: facet }).click();
     await filters.getByRole("checkbox", { name, exact: true }).check();
   }
   await expect(page.locator(".activity-title")).toHaveText(["Kyoto Railway Museum"]);

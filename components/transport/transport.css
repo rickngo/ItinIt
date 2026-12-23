@@ -1,10 +1,6 @@
 .journeys {
   font-variant-numeric: tabular-nums;
 }
-.journeys.full .search-input {
-  margin: 0;
-  width: min(15rem, 100%);
-}
 .journeys .leg-list {
   margin-top: 16px;
   border-block: 1px solid var(--line);
@@ -290,11 +286,6 @@
 }
 .journey-panel .search-field-list {
   max-height: min(13rem, 30vh);
-}
-@media (max-width: 730px) {
-  .journeys.full .search-input {
-    width: 100%;
-  }
 }
 @media (max-width: 800px) {
   .journey-panel .fields {

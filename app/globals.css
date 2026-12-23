@@ -205,6 +205,20 @@ button:disabled {
 .collection-heading > .plan-switch {
   margin-inline-start: auto;
 }
+/* Search and its menus sit in a row of their own below the title, as in Activities. */
+.list-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 38px;
+  margin-block: 15px 12px;
+}
+.list-tools > .search-input {
+  flex: 1 1 180px;
+  max-width: 300px;
+  margin: 0;
+}
 .shelf-caption {
   margin: 8px 0 13px;
   color: var(--muted);

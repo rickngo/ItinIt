@@ -1,4 +1,4 @@
-import type { FacetList } from "../ui/ViewMenu";
+import type { FacetList } from "../ui/FilterMenu";
 import { type ActivityRow, compare, type Facet, facets, type Filters } from "./activityRows";
 
 type FilterProps = {
@@ -14,7 +14,8 @@ function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewe
   const choices = new Set([...rows.flatMap((r) => r.values[facet]), ...(filters[facet] ?? [])]);
   if (facet === "people") choices.add(viewer);
   if (facet === "status") ["Unplanned", "Planned", "Booked"].forEach((s) => choices.add(s));
-  return [...choices].sort(compare);
+  // Missing values come last, as in the groups.
+  return [...choices].sort((a, b) => Number(!a) - Number(!b) || compare(a, b));
 }
 
 export function activityFacets({ rows, filters, update, viewer }: FilterProps): FacetList {

@@ -128,7 +128,7 @@ test("turning on filters keeps the filter button and its neighbors in place", as
     await page.keyboard.press("Escape");
     const before = await boxes();
     await filters.click();
-    await menu.locator("summary").first().click();
+    await menu.getByRole("tab").first().click();
     await menu.getByRole("checkbox").first().check();
     await page.keyboard.press("Escape");
     await expect(filters).toHaveAccessibleName(label + " · 1");
@@ -186,4 +186,55 @@ test("choosing a group or order moves no control, and the checkboxes appear unde
     await select.click();
     await expect(page.locator(".group-check")).toHaveCount(0);
   }
+});
+
+test("the filter window keeps its size and place in every field, by mouse and keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  for (const [tab, label] of [
+    ["Itinerary", "Filter and sort"],
+    ["Activities", "Filter"],
+    ["Stays", "Filter"],
+  ] as const) {
+    await button(page, tab).click();
+    await button(page, label).click();
+    const menu = page.locator(".view-menu:popover-open");
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const places = () =>
+      menu.evaluate((el) =>
+        [el, ...el.querySelectorAll("[role=tab], .filter-footer")].map((e) =>
+          e.getBoundingClientRect().toJSON(),
+        ),
+      );
+    const before = await places();
+    const fields = menu.getByRole("tab");
+    for (const field of await fields.all()) {
+      await field.click();
+      await expect(field).toHaveAttribute("aria-selected", "true");
+      const choice = menu.getByRole("checkbox").first();
+      if (await choice.count()) await choice.check();
+      expect(await places()).toEqual(before);
+    }
+    await fields.last().press("ArrowDown");
+    await expect(fields.first()).toBeFocused();
+    await expect(fields.first()).toHaveAttribute("aria-selected", "true");
+    await menu.getByRole("button", { name: "Clear all" }).click();
+    expect(await places()).toEqual(before);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("search has the same place and size on Activities and Transport", async ({ page }) => {
+  await open(page);
+  const search = page.locator(".collection-view .search-input").filter({ visible: true });
+  const boxes = [];
+  for (const tab of ["Activities", "Transport", "Stays"]) {
+    await button(page, tab).click();
+    await expect(page.locator(".collection-view h2").first()).toHaveText(tab);
+    boxes.push((await search.boundingBox())!);
+  }
+  const [activities, transport, stays] = boxes as [(typeof boxes)[0], (typeof boxes)[0], (typeof boxes)[0]];
+  expect(transport).toEqual(activities);
+  // Saved hotels start lower, under the nights.
+  expect({ ...stays, y: activities.y }).toEqual(activities);
 });
