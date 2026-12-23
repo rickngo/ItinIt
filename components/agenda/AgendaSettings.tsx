@@ -121,7 +121,7 @@ export function AgendaControls({ settings: s, onReview }: { settings: Controls; 
       >
         {s.review ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
       </button>
-      <div className="tools" role="group" aria-label="Agenda view">
+      <div className="tools toggle" role="group" aria-label="Agenda view">
         <button
           className="tool"
           aria-label="Grid"

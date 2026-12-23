@@ -23,7 +23,7 @@ export type AgendaProps = {
   onAnytime?: () => void;
   onTransport?: (day: string, time: string, from: string, to: string) => void;
   workspaceAgenda?: boolean;
-  reveal?: { day: string; now?: boolean; entry?: string; region?: string };
+  reveal?: { day: string; entry?: string; region?: string };
   onVisibleDay?: (day: string) => void;
   travelerId?: string;
   onEdit?: (id: string) => void;
