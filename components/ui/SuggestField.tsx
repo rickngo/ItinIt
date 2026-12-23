@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { RequiredLabel } from "./RequiredLabel";
 
 export type Suggestion = { id: string; text: ReactNode };
@@ -42,11 +42,19 @@ export function SuggestField({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const shown = open && (options.length > 0 || !!empty);
+  const input = useRef<HTMLInputElement>(null);
+  const typed = useRef(false);
   const activeId = shown && options[active] ? `${listId}-${active}` : undefined;
 
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
   }, [activeId]);
+
+  // A value that arrives while somebody is about to type is selected, so that typing replaces it.
+  const replaceable = !!whole;
+  useLayoutEffect(() => {
+    if (replaceable && !typed.current && document.activeElement === input.current) input.current?.select();
+  }, [replaceable, value]);
 
   function start() {
     onOpen?.();
@@ -54,6 +62,7 @@ export function SuggestField({
     setActive(-1);
   }
   function pick(option: Suggestion) {
+    typed.current = true;
     onPick(option.id);
     setOpen(false);
     setActive(-1);
@@ -64,6 +73,7 @@ export function SuggestField({
       <label htmlFor={id}>
         <RequiredLabel>{label}</RequiredLabel>
         <input
+          ref={input}
           id={id}
           role="combobox"
           data-field={field}
@@ -78,6 +88,7 @@ export function SuggestField({
           spellCheck={false}
           value={value}
           onFocus={(event) => {
+            typed.current = false;
             if (whole) event.target.select();
             start();
           }}
@@ -89,6 +100,7 @@ export function SuggestField({
             if (!open) start();
           }}
           onChange={(event) => {
+            typed.current = true;
             onType(event.target.value);
             setOpen(true);
             setActive(-1);

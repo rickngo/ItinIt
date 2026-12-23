@@ -84,6 +84,26 @@ test("a destination brings its time zone, or the ones to choose from", async ({ 
   await expect(zone).toHaveValue("Europe/Lisbon");
 });
 
+test("a time zone that arrives while its field is open is replaced by typing", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((go) => (answer = go));
+  await page.route("**/api/places**", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page);
+  await page.getByRole("banner").getByRole("button", { name: "My trips" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByRole("button", { name: "Create trip" }).click();
+  const zone = form.getByRole("combobox", { name: "Destination time zone" });
+  await form.getByRole("combobox", { name: "Destination", exact: true }).fill("Lisbon");
+  await zone.click();
+  answer();
+  await expect(zone).toHaveValue("Europe/Lisbon");
+  await page.keyboard.type("Europe/Madrid");
+  await expect(zone).toHaveValue("Europe/Madrid");
+});
+
 test(
   "zone edits preserve scheduled clock times and cannot merge with stale scheduling",
   { tag: "@rules" },

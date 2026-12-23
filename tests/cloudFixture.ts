@@ -116,7 +116,17 @@ const methods: Record<Method, string[]> = {
   change_traveler: ["id", "revision", "action", "traveler", "from", "trip", "confirm_bookings"],
 };
 
-export async function database() {
+const migrations = readdirSync("supabase/migrations")
+  .filter((f) => f.endsWith(".sql"))
+  .sort();
+const migrate = async (db: PGlite, files: string[]) => {
+  for (const file of files) await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
+};
+const linksMigration = migrations.findIndex((f) => f.endsWith("_traveler_links.sql"));
+
+// Starting Postgres takes over a second and copying it a fraction of that, so tests get copies.
+let template: Promise<PGlite> | undefined;
+async function startDatabase() {
   const db = new PGlite();
   await db.exec(`
     create role anon;
@@ -144,12 +154,14 @@ export async function database() {
         when 1 then 'Kai' when 2 then 'John Park' else 'Alex Morgan' end)
       from generate_series(1,5) i;
   `);
-  const migrations = readdirSync("supabase/migrations")
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
-  const migrate = async (files: string[]) => {
-    for (const file of files) await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
-  };
+  await migrate(db, migrations.slice(0, linksMigration));
+  return db;
+}
+
+/** A database of its own, as it was before travelers could be linked to accounts. */
+export async function database() {
+  template ??= startDatabase();
+  const db = (await (await template).clone()) as PGlite;
   async function rpc<M extends Method>(n: number, method: M, ...args: unknown[]) {
     return db.transaction(async (tx) => {
       await tx.exec("set local role " + (n ? "authenticated" : "anon"));
@@ -257,15 +269,13 @@ export async function database() {
         socket.send(JSON.stringify([join, ref, topic, "phx_reply", { status, response: {} }]));
     });
   });
-  const index = migrations.findIndex((f) => f.endsWith("_traveler_links.sql"));
-  await migrate(migrations.slice(0, index));
   return {
     rpc,
     signals,
     canListen,
-    upgrade: () => migrate(migrations.slice(index)),
-    linksOnly: () => migrate(migrations.slice(index, index + 1)),
-    joining: () => migrate(migrations.slice(index + 1)),
+    upgrade: () => migrate(db, migrations.slice(linksMigration)),
+    linksOnly: () => migrate(db, migrations.slice(linksMigration, linksMigration + 1)),
+    joining: () => migrate(db, migrations.slice(linksMigration + 1)),
     listen: () =>
       new Promise<void>((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve)),
     close: async () => {

@@ -5,6 +5,9 @@ import { sampleTrip } from "../lib/sampleTrip";
 import { addTravelers, deleteTraveler, planSeparately } from "../lib/planning";
 import { itineraryNames, makeRange, newRow, type Trip } from "../lib/model";
 
+// These tests share accounts 1 to 5, whose names some of them change.
+test.describe.configure({ mode: "default" });
+
 const owner = "member-" + uid(1);
 function fixture(names = ["Johnny", "John", "Amy"]) {
   const trip = copyTrip(sampleTrip);

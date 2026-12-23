@@ -4,7 +4,6 @@ import {
   agendaItems,
   clockChanges,
   emptyTrip,
-  type ItemDraft,
   makeRange,
   newRow,
   ticketEndpoint,
@@ -14,8 +13,8 @@ import {
 } from "../lib/model";
 import { account, me, open, row, test, tripId, viewAs } from "./app";
 import { rpc } from "./cloudFixture";
-import { blankItem } from "../components/ui/items";
-import { applyItem, type LegPlan, saveJourney } from "../lib/planning";
+import { type LegPlan, saveJourney } from "../lib/planning";
+import { plan } from "./trips";
 
 const [toronto, tokyo, taipei, bangkok] = [
   "America/Toronto",
@@ -58,11 +57,6 @@ const ride = (t: Trip, ...legs: LegPlan[]) => saveJourney(t, undefined, legs);
 const flightOut = (t: Trip) =>
   leg(t, "Flight", ["2027-06-10", "13:00", toronto], ["2027-06-11", "15:00", tokyo]);
 
-function plan(t: Trip, title: string, date: string, time: string, more: Partial<ItemDraft> = {}) {
-  const [hours, minutes] = time.split(":");
-  const endTime = `${Number(hours) + 1}:${minutes}`;
-  return applyItem(t, { ...blankItem(date, null, "activity"), kind: "visit", title, time, endTime, ...more });
-}
 function find(t: Trip, title: string, person?: string, follows?: string) {
   const item = agendaItems(t, person, follows).find((i) => i.title === title);
   if (item?.kind !== "visit") throw Error("No visit called " + title);
