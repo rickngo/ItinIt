@@ -1,26 +1,18 @@
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, ChevronRight, Columns2, Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import {
   daysBetween,
-  differentStayDates,
   formatDate,
   type HotelStay,
   stayOptions,
   stayStatus,
+  staysFor,
   type Trip,
 } from "@/lib/model";
-import {
-  coverage,
-  type Dates,
-  nightCount,
-  nightsLabel,
-  quoteAmounts,
-  sameDates,
-  stayWord,
-} from "@/lib/accommodation";
-import { BookingMark } from "../ui/BookingMark";
+import { coverage, type Dates, stayWord } from "@/lib/accommodation";
 import { CollectionHeading } from "../ui/CollectionHeading";
 import { type Night, NightCell, type NightDrag } from "./NightCell";
+import { CheckOuts, stayTitle } from "./NightCopy";
 
 // Each stay occupies a separate grid item, even when two reservations share
 // a property. Overlapping items flow onto additional tracks within the week.
@@ -35,15 +27,6 @@ function segments(week: Night[]) {
         dates: week.slice(column, column + daysBetween(day, stay.checkOut)).map((n) => n.day),
       }));
   });
-}
-
-function segmentStatus(stay: HotelStay, dates: string[]) {
-  const status = stayStatus(stay);
-  const count = nightCount(stay);
-  if (count === dates.length) return stay.comparing ? status : status + " · " + nightsLabel(stay);
-  const start = daysBetween(stay.checkIn, dates[0]!) + 1;
-  const range = dates.length === 1 ? "Night " + start : "Nights " + start + "–" + (start + dates.length - 1);
-  return status + " · " + range + " of " + count;
 }
 
 export function Accommodation({
@@ -70,6 +53,10 @@ export function Accommodation({
   comparisonRef: (node: HTMLDivElement | null) => void;
 }) {
   const nights = useMemo(() => coverage(trip, person), [trip, person]);
+  const checkOuts = (day: string) =>
+    staysFor(trip, person)
+      .filter((s) => !s.comparing && s.checkOut === day)
+      .map((s) => stayTitle(trip, s).title ?? "");
   const strip = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(7);
   useLayoutEffect(() => {
@@ -85,10 +72,12 @@ export function Accommodation({
     observer.observe(element);
     return () => observer.disconnect();
   }, [selected]);
+  const nightsByDay = new Map(nights.map((n) => [n.day, n]));
   const [lastGap, setLastGap] = useState("");
   const gaps = nights.filter((n) => n.status === "Needs accommodation");
   const next = gaps.find((n) => n.day > lastGap) ?? gaps[0];
-  const departure = nights.length >= 7 && nights.at(-1)?.day !== trip.endDate;
+  // The last day has no night of its own, but it is when people check out.
+  const departure = !!nights.length && nights.at(-1)?.day !== trip.endDate;
   const length = nights.length + Number(departure);
   const width = Math.min(length, columns);
   const [target, setTarget] = useState("");
@@ -166,16 +155,6 @@ export function Accommodation({
               {segments(week).map(({ column, dates, stay }) => {
                 const night = week[column]!;
                 const status = stay ? stayStatus(stay) : night.status;
-                const property = stay && trip.activities.find((a) => a.id === stay.activityId);
-                const options = stay && stayOptions(stay);
-                const area = property && trip.regions.find((r) => r.id === property.regionId);
-                const common =
-                  stay?.comparing &&
-                  options?.every(
-                    (o) => trip.activities.find((a) => a.id === o.activityId)?.regionId === area?.id,
-                  );
-                const quote = options?.find((o) => o.activityId === stay?.activityId)?.quote;
-                const Icon = stay?.comparing ? Columns2 : CalendarDays;
                 return (
                   <li
                     key={stay?.id ?? night.day}
@@ -193,9 +172,9 @@ export function Accommodation({
                         <NightCell
                           key={day}
                           day={day}
-                          night={night}
+                          night={nightsByDay.get(day)!}
                           stay={stay}
-                          name={property?.name}
+                          checkOuts={stay && stay !== nightsByDay.get(day)?.stays[0] ? [] : checkOuts(day)}
                           trip={trip}
                           disabled={disabled}
                           dragRef={drag}
@@ -206,31 +185,6 @@ export function Accommodation({
                         />
                       ))}
                     </div>
-                    {stay && (
-                      <div className="night-copy">
-                        <b>
-                          {stay.comparing ? (common && area?.name) || "Compare hotels" : property?.name}
-                          {!stay.comparing && area && <small>{area.name}</small>}
-                        </b>
-                        <span>
-                          {!stay.comparing && status === "Booked" ? (
-                            <BookingMark mismatch={!!differentStayDates(stay)} />
-                          ) : (
-                            <Icon size={16} />
-                          )}
-                          {segmentStatus(stay, dates)}
-                        </span>
-                        {!stay.comparing && differentStayDates(stay) && (
-                          <strong className="booking-warning">Check booking dates</strong>
-                        )}
-                        {!stay.comparing && quote && stay.checkIn === night.day && (
-                          <span>
-                            {quoteAmounts(quote, stay).total} total
-                            {!sameDates(quote.dates, stay) && " · Review"}
-                          </span>
-                        )}
-                      </div>
-                    )}
                   </li>
                 );
               })}
@@ -241,6 +195,7 @@ export function Accommodation({
                       {formatDate(trip.endDate, { weekday: "short", month: "short", day: "numeric" })}
                     </time>
                     <span className="night-copy">
+                      <CheckOuts names={checkOuts(trip.endDate)} />
                       <b>Departure</b>
                       <span>
                         Itinerary <ChevronRight size={14} />
