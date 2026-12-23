@@ -136,10 +136,7 @@ test("restores a failed device preference without changing trip records", async 
 async function filter(page: Page, facet: string, ...names: string[]) {
   const menu = page.getByRole("group", { name: "Filter", exact: true });
   await page.locator(".activity-toolbar .view-menu-button", { hasText: "Filter" }).click();
-  await menu
-    .locator("summary")
-    .filter({ hasText: RegExp("^" + facet) })
-    .click();
+  await menu.getByRole("tab", { name: RegExp("^" + facet) }).click();
   for (const name of names) await menu.getByRole("checkbox", { name, exact: true }).check();
   await page.keyboard.press("Escape");
 }
@@ -160,11 +157,12 @@ test("filters open over the list, name what is chosen and clear without losing g
   await expect(headings(page)).toContainText("Food & drink");
   expect(await head.boundingBox()).toEqual(place);
   await button(page, "Filter · 2").click();
-  const row = page.locator(".view-menu:popover-open summary").filter({ hasText: /^Category/ });
-  await expect(row).toContainText("Food & drink");
-  if (!(await page.getByRole("checkbox", { name: "Activity", exact: true }).isVisible())) await row.click();
+  const row = page.getByRole("tab", { name: /^Category/ });
+  await expect(row).toHaveText("Category1");
+  await row.click();
+  await expect(page.getByRole("checkbox", { name: "Food & drink", exact: true })).toBeChecked();
   await page.getByRole("checkbox", { name: "Activity", exact: true }).check();
-  await expect(row).toContainText("2 selected");
+  await expect(row).toHaveText("Category2");
   await button(page, "Clear all").click();
   await page.keyboard.press("Escape");
   await expect(headings(page)).toHaveCount(2);

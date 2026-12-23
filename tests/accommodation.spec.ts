@@ -434,7 +434,7 @@ test("opens the same four nights from either week and separates reservations at 
     await expect(night(page, 9).locator(".night-checkout")).toHaveText("Hana House");
   }
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.getByRole("checkbox", { name: "Compare Hana House" })).toHaveCount(0);
+  await expect(button(page, "Compare")).toHaveCount(0);
   for (const width of [800, 1024]) {
     await page.setViewportSize({ width, height: 640 });
     for (const trigger of [
@@ -524,15 +524,24 @@ test("keeps hotel grouping personal and starts a dated comparison with four save
   await button(page, "Stays").click();
   await expect(group).toHaveText("Group");
   await choose(page, "Group", "Region");
-  for (const name of ["Garden", "Hana House", "River House", "Inn"])
-    await page.getByLabel("Compare " + name, { exact: true }).check();
-  await search.fill("Garden");
-  await expect(page.locator(".hotel-picks")).toContainText("Hana House");
-  await button(page, "Remove Inn from selection").click();
-  await search.clear();
-  await page.getByLabel("Compare Inn", { exact: true }).check();
-  await page.locator(".collection-view").evaluate((e) => (e.scrollTop = e.scrollHeight));
+  const names = page.locator(".hotel-name, .hotel-tools :is(button, label)");
+  const places = () => names.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+  const before = await places();
+  await expect(page.locator(".compare-check")).toHaveCount(0);
   await button(page, "Compare").click();
+  await expect(page.locator(".compare-check")).toHaveCount(4);
+  for (const name of ["Garden", "Hana House", "River House", "Inn"]) await button(page, name).click();
+  // Checkboxes take the place of the handles, so nothing moves.
+  expect(await places()).toEqual(before);
+  await search.fill("Garden");
+  await expect(page.locator(".selection-bar")).toContainText("4 selected");
+  await search.clear();
+  await button(page, "Inn").click();
+  await expect(button(page, "Inn")).toHaveAttribute("aria-pressed", "false");
+  await button(page, "Inn").click();
+  await page.locator(".collection-view").evaluate((e) => (e.scrollTop = e.scrollHeight));
+  await button(page, "Compare hotels").click();
+  await expect(page.locator(".compare-check")).toHaveCount(0);
   await expect(page.locator(".stay-options article")).toHaveCount(4);
   await expect(page.locator(".stay-options article").first()).toBeInViewport();
   await expect(page.locator(".stay-options article").first()).toContainText("No quote for these dates");

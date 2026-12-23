@@ -44,16 +44,15 @@ export function AgendaView({ planner }: { planner: Planner }) {
     workspace,
   } = planner;
   const sidebarToggle = useRef<HTMLButtonElement>(null);
-  const profileSwitch = <ProfileSwitch planner={planner} />;
   const days = tripDays(trip);
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
       <div className="agenda-tools">
         <div className="board-heading">
-          <div className="agenda-nav">
-            {!agenda.review && (
+          {!agenda.review && (
+            <div className="tools">
               <button
-                className="icon"
+                className="tool"
                 ref={sidebarToggle}
                 aria-label={workspace.open ? "Collapse sidebar" : "Show sidebar"}
                 data-hint={workspace.open ? "Collapse sidebar" : "Show sidebar"}
@@ -66,10 +65,42 @@ export function AgendaView({ planner }: { planner: Planner }) {
               >
                 {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
               </button>
-            )}
+              <SelectButton selection={group} disabled={disabled} />
+              <button
+                type="button"
+                className="tool"
+                aria-label="Add transport"
+                data-hint="Add transport"
+                disabled={disabled || group.active}
+                draggable={!disabled && !group.active && !agenda.list}
+                onDragStart={(event) => startDraftDrag(event, "transport")}
+                onClick={() => openJourney()}
+              >
+                <TrainFront size={16} />
+              </button>
+              <button
+                type="button"
+                className="tool"
+                aria-label="Plan separately"
+                data-hint="Plan separately"
+                disabled={disabled || group.active}
+                draggable={!disabled && !group.active && !agenda.list}
+                onDragStart={(event) => startDraftDrag(event, "split")}
+                onClick={() => show({ kind: "split", base: trip })}
+              >
+                <Route size={16} />
+              </button>
+            </div>
+          )}
+          {tab === "agenda" && (
+            <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
+          )}
+          {/* What comes and goes sits first, so the controls after it stay in place. */}
+          <div className="tools view-tools">
+            {overview && <span className="overview-label">Read only</span>}
             {agenda.now && !overview && (
               <button
-                className="outline-new ag-today"
+                className="tool"
                 aria-label="Now"
                 data-hint="Now"
                 onClick={() => {
@@ -82,42 +113,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
                 <Clock3 size={16} />
               </button>
             )}
-          </div>
-          {tab === "agenda" && (
-            <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
-          )}
-          <div className="board-actions">
-            {overview && <span className="overview-label">Read only</span>}
-            {tab === "agenda" && profileSwitch}
-            {!agenda.review && <SelectButton selection={group} disabled={disabled} />}
-            {!agenda.review && (
-              <>
-                <button
-                  type="button"
-                  className="outline-new ag-extra"
-                  aria-label="Add transport"
-                  data-hint="Add transport"
-                  disabled={disabled || group.active}
-                  draggable={!disabled && !group.active && !agenda.list}
-                  onDragStart={(event) => startDraftDrag(event, "transport")}
-                  onClick={() => openJourney()}
-                >
-                  <TrainFront size={16} aria-hidden="true" /> <span>Add transport</span>
-                </button>
-                <button
-                  type="button"
-                  className="outline-new ag-extra"
-                  aria-label="Plan separately"
-                  data-hint="Plan separately"
-                  disabled={disabled || group.active}
-                  draggable={!disabled && !group.active && !agenda.list}
-                  onDragStart={(event) => startDraftDrag(event, "split")}
-                  onClick={() => show({ kind: "split", base: trip })}
-                >
-                  <Route size={16} aria-hidden="true" /> <span>Plan separately</span>
-                </button>
-              </>
-            )}
+            {tab === "agenda" && <ProfileSwitch planner={planner} />}
             <AgendaControls settings={agenda} onReview={() => review(!agenda.review)} />
           </div>
         </div>

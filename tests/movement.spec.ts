@@ -61,7 +61,7 @@ for (const [width, theme] of [
 
     const toolbar = () =>
       page
-        .locator(".board-actions")
+        .locator(".view-tools:visible")
         .evaluate((el) =>
           Array.from(el.querySelectorAll("button, select"), (b) => Math.round(b.getBoundingClientRect().x)),
         );
@@ -128,7 +128,7 @@ test("turning on filters keeps the filter button and its neighbors in place", as
     await page.keyboard.press("Escape");
     const before = await boxes();
     await filters.click();
-    await menu.locator("summary").first().click();
+    await menu.getByRole("tab").first().click();
     await menu.getByRole("checkbox").first().check();
     await page.keyboard.press("Escape");
     await expect(filters).toHaveAccessibleName(label + " · 1");
@@ -152,7 +152,7 @@ test("choosing a group or order moves no control, and the checkboxes appear unde
   ] as const) {
     await button(page, tab).click();
     const controls = page.locator(
-      ":is(.activity-toolbar, .hotel-tools) :is(.search-input, .view-menu-button, .library-layout)",
+      ":is(.activity-toolbar, .hotel-tools) :is(.search-input, .view-menu-button, .tools)",
     );
     const boxes = () => controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
     const before = await boxes();
@@ -185,5 +185,120 @@ test("choosing a group or order moves no control, and the checkboxes appear unde
     );
     await select.click();
     await expect(page.locator(".group-check")).toHaveCount(0);
+  }
+});
+
+test("the filter window keeps its size and place in every field, by mouse and keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  for (const [tab, label] of [
+    ["Itinerary", "Filter and sort"],
+    ["Activities", "Filter"],
+    ["Stays", "Filter"],
+  ] as const) {
+    await button(page, tab).click();
+    await button(page, label).click();
+    const menu = page.locator(".view-menu:popover-open");
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const places = () =>
+      menu.evaluate((el) =>
+        [el, ...el.querySelectorAll("[role=tab], .filter-footer")].map((e) =>
+          e.getBoundingClientRect().toJSON(),
+        ),
+      );
+    const before = await places();
+    const fields = menu.getByRole("tab");
+    for (const field of await fields.all()) {
+      await field.click();
+      await expect(field).toHaveAttribute("aria-selected", "true");
+      const choice = menu.getByRole("checkbox").first();
+      if (await choice.count()) await choice.check();
+      expect(await places()).toEqual(before);
+    }
+    await fields.last().press("ArrowDown");
+    await expect(fields.first()).toBeFocused();
+    await expect(fields.first()).toHaveAttribute("aria-selected", "true");
+    await menu.getByRole("button", { name: "Clear all" }).click();
+    expect(await places()).toEqual(before);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("search has the same place and size on Activities and Transport", async ({ page }) => {
+  await open(page);
+  const search = page.locator(".collection-view .search-input").filter({ visible: true });
+  const boxes = [];
+  for (const tab of ["Activities", "Transport", "Stays"]) {
+    await button(page, tab).click();
+    await expect(page.locator(".collection-view h2").first()).toHaveText(tab);
+    boxes.push((await search.boundingBox())!);
+  }
+  const [activities, transport, stays] = boxes as [(typeof boxes)[0], (typeof boxes)[0], (typeof boxes)[0]];
+  expect(transport).toEqual(activities);
+  // Saved hotels start lower, under the nights.
+  expect({ ...stays, y: activities.y }).toEqual(activities);
+});
+
+test("Now takes free space in the toolbar and moves no other control", async ({ page }) => {
+  const at = () =>
+    page
+      .locator(".board-heading :is(button, select)")
+      .evaluateAll((all) =>
+        all
+          .filter((el) => el.getAttribute("aria-label") !== "Now")
+          .map((el) => [el.getAttribute("aria-label"), el.getBoundingClientRect().x]),
+      );
+  await page.clock.setFixedTime("2027-03-01T03:00:00Z");
+  await open(page);
+  await expect(button(page, "Grid")).toBeVisible();
+  await expect(button(page, "Now")).toHaveCount(0);
+  const before = await at();
+  await page.clock.setFixedTime("2027-04-07T03:00:00Z");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(button(page, "Now")).toBeVisible();
+  expect(await at()).toEqual(before);
+});
+
+test("toolbar icons share one size and gap on every page", async ({ page }) => {
+  await open(page);
+  await expect(button(page, "Grid")).toBeVisible();
+  // What changes the plan is on the left, and what changes the view is on the right.
+  expect(
+    await page
+      .locator(".board-heading .tool")
+      .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))),
+  ).toEqual(["Collapse sidebar", "Select", "Add transport", "Plan separately", "Focus mode", "Grid", "List"]);
+  for (const [tab, count] of [
+    ["Itinerary", 7],
+    ["Activities", 3],
+  ] as const) {
+    await button(page, tab).click();
+    const groups = await page.locator(".tools:not(.tools .tools):visible").evaluateAll((all) =>
+      all.map((group) =>
+        Array.from(group.querySelectorAll(".tool"), (el) => {
+          const { x, width, height } = el.getBoundingClientRect();
+          return { x, width, height, icon: el.querySelector("svg")!.getBoundingClientRect().width };
+        }),
+      ),
+    );
+    expect(groups.flat()).toHaveLength(count);
+    for (const group of groups)
+      group.forEach((tool, i) => {
+        expect(tool).toMatchObject({ width: 32, height: 32, icon: 16 });
+        if (i) expect(tool.x - group[i - 1]!.x).toBeCloseTo(36);
+      });
+  }
+});
+
+test("the header icons are evenly spaced at every width", async ({ page }) => {
+  await open(page);
+  await expect(button(page, "Grid")).toBeVisible();
+  for (const width of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    const lefts = await page
+      .locator(".topbar :is(.trip-view-tools, .trip-actions) > :is(button, * > button):visible")
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().x));
+    expect(lefts.length).toBeGreaterThan(4);
+    lefts.slice(1).forEach((x, i) => expect(x - lefts[i]!).toBeCloseTo(36));
   }
 });

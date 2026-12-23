@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { account, open, read, test, tripId } from "./app";
+import { account, open, read, test, tripId, clickDay } from "./app";
 import { uid } from "./cloudFixture";
 import { validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
@@ -8,7 +8,6 @@ import { sampleTrip } from "../lib/sampleTrip";
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const plans = (page: Page) => page.locator(".day-places:popover-open");
-const explore = (page: Page, day: string) => page.locator(`[data-ag-header="${day}"] button.ag-place`);
 const trips = async (page: Page) => JSON.stringify(await read(page));
 
 test("keeps theme, light level and illustration personal without changing trips or custom colors", async ({
@@ -91,7 +90,7 @@ test("shows keyboard hints on icon-only trip controls", async ({ page }) => {
   await open(page);
   await expect(button(page, "Edit trip")).toBeEnabled();
   await button(page, "Legend").focus();
-  for (const label of ["Edit trip", "Manage travelers", "Share trip", "Account settings", "Settings"]) {
+  for (const label of ["Edit trip", "Manage travelers", "Share trip", "Profile", "Settings"]) {
     await page.keyboard.press("Tab");
     const action = button(page, label);
     await expect(action).toBeFocused();
@@ -157,7 +156,7 @@ test("the day overview names the booked alternative independently of the primary
   };
   validateTrip(trip);
   await open(page, trip);
-  await explore(page, "2027-04-07").click();
+  await clickDay(page, "2027-04-07");
   const row = plans(page).getByRole("button").filter({ hasText: "Morning coffee" });
   await expect(row).toContainText("Booked: Pottery studio visit");
   await expect(row).not.toContainText("Booked: Morning coffee");

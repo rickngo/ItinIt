@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { failNextSave, menuButton, open, read, test } from "./app";
+import { failNextSave, menuButton, open, read, test, clickDay } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -34,12 +34,9 @@ test("shares each collection's search and filters without losing the working day
     if (section === "Activities") {
       await button(page, "Filter").click();
       const menu = page.locator(".view-menu:popover-open");
-      await menu
-        .locator("summary")
-        .filter({ hasText: /^Region/ })
-        .click();
+      await menu.getByRole("tab", { name: "Region" }).click();
       await menu.getByLabel("Downtown Kyoto", { exact: true }).check();
-      await menu.locator("summary").filter({ hasText: "Subcategory" }).click();
+      await menu.getByRole("tab", { name: "Subcategory" }).click();
       await menu.getByRole("checkbox", { name: "Outdoors", exact: true }).check();
       await page.keyboard.press("Escape");
     }
@@ -300,7 +297,7 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   for (const width of [1440, 1280, 1024, 800, 390]) {
     await page.setViewportSize({ width, height: 640 });
     const switcher = width <= 730 ? "My trips" : name + " · My trips";
-    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Account settings", "Settings"]) {
+    for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Profile", "Settings"]) {
       await expect(button(page, label)).toBeInViewport({ ratio: 0.99 });
     }
     await expect(page.locator(".save-state")).toHaveText("Saved");
@@ -356,10 +353,11 @@ async function drift(page: Page, day: string) {
     return [box.x, box.y + box.height / 2];
   };
   const [label, open] = [dayLabel(page, day), dayWindow(page)];
-  const pairs = [
-    [await at(label.locator("span").first()), await at(open.locator("li > span").first())],
-    [await at(label.locator("svg")), await at(open.locator(".day-areas svg"))],
-  ];
+  const name = label.locator("span").first();
+  const pairs = [[await at(name), await at(open.locator("li > span").first())]];
+  // A name cut short on the label shows in full in the window, which moves its arrow along.
+  if (await name.evaluate((el) => el.scrollWidth <= el.clientWidth))
+    pairs.push([await at(label.locator("svg")), await at(open.locator(".day-areas svg"))]);
   return Math.max(...pairs.flatMap(([from, to]) => from!.map((n, i) => Math.abs(n - to![i]!))));
 }
 
@@ -386,11 +384,11 @@ test("one window shows a day's areas on hover and grows into its agenda", async 
   await expect(list).toHaveCount(1);
   await page.mouse.move(700, 600);
   await expect(list).toHaveCount(0);
-  await dayLabel(page, day).click();
+  await clickDay(page, day);
   await expect(dayAgenda(page)).toHaveCount(1);
   await page.mouse.click(700, 90);
   await expect(list).toHaveCount(0);
-  await dayLabel(page, day).click();
+  await clickDay(page, day);
   await list.getByRole("button", { name: /Kiyomizu-dera/ }).click();
   await expect(list).toHaveCount(0);
   await expect(page.locator(".activity-panel:not([hidden])")).toContainText("Kiyomizu-dera");
@@ -428,7 +426,7 @@ test("a day with one short area name opens straight into its agenda", async ({ p
   await dayLabel(page, day).hover();
   await page.waitForTimeout(200);
   await expect(dayWindow(page)).toHaveCount(0);
-  await dayLabel(page, day).click();
+  await clickDay(page, day);
   await expect(dayAgenda(page)).toHaveCount(1);
   expect(await drift(page, day)).toBeLessThan(1);
 });
@@ -437,7 +435,7 @@ test("the day window follows its day and stays inside the screen", async ({ page
   await open(page);
   const list = dayWindow(page);
   const label = dayLabel(page, "2027-04-06");
-  await label.click();
+  await clickDay(page, "2027-04-06");
   const before = (await label.boundingBox())!.x;
   await page.locator(".ag-scroll").evaluate((box) => (box.scrollLeft += 120));
   await expect.poll(async () => (await label.boundingBox())!.x).toBeLessThan(before - 50);
@@ -447,7 +445,7 @@ test("the day window follows its day and stays inside the screen", async ({ page
   await page.setViewportSize({ width: 1200, height: 340 });
   await page.locator(".ag-scroll").evaluate((box) => (box.scrollLeft = box.scrollWidth));
   for (const day of ["2027-04-10", "2027-04-09", "2027-04-08"]) {
-    await dayLabel(page, day).click();
+    await clickDay(page, day);
     await expect.poll(async () => (await list.boundingBox())!.width).toBe(340);
     expect(await drift(page, day)).toBeLessThan(1);
     const box = (await list.boundingBox())!;

@@ -10,8 +10,7 @@
   margin-right: 4px;
 }
 .recovery .activity-link,
-.selection-bar button,
-.select-plans {
+.selection-bar button {
   min-height: 32px;
   font-size: 0.8125rem;
   font-weight: 550;
@@ -21,8 +20,7 @@
   color: var(--muted);
   opacity: 0.8;
 }
-.recovery button:enabled:hover,
-.select-plans[aria-pressed="true"] {
+.recovery button:enabled:hover {
   background: var(--selected);
   border-radius: var(--radius);
   color: var(--action);
@@ -48,8 +46,11 @@
     flex-wrap: nowrap;
     white-space: nowrap;
   }
-  .selection-bar + .board-actions {
-    margin-inline-start: 0;
+  .agenda-tools .selection-bar {
+    margin-inline: 8px auto;
+  }
+  .agenda-tools .selection-bar strong {
+    text-align: start;
   }
   @container (max-width: 1180px) {
     .agenda-tools .selection-bar .activity-link span {

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { open, read, test } from "./app";
+import { open, read, test, clickDay } from "./app";
 import { validateTrip, type Trip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 
@@ -186,7 +186,7 @@ test("flags the original reservation in the saved result, both agenda views, the
   const mark = pottery.getByRole("img", { name: /Check booking.*Apr 7/ });
   await mark.hover();
   await expect(page.locator(".hint")).toHaveText(/Check booking.*Apr 7/);
-  await page.locator('[data-ag-header="2027-04-08"] button.ag-place').click();
+  await clickDay(page, "2027-04-08");
   await expect(
     page.locator(".day-places:popover-open").getByRole("button").filter({ hasText: "Pottery studio visit" }),
   ).toContainText(/Check booking.*Booked for Apr 7.*2:00 PM.*3:30 PM/);

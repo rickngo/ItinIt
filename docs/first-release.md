@@ -54,7 +54,7 @@ The visible Daybreak and Explorer switcher belongs only in the comparison protot
 
 Keep the choice personal across trips in this browser. The initial theme is Daybreak. Honor the existing light or dark preference, otherwise start with the device setting. Let the traveler change the theme, color mode and desktop illustration independently. A switch preserves drafts, bookings, per-trip colors and planning settings. Leave shared links and other travelers’ preferences independent.
 
-Keep the trip title and dates together in the header. Place the **Grid / List** toggle at the right end of the agenda toolbar.
+Keep the trip title and dates together in the header. In the agenda toolbar, place **Select**, **Add transport** and **Plan separately** on the left and the view controls on the right, ending with **Grid / List**.
 
 Test competing layouts with mockups and interactive prototypes before changing the app. Use a fictional two-week trip across several cities with six travelers, connecting flights, multiple hotels, alternatives and split groups. Also check that a traveler planning a simple weekend can get started easily.
 
@@ -154,7 +154,7 @@ Use labeled, clearly editable fields with visible focus feedback. Keep failed ed
 
 Autosave shared activity details and show which fields were saved. Keep a failed edit available when the traveler switches rows. Leave the start time blank to schedule an Anytime visit. Save visit times and visit notes together on confirmation. Let travelers resume unfinished visits during the session. Show the original reservation alongside the proposed itinerary before confirming a booked move.
 
-Allow multiple filter selections for geography, categories and subcategories, planning status, duration, interested travelers and interest count. Open them in a menu that names each choice and offers **Clear all**. Defer additional research fields until map integration is designed.
+Allow multiple filter selections for geography, categories and subcategories, planning status, duration, interested travelers and interest count. Open them in a window of one size, with fields on the left, the choices of one field on the right, a count beside each field and **Clear all**. Defer additional research fields until map integration is designed.
 
 ### Time zones and transport
 
@@ -225,7 +225,7 @@ Offer **Delete traveler** separately in **Manage travelers**. Only unlinked trav
 
 The first successful claim wins. If a claim or switch fails, preserve the existing link and both profiles, explain the conflict and refresh the available choices. Keep linking, switching, unlinking and permanent traveler deletion outside Undo and Redo.
 
-**Current controls.** Open **Account settings** to edit names. A single name goes in the first field. If two people also share the same last initial or have none, a number distinguishes them. The itinerary label is separate from the stored traveler name shown in **Manage travelers**. A distinct name entered explicitly when joining as a new traveler applies to that trip.
+**Current controls.** Open **Profile** to edit names. A single name goes in the first field. If two people also share the same last initial or have none, a number distinguishes them. The itinerary label is separate from the stored traveler name shown in **Manage travelers**. A distinct name entered explicitly when joining as a new traveler applies to that trip.
 
 After automatic joining, **I'm just helping plan → Help plan only** unlinks the account and preserves the traveler, reservations and editing access. **Got it** dismisses the notice. Afterward, **Unlink account** remains available. Owners can use **Manage travelers → Link an account** to review a correction. Pending invitations stay in **Share trip** until accepted.
 

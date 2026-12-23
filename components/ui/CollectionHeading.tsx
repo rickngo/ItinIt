@@ -28,7 +28,7 @@ export function CollectionHeading({
       <button
         ref={buttonRef}
         type="button"
-        className="icon library-new"
+        className="icon add-button library-new"
         aria-label={action}
         data-hint={action}
         disabled={disabled}
@@ -71,7 +71,7 @@ export function SidebarHeading({
     <button
       ref={buttonRef}
       type="button"
-      className={drawer ? "primary sidebar-add" : "icon sidebar-add"}
+      className={drawer ? "primary sidebar-add" : "icon add-button sidebar-add"}
       aria-label={action}
       data-hint={action}
       disabled={disabled || creating}

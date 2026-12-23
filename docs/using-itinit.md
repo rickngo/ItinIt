@@ -26,9 +26,9 @@ The **Undo** and **Redo** icons cover your own saved trip changes in this open p
 
 ## Travelers and accounts
 
-Choose **Manage travelers**, the people button at the top right, to add guests. Once there are several travelers, switch names to view each itinerary. Viewing a plan leaves your account and access unchanged.
+Choose **Manage travelers**, the people button at the top right, to add travelers. Once there are several travelers, switch names to view each itinerary. Viewing a plan leaves your account and access unchanged.
 
-Open **Account settings** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
+Open **Profile** to edit your first name, optional last name and preferred display name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available.
 
 Creating a trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
 

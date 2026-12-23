@@ -183,7 +183,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
             );
             if (!conflict) {
               open(null);
-              setResult("Account name saved");
+              setResult("Profile saved");
             }
           }}
         />

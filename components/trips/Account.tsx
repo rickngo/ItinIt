@@ -39,7 +39,7 @@ export function AccountSettings({
   }
   return (
     <Dialog
-      title="Account settings"
+      title="Profile"
       onClose={() => {
         if (!busy) close();
       }}

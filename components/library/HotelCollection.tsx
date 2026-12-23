@@ -1,5 +1,13 @@
 import { type ReactNode, useState } from "react";
-import { CalendarDays, ChevronDown, ChevronRight, Columns2, GripVertical, X } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  Columns2,
+  GripVertical,
+  Square,
+  SquareCheck,
+} from "lucide-react";
 import {
   areaLabel,
   differentStayDates,
@@ -88,9 +96,14 @@ export function HotelCollection({
   const [picked, pick] = useScoped<string[]>(viewer, none);
   const collapsed = searching ? filtered : folded;
   const setCollapsed = searching ? foldFiltered : fold;
-  const choices = picked.flatMap((id) => hotels.filter((h) => h.id === id));
-  const selected = choices.map((h) => h.id);
+  const selected = picked.filter((id) => hotels.some((h) => h.id === id));
   const canCompare = hotels.length > 1;
+  const [choosing, choose] = useState(false);
+  const comparing = canCompare && choosing;
+  function stopComparing() {
+    choose(false);
+    pick([]);
+  }
   const canGroup = new Set(hotels.map((h) => h.regionId)).size > 1;
   const grouped = preferred && new Set(rows.map((r) => r.a.regionId)).size > 1;
   const groups = new Map<string, { label: string; rows: HotelRow[] }>();
@@ -133,31 +146,30 @@ export function HotelCollection({
   function render(row: HotelRow) {
     const { a, regionName } = row;
     const stays = reservations(row);
-    const checked = selected.includes(a.id);
+    const checked = comparing && selected.includes(a.id);
+    const Check = checked ? SquareCheck : Square;
     const location = areaLabel(grouped ? "" : regionName, a.subRegion);
     return (
       <div className="hotel-item" key={a.id}>
         <div className="hotel-row" data-selected={checked}>
-          {canCompare ? (
-            <input
-              type="checkbox"
-              aria-label={"Compare " + a.name}
-              checked={checked}
-              disabled={disabled}
-              onChange={() => pick(checked ? selected.filter((id) => id !== a.id) : [...selected, a.id])}
-            />
-          ) : (
-            <span />
-          )}
           <button
             className="idea-card hotel-name"
-            draggable={!disabled}
+            draggable={!disabled && !comparing}
             disabled={disabled}
-            onClick={() => onEdit(a.id)}
+            aria-pressed={comparing ? checked : undefined}
+            onClick={() =>
+              comparing
+                ? pick(checked ? selected.filter((id) => id !== a.id) : [...selected, a.id])
+                : onEdit(a.id)
+            }
             onDragStart={(e) => startActivityDrag(e, a.id)}
             onDragEnd={endActivityDrag}
           >
-            <GripVertical size={14} data-hint="Drag to a night" />
+            {comparing ? (
+              <Check className="compare-check" size={16} />
+            ) : (
+              <GripVertical size={16} data-hint="Drag to a night" />
+            )}
             {a.name}
           </button>
           <span className="hotel-area">{location || "—"}</span>
@@ -229,10 +241,35 @@ export function HotelCollection({
         title="Saved hotels"
         count={hotels.length}
         action="New hotel"
-        disabled={disabled}
+        disabled={disabled || comparing}
         onCreate={onCreate}
-      />
-      <div className="hotel-tools">
+      >
+        {comparing && (
+          <div className="selection-bar" role="group" aria-label="Hotels to compare">
+            <strong role="status">
+              {selected.length ? selected.length + " selected" : "Select 2 or more"}
+            </strong>
+            <button className="activity-link" disabled={!selected.length} onClick={() => pick([])}>
+              Clear
+            </button>
+            <button
+              className="activity-link"
+              disabled={disabled || selected.length < 2}
+              onClick={() => {
+                onCompare(selected);
+                stopComparing();
+              }}
+            >
+              <Columns2 size={16} />
+              <span>Compare hotels</span>
+            </button>
+            <button className="activity-link" onClick={stopComparing}>
+              Cancel
+            </button>
+          </div>
+        )}
+      </CollectionHeading>
+      <div className="list-tools hotel-tools">
         {search}
         {filters}
         {canGroup && (
@@ -247,36 +284,18 @@ export function HotelCollection({
         )}
         <SortMenu choices={hotelOrders} value={order} descending={descending} change={sort} />
         {canCompare && (
-          <div className="hotel-compare">
-            {selected.length < 2 && <span>Select {selected.length ? "one more" : "2 or more"}</span>}
-            <button
-              disabled={disabled || selected.length < 2}
-              onClick={() => {
-                onCompare(selected);
-                pick([]);
-              }}
-            >
-              <Columns2 size={16} /> Compare
-            </button>
-          </div>
+          <button
+            type="button"
+            className="outline-new hotel-compare"
+            disabled={disabled}
+            aria-pressed={comparing}
+            onClick={() => (comparing ? stopComparing() : choose(true))}
+          >
+            <Columns2 size={16} /> Compare
+          </button>
         )}
         {layout}
       </div>
-      {canCompare && choices.length > 0 && (
-        <div className="hotel-picks" role="group" aria-label="Selected hotels">
-          {choices.map((h) => (
-            <button
-              key={h.id}
-              aria-label={"Remove " + h.name + " from selection"}
-              onClick={() => pick(selected.filter((id) => id !== h.id))}
-            >
-              {h.name}
-              <X size={14} />
-            </button>
-          ))}
-          <button onClick={() => pick([])}>Clear {choices.length} selected</button>
-        </div>
-      )}
       {stored.failed && (
         <p role="status">
           Couldn’t save grouping on this device.{" "}

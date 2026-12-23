@@ -36,7 +36,7 @@ type SortProps<T extends string> = {
   change: (value: T, descending: boolean) => void;
 };
 
-function SortChoices<T extends string>({ choices, value, descending, change }: SortProps<T>) {
+export function SortChoices<T extends string>({ choices, value, descending, change }: SortProps<T>) {
   return (
     <>
       {choices.length > 1 && (
@@ -79,25 +79,6 @@ export function SortMenu<T extends string>(props: SortProps<T>) {
     >
       <SortChoices {...props} />
     </ViewMenu>
-  );
-}
-
-/** The same choices as a row inside the Library's menu. */
-export function SortRow<T extends string>(props: SortProps<T>) {
-  const Icon = props.descending ? ArrowDownWideNarrow : ArrowUpNarrowWide;
-  return (
-    <details>
-      <summary className="library-view-row">
-        <span>Sort</span>
-        <b>
-          {chosenLabel(props.choices, props.value)}{" "}
-          <Icon size={14} data-hint={directionName(props.descending)} />
-        </b>
-      </summary>
-      <div className="library-facet">
-        <SortChoices {...props} />
-      </div>
-    </details>
   );
 }
 

@@ -7,7 +7,7 @@ import type { Selection, Task } from "./selection";
 export function SelectButton({ selection, disabled }: { selection: Selection; disabled: boolean }) {
   return (
     <button
-      className="outline-new select-plans"
+      className="tool select-plans"
       aria-label="Select"
       disabled={disabled}
       aria-pressed={selection.active}
