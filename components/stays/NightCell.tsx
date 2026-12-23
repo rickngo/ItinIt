@@ -3,6 +3,7 @@ import { GripVertical, Moon, Plus, TrainFront } from "lucide-react";
 import { type coverage, dateRange, type Dates, nightCount, stayWord } from "@/lib/accommodation";
 import { addDays, daysBetween, formatDate, type HotelStay, stayStatus, type Trip } from "@/lib/model";
 import { ACTIVITY_DRAG_TYPE, draggedActivity } from "../agenda/agendaDrag";
+import { checkInNotes, CheckOuts, NightCopy, stayTitle } from "./NightCopy";
 
 export type Night = ReturnType<typeof coverage>[number];
 /** The stay being dragged, by its first or last night or as a whole. */
@@ -27,7 +28,7 @@ export function NightCell({
   day,
   night,
   stay,
-  name,
+  checkOuts,
   trip,
   disabled,
   dragRef,
@@ -39,7 +40,8 @@ export function NightCell({
   day: string;
   night: Night;
   stay?: HotelStay;
-  name?: string;
+  /** Hotels to mark as checked out of on this day. */
+  checkOuts: string[];
   trip: Trip;
   disabled: boolean;
   dragRef: RefObject<NightDrag | null>;
@@ -51,6 +53,7 @@ export function NightCell({
   const { override, leg } = night;
   const status = stay ? stayStatus(stay) : night.status;
   const gap = status === "Needs accommodation";
+  const notes = stay?.checkIn === day ? checkInNotes(stay) : {};
   function grab(event: DragEvent, stay: HotelStay, edge: NightDrag["edge"]) {
     event.dataTransfer.setData("text/plain", stay.id);
     dragRef.current = { stay, edge, day };
@@ -91,8 +94,20 @@ export function NightCell({
     >
       <button
         disabled={disabled}
-        aria-label={stay ? (stay.comparing ? status : name) + " · " + formatDate(day) : "Add stay for " + day}
-        aria-description={[formatDate(day), status, !stay && override?.reason, stay && dateRange(stay)]
+        aria-label={
+          stay
+            ? (stay.comparing ? status : stayTitle(trip, stay).title) + " · " + formatDate(day)
+            : "Add stay for " + day
+        }
+        aria-description={[
+          formatDate(day),
+          status,
+          !stay && override?.reason,
+          stay && dateRange(stay),
+          notes.warning,
+          notes.total,
+          ...checkOuts.map((name) => "Check out " + name),
+        ]
           .filter(Boolean)
           .join(" · ")}
         onClick={() => (stay ? onEdit(stay.id) : onAdd(day))}
@@ -102,8 +117,11 @@ export function NightCell({
         }}
       >
         <time dateTime={day}>{formatDate(day, { weekday: "short", month: "short", day: "numeric" })}</time>
-        {!stay && (
+        {stay ? (
+          <NightCopy trip={trip} stay={stay} day={day} checkOuts={checkOuts} />
+        ) : (
           <span className="night-copy">
+            <CheckOuts names={checkOuts} />
             <b>{gap ? "Add stay" : stayWord(status)}</b>
             <span>
               {gap ? (
