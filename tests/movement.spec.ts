@@ -186,6 +186,29 @@ test("choosing a group or order moves no control, and the checkboxes appear unde
   }
 });
 
+test("the number at the end of the row follows search and filters without moving anything", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  for (const [tab, all, none] of [
+    ["Activities", /^\d+ activities$/, /^0 of \d+$/],
+    ["Stays", /^1 hotel$/, /^0 of 1$/],
+  ] as const) {
+    await button(page, tab).click();
+    const count = page.locator(".list-count");
+    await expect(count).toHaveText(all);
+    const controls = page
+      .locator(".view-menu-button, .search-input, .tool, .list-count")
+      .filter({ visible: true });
+    const boxes = () => controls.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    const before = await boxes();
+    await page.locator(".full .search-input input").fill("no such place");
+    await expect(count).toHaveText(none);
+    expect(await boxes()).toEqual(before);
+  }
+});
+
 test("the filter window keeps its size and place in every field, by mouse and keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);

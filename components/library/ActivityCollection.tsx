@@ -8,6 +8,7 @@ import { CollectionHeading } from "../ui/CollectionHeading";
 import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
+import { ListCount } from "../ui/ListCount";
 import { GroupMenu, SortMenu } from "../ui/ListMenus";
 import { ViewMenu } from "../ui/ViewMenu";
 import type { ActivityActions } from "./activityActions";
@@ -237,6 +238,7 @@ export default function ActivityCollection({
           />
           <SortMenu choices={sortChoices(headers)} value={order} descending={descending} change={sort} />
           <div className="tools view-tools">
+            <ListCount shown={shown.length} total={rows.length} one="activity" many="activities" />
             <ViewMenu label="Columns" icon={<Columns3 size={16} />} className="tool columns-toggle">
               {view === "list" && (
                 <span className="compact-columns-note">Widen the list to see every column.</span>

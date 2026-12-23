@@ -595,6 +595,16 @@ button.settings-row:hover .settings-value {
 .view-tools {
   margin-inline-start: auto;
 }
+/* One width, so searching and filtering never move the row. */
+.list-count {
+  min-width: 6rem;
+  margin-inline-end: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
 .planner .tool {
   display: inline-flex;
   align-items: center;
