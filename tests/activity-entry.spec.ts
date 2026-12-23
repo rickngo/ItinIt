@@ -444,7 +444,7 @@ test("keeps keyboard focus and booking impact visible above the laptop footer", 
   const panel = page.locator(".activity-panel:visible");
   await expect(panel.getByLabel("Name", { exact: true })).toBeFocused();
   await panel.getByLabel("Notes · shared across visits").focus();
-  for (const key of ["Tab", "Tab", "Tab", "Shift+Tab"]) {
+  for (const key of ["Tab", "Tab", "Tab", "Tab", "Shift+Tab"]) {
     await page.keyboard.press(key);
     await expect
       .poll(() =>

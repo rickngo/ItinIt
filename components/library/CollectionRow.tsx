@@ -154,7 +154,7 @@ export function CollectionRow({
                 className="category-icon library-swatch"
                 role="img"
                 aria-label={a.subcategory || row.category}
-                style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
+                style={colorStyle(categoryColor(a.kind, colors))}
               >
                 <ItemIcon kind={a.kind} subcategory={a.subcategory} size={16} />
               </span>

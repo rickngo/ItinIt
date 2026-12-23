@@ -26,7 +26,7 @@ import {
 } from "../model";
 import { setVisitPath } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
-import { clean, named, rememberConfirmation, removePlacement } from "./records";
+import { clean, findOrAddRegion, rememberConfirmation, removePlacement } from "./records";
 import { preserveReservations, saveStay } from "./stays";
 
 function moveBlock(t: Trip, id: string, next: TimeRange) {
@@ -52,7 +52,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
     if (!draft.date || !draft.time || !draft.endTime || !clean(draft.region))
       throw Error("Enter the region, date, start and end.");
     const time = makeRange(draft.date, draft.time, draft.endTime, zoneForClock(t, draft.date, draft.time));
-    const regionId = named(t, "regions", draft.region!);
+    const regionId = findOrAddRegion(t, draft.region!);
     const block = t.blocks.find((b) => b.id === draft.id);
     if (block) {
       moveBlock(t, block.id, time);
@@ -89,15 +89,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
       address: clean(draft.location),
       website: clean(draft.url),
       notes: clean(draft.activityNotes),
-      regionId: clean(draft.region) ? named(t, "regions", draft.region!) : null,
-      categoryIds: [
-        ...new Set(
-          (draft.tags || [])
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .map((s) => named(t, "categories", s)),
-        ),
-      ],
+      regionId: clean(draft.region) ? findOrAddRegion(t, draft.region!) : null,
     };
     if (a) Object.assign(a, fields);
     else {
@@ -148,7 +140,6 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
         ...newRow(t, o.id),
         name: o.title.trim(),
         kind: draft.category,
-        categoryIds: [],
         regionId: source.regionId,
       });
   }

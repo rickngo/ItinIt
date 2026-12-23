@@ -106,22 +106,6 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
           {general && fields.subcategory === undefined && (
             <p>Changing category resets that activity’s subcategory to General.</p>
           )}
-          {base.categories.length > 0 && (
-            <label>
-              Add custom category
-              <select
-                value={fields.customCategory ?? ""}
-                onChange={(e) => set({ ...fields, customCategory: e.target.value || undefined })}
-              >
-                <option value="">Keep current</option>
-                {base.categories.map((c) => (
-                  <option value={c.id} key={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <div className="fields">
             {text(
               "region",

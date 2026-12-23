@@ -161,8 +161,7 @@ export default function Library({
               .toLowerCase()
               .includes(query.trim().toLowerCase())) &&
           (!hotelFilters.region.length || hotelFilters.region.includes(a.regionId ?? "")) &&
-          (!hotelFilters.category.length ||
-            hotelFilters.category.some((c) => a.categoryIds.includes(c) || c === "sub:" + a.subcategory)),
+          (!hotelFilters.category.length || hotelFilters.category.includes(a.subcategory ?? "")),
     );
   const sortedLibrary = [...library].sort((x, y) => {
     const order = compare(matching.get(x.a.id)?.[sort] ?? x.a.name, matching.get(y.a.id)?.[sort] ?? y.a.name);
@@ -184,7 +183,6 @@ export default function Library({
     .sort((a, b) => a.day.localeCompare(b.day));
 
   const shared = {
-    trip,
     actions,
     section,
     full,
@@ -262,10 +260,7 @@ export default function Library({
     {
       key: "category",
       label: "Category",
-      choices: [
-        ...subcategories.hotel.map((sub) => ({ value: "sub:" + sub, label: sub })),
-        ...trip.categories.map((c) => ({ value: c.id, label: c.name })),
-      ],
+      choices: subcategories.hotel.map((name) => ({ value: name, label: name })),
       chosen: hotelFilters.category,
       toggle: toggle("category"),
     },

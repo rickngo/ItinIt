@@ -31,7 +31,6 @@ function booked(timeZone: string, visits: [string, string, string, string, strin
       name,
       kind: "activity",
       regionId: null,
-      categoryIds: [],
     });
     trip.visits.push({
       ...newRow(trip, id),

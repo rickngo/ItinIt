@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { cloudConfigured, databaseMessage, supabaseKey, supabaseUrl } from "@/lib/cloud";
-import { decodeTrip, newRow, travelerAction, validTravelerAccess, type Trip } from "@/lib/model";
+import { decodeTrip, encodeTrip, newRow, travelerAction, validTravelerAccess, type Trip } from "@/lib/model";
 import { addTravelers, deleteTraveler, EditConflict, mergeEdit } from "@/lib/planning";
 
 function database(authorization: string) {
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       }
     }
     const { data, error } = await db.rpc("itinit_save_trip", {
-      p_trip: trip,
+      p_trip: encodeTrip(trip),
       p_revision: revision,
     });
     if (!error) return Response.json(data);
@@ -130,7 +130,7 @@ async function changeTraveler(
           p_action: change.action,
           p_traveler: id,
           p_from: change.action === "switch" ? change.from : null,
-          p_trip: trip ?? null,
+          p_trip: trip ? encodeTrip(trip) : null,
           p_confirm_bookings: change.action === "delete" && change.confirmBookings,
         });
   if (!error) return Response.json(data);

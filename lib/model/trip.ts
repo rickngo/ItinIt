@@ -55,7 +55,6 @@ export function emptyTrip({ id, title, destination, startDate, endDate, timeZone
     journeys: [],
     nightOverrides: [],
     regions: [],
-    categories: [],
     travelers: [],
     splits: [],
   };
@@ -82,7 +81,6 @@ export function reusableActivities(trip: Trip): SavedActivity[] {
       name,
       kind: "activity",
       regionId: null,
-      categoryIds: [],
     };
   });
 }

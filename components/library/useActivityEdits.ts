@@ -18,7 +18,6 @@ export const labels = {
   subcategory: "Subcategory",
   duration: "Usual duration",
   location: "Address",
-  tags: "Custom categories",
   activityNotes: "Notes",
   url: "Website",
   policyIn: "Hotel check-in",
@@ -41,7 +40,6 @@ function fields(trip: Trip, activity: SavedActivity): Values {
     policyIn: item.policyIn ?? "",
     policyOut: item.policyOut ?? "",
     activityNotes: item.activityNotes || "",
-    tags: item.tags?.join(", ") || "",
   };
 }
 
@@ -95,7 +93,6 @@ function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Value
     ...v,
     category: activity.kind === "hotel" ? "hotel" : v.category === "food" ? "food" : "activity",
     suggestedDuration: duration,
-    tags: changes.tags === undefined ? item.tags : v.tags.split(","),
   });
 }
 

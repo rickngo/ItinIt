@@ -80,13 +80,10 @@ export function validateTrip(t: Trip) {
   const ids = (k: Collection) => new Set(t[k].map((r) => r.id));
   const activities = ids("activities"),
     regions = ids("regions"),
-    tags = ids("categories"),
     blocks = ids("blocks");
   const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
   if (t.endDate < t.startDate) throw Error("Check the trip dates.");
-  for (const a of t.activities)
-    if ((a.regionId && !regions.has(a.regionId)) || a.categoryIds.some((i) => !tags.has(i)))
-      throw Error("Unknown region or category.");
+  for (const a of t.activities) if (a.regionId && !regions.has(a.regionId)) throw Error("Unknown region.");
   for (const b of t.blocks)
     if (!regions.has(b.regionId) || !dayOk(clockFields(b.time).date))
       throw Error("Check the outing’s day and region.");

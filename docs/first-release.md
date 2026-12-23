@@ -14,7 +14,7 @@ Test each design with a simple weekend trip. A traveler should be able to save a
 
 Open on the agenda. On desktop, arrange days side by side and time from top to bottom so travelers can compare openings. Keep the date, destination and time easy to find while scrolling. On phones, open to a chronological list of today's plans during the trip. Before the trip starts, open to the first trip day's plans. Let a stop after midnight belong to the preceding evening.
 
-Use spacing and typography to make the day, time, activity and overnight stay easy to scan. Color and icons reinforce category labels. Keep directions, links and booking notes one action away. On every trip tab, put **Legend** beside the save status. Hover previews the key. Click, touch or keyboard opens it and gives access to **Category colors**, which can be customized per trip on the device for built-in and custom categories.
+Use spacing and typography to make the day, time, activity and overnight stay easy to scan. Color and icons reinforce category labels. Keep directions, links and booking notes one action away. On every trip tab, put **Legend** beside the save status. Hover previews the key. Click, touch or keyboard opens it and gives access to **Category colors**, which can be customized per trip on the device. The categories themselves are fixed. Travelers cannot add their own.
 
 ### Desktop redesign
 
@@ -140,9 +140,9 @@ Open to a continuous list of saved activities, including scheduled ones. Keep ca
 
 Distinguish unplanned activities, day assignments without a time, timed visits, alternatives and multiple visits. Show confirmed bookings in the list independently of placement status. Selecting the status reveals every placement and lets travelers jump to it. Make it clear which visits are booked when only some are confirmed.
 
-Use **Select** in the full Activities list or card view to edit categories, subcategories, regions, subregions and usual durations together. **Select all shown** follows the current results. Narrowing results drops hidden rows from the selection. Leave untouched fields alone. A change between Activity and Food & drink resets an incompatible subcategory to General unless a replacement is chosen. Adding a saved custom category preserves other categories. Changes to the usual duration affect future visits only. Defer bulk data entry.
+Use **Select** in the full Activities list or card view to edit categories, subcategories, regions, subregions and usual durations together. **Select all shown** follows the current results. Narrowing results drops hidden rows from the selection. Leave untouched fields alone. A change between Activity and Food & drink resets an incompatible subcategory to General unless a replacement is chosen. Changes to the usual duration affect future visits only. Defer bulk data entry.
 
-Allow inline edits to name, region, subregion, category, subcategory, usual duration and interest. Keep previously saved custom categories available. Make adding one activity by name the primary flow. Support Enter and a visible add button. Keep bulk entry out of the default experience.
+Allow inline edits to name, region, subregion, category, subcategory, usual duration and interest. Make adding one activity by name the primary flow. Support Enter and a visible add button. Keep bulk entry out of the default experience.
 
 After adding an activity, open its details panel and show it once at the top of **Recently added**, newest first. Give this section a heading and a small gap before the rest of the list. Keep each new activity visible even if it falls outside the current search or filters and label those exceptions. Keep the current filters and sort order intact. Dismissing the section or leaving Activities returns the entries to their usual positions and applies the filters. Never dismiss the section on a timer.
 
