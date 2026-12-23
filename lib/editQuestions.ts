@@ -1,6 +1,7 @@
 import { dateRange, sameDates } from "./accommodation";
 import {
   agendaItems,
+  clockFields,
   formatDate,
   isTimed,
   samePeople,
@@ -54,12 +55,18 @@ const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row
 
 const visitsIn = (items: AgendaItem[]) => items.filter((item) => item.kind === "visit");
 
-/** New entries, and those whose start or end changed. */
+/**
+ * New entries, and those whose start or end changed. A plan at the same hours after transport
+ * changed the time zone is where it was, unlike transport itself.
+ */
 function retimed<T extends Timed>(before: T[], after: T[]) {
   const old = new Map(before.map((row) => [row.id, row.time]));
   return after.filter(({ id, time }) => {
     const was = old.get(id);
-    return !was || was.start.instant !== time.start.instant || was.end.instant !== time.end.instant;
+    if (!was) return true;
+    const sameMoment = was.start.instant === time.start.instant && was.end.instant === time.end.instant;
+    const hours = (range: TimeRange) => JSON.stringify(clockFields(range));
+    return !sameMoment && (!!time.start.localZone || hours(was) !== hours(time));
   });
 }
 

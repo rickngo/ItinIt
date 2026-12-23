@@ -41,7 +41,6 @@ export function ItemFormFooter({ form }: { form: ItemFormState }) {
     isNew,
     item,
     itineraryDay,
-    landings,
     onCancel,
     optionDecision,
     outsideSplit,
@@ -49,6 +48,7 @@ export function ItemFormFooter({ form }: { form: ItemFormState }) {
     period,
     restoreVisitTime,
     savedActivity,
+    severalZones,
     start,
     timed,
   } = form;
@@ -64,7 +64,7 @@ export function ItemFormFooter({ form }: { form: ItemFormState }) {
             <div>
               {formatTime(start)}–{formatTime(end)}
               {end < start && " next day"}
-              {landings.length > 0 && " · " + zoneName(agendaZone)}
+              {severalZones && " · " + zoneName(agendaZone)}
             </div>
           ) : (
             !timed && <div>Anytime</div>

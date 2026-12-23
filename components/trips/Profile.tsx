@@ -2,13 +2,10 @@ import { useState } from "react";
 import { LogOut } from "lucide-react";
 import type { AccountSettings } from "@/lib/accountSettings";
 import { type Account, saveAccountName, saveAccountSettings, signOut } from "@/lib/cloud";
-import { isTimeZone } from "@/lib/timeZones";
 import type { useAppearance } from "../planner/Appearance";
 import { airportCode } from "../transport/journeyDraft";
-import { useAirportZones } from "../transport/useAirportZones";
 import { message } from "../ui/message";
 import { Dialog } from "../ui/Dialog";
-import { TimeZoneField } from "../ui/TimeZoneField";
 import { DeleteAccount } from "./DeleteAccount";
 import { ProfileAppearance } from "./ProfileAppearance";
 import type { TripsStore } from "./useTrips";
@@ -32,20 +29,14 @@ export function Profile({
   const [last, setLast] = useState(account.last);
   const [preferred, setPreferred] = useState(account.preferred);
   const [airport, setAirport] = useState(settings.homeAirport ?? "");
-  const [zone, setZone] = useState(settings.homeZone ?? "");
   const [deleting, setDeleting] = useState(false);
   const [status, report] = useState("");
   const busy = !!status;
   const [error, setError] = useState("");
-  const { airportZone } = useAirportZones(arrived);
-  function arrived() {
-    if (!zone) setZone(airportZone(airport));
-  }
   const renamed =
     first.trim() !== account.first || last.trim() !== account.last || preferred.trim() !== account.preferred;
-  const home = { homeAirport: airport.trim(), homeZone: zone.trim() };
-  const moved =
-    home.homeAirport !== (settings.homeAirport ?? "") || home.homeZone !== (settings.homeZone ?? "");
+  const homeAirport = airport.trim();
+  const moved = homeAirport !== (settings.homeAirport ?? "");
   const changed = renamed || moved;
   async function run(status: string, action: () => Promise<void>) {
     if (busy) return;
@@ -76,9 +67,8 @@ export function Profile({
     );
   }
   async function save() {
-    if (home.homeAirport && !airportCode(home.homeAirport)) throw Error("Enter a three-letter airport code.");
-    if (home.homeZone && !isTimeZone(home.homeZone)) throw Error("Choose a valid home time zone.");
-    if (moved) keep(await saveAccountSettings(home));
+    if (homeAirport && !airportCode(homeAirport)) throw Error("Enter a three-letter airport code.");
+    if (moved) keep(await saveAccountSettings({ homeAirport }));
     if (renamed) {
       const { updated, conflict } = await saveAccountName(account, first, last, preferred);
       rename(updated);
@@ -170,26 +160,16 @@ export function Profile({
           <p>
             You’ll appear as <strong>{preferred.trim() || first.trim() || "…"}</strong>.
           </p>
-          <div className="settings-group" role="group" aria-labelledby="home-heading">
-            <h3 id="home-heading">For new trips and flights</h3>
-            <div className="fields">
-              <label>
-                Home airport
-                <input
-                  placeholder="YEG"
-                  maxLength={3}
-                  value={airport}
-                  disabled={busy}
-                  onChange={(e) => {
-                    const code = e.target.value.toUpperCase();
-                    setAirport(code);
-                    if (!zone) setZone(airportZone(code));
-                  }}
-                />
-              </label>
-              <TimeZoneField label="Home time zone" optional value={zone} onChange={setZone} />
-            </div>
-          </div>
+          <label>
+            Home airport for new flights (optional)
+            <input
+              placeholder="YEG"
+              maxLength={3}
+              value={airport}
+              disabled={busy}
+              onChange={(e) => setAirport(e.target.value.toUpperCase())}
+            />
+          </label>
           <ProfileAppearance appearance={appearance} saved={keep} />
         </div>
         <footer>

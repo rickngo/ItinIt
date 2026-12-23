@@ -11,6 +11,7 @@ import {
   reusableActivities,
   timeMinutes,
   type Trip,
+  travelClock,
   zoneForClock,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
@@ -64,7 +65,7 @@ export default function ActivityPicker({
     .slice(0, query ? 5 : 3);
   const offset = initial.time && timeMinutes(initial.time) >= 1440 ? 1440 : 0;
   const from = start && clock(timeMinutes(start) + offset);
-  const zone = zoneForClock(trip, day, from || "09:00");
+  const zone = zoneForClock(travelClock(trip), day, from || "09:00");
   const automatic = from
     ? clockFields(makeRange(day, from, null, zone, match?.suggestedDuration)).endTime
     : "";

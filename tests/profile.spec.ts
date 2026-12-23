@@ -33,22 +33,16 @@ test("the last of several quick choices is the one that is kept", async ({ page 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-test("home starts new trips and flights", async ({ page }) => {
+test("the home airport starts new flights", async ({ page }) => {
   await open(page);
   await button(page, "Profile").click();
   await profile(page).getByLabel("Home airport").fill("yv");
   await button(page, "Save changes").click();
   await expect(profile(page).getByRole("alert")).toContainText("three-letter airport code");
   await profile(page).getByLabel("Home airport").fill("yvr");
-  await expect(profile(page).getByLabel("Home time zone")).toHaveValue("America/Vancouver");
   await button(page, "Save changes").click();
   await expect(profile(page)).toHaveCount(0);
   await page.reload();
-
-  await button(page, /My trips/).click();
-  await button(page, "Create trip").click();
-  await expect(page.getByLabel("Destination time zone")).toHaveValue("America/Vancouver");
-  await button(page, "Close dialog").click();
 
   await button(page, "Add transport").click();
   const form = page.getByRole("dialog", { name: "Add transport" });

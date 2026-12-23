@@ -37,6 +37,8 @@ const config: NextConfig = {
   env: {
     SAMPLE_TRIP: process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development" ? "1" : "",
   },
+  // Read from disk by the search itself, so the build can't see that it needs the file.
+  outputFileTracingIncludes: { "/api/places": ["./lib/data/places.txt"] },
   turbopack: { root: process.cwd() },
 };
 export default config;

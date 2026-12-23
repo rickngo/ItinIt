@@ -94,6 +94,7 @@ export interface VisitItem extends Entry, FromActivity, OnTheClock {
   bookedActivityId?: string;
   bookingReference?: string;
   ticketTime?: TimeRange;
+  ticketZoneChosen?: boolean;
   /** Reservations that outlived a change of plan. Private editors only. */
   mismatchedBookings: TimedVisit["bookings"];
   /** Only transport departs and arrives, and only a flight lands. */
@@ -144,6 +145,7 @@ export type ItemDraft = Omit<Entry, "region"> &
     bookedActivityId?: string;
     bookingReference?: string;
     ticketTime?: TimeRange;
+    ticketZoneChosen?: boolean;
     /** Set only when applying the dates on a confirmation to the agenda. */
     useTicketTime?: boolean;
   };
@@ -170,6 +172,8 @@ export const workspaceIdentity = z.object({
   automatic: z.boolean(),
   labels: z.array(label),
   members: z.array(member).optional(),
+  /** Whose clock everyone’s calendar shows: the owner’s, or the first traveler’s. */
+  clockTraveler: id.nullish(),
 });
 
 export type WorkspaceIdentity = z.infer<typeof workspaceIdentity>;
@@ -194,6 +198,9 @@ export const travelerAction = z.discriminatedUnion("action", [
 ]);
 
 export type TravelerAction = z.infer<typeof travelerAction>;
+
+/** A suggestion for a destination or a stop. More than one zone means that somebody has to choose. */
+export type Place = { name: string; area: string; zones: string[] };
 
 const date = z.iso.date();
 
@@ -267,6 +274,8 @@ const booking = z.object({
   activityId: id,
   reference: text.optional(),
   ticketTime: range.optional(),
+  // Somebody chose the zone of these times. Otherwise they follow the clock like any other plan.
+  zoneChosen: z.literal(true).optional(),
 });
 
 const route = z.object({ from: text.trim().min(1), to: text.trim().min(1) });
@@ -281,6 +290,8 @@ const journey = row.extend({
       z.object({
         travelerIds: z.array(id).min(1).optional(),
         id,
+        // Nobody chose a place or a zone, so both ends follow the clock of that day.
+        zoneAssumed: z.literal(true).optional(),
         service: text.optional(),
         seat: text.optional(),
         duration: z.number().int().positive().optional(),

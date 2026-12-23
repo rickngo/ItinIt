@@ -6,7 +6,6 @@ import {
   clockFields,
   daysBetween,
   fitsSplit,
-  flightLandings,
   instantAt,
   newId,
   newRow,
@@ -15,6 +14,7 @@ import {
   shiftRange,
   timeOverlaps,
   type TimeRange,
+  travelClock,
   type Traveler,
   type Trip,
   validateTrip,
@@ -178,9 +178,7 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
 
   const visitIds = new Set(splitVisits(next, split).map((v) => v.id));
   const visits = next.visits.filter((visit) => visitIds.has(visit.id));
-  const movedEnds = new Set(visits.map((visit) => visit.time.end));
-  const landings = flightLandings(next).filter((end) => !movedEnds.has(end));
-  const zone = zoneForClock(next, day, time, landings);
+  const zone = zoneForClock(travelClock(next, undefined, visitIds), day, time);
   const dayDelta = daysBetween(clockFields(split.time).date, day);
   const shifted = moveRange(split.time, day, time, zone);
   if (clockFields(shifted).time !== time) throw Error("Choose a start time that exists on this date.");

@@ -3,7 +3,6 @@ import {
   daysBetween,
   elapsedTime,
   endpointLabel,
-  flightLandings,
   formatDate,
   isCalendarDate,
   type Route,
@@ -18,6 +17,7 @@ import {
   ticketEndpoint,
   type TimeRange,
   transportLeg,
+  travelClock,
   type Trip,
   zoneForClock,
 } from "@/lib/model";
@@ -30,6 +30,9 @@ import type { VisitEditor } from "../planner/useVisitPanels";
 export type Clock = ReturnType<typeof ticketInput>;
 export type LegDraft = {
   passengers?: string[] | null;
+  /** Whether someone chose a place or a zone at each end. */
+  startChosen: boolean;
+  endChosen: boolean;
   id: string;
   mode: SavedActivity;
   start: Clock;
@@ -62,6 +65,8 @@ function modeChoices(trip: Trip) {
 export function blankLeg(mode: SavedActivity, date: string, zone: string, route?: Route): LegDraft {
   return {
     id: newId(),
+    startChosen: false,
+    endChosen: false,
     mode,
     start: { date, time: "", zone },
     end: { date, time: "", zone },
@@ -90,7 +95,7 @@ export function openJourney({ initial, base, travelerId, fresh, journeyDrop }: V
   const { presets, custom } = modeChoices(base);
   const original = !fresh ? journeysFor(base).find((j) => j.id === initial.id) : undefined;
   const day = initial.date!;
-  const zone = zoneForClock(base, day, initial.time || "09:00", flightLandings(base, undefined, travelerId));
+  const zone = zoneForClock(travelClock(base, travelerId), day, initial.time || "09:00");
   const train = presets.find((m) => m.name === "Train")!;
   const legs: LegDraft[] = original
     ? original.legs.map((link) => {
@@ -103,6 +108,8 @@ export function openJourney({ initial, base, travelerId, fresh, journeyDrop }: V
           ...blankLeg(mode, l.date, zone, l.route),
           id: l.id,
           passengers: l.travelerIds ?? null,
+          startChosen: !l.zoneAssumed,
+          endChosen: !l.zoneAssumed,
           from: l.route?.from ?? l.mode.address ?? "",
           to: l.route?.to ?? l.mode.name.split(/ to /i).at(1) ?? "",
           start: l.departure
@@ -278,6 +285,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       arrivalDate: walk ? l.start.date : l.end.date,
       departureZone: l.start.zone,
       arrivalZone: walk ? l.start.zone : l.end.zone,
+      zoneAssumed: (l.mode.subcategory !== "Flight" && !l.startChosen && !l.endChosen) || undefined,
       route: { from: l.from, to: l.to },
       duration: walk && l.duration ? +l.duration : undefined,
     };

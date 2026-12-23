@@ -1,3 +1,5 @@
 `iana-zones.json` lists geographic identifiers and compatibility links from the public domain [IANA Time Zone Database 2026f](https://www.iana.org/time-zones). It lets the planner offer a searchable list on browsers without `Intl.supportedValuesOf`.
 
 `airport-zones.json` maps IATA airport codes to IANA time zones for offline flight entry. It contains the IATA and tz columns of the [airportsdata directory](https://github.com/mborsetti/airportsdata). The [dataset license](airports-LICENSE.txt) accompanies the extract.
+
+`places.txt` holds the places that the destination and transport fields suggest, best known first, with their time zones. The first line lists the zones. Each other line is a name, its area and the numbers of its zones. Only the server reads it. Towns and countries come from [GeoNames](https://www.geonames.org) through [geonamescache](https://github.com/yaph/geonamescache), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). States, islands and parks come from the public domain [Natural Earth](https://www.naturalearthdata.com). [build-places.py](../../scripts/build-places.py) combines them and adds a few names by hand.

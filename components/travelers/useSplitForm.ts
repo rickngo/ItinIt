@@ -11,6 +11,7 @@ import {
   type Traveler,
   travelerNames,
   type Trip,
+  travelClock,
   zoneForClock,
 } from "@/lib/model";
 import type { VisitAction } from "@/lib/planning";
@@ -36,8 +37,8 @@ export type SplitFormProps = {
 function period(trip: Trip, date: string, start: string, until: string, end: string) {
   try {
     const time = {
-      start: ticketEndpoint(date, start, zoneForClock(trip, date, start)),
-      end: ticketEndpoint(until, end, zoneForClock(trip, until, end)),
+      start: ticketEndpoint(date, start, zoneForClock(travelClock(trip), date, start)),
+      end: ticketEndpoint(until, end, zoneForClock(travelClock(trip), until, end)),
     };
     if (Date.parse(time.start.instant) < Date.parse(time.end.instant)) return time;
   } catch {
@@ -54,7 +55,7 @@ export function useSplitForm(props: SplitFormProps) {
   const seed =
     initial?.time ??
     visit?.time ??
-    makeRange(day, startTime ?? "10:00", null, zoneForClock(trip, day, startTime ?? "10:00"));
+    makeRange(day, startTime ?? "10:00", null, zoneForClock(travelClock(trip), day, startTime ?? "10:00"));
   const [start, setStart] = useState(() => localEndpoint(seed.start));
   const [end, setEnd] = useState(() => localEndpoint(seed.end));
   const time = period(trip, start.date, start.time, end.date, end.time);

@@ -58,6 +58,7 @@ test.describe("starting", () => {
     await form.getByLabel("Destination", { exact: true }).fill("Lisbon");
     await form.getByLabel("Start date").fill("2027-05-01");
     await form.getByLabel("End date").fill("2027-05-03");
+    await expect(form.getByLabel("Destination time zone")).toHaveValue("Europe/Lisbon");
     await form.locator("footer .primary").click();
     await expect(heading(page, "Lisbon weekend")).toBeVisible();
     await page.reload();

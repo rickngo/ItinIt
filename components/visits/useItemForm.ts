@@ -3,7 +3,6 @@ import {
   addDays,
   clockFields,
   fitsSplit,
-  flightLandings,
   isCalendarDate,
   type ItemDraft,
   localEndpoint,
@@ -16,6 +15,7 @@ import {
   timeMinutes,
   timeOverlaps,
   type TimeRange,
+  travelClock,
   travelerNames,
   type Trip,
   zoneAtInstant,
@@ -108,11 +108,12 @@ export function useItemForm(props: ItemFormProps) {
   const booked = timed && (choice ? Boolean(item.bookedActivityId) : item.booked);
   const date = item.date ?? workingDay;
   const [editTicket, setEditTicket] = useState(false);
+  const travel = useMemo(() => travelClock(trip, travelerId), [trip, travelerId]);
   function initialTicketFields(clock: string | null, fallback: string) {
     return {
       date,
       time: clockTime(clock) || fallback,
-      zone: initial.agendaZone || zoneForClock(trip, date, initial.time || "09:00"),
+      zone: initial.agendaZone || zoneForClock(travel, date, initial.time || "09:00"),
     };
   }
   const [ticketStart, setTicketStart] = useState(() =>
@@ -124,24 +125,30 @@ export function useItemForm(props: ItemFormProps) {
       : initialTicketFields(initial.endTime || (initial.time ? defaultEnd(initial.time) : null), "10:00"),
   );
   const enteringTicket = timed && !block && booked && editTicket;
-  const localEnd = { ...ticketEnd, zone: ticketStart.zone };
+  const [ticketZoneChosen, setTicketZoneChosen] = useState(!!initial.ticketZoneChosen);
+  // Until someone chooses a zone, the booking is in the time of that day like any other plan.
+  const localStart =
+    !ticketZoneChosen && isCalendarDate(ticketStart.date) && ticketStart.time
+      ? { ...ticketStart, zone: zoneForClock(travel, ticketStart.date, ticketStart.time) }
+      : ticketStart;
+  const localEnd = { ...ticketEnd, zone: localStart.zone };
+  function changeTicketStart(next: typeof ticketStart) {
+    if (next.zone !== localStart.zone) setTicketZoneChosen(true);
+    setTicketStart(next);
+  }
   let ticket: TimeRange | undefined;
   let ticketError = "";
   if (enteringTicket) {
     try {
-      ticket = readTicket(ticketStart, localEnd);
+      ticket = readTicket(localStart, localEnd);
     } catch (err) {
       ticketError = message(err, "Check the dates, times and zones.");
     }
   }
-  const landings = useMemo(
-    () => flightLandings(trip, initial.id, travelerId),
-    [trip, initial.id, travelerId],
-  );
   const agendaZone = ticket
-    ? zoneAtInstant(trip.timeZone, landings, ticket.start.instant)
+    ? zoneAtInstant(travel, ticket.start.instant)
     : isCalendarDate(date) && start
-      ? zoneForClock(trip, date, late ? timeString(timeMinutes(start) + 1440) : start, landings)
+      ? zoneForClock(travel, date, late ? timeString(timeMinutes(start) + 1440) : start)
       : trip.timeZone;
   const itineraryStart = ticket && { ...ticket.start, zone: agendaZone };
   const itineraryDay = itineraryStart ? localEndpoint(itineraryStart).date : date;
@@ -296,7 +303,7 @@ export function useItemForm(props: ItemFormProps) {
       return fail("duration", `Enter a usual duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
     if (!savedActivity && url && !isWebUrl(url))
       return fail("url", "Enter a website starting with https:// or http://.");
-    if (enteringTicket && !ticket) return fail(ticketProblem(ticketStart, localEnd), ticketError);
+    if (enteringTicket && !ticket) return fail(ticketProblem(localStart, localEnd), ticketError);
     if (
       inPlan &&
       (!isCalendarDate(itineraryDay) || itineraryDay < trip.startDate || itineraryDay > trip.endDate)
@@ -359,6 +366,7 @@ export function useItemForm(props: ItemFormProps) {
         date: inPlan ? itineraryDay : null,
         ticketTime: booked ? (ticket ?? item.ticketTime) : undefined,
         useTicketTime: Boolean(ticket),
+        ticketZoneChosen: booked && ticketZoneChosen,
         time,
         endTime,
         endDate: null,
@@ -442,9 +450,10 @@ export function useItemForm(props: ItemFormProps) {
     item,
     itineraryDay,
     itineraryStart,
-    landings,
+    severalZones: travel.changes.length > 0,
     late,
     localEnd,
+    localStart,
     nameField,
     occurrenceTime,
     ordinaryActivity,
@@ -463,12 +472,11 @@ export function useItemForm(props: ItemFormProps) {
     setLate,
     setPlacement,
     setTicketEnd,
-    setTicketStart,
+    changeTicketStart,
     start,
     startWithOffset,
     submit,
     ticket,
-    ticketStart,
     timed,
     toggleTicket,
     type,

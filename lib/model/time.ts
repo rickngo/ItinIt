@@ -2,8 +2,7 @@
 import { Temporal } from "@js-temporal/polyfill";
 import { zoneName } from "../timeZones";
 import { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes } from "./dates";
-import { passengers } from "./people";
-import { DEFAULT_VISIT_DURATION, type TimeRange, type Trip } from "./schema";
+import { DEFAULT_VISIT_DURATION, type TimeRange } from "./schema";
 
 export function differentTicketTime(ticket: TimeRange, plan: TimeRange) {
   return (
@@ -102,35 +101,6 @@ export function ticketEndpoint(day: string, time: string, zone: string, later = 
       `${day} at ${time} does not exist in ${zone} because the clocks change. Check the confirmation.`,
     );
   return { instant: zoned.toInstant().toString(), zone };
-}
-
-/** A flight changes the itinerary clock at its scheduled arrival instant. */
-export function flightLandings(trip: Trip, excludeVisit?: string, person?: string) {
-  const modes = new Set(
-    trip.activities.filter((a) => a.kind === "transport" && a.subcategory === "Flight").map((a) => a.id),
-  );
-  return trip.visits
-    .filter((v) => {
-      if (v.id === excludeVisit || !v.route || v.plan.kind !== "activity" || !modes.has(v.plan.activityId))
-        return false;
-      const ids = passengers(trip, v.id);
-      return !ids || (person && ids.includes(person));
-    })
-    .map((v) => v.time.end)
-    .sort((a, b) => Date.parse(a.instant) - Date.parse(b.instant));
-}
-
-export function zoneAtInstant(initialZone: string, landings: TimeRange["end"][], instant: string) {
-  return landings.findLast((end) => Date.parse(end.instant) <= Date.parse(instant))?.zone ?? initialZone;
-}
-
-export function zoneForClock(trip: Trip, date: string, time: string, landings = flightLandings(trip)) {
-  // On a repeated local date, the most recent applicable landing owns the clock.
-  for (let i = landings.length - 1; i >= 0; i--) {
-    const end = landings[i]!;
-    if (Date.parse(instantAt(date, time, end.zone)) >= Date.parse(end.instant)) return end.zone;
-  }
-  return trip.timeZone;
 }
 
 export function shiftRange(t: TimeRange, ms: number): TimeRange {

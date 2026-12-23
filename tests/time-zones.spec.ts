@@ -30,9 +30,12 @@ test("suggests six zones, and selects one on create and edit without the browser
   await page.getByRole("banner").getByRole("button", { name: "My trips" }).click();
   await form.getByRole("button", { name: "Create trip" }).click();
   await form.getByLabel("Trip name").fill("Himalayan weekend");
-  await form.getByLabel("Destination", { exact: true }).fill("Kathmandu");
+  await form.getByLabel("Destination", { exact: true }).fill("Grandma’s cabin");
   await form.getByLabel("Start date").fill("2027-06-10");
   await form.getByLabel("End date").fill("2027-06-11");
+  await expect(zone).toHaveValue("");
+  await form.getByRole("button", { name: "Create trip" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Choose the destination’s time zone.");
   await zone.fill("Kathmandu");
   await expect(form.getByRole("option", { name: "Asia/Kathmandu", exact: true })).toBeVisible();
   await zone.press("ArrowDown");
@@ -50,6 +53,35 @@ test("suggests six zones, and selects one on create and edit without the browser
   await page.reload();
   await page.getByRole("button", { name: "Edit trip", exact: true }).click();
   await expect(zone).toHaveValue("Australia/Lord_Howe");
+});
+
+test("a destination brings its time zone, or the ones to choose from", async ({ page }) => {
+  await open(page);
+  await page.getByRole("banner").getByRole("button", { name: "My trips" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByRole("button", { name: "Create trip" }).click();
+  const place = form.getByRole("combobox", { name: "Destination", exact: true });
+  const zone = form.getByRole("combobox", { name: "Destination time zone" });
+  await place.fill("kyo");
+  await expect(form.getByRole("option").first()).toHaveText("Kyoto Japan");
+  await place.press("ArrowDown");
+  await place.press("Enter");
+  await expect(place).toHaveValue("Kyoto, Japan");
+  await expect(zone).toHaveValue("Asia/Tokyo");
+  // Several zones, so nothing is assumed.
+  await place.fill("united st");
+  await form.getByRole("option", { name: "United States", exact: true }).click();
+  await expect(zone).toHaveValue("");
+  await zone.click();
+  await expect(form.getByRole("option").first()).toHaveText("America/New_York");
+  await expect(form.getByRole("option").nth(1)).toHaveText("America/Chicago");
+  // Written out without picking it. A zone that is there already stays.
+  await place.fill("Lisbon");
+  await form.getByLabel("Trip name").click();
+  await expect(zone).toHaveValue("Europe/Lisbon");
+  await place.fill("Tokyo");
+  await form.getByLabel("Trip name").click();
+  await expect(zone).toHaveValue("Europe/Lisbon");
 });
 
 test(
@@ -180,8 +212,8 @@ test("places a date-line flight and overnight connection and labels each change 
   await expect(wednesday.getByRole("button", { name: /^Fushimi Inari hike/ })).toHaveAccessibleName(
     /8:00–10:00 AM.*New York time/,
   );
-  await expect(tuesday.getByRole("button", { name: /^Pottery studio visit/ })).toHaveAccessibleName(
-    /10:00–11:30 PM.*Los Angeles time/,
+  await expect(wednesday.getByRole("button", { name: /^Pottery studio visit/ })).toHaveAccessibleName(
+    /2:00–3:30 PM.*New York time/,
   );
   await tuesday.getByText("Lands at LAX").click();
   await expect(form.getByText("Departs · Apr 7 · 12:30 AM · Tokyo time")).toBeVisible();

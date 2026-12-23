@@ -1,12 +1,15 @@
 import {
+  clocksDiffer,
   elapsedTime,
   endpointLabel,
   formatTime,
+  instantAt,
   itemTitle,
   localEndpoint,
   travelerNames,
   type VisitItem,
-  zoneAtInstant,
+  zoneBefore,
+  zoneForClock,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { categoryNames } from "../ui/items";
@@ -16,19 +19,27 @@ import type { AgendaState } from "./useAgenda";
 
 /** Everything a visit's card says, also as the one label that screen readers get. */
 export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitItem>>, end: number) {
-  const { cards, interest, labels, landings, onEdit, selfId, trip } = agenda;
+  const { cards, interest, labels, onEdit, selfId, trip } = agenda;
+  const { clock, clockChanges } = agenda;
   const { item } = span;
   const landing = span.endpoint === "arrival";
-  const time =
+  const shownTime =
     landing && item.arrival ? formatTime(localEndpoint(item.arrival).time) : rangeLabel(span.start, end);
   const cardZone = landing ? item.arrival?.zone : item.agendaZone;
-  const beforeLanding =
-    landing && item.landing
-      ? zoneAtInstant(trip.timeZone, landings, new Date(Date.parse(item.landing.instant) - 1).toISOString())
-      : undefined;
+  // Someone is elsewhere, so the calendar around this plan shows another time.
+  const elsewhere =
+    !item.departure &&
+    clocksDiffer(
+      instantAt(item.date, item.time, item.agendaZone),
+      item.agendaZone,
+      zoneForClock(clock, item.date, item.time),
+    );
+  const time = elsewhere ? shownTime + " · " + zoneName(item.agendaZone) : shownTime;
+  const change = landing ? clockChanges.find((c) => c.leg === item.id) : undefined;
+  const before = change && zoneBefore(clock, change);
   const clockChange =
-    beforeLanding && beforeLanding !== cardZone
-      ? `Clock changes from ${zoneName(beforeLanding)} to ${zoneName(cardZone!)}`
+    change && before !== change.zone
+      ? `Clock changes from ${zoneName(before!)} to ${zoneName(change.zone)}`
       : "";
   const title = itemTitle(item);
   const count = item.options?.length ?? 0;
@@ -75,7 +86,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitIte
     decision,
     bookingLabel,
     span.endpoint,
-    landings.length > 0 && cardZone && zoneName(cardZone),
+    clockChanges.length > 0 && !elsewhere && cardZone && zoneName(cardZone),
     clockChange,
     item.conflict && "Time conflict",
     item.unusualAttendance && item.attendeeIds.length && item.attendeeIds.length + " attending",

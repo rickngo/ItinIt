@@ -177,7 +177,6 @@ export function NoTrips({
         >
           <TripForm
             busy={busy}
-            homeZone={account.settings.homeZone}
             onSave={async (trip) => {
               setBusy(true);
               store.begin();

@@ -31,7 +31,7 @@ export default function Agenda({
     hasFlexible,
     hourHeight,
     hours,
-    landings,
+    clockChanges,
     list,
     rememberClickedDay,
     scrollRef,
@@ -87,7 +87,7 @@ export default function Agenda({
           }
         >
           <AgendaHeader agenda={agenda} />
-          {landings.length > 0 && <ClockRow agenda={agenda} />}
+          {clockChanges.length > 0 && <ClockRow agenda={agenda} />}
           {hasFlexible && <AnytimeRow agenda={agenda} />}
           <div
             className="ag-row ag-timeline"

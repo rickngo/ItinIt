@@ -16,7 +16,6 @@ export const accountSettings = z.object({
     .catch(undefined),
   dark: z.boolean().optional(),
   illustration: z.boolean().optional(),
-  homeZone: z.string().optional(),
   homeAirport: z.string().optional(),
 });
 export type AccountSettings = z.infer<typeof accountSettings>;

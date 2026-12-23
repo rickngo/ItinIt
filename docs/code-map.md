@@ -16,11 +16,12 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 
 | Where | What |
 | --- | --- |
-| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for trips saved before later additions, `items` for what the agenda shows, `time`, `dates`, `people` and `journeys` |
+| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for trips saved before later additions, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `dates`, `people` and `journeys` |
 | [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, and `history` is behind Undo |
 | [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |
 | [lib/address.ts](../lib/address.ts) | The address of each trip and section, and where to return after signing in |
 | [lib/cloud.ts](../lib/cloud.ts) | Calls to Supabase: accounts, loading, saving and sharing |
+| [lib/places.ts](../lib/places.ts) | Finding a place and its time zone by name, for `/api/places`. Only the server loads the list |
 
 Import from `@/lib/model` and `@/lib/planning`, not from the files inside them.
 

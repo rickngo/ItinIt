@@ -1,5 +1,6 @@
 /** Reading a trip from the database, including trips saved before later additions. */
 import { z } from "zod";
+import { sharedClock } from "./clock";
 import { pathFor } from "./people";
 import { id, range, type Trip, tripSchema } from "./schema";
 import { isTrip } from "./validate";
@@ -31,9 +32,20 @@ const sharedPlan = z.object({ time: range, groups: z.array(z.array(id)).min(2) }
 
 export type SharedPlan = z.infer<typeof sharedPlan>;
 
+const sharedLeg = z.object({
+  id,
+  counts: z.boolean(),
+  pending: z
+    .object({ arrivalDate: z.iso.date(), from: z.string(), zone: z.string(), flight: z.boolean() })
+    .optional(),
+});
+
 // The database projects public fields. Strip names and split labels on the server as well.
 export function decodeSharedTrip(value: unknown) {
-  const { plans } = z.object({ plans: z.array(sharedPlan).default([]) }).parse(value);
+  const { plans, legs } = z
+    .object({ plans: z.array(sharedPlan).default([]), legs: z.array(z.array(sharedLeg)).default([]) })
+    .parse(value);
   const trip = decodeTrip({ ...(value as object), travelers: [], splits: [] });
-  return { trip: tripSchema.parse(trip), plans };
+  const read = tripSchema.parse(trip);
+  return { trip: read, plans, clock: sharedClock(read, legs) };
 }

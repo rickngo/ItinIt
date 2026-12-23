@@ -4,12 +4,12 @@ import {
   agendaItems,
   decodeTrip,
   emptyTrip,
-  flightLandings,
   journeysFor,
   makeRange,
   newRow,
   ticketEndpoint,
   transportLeg,
+  travelClock,
   validateTrip,
   type Trip,
 } from "../lib/model";
@@ -305,11 +305,11 @@ test(
       "2027-04-07T06:45",
     );
     const next = saveJourney(t, undefined, [a, b]);
-    expect(flightLandings(next, undefined, "maya").map((l) => l.zone)).toEqual([
+    expect(travelClock(next, "maya").changes.map((c) => c.zone)).toEqual([
       "America/Los_Angeles",
       "America/New_York",
     ]);
-    expect(flightLandings(next, undefined, "local-traveler")).toEqual([]);
+    expect(travelClock(next, "local-traveler").changes).toEqual([]);
     expect(agendaItems(next, "local-traveler")).toHaveLength(0);
     expect(agendaItems(next, "maya")).toHaveLength(2);
     const withVisit = structuredClone(next);
@@ -338,7 +338,7 @@ test(
       { ...a, time: undefined },
       { ...b, time: undefined },
     ]);
-    expect(flightLandings(edited, undefined, "maya")).toEqual([]);
+    expect(travelClock(edited, "maya").changes).toMatchObject([{ timed: false }, { timed: false }]);
     expect(agendaItems(edited, "maya")).toHaveLength(0);
   },
 );

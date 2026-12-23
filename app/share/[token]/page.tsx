@@ -29,6 +29,5 @@ export default async function SharedTrip({ params }: { params: Promise<{ token: 
   });
   if (error) throw new Error("The shared itinerary could not be loaded.");
   if (!data) notFound();
-  const { trip, plans } = decodeSharedTrip(data);
-  return <SharedAgenda trip={trip} plans={plans} />;
+  return <SharedAgenda {...decodeSharedTrip(data)} />;
 }

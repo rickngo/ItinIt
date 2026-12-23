@@ -9,6 +9,7 @@ import {
   timeOverlaps,
   type Trip,
   validateTrip,
+  travelClock,
   zoneForClock,
 } from "@/lib/model";
 import { applyItem, moveEntry, resizeSplit } from "@/lib/planning";
@@ -53,7 +54,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
           change.day,
           minuteTime(change.minute),
           null,
-          zoneForClock(trip, change.day, minuteTime(change.minute)),
+          zoneForClock(travelClock(trip, travelerId), change.day, minuteTime(change.minute)),
         ));
     if (!range) return;
     const { time, endTime } = clockFields(range);

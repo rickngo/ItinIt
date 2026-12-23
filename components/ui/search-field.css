@@ -17,6 +17,12 @@
   box-shadow: 0 6px 18px #142a221f;
 }
 
+.search-field-list.below {
+  inset: calc(100% + 0.25rem) 0 auto;
+  /* Short enough for the form around it. */
+  max-height: 12.5rem;
+}
+
 .search-field-list li {
   display: flex;
   align-items: center;

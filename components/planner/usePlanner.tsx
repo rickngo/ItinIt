@@ -74,7 +74,10 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   }
   const view = useTripView(trip, cloudEntry, account.id);
   const { identity, labels, profiles, planningFor, travelerId } = view;
-  const agenda = useAgendaSettings(trip, account.id, travelerId);
+  const agenda = useAgendaSettings(trip, account.id, {
+    person: travelerId,
+    owner: cloudEntry.clockTraveler ?? (cloudEntry.role === "owner" ? cloudEntry.access.selfId : undefined),
+  });
   const layout = useWorkspaceLayout();
   const compact = layout.navigation === "compact";
   const workspace = useWorkspace("itinit.workspace." + account.id + "." + trip.id, compact);

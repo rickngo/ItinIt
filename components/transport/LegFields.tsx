@@ -4,6 +4,7 @@ import {
   endpointLabel,
   formatTime,
   localEndpoint,
+  type Place,
   type Route,
   type SavedActivity,
   ticketEndpoint,
@@ -11,6 +12,7 @@ import {
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { TicketSummary } from "../visits/TicketTimes";
+import { PlaceField } from "../ui/PlaceField";
 import { TimeZoneField } from "../ui/TimeZoneField";
 import { RequiredLabel } from "../ui/RequiredLabel";
 import { airportCode, changeDay, type Clock, type LegDraft } from "./journeyDraft";
@@ -123,12 +125,24 @@ export default function LegFields({
       to,
       start: { ...l.start, zone: startZone },
       end: { ...l.end, zone: endZone },
+      ...(air !== flight ? { startChosen: air, endChosen: air } : {}),
       duration:
         mode.subcategory === "Walking" && time
           ? String((Date.parse(time.end.instant) - Date.parse(time.start.instant)) / 60000)
           : l.duration,
     });
   };
+  /** What a place says about the time zones. Without one of its own, the arrival is where it left from. */
+  function zoneFrom(field: "from" | "to", { zones }: Place): Partial<LegDraft> {
+    if (zones.length !== 1) return {};
+    const zone = zones[0]!;
+    if (field === "to") return { end: { ...l.end, zone }, endChosen: true };
+    return {
+      start: { ...l.start, zone },
+      startChosen: true,
+      ...(l.endChosen ? {} : { end: { ...l.end, zone } }),
+    };
+  }
   const option = (m: SavedActivity) => (
     <option key={m.id} value={m.id}>
       {m.name}
@@ -148,6 +162,7 @@ export default function LegFields({
         onChange={(z) =>
           update({
             start: { ...l.start, zone: z },
+            startChosen: true,
             ...(!flight && l.start.zone === l.end.zone ? { end: { ...l.end, zone: z } } : {}),
           })
         }
@@ -158,7 +173,7 @@ export default function LegFields({
           field="arrivalZone"
           suggestedZones={zones}
           value={l.end.zone}
-          onChange={(z) => update({ end: { ...l.end, zone: z } })}
+          onChange={(z) => update({ end: { ...l.end, zone: z }, endChosen: true })}
         />
       )}
     </div>
@@ -222,27 +237,33 @@ export default function LegFields({
       <div className="fields">
         {(["from", "to"] as const).map((field, i) => {
           const key = i ? "end" : "start";
+          if (!flight)
+            return (
+              <PlaceField
+                key={field}
+                label={i ? "To" : "From"}
+                field={field}
+                value={l[field]}
+                placeholder={locations[type]?.[i]}
+                onType={(value) => update({ [field]: value })}
+                onPick={(place) => update({ [field]: place.name, ...zoneFrom(field, place) })}
+                onRecognize={(place) => {
+                  if (!l[`${key}Chosen`]) update(zoneFrom(field, place));
+                }}
+              />
+            );
           return (
             <label key={field}>
-              <RequiredLabel>{(i ? "To" : "From") + (flight ? " airport" : "")}</RequiredLabel>
+              <RequiredLabel>{i ? "To airport" : "From airport"}</RequiredLabel>
               <input
                 required
                 data-field={field}
                 value={l[field]}
-                placeholder={flight ? (i ? "HND" : "YEG") : locations[type]?.[i]}
+                placeholder={i ? "HND" : "YEG"}
                 onChange={(e) => {
-                  const value = flight ? e.target.value.toUpperCase() : e.target.value;
-                  update({
-                    [field]: value,
-                    ...(flight
-                      ? {
-                          [key]: {
-                            ...l[key],
-                            zone: airportZone(value) || (value.length >= 3 ? "" : l[key].zone),
-                          },
-                        }
-                      : {}),
-                  });
+                  const value = e.target.value.toUpperCase();
+                  const zone = airportZone(value) || (value.length >= 3 ? "" : l[key].zone);
+                  update({ [field]: value, [key]: { ...l[key], zone } });
                 }}
               />
             </label>

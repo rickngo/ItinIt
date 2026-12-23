@@ -4,8 +4,8 @@ import {
   isTimed,
   type Collection,
   collections,
-  flightLandings,
   timeOverlaps,
+  travelClock,
   type Trip,
   validateTrip,
 } from "../model";
@@ -129,9 +129,9 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
     const original = snapshot(base);
     if (original !== snapshot(next) && original !== snapshot(latest)) throw new EditConflict();
   }
-  const originalLandings = stable(flightLandings(base));
-  const changesClock = originalLandings !== stable(flightLandings(next));
-  const concurrentClock = originalLandings !== stable(flightLandings(latest));
+  const originalClock = stable(travelClock(base));
+  const changesClock = originalClock !== stable(travelClock(next));
+  const concurrentClock = originalClock !== stable(travelClock(latest));
   if (
     (changesClock && timedCollections.some((key) => stable(base[key]) !== stable(latest[key]))) ||
     (concurrentClock && timedCollections.some((key) => stable(base[key]) !== stable(next[key])))

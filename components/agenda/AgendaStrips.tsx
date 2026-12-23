@@ -1,14 +1,14 @@
 "use client";
 
 import { ChevronDown, Clock3 } from "lucide-react";
-import { formatTime, type IdeaItem, localEndpoint, zoneAtInstant } from "@/lib/model";
+import { formatTime, type IdeaItem, localEndpoint, zoneBefore } from "@/lib/model";
 import { zoneName, zonePlace } from "@/lib/timeZones";
 import { CompactItem } from "./CompactItem";
 import type { AgendaState } from "./useAgenda";
 
-/** Where a flight lands and the itinerary changes to another time zone. */
+/** Where transport arrives and the itinerary changes to another time zone. */
 export function ClockRow({ agenda }: { agenda: AgendaState }) {
-  const { days, landings, trip } = agenda;
+  const { clock, clockChanges, days } = agenda;
   return (
     <div className="ag-row ag-strip ag-clocks" aria-label="Itinerary clock changes">
       <div className="ag-gutter ag-label">
@@ -16,21 +16,20 @@ export function ClockRow({ agenda }: { agenda: AgendaState }) {
         <span>Clock</span>
       </div>
       {days.map((day) => {
-        const changes = landings.filter((end) => localEndpoint(end).date === day);
+        const changes = clockChanges.filter((change) => localEndpoint(change).date === day);
         return (
           <div className="ag-strip-cell ag-clock-changes" key={day}>
-            {changes.map((end, index) => {
-              const local = localEndpoint(end);
-              const before = zoneAtInstant(
-                trip.timeZone,
-                landings,
-                new Date(Date.parse(end.instant) - 1).toISOString(),
-              );
+            {changes.map((change) => {
+              const { flight, leg, timed, zone } = change;
+              const before = zoneBefore(clock, change);
               return (
-                <div key={index}>
-                  <strong>{formatTime(local.time)} landing</strong>
+                <div key={leg}>
+                  <strong>
+                    {timed && formatTime(localEndpoint(change).time) + " "}
+                    {flight ? (timed ? "landing" : "Landing") : timed ? "arrival" : "Arrival"}
+                  </strong>
                   <br />
-                  {before === end.zone ? zoneName(end.zone) : zonePlace(before) + " → " + zoneName(end.zone)}
+                  {before === zone ? zoneName(zone) : zonePlace(before) + " → " + zoneName(zone)}
                 </div>
               );
             })}

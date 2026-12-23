@@ -1,4 +1,4 @@
-import type { Category, Trip } from "@/lib/model";
+import type { Category, TravelClock, Trip } from "@/lib/model";
 import type { Selection } from "../selection/selection";
 import type { Palette } from "../ui/CategoryColors";
 import type { CardSettings } from "./AgendaCard";
@@ -26,6 +26,8 @@ export type AgendaProps = {
   reveal?: { day: string; entry?: string; region?: string };
   onVisibleDay?: (day: string) => void;
   travelerId?: string;
+  /** The owner’s clock, on a view link that doesn’t say who travels. */
+  ownClock?: TravelClock;
   onEdit?: (id: string) => void;
   selfId?: string;
   onEditSplit?: (id: string) => void;

@@ -21,6 +21,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
     changeDay,
     changePlacement,
     changeStart,
+    changeTicketStart,
     choice,
     date,
     dayField,
@@ -31,9 +32,9 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
     initial,
     item,
     itineraryStart,
-    landings,
     late,
     localEnd,
+    localStart,
     placement,
     savedActivity,
     toggleTicket,
@@ -42,10 +43,9 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
     setLate,
     setPlacement,
     setTicketEnd,
-    setTicketStart,
+    severalZones,
     start,
     ticket,
-    ticketStart,
     timed,
     trip,
   } = form;
@@ -79,8 +79,8 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
               <TicketFields
                 label="Booking start"
                 field="ticketStart"
-                value={ticketStart}
-                onChange={setTicketStart}
+                value={localStart}
+                onChange={changeTicketStart}
                 showZone
                 suggestedZones={[trip.timeZone]}
               />
@@ -161,7 +161,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
       )}
       {timed && !enteringTicket && (
         <>
-          {(item.ticketTime || landings.length > 0) && <small>{zoneName(agendaZone)}</small>}
+          {(item.ticketTime || severalZones) && <small>{zoneName(agendaZone)}</small>}
           {!savedActivity && (
             <div className="fields">
               <label>

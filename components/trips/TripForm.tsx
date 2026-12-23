@@ -5,19 +5,17 @@ import { emptyTrip, isCalendarDate, newId, type Trip } from "@/lib/model";
 import { updateTripDetails } from "@/lib/planning";
 import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
 import { RequiredLabel } from "../ui/RequiredLabel";
+import { PlaceField, placeName } from "../ui/PlaceField";
 import { TimeZoneField } from "../ui/TimeZoneField";
 import { message } from "../ui/message";
 
 export function TripForm({
   initial,
-  homeZone,
   onSave,
   busy,
   extra,
 }: {
   initial?: Trip;
-  /** The time zone a new trip starts with. */
-  homeZone?: string;
   extra?: ReactNode;
   onSave: (trip: Trip) => Promise<void>;
   busy: boolean;
@@ -26,9 +24,9 @@ export function TripForm({
   const [destination, setDestination] = useState(initial?.destination ?? "");
   const [start, setStart] = useState(initial?.startDate ?? "");
   const [end, setEnd] = useState(initial?.endDate ?? "");
-  const [zone, setZone] = useState(
-    () => initial?.timeZone ?? homeZone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
-  );
+  const [zone, setZone] = useState(initial?.timeZone ?? "");
+  // A country can have several, and only the traveler knows which one counts.
+  const [choices, setChoices] = useState<string[]>([]);
   const [error, setError] = useState("");
   const tripId = useRef<string | null>(null);
 
@@ -44,7 +42,9 @@ export function TripForm({
       return setError(
         listed
           ? `This browser cannot use ${timeZone}. Choose a different time zone.`
-          : "Choose a valid destination time zone.",
+          : timeZone
+            ? "Choose a valid destination time zone."
+            : "Choose the destination’s time zone.",
       );
     }
     await save(() => {
@@ -83,15 +83,21 @@ export function TripForm({
           placeholder="Summer in Italy"
         />
       </label>
-      <label>
-        <RequiredLabel>Destination</RequiredLabel>
-        <input
-          required
-          value={destination}
-          onChange={(event) => setDestination(event.target.value)}
-          placeholder="Florence, Italy"
-        />
-      </label>
+      <PlaceField
+        label="Destination"
+        value={destination}
+        placeholder="Florence, Italy"
+        onType={setDestination}
+        onPick={(place) => {
+          setDestination(placeName(place));
+          setChoices(place.zones);
+          setZone(place.zones.length === 1 ? place.zones[0]! : "");
+        }}
+        onRecognize={(place) => {
+          setChoices(place.zones);
+          if (!zone && place.zones.length === 1) setZone(place.zones[0]!);
+        }}
+      />
       <div className="fields">
         <label>
           <RequiredLabel>Start date</RequiredLabel>
@@ -120,12 +126,11 @@ export function TripForm({
         label="Destination time zone"
         value={zone}
         onChange={setZone}
-        suggestedZones={initial ? [initial.timeZone] : undefined}
+        suggestedZones={initial ? [...choices, initial.timeZone] : choices}
       />
       {initial && zone !== initial.timeZone && (
         <p>
-          Plans keep their calendar dates and local times. Flights and bookings entered with a time zone keep
-          their confirmed instants.
+          Plans keep their dates and times. Transport and bookings with a time zone of their own keep theirs.
         </p>
       )}
       {error && (

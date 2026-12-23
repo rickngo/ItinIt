@@ -7,7 +7,7 @@ import {
   clockFields,
   daysBetween,
   fitsSplit,
-  flightLandings,
+  inZone,
   type ItemDraft,
   libraryItem,
   makeRange,
@@ -19,6 +19,7 @@ import {
   stayOptions,
   type TimedVisit,
   type TimeRange,
+  travelClock,
   type Trip,
   visitPath,
   zoneAtInstant,
@@ -32,15 +33,15 @@ import { preserveReservations, saveStay } from "./stays";
 function moveBlock(t: Trip, id: string, next: TimeRange) {
   const b = t.blocks.find((r) => r.id === id)!;
   const delta = Date.parse(next.start.instant) - Date.parse(b.time.start.instant);
-  const landings = flightLandings(t);
+  const clock = travelClock(t);
   for (const v of t.visits) {
     if (v.regionBlockId !== id || !delta) continue;
     rememberConfirmation(v);
     const shifted = shiftRange(v.time, delta);
-    const zone = zoneAtInstant(t.timeZone, landings, shifted.start.instant);
+    const zone = zoneAtInstant(clock, shifted.start.instant);
     if (zone !== shifted.start.zone) delete shifted.displayDay;
     shifted.start.zone = zone;
-    if (!landings.includes(v.time.end)) shifted.end.zone = zone;
+    if (!v.route) shifted.end.zone = zone;
     v.time = shifted;
   }
   b.time = next;
@@ -51,7 +52,12 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
   if (draft.kind === "block") {
     if (!draft.date || !draft.time || !draft.endTime || !clean(draft.region))
       throw Error("Enter the region, date, start and end.");
-    const time = makeRange(draft.date, draft.time, draft.endTime, zoneForClock(t, draft.date, draft.time));
+    const time = makeRange(
+      draft.date,
+      draft.time,
+      draft.endTime,
+      zoneForClock(travelClock(t), draft.date, draft.time),
+    );
     const regionId = findOrAddRegion(t, draft.region!);
     const block = t.blocks.find((b) => b.id === draft.id);
     if (block) {
@@ -179,10 +185,15 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
     }
   }
   const sameClocks = original?.time === draft.time && original.endTime === draft.endTime;
-  const landings = flightLandings(t);
-  const zone = zoneForClock(t, draft.date, draft.time);
-  const ticket = draft.useTicketTime ? draft.ticketTime : undefined;
-  const ticketZone = ticket && zoneAtInstant(t.timeZone, landings, ticket.start.instant);
+  const clock = travelClock(t);
+  const zone = zoneForClock(clock, draft.date, draft.time);
+  let ticket = draft.useTicketTime ? draft.ticketTime : undefined;
+  if (ticket && !localTransport && !draft.ticketZoneChosen) {
+    // Entered in the writer's own zone, without choosing it. The day and hours are what counts.
+    const { date, time } = clockFields(ticket);
+    ticket = inZone(ticket, zoneForClock(clock, date, time));
+  }
+  const ticketZone = ticket && zoneAtInstant(clock, ticket.start.instant);
   const time =
     ticket && ticketZone
       ? {
@@ -208,6 +219,12 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
   if (!flight) {
     for (const booking of bookings) {
       const previous = existingVisit?.bookings.find((b) => b.activityId === booking.activityId);
+      if (!localTransport && booking.activityId === bookedActivityId) {
+        // Unless it was entered again, a confirmation stays exactly as it was saved.
+        booking.ticketTime = ticket ?? previous?.ticketTime ?? booking.ticketTime;
+        booking.zoneChosen =
+          (previous && !ticket ? previous.zoneChosen : draft.ticketZoneChosen) || undefined;
+      }
       booking.ticketTime ??= structuredClone(previous?.ticketTime ?? (previous ? existingVisit!.time : time));
     }
   }
@@ -255,12 +272,12 @@ export function moveEntry(
   if (pathId && (!time || blockId || b || s || t.activities.some((a) => a.id === id && a.kind === "hotel")))
     throw Error("Only timed visits can be placed on a group path.");
   if ((v || b) && time) {
-    const landings = flightLandings(t, v?.id);
+    const clock = travelClock(t, undefined, new Set(v ? [v.id] : []));
     const shifted = moveRange(
       (v || b)!.time,
       date,
       time,
-      v?.time.start.localZone ?? zoneForClock(t, date, time, landings),
+      v?.time.start.localZone ?? zoneForClock(clock, date, time),
     );
     if (v?.route && blockId) throw Error("Move transport to the main agenda.");
     if (v?.flightTime) shifted.end.zone = v.time.end.zone;
@@ -296,7 +313,7 @@ export function moveEntry(
   let endTime: string | null = null;
   if (pathId && time && item.suggestedDuration === undefined) {
     const split = trip.splits.find((s) => s.paths.some((p) => p.id === pathId));
-    const defaultRange = makeRange(date, time, null, zoneForClock(trip, date, time));
+    const defaultRange = makeRange(date, time, null, zoneForClock(travelClock(trip), date, time));
     if (split && Date.parse(defaultRange.end.instant) > Date.parse(split.time.end.instant))
       endTime = clockFields(split.time).endTime;
   }

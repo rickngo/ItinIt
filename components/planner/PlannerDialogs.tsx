@@ -229,7 +229,6 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
             {(overlay.kind === "new" || overlay.kind === "trip-settings") && (
               <TripForm
                 initial={overlay.kind === "trip-settings" ? overlay.base : undefined}
-                homeZone={account.settings.homeZone}
                 busy={busy}
                 extra={
                   overlay.kind === "trip-settings" && (

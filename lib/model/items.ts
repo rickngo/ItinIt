@@ -1,4 +1,12 @@
 /** The entries that the agenda and the Library show, read from a trip. */
+import {
+  bookingZoneKept,
+  fixedByBooking,
+  type TravelClock,
+  travelClock,
+  zoneAtInstant,
+  zoneForClock,
+} from "./clock";
 import { attendees, pathFor, samePeople } from "./people";
 import type {
   ActivityItem,
@@ -16,15 +24,7 @@ import type {
   Trip,
   VisitItem,
 } from "./schema";
-import {
-  clockFields,
-  differentTicketTime,
-  fitsSplit,
-  flightLandings,
-  instantAt,
-  zoneAtInstant,
-  zoneForClock,
-} from "./time";
+import { clockFields, differentTicketTime, fitsSplit, instantAt } from "./time";
 import { differentStayDates, staysFor, stayStatus } from "./trip";
 
 export function activityVisit(trip: Trip, visit: TimedVisit) {
@@ -65,7 +65,24 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
   };
 }
 
-export function agendaItems(t: Trip, travelerId?: string): AgendaItem[] {
+function dayAndTime(range: TimeRange): [string, string] {
+  const { date, time } = clockFields(range);
+  return [date, time];
+}
+
+/** The same day and hours in another zone, for reading only. */
+function onClock(range: TimeRange, zone: string): TimeRange {
+  if (range.start.zone === zone) return range;
+  const { date, time, endTime } = clockFields(range);
+  return {
+    ...range,
+    start: { instant: instantAt(date, time, zone), zone },
+    end: { instant: instantAt(date, endTime, zone), zone },
+  };
+}
+
+/** Everything on the itinerary, or on one traveler's. Without a traveler, `follows` is whose clock the calendar shows. A view link brings its `own`. */
+export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?: TravelClock): AgendaItem[] {
   // Every entry is compared with every other one, so read each time once.
   const spans = new Map<TimeRange, [number, number]>();
   const span = (t: TimeRange) => {
@@ -87,41 +104,57 @@ export function agendaItems(t: Trip, travelerId?: string): AgendaItem[] {
           attendance.get(v.id)!.includes(travelerId),
       )
     : t.visits;
-  // A personal landing changes the instant of a flexible local visit for
+  // Transport of their own changes the instant of a flexible local visit for
   // that passenger alone. Compare connections against that same clock,
   // including when an editor checks conflicts for the group as a whole.
-  const clocks = new Map<string, TimeRange["end"][]>();
-  const projected = new Map<string, Map<string, TimeRange>>();
-  for (const v of visibleVisits) {
-    if (!v.flightTime || !individual.has(v.id)) continue;
-    for (const person of attendance.get(v.id)!) {
-      if (clocks.has(person) || (travelerId && person !== travelerId)) continue;
-      const landings = flightLandings(t, undefined, person);
-      clocks.set(person, landings);
-      const schedule = new Map<string, TimeRange>();
-      for (const other of visibleVisits) {
-        if (other.route || other.bookings.length || !activityVisit(t, other)) continue;
-        const clock = clockFields(other.time);
-        const zone = zoneForClock(t, clock.date, clock.time, landings);
-        if (zone !== other.time.start.zone) {
-          const start = instantAt(clock.date, clock.time, zone);
-          const end = instantAt(clock.date, clock.endTime, zone);
-          schedule.set(other.id, { start: { instant: start, zone }, end: { instant: end, zone } });
-        }
-      }
-      projected.set(person, schedule);
+  const shared = own ?? travelClock(t);
+  const sharedKey = JSON.stringify(shared);
+  const clocks = new Map(
+    [...new Set([...t.travelers.map((p) => p.id), ...(travelerId ? [travelerId] : [])])]
+      .map((id) => [id, travelClock(t, id)] as const)
+      .filter(([, clock]) => JSON.stringify(clock) !== sharedKey),
+  );
+  const clockOf = (person?: string) => (person && clocks.get(person)) || shared;
+  const fixed = new Set(visibleVisits.filter(fixedByBooking));
+  /** When each flexible visit is on one clock, where that differs from the saved time. */
+  function onOneClock(clock: TravelClock) {
+    const schedule = new Map<string, TimeRange>();
+    for (const v of visibleVisits) {
+      if (v.route || fixed.has(v) || !activityVisit(t, v)) continue;
+      const time = onClock(v.time, zoneForClock(clock, ...dayAndTime(v.time)));
+      if (time !== v.time) schedule.set(v.id, time);
     }
+    return schedule;
   }
-  const personal = travelerId ? clocks.get(travelerId) : undefined;
+  // Plans saved before all transport changed the clock can still have another zone.
+  const together = onOneClock(shared);
+  const projected = new Map(
+    [...clocks]
+      .filter(([person]) => !travelerId || person === travelerId)
+      .map(([person, clock]) => [person, onOneClock(clock)] as const),
+  );
+  /** The zone a visit happens in: the viewer's, or where most of the people at it are. */
+  function zoneOf(v: TimedVisit, people: string[]) {
+    const zoneFor = (person?: string) =>
+      fixed.has(v)
+        ? zoneAtInstant(clockOf(person), v.time.start.instant)
+        : zoneForClock(clockOf(person), ...dayAndTime(v.time));
+    if (travelerId) return zoneFor(travelerId);
+    if (!clocks.size || !people.length) return zoneFor();
+    if (follows && people.includes(follows)) return zoneFor(follows);
+    const zones = people.map(zoneFor);
+    const count = (zone: string) => zones.filter((z) => z === zone).length;
+    return zones.reduce((best, zone) => (count(zone) > count(best) ? zone : best));
+  }
   function visitsOverlap(a: TimedVisit, b: TimedVisit) {
-    if (!projected.size) return overlaps(a.time, b.time);
     const common = travelerId
       ? [travelerId]
-      : attendance.get(a.id)!.filter((id) => attendance.get(b.id)!.includes(id));
-    if (!common.length) return overlaps(a.time, b.time);
-    return common.some((person) => {
-      const times = projected.get(person);
-      return overlaps(times?.get(a.id) ?? a.time, times?.get(b.id) ?? b.time);
+      : projected.size
+        ? attendance.get(a.id)!.filter((id) => attendance.get(b.id)!.includes(id))
+        : [];
+    return (common.length ? common : [undefined]).some((person) => {
+      const times = (person && projected.get(person)) || together;
+      return overlaps(times.get(a.id) ?? a.time, times.get(b.id) ?? b.time);
     });
   }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
@@ -182,15 +215,12 @@ export function agendaItems(t: Trip, travelerId?: string): AgendaItem[] {
     const conflictIds = [...overlappingVisits, ...overlappingBlocks].map((entry) => entry.id);
     const saved = base(aid);
     const transport = p.kind === "activity" && saved.category === "transport";
-    let time = v.time;
-    let agendaZone = time.start.zone;
-    if (personal && !transport) {
-      agendaZone = v.bookings.length
-        ? zoneAtInstant(t.timeZone, personal, time.start.instant)
-        : (projected.get(travelerId!)?.get(v.id)?.start.zone ?? agendaZone);
-      if (v.bookings.length && agendaZone !== time.start.zone)
-        time = { start: { ...time.start, zone: agendaZone }, end: { ...time.end, zone: agendaZone } };
-    }
+    const agendaZone = transport ? v.time.start.zone : zoneOf(v, attendeeIds);
+    const own = { start: { ...v.time.start, zone: agendaZone }, end: { ...v.time.end, zone: agendaZone } };
+    const time = !transport && fixed.has(v) && agendaZone !== v.time.start.zone ? own : v.time;
+    const shownTicket = (b: TimedVisit["bookings"][number]) =>
+      b.ticketTime && !transport && !bookingZoneKept(v, b) ? onClock(b.ticketTime, agendaZone) : b.ticketTime;
+    const [booking] = v.bookings;
     return {
       ...saved,
       id: v.id,
@@ -203,7 +233,8 @@ export function agendaItems(t: Trip, travelerId?: string): AgendaItem[] {
       kind: "visit",
       ...clockFields(time),
       agendaZone,
-      ticketTime: v.flightTime ?? v.bookings[0]?.ticketTime ?? (v.bookings.length ? v.time : undefined),
+      ticketTime: v.flightTime ?? (booking && (shownTicket(booking) ?? time)),
+      ticketZoneChosen: booking && bookingZoneKept(v, booking),
       departure: transport
         ? { ...v.time.start, zone: v.time.start.localZone ?? v.flightTime?.start.zone ?? v.time.start.zone }
         : undefined,
@@ -214,7 +245,9 @@ export function agendaItems(t: Trip, travelerId?: string): AgendaItem[] {
       booked: !!v.bookings.length,
       mismatchedBookings: v.bookings.flatMap((b) => {
         const ticketTime = b.ticketTime ?? v.flightTime;
-        return ticketTime && differentTicketTime(ticketTime, v.time) ? [{ ...b, ticketTime }] : [];
+        return ticketTime && differentTicketTime(ticketTime, v.time)
+          ? [{ ...b, ticketTime: shownTicket(b) ?? ticketTime }]
+          : [];
       }),
       bookingReference: v.bookings[0]?.reference,
       bookedActivityId: v.bookings[0]?.activityId,

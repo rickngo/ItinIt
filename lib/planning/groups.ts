@@ -5,13 +5,13 @@ import {
   clockFields,
   daysBetween,
   fitsSplit,
-  flightLandings,
   instantAt,
   localEndpoint,
   MAX_SUGGESTED_DURATION,
   newId,
   newRow,
   shiftRange,
+  travelClock,
   type Trip,
   validateTrip,
   visitPath,
@@ -211,7 +211,7 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
     if (action.kind === "move" && !days) throw Error("Choose a different day.");
     const copies = action.kind === "duplicate" ? duplicateSelection(next, scope) : undefined;
     const moving = copies ? scopeForIds(next, new Set(copies.values())) : scope;
-    const landings = flightLandings(next).filter((end) => !moving.visits.some((v) => v.time.end === end));
+    const clock = travelClock(next, undefined, new Set(moving.visits.map((v) => v.id)));
     // Anchor to the first local start, then use a single elapsed offset across
     // all paths, clocks and nights. Never snap each child independently.
     let offset = action.kind === "shift" ? action.minutes * 60000 : 0;
@@ -219,7 +219,7 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
       const { start } = moving.timed[0]!.time;
       const local = localEndpoint({ ...start, zone: start.localZone ?? start.zone });
       const day = addDays(local.date, days);
-      const zone = start.localZone ?? zoneForClock(next, day, local.time, landings);
+      const zone = start.localZone ?? zoneForClock(clock, day, local.time);
       const instant = instantAt(day, local.time, zone);
       if (localEndpoint({ instant, zone }).time !== local.time)
         throw Error("The first start time doesn’t exist on this date. Choose another day.");
@@ -254,7 +254,7 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
           row.flightTime = structuredClone(row.time);
         continue;
       }
-      const zone = zoneAtInstant(next.timeZone, landings, row.time.start.instant);
+      const zone = zoneAtInstant(clock, row.time.start.instant);
       if (zone !== row.time.start.zone) delete row.time.displayDay;
       row.time.start.zone = row.time.end.zone = zone;
     }

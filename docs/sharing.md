@@ -29,7 +29,7 @@ This page explains the current design, the decisions behind it and the plan. For
 
 There is no signed-in, view-only role. A friend either edits the whole trip or uses the view link.
 
-The view link can show that the group is away, on which dates, and the name and address of the hotel. An undecided hotel comparison shows only its dates and the number of options.
+The view link can show that the group is away, on which dates, and the name and address of the hotel. An undecided hotel comparison shows only its dates and the number of options. The calendar follows the owner’s clock. For that, the link’s data says which transport changes it, and the arrival day and time zones of transport without times, but not who travels.
 
 ## Signing in with Google
 
@@ -76,7 +76,7 @@ Email matching is only as safe as email verification. Supabase [joins sign-in me
 **Profile** opens from the header, and from the page an account without trips sees. It holds what belongs to a person on every trip:
 
 - **Name.** The name friends see.
-- **Home airport and time zone.** A new trip starts with the home time zone. The first flight starts from the home airport and the next one goes back to it. Both are only suggestions.
+- **Home airport.** The first flight of a trip starts from it and the next one goes back to it. It is only a suggestion.
 - **Appearance.** Theme, light or dark, and the trip illustration. The account keeps them, so they follow the person to other devices. Each device also keeps the last look, for before the account has loaded and for reading offline.
 
 How the agenda is shown (**View settings** in its toolbar) stays on the device.

@@ -32,6 +32,7 @@ export {
   type TravelerAction,
   DEFAULT_VISIT_DURATION,
   MAX_SUGGESTED_DURATION,
+  type Place,
   type Journey,
   type JourneyLeg,
   type StayOption,
@@ -66,13 +67,25 @@ export {
   endpointLabel,
   elapsedTime,
   ticketEndpoint,
-  flightLandings,
-  zoneAtInstant,
-  zoneForClock,
   shiftRange,
   timeOverlaps,
   fitsSplit,
 } from "./time";
+export {
+  travelClock,
+  sharedClock,
+  type SharedLeg,
+  type TravelClock,
+  type ZoneChange,
+  zoneAtInstant,
+  zoneBefore,
+  zoneForClock,
+  clockChanges,
+  inZone,
+  clocksDiffer,
+  bookingZoneKept,
+  fixedByBooking,
+} from "./clock";
 export { journeysFor, transportLeg, pendingArrival } from "./journeys";
 export {
   activityVisit,

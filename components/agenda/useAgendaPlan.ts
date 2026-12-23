@@ -1,6 +1,14 @@
 import { useMemo } from "react";
 import { nightInfo } from "@/lib/accommodation";
-import { agendaItems, clockFields, flightLandings, isTimed, timeMinutes, tripDays } from "@/lib/model";
+import {
+  agendaItems,
+  clockChanges,
+  clockFields,
+  isTimed,
+  timeMinutes,
+  travelClock,
+  tripDays,
+} from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { dayPlaces } from "./DayPlaces";
 import { agendaScale, splitSpans, transportSpans } from "./agendaLayout";
@@ -10,8 +18,17 @@ import type { AgendaOptions } from "./agendaProps";
 export function useAgendaPlan(options: AgendaOptions, available: number) {
   const { now, onAdd, onEdit, onMove, onResize, readOnly, selection, settings, travelerId, trip } = options;
   const labels = useItineraryNames();
-  const items = useMemo(() => agendaItems(trip, travelerId), [trip, travelerId]);
-  const landings = useMemo(() => flightLandings(trip, undefined, travelerId), [trip, travelerId]);
+  const { follows } = settings;
+  const { ownClock } = options;
+  const items = useMemo(
+    () => agendaItems(trip, travelerId, follows, ownClock),
+    [trip, travelerId, follows, ownClock],
+  );
+  const clock = useMemo(
+    () => ownClock ?? travelClock(trip, travelerId ?? follows),
+    [trip, travelerId, follows, ownClock],
+  );
+  const changes = useMemo(() => clockChanges(clock), [clock]);
   const timed = useMemo(() => items.filter(isTimed).flatMap(transportSpans), [items]);
   const stays = items.filter((item) => item.kind === "stay");
   const places = useMemo(() => dayPlaces(items), [items]);
@@ -103,7 +120,8 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     ...options,
     labels,
     items,
-    landings,
+    clock,
+    clockChanges: changes,
     timed,
     stays,
     places,

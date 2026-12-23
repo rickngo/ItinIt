@@ -44,6 +44,7 @@ export type LegPlan = {
   arrivalDate: string;
   departureZone: string;
   arrivalZone: string;
+  zoneAssumed?: true;
   time?: TimeRange;
   booked: boolean;
   reference?: string;
@@ -77,6 +78,7 @@ export function saveJourney(trip: Trip, original: Journey | undefined, plans: Le
     const leg: JourneyLeg = {
       id: plan.id,
       travelerIds: plan.travelerIds,
+      zoneAssumed: plan.zoneAssumed,
       service: clean(plan.service) || undefined,
       seat: clean(plan.seat) || undefined,
       duration: plan.duration,

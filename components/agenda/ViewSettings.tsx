@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Settings, X } from "lucide-react";
 import { formatTime } from "@/lib/model";
+import { useItineraryNames } from "../travelers/ItineraryNames";
 import type { Palette } from "../ui/CategoryColors";
 import { CardSample, cardSettings, type CardSettings } from "./AgendaCard";
 import { type AgendaSettings, type Controls, densities, zooms } from "./AgendaSettings";
@@ -63,6 +64,7 @@ export function ViewSettings({ settings, colors }: { settings: Controls; colors:
 }
 
 function Rows({ settings: s }: { settings: Controls }) {
+  const names = useItineraryNames();
   return (
     <div className="settings-group">
       <label className="settings-row">
@@ -107,6 +109,25 @@ function Rows({ settings: s }: { settings: Controls }) {
           <ChevronRight size={16} aria-hidden="true" />
         </span>
       </button>
+      <label className="settings-row">
+        <span>
+          Everyone’s time follows
+          <br />
+          <small>Everyone view only</small>
+        </span>
+        <select
+          aria-label="Everyone’s time follows"
+          value={s.follows ?? ""}
+          disabled={!s.travelers.length}
+          onChange={(e) => s.change({ follows: e.target.value })}
+        >
+          {s.travelers.map((t) => (
+            <option key={t.id} value={t.id}>
+              {names.get(t.id) ?? t.name}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }
