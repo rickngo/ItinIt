@@ -35,6 +35,7 @@ export function ItemFormFooter({ form }: { form: ItemFormState }) {
     end,
     enteringTicket,
     error,
+    errorId,
     inPlan,
     initial,
     isNew,
@@ -79,7 +80,7 @@ export function ItemFormFooter({ form }: { form: ItemFormState }) {
         </div>
       )}
       {error && outsideSplit && period && item.pathId ? (
-        <div className="error" role="alert">
+        <div id={errorId} className="error" role="alert">
           Keep this visit within the separate plan on {splitInterval(period.time)}.{" "}
           <button type="button" className="activity-link" onClick={restoreVisitTime}>
             Restore original time
@@ -87,7 +88,7 @@ export function ItemFormFooter({ form }: { form: ItemFormState }) {
         </div>
       ) : (
         error && (
-          <p role="alert" className="error">
+          <p id={errorId} role="alert" className="error">
             {error}
           </p>
         )

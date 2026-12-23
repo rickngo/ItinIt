@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
 import {
   addDays,
   clockFields,
@@ -24,8 +24,9 @@ import {
 import type { FieldSource } from "../library/ActivityFields";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { defaultEnd, timeString } from "../ui/items";
+import { clearMarks, markField } from "../ui/markField";
 import { message } from "../ui/message";
-import { readTicket, ticketInput } from "./TicketTimes";
+import { readTicket, ticketInput, ticketProblem } from "./TicketTimes";
 import { useOptionChoices } from "./useOptionChoices";
 
 type Placement = "library" | "anytime" | "timed";
@@ -82,6 +83,7 @@ export function useItemForm(props: ItemFormProps) {
   const [late, setLate] = useState(Boolean(initial.time && timeMinutes(initial.time) >= 1440));
   const dayField = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
+  const errorId = useId();
   const [outsideSplit, setOutsideSplit] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const askRemove = () => {
@@ -275,25 +277,32 @@ export function useItemForm(props: ItemFormProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || optionDecision) return;
+    const fields = event.currentTarget;
+    const fail = (field: string, text: string) => {
+      setError(text);
+      markField(fields, field, errorId);
+    };
+    clearMarks(fields, errorId);
     setError("");
     setOutsideSplit(false);
 
-    if (timed && !enteringTicket && !start) return setError("Enter a start time for this visit.");
+    if (timed && !enteringTicket && !start) return fail("time", "Enter a start time for this visit.");
     const title = item.title.trim();
     const region = item.region?.trim() ?? "";
     const url = item.url.trim();
-    if (!title) return setError("Enter a name.");
-    if (block && !region) return setError("Enter a region for this block.");
+    if (!title) return fail("title", "Enter a name.");
+    if (block && !region) return fail("region", "Enter a region for this block.");
     if (!validDuration)
-      return setError(`Enter a usual duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
+      return fail("duration", `Enter a usual duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
     if (!savedActivity && url && !isWebUrl(url))
-      return setError("Enter a website starting with https:// or http://.");
-    if (enteringTicket && !ticket) return setError(ticketError);
+      return fail("url", "Enter a website starting with https:// or http://.");
+    if (enteringTicket && !ticket) return fail(ticketProblem(ticketStart, localEnd), ticketError);
     if (
       inPlan &&
       (!isCalendarDate(itineraryDay) || itineraryDay < trip.startDate || itineraryDay > trip.endDate)
     ) {
-      return setError(
+      return fail(
+        enteringTicket ? "ticketStartDate" : "date",
         enteringTicket
           ? "The converted start falls outside this trip. Check the dates and time zones."
           : "Choose a day within this trip.",
@@ -317,13 +326,13 @@ export function useItemForm(props: ItemFormProps) {
       time = initial.time;
       endTime = initial.endTime;
     } else if (timed) {
-      if (!start || !end) return setError("Enter both a start and an end time.");
+      if (!start || !end) return fail(start ? "endTime" : "time", "Enter both a start and an end time.");
       const startMinutes = timeMinutes(start);
       const endMinutes = timeMinutes(end);
       const offset = late ? 1440 : 0;
       const finish = offset + endMinutes + (endMinutes < startMinutes ? 1440 : 0);
       if (finish <= startMinutes + offset || finish >= 2880)
-        return setError("Choose an end time after the start.");
+        return fail("endTime", "Choose an end time after the start.");
       time = timeString(startMinutes + offset);
       endTime = timeString(finish);
     }
@@ -334,8 +343,9 @@ export function useItemForm(props: ItemFormProps) {
           title: option.title.trim(),
         }))
       : undefined;
-    if (options && !options.length) return setError("Add an option.");
-    if (options?.some((option) => !option.title)) return setError("Name each option.");
+    if (options && !options.length) return fail("options", "Add an option.");
+    const unnamed = options?.find((option) => !option.title);
+    if (unnamed) return fail("option-" + unnamed.id, "Name each option.");
     const selectedBlock = visibleBlocks.find((entry) => entry.id === item.blockId);
 
     const kind = block ? "block" : !inPlan ? "activity" : timed ? "visit" : "idea";
@@ -427,6 +437,7 @@ export function useItemForm(props: ItemFormProps) {
     end,
     enteringTicket,
     error,
+    errorId,
     inPlan,
     item,
     itineraryDay,
