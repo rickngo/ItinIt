@@ -276,7 +276,7 @@ test("toolbar icons share one size and gap on every page", async ({ page }) => {
     "List",
   ]);
   for (const [tab, count] of [
-    ["Itinerary", 7],
+    ["Itinerary", 8],
     ["Activities", 3],
   ] as const) {
     await button(page, tab).click();
