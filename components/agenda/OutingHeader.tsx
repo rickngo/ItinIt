@@ -193,6 +193,7 @@ export function OutingHeader({
             ref={button}
             type="button"
             aria-label={"Outing details for " + title}
+            data-hint="Outing"
             aria-expanded={lifted}
             aria-controls={id}
             onFocus={preview}

@@ -25,6 +25,7 @@ export function durationLabel(minutes: number) {
 type CardContentProps = {
   settings: CardSettings;
   icon: LucideIcon;
+  iconLabel: string;
   title: string;
   time: string;
   duration: string;
@@ -77,6 +78,7 @@ export function CardMarks({
 export function CardContent({
   settings,
   icon: Icon,
+  iconLabel,
   title,
   time,
   duration,
@@ -109,7 +111,7 @@ export function CardContent({
       <CardMarks booking={booking} mismatch={mismatch} conflict={conflict} attending={attending} />
       <span className="ag-card-copy" data-icon={showIcon}>
         <span className="ag-event-name ag-activity-title">
-          {showIcon && <Icon size={14} aria-hidden="true" />}
+          {showIcon && <Icon size={14} aria-hidden="true" data-hint={iconLabel} />}
           <span data-name>{title}</span>
         </span>
         {schedule && <span className="ag-event-time">{schedule}</span>}
@@ -122,7 +124,8 @@ export function CardContent({
         {!custom && !detail && location && <span className="ag-place-detail">{location}</span>}
         {custom && settings.interest && people && (
           <span className="ag-event-detail">
-            <Heart size={14} aria-hidden="true" /> {people.length ? people.join(", ") : "No interest yet"}
+            <Heart size={14} aria-hidden="true" data-hint="Interested" />{" "}
+            {people.length ? people.join(", ") : "No interest yet"}
           </span>
         )}
       </span>
@@ -135,11 +138,12 @@ export function CardSample({ settings, colors }: { settings: CardSettings; color
     <span
       className="ag-sample"
       data-style={settings.style}
-      style={colorStyle(categoryColor("activity", [], colors))}
+      style={colorStyle(categoryColor("activity", colors))}
     >
       <CardContent
         settings={settings}
         icon={itemIcon("activity", "Workshop")}
+        iconLabel="Workshop"
         title="Tea ceremony"
         time="2:00–3:30 PM"
         duration="1h 30m"

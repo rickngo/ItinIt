@@ -2,11 +2,11 @@
 
 import { CalendarPlus, ChevronRight, CopyPlus, GripVertical } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
-import { formatDate, type HotelStay, type SavedActivity, stayStatus, type Trip } from "@/lib/model";
+import { areaLabel, formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
-import { categoryNames } from "../ui/items";
+import { iconLabel } from "../ui/items";
 import type { ActivityActions } from "./activityActions";
 import { InterestButton } from "./ActivityInterest";
 import type { LibrarySection } from "./Library";
@@ -30,7 +30,6 @@ export function LibraryEntry({
   occurrence,
   reusable,
   saved,
-  trip,
   actions,
   section,
   full,
@@ -51,7 +50,6 @@ export function LibraryEntry({
   reusable: boolean;
   /** Whether the trip itself holds the activity, as it does once a routine is changed. */
   saved: boolean;
-  trip: Trip;
   actions: ActivityActions;
   section: Exclude<LibrarySection, "transport">;
   full?: boolean;
@@ -69,10 +67,7 @@ export function LibraryEntry({
 }) {
   const groupActivities = section === "activity";
   const showInterest = a.kind !== "hotel" && (!reusable || saved);
-  const categories = [
-    a.subcategory || categoryNames[a.kind],
-    ...trip.categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name),
-  ].join(" · ");
+  const category = iconLabel(a.kind, a.subcategory);
   const people = interestByActivity.get(a.id) ?? [];
   const stay = stays[0];
   const detail = occurrence
@@ -81,7 +76,8 @@ export function LibraryEntry({
       ? formatDate(stay.checkIn) +
         " · " +
         (stay.comparing ? "Option" : stay.activityId === a.id ? stayStatus(stay) : "Backup")
-      : [regionName, a.subRegion, !regionName && !a.subRegion && categories].filter(Boolean).join(" · ");
+      : areaLabel(regionName, a.subRegion);
+  const line = desktop ? detail : areaLabel(regionName, a.subRegion);
   const repeat = a.kind !== "hotel" && (occurrence || scheduled);
   const scheduleLabel =
     (a.kind === "hotel" ? "Add stay at " : repeat ? "Add another visit to " : "Schedule ") + a.name;
@@ -102,27 +98,32 @@ export function LibraryEntry({
       onDragStart={(e) => startActivityDrag(e, a.id)}
       onDragEnd={endActivityDrag}
     >
-      {desktop && !occurrence && <GripVertical className="library-grip" size={14} aria-hidden="true" />}
+      {desktop && !occurrence && (
+        <GripVertical
+          className="library-grip"
+          size={14}
+          aria-hidden="true"
+          data-hint={a.kind === "hotel" ? "Drag to a night" : "Drag to a time"}
+        />
+      )}
       <span
         className="category-icon library-swatch"
         role="img"
-        aria-label={a.subcategory || categoryNames[a.kind]}
-        style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
+        aria-label={category}
+        style={colorStyle(categoryColor(a.kind, colors))}
       >
         <ItemIcon kind={a.kind} subcategory={a.subcategory} size={16} />
       </span>
       <span className="library-name">
         <strong>{a.name}</strong>
-        <small className="compact-meta">
-          {desktop ? detail : [regionName, a.subRegion, categories].filter(Boolean).join(" · ")}
-        </small>
+        {line && <small className="compact-meta">{line}</small>}
       </span>
       {occurrence && <ChevronRight size={16} aria-hidden="true" />}
       {full && groupActivities && view === "list" && (
         <>
           <span className="column-region">{regionName || "—"}</span>
           <span className="column-subregion">{a.subRegion || "—"}</span>
-          <span className="column-category">{categories}</span>
+          <span className="column-category">{category}</span>
         </>
       )}
     </button>
@@ -136,7 +137,7 @@ export function LibraryEntry({
           <button
             className="icon library-schedule"
             aria-label={scheduleLabel}
-            aria-description={detail}
+            aria-description={detail || undefined}
             data-hint={repeat ? "Add another visit" : a.kind === "hotel" ? "Add stay" : "Schedule"}
             disabled={disabled}
             onClick={() => actions.schedule(a)}

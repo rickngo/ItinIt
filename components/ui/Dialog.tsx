@@ -59,7 +59,13 @@ export function Dialog({
         <h2 id={heading}>{title}</h2>
         <div className="dialog-header-actions">
           {headerActions}
-          <button type="button" className="icon" aria-label="Close dialog" onClick={onClose}>
+          <button
+            type="button"
+            className="icon"
+            aria-label="Close dialog"
+            data-hint="Close"
+            onClick={onClose}
+          >
             <X size={18} />
           </button>
         </div>

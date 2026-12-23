@@ -311,7 +311,6 @@ test("opens a saved website from the activity and its visits", async ({ page }) 
   const link = page.getByRole("link", { name: "Open website" });
   await expect(link).toHaveCount(0);
   await button(page, "Activity details").click();
-  await page.getByText("Website & custom categories").click();
   const website = page.getByLabel("Website", { exact: true });
   await website.fill("javascript:alert(1)");
   await expect(link).toHaveCount(0);

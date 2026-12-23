@@ -54,7 +54,6 @@ function modeChoices(trip: Trip) {
         subcategory,
         kind: "transport" as const,
         regionId: null,
-        categoryIds: [],
       },
   );
   return { presets, custom: modes.filter((m) => !presets.some((p) => p.id === m.id)) };

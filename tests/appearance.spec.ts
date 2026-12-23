@@ -250,3 +250,56 @@ test("uses only the text sizes and hint style listed in DESIGN.md", { tag: "@rul
     ).toEqual([]);
   }
 });
+
+test("names every icon on hover after a short delay, without moving anything", async ({ page }) => {
+  await open(page);
+  const hint = page.locator(".hint");
+  const card = page.locator(".ag-event").filter({ hasText: "Kiyomizu-dera" }).first();
+  const icon = card.locator(".ag-activity-title svg");
+  await icon.scrollIntoViewIfNeeded();
+  const before = await card.boundingBox();
+  await icon.hover();
+  await expect(hint).toBeHidden();
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveText((await icon.getAttribute("data-hint"))!);
+  expect(await card.boundingBox()).toEqual(before);
+  await page.locator(".library-swatch").first().hover();
+  await expect(hint).toBeVisible();
+  await button(page, "Collapse sidebar").hover();
+  await expect(hint).toHaveText("Collapse sidebar");
+  await button(page, "Legend").hover();
+  await expect(hint).toHaveText("Legend");
+
+  // Look for icons that say nothing, on every tab and in an open panel.
+  const silent = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll<SVGElement>(
+          "button svg, a svg, [data-ag-entry] svg, .library-swatch svg",
+        ),
+      ]
+        .filter((svg) => svg.checkVisibility() && !svg.closest(".library-swatch[aria-label]"))
+        .filter((svg) => {
+          const control = svg.closest<HTMLElement>("button, a");
+          const card = svg.closest("[data-ag-entry]");
+          return (
+            !svg.closest("[data-hint]") &&
+            !svg.closest("[role=img][aria-label]") &&
+            (card || !(control?.innerText.trim() || control?.ariaLabel))
+          );
+        })
+        .map((svg) => svg.parentElement!.outerHTML.slice(0, 200)),
+    );
+  for (const tab of ["Activities", "Stays", "Transport", "Itinerary"]) {
+    await button(page, tab).click();
+    expect(await silent(), tab).toEqual([]);
+    if (tab !== "Stays") continue;
+    await page.locator(".night-copy b svg").first().hover();
+    await expect(hint).toHaveText("Check in");
+    await page.locator(".night-checkout svg").first().hover();
+    await expect(hint).toHaveText("Check out");
+  }
+  await card.click();
+  await expect(button(page, "Close panel")).toBeVisible();
+  expect(await silent()).toEqual([]);
+});

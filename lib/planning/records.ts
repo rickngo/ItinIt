@@ -5,11 +5,12 @@ export const timedCollections = ["blocks", "visits", "splits"] as const;
 
 export const clean = (s?: string) => s?.trim() || "";
 
-export function named(t: Trip, collection: "regions" | "categories", name: string) {
-  const existing = t[collection].find((r) => r.name.toLowerCase() === name.trim().toLowerCase());
+/** The ID of the region with this name, added to the trip if it is new. */
+export function findOrAddRegion(t: Trip, name: string) {
+  const existing = t.regions.find((r) => r.name.toLowerCase() === name.trim().toLowerCase());
   if (existing) return existing.id;
   const row = { ...newRow(t), name: name.trim() };
-  t[collection].push(row);
+  t.regions.push(row);
   return row.id;
 }
 
