@@ -163,7 +163,7 @@ test("signing in returns to the address that was opened", async ({ page }) => {
 test("signing out leaves the trip's address", async ({ page }) => {
   await open(page);
   await section(page, "Stays").click();
-  await button(page, "Account settings").click();
+  await button(page, "Profile").click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(button(page, "Continue with Google")).toBeVisible();
   await expect(page).toHaveURL("/");
