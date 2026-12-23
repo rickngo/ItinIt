@@ -10,7 +10,6 @@ export function usePlacementFeedback(
   dropTarget: DropTarget | null,
   preview: AgendaResize["preview"],
   scrollRef: RefObject<HTMLDivElement | null>,
-  pinned: RefObject<HTMLDivElement | null>,
 ) {
   const { dayAgenda, hourHeight, items, list, travelerId, trip } = plan;
   const feedback = useMemo(() => {
@@ -45,12 +44,11 @@ export function usePlacementFeedback(
     const update = () => {
       const top = line.getBoundingClientRect().top - box.getBoundingClientRect().top;
       const height = line.querySelector<HTMLElement>(".ag-feedback")?.offsetHeight ?? 0;
-      line.classList.toggle("ag-first-slot", top < (pinned.current?.offsetHeight ?? 0) + 26);
       line.classList.toggle("ag-last-slot", top + height + 6 > box.clientHeight);
     };
     update();
     box.addEventListener("scroll", update);
     return () => box.removeEventListener("scroll", update);
-  }, [feedback, list, hourHeight, scrollRef, pinned]);
+  }, [feedback, list, hourHeight, scrollRef]);
   return { feedback, proposal };
 }

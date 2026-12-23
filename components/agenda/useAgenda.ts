@@ -15,7 +15,7 @@ export function useAgenda(options: AgendaOptions) {
   const plan = useAgendaPlan(options, available);
   const resize = useAgendaResize(plan.hourHeight);
   const drag = useAgendaDrag(plan, resize);
-  const placing = usePlacementFeedback(plan, drag.dropTarget, resize.preview, scrollRef, pinned);
+  const placing = usePlacementFeedback(plan, drag.dropTarget, resize.preview, scrollRef);
   const stops = usePossibleStops();
   const scroll = useAgendaScroll(plan, scrollRef, pinned, setAvailable, stops.setOpenRegion);
   return { ...plan, ...resize, ...drag, ...placing, ...stops, ...scroll, scrollRef, pinned };

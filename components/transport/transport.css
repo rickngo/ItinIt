@@ -163,8 +163,7 @@
   background: var(--action);
 }
 .journey-status,
-.journey-action,
-.set-time {
+.journey-action {
   color: var(--action);
   font-weight: 650;
 }

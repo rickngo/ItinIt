@@ -290,6 +290,11 @@ textarea::placeholder {
   .trip-view-tools {
     gap: 8px;
   }
+  /* The spinner's place stays open, so saving never squeezes the banner. */
+  .trip-view-tools .save-state {
+    min-width: 16px;
+    min-height: 16px;
+  }
 }
 @media (min-width: 731px) and (max-width: 1540px) {
   .trip-identity {
@@ -1026,7 +1031,6 @@ textarea::placeholder {
   }
 }
 
-.save-state:not(:has(svg)),
 .save-state:not([data-offline="true"]) .save-state-message {
   position: absolute;
   width: 1px;
@@ -1035,6 +1039,17 @@ textarea::placeholder {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+@media (max-width: 730px) {
+  .save-state:not(:has(svg)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .ag-pager button {
   flex: 1 1 0;

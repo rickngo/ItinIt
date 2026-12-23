@@ -116,9 +116,7 @@ export function DayColumn({
           data-conflict={feedback.conflict}
           style={list ? undefined : { top: (proposed / 60 - from) * hourHeight }}
         >
-          <div className="ag-drop-line">
-            <span>{clockLabel(proposed)}</span>
-          </div>
+          <div className="ag-drop-line" />
           <div className="ag-feedback" role="status">
             <b>{feedback.range}</b> {feedback.booked && "Booked · "}
             {feedback.status}

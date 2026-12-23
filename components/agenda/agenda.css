@@ -470,28 +470,7 @@ button.ag-event-title {
   left: 0;
   right: 0;
   border-top: 2px solid var(--action);
-  color: var(--paper);
   pointer-events: none;
-}
-
-.ag-drop-line span {
-  position: absolute;
-  bottom: 3px;
-  right: 5px;
-  padding: 3px 8px;
-  color: white;
-  background: rgb(0 83 78 / 90%);
-  border: 1px solid rgb(255 255 255 / 60%);
-  border-radius: var(--radius);
-  box-shadow: 0 1px 4px rgb(16 40 24 / 16%);
-  font-size: 0.6875rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-.ag-first-slot .ag-drop-line span {
-  bottom: auto;
-  top: 2px;
 }
 
 .ag-event,
@@ -1163,12 +1142,9 @@ button.ag-event-title {
 .ag-proposal[data-conflict="true"] .ag-feedback {
   background: var(--alert);
 }
-.ag-proposal.ag-first-slot .ag-feedback {
-  top: 25px;
-}
 .ag-proposal.ag-last-slot .ag-feedback {
   top: auto;
-  bottom: 25px;
+  bottom: 3px;
 }
 .ag-list .ag-proposal {
   position: sticky;

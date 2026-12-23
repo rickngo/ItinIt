@@ -225,8 +225,7 @@ button:disabled {
   font-size: 0.8125rem;
 }
 
-.search-input,
-.library-filters select {
+.search-input {
   display: block;
   width: 100%;
   min-width: 0;
@@ -262,17 +261,6 @@ button:disabled {
 }
 .search-input > input:focus-visible {
   outline: none;
-}
-.library-filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 8px 0;
-}
-.library-filters label {
-  min-width: 0;
-  color: var(--muted);
-  font-size: 0.75rem;
 }
 
 .idea-list {
@@ -747,7 +735,6 @@ button:disabled {
   font-size: 0.875rem;
   color: var(--muted);
 }
-.library-filters select,
 .hotel-tools .activity-grouping select,
 .activity-toolbar select,
 .editing-cell select,
@@ -761,17 +748,6 @@ button:disabled {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23496150' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
   background-position: right 9px center;
   background-repeat: no-repeat;
-}
-.full .library-filters {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
-}
-.full .library-filters .search-input {
-  margin: 0;
-}
-.full .library-filters select {
-  padding-right: 23px;
-  background-position: right 5px center;
-  text-overflow: ellipsis;
 }
 .library-sort {
   flex: none;
@@ -882,9 +858,6 @@ button:disabled {
   display: block;
   color: var(--muted);
   font-size: 0.75rem;
-}
-.leg-time {
-  text-align: right;
 }
 @media (max-width: 650px) {
   .full .view-list .idea-card {

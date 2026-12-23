@@ -46,6 +46,8 @@ test("keeps the horizontal position when dropping a Library activity or moving i
 
   // Hold the save so the pending layout is visible even on fast devices.
   const addButton = page.locator('[data-ag-header="2027-04-08"] .ag-add');
+  const banner = () => page.locator(".trip-art").boundingBox();
+  const initialBanner = await banner();
   await addButton.evaluate((el) => el.setAttribute("data-test-original", ""));
   let release = () => {};
   const held = new Promise<void>((resolve) => {
@@ -70,6 +72,7 @@ test("keeps the horizontal position when dropping a Library activity or moving i
     await expect(scheduled).toHaveCount(0);
     await expect(addButton).toHaveAttribute("data-test-original", "");
     expect(await frame()).toEqual(initialFrame);
+    expect(await banner()).toEqual(initialBanner);
   } finally {
     release();
   }

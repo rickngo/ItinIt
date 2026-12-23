@@ -92,14 +92,11 @@ async function dragToTime(page: Page, source: Locator, date: string, hourLabel: 
   });
   await page.mouse.move(x, y, { steps: 12 });
   await page.mouse.move(x + 1, y);
-  await expect(target.locator(".ag-drop-line")).toHaveText(
-    hourLabel.replace(" ", halfHour ? ":30 " : ":00 "),
+  // Only the new time range is shown, with no separate start time on the line.
+  await expect(target.locator(".ag-drop-line")).toHaveText("");
+  await expect(target.locator(".ag-feedback b")).toHaveText(
+    new RegExp("^" + hourLabel.split(" ")[0] + (halfHour ? ":30" : ":00")),
   );
-  const badge = target.locator(".ag-drop-line span");
-  const line = target.locator(".ag-drop-line");
-  const [badgeBox, lineBox] = await Promise.all([badge.boundingBox(), line.boundingBox()]);
-  expect(badgeBox!.y + badgeBox!.height).toBeLessThanOrEqual(lineBox!.y + 1);
-  await expect(badge).toHaveCSS("background-color", /rgba\(.+, 0\.\d+\)/);
   await page.mouse.up();
 }
 
