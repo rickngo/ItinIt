@@ -10,7 +10,7 @@ const visit = (page: Page, name: string) => page.locator(".ag-event").filter({ h
 const grid = (page: Page) => page.getByLabel("Scroll through trip days and hours");
 
 async function openSettings(page: Page) {
-  if (!(await page.locator("#settings-menu").isVisible())) await button(page, "Settings").click();
+  if (!(await page.locator("#view-settings").isVisible())) await button(page, "View settings").click();
 }
 
 test("keeps the horizontal position when dropping a Library activity or moving its visit", async ({

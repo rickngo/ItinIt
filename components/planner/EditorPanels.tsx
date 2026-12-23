@@ -35,6 +35,7 @@ type PanelProps = {
 
 function JourneyPanel({ planner, editor, close, cancel }: PanelProps) {
   const {
+    account,
     commitEdit,
     disabled,
     identity,
@@ -59,6 +60,7 @@ function JourneyPanel({ planner, editor, close, cancel }: PanelProps) {
     >
       <JourneyEditor
         editor={editor}
+        homeAirport={account.settings.homeAirport}
         visible={editor === panels.active}
         busy={disabled || !!editor.saving}
         cancel={cancel}

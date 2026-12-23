@@ -10,11 +10,14 @@ import { message } from "../ui/message";
 
 export function TripForm({
   initial,
+  homeZone,
   onSave,
   busy,
   extra,
 }: {
   initial?: Trip;
+  /** The time zone a new trip starts with. */
+  homeZone?: string;
   extra?: ReactNode;
   onSave: (trip: Trip) => Promise<void>;
   busy: boolean;
@@ -24,7 +27,7 @@ export function TripForm({
   const [start, setStart] = useState(initial?.startDate ?? "");
   const [end, setEnd] = useState(initial?.endDate ?? "");
   const [zone, setZone] = useState(
-    () => initial?.timeZone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
+    () => initial?.timeZone ?? homeZone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
   );
   const [error, setError] = useState("");
   const tripId = useRef<string | null>(null);

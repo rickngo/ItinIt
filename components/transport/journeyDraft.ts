@@ -132,6 +132,16 @@ export function openJourney({ initial, base, travelerId, fresh, journeyDrop }: V
   return { presets, custom, original, legs, draft };
 }
 
+/** Where a new flight starts or ends: out from home first, then back to it. */
+export function homeRoute(trip: Trip, home = "", travelerId?: string): Route {
+  const flights = journeysFor(trip, travelerId)
+    .flatMap((j) => j.legs.map((l) => transportLeg(trip, l)))
+    .filter((l) => l.mode.subcategory === "Flight");
+  const from = flights.some((l) => l.route?.from === home) ? "" : home;
+  const to = from || flights.some((l) => l.route?.to === home) ? "" : home;
+  return { from, to };
+}
+
 /** The input that has to change before a part can be saved. */
 export type LegField =
   | "from"

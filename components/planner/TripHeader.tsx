@@ -13,9 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { formatDate, tripDays } from "@/lib/model";
-import { ViewSettings, viewSettingsPage } from "../agenda/AgendaSettings";
 import { Swallow, TripArtwork } from "../trips/TripArtwork";
-import { SettingsMenu } from "./Appearance";
 import { CategoryKey } from "./Legend";
 import { Recovery } from "./Recovery";
 import { SaveState } from "./SaveState";
@@ -127,7 +125,6 @@ export function TripHeader({ planner }: { planner: Planner }) {
     agenda,
     appearance,
     cloudEntry,
-    colors,
     compact,
     disabled,
     group,
@@ -253,13 +250,6 @@ export function TripHeader({ planner }: { planner: Planner }) {
           >
             <span className="initial">{account.name.charAt(0).toUpperCase()}</span>
           </button>
-          <SettingsMenu
-            appearance={appearance}
-            onClose={() => agenda.setPanel(undefined)}
-            page={tab === "agenda" ? viewSettingsPage(agenda, colors) : undefined}
-          >
-            {tab === "agenda" && <ViewSettings settings={agenda} />}
-          </SettingsMenu>
         </div>
         {compact && sections}
         {compact && viewTools}

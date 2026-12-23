@@ -5,7 +5,9 @@ import { LoaderCircle, Plus } from "lucide-react";
 import { askedPlace, setAddress } from "@/lib/address";
 import { type Account, cloudConfigured, saveCloudTrip, signInGoogle, signOut } from "@/lib/cloud";
 import { message } from "../ui/message";
+import type { useAppearance } from "../planner/Appearance";
 import { Dialog } from "../ui/Dialog";
+import { Profile } from "./Profile";
 import { TripForm } from "./TripForm";
 import { Swallow } from "./TripArtwork";
 import type { TripsStore } from "./useTrips";
@@ -115,7 +117,16 @@ export function MissingTrip({
   );
 }
 
-export function NoTrips({ account, store }: { account: Account; store: TripsStore }) {
+export function NoTrips({
+  account,
+  store,
+  appearance,
+}: {
+  account: Account;
+  store: TripsStore;
+  appearance: ReturnType<typeof useAppearance>;
+}) {
+  const [profile, openProfile] = useState(false);
   const [creating, create] = useState(false);
   const [busy, setBusy] = useState(false);
   // An invitation can arrive while this page is open, but never under a half-filled form.
@@ -143,8 +154,20 @@ export function NoTrips({ account, store }: { account: Account; store: TripsStor
         <button className={invited ? "outline-new" : "primary"} onClick={() => create(true)}>
           <Plus size={16} aria-hidden="true" /> Create trip
         </button>
+        <button className="activity-link" onClick={() => openProfile(true)}>
+          Profile
+        </button>
         <OtherAccount />
       </Welcome>
+      {profile && (
+        <Profile
+          account={account}
+          store={store}
+          appearance={appearance}
+          close={() => openProfile(false)}
+          done={() => openProfile(false)}
+        />
+      )}
       {creating && (
         <Dialog
           title="Create a trip"
@@ -154,6 +177,7 @@ export function NoTrips({ account, store }: { account: Account; store: TripsStor
         >
           <TripForm
             busy={busy}
+            homeZone={account.settings.homeZone}
             onSave={async (trip) => {
               setBusy(true);
               store.begin();

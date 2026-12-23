@@ -89,18 +89,19 @@
 }
 
 /* Reserve space for the tabs when CSS anchor positioning is unavailable. */
-.settings-toggle {
-  anchor-name: --settings-toggle;
+.view-settings-toggle {
+  anchor-name: --view-settings;
 }
-[data-navigation="tabs"] #settings-menu {
+[data-navigation="tabs"] #view-settings {
+  --menu-top: 152px;
+}
+#view-settings {
   --menu-top: 104px;
-}
-#settings-menu {
-  --menu-top: 56px;
   position: fixed;
-  position-anchor: --settings-toggle;
+  position-anchor: --view-settings;
   inset: var(--menu-top) 14px auto auto;
   top: anchor(bottom, var(--menu-top));
+  right: max(12px, anchor(right, 14px));
   margin: 6px 0 0;
   width: min(342px, calc(100vw - 24px));
   max-height: calc(100dvh - var(--menu-top) - 18px);
@@ -114,18 +115,18 @@
   box-shadow: 0 10px 40px rgb(15 24 35 / 18%);
   font: 0.8125rem/1.35 var(--sans);
 }
-#settings-menu > header {
+#view-settings > header {
   display: flex;
   align-items: center;
   gap: 4px;
   min-height: 32px;
 }
-#settings-menu > header h2 {
+#view-settings > header h2 {
   flex: 1;
   margin: 0;
   font: 610 1.25rem/1.2 var(--serif);
 }
-#settings-menu > header button {
+#view-settings > header button {
   display: grid;
   place-items: center;
   width: 32px;
@@ -136,13 +137,13 @@
   background: transparent;
   color: var(--ink);
 }
-#settings-menu > header button:first-child {
+#view-settings > header button:first-child {
   margin-left: -9px;
 }
-#settings-menu > header button:last-child {
+#view-settings > header button:last-child {
   margin-right: -9px;
 }
-#settings-menu > header button:hover {
+#view-settings > header button:hover {
   background: var(--selected);
   color: var(--action);
 }
@@ -230,19 +231,31 @@ button.settings-row:hover .settings-value {
   color: var(--action);
   font-weight: 650;
 }
-#settings-menu p[role="alert"] {
-  margin: 12px 0 0;
-  color: var(--alert);
+/* The same rows inside a form, such as Profile. */
+.form .settings-group {
+  margin-top: 0;
 }
-#settings-menu p button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--action);
+.form .settings-group h3 {
+  margin-bottom: 4px;
+  font-size: 0.75rem;
+}
+.form .settings-row {
+  display: flex;
+  gap: 12px;
   font: inherit;
-  text-decoration: underline;
+  font-size: 0.8125rem;
 }
-#settings-menu .ag-options {
+.form .settings-row > select {
+  width: auto;
+  min-width: 158px;
+  max-width: 62%;
+  min-height: 32px;
+  padding: 4px 28px 4px 10px;
+}
+.form .settings-row > .activity-link {
+  margin-right: -6px;
+}
+#view-settings .ag-options {
   position: static;
   width: 100%;
   max-height: none;
@@ -255,30 +268,30 @@ button.settings-row:hover .settings-value {
   box-shadow: none;
 }
 /* Leave the focus ring unclipped. */
-#settings-menu .ag-hours {
+#view-settings .ag-hours {
   overflow: visible;
 }
-#settings-menu .ag-hours > div {
+#view-settings .ag-hours > div {
   margin: 0;
 }
-#settings-menu .ag-hours input {
+#view-settings .ag-hours input {
   min-height: 36px;
   margin-top: 4px;
   border-radius: var(--radius);
 }
-#settings-menu .ag-options footer {
+#view-settings .ag-options footer {
   margin-top: 12px;
 }
-#settings-menu .ag-options footer button {
+#view-settings .ag-options footer button {
   min-height: 32px;
   padding: 5px 12px;
   border-radius: var(--radius);
   font-size: 0.8125rem;
 }
-#settings-menu .ag-styles {
+#view-settings .ag-styles {
   max-height: min(60dvh, 420px);
 }
-#settings-menu .ag-samples {
+#view-settings .ag-samples {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -326,8 +339,9 @@ button.settings-row:hover .settings-value {
   .wordmark svg {
     width: 26px;
   }
-  #settings-menu {
-    --menu-top: 100px;
+  #view-settings {
+    right: 12px;
+    --menu-top: 148px;
   }
 }
 
@@ -605,7 +619,7 @@ button.settings-row:hover .settings-value {
   background: transparent;
   color: var(--ink);
 }
-.planner .tool:is(:enabled:hover, [aria-pressed="true"]) {
+.planner .tool:is(:enabled:hover, [aria-pressed="true"], :has(+ :popover-open)) {
   background: var(--selected);
   color: var(--action);
 }
@@ -657,8 +671,7 @@ button.settings-row:hover .settings-value {
   .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) {
     color: var(--frame-ink);
   }
-  .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button):enabled:hover,
-  .topbar .settings-toggle:has(+ #settings-menu:popover-open) {
+  .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button):enabled:hover {
     background: var(--frame-selected);
     color: var(--frame-action);
   }

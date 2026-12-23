@@ -71,6 +71,20 @@ The invitation must match the address of the Google account the friend uses. If 
 
 Email matching is only as safe as email verification. Supabase [joins sign-in methods with the same email](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/auth/auth-identity-linking.mdx) into one account. If email and password sign-in is enabled on a project, keep email confirmation on. Otherwise somebody could register a friend's address and take their invitation. The app offers only Google.
 
+## Profile
+
+**Profile** opens from the header, and from the page an account without trips sees. It holds what belongs to a person on every trip:
+
+- **Name.** The name friends see.
+- **Home airport and time zone.** A new trip starts with the home time zone. The first flight starts from the home airport and the next one goes back to it. Both are only suggestions.
+- **Appearance.** Theme, light or dark, and the trip illustration. The account keeps them, so they follow the person to other devices. Each device also keeps the last look, for before the account has loaded and for reading offline.
+
+How the agenda is shown (**View settings** in its toolbar) stays on the device.
+
+### Deleting an account
+
+The person chooses who takes over each trip that a friend has joined. That friend becomes the owner and keeps the same traveler. All plans, other editors and the view link stay, and the former owner’s traveler stays without an account. Trips nobody else has joined are deleted, also when an invitation is still open. The database does all of it in one transaction and stops if somebody joined or left in the meantime.
+
 ## Saving together
 
 - A save sends the edited trip and the version it started from. The server merges it with the latest version. Edits to different items both survive.
@@ -113,8 +127,8 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 
 ## Known limits
 
-- An owner cannot transfer a trip. The app has no way to delete an account.
-- Deleting the owner's account in Supabase deletes their trips for everybody.
+- An owner can pass a trip to somebody else only by deleting their account in **Profile**.
+- Deleting an owner’s account in the Supabase dashboard instead deletes their trips for everybody.
 - A copy on a device that never reconnects cannot be erased from elsewhere.
 - Changes need a connection. Nothing typed offline is queued.
 - Supabase's [free plan](https://supabase.com/pricing) pauses a project after a week of inactivity and has no automatic backups. Pro starts at $25 a month, does not pause and keeps daily backups for seven days.
@@ -137,6 +151,8 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 - **A read-only copy works without a connection** (Rick, December 22, 2026). The device keeps the last trip opened, for reading while traveling. Changes still need a connection. The copy includes booking details. It is erased on sign-out. If a person is removed from the trip, their copy is erased the next time they connect.
 - **The offline copy has its own simpler page** (Rick, December 22, 2026). It keeps the calendar and cards under a plain title bar, without planning buttons. This is an approved special case. The view link uses the same page, in the app’s look.
 - **Owners can delete a trip and editors can leave one** (Rick, December 22, 2026). Deleting is permanent right away, after a warning that names everyone who will lose access. When an editor leaves, their traveler and plans stay.
+- **Deleting an account passes shared trips to a friend** (Rick, December 23, 2026). The person picks who takes over. Deleting those trips for everyone, and blocking the deletion until they are gone, were considered and set aside.
+- **Appearance and home follow the account** (Rick, December 23, 2026). **Profile** stays a pop-up.
 - **Every trip and section has its own address** (Rick, December 23, 2026). The address uses the trip’s ID, which gives no access by itself.
 - **Friends' changes appear live** (Rick, December 22, 2026). The database signals the trip's members that something changed, and the app loads the latest version. It also checks when a person returns to the tab. A change must never disturb an edit in progress.
 - **The app is stable before anybody is invited** (Rick, December 22, 2026). Once it is live, anyone who receives the site address can sign in and try it. There is no trial with a single friend first.

@@ -38,7 +38,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [transport](../components/transport/JourneyEditor.tsx) | Journeys and their legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
-| [trips](../components/trips/Welcome.tsx) | Accounts, creating and sharing trips, the view link and the offline page |
+| [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link and the offline page |
 | [ui](../components/ui/Dialog.tsx) | Small shared pieces, and hooks for settings kept on the device. Look here before writing a new one |
 
 A large form or screen has one hook that holds its state, such as `useStayForm`. Its sections receive what the hook returns as one property.

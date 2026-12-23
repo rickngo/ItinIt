@@ -1,5 +1,5 @@
 import { memo } from "react";
-import type { Design } from "../planner/Appearance";
+import type { Design } from "@/lib/accountSettings";
 
 export function Swallow() {
   return (

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { designColors, type Palette } from "../ui/CategoryColors";
 import { useStored } from "../ui/useStored";
-import type { Design } from "./Appearance";
+import type { Design } from "@/lib/accountSettings";
 
 function readColors(value: string | null): Palette {
   try {

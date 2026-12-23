@@ -20,6 +20,7 @@ export function TimeZoneField({
   onChange,
   suggestedZones = [],
   field,
+  optional,
 }: {
   /** Lets a form find this input to report a problem with it. */
   field?: string;
@@ -27,6 +28,7 @@ export function TimeZoneField({
   value: string;
   onChange: (zone: string) => void;
   suggestedZones?: string[];
+  optional?: boolean;
 }) {
   const id = useId();
   const listId = `${id}-options`;
@@ -69,12 +71,12 @@ export function TimeZoneField({
   return (
     <div className="search-field">
       <label htmlFor={id}>
-        <RequiredLabel>{label}</RequiredLabel>
+        {optional ? label : <RequiredLabel>{label}</RequiredLabel>}
         <input
           id={id}
           role="combobox"
           data-field={field}
-          required
+          required={!optional}
           aria-autocomplete="list"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}

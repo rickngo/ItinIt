@@ -1,4 +1,5 @@
 import { createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
+import { accountSettings, type AccountSettings } from "./accountSettings";
 import { rememberAddress, returnToAddress } from "./address";
 import {
   accountName,
@@ -73,7 +74,7 @@ function browserClient() {
   }));
 }
 
-export type Account = AccountName & { id: string; email: string };
+export type Account = AccountName & { id: string; email: string; settings: AccountSettings };
 
 /** Runs `load` beside the account checks, so that opening the app waits once and not for each in turn. */
 async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; loaded: T } | null> {
@@ -88,7 +89,8 @@ async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; 
     return null;
   }
   if (!session) return null;
-  const rest = Promise.all([rpc("itinit_account_name"), load()]);
+  const settings = rpc("itinit_account_settings").catch(() => ({}));
+  const rest = Promise.all([rpc("itinit_account_name"), settings, load()]);
   // Whether the account still exists comes first. Its answer explains a failure here.
   rest.catch(() => {});
   const { data, error } = await auth.getUser();
@@ -101,8 +103,11 @@ async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; 
     throw readable(error);
   }
   const { id, email = "" } = data.user;
-  const [name, loaded] = await rest;
-  return { account: { id, email, ...accountName.parse(name) }, loaded };
+  const [name, saved, loaded] = await rest;
+  return {
+    account: { id, email, ...accountName.parse(name), settings: accountSettings.parse(saved) },
+    loaded,
+  };
 }
 
 export async function getAccount(): Promise<Account | null> {
@@ -129,6 +134,20 @@ export async function saveAccountName(account: Account, first: string, last: str
   }
   if (error) throw readable(error);
   return { updated: { ...account, ...accountName.parse(data) }, conflict: false };
+}
+
+/** Changes only the choices it is given. */
+export async function saveAccountSettings(change: Partial<AccountSettings>): Promise<AccountSettings> {
+  return accountSettings.parse(await rpc("itinit_save_settings", { p_settings: change }));
+}
+
+/** Permanent. `heirs` names the account that takes over each trip somebody else joined. */
+export async function deleteAccount(heirs: Record<string, string>): Promise<void> {
+  await rpc("itinit_delete_account", { p_heirs: heirs });
+  // The account is gone, so only this device still has to forget it.
+  await browserClient()
+    .auth.signOut({ scope: "local" })
+    .catch(() => {});
 }
 
 export async function signInGoogle(): Promise<void> {

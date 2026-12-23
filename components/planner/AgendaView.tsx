@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { PanelLeftClose, PanelLeftOpen, Route, TrainFront } from "lucide-react";
 import { journeysFor, tripDays } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
-import { AgendaControls } from "../agenda/AgendaSettings";
+import { AgendaControls } from "../agenda/AgendaControls";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { startDraftDrag } from "../agenda/agendaDrag";
 import { PlannerLibrary } from "./PlannerLibrary";
@@ -97,7 +97,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
           <div className="tools view-tools">
             {overview && <span className="overview-label">Read only</span>}
             {tab === "agenda" && <ProfileSwitch planner={planner} />}
-            <AgendaControls settings={agenda} onReview={() => review(!agenda.review)} />
+            <AgendaControls settings={agenda} colors={colors} onReview={() => review(!agenda.review)} />
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { choose, open, test } from "./app";
+import { chooseLook, choose, open, test } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -35,9 +35,7 @@ for (const [width, theme] of [
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
-    await button(page, "Settings").click();
-    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
-    await button(page, "Close settings").click();
+    await chooseLook(page, { theme });
     await page.evaluate(() => document.fonts.ready);
 
     const agenda = await places(page);
@@ -270,9 +268,18 @@ test("toolbar icons share one size and gap on every page", async ({ page }) => {
     await page
       .locator(".board-heading .tool")
       .evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))),
-  ).toEqual(["Collapse sidebar", "Select", "Add transport", "Plan separately", "Focus mode", "Grid", "List"]);
+  ).toEqual([
+    "Collapse sidebar",
+    "Select",
+    "Add transport",
+    "Plan separately",
+    "Focus mode",
+    "View settings",
+    "Grid",
+    "List",
+  ]);
   for (const [tab, count] of [
-    ["Itinerary", 5],
+    ["Itinerary", 6],
     ["Activities", 1],
   ] as const) {
     await button(page, tab).click();
@@ -306,7 +313,7 @@ test("the header icons are evenly spaced at every width", async ({ page }) => {
     const lefts = await page
       .locator(".topbar :is(.trip-view-tools, .trip-actions) > :is(button, * > button):visible")
       .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().x));
-    expect(lefts.length).toBeGreaterThan(4);
+    expect(lefts.length).toBeGreaterThan(3);
     lefts.slice(1).forEach((x, i) => expect(x - lefts[i]!).toBeCloseTo(36));
   }
 });

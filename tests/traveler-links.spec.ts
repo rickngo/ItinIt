@@ -129,7 +129,7 @@ test.describe("local account sessions", () => {
     await expect(first).toHaveValue("Alex");
     await expect(last).toHaveValue("Morgan");
     await first.fill("   ");
-    await expect(button(p, "Save name")).toBeDisabled();
+    await expect(button(p, "Save changes")).toBeDisabled();
     await first.fill("Noa");
     await last.clear();
     await preferred.fill("Nori");
@@ -138,14 +138,14 @@ test.describe("local account sessions", () => {
       (r) => r.fulfill({ status: 500, json: { code: "XX000", message: "connection slots are reserved" } }),
       { times: 1 },
     );
-    await button(p, "Save name").click();
+    await button(p, "Save changes").click();
     const alert = p.getByRole("dialog").getByRole("alert");
     await expect(alert).toHaveText("Something went wrong. Please try again.");
     await rpc(5, "save_name", "Newer", "Morgan", "Sam", 0);
-    await button(p, "Save name").click();
+    await button(p, "Save changes").click();
     await expect(alert).toContainText("Newer Morgan (shown as Sam)");
     await expect(preferred).toHaveValue("Nori");
-    await button(p, "Save name").click();
+    await button(p, "Save changes").click();
     await expect(viewer(p).locator("option:checked")).toHaveText("Nori (you)");
     await p.reload();
     await expect(viewer(p).locator("option:checked")).toHaveText("Nori (you)");
@@ -153,7 +153,7 @@ test.describe("local account sessions", () => {
     await button(p, "Profile").click();
     await expect(last).toHaveValue("");
     await preferred.clear();
-    await button(p, "Save name").click();
+    await button(p, "Save changes").click();
     await expect(viewer(p).locator("option:checked")).toHaveText("Noa (you)");
     await expect(rpc(5, "save_name", "Stale", "", "", 0)).rejects.toThrow(/changed/);
     const after = await row(5, t.id);

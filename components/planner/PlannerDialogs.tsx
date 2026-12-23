@@ -5,7 +5,7 @@ import { dateRange } from "@/lib/accommodation";
 import { clockFields } from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
 import { deleteEntry } from "@/lib/planning";
-import { AccountSettings } from "../trips/Account";
+import { Profile } from "../trips/Profile";
 import { ColorEditor } from "../ui/CategoryColors";
 import { Dialog } from "../ui/Dialog";
 import { ItemForm } from "../visits/ItemForm";
@@ -25,6 +25,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
   const {
     account,
     answer,
+    appearance,
     asking,
     baseColors,
     busy,
@@ -165,26 +166,14 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
         />
       )}
       {overlay?.kind === "account" && (
-        <AccountSettings
+        <Profile
           account={account}
+          store={store}
+          appearance={appearance}
           close={() => open(null)}
-          saved={(updated, conflict) => {
-            store.setAccount(updated);
-            store.setTrips((rows = []) =>
-              rows.map((row) => ({
-                ...row,
-                labels: row.labels.map((l) =>
-                  l.id === row.access.selfId
-                    ? { ...l, name: updated.name, initial: Array.from(updated.last)[0]?.toUpperCase() ?? "" }
-                    : l,
-                ),
-                members: row.members?.map((m) => (m.id === updated.id ? { ...m, name: updated.name } : m)),
-              })),
-            );
-            if (!conflict) {
-              open(null);
-              setResult("Profile saved");
-            }
+          done={() => {
+            open(null);
+            setResult("Profile saved");
           }}
         />
       )}
@@ -241,6 +230,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
             {(overlay.kind === "new" || overlay.kind === "trip-settings") && (
               <TripForm
                 initial={overlay.kind === "trip-settings" ? overlay.base : undefined}
+                homeZone={account.settings.homeZone}
                 busy={busy}
                 extra={
                   overlay.kind === "trip-settings" && (

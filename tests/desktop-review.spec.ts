@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { open, read, test, clickDay } from "./app";
+import { chooseLook, open, read, test, clickDay } from "./app";
 import { validateTrip, type Trip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 
@@ -25,10 +25,7 @@ test("retains a visit note across all three themes, dark mode, a paused draft an
   const banner = () => page.locator(".trip-art").boundingBox();
   const initialBanner = await banner();
   for (const theme of ["Explorer", "Rosewood", "Daybreak"]) {
-    await button(page, "Settings").click();
-    await page.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
-    await button(page, theme === "Rosewood" ? "Dark" : "Light").click();
-    await button(page, "Close settings").click();
+    await chooseLook(page, { theme, mode: theme === "Rosewood" ? "Dark" : "Light" });
     await expect(page.locator("html")).toHaveAttribute("data-design", theme.toLowerCase());
     await expect(notes).toHaveValue(text);
     await expect(page.locator(".save-state")).toHaveText("Editing");
@@ -252,7 +249,7 @@ test("keeps Custom keyboard controls above Apply at laptop zoom with the editor 
   await page.setViewportSize({ width: 1024, height: 640 });
   await openPlanner(page);
   await event(page, "Morning coffee").click();
-  await button(page, "Settings").press("Enter");
+  await button(page, "View settings").press("Enter");
   await button(page, "Card style").press("Enter");
   await button(page, "Custom").press("Enter");
   const fields = page.locator(".ag-fields input");
@@ -265,7 +262,7 @@ test("keeps Custom keyboard controls above Apply at laptop zoom with the editor 
     expect(box.y + box.height).toBeLessThan((await button(page, "Apply").boundingBox())!.y);
   }
   await page.keyboard.press("Escape");
-  await expect(button(page, "Settings")).toBeFocused();
+  await expect(button(page, "View settings")).toBeFocused();
 });
 
 test("pauses a stay comparison on close and discards it only with Cancel", async ({ page }) => {
