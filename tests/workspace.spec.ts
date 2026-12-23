@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { chooseLook, failNextSave, menuButton, open, read, test, clickDay } from "./app";
+import { addDays } from "../lib/model";
+import { sampleTrip } from "../lib/sampleTrip";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -264,11 +266,12 @@ test("keeps readable days and stable navigation with the sidebar open and closed
       ).length;
     });
   for (const [width, layout, open, closed] of [
-    [1440, "rail", 5, 5],
-    [1280, "rail", 5, 5],
-    [1162, "tabs", 5, 5],
-    [1024, "tabs", 4, 5],
-    [800, "tabs", 3, 4],
+    [2560, "rail", 6, 6],
+    [1440, "rail", 5, 6],
+    [1280, "rail", 5, 6],
+    [1100, "tabs", 4, 5],
+    [800, "tabs", 2, 4],
+    [640, "tabs", 2, 3],
   ] as const) {
     await page.setViewportSize({ width, height: 640 });
     await expect(page.locator(".planner")).toHaveAttribute("data-navigation", layout);
@@ -302,7 +305,7 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   }
   for (const width of [1440, 1280, 1024, 800, 390]) {
     await page.setViewportSize({ width, height: 640 });
-    const switcher = width <= 730 ? "My trips" : name + " · My trips";
+    const switcher = width <= 600 ? "My trips" : name + " · My trips";
     for (const label of [switcher, "Edit trip", "Share trip", "Legend", "Profile"]) {
       await expect(button(page, label)).toBeInViewport({ ratio: 0.99 });
     }
@@ -330,6 +333,79 @@ test("opens a saved website from the activity and its visits", async ({ page }) 
   await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
   await expect(page.getByRole("heading", { name: "Edit visit" })).toBeVisible();
   await expect(link).toHaveAttribute("href", "https://example.com/coffee");
+});
+
+test("Auto changes the number of days and keeps their width nearly the same", async ({ page }) => {
+  const trip = structuredClone(sampleTrip);
+  trip.endDate = addDays(trip.startDate, 20);
+  await open(page, trip);
+  const first = page.locator("[data-ag-header]").first();
+  const shown = page.locator(".ag-scroll");
+  for (const [width, days] of [
+    [720, 2],
+    [960, 3],
+    [1440, 5],
+    [1920, 8],
+    [2560, 12],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() => shown.evaluate((el) => el.style.getPropertyValue("--auto-days")))
+      .toBe(String(days));
+    const day = (await first.boundingBox())!.width;
+    expect(day).toBeGreaterThan(179);
+    expect(day).toBeLessThan(250);
+  }
+});
+
+test("reopening the sidebar returns to the same first day", async ({ page }) => {
+  await open(page);
+  const start = page.locator('[data-ag-header="2027-04-06"]');
+  await button(page, "Next day").click();
+  await expect(start).toHaveAttribute("data-working", "true");
+  const place = await start.boundingBox();
+  // Without the sidebar the whole trip fits, so the calendar can't scroll.
+  await button(page, "Collapse sidebar").click();
+  await expect(button(page, "Next day")).toBeDisabled();
+  await button(page, "Show sidebar").click();
+  await expect.poll(() => start.boundingBox()).toEqual(place);
+});
+
+test("half a laptop screen keeps the calendar in place behind a panel and fits every control", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 720, height: 800 });
+  await open(page);
+  const card = page.getByRole("button", { name: /^Morning coffee,/ });
+  const calendar = page.locator(".ag-scroll");
+  const place = await calendar.boundingBox();
+  await card.click();
+  const panel = page.locator(".activity-panel:visible");
+  await expect(panel).toBeVisible();
+  expect(await calendar.boundingBox()).toEqual(place);
+  expect((await panel.boundingBox())!.width).toBe(336);
+  await button(page, "Close panel").click();
+  for (const width of [640, 720, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    const before = await button(page, "Select").boundingBox();
+    await button(page, "Select").click();
+    const bar = (await page.locator(".selection-bar").boundingBox())!;
+    const left = (await button(page, "Plan separately").boundingBox())!;
+    expect(bar.x).toBeGreaterThanOrEqual(left.x + left.width);
+    expect(bar.x + bar.width).toBeLessThanOrEqual(width);
+    await expect(button(page, "Focus mode")).toBeHidden();
+    expect(await button(page, "Select").boundingBox()).toEqual(before);
+    await button(page, "Select").click();
+    await expect(button(page, "Focus mode")).toBeVisible();
+  }
+  await button(page, "Stays").click();
+  await page.setViewportSize({ width: 720, height: 800 });
+  const night = page.locator(".night-cells > div").first();
+  await expect.poll(async () => (await night.boundingBox())!.width).toBeGreaterThan(100);
+  await button(page, "Activities").click();
+  await page.setViewportSize({ width: 640, height: 800 });
+  await button(page, "Filter").click();
+  await expect(page.locator(".filter-window:popover-open")).toBeInViewport({ ratio: 1 });
 });
 
 test("keeps area names visible in narrow day columns", async ({ page }) => {

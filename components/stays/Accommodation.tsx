@@ -64,7 +64,8 @@ export function Accommodation({
     const element = strip.current;
     function measure() {
       const width = element.clientWidth;
-      if (width) setColumns(width >= 680 ? 7 : Math.max(1, Math.floor(width / 110)));
+      // A night narrower than this breaks words apart.
+      if (width) setColumns(Math.max(1, Math.min(7, Math.floor(width / 104))));
     }
     // Settle the new week layout before returning focus from a closing editor.
     measure();
