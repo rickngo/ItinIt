@@ -293,10 +293,7 @@ export function useItemForm(props: ItemFormProps) {
     if (!title) return fail("title", "Enter a name.");
     if (block && !region) return fail("region", "Enter a region for this block.");
     if (!validDuration)
-      return fail(
-        "duration",
-        `Enter a suggested duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`,
-      );
+      return fail("duration", `Enter a usual duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
     if (!savedActivity && url && !isWebUrl(url))
       return fail("url", "Enter a website starting with https:// or http://.");
     if (enteringTicket && !ticket) return fail(ticketProblem(ticketStart, localEnd), ticketError);

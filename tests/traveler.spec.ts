@@ -108,7 +108,8 @@ test("saves an idea, schedules repeat visits, and moves one by drag and keyboard
   await page.getByLabel("Activity name").press("Enter");
   const panel = page.getByLabel("Activity details", { exact: true });
   await panel.getByLabel("Address").fill("Rua da Madre de Deus");
-  await panel.getByLabel("Duration (min)").fill("75");
+  await panel.getByText("More", { exact: true }).click();
+  await panel.getByLabel("Usual duration (min)").fill("75");
   await expect(panel.getByText(/saved/)).toBeVisible();
   await panel.getByRole("button", { name: "Close panel" }).click();
 
@@ -592,7 +593,8 @@ test("organizes library entries by type and keeps a removed visit available", as
   await details.getByLabel("Subcategory").selectOption({ label: "Museum" });
   await details.getByLabel("Region", { exact: true }).fill("Historic center");
   await details.getByLabel("Subregion", { exact: true }).fill("Castle quarter");
-  await details.getByLabel("Duration (min)").fill("45");
+  await details.getByText("More", { exact: true }).click();
+  await details.getByLabel("Usual duration (min)").fill("45");
   await details.getByRole("button", { name: "Add to itinerary" }).click();
   await editor.getByLabel("Start time").fill("09:00");
   await expect(editor.getByLabel("End time")).toHaveValue("09:45");

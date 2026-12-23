@@ -200,7 +200,8 @@ test("bulk edits on sorted rows apply five fields once, preserve visits and supp
     .or(d.getByRole("combobox", { name: /^Region/ }))
     .fill("North");
   await d.getByRole("combobox", { name: /^Subregion/ }).fill("Park");
-  await d.getByLabel(/Suggested duration/).fill("45");
+  await d.getByText("More", { exact: true }).click();
+  await d.getByLabel("Usual duration (min)").fill("45");
   await btn(d, "Apply changes").click();
   await expect(d).toHaveCount(0);
   const saved = await read(p);
