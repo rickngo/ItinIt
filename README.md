@@ -2,9 +2,9 @@
 
 ItinIt is a trip planner organized around a horizontal agenda. Scroll across days to compare plans, then read a day from morning to evening. Save a possible stop, put it on a day, move it when plans change and see where you are staying each night. Each trip has its own itinerary and ideas.
 
-The tests use a [fictional Kyoto trip](lib/sampleTrip.ts). The [MVP brief](docs/first-release.md) describes the planner, the experience on desktop and phone, and ideas for later. The [code map](docs/code-map.md) shows where everything is, and the [contributor guide](AGENTS.md) explains how to work on it.
+The tests use a [fictional Kyoto trip](lib/sampleTrip.ts). The [product brief](docs/first-release.md) describes what the planner should do and what is still open. The [code map](docs/code-map.md) shows where everything is, and the [contributor guide](AGENTS.md) explains how to work on it.
 
-For the desktop beta, start with the [implementation guide](docs/implementation.md). Finished phases are in [docs/history](docs/history/implementation.md). The [product context](PRODUCT.md), [design direction](DESIGN.md), [glossary](GLOSSARY.md) and [interactive prototypes and screenshots](docs/design/README.md) explain the decisions behind the planner. The separate phone design is pending.
+For work on the interface, start with the [implementation guide](docs/implementation.md). The [product context](PRODUCT.md), [design rules](DESIGN.md) and [glossary](GLOSSARY.md) explain the decisions behind it. The [early design studies](docs/design/README.md) are kept as background.
 
 ## Run the planner
 
@@ -48,8 +48,6 @@ Push to `codex/beta` first and review the change on the [beta preview](https://i
 
 ## Application stack
 
-Use **React and TypeScript with the Next.js App Router, Supabase Auth and Supabase Postgres**. Next.js handles application requests, invitations and the public itinerary page. Supabase handles Google sign-in and sessions. Postgres stores trips and enforces who can read or change them. [Next.js backend guide](https://nextjs.org/docs/app/guides/backend-for-frontend) · [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Postgres access policies](https://supabase.com/docs/guides/database/postgres/row-level-security)
+ItinIt uses **React and TypeScript with the Next.js App Router, Supabase Auth and Supabase Postgres**. Next.js handles application requests, invitations and the public itinerary page. Supabase handles Google sign-in and sessions. Postgres stores trips and enforces who can read or change them. [Next.js backend guide](https://nextjs.org/docs/app/guides/backend-for-frontend) · [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Postgres access policies](https://supabase.com/docs/guides/database/postgres/row-level-security)
 
-Consider a traveler moving lunch to Saturday. React can show the move immediately. Next.js validates the request, and Postgres checks the traveler’s permissions and saves the change. If a friend has already moved the same lunch, the traveler should see the newer plan and have a chance to retry. This kind of short, shared edit is typical of the planned web app.
-
-The [other options considered](docs/history/stack-options.md) say when a different stack would fit better.
+When a traveler moves lunch to Saturday, React shows the move immediately. Next.js validates the request, and Postgres checks the traveler’s permissions and saves the change. If a friend has already moved the same lunch, the traveler sees the newer plan and chooses which to keep.

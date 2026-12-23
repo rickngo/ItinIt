@@ -151,7 +151,6 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 - **Google's screen can show the Supabase address for the February trip** (Rick, December 22, 2026). Changing it needs a custom domain. Tell friends to expect it.
 - **The view link shows the hotel's name and address** (Rick, December 22, 2026). It helps family know where the group is. The owner chooses who gets the link.
 - **Production uses Supabase's free plan for now** (Rick, December 22, 2026). The paid plan's daily backups were considered and set aside. Accepted risks: the project pauses after a week without activity, and there is no automatic backup if the database is lost.
-
 - **One lasting view link per trip** (Rick, December 22, 2026). The owner can copy it again at any time. Only **Reset link** replaces it. The database stores the link itself, so anyone with full access to the database could read it.
 - **Clearer invitations** (Rick, December 22, 2026). Inviting somebody gives the owner a message to send. A friend with no trips sees which Google address they are signed in with.
 - **One invite link per trip** (Rick, December 23, 2026). The owner sends one link instead of collecting email addresses. Anyone who gets it can sign in and edit, so the owner can replace it or turn it off. People who joined stay until they are removed. Email invitations remain for a trip that only named people may join.
@@ -168,11 +167,8 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 
 ## Plan
 
-Rick confirmed this plan on December 22, 2026. Work happens on beta until step 4. Steps 1 and 2 are built. For step 3, the made-up owner and friend passed on beta: live changes both ways, two saves at once, a dropped connection, the offline copy, the view link, leaving and deleting. Saving through beta's own address passed with them too. Rick checked Google sign-in with a real account. Production still runs an older version, and releasing this one before step 4 would leave the live site without a way to sign in.
+Rick confirmed this plan on December 22, 2026. The first three steps are done on beta: the database changes, the app changes and the checks, with the made-up owner and friend and with Rick's own Google sign-in. Production still runs an older version. Releasing this one before step 4 would leave the live site without a way to sign in.
 
-1. **Database changes, together.** The lasting view link, the live signal, deleting a trip and leaving a trip all need new migrations. Finishing them before launch means the live database starts in its final shape for this release.
-2. **App changes.** Cloud-only trips, the empty start for new accounts, clearer invitations and applying live changes safely. The read-only offline copy needed no migration.
-3. **Check on beta.** Use the made-up owner and friend to test each change, two people editing at once and a dropped connection. Test Google sign-in with a real account.
 4. **Set up production** in the [order in the setup guide](cloud.md#production-order), with Rick's approval.
 5. **Check the live site, then share its address.** Enter the real trip there.
 
