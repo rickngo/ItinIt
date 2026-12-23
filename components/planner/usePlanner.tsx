@@ -51,7 +51,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0]!;
   const trip = queue.shown(cloudEntry.trip);
-  const [reveal, setReveal] = useState<{ day: string; now?: boolean; entry?: string; region?: string }>();
+  const [reveal, setReveal] = useState<{ day: string; entry?: string; region?: string }>();
   const historyKey = account.id + "/" + trip.id;
   const history = usePersonalHistory(historyKey);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
@@ -338,7 +338,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     switchProfile,
     review,
     reveal,
-    setReveal,
     jump,
     showOnAgenda,
     agenda,

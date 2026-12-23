@@ -369,7 +369,7 @@ test("Now uses destination time and never follows the clock while planning", asy
   const current = day(page, "2027-04-09").locator(".ag-now");
   await expect(current).toHaveText("Now · 10:32 PM");
   await expect(day(page)).toBeInViewport();
-  await button(page, "Now").click();
+  await current.scrollIntoViewIfNeeded();
   await expect(current).toBeInViewport();
   await grid(page).evaluate((el) => (el.scrollTop = 120));
   await page.clock.fastForward(60000);
@@ -657,8 +657,8 @@ test("keeps a two-week group's choices, short visits, shared plans and connectin
   await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(/Hana House.*Bay Inn/);
   for (const view of ["List", "Grid"]) {
     await button(page, view).click();
-    await button(page, "Now").click();
     const local = day(page, "2027-04-15");
+    await local.locator(".ag-now").scrollIntoViewIfNeeded();
     await expect(local.locator(".ag-now")).toHaveText("Now · 9:00 PM");
     await expect(local.locator(".ag-now")).toBeInViewport();
     await expect(local).toContainText("Lands at LAX");

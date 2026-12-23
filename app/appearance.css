@@ -599,6 +599,22 @@ button.settings-row:hover .settings-value {
   background: var(--selected);
   color: var(--action);
 }
+/* One of two views is always on, so they share a track that is as tall as the buttons beside it. */
+.toggle {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--canvas);
+}
+.planner .toggle .tool {
+  width: 32px;
+  height: 30px;
+}
+.planner .toggle .tool[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line);
+}
 .tool[draggable="true"] {
   cursor: grab;
 }
@@ -610,6 +626,10 @@ button.settings-row:hover .settings-value {
   .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) {
     width: 32px;
     height: 32px;
+  }
+  .planner .toggle .tool {
+    width: 30px;
+    height: 26px;
   }
   .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) {
     display: inline-flex;

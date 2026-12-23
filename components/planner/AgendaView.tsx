@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Clock3, PanelLeftClose, PanelLeftOpen, Route, TrainFront } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Route, TrainFront } from "lucide-react";
 import { journeysFor, tripDays } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { AgendaControls } from "../agenda/AgendaSettings";
@@ -35,7 +35,6 @@ export function AgendaView({ planner }: { planner: Planner }) {
     reveal,
     review,
     selected,
-    setReveal,
     show,
     tab,
     travelerId,
@@ -95,24 +94,8 @@ export function AgendaView({ planner }: { planner: Planner }) {
           {tab === "agenda" && (
             <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
           )}
-          {/* What comes and goes sits first, so the controls after it stay in place. */}
           <div className="tools view-tools">
             {overview && <span className="overview-label">Read only</span>}
-            {agenda.now && !overview && (
-              <button
-                className="tool"
-                aria-label="Now"
-                data-hint="Now"
-                onClick={() => {
-                  const day = agenda.now!.day;
-                  workspace.closeDrawer();
-                  workspace.focus(day);
-                  setReveal({ day, now: true });
-                }}
-              >
-                <Clock3 size={16} />
-              </button>
-            )}
             {tab === "agenda" && <ProfileSwitch planner={planner} />}
             <AgendaControls settings={agenda} onReview={() => review(!agenda.review)} />
           </div>
