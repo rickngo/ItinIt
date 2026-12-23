@@ -196,11 +196,6 @@ button:disabled {
 .collection-heading {
   min-height: 40px;
 }
-.collection-heading .library-new {
-  flex: none;
-  min-height: 36px;
-  padding: 5px 14px 5px 10px;
-}
 .collection-title {
   display: flex;
   align-items: center;
@@ -209,15 +204,6 @@ button:disabled {
 }
 .collection-heading > :is(.select-plans, .plan-switch, .library-sort) {
   margin-inline-start: auto;
-}
-@media (min-width: 731px) {
-  /* The first action stays put when switching between collection tabs. */
-  .collection-title {
-    min-width: 11rem;
-  }
-  .collection-heading .library-new {
-    min-width: 8.75rem;
-  }
 }
 .shelf-caption {
   margin: 8px 0 13px;
@@ -762,9 +748,6 @@ button:disabled {
   font-size: 0.75rem;
 }
 @media (max-width: 500px) {
-  .full .shelf-heading .library-new {
-    padding-inline: 8px 12px;
-  }
   .full .shelf-heading .library-sort {
     width: 76px;
   }

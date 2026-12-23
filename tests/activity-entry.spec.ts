@@ -36,8 +36,7 @@ test.describe("saved entries", () => {
       const library = page.locator(".ideas.full");
       const header = library.locator(".shelf-heading");
       const add = header.getByRole("button", { name: `New ${noun}` });
-      await expect(add).toHaveText("New hotel");
-      await expect(add).toHaveClass(/\bprimary\b/);
+      await expect(add).toHaveAttribute("data-hint", "New hotel");
       await expect(library.getByRole("group", { name: "Layout" })).toBeVisible();
       await expect(library.getByLabel("Filter by planning status")).toHaveCount(0);
       await expect(library.locator(".column-status, .library-quick-add")).toHaveCount(0);
