@@ -237,9 +237,6 @@
   margin: 0;
   accent-color: var(--action);
 }
-.view-menu .library-filters {
-  margin: 6px 0;
-}
 .planner .view-menu :is(.library-sort, .library-layout) {
   width: auto;
   margin: 0;
