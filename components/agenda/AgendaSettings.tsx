@@ -108,9 +108,9 @@ export function AgendaControls({ settings: s, onReview }: { settings: Controls; 
   }, [review, setReview]);
   const focus = s.everyone ? "Exit overview" : s.review ? "Exit focus mode" : "Focus mode";
   return (
-    <div className="agenda-controls">
+    <>
       <button
-        className="outline-new ag-focus"
+        className="tool"
         aria-label={focus}
         data-hint={focus}
         aria-pressed={s.review}
@@ -121,25 +121,27 @@ export function AgendaControls({ settings: s, onReview }: { settings: Controls; 
       >
         {s.review ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
       </button>
-      <div className="seg ag-views" role="group" aria-label="Agenda view">
+      <div className="tools" role="group" aria-label="Agenda view">
         <button
+          className="tool"
           aria-label="Grid"
           data-hint="Grid"
           aria-pressed={!s.list}
           onClick={() => s.change({ list: false })}
         >
-          <CalendarDays size={14} />
+          <CalendarDays size={16} />
         </button>
         <button
+          className="tool"
           aria-label="List"
           data-hint="List"
           aria-pressed={s.list}
           onClick={() => s.change({ list: true })}
         >
-          <List size={14} />
+          <List size={16} />
         </button>
       </div>
-    </div>
+    </>
   );
 }
 

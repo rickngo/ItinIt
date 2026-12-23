@@ -54,7 +54,7 @@ The visible Daybreak and Explorer switcher belongs only in the comparison protot
 
 Keep the choice personal across trips in this browser. The initial theme is Daybreak. Honor the existing light or dark preference, otherwise start with the device setting. Let the traveler change the theme, color mode and desktop illustration independently. A switch preserves drafts, bookings, per-trip colors and planning settings. Leave shared links and other travelers’ preferences independent.
 
-Keep the trip title and dates together in the header. Place the **Grid / List** toggle at the right end of the agenda toolbar.
+Keep the trip title and dates together in the header. In the agenda toolbar, place **Select**, **Add transport** and **Plan separately** on the left and the view controls on the right, ending with **Grid / List**.
 
 Test competing layouts with mockups and interactive prototypes before changing the app. Use a fictional two-week trip across several cities with six travelers, connecting flights, multiple hotels, alternatives and split groups. Also check that a traveler planning a simple weekend can get started easily.
 

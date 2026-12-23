@@ -183,7 +183,7 @@
   max-width: 300px;
   margin: 0;
 }
-.hotel-tools > :not(.hotel-compare) + .library-layout {
+.hotel-tools > :not(.hotel-compare) + .tools {
   margin-left: auto;
 }
 .hotel-compare {

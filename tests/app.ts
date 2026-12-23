@@ -119,3 +119,10 @@ export function failNextSave(page: Page, error: string) {
 export function loseSignals(page: Page) {
   return page.routeWebSocket(/\/realtime\//, () => {});
 }
+
+/** Click a day's area name where it stands. Its hover window opens over it, so a plain click can miss. */
+export async function clickDay(page: Page, day: string) {
+  await page.locator(`[data-ag-header="${day}"] button.ag-place`).hover();
+  await page.mouse.down();
+  await page.mouse.up();
+}

@@ -88,7 +88,6 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-.board-actions,
 .buttons,
 .invite {
   display: flex;
@@ -648,37 +647,11 @@ button:disabled {
   }
 }
 
-.library-tools,
-.library-layout {
+.library-tools {
   display: flex;
   align-items: center;
-}
-.library-layout button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius);
-  min-height: 32px;
-  padding: 4px 7px;
-  font-size: 0.75rem;
-}
-.library-tools {
   justify-content: flex-end;
   gap: 6px;
-}
-.library-layout {
-  border: 1px solid var(--line);
-  padding: 2px;
-  border-radius: var(--radius);
-}
-.library-layout button[aria-pressed="true"],
-.library-layout button:hover {
-  color: var(--action);
-  background: var(--selected);
 }
 .library-swatch {
   color: var(--ag-detail);

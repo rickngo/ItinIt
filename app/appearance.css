@@ -318,18 +318,6 @@ button.settings-row:hover .settings-value {
     min-height: 48px;
     padding: 7px 15px;
   }
-  .board-heading .agenda-controls :is(.day-select, .ag-focus, .ag-views) {
-    border: 0;
-    box-shadow: none;
-  }
-  .board-heading .agenda-controls .ag-views {
-    background: var(--selected);
-    border-radius: var(--radius);
-  }
-  .board-heading .ag-views button[aria-pressed="true"] {
-    background: var(--paper);
-    color: var(--action);
-  }
 }
 @media (max-width: 730px) {
   .wordmark {
@@ -581,43 +569,59 @@ button.settings-row:hover .settings-value {
     gap: 4px;
     padding: 5px 10px;
   }
-  .board-heading .board-actions button,
-  .board-heading .board-actions > button.outline-new {
-    font-size: 0.75rem;
-    padding-inline: 3px;
-    gap: 4px;
-  }
 }
 
-/* The header and agenda toolbar share one icon button. Only its state changes its look. */
+/* Every toolbar uses one icon button. Only its state changes its look. */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.view-tools {
+  margin-inline-start: auto;
+}
+.planner .tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+}
+.planner .tool:is(:enabled:hover, [aria-pressed="true"]) {
+  background: var(--selected);
+  color: var(--action);
+}
+.tool[draggable="true"] {
+  cursor: grab;
+}
+.tool[draggable="true"]:active {
+  cursor: grabbing;
+}
 @media (min-width: 731px) {
-  .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button),
-  .activity-head .select-plans,
-  .agenda-tools .board-heading :is(.agenda-nav .icon, .ag-today, .select-plans, .ag-extra, .ag-focus) {
+  .planner .tool,
+  .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) {
+    width: 32px;
+    height: 32px;
+  }
+  .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 32px;
     min-width: 0;
-    height: 32px;
     min-height: 0;
     padding: 0;
     border: 0;
     border-radius: var(--radius);
     background: transparent;
-    color: var(--ink);
     box-shadow: none;
-  }
-  .activity-head .select-plans:is(:enabled:hover, [aria-pressed="true"]),
-  .agenda-tools
-    .board-heading
-    :is(.agenda-nav .icon, .ag-today, .select-plans, .ag-extra, .ag-focus):is(
-      :enabled:hover,
-      [aria-pressed="true"]
-    ) {
-    background: var(--selected);
-    color: var(--action);
   }
   .topbar :is(.recovery .activity-link, .legend-settings, .trip-actions > button) {
     color: var(--frame-ink);
@@ -631,12 +635,11 @@ button.settings-row:hover .settings-value {
     color: var(--frame-muted);
     opacity: 0.6;
   }
-  .topbar :is(.trip-actions, .trip-view-tools, .recovery),
-  .agenda-tools :is(.board-actions, .agenda-controls) {
+  .topbar :is(.trip-actions, .trip-view-tools, .recovery) {
     gap: 4px;
   }
   .topbar .trip-view-tools {
-    margin-right: -10px;
+    margin-right: calc(4px - var(--topbar-gap));
   }
   .topbar .recovery {
     border-color: var(--frame-line);
