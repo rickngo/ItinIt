@@ -44,6 +44,7 @@ export function ActivityField({
           : labels[field];
   const invalid = edits.draft(activity.id)?.invalid === field;
   const props = {
+    "data-field": field,
     "aria-invalid": invalid || undefined,
     "aria-describedby": invalid ? "field-error-" + activity.id : undefined,
     "aria-label": label,

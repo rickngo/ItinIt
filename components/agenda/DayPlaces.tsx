@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { type CSSProperties, useId, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import {
   type AgendaItem,
@@ -43,7 +43,8 @@ export function DayPlaces({
   plans: PlacedActivity[];
   edit?: (id: string) => void;
 }) {
-  const id = useId();
+  const id = "day-places-" + useId().replace(/\W/g, "");
+  const position = { "--menu-anchor": "--" + id } as CSSProperties;
   const popover = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const areas = Array.from(
@@ -76,16 +77,10 @@ export function DayPlaces({
         type="button"
         className="ag-place"
         {...anchor}
+        style={position}
         aria-label={"Explore " + formatDate(day) + " · " + (areas.join(", ") || label)}
         popoverTarget={id}
-        onClick={(e) => {
-          close();
-          const { left, bottom } = e.currentTarget.getBoundingClientRect();
-          const style = popover.current!.style;
-          style.left = Math.max(12, Math.min(left - 10, window.innerWidth - 352)) + "px";
-          style.top = bottom + 8 + "px";
-          style.maxHeight = Math.max(96, window.innerHeight - bottom - 24) + "px";
-        }}
+        onClick={close}
       >
         <span>{label}</span>
         {areas.length > 1 && <small>+{areas.length - 1}</small>}
@@ -97,6 +92,7 @@ export function DayPlaces({
         popover="auto"
         id={id}
         className="day-places"
+        style={position}
         aria-label={"Places on " + formatDate(day)}
         onToggle={(e) => setOpen(e.currentTarget.matches(":popover-open"))}
       >

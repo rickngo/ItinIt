@@ -1,4 +1,4 @@
-import { endpointLabel, localEndpoint, ticketEndpoint, type TimeRange } from "@/lib/model";
+import { endpointLabel, isCalendarDate, localEndpoint, ticketEndpoint, type TimeRange } from "@/lib/model";
 import { isTimeZone } from "@/lib/timeZones";
 import { RequiredLabel } from "../ui/RequiredLabel";
 import { TimeZoneField } from "../ui/TimeZoneField";
@@ -25,14 +25,34 @@ export function readTicket(start: LocalTime, end: LocalTime): TimeRange {
   return ticket;
 }
 
+/** The field that keeps these times from being read. */
+export function ticketProblem(start: LocalTime, end: LocalTime): string {
+  if (!isTimeZone(start.zone)) return "ticketStartZone";
+  for (const [name, local] of [
+    ["ticketStart", start],
+    ["ticketEnd", end],
+  ] as const) {
+    if (!isCalendarDate(local.date)) return name + "Date";
+    try {
+      ticketEndpoint(local.date, local.time, local.zone, local.later);
+    } catch {
+      return name + "Time";
+    }
+  }
+  return "ticketEndTime";
+}
+
 export function TicketFields({
   label,
+  field,
   value,
   onChange,
   showZone,
   suggestedZones,
 }: {
   label: string;
+  /** Lets the form find these inputs to report a problem with them. */
+  field: string;
   value: LocalTime;
   onChange: (value: LocalTime) => void;
   showZone: boolean;
@@ -54,6 +74,7 @@ export function TicketFields({
           <RequiredLabel>{label} date</RequiredLabel>
           <input
             type="date"
+            data-field={field + "Date"}
             required
             value={value.date}
             onChange={(e) => onChange({ ...value, date: e.target.value })}
@@ -63,6 +84,7 @@ export function TicketFields({
           <RequiredLabel>{label} time</RequiredLabel>
           <input
             type="time"
+            data-field={field + "Time"}
             required
             value={value.time}
             onChange={(e) => onChange({ ...value, time: e.target.value })}
@@ -72,6 +94,7 @@ export function TicketFields({
       {showZone && (
         <TimeZoneField
           label={label + " time zone"}
+          field={field + "Zone"}
           value={value.zone}
           suggestedZones={suggestedZones}
           onChange={(zone) => onChange({ ...value, zone })}

@@ -514,3 +514,27 @@ test("keeps the selection visible beside the details panel", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Add to itinerary" })).toBeInViewport();
   await expect(row).toBeInViewport({ ratio: 1 });
 });
+
+test("puts the cursor in the visit field that an error is about", async ({ page }) => {
+  await open(page);
+  const panel = page.locator(".visit-panel:visible");
+  const fails = async (save: string, field: string, error: RegExp) => {
+    await panel.getByRole("button", { name: save, exact: true }).click();
+    await expect(panel.getByRole("alert")).toContainText(error);
+    const target = panel.locator('[data-field="' + field + '"]');
+    await expect(target).toBeFocused();
+    await expect(target).toHaveAccessibleDescription(error);
+  };
+  await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
+  const day = panel.getByLabel("Day", { exact: true });
+  const planned = await day.inputValue();
+  await day.fill("2030-01-01");
+  await fails("Save changes", "date", /Choose a day within this trip/);
+  await day.fill(planned);
+  await panel.getByLabel("End time").fill("");
+  await fails("Save changes", "endTime", /Enter both a start and an end time/);
+  await expect(day).toHaveAccessibleDescription("");
+  await panel.getByLabel("Use dates and times from booking").check();
+  await panel.getByLabel("Booking start time zone").fill("Nowhere");
+  await fails("Save changes", "ticketStartZone", /valid time zone/);
+});

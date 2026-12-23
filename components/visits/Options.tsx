@@ -63,6 +63,7 @@ export default function Options({
             <label>
               {activity ? `Option ${index + 1}` : <RequiredLabel>Option {index + 1}</RequiredLabel>}
               <input
+                data-field={"option-" + option.id}
                 value={activity?.name ?? option.title}
                 readOnly={Boolean(activity)}
                 required={!activity}
@@ -105,6 +106,7 @@ export default function Options({
       )}
       <button
         type="button"
+        data-field="options"
         className="outline-new"
         onClick={() =>
           onChange({
