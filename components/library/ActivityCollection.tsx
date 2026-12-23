@@ -198,7 +198,6 @@ export default function ActivityCollection({
       <div className="activity-controls">
         <CollectionHeading
           title="Activities"
-          count={shown.length === rows.length ? rows.length : shown.length + " of " + rows.length}
           action="New activity"
           buttonRef={createButton}
           disabled={disabled || creating || selection.active}

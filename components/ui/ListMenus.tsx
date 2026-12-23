@@ -36,7 +36,7 @@ type SortProps<T extends string> = {
   change: (value: T, descending: boolean) => void;
 };
 
-export function SortChoices<T extends string>({ choices, value, descending, change }: SortProps<T>) {
+function SortChoices<T extends string>({ choices, value, descending, change }: SortProps<T>) {
   return (
     <>
       {choices.length > 1 && (
@@ -66,15 +66,25 @@ const chosenLabel = <T extends string>(choices: Choices<T>, value: T) =>
 const directionName = (descending: boolean) => (descending ? "Descending" : "Ascending");
 
 /** The first choice is the usual order, so the button names only another one. */
-export function SortMenu<T extends string>(props: SortProps<T>) {
+export function SortMenu<T extends string>({
+  compact = false,
+  ...props
+}: SortProps<T> & { compact?: boolean }) {
   const { choices, value, descending } = props;
   const Icon = descending ? ArrowDownWideNarrow : ArrowUpNarrowWide;
   const changed = descending || value !== choices[0]?.value;
   return (
     <ViewMenu
       label="Sort"
-      text="Sort"
-      icon={<Icon size={16} data-hint={directionName(descending)} />}
+      text={compact ? undefined : "Sort"}
+      icon={
+        compact ? (
+          <Icon size={16} aria-hidden="true" />
+        ) : (
+          <Icon size={16} data-hint={directionName(descending)} />
+        )
+      }
+      className={compact ? "icon library-option" : undefined}
       choice={changed ? chosenLabel(choices, value) : ""}
     >
       <SortChoices {...props} />

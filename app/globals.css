@@ -725,11 +725,6 @@ button:disabled {
   background-position: right 9px center;
   background-repeat: no-repeat;
 }
-@media (max-width: 365px) {
-  .full .shelf-heading .count {
-    display: none;
-  }
-}
 
 .view-list .idea-card {
   display: grid;
