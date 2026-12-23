@@ -293,6 +293,11 @@ test("names every icon on hover after a short delay, without moving anything", a
   for (const tab of ["Activities", "Stays", "Transport", "Itinerary"]) {
     await button(page, tab).click();
     expect(await silent(), tab).toEqual([]);
+    if (tab !== "Stays") continue;
+    await page.locator(".night-copy b svg").first().hover();
+    await expect(hint).toHaveText("Check in");
+    await page.locator(".night-checkout svg").first().hover();
+    await expect(hint).toHaveText("Check out");
   }
   await card.click();
   await expect(button(page, "Close panel")).toBeVisible();

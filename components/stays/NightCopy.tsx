@@ -53,7 +53,7 @@ export function NightCopy({
     <span className="night-copy">
       <CheckOuts names={checkOuts} />
       <b>
-        {first && !stay.comparing && <LogIn size={14} aria-hidden="true" />}
+        {first && !stay.comparing && <LogIn size={14} aria-hidden="true" data-hint="Check in" />}
         {title}
         {area && <small>{area}</small>}
       </b>
