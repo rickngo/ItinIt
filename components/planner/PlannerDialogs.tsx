@@ -287,7 +287,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
                         {dateRange({ checkIn: t.startDate, checkOut: t.endDate })} · {t.destination}
                       </small>
                     </span>
-                    {trip.id === t.id && <Check size={16} />}
+                    {trip.id === t.id && <Check size={16} data-hint="Current trip" />}
                   </button>
                 ))}
                 <button className="primary" disabled={disabled} onClick={() => open({ kind: "new" })}>

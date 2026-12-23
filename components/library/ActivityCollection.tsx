@@ -330,7 +330,12 @@ export default function ActivityCollection({
                 <div key={k}>
                   <button aria-label={"Sort by " + headers[k]} onClick={() => sort(k)}>
                     {headers[k]}
-                    {order === k && (descending ? <ArrowDown size={14} /> : <ArrowUp size={14} />)}
+                    {order === k &&
+                      (descending ? (
+                        <ArrowDown size={14} data-hint="Descending" />
+                      ) : (
+                        <ArrowUp size={14} data-hint="Ascending" />
+                      ))}
                   </button>
                   <button
                     className="column-grip"

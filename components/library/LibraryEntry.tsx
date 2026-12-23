@@ -6,7 +6,7 @@ import { formatDate, type HotelStay, type SavedActivity, stayStatus, type Trip }
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
-import { categoryNames } from "../ui/items";
+import { iconLabel } from "../ui/items";
 import type { ActivityActions } from "./activityActions";
 import { InterestButton } from "./ActivityInterest";
 import type { LibrarySection } from "./Library";
@@ -70,7 +70,7 @@ export function LibraryEntry({
   const groupActivities = section === "activity";
   const showInterest = a.kind !== "hotel" && (!reusable || saved);
   const categories = [
-    a.subcategory || categoryNames[a.kind],
+    iconLabel(a.kind, a.subcategory),
     ...trip.categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name),
   ].join(" · ");
   const people = interestByActivity.get(a.id) ?? [];
@@ -102,11 +102,18 @@ export function LibraryEntry({
       onDragStart={(e) => startActivityDrag(e, a.id)}
       onDragEnd={endActivityDrag}
     >
-      {desktop && !occurrence && <GripVertical className="library-grip" size={14} aria-hidden="true" />}
+      {desktop && !occurrence && (
+        <GripVertical
+          className="library-grip"
+          size={14}
+          aria-hidden="true"
+          data-hint={a.kind === "hotel" ? "Drag to a night" : "Drag to a time"}
+        />
+      )}
       <span
         className="category-icon library-swatch"
         role="img"
-        aria-label={a.subcategory || categoryNames[a.kind]}
+        aria-label={iconLabel(a.kind, a.subcategory)}
         style={colorStyle(categoryColor(a.kind, a.categoryIds, colors))}
       >
         <ItemIcon kind={a.kind} subcategory={a.subcategory} size={16} />

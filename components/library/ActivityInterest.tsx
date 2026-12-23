@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { type ActivityInterest, loadActivityInterests, setActivityInterest } from "@/lib/cloud";
 import { message } from "../ui/message";
+import { hintDelay } from "../ui/Hints";
 import { useTooltip } from "../ui/useTooltip";
 
 export function useActivityInterest(
@@ -130,6 +131,7 @@ export function InterestButton({
   const button = useRef<HTMLButtonElement>(null);
   const tooltip = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
+  const timer = useRef(0);
   const [open, setOpen] = useState(false);
   const current = people.find((p) => p.userId === viewer);
   const others = people.filter((p) => p.userId !== viewer);
@@ -139,7 +141,17 @@ export function InterestButton({
   const visibleOthers = others.slice(0, 3);
   const hiddenCount = others.length - visibleOthers.length;
 
-  useTooltip(button, tooltip, open && hasInterest, () => setOpen(false), "below", people.length);
+  // The names wait as long as every other hint.
+  const wait = () => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setOpen(true), hintDelay);
+  };
+  const close = () => {
+    window.clearTimeout(timer.current);
+    setOpen(false);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useTooltip(button, tooltip, open && hasInterest, close, "below", people.length);
 
   return (
     <>
@@ -154,7 +166,7 @@ export function InterestButton({
         disabled={disabled}
         onClick={onToggle}
         onPointerEnter={(event) => {
-          if (event.pointerType !== "touch") setOpen(true);
+          if (event.pointerType !== "touch") wait();
         }}
         onPointerLeave={(event) => {
           if (
@@ -162,13 +174,13 @@ export function InterestButton({
             event.currentTarget.matches(":focus-visible")
           )
             return;
-          setOpen(false);
+          close();
         }}
         onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) setOpen(true);
+          if (event.currentTarget.matches(":focus-visible")) wait();
         }}
         onBlur={(event) => {
-          if (!event.currentTarget.matches(":hover") && !tooltip.current?.matches(":hover")) setOpen(false);
+          if (!event.currentTarget.matches(":hover") && !tooltip.current?.matches(":hover")) close();
         }}
       >
         {hasInterest ? (
@@ -200,7 +212,7 @@ export function InterestButton({
               !(event.relatedTarget instanceof Node && button.current?.contains(event.relatedTarget)) &&
               !button.current?.matches(":focus-visible")
             )
-              setOpen(false);
+              close();
           }}
           onClick={(event) => event.stopPropagation()}
         >
