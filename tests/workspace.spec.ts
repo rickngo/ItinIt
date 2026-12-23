@@ -235,11 +235,10 @@ test("follows the sidebar heading, search and view options in visual and keyboar
     await options.press("Enter");
     const menu = page.getByRole("group", { name: "Filter" });
     await expect(menu).toBeInViewport({ ratio: 1 });
-    await menu.getByRole("button", { name: "Card view" }).click();
+    await expect(menu.getByRole("button", { name: "Card view" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(options).toBeFocused();
-    await expect(sidebar.locator(".idea-list")).toHaveClass(/view-cards/);
     await page.keyboard.press("Tab");
     await expect(button(page, "Sort")).toBeFocused();
     await page.keyboard.press("Enter");

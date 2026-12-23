@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { type KeyboardEvent, useId, useState } from "react";
 import { ListFilter } from "lucide-react";
 import { ViewMenu } from "./ViewMenu";
 
@@ -18,7 +18,7 @@ const filterCount = (facets: FacetList) => facets.reduce((sum, f) => sum + f.cho
  * Fields on the left and the choices of one field on the right, so moving between
  * fields never changes the window's size.
  */
-function FilterPanes({ facets, clear, layout }: Filters & { layout?: ReactNode }) {
+function FilterPanes({ facets, clear }: Filters) {
   const id = useId();
   const [picked, pick] = useState("");
   const current = facets.find((f) => f.key === picked) ?? facets[0];
@@ -83,17 +83,13 @@ function FilterPanes({ facets, clear, layout }: Filters & { layout?: ReactNode }
         <button type="button" className="activity-link" disabled={!filterCount(facets)} onClick={clear}>
           Clear all
         </button>
-        {layout}
       </div>
     </>
   );
 }
 
-/** The Library shows only the icon in its search, and keeps its layout switch in the window. */
-export function FilterMenu({
-  compact = false,
-  ...props
-}: Filters & { compact?: boolean; layout?: ReactNode }) {
+/** The Library shows only the icon in its search. */
+export function FilterMenu({ compact = false, ...props }: Filters & { compact?: boolean }) {
   return (
     <ViewMenu
       label="Filter"

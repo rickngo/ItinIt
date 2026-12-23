@@ -541,20 +541,6 @@ button.settings-row:hover .settings-value {
     height: auto;
     gap: 4px;
   }
-  #planning-sidebar .view-cards .interest-row {
-    background: var(--paper);
-    padding: 4px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
-  #planning-sidebar .view-cards .idea-card {
-    grid-template-columns: 1fr;
-    gap: 4px;
-    padding-inline: 6px;
-  }
-  #planning-sidebar .view-cards .library-grip {
-    left: -6px;
-  }
   @media (max-width: 850px) {
     #planning-sidebar .library-heading {
       margin-inline: -9px;

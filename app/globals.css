@@ -302,12 +302,6 @@ button:disabled {
 .activity-submenu summary .count {
   margin-inline-start: 4px;
 }
-.view-cards .activity-submenu-items {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 7px;
-  padding-bottom: 7px;
-}
 .idea-card,
 .trip-row {
   display: grid;
@@ -684,12 +678,6 @@ button:disabled {
 .idea-card {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
-.view-cards .idea-card {
-  align-content: start;
-  padding: 12px;
-  min-height: 76px;
-  border-top: 2px solid var(--line);
-}
 .form.palette-form label {
   display: flex;
   justify-content: space-between;
@@ -730,9 +718,6 @@ button:disabled {
 }
 .full.activity-library .view-list .idea-card {
   grid-template-columns: 30px minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-}
-.full .view-cards .idea-card {
-  grid-template-columns: auto minmax(0, 1fr);
 }
 .full .view-list .library-name {
   display: block;

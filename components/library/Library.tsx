@@ -371,7 +371,7 @@ export default function Library({
   // The Library's filters and order stay inside its search.
   const viewOptions = desktop && !mixed && (
     <div className="library-options">
-      <FilterMenu {...filterProps} compact layout={layoutToggle} />
+      <FilterMenu {...filterProps} compact />
       <SortMenu {...sortProps} compact />
     </div>
   );
@@ -417,11 +417,10 @@ export default function Library({
           {!mixed && <div className="sidebar-filters">{filterMenu}</div>}
           <div className="library-tools">
             <SortMenu {...sortProps} />
-            {layoutToggle}
           </div>
         </>
       )}
-      <div className={`idea-list view-${view}`}>
+      <div className="idea-list view-list">
         {grouped && (!desktop || available.length > 0) && (
           <details className="activity-submenu" open>
             <summary>
