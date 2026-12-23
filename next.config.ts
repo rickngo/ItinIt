@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  reactCompiler: true,
   // No other site can show this one inside itself, and browsers don't guess file types.
   headers: () => [
     {
