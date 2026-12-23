@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { failNextSave, open, test, viewer, viewAs } from "./app";
+import { newActivity, failNextSave, open, test, viewer, viewAs } from "./app";
 
 const firstDay = "2027-05-05";
 
@@ -17,7 +17,7 @@ async function createTrip(page: Page) {
 }
 
 async function addVisit(page: Page, name: string, start: string, end: string, overlaps = false) {
-  await page.getByRole("button", { name: `Add an activity on ${firstDay}` }).click();
+  await newActivity(page, firstDay);
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add to itinerary" });
   await editor.getByLabel("Name", { exact: true }).fill(name);

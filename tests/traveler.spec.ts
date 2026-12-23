@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { loseSignals, open, test } from "./app";
+import { newActivity, loseSignals, open, test } from "./app";
 
 const firstDay = "2027-05-05";
 const secondDay = "2027-05-06";
@@ -196,7 +196,7 @@ test("chooses alternatives with a separate backup decision for each", async ({ p
   });
   await expect(separateVisit).toBeVisible();
 
-  await page.getByRole("button", { name: `Add an activity on ${firstDay}` }).click();
+  await newActivity(page, firstDay);
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", {
     name: /Add to itinerary|Edit visit/,
@@ -290,7 +290,7 @@ test("turns a booked visit into a choice and saves a declined new option in the 
 }) => {
   await open(page);
   await createTrip(page, "Lisbon dinners");
-  await page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true }).click();
+  await newActivity(page, firstDay);
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", {
     name: /Add to itinerary|Edit visit/,
@@ -390,7 +390,7 @@ test("shares an unscheduled activity's interest between its row and popup", asyn
 test("keeps an after-midnight visit in the previous evening's agenda", async ({ page }) => {
   await open(page);
   await createTrip(page, "Lisbon after dark");
-  await page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true }).click();
+  await newActivity(page, firstDay);
   await page.getByRole("button", { name: "More options" }).click();
   const editor = dialog(page);
   await editor.getByLabel("Name", { exact: true }).fill("Late tram");
@@ -438,8 +438,7 @@ test("moves a region outing with booked and untimed stops and remembers the warn
   await open(page);
   await createTrip(page, "Explore Alfama");
   const editor = dialog(page);
-  const add = page.getByRole("button", { name: `Add an activity on ${firstDay}`, exact: true });
-  await add.click();
+  await newActivity(page, firstDay);
   await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Alfama outing");
   await editor.getByRole("combobox", { name: "Type", exact: true }).selectOption({ label: "Outing" });
@@ -448,7 +447,7 @@ test("moves a region outing with booked and untimed stops and remembers the warn
   await editor.getByLabel("End time").fill("16:00");
   await editor.getByRole("button", { name: "Add to itinerary" }).click();
 
-  await add.click();
+  await newActivity(page, firstDay);
   await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Tile workshop");
   await editor.getByRole("button", { name: "Timed", exact: true }).click();
@@ -461,7 +460,7 @@ test("moves a region outing with booked and untimed stops and remembers the warn
   await editor.getByLabel("Booked", { exact: true }).check();
   await editor.getByRole("button", { name: "Add to itinerary" }).click();
 
-  await add.click();
+  await newActivity(page, firstDay);
   await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Browse bookshops");
   await editor.getByRole("button", { name: "Anytime", exact: true }).click();
@@ -494,12 +493,7 @@ test("moves a region outing with booked and untimed stops and remembers the warn
   });
   await expect(secondDayWorkshop).toBeVisible();
 
-  await page
-    .getByRole("button", {
-      name: `Add an activity on ${firstDay}`,
-      exact: true,
-    })
-    .click();
+  await newActivity(page, firstDay);
   await page.getByRole("button", { name: "More options" }).click();
   await editor.getByLabel("Name", { exact: true }).fill("Gallery tour");
   await editor.getByRole("button", { name: "Timed", exact: true }).click();
@@ -540,7 +534,7 @@ test.describe("phone", () => {
     await page.getByRole("button", { name: "Next day" }).tap();
     await expect(secondHeader).toBeInViewport({ ratio: 0.9 });
 
-    await page.getByRole("button", { name: `Add an activity on ${secondDay}`, exact: true }).tap();
+    await newActivity(page, secondDay);
     await page.getByRole("button", { name: "More options" }).click();
     await dialog(page).getByLabel("Name", { exact: true }).fill("Alfama Guesthouse");
     await dialog(page).getByRole("combobox", { name: "Type", exact: true }).selectOption({ label: "Stay" });

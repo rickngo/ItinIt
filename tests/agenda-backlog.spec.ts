@@ -3,10 +3,10 @@ import { expect, type Page } from "@playwright/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { sampleTrip } from "../lib/sampleTrip";
 import { InterestButton } from "../components/library/ActivityInterest";
-import { open, test } from "./app";
+import { newActivity, open, test } from "./app";
 
 async function addTimedActivity(page: Page, name: string, start: string, end: string) {
-  await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
+  await newActivity(page, "2027-04-05");
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add to itinerary" });
   await editor.getByLabel("Name", { exact: true }).fill(name);
@@ -118,7 +118,7 @@ test("gives nested visits the outing width while keeping their header and times 
   await page.setViewportSize({ width: 1001, height: 978 });
   await open(page);
   const title = "Afternoon around the old market";
-  await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
+  await newActivity(page, "2027-04-05");
   await page.getByRole("button", { name: "More options" }).click();
   const editor = page.getByRole("dialog", { name: "Add to itinerary" });
   await editor.getByLabel("Name", { exact: true }).fill(title);

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { account, chooseLook, open, read, test, tripId, clickDay } from "./app";
+import { newActivity, account, chooseLook, open, read, test, tripId, clickDay } from "./app";
 import { uid } from "./cloudFixture";
 import { validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
@@ -315,7 +315,7 @@ test("every toggle looks the same", async ({ page }) => {
     });
   const agenda = await look("Agenda view");
   expect(agenda.chosen[0]).not.toBe(agenda.track[0]);
-  await page.getByRole("button", { name: "Add an activity on 2027-04-05" }).click();
+  await newActivity(page, "2027-04-05");
   await button(page, "More options").click();
   expect(await look("Placement")).toEqual(agenda);
   await button(page, "Close panel").click();

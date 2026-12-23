@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { open, test } from "./app";
+import { newActivity, open, test } from "./app";
 import { agendaItems, localEndpoint, ticketEndpoint } from "../lib/model";
 import { mergeEdit, moveEntry, updateTripDetails } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
@@ -118,7 +118,7 @@ test("converts a booking across midnight and keeps the confirmation when the vis
   page,
 }) => {
   await open(page);
-  await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
+  await newActivity(page, "2027-04-05");
   await page.getByRole("button", { name: "More options" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Name", { exact: true }).fill("Gallery opening");

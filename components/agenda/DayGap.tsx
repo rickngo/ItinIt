@@ -20,21 +20,8 @@ export function DayGap({
   gap: Gap;
   separate?: boolean;
 }) {
-  const {
-    canAdd,
-    colors,
-    pressClosesStops,
-    from,
-    hourHeight,
-    items,
-    list,
-    onAdd,
-    onMove,
-    onTransport,
-    showAdd,
-    timeAtY,
-    trip,
-  } = agenda;
+  const { canAdd, pressClosesStops, from, hourHeight, list, onAdd, onTransport, showAdd, timeAtY, trip } =
+    agenda;
   const anchor = "--gap-" + useId().replace(/\W/g, "");
   const [choosing, choose] = useState<number>();
   const open = choosing !== undefined;
@@ -45,7 +32,7 @@ export function DayGap({
   const duration = durationLabel(minutes);
   const short = minutes < 15;
   const label = separate ? "" : openLabel(gap);
-  const content = list ? label || duration + " gap" : duration + " · Choose activity";
+  const free = label || duration + " gap";
   /** Where the pointer is in the gap, or its start for the keyboard. */
   function pressed(event: MouseEvent<HTMLElement>) {
     const column = event.currentTarget.closest("[data-ag-day]");
@@ -53,16 +40,6 @@ export function DayGap({
       ? start
       : Math.max(start, Math.min(end - 1, timeAtY(column, event.clientY)));
   }
-  const regionOf = (item: (typeof items)[number]) => ("region" in item && item.region) || "";
-  const nearby = [before?.item, after?.item, ...items.filter((item) => item.date === day)]
-    .map((item) => (item ? regionOf(item) : ""))
-    .filter(Boolean);
-  const placed = new Set([
-    ...trip.dayIdeas.map((idea) => idea.activityId),
-    ...trip.visits.flatMap(({ plan }) =>
-      plan.kind === "activity" ? [plan.activityId] : plan.candidateActivityIds,
-    ),
-  ]);
   return (
     <>
       <div
@@ -71,6 +48,7 @@ export function DayGap({
         data-minute={start}
         data-short={short}
         data-open={open}
+        data-tools={before && after && onTransport ? 2 : 1}
         onPointerMove={
           list || open
             ? undefined
@@ -106,7 +84,16 @@ export function DayGap({
                 if (!pressClosesStops()) choose(pressed(event));
               }}
             >
-              <span>{content}</span>
+              {list ? (
+                <span>{free}</span>
+              ) : (
+                <>
+                  <span className="ag-gap-length">{duration}</span>
+                  <span className="ag-gap-choose">
+                    Choose<span> activity</span>
+                  </span>
+                </>
+              )}
             </button>
             <button
               type="button"
@@ -136,24 +123,17 @@ export function DayGap({
             )}
           </>
         ) : (
-          <span>{content}</span>
+          <span>{free}</span>
         )}
       </div>
       {open && (
         <ActivityChoices
-          trip={trip}
-          colors={colors}
+          agenda={agenda}
           day={day}
           minute={choosing}
-          nearby={nearby}
-          placed={placed}
+          near={[before?.item, after?.item]}
           anchor={anchor}
           onClose={() => choose(undefined)}
-          onChoose={(id) => {
-            choose(undefined);
-            // The new card is already in view, so the calendar stays where it is.
-            onMove?.(id, day, minuteTime(choosing), undefined, "drag");
-          }}
         />
       )}
     </>

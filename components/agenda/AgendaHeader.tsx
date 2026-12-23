@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDate, formatTime } from "@/lib/model";
+import { DayAdd } from "./DayAdd";
 import { DayPlaces } from "./DayPlaces";
 import { PlanHeader } from "./PlanHeader";
 import { StayRow } from "./StayRow";
@@ -37,14 +38,12 @@ function DayButtons({ agenda }: { agenda: AgendaState }) {
 /** The part that stays in view while the hours scroll: dates, separate plans and stays. */
 export function AgendaHeader({ agenda }: { agenda: AgendaState }) {
   const {
-    canAdd,
     canEdit,
     dayAgenda,
     days,
     focusDay,
     list,
     now,
-    onAdd,
     onEdit,
     pinned,
     places,
@@ -81,18 +80,7 @@ export function AgendaHeader({ agenda }: { agenda: AgendaState }) {
                 )}
               </div>
             </div>
-            {showAdd && day >= trip.startDate && day <= trip.endDate && (
-              <button
-                type="button"
-                className="ag-add"
-                disabled={!canAdd}
-                aria-label={`Add an activity on ${day}`}
-                data-hint="Add activity"
-                onClick={() => onAdd?.(day)}
-              >
-                <Plus size={16} />
-              </button>
-            )}
+            {showAdd && day >= trip.startDate && day <= trip.endDate && <DayAdd agenda={agenda} day={day} />}
           </div>
         ))}
       </div>
