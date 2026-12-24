@@ -8,8 +8,8 @@ import {
   CircleCheck,
   CircleDashed,
   Clock3,
+  Columns2,
   ExternalLink,
-  Scale,
   StickyNote,
   Users,
   Wallet,
@@ -99,7 +99,7 @@ export function StayLines(props: StayLinesProps) {
       {several && one && (
         <BackLine
           label="Comparing"
-          icon={<Scale size={16} />}
+          icon={<Columns2 size={16} />}
           title={options.length + " hotels"}
           text={(stay.comparing ? "Comparing" : "Chosen, with backups") + " · " + dateRange(stay)}
           open={() => openHotel()}
@@ -151,7 +151,7 @@ export function StayLines(props: StayLinesProps) {
       <div className="detail-actions">
         {!several && !!details?.values.title.trim() && (
           <DetailAction
-            icon={Scale}
+            icon={Columns2}
             words="Compare hotels"
             disabled={disabled}
             expanded={window.name === "hotels"}

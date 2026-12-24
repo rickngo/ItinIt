@@ -8,6 +8,7 @@ import {
   dialog,
   done,
   drag,
+  field,
   fill,
   gone,
   line,
@@ -28,6 +29,14 @@ import {
 
 const day = "2027-04-07";
 const quick = async (name: string) => (await read()).activities.filter((a) => a.name === name);
+
+test("New activity keeps the name typed in the search", async () => {
+  await open();
+  await click(`Add an activity on ${day}`);
+  await fill("Search saved activities", "Tram 28", await popup());
+  await click("New activity", await popup());
+  expect((await field("Name", await panel())).value).toBe("Tram 28");
+});
 
 /** Types a name that no activity has, in the window at the top of a day. */
 async function add(name: string) {

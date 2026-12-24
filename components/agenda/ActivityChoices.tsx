@@ -144,7 +144,7 @@ export function ActivityChoices({
           type="button"
           onClick={() => {
             onClose();
-            onAdd?.(day, time);
+            onAdd?.(day, time, undefined, undefined, name);
           }}
         >
           <MapPinPlus size={16} />

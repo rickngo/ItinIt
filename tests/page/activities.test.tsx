@@ -69,7 +69,7 @@ test("an idea found on another day keeps its details when it is planned, moved a
   await user.click(await within(await row("Textile studio")).findByText("2 visits"));
   await waitFor(async () =>
     expect(await visits()).toEqual([
-      expect.stringMatching(/Apr 9.*4:30 PM/),
+      expect.stringMatching(/Apr 9.*4:30–5:30 PM/),
       expect.stringMatching(/Apr 9.*Anytime/),
     ]),
   );
@@ -270,11 +270,11 @@ test("wrong input puts the cursor in the field at fault and keeps what was typed
   await user.keyboard("{Escape}");
   await openLine("Booking");
   await tick("Booked");
-  await fill("Booking reference", "SEAT-1");
+  await fill("Confirmation number", "SEAT-1");
   await tick("The booking has other times");
   await fill("Booking start time zone", "Nowhere");
   await fails("ticketStartZone", /valid time zone/);
-  expect((await field("Booking reference")).value).toBe("SEAT-1");
+  expect((await field("Confirmation number")).value).toBe("SEAT-1");
 });
 
 test("an overlap is named before saving, and Adjust time returns to the same draft", async () => {

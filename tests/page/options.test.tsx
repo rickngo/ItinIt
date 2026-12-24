@@ -52,7 +52,7 @@ test("options can stay undecided, and choosing one asks what happens to each of 
   await change("Day and time", { "Start time": "12:00", "End time": "13:00" });
   await openLine("Booking");
   await select("Booked option", "Riverside bistro");
-  await fill("Booking reference", "BISTRO-123");
+  await fill("Confirmation number", "BISTRO-123");
   await done();
   await click(/^Add to /, (await panel()).querySelector("footer")!);
   await noPanel();
@@ -125,11 +125,11 @@ test("a reference stays with its own option while weighing another booking", asy
   await done();
   await noWindow();
   await openLine("Booking");
-  await fill("Booking reference", "STUDIO-42", await panel());
+  await fill("Confirmation number", "STUDIO-42", await panel());
   await select("Booked option", "Morning coffee", await panel());
-  expect((await field("Booking reference")).value).toBe("");
+  expect((await field("Confirmation number")).value).toBe("");
   await select("Booked option", "Pottery studio visit", await panel());
-  expect((await field("Booking reference")).value).toBe("STUDIO-42");
+  expect((await field("Confirmation number")).value).toBe("STUDIO-42");
   await done();
   await noWindow();
   const trip = await read();
@@ -158,7 +158,7 @@ test("looking at another confirmation keeps both, and the calendar names what is
   await user.click(await card("2027-04-07", "Birthday outing"));
   await openLine("Booking");
   await select("Booked option", "Morning coffee", await panel());
-  expect((await field("Booking reference")).value).toBe("CAFE-22");
+  expect((await field("Confirmation number")).value).toBe("CAFE-22");
   await select("Booked option", "Pottery studio visit", await panel());
   await done();
   await noWindow();

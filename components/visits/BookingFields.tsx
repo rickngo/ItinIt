@@ -36,9 +36,8 @@ export function BookingFields({ form }: { form: VisitFormState }) {
         </label>
       )}
       <label>
-        Reference
+        Confirmation number
         <input
-          aria-label="Booking reference"
           placeholder="Optional"
           disabled={!booked}
           value={(booked && item.bookingReference) || ""}

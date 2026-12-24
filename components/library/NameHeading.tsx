@@ -17,6 +17,14 @@ function Heading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
+function KindIcon({ kind, subcategory, colors }: { kind: Look; subcategory?: string; colors: Palette }) {
+  return (
+    <span className="category-icon" style={colorStyle(categoryColor(kind, colors))}>
+      <ItemIcon kind={kind} subcategory={subcategory} size={20} />
+    </span>
+  );
+}
+
 /** A name with a pencil, which turns it into a field in the same place. */
 export function NameHeading({
   name,
@@ -44,13 +52,7 @@ export function NameHeading({
     setDraft(undefined);
   };
   return (
-    <Heading
-      icon={
-        <span className="category-icon" style={colorStyle(categoryColor(kind, colors))}>
-          <ItemIcon kind={kind} subcategory={subcategory} size={20} />
-        </span>
-      }
-    >
+    <Heading icon={<KindIcon {...{ kind, subcategory, colors }} />}>
       {draft === undefined ? (
         <>
           <h2>{name}</h2>
@@ -90,4 +92,9 @@ export function NameHeading({
 export function NewNameHeading({ quick, children }: { quick?: boolean; children: ReactNode }) {
   const Icon = quick ? CircleDot : MapPinPlus;
   return <Heading icon={<Icon size={20} aria-hidden="true" />}>{children}</Heading>;
+}
+
+/** The name of a new stay, with the bed that every stay has. */
+export function NewStayHeading({ colors, children }: { colors: Palette; children: ReactNode }) {
+  return <Heading icon={<KindIcon kind="hotel" colors={colors} />}>{children}</Heading>;
 }

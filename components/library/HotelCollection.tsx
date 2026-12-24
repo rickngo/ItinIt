@@ -53,6 +53,7 @@ const none: string[] = [];
 export function HotelCollection({
   viewer,
   hotels,
+  open,
   rows,
   disabled,
   search,
@@ -72,6 +73,8 @@ export function HotelCollection({
 }: {
   viewer: string;
   hotels: SavedActivity[];
+  /** The hotel in the side panel. */
+  open?: string;
   rows: HotelRow[];
   disabled: boolean;
   search: ReactNode;
@@ -152,7 +155,7 @@ export function HotelCollection({
     const location = areaLabel(grouped ? "" : regionName, a.subRegion);
     return (
       <div className="hotel-item" key={a.id}>
-        <div className="hotel-row" data-selected={checked}>
+        <div className="hotel-row" data-selected={comparing ? checked : a.id === open}>
           <button
             className="idea-card hotel-name"
             draggable={!disabled && !comparing}

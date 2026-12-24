@@ -316,6 +316,7 @@ export default function Library({
         key={travelerId}
         viewer={viewer}
         hotels={sectionItems}
+        open={actions.selected}
         rows={library}
         disabled={disabled}
         search={searchField}
