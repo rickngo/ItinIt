@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { MapPinPlus, Pencil } from "lucide-react";
 import type { Category } from "@/lib/model";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
+import { useTyping } from "../ui/DetailLine";
 import { ItemIcon } from "../ui/ItemIcon";
 
 /** The icon and name at the top of an activity's panel. The name is the panel's title. */
@@ -36,6 +37,7 @@ export function NameHeading({
   rename: (name: string) => void;
 }) {
   const [draft, setDraft] = useState(startEditing ? name : undefined);
+  useTyping(draft !== undefined && draft !== name);
   const keep = () => {
     if (draft !== undefined && draft !== name) rename(draft);
     setDraft(undefined);
