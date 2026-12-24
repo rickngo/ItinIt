@@ -522,9 +522,12 @@ button.ag-split-edge:hover {
   margin-left: auto;
 }
 /* Three plans or more keep their first names whole, and the switch scrolls when they don’t fit. */
-.ag-split-header .toggle:has(> :nth-child(3)) {
+.ag-split-header .toggle {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+}
+.ag-split-header .toggle:has(> :nth-child(3)) {
   & > button {
     flex-shrink: 0;
     flex-basis: auto;
@@ -545,7 +548,9 @@ button.ag-split-edge:hover {
     display: inline;
   }
   .ag-split-header .toggle button {
-    padding-inline: 3px;
+    flex-shrink: 0;
+    flex-basis: auto;
+    padding-inline: 6px;
   }
 }
 .ag-split-others {

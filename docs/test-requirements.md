@@ -222,7 +222,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 16.1 | Create two trips, save an idea, schedule it, move it by drag and keyboard, edit a two-night stay, reload, and find it all there. | Browser |
 | 16.2 | Two people edit the same trip in two browsers, clash, and both keep their work. | Browser |
 | 16.3 | An owner shares, a friend joins by link and picks a traveler, a visitor reads the view link, and the owner turns it off. | Browser |
-| 16.4 | Plan separately, see each side, open the others’ plan beside your own without anything moving, end it. On the last day the others’ plans open to the left. | Browser |
+| 16.4 | Plan separately, see each side, open the others’ plan beside your own without anything moving, end it. On the last day the others’ plans open to the left. With more plans than fit, the names scroll inside the card. | Browser |
 | 16.5 | A flight abroad with a connection and an overnight leg. | Browser |
 | 16.6 | A large two-week trip for six people opens and stays usable. | Browser |
 | 16.7 | On a phone: move a visit with its fields and edit a stay. | Browser |

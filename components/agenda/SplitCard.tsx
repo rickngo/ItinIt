@@ -14,17 +14,15 @@ import type { OpenSplit } from "./useSeparatePlans";
 /** The narrowest that another plan's cards stay readable. */
 const readable = 130 + splitEdge;
 
-/** What a switch needs for its names and buttons. */
+/** A day this wide holds a switch, where names that don't fit scroll. A narrower one lets it reach further. */
+const switchFits = 180;
 const switchWidth = 300;
 
-/** Where a switch wider than its day fits. */
-function findSwitch(column: HTMLElement, plans: number): Pick<OpenSplit, "side" | "width" | "back"> {
+/** Keeps a switch inside its day, or finds where a wider one fits. */
+function findSwitch(column: HTMLElement): Pick<OpenSplit, "side" | "width" | "back"> {
   const day = column.getBoundingClientRect();
-  const box = column.closest(".ag-scroll")!;
-  const { right, width: view } = box.getBoundingClientRect();
-  const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
-  const wanted = Math.min(Math.max(switchWidth, 84 + plans * 76), view - gutter);
-  const width = Math.max(0, wanted - day.width);
+  const { right } = column.closest(".ag-scroll")!.getBoundingClientRect();
+  const width = day.width < switchFits ? switchWidth - day.width : 0;
   return { side: "switch", width, back: day.right + width > right };
 }
 
@@ -42,7 +40,7 @@ function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" |
   const most = Math.max(left, right);
   if (most >= others * readable) return { side: right >= left ? "right" : "left", width: most };
   if (day.width >= (others + 1) * readable) return { side: "over", width: 0 };
-  return findSwitch(column, others + 1);
+  return findSwitch(column);
 }
 
 /** Separate plans on the grid: a card around one plan, which opens to show the others. */
@@ -110,8 +108,8 @@ export function SplitCard({
   function toggle() {
     if (open) return close(true);
     const column = card.current!.closest<HTMLElement>(".ag-column")!;
-    const plans = split.paths.length;
-    const place = settings.phone || onPublicGroup ? findSwitch(column, plans) : findRoom(column, plans - 1);
+    const place =
+      settings.phone || onPublicGroup ? findSwitch(column) : findRoom(column, split.paths.length - 1);
     openSplit({ id: split.id, day, ...place });
   }
 
