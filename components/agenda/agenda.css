@@ -476,7 +476,7 @@ button.ag-split-edge:hover {
   outline-offset: -1px;
   background: var(--split-tint);
 }
-.ag-split-header > :is(button, div):not(.tool, .toggle, .view-menu-button, .view-menu) {
+.ag-split-header > :is(button, div):not(.tool, .ag-split-names, .view-menu-button, .view-menu) {
   min-width: 0;
   padding: 4px 6px;
   border: 0;
@@ -514,59 +514,73 @@ button.ag-split-edge:hover {
   align-items: center;
   width: 40px;
 }
-.ag-split-header .toggle {
+/* One button for each plan, so that they read as separate. More than fit scroll. */
+.ag-split-names {
+  display: flex;
   flex: 1;
+  gap: 4px;
   min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
-.ag-split-header .toggle button {
+.ag-split-names button {
   flex: 1 1 0;
   min-width: 0;
+  height: 28px;
+  min-height: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 13%, var(--paper));
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
-.ag-split-header .toggle span {
+.ag-split-names button:hover {
+  background: color-mix(in srgb, var(--ink) 19%, var(--paper));
+  color: var(--split-ink);
+}
+.ag-split-names button[aria-pressed="true"] {
+  background: var(--split-ink);
+  color: var(--paper);
+}
+.ag-split-names span {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* Without room for every name, the first one stands for the plan. */
-.ag-split-header:has(> .toggle) {
+.ag-split-header:has(> .ag-split-names) {
   container-type: inline-size;
 }
-.ag-split-header .toggle span + span {
+.ag-split-names span + span {
   display: none;
 }
 .ag-split[data-side="left"] .tool {
   margin-left: auto;
 }
-/* Three plans or more keep their first names whole, and the switch scrolls when they don’t fit. */
-.ag-split-header .toggle {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.ag-split-header .toggle:has(> :nth-child(3)) {
+.ag-split-names:has(> :nth-child(3)) {
   & > button {
-    flex-shrink: 0;
-    flex-basis: auto;
-    padding-inline: 8px;
+    flex: 1 0 auto;
   }
   & span:has(+ span) {
     display: none;
   }
   & span + span {
-    display: inline;
+    display: block;
   }
 }
 @container (width < 220px) {
-  .ag-split-header .toggle span:has(+ span) {
+  .ag-split-names button {
+    flex: 1 0 auto;
+  }
+  .ag-split-names span:has(+ span) {
     display: none;
   }
-  .ag-split-header .toggle span + span {
-    display: inline;
-  }
-  .ag-split-header .toggle button {
-    flex-shrink: 0;
-    flex-basis: auto;
-    padding-inline: 6px;
+  .ag-split-names span + span {
+    display: block;
   }
 }
 .ag-split-others {
@@ -1594,6 +1608,10 @@ button + .day-places .day-areas {
 }
 .planner .ag-event-title:hover:where(button) {
   background: color-mix(in srgb, var(--ag-accent) 10%, transparent);
+}
+/* Text on a parent activity at 7:1, like the rest of this theme. */
+[data-design="calm"] .ag-region {
+  --ag-detail: light-dark(#2f4f30, #c1ddc3);
 }
 [data-design="rosewood"] .ag-region {
   background: var(--canvas);

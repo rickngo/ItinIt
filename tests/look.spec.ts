@@ -83,6 +83,10 @@ test("text is readable in every theme, light and dark", async ({ page }) => {
   await page.getByRole("button", { name: /^Separate plans for/ }).click();
   await look("Separate plans");
   await page.keyboard.press("Escape");
+  await button(page, "List").click();
+  await expect(page.locator(".ag-split-names")).toBeVisible();
+  await look("List");
+  await button(page, "Grid").click();
   await page.locator(".ag-event").filter({ hasText: "Pottery studio" }).first().click();
   await expect(button(page, "Close panel")).toBeVisible();
   await look("Visit");

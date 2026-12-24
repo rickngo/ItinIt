@@ -9,8 +9,8 @@ import { CloseSplit, planNames, SplitPeople } from "./SplitParts";
 import type { SplitSpan } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
-/** The narrowest row that holds a name and a part of the next beside its two buttons. */
-const readable = 172;
+/** The narrowest row that holds a name and a part of the next. */
+const readable = 100;
 
 type Switch = {
   agenda: AgendaState;
@@ -35,8 +35,7 @@ function useRoom(agenda: AgendaState, current: Path) {
   useLayoutEffect(() => {
     if (room !== "row") return;
     const names = row.current!;
-    const { width } = names.parentElement!.getBoundingClientRect();
-    if (width && width < readable) setRoom("alone");
+    if (names.clientWidth && names.clientWidth < readable) setRoom("alone");
     else if (phone && names.scrollWidth > names.clientWidth) setRoom("menu");
   }, [room, phone]);
   // Names that scroll keep the chosen one in sight, with a part of the next to click.
@@ -69,7 +68,7 @@ export function SplitSwitch({ agenda, span, onEdit, onClose }: Switch) {
   return (
     <>
       {room === "row" ? (
-        <div ref={row} className="toggle" role="group" aria-label={label}>
+        <div ref={row} className="ag-split-names" role="group" aria-label={label}>
           {split.paths.map((path) => {
             const names = planNames(agenda, path);
             return (
