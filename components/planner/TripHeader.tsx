@@ -2,7 +2,7 @@
 
 import { ChevronDown, Palette as PaletteIcon, Pencil, Share2, Users } from "lucide-react";
 import { formatDate, tripDays } from "@/lib/model";
-import { Swallow, TripArtwork } from "../trips/TripArtwork";
+import { hasArtwork, Swallow, TripArtwork } from "../trips/TripArtwork";
 import { Avatar } from "../ui/Avatar";
 import { CategoryKey } from "./Legend";
 import { RecoveryButtons, type RecoveryState } from "./Recovery";
@@ -84,7 +84,7 @@ export function TripHeader({ planner, recovery }: Props) {
             <span> · {trip.destination}</span>
           </p>
         </div>
-        {appearance.design !== "explorer" && appearance.illustration && (
+        {hasArtwork(appearance.design) && appearance.illustration && (
           <TripArtwork design={appearance.design} destination={trip.destination} />
         )}
         <ViewTools planner={planner} recovery={recovery} />

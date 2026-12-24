@@ -178,6 +178,9 @@ function Blossom() {
     </svg>
   );
 }
+/** Explorer and Calm keep a plain header. */
+export const hasArtwork = (design: Design) => design === "daybreak" || design === "rosewood";
+
 export const TripArtwork = memo(function TripArtwork({
   design,
   destination,

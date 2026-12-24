@@ -4,7 +4,7 @@ What a traveler can do and where to find it. See [sharing](sharing.md) for who c
 
 ## Looks and layout
 
-Open **Profile** at the top right and use **Appearance** to choose **Daybreak**, **Explorer** or **Rosewood**, light or dark. Explorer uses a plain header. You can hide the illustration in Daybreak and Rosewood. Your account remembers these on every device. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
+Open **Profile** at the top right and use **Appearance** to choose **Daybreak**, **Explorer**, **Rosewood** or **Calm (accessible)**, light or dark. Calm has little glare, stronger contrast, a font that is easy to read and colors that color-blind people can tell apart. Explorer and Calm use a plain header. You can hide the illustration in Daybreak and Rosewood. Your account remembers these on every device. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
 
 Use **View settings**, the gear above the agenda, for visible days, grid zoom, planning hours and card appearance. **Focus mode** gives the itinerary more room. On a group trip, select the name above the calendar and choose **Everyone** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
 

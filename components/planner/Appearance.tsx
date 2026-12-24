@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { Design } from "@/lib/accountSettings";
+import { type Design, designs } from "@/lib/accountSettings";
 import type { Account } from "@/lib/cloud";
 
 type Preferences = { design: Design; dark: boolean; illustration: boolean };
@@ -20,7 +20,7 @@ function readAppearance(): Preferences {
     const mode = localStorage.getItem(keys.dark);
     const design = localStorage.getItem(keys.design);
     return {
-      design: design === "rosewood" || design === "explorer" ? design : "daybreak",
+      design: design && Object.hasOwn(designs, design) ? (design as Design) : initial.design,
       dark: mode === "dark" || (mode !== "light" && systemDark),
       illustration: localStorage.getItem(keys.illustration) !== "hidden",
     };
