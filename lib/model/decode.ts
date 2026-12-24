@@ -14,7 +14,11 @@ export function decodeTrip(value: unknown): Trip {
       const trip = structuredClone(normalized);
       // Trips could once have their own categories.
       Reflect.deleteProperty(trip, "categories");
-      for (const activity of trip.activities) Reflect.deleteProperty(activity, "categoryIds");
+      for (const activity of trip.activities) {
+        Reflect.deleteProperty(activity, "categoryIds");
+        // Heritage was once a subcategory of its own.
+        if (activity.subcategory === "Heritage") activity.subcategory = "Sightseeing";
+      }
       for (const split of trip.splits) {
         for (const person of trip.travelers)
           if (!pathFor(split, person.id)) split.paths[0]!.travelerIds.push(person.id);

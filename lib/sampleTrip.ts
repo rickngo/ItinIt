@@ -59,7 +59,7 @@ visit("2027-04-05", "08:00", "09:00", ["Morning coffee", "food", "Café", "Higas
 visit("2027-04-05", "10:00", "11:30", [
   "Kiyomizu-dera",
   "activity",
-  "Heritage",
+  "Sightseeing",
   "Higashiyama",
   "Higashiyama",
 ]);

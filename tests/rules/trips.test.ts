@@ -3,6 +3,7 @@ import {
   clockFields,
   addDays,
   emptyTrip,
+  decodeSharedTrip,
   decodeTrip,
   validateTrip,
   agendaItems,
@@ -184,4 +185,13 @@ test("shorter or later dates never drop a plan", () => {
   expect(() => change("2027-04-06", "2027-04-10")).toThrow(/outing’s day/);
   const longer = change("2027-04-01", "2027-04-20");
   expect(longer).toEqual({ ...sampleTrip, startDate: "2027-04-01", endDate: "2027-04-20" });
+});
+
+test("activities saved as Heritage are sightseeing, in the group's trip and on the view link", () => {
+  const saved = JSON.parse(JSON.stringify(sampleTrip));
+  saved.activities[1].subcategory = "Heritage";
+  for (const trip of [decodeTrip(saved), decodeSharedTrip(saved).trip])
+    expect(trip.activities.map((activity) => activity.subcategory)).toEqual(
+      sampleTrip.activities.map((activity) => activity.subcategory),
+    );
 });

@@ -14,7 +14,7 @@ Test each design with a simple weekend trip. A traveler should be able to save a
 
 Open on the agenda. On desktop, arrange days side by side and time from top to bottom so travelers can compare openings. Keep the date, destination and time easy to find while scrolling. Let a stop after midnight belong to the preceding evening.
 
-Use spacing and typography to make the day, time, activity and overnight stay easy to scan. Color and icons reinforce category labels. Keep directions, links and booking notes one action away. On every trip tab, put **Legend** beside the save status. Hover previews the key. Click, touch or keyboard opens it and gives access to **Category colors**, which can be customized per trip on the device. The categories themselves are fixed. Travelers cannot add their own.
+Use spacing and typography to make the day, time, activity and overnight stay easy to scan. Color and icons reinforce category labels. Keep directions, links and booking notes one action away. On every trip tab, put **Legend** beside the save status. Hover previews the key. Click, touch or keyboard opens it and gives access to **Category colors**, which can be customized per trip on the device. The categories themselves are fixed. Travelers cannot add their own. Under Activity: Museum, Sightseeing, Garden, Outdoors, Beach, Shopping, Workshop, Entertainment and Wellness. Under Food & drink: Restaurant, Café, Dessert, Bar and Market. Temples, castles and other heritage count as Sightseeing.
 
 ### Desktop workspace
 
