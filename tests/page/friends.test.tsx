@@ -232,6 +232,8 @@ test("an activity detail that a friend changed too keeps what you typed, until y
   await click("Edit name", await panel());
   await fill("Name", "Bamboo by moonlight");
   await write(await renamed("Bamboo grove walk", "Bamboo at dawn"));
+  // The friend's name arrives while this one is still being typed.
+  await hear();
   await press(await field("Name", await panel()), "{Tab}");
   await says(() => within(screen.getByRole("main")).queryByRole("alert"), "Someone else changed this too");
   await within(await panel()).findByRole("heading", { name: "Bamboo by moonlight" });

@@ -16,8 +16,18 @@ import {
 } from "react";
 import { type LucideIcon, Trash2 } from "lucide-react";
 
-/** Hears whether the open window holds something that isn't saved yet. */
+/** Hears whether the open window or name holds something that isn't saved yet. */
 export const Typing = createContext<(typing: boolean) => void>(() => {});
+
+/** While this holds something unsaved, friends' changes wait and leaving the page asks first. */
+export function useTyping(dirty: boolean) {
+  const tell = use(Typing);
+  useEffect(() => {
+    if (!dirty) return;
+    tell(true);
+    return () => tell(false);
+  }, [dirty, tell]);
+}
 
 /** The window that is open over a panel, one at a time. */
 export type OpenWindow<Name extends string> = {
@@ -224,12 +234,7 @@ export function DetailWindow({
     document.addEventListener("pointerdown", press, true);
     return () => document.removeEventListener("pointerdown", press, true);
   }, []);
-  const typing = use(Typing);
-  useEffect(() => {
-    if (!dirty) return;
-    typing(true);
-    return () => typing(false);
-  }, [dirty, typing]);
+  useTyping(dirty);
   return (
     <form
       ref={form}
