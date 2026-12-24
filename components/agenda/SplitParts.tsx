@@ -1,0 +1,88 @@
+"use client";
+
+import { X } from "lucide-react";
+import { clockFields, formatDate, formatTime, localEndpoint, type Path, travelerNames } from "@/lib/model";
+import { Avatar, useTravelerPhotos } from "../ui/Avatar";
+import { SplitDown } from "../ui/toolIcons";
+import { rangeLabel, type SplitSpan } from "./agendaLayout";
+import type { AgendaState } from "./useAgenda";
+
+/** Who follows a plan. A view link has groups instead of names. */
+export function planNames({ labels, selfId, trip }: AgendaState, path: Path) {
+  return travelerNames(trip, path.travelerIds, selfId, labels) || path.name;
+}
+
+/** When the plans are separate, also while the end is being dragged. */
+export function periodLabel({ preview }: AgendaState, { split, start, end, last }: SplitSpan) {
+  if (last) return rangeLabel(start, preview?.id === split.id ? preview.end : end);
+  return `until ${formatDate(localEndpoint(split.time.end).date)} · ${formatTime(clockFields(split.time).endTime)}`;
+}
+
+/** The split icon with the initials of everyone in the plan on screen, as many as fit. */
+export function SplitMark({ agenda, span, room }: { agenda: AgendaState; span: SplitSpan; room: number }) {
+  const { labels, overview, shownPath, trip } = agenda;
+  const photos = useTravelerPhotos();
+  const path = shownPath(span.split);
+  const people = path.travelerIds.length
+    ? path.travelerIds.map((id) => ({
+        id,
+        name: labels.get(id) ?? trip.travelers.find((t) => t.id === id)?.name ?? "",
+      }))
+    : [{ id: path.id, name: path.name.split(" ").at(-1) ?? "" }];
+  const shown = people.length > room ? Math.max(0, room - 1) : people.length;
+  return (
+    <>
+      <SplitDown size={14} aria-hidden="true" />
+      {!overview &&
+        people.slice(0, shown).map((p) => <Avatar key={p.id} small name={p.name} photo={photos.get(p.id)} />)}
+      {!overview && room > 0 && shown < people.length && (
+        <span className="ag-split-more" aria-hidden="true">
+          +{people.length - shown}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Chooses which of the plans to look at. */
+export function SplitSwitch({ agenda, span }: { agenda: AgendaState; span: SplitSpan }) {
+  const { shownPath, showPath } = agenda;
+  const { split, day } = span;
+  const current = shownPath(split);
+  return (
+    <div className="toggle" role="group" aria-label={"View plan on " + day}>
+      {split.paths.map((path) => {
+        const names = planNames(agenda, path);
+        const others = path.travelerIds.length - 1;
+        const first = others > 0 && planNames(agenda, { ...path, travelerIds: path.travelerIds.slice(0, 1) });
+        return (
+          <button
+            key={path.id}
+            type="button"
+            aria-pressed={path === current}
+            aria-label={names}
+            data-hint={names}
+            onClick={() => showPath(split, path)}
+          >
+            <span>{names}</span>
+            <span>{first ? `${first} +${others}` : names}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function CloseSplit({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      className="tool"
+      aria-label="Close separate plans"
+      data-hint="Close"
+      onClick={onClose}
+    >
+      <X size={16} />
+    </button>
+  );
+}

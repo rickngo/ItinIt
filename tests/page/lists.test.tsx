@@ -66,7 +66,7 @@ test("groups, folds and search show the matching activities, and the grouping is
   await waitFor(() => expect(rows()).toHaveLength(0));
   await foldAll("Expand all");
   await click("Card view");
-  expect(rows()).toHaveLength(17);
+  expect(rows()).toHaveLength(18);
   await choose("Group", "Category");
   await click("Stays");
   await click("Activities");

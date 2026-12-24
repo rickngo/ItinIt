@@ -7,7 +7,6 @@ import {
   itemTitle,
   localEndpoint,
   travelerNames,
-  type VisitItem,
   zoneBefore,
   zoneForClock,
 } from "@/lib/model";
@@ -18,8 +17,8 @@ import { clockLabel, type Positioned, rangeLabel, type Span } from "./agendaLayo
 import type { AgendaState } from "./useAgenda";
 
 /** Everything a visit's card says, also as the one label that screen readers get. */
-export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitItem>>) {
-  const { cards, interest, labels, onEdit, selfId, trip } = agenda;
+export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
+  const { cards, interest, labels, onEdit, overview, selfId, trip } = agenda;
   const { clock, clockChanges } = agenda;
   const { item } = span;
   const landing = span.endpoint === "arrival";
@@ -107,7 +106,8 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitIte
     bookingLabel,
     mismatch,
     people,
-    participants,
+    // The initials beside separate plans already say who goes.
+    participants: overview || item.unusualAttendance ? participants : undefined,
     leg,
     landing,
     label,

@@ -32,7 +32,7 @@ Prioritize building the trip before departure. Travelers should be able to compa
 
 **Full tabs.** Each one opens its collection at full width and has a distinct purpose. Activities supports search, filters and list or card browsing. Stays shows night coverage and compares hotels. Transport puts departures in chronological order. A plus right after each heading adds to that collection: **New activity**, **Add stay**, **New hotel** and **Add transport**. Saving a hotel and adding a dated stay are separate actions.
 
-**Themes.** Daybreak is the default, with Rosewood and Explorer as alternatives. They differ only in colors, fonts and artwork. **Appearance** in **Profile** sets the theme, light or dark, and the trip illustration independently, and the account keeps them. Until someone chooses, light or dark follows the device. Switching keeps drafts, trip colors and planning settings, and never changes shared links or what others see.
+**Themes.** Daybreak is the default, with Rosewood, Explorer and Calm as alternatives. They differ only in colors, fonts and artwork. Calm is the accessible one, listed as **Calm (accessible)**: little glare, text at 7:1 contrast, an easy-to-read font and category colors that color-blind people can tell apart. **Appearance** in **Profile** sets the theme, light or dark, and the trip illustration independently, and the account keeps them. Until someone chooses, light or dark follows the device. Switching keeps drafts, trip colors and planning settings, and never changes shared links or what others see.
 
 **Visible days.** Offer 1, 3, 5 and 7 days, plus **Auto** as the default. Auto changes the number of days with the space and keeps their width nearly the same. It shows as many whole days of at least 180 px as fit: five on a typical laptop, two on half of it and more on a large screen. A trip with fewer days fills the width. Restore the last planning day, day count and sidebar state per trip on each device.
 
@@ -245,17 +245,17 @@ Let travelers toggle **Interested** from the Activities list or the activity det
 
 ### Split paths and personal itineraries
 
-Start from a traveler's itinerary. Default to the viewer's own profile when known and make switching travelers easy. Show the selected traveler's plans and shared events. Indicate separate time with a subtle background and a small editable header such as **You & Amy · until 5 PM**. Keep ordinary cards and calendar interactions. The end of the split indicates everyone is together again without a meetup event.
+Start from a traveler's itinerary. Default to the viewer's own profile when known and make switching travelers easy. Show the selected traveler's plans and shared events. Put a card around separate time, with the initials of everyone in the plan at its left edge. Open it to see what the others do meanwhile. Keep ordinary cards and calendar interactions. The end of the split indicates everyone is together again without a meetup event.
 
 **Plan separately** opens a dialog for a period of hours or days. When viewing someone else's itinerary, confirm who the plan is for. Start with that person, ask who's joining and keep the remaining travelers together automatically. Use names instead of group or split titles. Editors can add guests by name without an account. Starting from a visit prefills its times and takes that visit into the separate plan.
 
 During an existing split, someone can plan separately from their current group for the same period without disturbing other groups. Edit the participants later to let someone join an existing plan without reassigning each visit. Preserve booking warnings, personal views and public-link privacy.
 
-Use the selected traveler's name in the confirmation action when planning for someone else. Offer a small read-only preview of the other travelers' plans from the split header and switch profiles to edit those plans. **Everyone**, a read-only overview on the itinerary, shows all plans together.
+Use the selected traveler's name in the confirmation action when planning for someone else. Offer a small read-only preview of the other travelers' plans from the opened card and switch profiles to edit those plans. **Everyone**, a read-only overview on the itinerary, shows all plans together.
 
 Offer per-visit exceptions under **Customize**. Keep confirmed bookings shared by default. Keep visits crossing a boundary shared and flag the overlap. Offer to adjust the split or explicitly reassign the visit without dividing or moving it automatically. Removing a participant returns them to the original plan without changing the remaining participants' visits. Before dissolving the last separate plan, ask what to do with its visits.
 
-Keep a linked visit as a single occurrence across plans. Ordinary edits update it for all attendees without another confirmation. Show who was affected and preserve booking warnings, conflict handling and access restrictions. Show a people icon only when attendance differs from the usual participants for that period. Make names available to authorized travelers through the details pane. Consider profile photos later.
+Keep a linked visit as a single occurrence across plans. Ordinary edits update it for all attendees without another confirmation. Show who was affected and preserve booking warnings, conflict handling and access restrictions. Show a people icon only when attendance differs from the usual participants for that period. Make names available to authorized travelers through the details pane.
 
 **Make independent** previews who will separate from the linked visit. Give them a separate occurrence of the same activity with the current times and visit notes. Preserve the original visit and its reservation for those remaining. Never duplicate confirmation details. Defer merging independently scheduled visits.
 
@@ -273,7 +273,7 @@ Stays and journeys can have their own travelers even outside a split. Default to
 
 **Current planning controls.** Open **Manage travelers** with the people button at the top right, on every tab. The selector also offers it. Add guests independently of a split. Undoing a split keeps any guests added with it.
 
-Start a split from the toolbar or an existing timed visit. Select the interval header to preview the other plans, edit who goes together, plan separately again or move the period. Moving the period carries each visit in it once, preserving offsets, durations and reservations. Parent activities and what is inside them stay together. Change the end with the date and time fields or the grid handle. Keep assigned visits inside the period or explicitly share them with everyone before moving them out.
+Start a split from the toolbar or an existing timed visit. Open the card around the period to see the other plans. Select the names in it, or the pencil beside the switch, to edit who goes together, plan separately again or move the period. Moving the period carries each visit in it once, preserving offsets, durations and reservations. Parent activities and what is inside them stay together. Change the end with the date and time fields or the grid handle. Keep assigned visits inside the period or explicitly share them with everyone before moving them out.
 
 When the last separate plan ends, keep all visits on the agenda by default. Travelers can explicitly return separate unbooked activities to the library after reviewing which visits and visit notes would be removed. Confirmed bookings, linked visits and alternatives stay scheduled. Earlier named plans remain readable. A plan without assigned travelers retains its old label in the private workspace.
 

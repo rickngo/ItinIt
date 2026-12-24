@@ -1,6 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
-/** Which outing has its possible stops open. A click elsewhere or Escape closes them. */
+/** Which parent activity has its possible stops open. A click elsewhere or Escape closes them. */
 export function usePossibleStops() {
   const [openRegion, setOpenRegion] = useState<string | null>(null);
   // A click on free time that closes the stops shouldn't also add an activity there.

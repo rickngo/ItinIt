@@ -196,6 +196,32 @@ test("the server refuses a traveler change without access, a confirmed booking o
   expect((await row(owner, id)).trip.travelers).toHaveLength(latest.trip.travelers.length);
 });
 
+test("only a parent activity can hold others, and a view link shows what belongs together", async () => {
+  const { id } = await shared();
+  const { trip, revision } = await row(owner, id);
+  const inside = trip.visits.find((v: Trip["visits"][number]) => v.parentId)!;
+  const parent = trip.visits.find((v: Trip["visits"][number]) => v.id === inside.parentId)!;
+  const other = trip.visits.find((v: Trip["visits"][number]) => !v.holds && !v.parentId)!;
+  const changed = (row: { id: string }, change: object) => ({
+    ...trip,
+    visits: trip.visits.map((v: Trip["visits"][number]) => (v.id === row.id ? { ...v, ...change } : v)),
+  });
+  for (const wrong of [
+    changed(inside, { parentId: other.id }),
+    changed(parent, { holds: undefined }),
+    changed(parent, { parentId: parent.id }),
+  ])
+    await expect(rpc(owner, "save_trip", wrong, revision)).rejects.toThrow(/parent activity/);
+  expect((await row(owner, id)).revision).toBe(revision);
+
+  const token = await rpc(owner, "enable_link", id);
+  const seen = await rpc(0, "read_link", token);
+  const visit = (key: string) => seen.visits.find((v: { id: string }) => v.id === key)!;
+  expect(visit(parent.id).holds).toBe(true);
+  expect(visit(inside.id).parentId).toBe(parent.id);
+  expect(visit(other.id)).not.toHaveProperty("holds");
+});
+
 test("a trip saved before any database change still opens after it", async () => {
   const old = await database();
   try {

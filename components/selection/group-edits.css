@@ -85,16 +85,30 @@
 .ag-board:has([aria-pressed]) [data-ag-entry] {
   user-select: none;
 }
-.ag-board :is(.ag-chip-title, .ag-event-title, .ag-plan-header button)[aria-pressed="true"] {
+.ag-board :is(.ag-chip-title, .ag-event-title)[aria-pressed="true"] {
   outline: 2px solid var(--action);
   outline-offset: -2px;
 }
-.ag-board :is(.ag-chip-title, .ag-event-title, .ag-plan-header button)[aria-pressed="false"]:focus-visible {
+.ag-board
+  :is(
+    .ag-chip-title,
+    .ag-event-title,
+    .ag-split-edge,
+    .ag-split-header .tool
+  )[aria-pressed="false"]:focus-visible {
   outline: none;
+}
+/* Selecting separate plans takes everything in their card. */
+.ag-split:has(> [aria-pressed="true"]) > .ag-split-frame,
+.ag-split-list:has(.tool[aria-pressed="true"]) {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
 }
 /* Draw keyboard focus outside the container so it stays clear of the selection. */
 .ag-board
-  :is(.ag-chip, .ag-event, .ag-region-header, .ag-plan-header):has(> button[aria-pressed]:focus-visible) {
+  :is(.ag-chip, .ag-event, .ag-region-header, .ag-split, .ag-split-header):has(
+    > button[aria-pressed]:focus-visible
+  ) {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }

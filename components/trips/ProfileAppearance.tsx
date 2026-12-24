@@ -3,6 +3,7 @@ import { Moon, Sun } from "lucide-react";
 import { type AccountSettings, type Design, designs } from "@/lib/accountSettings";
 import { saveAccountSettings } from "@/lib/cloud";
 import type { useAppearance } from "../planner/Appearance";
+import { hasArtwork } from "./TripArtwork";
 
 type Look = Pick<AccountSettings, "design" | "dark" | "illustration">;
 
@@ -59,7 +60,7 @@ export function ProfileAppearance({
           </button>
         </div>
       </div>
-      {design !== "explorer" && (
+      {hasArtwork(design) && (
         <label className="settings-row">
           <span>Trip illustration</span>
           <input

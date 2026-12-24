@@ -20,6 +20,14 @@ colors:
   rosewood-paper-dark: "#251d28"
   rosewood-canvas: "#fcf3f1"
   rosewood-canvas-dark: "#332633"
+  calm-action: "#17426d"
+  calm-action-dark: "#bfdcf8"
+  calm-ink: "#24211c"
+  calm-ink-dark: "#f9f3e7"
+  calm-paper: "#fdf8ec"
+  calm-paper-dark: "#1c1b1a"
+  calm-canvas: "#f4ecd9"
+  calm-canvas-dark: "#292724"
 typography:
   trip-title:
     fontFamily: 'Fraunces, Georgia, serif'
@@ -71,17 +79,17 @@ components:
 
 ## Overview
 
-Three desktop themes give the same itinerary distinct readings. Daybreak frames a white calendar in the swallow’s deep blue, with a sunrise print in the header and soft pastel blocks that show how long each stop takes. Rosewood pairs an engraved branch with open space and italic place names. Explorer uses teal accents, a compact plain header and DM Sans for headings and place names. All three keep the swallow mark, italic wordmark, controls and time axis. Themes differ only in colors, fonts and artwork. Sizes, corners, spacing, controls and hover behavior are the same in all three. The artwork is optional. Reserve the pagoda for Kyoto.
+Four themes give the same itinerary distinct readings. Daybreak frames a white calendar in the swallow’s deep blue, with a sunrise print in the header and soft pastel blocks that show how long each stop takes. Rosewood pairs an engraved branch with open space and italic place names. Explorer uses teal accents, a compact plain header and DM Sans for headings and place names. Calm is the accessible theme, with a cream page, a plain header, blue accents and Lexend. All four keep the swallow mark, italic wordmark, controls and time axis. Themes differ only in colors, fonts and artwork. Sizes, corners, spacing, controls and hover behavior are the same in all four. The artwork is optional. Reserve the pagoda for Kyoto.
 
 Make the schedule easy to read across days. A traveler comparing gaps should see the relative size and position of visits before noticing the controls. Keep the chrome quiet and use warmth in the trip title and navigation. Group related fields and show the impact of edits close to the action that applies them.
 
 ## Colors
 
-Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint category icons from the traveler’s category colors, in one shade on every screen (`globals.css`). Stay icons on the calendar are neutral. Toolbar icons are dark, and take the action color when pressed. Icons that add or plan something use the action color. Close buttons, drag handles and arrows that open something are gray, and trash in a header is red. Fill visits with a light tint in every theme. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Keep stay cards neutral and mark their status with an icon and a word. Check contrast in both light and dark modes with custom colors.
+Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood, cream in Calm. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint category icons from the traveler’s category colors, in one shade on every screen (`globals.css`). Stay icons on the calendar are neutral. Toolbar icons are dark, and take the action color when pressed. Icons that add or plan something use the action color. Close buttons, drag handles and arrows that open something are gray, and trash in a header is red. Fill visits with a light tint in every theme. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Keep stay cards neutral and mark their status with an icon and a word. Check contrast in both light and dark modes with custom colors. In Calm, text has at least 7:1 contrast, or 4.5:1 when large, and the category colors differ in lightness as well as hue, so that color-blind people can tell them apart.
 
 ## Typography
 
-Use local Fraunces for the wordmark, trip title, dates and headings in Daybreak. Use Newsreader for Rosewood headings. Set place and experience names in DM Sans in Daybreak and in the theme serif in Rosewood. Use DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Use eight text sizes in every theme: .6875, .75, .8125, .875, 1, 1.25, 1.5 and 2rem. Never write another size. Verify long names, localized dates and zoom.
+Use local Fraunces for the wordmark, trip title, dates and headings in Daybreak. Use Newsreader for Rosewood headings. Set place and experience names in DM Sans in Daybreak and in the theme serif in Rosewood. Use DM Sans for controls, labels, times and compact entries. Calm uses Lexend for everything but the wordmark. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Use eight text sizes in every theme: .6875, .75, .8125, .875, 1, 1.25, 1.5 and 2rem. Never write another size. Verify long names, localized dates and zoom.
 
 ## Layout
 
@@ -91,7 +99,7 @@ Let the user complete a common task without configuring the workspace. Use one-s
 
 ## Elevation & Depth
 
-Use thin dividers and changes of surface color. Keep the grid flat. Reserve raised surfaces for menus, pickers and the details panel. Use a visible focus ring and distinct selected state in all three themes. Limit motion to showing an interaction’s result and respect reduced motion.
+Use thin dividers and changes of surface color. Keep the grid flat. Reserve raised surfaces for menus, pickers and the details panel. Use a visible focus ring and distinct selected state in every theme. Limit motion to showing an interaction’s result and respect reduced motion.
 
 ## Shapes
 
@@ -113,9 +121,9 @@ Use the [shared collection header](components/ui/CollectionHeading.tsx). A plus 
 
 Keep what belongs to the whole trip, such as Edit trip, Manage travelers and Share trip, at the top right of the header on every tab. Keep save status and Legend together. Show the storage destination after a successful save, identify pending edits, and expose failures with a way to recover. Icon-only Library actions have accessible names and visible hints on focus and hover.
 
-Expand a shortened or hidden name in place on hover and keyboard focus. The name stays exactly where it is, and nothing around it moves. A name on a card opens into a small window over itself, using [the shared expansion](components/ui/ExpandingNames.tsx). A day’s label opens [one window](components/agenda/DayPlaces.tsx) with every area of the day, and a click grows the same window into the day’s agenda. Never show two windows for one label, and keep its names and arrow in place while it grows. A card with a hidden title [grows upward](components/agenda/OutingHeader.tsx) as one card. Expand only when something is left out. Use this instead of a separate hint or list wherever a name is cut short.
+Expand a shortened or hidden name in place on hover and keyboard focus. The name stays exactly where it is, and nothing around it moves. A name on a card opens into a small window over itself, using [the shared expansion](components/ui/ExpandingNames.tsx). A day’s label opens [one window](components/agenda/DayPlaces.tsx) with every area of the day, and a click grows the same window into the day’s agenda. Never show two windows for one label, and keep its names and arrow in place while it grows. A card with a hidden title [grows upward](components/agenda/ParentHeader.tsx) as one card. Expand only when something is left out. Use this instead of a separate hint or list wherever a name is cut short.
 
-For [separate plans](components/travelers/SplitEditor.tsx), keep the ordinary visit cards and time axis. Use a quiet tint and a compact header with names and the end time. Reserve the people icon for unusual attendance and show names in the private details pane. Keep the selected traveler’s name visible when travelers have identical schedules. Use anonymous group labels on shared links.
+For [separate plans](components/travelers/SplitEditor.tsx), keep the ordinary visit cards and time axis. Put [a card](components/agenda/SplitCard.tsx) with a dashed outline around the period, like a parent activity’s but in neutral gray, because a color on the calendar says what kind of plan it is. Its left edge holds the split icon and the initials of everyone in the plan on screen. On the desktop grid it opens upward with the names and sideways with the others’ plans at the same hours, to read only. The traveler’s own plans stay where they are. On a phone, on shared links and in every list, a `toggle` with the names switches between the plans in place. Reserve the people icon for unusual attendance. Use anonymous group labels on shared links.
 
 For [group edits](components/selection/GroupEdits.tsx), keep Select quiet until requested. Show the count and relevant actions together in the free space of the toolbar, where other controls stay in place and dim. Outline selected agenda cards with the theme’s action color, following each card’s corners. Keep activity colors and booking marks visible, and give keyboard focus a separate outer ring. Use the same pressed state on all segments of one itinerary item. The review holds the original booking, proposed schedule and conflicts above reachable actions. Keep [personal Undo and Redo](components/planner/Recovery.tsx) beside save status across tabs. Provide the affected edit and shortcut on focus and hover.
 

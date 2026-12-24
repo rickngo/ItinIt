@@ -46,8 +46,8 @@ export function ResizeHandle({
           ),
       )
     : span.start + 1;
-  // An outing starts no later than its first visit.
-  const visits = timed.filter(({ item }) => item.kind === "visit" && item.blockId === id);
+  // A parent activity starts no later than its first visit.
+  const visits = timed.filter(({ item }) => item.parentId === id);
   const latestStart = Math.min(span.end - 1, ...visits.map((visit) => visit.start));
   const limits = edge === "start" ? { min: from * 60, max: latestStart } : { min: minimumEnd, max: lastEnd };
   const grip = { id, edge, start: span.start, end: span.end, ...limits };

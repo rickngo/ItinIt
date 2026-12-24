@@ -201,7 +201,7 @@ function parentQuestion({ base }: Edit, parentId: string, changes: BookingChange
 }
 
 function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {
-  const { base, next, before, planned, movedVisits, regrouped } = edit;
+  const { before, planned, movedVisits, regrouped } = edit;
   // A change of travelers can make a visit overlap without moving it.
   const newlyOverlapping = regrouped.filter(
     (item) =>

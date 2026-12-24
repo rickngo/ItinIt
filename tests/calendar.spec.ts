@@ -19,7 +19,7 @@ test("a parent activity and its visit keep to their time lines through edits, zo
   await open(page);
   const parent = page.locator('[data-ag-entry="explore-gion"]');
   const walk = parent.locator(".ag-region-visit");
-  const heading = parent.locator(".ag-outing-heading");
+  const heading = parent.locator(".ag-parent-heading");
   const reveal = parent.getByRole("button", { name: "Details for Explore Gion" });
   const tick = page.locator(".ag-tick").filter({ hasText: /^3 PM$/ });
   async function schedule(start: string, end: string) {
@@ -51,7 +51,7 @@ test("a parent activity and its visit keep to their time lines through edits, zo
   await expect(heading).toBeHidden();
   await expect(reveal).toBeFocused();
   // Resting the mouse on the card's edge shows it too.
-  await parent.locator(".ag-outing-edge").hover();
+  await parent.locator(".ag-parent-edge").hover();
   await expect(heading).toBeVisible();
   await page.mouse.move(5, 5);
   await expect(heading).toBeHidden();
@@ -91,13 +91,13 @@ test("a parent activity and its visit keep to their time lines through edits, zo
 test("a parent activity's title settles when its card is just wide enough", async ({ page }) => {
   const trip = structuredClone(sampleTrip);
   const region = trip.visits.find((visit) => visit.id === "explore-gion")!;
-  region.title = "Explore Gion Gardens";
+  trip.activities.find((activity) => activity.id === "activity-explore-gion")!.name = "Explore Gion Gardens";
   const visit = trip.visits.find((entry) => entry.parentId === region.id)!;
   visit.time.start.instant = "2027-04-05T06:45:00Z";
   await open(page, trip);
   await page.evaluate(() => document.fonts.ready);
   const parent = page.locator('[data-ag-entry="explore-gion"]');
-  const heading = parent.locator(".ag-outing-heading");
+  const heading = parent.locator(".ag-parent-heading");
   await parent.evaluate((node) => (node.style.width = "180px"));
   await expect(heading).toBeHidden();
   await parent.evaluate((node) => (node.style.width = "210px"));
@@ -118,8 +118,8 @@ test("a parent activity card grows upward to show its name while everything else
 }) => {
   await open(page);
   const parent = page.locator('[data-ag-entry="explore-gion"]');
-  const heading = parent.locator(".ag-outing-heading");
-  const frame = parent.locator(".ag-outing-frame");
+  const heading = parent.locator(".ag-parent-heading");
+  const frame = parent.locator(".ag-parent-frame");
   await parent.scrollIntoViewIfNeeded();
   const others = () =>
     page

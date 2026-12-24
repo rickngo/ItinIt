@@ -34,8 +34,8 @@ export type AgendaProps = {
   publicGroups?: Record<string, number>;
   onPublicGroup?: (id: string, group: number) => void;
   onAddDraft?: (kind: DraftKind, day: string, time: string, journeyId?: string) => void;
-  onAdd?: (day: string, time?: string, category?: Category, blockId?: string) => void;
-  onMove?: (id: string, day: string, time?: string, blockId?: string, origin?: "drag") => void;
+  onAdd?: (day: string, time?: string, category?: Category, parentId?: string) => void;
+  onMove?: (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => void;
   onResize?: (id: string, endTime: string) => void;
   onResizeStart?: (id: string, startTime: string) => void;
   /** Opens one day from its heading, where several are too narrow to read. */

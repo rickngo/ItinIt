@@ -70,7 +70,7 @@ export function CompactItem({
           aria-label={stayAction ? `${stayAction} ${title}` : title}
           aria-description={description || undefined}
           onClick={() => {
-            if (item.kind === "idea" && item.blockId && openRegion === item.blockId) closeStops();
+            if (item.kind === "idea" && item.parentId && openRegion === item.parentId) closeStops();
             onEdit?.(item.id);
           }}
         >

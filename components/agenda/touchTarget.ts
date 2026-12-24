@@ -29,9 +29,11 @@ export function touchTarget(
   if (item.kind === "stay") return { day, strip: "stay", sourceId };
   if (strip) return { day, strip: strip.dataset.agStrip as DropTarget["strip"], sourceId };
   const minute = list ? (nearestGap(column!, y) ?? planningStart) : timeAtY(column!, y - offset);
-  const blockId =
-    item.kind === "block" ? undefined : under?.closest<HTMLElement>(".ag-region")?.dataset.agEntry;
-  // An outing's list of possible stops takes plans without a time.
-  if (blockId && under?.closest(".ag-suggestions")) return { day, blockId, sourceId };
-  return { day, minute, blockId, sourceId };
+  const parentId =
+    item.kind === "visit" && item.holds
+      ? undefined
+      : under?.closest<HTMLElement>(".ag-region")?.dataset.agEntry;
+  // A parent activity's list of possible stops takes plans without a time.
+  if (parentId && under?.closest(".ag-suggestions")) return { day, parentId, sourceId };
+  return { day, minute, parentId, sourceId };
 }

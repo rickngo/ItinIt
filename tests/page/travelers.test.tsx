@@ -333,10 +333,11 @@ test("a view link calls separate groups A and B, and shows each its own day", as
   );
   await visitLink(await rpc(person.n, "enable_link", person.id));
   const temple = () => screen.queryAllByText("Kiyomizu-dera").length;
-  await select("View plan on " + sampleTrip.startDate, "Group B");
+  await click(/^Separate plans for Group A/);
+  await click("Group B");
   await waitFor(() => expect(temple()).toBe(0));
   expect(screen.getAllByText("Morning coffee")).toHaveLength(1);
-  await select("View plan on " + sampleTrip.startDate, "Group A");
+  await click("Group A");
   await waitFor(() => expect(temple()).toBe(1));
   expect(document.body.textContent).not.toMatch(/Kai|Amy/);
   expect(screen.queryByRole("button", { name: "Manage travelers" })).toBeNull();

@@ -48,7 +48,7 @@ export function ClockRow({ agenda }: { agenda: AgendaState }) {
 
 /** A day's ideas without a time. */
 export const anytimeIdeas = ({ items }: Pick<AgendaState, "items">, day: string) =>
-  items.filter((item): item is IdeaItem => item.kind === "idea" && item.date === day && !item.blockId);
+  items.filter((item): item is IdeaItem => item.kind === "idea" && item.date === day && !item.parentId);
 
 /** A day's ideas without a time. Closed, it names the first and counts the rest. */
 export function AnytimeCell({ agenda, day, open }: CellProps & { open: boolean }) {

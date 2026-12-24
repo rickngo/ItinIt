@@ -1,11 +1,11 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import type { IdeaItem, OutingItem } from "@/lib/model";
+import type { IdeaItem, VisitItem } from "@/lib/model";
 import { CompactItem } from "./CompactItem";
 import type { AgendaState } from "./useAgenda";
 
-/** The stops an outing could include, and a place to drop more. */
+/** The stops a parent activity could include, and a place to drop more. */
 export function PossibleStops({
   agenda,
   item,
@@ -13,7 +13,7 @@ export function PossibleStops({
   suggestions,
 }: {
   agenda: AgendaState;
-  item: OutingItem;
+  item: VisitItem;
   id: string;
   suggestions: IdeaItem[];
 }) {
@@ -23,8 +23,8 @@ export function PossibleStops({
       className="ag-suggestions"
       id={id}
       ref={panel}
-      onDragOver={(event) => allowDrop(event, { day: item.date, blockId: item.id })}
-      onDrop={(event) => drop(event, { day: item.date, blockId: item.id })}
+      onDragOver={(event) => allowDrop(event, { day: item.date, parentId: item.id })}
+      onDrop={(event) => drop(event, { day: item.date, parentId: item.id })}
     >
       <div className="ag-stops-heading">
         <strong>Possible stops</strong>

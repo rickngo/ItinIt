@@ -365,97 +365,243 @@ button.ag-event-title {
   background-color: var(--selected);
 }
 
-.ag-plan-tint {
+/* Separate plans: a card around one plan, with who follows it at the left edge. */
+.ag-split,
+.ag-split-list {
+  /* Neutral, because a color on the calendar says what kind of plan it is. */
+  --split-tint: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  --split-line: color-mix(in srgb, var(--ink) 42%, var(--paper));
+  --split-ink: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  color: var(--split-ink);
+}
+.ag-split {
   position: absolute;
-  inset-inline: 0;
+  inset-inline: 4px;
   pointer-events: none;
-  background: color-mix(in srgb, var(--action) 8%, transparent);
-  border-block: 1px solid color-mix(in srgb, var(--action) 28%, transparent);
 }
-.ag-plan-tint > .ag-resize {
-  --ag-accent: var(--action);
+.ag-split > * {
   pointer-events: auto;
-  left: auto;
-  right: 0;
-  width: 32px;
-  transform: none;
-  z-index: 3;
 }
-.ag-plan-header {
-  color: var(--action);
-  background: color-mix(in srgb, var(--action) 9%, var(--paper));
-  font-size: 0.75rem;
-  font-weight: 650;
-  min-width: 0;
-  z-index: 3;
+.ag-split-frame,
+.ag-split-list {
+  border-radius: var(--radius);
+  outline: 1px dashed var(--split-line);
+  outline-offset: -1px;
+  background: var(--split-tint);
 }
-.ag-column > .ag-plan-header {
+.ag-split > .ag-split-frame {
   position: absolute;
-  inset-inline: 0;
+  inset: 0;
+  pointer-events: none;
 }
-.ag-plan-header,
-.ag-plan-header > :is(div, button) {
+.ag-split-edge {
   display: flex;
-  min-height: 25px;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
-}
-.ag-plan-header > :is(div, button, select) {
-  min-width: 0;
+  gap: 3px;
+  width: 24px;
+  padding: 5px 0 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius);
   background: transparent;
   color: inherit;
-  padding: 3px 7px;
-  font-weight: inherit;
 }
-.ag-plan-header > :is(div, button) {
-  width: 100%;
+.ag-split > .ag-split-edge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: clip;
+  justify-content: flex-start;
 }
-.ag-plan-header > :is(button, select):hover {
-  background: var(--selected);
-  color: var(--action-hover);
-}
-.ag-plan-header > :is(button, select):focus-visible {
-  outline-offset: -2px;
-}
-.ag-plan-header span {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.ag-plan-header span + span {
-  margin-left: auto;
-  font-weight: 500;
-  flex-shrink: 0;
-}
-.ag-plan-header svg {
+.ag-split-edge > svg {
   flex: none;
 }
-.ag-pinned-plans > div {
+button.ag-split-edge:hover {
+  background: color-mix(in srgb, var(--split-ink) 10%, transparent);
+}
+.ag-split-edge .avatar {
+  background: var(--paper);
+  color: var(--split-ink);
+}
+.ag-split-more {
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+.ag-split > .ag-resize {
+  --ag-accent: var(--split-ink);
+  right: 0;
+  left: auto;
+  width: 32px;
+  transform: none;
+}
+/* Opened, the card grows upward around the names, and sideways over the next day. */
+.ag-split[data-side] {
+  --lift: 40px;
+  z-index: 8;
+  pointer-events: auto;
+}
+.ag-split[data-side] > .ag-split-frame {
+  inset: calc(-1 * var(--lift)) calc(-1 * var(--others)) 0 0;
+  box-shadow: 0 2px 12px
+    light-dark(
+      color-mix(in srgb, var(--ink) 16%, transparent),
+      color-mix(in srgb, var(--paper) 85%, transparent)
+    );
+  animation: parent-grow 0.14s ease-out;
+}
+.ag-split[data-side="left"] > .ag-split-frame {
+  inset: calc(-1 * var(--lift)) 0 0 calc(-1 * var(--others));
+}
+.ag-split-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
 }
-.ag-list .ag-column > .ag-plan-header {
-  position: relative;
-  margin: 4px 0;
+.ag-split > .ag-split-header {
+  position: absolute;
+  inset: calc(-1 * var(--lift)) 0 100%;
+  padding: 0 4px;
 }
-.ag-list .ag-plan-header > :is(div, button) {
+/* On a narrow day the switch reaches over the days beside it. */
+.ag-split[data-side="switch"] {
+  --lift: 42px;
+}
+.ag-split[data-side="switch"] > .ag-split-frame {
+  inset: calc(-1 * var(--lift)) 0 0;
+}
+.ag-split[data-side="switch"] > .ag-split-header {
+  right: calc(-1 * var(--others));
+  border-radius: var(--radius);
+  outline: 1px dashed var(--split-line);
+  outline-offset: -1px;
+  background: var(--split-tint);
+}
+.ag-split[data-back="true"] > .ag-split-header {
+  right: 0;
+  left: calc(-1 * var(--others));
+}
+.ag-split-header > :is(button, div):not(.tool, .toggle) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: 0;
-  min-height: 32px;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
   text-align: left;
+  line-height: 1.25;
 }
-.ag-list .ag-plan-header span + span {
-  grid-column: 1;
-  margin-left: 0;
+.ag-split-header > button:not(.tool):hover {
+  background: color-mix(in srgb, var(--split-ink) 10%, transparent);
 }
-.ag-list .ag-plan-header svg {
-  grid-area: 1 / 2 / 3 / 3;
+.ag-split-header small {
+  color: inherit;
+  font-size: 0.75rem;
 }
-.ag-list .ag-plan-header span {
-  white-space: normal;
-  overflow-wrap: anywhere;
+.ag-split :is([data-name], .ag-split-names) {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 660;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-split-header .toggle {
+  flex: 1;
+  min-width: 0;
+}
+.ag-split-header .toggle button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ag-split-header .toggle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Without room for every name, the first one stands for the plan. */
+.ag-split-header:has(> .toggle) {
+  container-type: inline-size;
+}
+.ag-split-header .toggle span + span {
+  display: none;
+}
+@container (width < 220px) {
+  .ag-split-header .toggle span:has(+ span) {
+    display: none;
+  }
+  .ag-split-header .toggle span + span {
+    display: inline;
+  }
+  .ag-split-header .toggle button {
+    padding-inline: 3px;
+  }
+}
+.ag-split-others {
+  position: absolute;
+  inset: calc(-1 * var(--lift)) auto 0 100%;
+  display: flex;
+  width: var(--others);
+}
+.ag-split[data-side="left"] > .ag-split-others {
+  inset: calc(-1 * var(--lift)) 100% 0 auto;
+}
+.ag-split[data-side="over"] > .ag-split-others {
+  z-index: 10;
+  inset: calc(-1 * var(--lift)) 0 0 var(--share);
+  width: auto;
+}
+.ag-split-others > section {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px dashed var(--split-line);
+}
+.ag-split[data-side="left"] section {
+  border-right: 1px dashed var(--split-line);
+  border-left: 0;
+}
+.ag-split-names {
+  flex: 0 0 var(--lift);
+  padding: 4px 8px;
+}
+.ag-split-others > section:last-of-type > .ag-split-names {
+  padding-right: 36px;
+}
+.ag-split-others > .tool {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+.ag-split-plan {
+  position: relative;
+  flex: 1;
+  overflow: clip;
+}
+.ag-split-plan > div {
+  position: absolute;
+  inset-inline: 0;
+}
+.ag-gap[data-separate="true"] {
+  left: 28px;
+}
+.ag-split-list {
+  display: flex;
+  margin: 3px 0;
+}
+.ag-split-rows {
+  flex: 1;
+  min-width: 0;
+  padding-right: 3px;
+}
+.ag-split-list .ag-split-edge {
+  flex: none;
+  padding-top: 13px;
+}
+.ag-split-list .ag-split-header {
+  min-height: 40px;
+  font-size: 0.8125rem;
+  font-weight: 660;
 }
 .ag-marks:has(> :nth-child(3)) + .ag-card-copy {
   --mark-space: 54px;
@@ -613,6 +759,7 @@ button.ag-event-title {
   display: flex;
 }
 .ag-region-header .ag-event-title {
+  position: relative;
   border-radius: var(--radius);
   height: auto;
   padding-block: 3px 1px;
@@ -826,15 +973,11 @@ button.ag-count:hover {
 .ag-resize span {
   opacity: 0;
 }
-:is(.ag-event, .ag-region, .ag-plan-tint):is(:hover, :focus-within) > .ag-resize span {
+:is(.ag-event, .ag-region, .ag-split):is(:hover, :focus-within) > .ag-resize span {
   opacity: 1;
 }
 .ag-region-header .ag-event-time {
   margin-left: 17px;
-}
-.ag-region-header .ag-event-meta {
-  position: absolute;
-  right: 36px;
 }
 .ag-leg .ag-event-title {
   gap: 2px;
@@ -1068,9 +1211,6 @@ button.ag-count:hover {
   margin-left: 8px;
   min-height: 27px;
   align-items: center;
-}
-.ag-list .ag-gap[data-separate="true"] {
-  background: color-mix(in srgb, var(--action) 6%, transparent);
 }
 .ag-list .ag-gap button {
   align-self: stretch;
@@ -1545,10 +1685,6 @@ button + .day-places .day-areas {
   .planner .ag-list .ag-card-copy .ag-participants {
     white-space: normal;
   }
-  .planner .ag-plan-header {
-    background: var(--selected);
-    color: var(--action);
-  }
   @container (width < 159px) and (height >= 100px) {
     .planner .ag-event .ag-event-title {
       justify-content: flex-start;
@@ -1566,38 +1702,38 @@ button + .day-places .day-areas {
   }
 }
 
-/* Region visits share the time axis. The left edge belongs to the outing. */
+/* What is inside a parent activity shares the time axis. The left edge belongs to the parent. */
 .ag-board:not(.ag-list) .ag-region {
-  --outing-edge: 24px;
+  --parent-edge: 24px;
   border: 0;
   outline: 1px dashed var(--ag-outline);
   outline-offset: -1px;
 }
-.ag-outing-visits {
+.ag-parent-visits {
   position: absolute;
-  inset: 0 0 0 var(--outing-edge);
+  inset: 0 0 0 var(--parent-edge);
   pointer-events: none;
 }
-.ag-outing-visits > .ag-region-visit {
+.ag-parent-visits > .ag-region-visit {
   pointer-events: auto;
 }
-.ag-outing-visits > [data-moving="true"] {
+.ag-parent-visits > [data-moving="true"] {
   opacity: 0;
   pointer-events: none;
 }
-.ag-outing-edge {
+.ag-parent-edge {
   position: absolute;
   inset: 0 auto 0 0;
-  width: var(--outing-edge);
+  width: var(--parent-edge);
   color: var(--ag-detail);
   user-select: none;
   -webkit-touch-callout: none;
 }
-.ag-outing-grip {
+.ag-parent-grip {
   position: absolute;
   inset: 0;
 }
-.ag-outing-edge button {
+.ag-parent-edge button {
   display: grid;
   place-items: center;
   position: sticky;
@@ -1609,27 +1745,27 @@ button + .day-places .day-areas {
   color: inherit;
   background: var(--ag-tint);
 }
-.ag-outing-heading {
+.ag-parent-heading {
   position: absolute;
   /* Keep the measured width identical on both sides of the fit threshold. */
   inset: 0 0 auto;
 }
-.ag-outing-heading .ag-activity-title > span {
+.ag-parent-heading .ag-activity-title > span {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.ag-outing-heading[data-collapsed="true"] {
+.ag-parent-heading[data-collapsed="true"] {
   inset: auto 0 100%;
   visibility: hidden;
 }
 /* The card grows upward around its title. Nothing else moves. */
-.ag-outing-heading[data-lifted="true"] {
+.ag-parent-heading[data-lifted="true"] {
   visibility: visible;
-  animation: outing-title 0.14s ease-out;
+  animation: parent-title 0.14s ease-out;
 }
-.ag-outing-frame {
+.ag-parent-frame {
   position: absolute;
-  inset: calc(-1 * var(--outing-lift)) 0 0;
+  inset: calc(-1 * var(--parent-lift)) 0 0;
   border-radius: inherit;
   background: inherit;
   outline: 1px dashed var(--ag-outline);
@@ -1640,14 +1776,14 @@ button + .day-places .day-areas {
       color-mix(in srgb, var(--paper) 85%, transparent)
     );
   pointer-events: none;
-  animation: outing-grow 0.14s ease-out;
+  animation: parent-grow 0.14s ease-out;
 }
-@keyframes outing-grow {
+@keyframes parent-grow {
   from {
     top: 0;
   }
 }
-@keyframes outing-title {
+@keyframes parent-title {
   from {
     clip-path: inset(100% 0 0);
   }
@@ -1656,63 +1792,63 @@ button + .day-places .day-areas {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ag-outing-frame,
-  .ag-outing-heading[data-lifted="true"] {
+  .ag-parent-frame,
+  .ag-parent-heading[data-lifted="true"] {
     animation: none;
   }
 }
-.ag-board:not(.ag-list) .ag-region:has(.ag-outing-frame) {
+.ag-board:not(.ag-list) .ag-region:has(.ag-parent-frame) {
   outline: none;
 }
-.ag-region:has(.ag-outing-frame) .ag-outing-edge button {
+.ag-region:has(.ag-parent-frame) .ag-parent-edge button {
   background: transparent;
 }
-.ag-region:has(.ag-outing-frame) .ag-outing-edge svg {
+.ag-region:has(.ag-parent-frame) .ag-parent-edge svg {
   opacity: 0;
 }
-.ag-region:has(.ag-outing-heading[data-lifted="true"]) {
+.ag-region:has(.ag-parent-heading[data-lifted="true"]) {
   z-index: 8;
 }
-.ag-region:has(.ag-outing-heading[data-lifted="true"]) > .ag-suggestions {
+.ag-region:has(.ag-parent-heading[data-lifted="true"]) > .ag-suggestions {
   top: 0;
 }
-.ag-outing-heading[data-compact="true"]:not(:focus-within) {
+.ag-parent-heading[data-compact="true"]:not(:focus-within) {
   max-height: 100%;
   overflow: hidden;
 }
-.ag-outing-heading[data-compact="true"]:not(:focus-within) .ag-activity-title {
+.ag-parent-heading[data-compact="true"]:not(:focus-within) .ag-activity-title {
   clip-path: inset(0 0 max(0px, 100% - 1lh));
 }
-.ag-outing-heading[data-compact="true"]:not(:focus-within) .ag-event-time {
+.ag-parent-heading[data-compact="true"]:not(:focus-within) .ag-event-time {
   visibility: hidden;
 }
-.ag-outing-heading[data-single-line="true"]:not(:focus-within) .ag-event-title {
+.ag-parent-heading[data-single-line="true"]:not(:focus-within) .ag-event-title {
   padding-block: 0;
 }
-.ag-outing-heading[data-single-line="true"]:not(:focus-within) .ag-event-name {
+.ag-parent-heading[data-single-line="true"]:not(:focus-within) .ag-event-name {
   font-size: 0.75rem;
   line-height: 1;
 }
-.ag-outing-heading[data-single-line="true"]:not(:focus-within) .ag-event-name > span {
+.ag-parent-heading[data-single-line="true"]:not(:focus-within) .ag-event-name > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.ag-region:has(.ag-outing-heading[data-single-line="true"]) > .ag-resize {
+.ag-region:has(.ag-parent-heading[data-single-line="true"]) > .ag-resize {
   height: 4px;
 }
-.ag-outing-heading[data-compact="true"]:focus-within {
+.ag-parent-heading[data-compact="true"]:focus-within {
   background: var(--ag-tint);
   z-index: 3;
 }
-.ag-outing-edge button:is(:hover, [aria-expanded="true"]) {
+.ag-parent-edge button:is(:hover, [aria-expanded="true"]) {
   background: var(--ag-outline);
 }
 .ag-visit-focus {
   display: none;
 }
-.ag-outing-visits .ag-region-visit:has(:focus-visible),
-.ag-outing-visits .ag-region-visit:hover {
+.ag-parent-visits .ag-region-visit:has(:focus-visible),
+.ag-parent-visits .ag-region-visit:hover {
   overflow: visible;
   z-index: 3;
 }
@@ -1732,10 +1868,10 @@ button + .day-places .day-areas {
   overflow-wrap: anywhere;
 }
 @container (height < 36px) {
-  .ag-outing-visits .ag-event-title {
+  .ag-parent-visits .ag-event-title {
     justify-content: center;
   }
-  .ag-outing-visits .ag-resize {
+  .ag-parent-visits .ag-resize {
     width: 20px;
     height: 4px;
   }
@@ -1744,20 +1880,20 @@ button + .day-places .day-areas {
   }
 }
 @container (height < 15px) {
-  .ag-outing-visits .ag-event-title .ag-event-name {
+  .ag-parent-visits .ag-event-title .ag-event-name {
     font-size: 0.75rem;
     line-height: 1;
   }
-  .ag-outing-visits .ag-event-name svg {
+  .ag-parent-visits .ag-event-name svg {
     width: 12px;
     height: 12px;
   }
 }
 @container (height < 12px) {
-  .ag-outing-visits .ag-card-copy {
+  .ag-parent-visits .ag-card-copy {
     display: none;
   }
-  .ag-outing-visits .ag-event-title::before {
+  .ag-parent-visits .ag-event-title::before {
     content: "";
     width: 100%;
     height: 3px;

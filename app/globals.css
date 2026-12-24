@@ -650,7 +650,7 @@ button:disabled {
 .leg-icon,
 .planner .ag-event-name > svg,
 .planner .ag-anytime .ag-chip-title > svg:first-child,
-.ag-outing-edge svg {
+.ag-parent-edge svg {
   color: color-mix(in srgb, var(--ag-accent) 60%, var(--ink));
 }
 /* Close buttons, drag handles and the arrows that open something are gray everywhere. */

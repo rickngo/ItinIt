@@ -1,7 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { areaLabel, formatTime, localEndpoint, type VisitItem } from "@/lib/model";
+import { areaLabel, formatTime, localEndpoint } from "@/lib/model";
 import { itemIcon } from "../ui/itemIcons";
 import { categoryNames, iconLabel } from "../ui/items";
 import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
@@ -20,7 +20,7 @@ function LegContent({
   icon: Icon,
 }: {
   list: boolean;
-  span: Positioned<Span<VisitItem>>;
+  span: Positioned<Span>;
   end: number;
   details: VisitDetails;
   icon: LucideIcon;
@@ -69,7 +69,7 @@ function LegContent({
   );
 }
 
-/** One visit or journey leg on the calendar, on its own or inside an outing. */
+/** One visit or journey leg on the calendar, on its own or inside a parent activity. */
 export function VisitCard({
   agenda,
   span,
@@ -77,7 +77,7 @@ export function VisitCard({
   container,
 }: {
   agenda: AgendaState;
-  span: Positioned<Span<VisitItem>>;
+  span: Positioned<Span>;
   baseline: number;
   container?: "region";
 }) {

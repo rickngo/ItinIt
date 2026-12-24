@@ -13,6 +13,7 @@ import { useItineraryNames } from "../travelers/ItineraryNames";
 import { dayPlaces } from "./DayPlaces";
 import { agendaScale, splitSpans, transportSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
+import { useSeparatePlans } from "./useSeparatePlans";
 
 /** What the calendar shows: its plans, days, hours and column widths, and what the traveler may do. */
 export function useAgendaPlan(options: AgendaOptions, available: number) {
@@ -20,10 +21,12 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
   const labels = useItineraryNames();
   const { follows } = settings;
   const { ownClock } = options;
-  const items = useMemo(
+  const own = useMemo(
     () => agendaItems(trip, travelerId, follows, ownClock),
     [trip, travelerId, follows, ownClock],
   );
+  const separate = useSeparatePlans(options, own, selection?.active);
+  const { items } = separate;
   const clock = useMemo(
     () => ownClock ?? travelClock(trip, travelerId ?? follows),
     [trip, travelerId, follows, ownClock],
@@ -31,7 +34,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
   const changes = useMemo(() => clockChanges(clock), [clock]);
   const timed = useMemo(() => items.filter(isTimed).flatMap(transportSpans), [items]);
   const stays = items.filter((item) => item.kind === "stay");
-  const places = useMemo(() => dayPlaces(items), [items]);
+  const places = useMemo(() => dayPlaces(own), [own]);
   const days = useMemo(() => {
     const dates = timed.map((span) => span.item.date);
     return tripDays({
@@ -76,10 +79,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
   ];
   const { layoutDay, placement, cardMinimum } = useMemo(() => agendaScale(hourHeight), [hourHeight]);
   const dayAgenda = useMemo(
-    () =>
-      days.map((day) =>
-        layoutDay(day, timed, splitSpans(trip.splits, day, from * 60, until * 60), from * 60),
-      ),
+    () => days.map((day) => layoutDay(day, timed, splitSpans(trip.splits, day, from * 60, until * 60))),
     [days, layoutDay, timed, trip.splits, from, until],
   );
   const widths = dayAgenda.map(({ columns, regions }) => {
@@ -89,7 +89,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     return !list && columns > 1 ? `max(var(--ag-day-min), ${columns} * var(${lane}))` : "var(--ag-day-min)";
   });
   const hours = Array.from({ length: until - from }, (_, index) => from + index);
-  const hasFlexible = items.some((item) => item.kind === "idea" && !item.blockId);
+  const hasFlexible = items.some((item) => item.kind === "idea" && !item.parentId);
   const selecting = selection?.active;
   const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
   function pick(id: string) {
@@ -104,7 +104,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
           source?.kind === "stay"
             ? stays
             : source?.kind === "idea"
-              ? items.filter((i) => i.kind === "idea" && i.blockId === source.blockId)
+              ? items.filter((i) => i.kind === "idea" && i.parentId === source.parentId)
               : [...items.filter(isTimed), ...trip.splits.map((s) => ({ id: s.id, ...clockFields(s.time) }))];
         return [...rows]
           .sort((a, b) => (a.date + "T" + a.time).localeCompare(b.date + "T" + b.time))
@@ -120,8 +120,9 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
   const canResize = !selecting && !list && !readOnly && Boolean(onResize);
   return {
     ...options,
+    ...separate,
     labels,
-    items,
+    layoutDay,
     clock,
     clockChanges: changes,
     timed,

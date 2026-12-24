@@ -19,7 +19,7 @@ import { durationLabel } from "./AgendaCard";
 
 type Change =
   | { id: string; start?: number; end: number }
-  | { id?: string; day: string; minute: number; blockId?: string };
+  | { id?: string; day: string; minute: number; parentId?: string };
 
 // Project the same edit that will be committed, once per snapped position.
 // This keeps path membership, shifted children and flight clocks in sync.
@@ -42,7 +42,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
         id,
         change.day,
         minuteTime(change.minute),
-        change.blockId,
+        change.parentId,
         undefined,
         travelerId,
       );
@@ -51,9 +51,8 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     if (next !== trip) validateTrip(next);
     const split = next.splits.find((row) => row.id === target);
     const visit = next.visits.find((row) => row.id === target);
-    const block = next.blocks.find((row) => row.id === target);
     const range =
-      (split ?? visit ?? block)?.time ??
+      (split ?? visit)?.time ??
       ("minute" in change &&
         makeRange(
           change.day,
@@ -69,7 +68,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     const entry = planned.filter(isTimed).find((row) => row.id === target);
     const conflicts = split
       ? []
-      : [...next.visits, ...next.blocks].flatMap((row) => {
+      : next.visits.flatMap((row) => {
           if (entry ? !entry.conflictIds.includes(row.id) : !timeOverlaps(range, row.time)) return [];
           const other = planned.find((item) => item.id === row.id);
           if (!other) return [];
@@ -80,7 +79,8 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
           return [itemTitle(other) + " · " + durationLabel(Math.round(minutes))];
         });
     const booked =
-      entry?.booked || (block && next.visits.some((v) => v.regionBlockId === block.id && v.bookings.length));
+      entry?.booked ||
+      (visit?.holds && next.visits.some((v) => v.parentId === visit.id && v.bookings.length));
     return {
       range: rangeLabel(start, end),
       status: conflicts.length ? "Overlaps " + conflicts.join(", ") : "Fits",

@@ -4,6 +4,7 @@ export const designs = {
   daybreak: "Daybreak",
   explorer: "Explorer",
   rosewood: "Rosewood",
+  calm: "Calm (accessible)",
 };
 export type Design = keyof typeof designs;
 

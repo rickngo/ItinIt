@@ -37,7 +37,7 @@
   --frame-today: var(--action);
 }
 /* Daybreak frames the workspace in the swallow's deep blue. */
-:root:not([data-design="rosewood"], [data-design="explorer"]):has(.planner) {
+:root:not([data-design="rosewood"], [data-design="explorer"], [data-design="calm"]):has(.planner) {
   --frame: light-dark(#173a52, #0f2b3f);
   --frame-ink: #fff;
   --frame-muted: #b9cbd8;
@@ -83,6 +83,29 @@
   --selected: light-dark(#dbf0ea, #204741);
   --line: light-dark(#e2e9e7, #344b4a);
   --grid: var(--line);
+  --serif: var(--sans);
+  --place: 680 0.875rem/1.2 var(--sans);
+  --compact-place: 660 0.8125rem/1.2 var(--sans);
+}
+
+/* Calm is the accessible theme: little glare, open letters and text at 7:1. */
+:root[data-design="calm"] {
+  --paper: light-dark(#fdf8ec, #1c1b1a);
+  --canvas: light-dark(#f4ecd9, #292724);
+  --ink: light-dark(#24211c, #f9f3e7);
+  --muted: light-dark(#403b32, #e7e0d2);
+  --action: light-dark(#17426d, #bfdcf8);
+  --action-hover: light-dark(#0d2f51, #deecfb);
+  --alert: light-dark(#85170f, #ffb9ae);
+  --booked: light-dark(#0e5846, #93dfc8);
+  --selected: color-mix(in srgb, var(--action) 13%, var(--paper));
+  --field: light-dark(#6e6656, #988e7e);
+  --line: light-dark(#cfc3a8, #565047);
+  --grid: light-dark(#e2d8c1, #3d3934);
+  --tint-strength: 28%;
+  --outline-strength: 62%;
+  --detail-strength: 15%;
+  --sans: var(--lexend), system-ui, sans-serif;
   --serif: var(--sans);
   --place: 680 0.875rem/1.2 var(--sans);
   --compact-place: 660 0.8125rem/1.2 var(--sans);

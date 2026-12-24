@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { copyTrip, open, read, test } from "./app";
+import { apart } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -279,4 +280,24 @@ test.describe("with a mouse", () => {
     await expect(visit(page, "Morning coffee")).toBeVisible();
     await expect(button(page, "More")).toHaveCount(0);
   });
+});
+
+test("separate plans switch between the groups in every view", async ({ page }) => {
+  await open(page, apart);
+  await expect(visit(page, "Bamboo grove walk")).toBeAttached();
+  const plans = page.getByRole("group", { name: "View plan on 2027-04-06" });
+  await plans.getByRole("button", { name: "Maya" }).tap();
+  await expect(visit(page, "Bamboo grove walk")).toHaveCount(0);
+  await plans.getByRole("button", { name: "You" }).tap();
+  await expect(visit(page, "Bamboo grove walk")).toBeVisible();
+  for (const view of ["One day", "Three days"] as const) {
+    await choose(page, view);
+    await page.getByRole("button", { name: /^Separate plans for You/ }).tap();
+    await plans.getByRole("button", { name: "Maya" }).tap();
+    await expect(visit(page, "Bamboo grove walk")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    // Closing brings the own plan back.
+    await button(page, "Close separate plans").tap();
+    await expect(visit(page, "Bamboo grove walk")).toBeVisible();
+  }
 });

@@ -1,23 +1,35 @@
 "use client";
 
 import type { DragEvent } from "react";
-import { Backpack, Sparkles, TriangleAlert } from "lucide-react";
-import type { IdeaItem, OutingItem } from "@/lib/model";
-import { OutingHeader } from "./OutingHeader";
+import { type LucideIcon, Sparkles } from "lucide-react";
+import type { IdeaItem } from "@/lib/model";
+import { itemIcon } from "../ui/itemIcons";
+import { iconLabel } from "../ui/items";
+import { CardMarks, visitBookingLabel } from "./AgendaCard";
+import { ParentHeader } from "./ParentHeader";
 import { PossibleStops } from "./PossibleStops";
 import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
 import { type Positioned, rangeLabel, type RegionLayout, type Span } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
-/** An outing with the visits inside it. */
-export function RegionCard({
+function ParentName({ title, icon: Icon, hint }: { title: string; icon: LucideIcon; hint: string }) {
+  return (
+    <span className="ag-event-name ag-activity-title">
+      <Icon size={14} aria-hidden="true" data-hint={hint} />
+      <span>{title}</span>
+    </span>
+  );
+}
+
+/** A parent activity with the visits inside it. */
+export function ParentCard({
   agenda,
   span,
   layout,
 }: {
   agenda: AgendaState;
-  span: Positioned<Span<OutingItem>>;
+  span: Positioned<Span>;
   layout: RegionLayout;
 }) {
   const {
@@ -51,35 +63,36 @@ export function RegionCard({
   const day = item.date;
   const { title } = item;
   const suggestions = items.filter(
-    (entry): entry is IdeaItem => entry.kind === "idea" && entry.blockId === item.id,
+    (entry): entry is IdeaItem => entry.kind === "idea" && entry.parentId === item.id,
   );
   const expanded = openRegion === item.id;
   const showSuggestions = suggestions.length > 0 || showAdd || canMove;
   const summaryId = `ag-region-${item.id}`;
-  const label = [title, "Region", rangeLabel(start, end), item.conflict && "Time conflict"]
+  const icon = itemIcon(item.category, item.subcategory);
+  const hint = iconLabel(item.category, item.subcategory);
+  const booking = visitBookingLabel(item);
+  const label = [title, "Parent activity", rangeLabel(start, end), booking, item.conflict && "Time conflict"]
     .filter(Boolean)
     .join(", ");
   const dropInRegion = (event: DragEvent) => {
     const column = event.currentTarget.closest("[data-ag-day]");
     const minute = column ? timeAtDrag(event, column) : start;
-    return { day, minute, blockId: item.id };
+    return { day, minute, parentId: item.id };
   };
   const style = placement({ ...span, start, end }, from * 60, layout.height, 4, 0);
   const childStarts = layout.visits
     .filter((visit) => !dropTarget || visit.item.id !== dropTarget.sourceId)
     .map((visit) => visit.start);
-  if (dropTarget?.blockId === item.id && dropTarget.minute !== undefined) childStarts.push(dropTarget.minute);
+  if (dropTarget?.parentId === item.id && dropTarget.minute !== undefined)
+    childStarts.push(dropTarget.minute);
   const content = (
     <>
-      {item.conflict && (
-        <span className="ag-event-meta">
-          <TriangleAlert size={14} className="ag-conflict" aria-hidden="true" data-hint="Time conflict" />
-        </span>
-      )}
-      <span className="ag-event-name ag-activity-title">
-        <Backpack size={14} aria-hidden="true" data-hint="Outing" />
-        <span>{title}</span>
-      </span>
+      <CardMarks
+        booking={booking}
+        mismatch={!!item.mismatchedBookings[0]?.ticketTime}
+        conflict={item.conflict}
+      />
+      <ParentName title={title} icon={icon} hint={hint} />
       <span className="ag-event-time">{rangeLabel(start, end)}</span>
     </>
   );
@@ -132,7 +145,7 @@ export function RegionCard({
     <article
       data-ag-entry={item.id}
       data-minute={start}
-      className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
+      className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.parentId === item.id ? " ag-over" : ""}`}
       data-held={held === item.id}
       data-lifted={lifted === item.id}
       style={list ? undefined : style}
@@ -143,8 +156,10 @@ export function RegionCard({
       {list ? (
         header
       ) : (
-        <OutingHeader
+        <ParentHeader
           title={title}
+          icon={icon}
+          iconLabel={hint}
           expanded={expanded}
           dragging={!!dropTarget}
           space={((Math.min(...childStarts) - start) / 60) * hourHeight}
@@ -152,9 +167,9 @@ export function RegionCard({
           drag={dragProps(item)}
         >
           {header}
-        </OutingHeader>
+        </ParentHeader>
       )}
-      {list ? visits : <div className="ag-outing-visits">{visits}</div>}
+      {list ? visits : <div className="ag-parent-visits">{visits}</div>}
       {canResize && held === item.id && <ResizeHandle agenda={agenda} span={span} edge="start" />}
       {canResize && <ResizeHandle agenda={agenda} span={span} />}
       {expanded && <PossibleStops agenda={agenda} item={item} id={summaryId} suggestions={suggestions} />}

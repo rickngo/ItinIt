@@ -1,12 +1,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { chooseLook, newActivity, open, test } from "./app";
+import { apart } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 /** Every readable text whose color is too close to what is behind it. */
-const faint = (page: Page) =>
-  page.evaluate(() => {
+const faint = (page: Page, least: number) =>
+  page.evaluate((least) => {
     const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
     const rgba = (color: string) => {
       canvas.clearRect(0, 0, 1, 1);
@@ -51,26 +52,27 @@ const faint = (page: Page) =>
       const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       const large =
         parseFloat(style.fontSize) >= 24 || (parseFloat(style.fontSize) >= 18.66 && +style.fontWeight >= 700);
-      if (ratio < (large ? 3 : 4.5))
+      if (ratio < (large ? least / 1.5 : least))
         found.add(
           `${ratio.toFixed(2)} ${element.tagName}.${element.getAttribute("class")} ${text.slice(0, 30)}`,
         );
     }
     return [...found];
-  });
+  }, least);
 
 test("text is readable in every theme, light and dark", async ({ page }) => {
-  await open(page);
+  await open(page, apart);
   const problems: Record<string, string[]> = {};
   const look = async (screen: string) => {
-    for (const design of ["daybreak", "explorer", "rosewood"])
+    for (const design of ["daybreak", "explorer", "rosewood", "calm"])
       for (const theme of ["light", "dark"]) {
         // The colors come from the styles alone, so there is no need to go through Profile each time.
         await page.evaluate((look) => Object.assign(document.documentElement.dataset, look), {
           design,
           theme,
         });
-        const found = await faint(page);
+        // The accessible theme holds itself to the stricter level.
+        const found = await faint(page, design === "calm" ? 7 : 4.5);
         if (found.length) problems[[screen, design, theme].join(" ")] = found;
       }
   };
@@ -78,11 +80,25 @@ test("text is readable in every theme, light and dark", async ({ page }) => {
     await button(page, tab).click();
     await look(tab);
   }
+  await page.getByRole("button", { name: /^Separate plans for/ }).click();
+  await look("Separate plans");
+  await page.keyboard.press("Escape");
   await page.locator(".ag-event").filter({ hasText: "Pottery studio" }).first().click();
   await expect(button(page, "Close panel")).toBeVisible();
   await look("Visit");
   await button(page, "Profile").click();
   await look("Profile");
+  await page.keyboard.press("Escape");
+  // Its own category colors come only with choosing it.
+  await chooseLook(page, { theme: "Calm (accessible)" });
+  for (const tab of ["Activities", "Itinerary"]) {
+    await button(page, tab).click();
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme);
+      const found = await faint(page, 7);
+      if (found.length) problems[[tab, "Calm chosen", theme].join(" ")] = found;
+    }
+  }
   expect(problems).toEqual({});
 });
 
@@ -99,7 +115,7 @@ test("uses two corner sizes and the same shapes in every theme", async ({ page }
       return [...found].sort();
     });
   const views: Record<string, string[][]> = {};
-  for (const theme of ["Daybreak", "Explorer", "Rosewood"]) {
+  for (const theme of ["Daybreak", "Explorer", "Rosewood", "Calm (accessible)"]) {
     await chooseLook(page, { theme });
     await button(page, "View settings").click();
     (views.Settings ??= []).push(await shapes());
