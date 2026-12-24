@@ -6,6 +6,7 @@ import {
   change,
   choose,
   click,
+  closed,
   dialog,
   done,
   field,
@@ -13,6 +14,7 @@ import {
   focused,
   gone,
   intercept,
+  line,
   noPanel,
   open,
   openRow,
@@ -220,7 +222,8 @@ test("arrow keys move between rows, each with its own details", async () => {
   titles()[1].focus();
   await user.keyboard("{ArrowUp}");
   await shows("Tea ceremony");
-  await change("Address", { Address: "By the park" });
+  await change("Address", { Address: "By the park", Region: "Gion", Subregion: "Shirakawa" });
+  await says(() => line("Address"), /By the park\s*Gion · Shirakawa/);
   await waitFor(async () => {
     const saved = (await read()).activities;
     const address = (name: string) => saved.find((a) => a.name === name)!.address;

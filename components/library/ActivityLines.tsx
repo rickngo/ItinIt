@@ -58,17 +58,19 @@ function ActivityWindowForm({
 
 export function AddressLine({ details, window, disabled }: LineProps<"address">) {
   const { title, location, region, subRegion } = details.values;
-  const area = areaLabel(region, subRegion);
   return (
     <DetailLine
       label="Address"
       icon={<MapPin size={16} />}
-      text={location || area}
+      title={location || region || subRegion}
+      text={location ? areaLabel(region, subRegion) : region && subRegion}
       expanded={window.name === "address"}
       disabled={disabled}
       onOpen={() => window.open("address")}
       end={
-        (location || area) && <Directions icon className="icon" name={title} address={location || region} />
+        (location || region || subRegion) && (
+          <Directions icon className="icon" name={title} address={location || region} />
+        )
       }
     >
       {window.name === "address" && (
