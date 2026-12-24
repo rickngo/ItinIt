@@ -207,7 +207,7 @@ test("unsaved work, a message or closing a panel never moves the calendar", asyn
   expect([await top(), await undo()]).toEqual(before);
 });
 
-test("the calendar and heart of every Library row stay in one place, centered on the row", async ({
+test("the calendar and heart of every Library row are a pair in the middle of it, and stay there", async ({
   page,
 }) => {
   await open(page);
@@ -225,14 +225,17 @@ test("the calendar and heart of every Library row stay in one place, centered on
   await expect(heart).toHaveAttribute("aria-pressed", "true");
   expect([await museum.boundingBox(), await middle(icon)]).toEqual(before);
 
-  const columns = new Set<number>();
+  // The heart sits right above the calendar, and together they are in the middle of the row.
+  const columns: number[] = [];
   for (const row of await rows.filter({ visible: true }).all()) {
     const [, center] = await middle(row);
-    for (const part of await row.locator(".library-schedule, .interest-button").all()) {
-      const [x, y] = await middle(part);
-      columns.add(x!);
-      expect(Math.abs(y! - center!)).toBeLessThanOrEqual(1);
-    }
+    const parts = [];
+    for (const part of await row.locator(".interest-button svg:first-child, .library-schedule svg").all())
+      parts.push(await middle(part));
+    for (const [x] of parts) columns.push(x!);
+    if (parts.length > 1) expect(parts[1]![1]! - parts[0]![1]!).toBeCloseTo(26, 0);
+    const pair = parts.reduce((sum, [, y]) => sum + y!, 0) / parts.length;
+    expect(Math.abs(pair - center!)).toBeLessThanOrEqual(1);
   }
-  expect(columns.size).toBe(2);
+  expect(Math.max(...columns) - Math.min(...columns)).toBeLessThanOrEqual(1);
 });
