@@ -1,6 +1,5 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { clockFields, formatDate, formatTime, localEndpoint, type Path, travelerNames } from "@/lib/model";
 import { Avatar, useTravelerPhotos } from "../ui/Avatar";
@@ -51,46 +50,6 @@ export function SplitMark({ agenda, span, room }: { agenda: AgendaState; span: S
       <SplitDown size={14} aria-hidden="true" />
       {!agenda.overview && <SplitPeople agenda={agenda} path={agenda.shownPath(span.split)} room={room} />}
     </>
-  );
-}
-
-/** Chooses which of the plans to look at. */
-export function SplitSwitch({ agenda, span }: { agenda: AgendaState; span: SplitSpan }) {
-  const { shownPath, showPath } = agenda;
-  const { split, day } = span;
-  const current = shownPath(split);
-  const toggle = useRef<HTMLDivElement>(null);
-  // With more names than fit, the chosen one is always in sight, with a part of the next to click.
-  useLayoutEffect(() => {
-    const row = toggle.current!;
-    const view = row.getBoundingClientRect();
-    const chosen = row.querySelector('[aria-pressed="true"]')!.getBoundingClientRect();
-    const before = view.left + 28 - chosen.left;
-    const after = chosen.right + 28 - view.right;
-    if (before > 0) row.scrollLeft -= before;
-    else if (after > 0) row.scrollLeft += after;
-  }, [current]);
-  return (
-    <div ref={toggle} className="toggle" role="group" aria-label={"View plan on " + day}>
-      {split.paths.map((path) => {
-        const names = planNames(agenda, path);
-        const others = path.travelerIds.length - 1;
-        const first = others > 0 && planNames(agenda, { ...path, travelerIds: path.travelerIds.slice(0, 1) });
-        return (
-          <button
-            key={path.id}
-            type="button"
-            aria-pressed={path === current}
-            aria-label={names}
-            data-hint={names}
-            onClick={() => showPath(split, path)}
-          >
-            <span>{names}</span>
-            <span>{first ? `${first} +${others}` : names}</span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 

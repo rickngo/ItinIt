@@ -228,6 +228,17 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
+/* A thin line between two choices that are both off. The chosen one stands out by itself. */
+.toggle button[aria-pressed="false"] + button[aria-pressed="false"] {
+  position: relative;
+  &::before {
+    position: absolute;
+    inset: 5px auto 5px -1.5px;
+    width: 1px;
+    background: color-mix(in srgb, var(--ink) 35%, transparent);
+    content: "";
+  }
+}
 .toggle button:enabled:hover {
   color: var(--action);
 }

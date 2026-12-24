@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Pencil } from "lucide-react";
-import { periodLabel, planNames, SplitMark, SplitSwitch } from "./SplitParts";
+import { periodLabel, planNames, SplitMark } from "./SplitParts";
+import { SplitSwitch } from "./SplitSwitch";
 import type { SplitSpan } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 

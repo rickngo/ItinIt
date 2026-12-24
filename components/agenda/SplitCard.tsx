@@ -1,10 +1,10 @@
 "use client";
 
 import { type CSSProperties, useEffect, useEffectEvent, useRef } from "react";
-import { Pencil } from "lucide-react";
 import { OtherPlans } from "./OtherPlans";
 import { ResizeHandle } from "./ResizeHandle";
-import { CloseSplit, periodLabel, planNames, SplitMark, SplitSwitch } from "./SplitParts";
+import { CloseSplit, periodLabel, planNames, SplitMark } from "./SplitParts";
+import { SplitSwitch } from "./SplitSwitch";
 import { type SplitSpan, splitEdge } from "./agendaLayout";
 import { panelCover } from "./agendaViewport";
 import type { AgendaState } from "./useAgenda";
@@ -14,20 +14,8 @@ import type { OpenSplit } from "./useSeparatePlans";
 /** The narrowest that another plan's cards stay readable. */
 const readable = 130 + splitEdge;
 
-/** A day this wide holds a switch, where names that don't fit scroll. A narrower one lets it reach further. */
-const switchFits = 180;
-const switchWidth = 300;
-
-/** Keeps a switch inside its day, or finds where a wider one fits. */
-function findSwitch(column: HTMLElement): Pick<OpenSplit, "side" | "width" | "back"> {
-  const day = column.getBoundingClientRect();
-  const { right } = column.closest(".ag-scroll")!.getBoundingClientRect();
-  const width = day.width < switchFits ? switchWidth - day.width : 0;
-  return { side: "switch", width, back: day.right + width > right };
-}
-
 /** Finds room for the other plans beside the day, where they cover nothing of its own. Without any, they switch. */
-function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" | "width" | "back"> {
+function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" | "width"> {
   const box = column.closest<HTMLElement>(".ag-scroll")!;
   const day = column.getBoundingClientRect();
   const view = box.getBoundingClientRect();
@@ -40,7 +28,7 @@ function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" |
   const most = Math.max(left, right);
   if (most >= others * readable) return { side: right >= left ? "right" : "left", width: most };
   if (day.width >= (others + 1) * readable) return { side: "over", width: 0 };
-  return findSwitch(column);
+  return { side: "switch", width: 0 };
 }
 
 /** Separate plans on the grid: a card around one plan, which opens to show the others. */
@@ -88,7 +76,12 @@ export function SplitCard({
       if (!onCard) onClose(false);
     }
     function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        document.querySelector("dialog[open], :popover-open")
+      )
+        return;
       event.preventDefault();
       onClose(true);
     }
@@ -109,7 +102,9 @@ export function SplitCard({
     if (open) return close(true);
     const column = card.current!.closest<HTMLElement>(".ag-column")!;
     const place =
-      settings.phone || onPublicGroup ? findSwitch(column) : findRoom(column, split.paths.length - 1);
+      settings.phone || onPublicGroup
+        ? ({ side: "switch", width: 0 } as const)
+        : findRoom(column, split.paths.length - 1);
     openSplit({ id: split.id, day, ...place });
   }
 
@@ -123,7 +118,6 @@ export function SplitCard({
       data-ag-entry={split.id}
       data-minute={start}
       data-side={side}
-      data-back={open && opened!.back}
       style={
         {
           top: (start / 60 - from) * hourHeight + 2,
@@ -156,7 +150,12 @@ export function SplitCard({
       {open && (
         <div className="ag-split-header" ref={header}>
           {side === "switch" ? (
-            <SplitSwitch agenda={agenda} span={span} />
+            <SplitSwitch
+              agenda={agenda}
+              span={span}
+              onEdit={canEdit ? () => onEditSplit!(split.id) : undefined}
+              onClose={() => close(true)}
+            />
           ) : canEdit ? (
             <button
               type="button"
@@ -169,18 +168,7 @@ export function SplitCard({
           ) : (
             <div>{period}</div>
           )}
-          {side === "switch" && canEdit && (
-            <button
-              type="button"
-              className="tool"
-              aria-label="Edit separate plans"
-              data-hint="Edit separate plans"
-              onClick={() => onEditSplit!(split.id)}
-            >
-              <Pencil size={16} />
-            </button>
-          )}
-          {(side === "switch" || side === "left") && <CloseSplit onClose={() => close(true)} />}
+          {side === "left" && <CloseSplit onClose={() => close(true)} />}
         </div>
       )}
       {open && side !== "switch" && (

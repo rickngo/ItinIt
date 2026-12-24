@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { copyTrip, open, read, test } from "./app";
-import { apart } from "./trips";
+import { allApart, apart } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -293,11 +293,34 @@ test("separate plans switch between the groups in every view", async ({ page }) 
   for (const view of ["One day", "Three days"] as const) {
     await choose(page, view);
     await page.getByRole("button", { name: /^Separate plans for You/ }).tap();
+    // A day among three has room for a menu alone, which stays inside the card.
+    const menu = page.getByRole("button", { name: /^View plan on/ });
+    if (view === "Three days") {
+      const card = (await page.locator(".ag-split-frame").boundingBox())!;
+      const { x, width } = (await menu.boundingBox())!;
+      expect(x).toBeGreaterThanOrEqual(card.x);
+      expect(x + width).toBeLessThanOrEqual(card.x + card.width);
+      await menu.tap();
+    }
     await plans.getByRole("button", { name: "Maya" }).tap();
     await expect(visit(page, "Bamboo grove walk")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     // Closing brings the own plan back.
+    if (view === "Three days") await menu.tap();
     await button(page, "Close separate plans").tap();
     await expect(visit(page, "Bamboo grove walk")).toBeVisible();
   }
+});
+
+test("more separate plans than fit become a menu that stays on the screen", async ({ page }) => {
+  await open(page, allApart("Maya", "Samantha", "Priyanka", "Leonardo", "Nora", "Katherine", "Ivy"));
+  const menu = page.getByRole("button", { name: /^View plan on 2027-04-10/ });
+  await menu.scrollIntoViewIfNeeded();
+  await menu.tap();
+  const choice = page
+    .getByRole("group", { name: "View plan on 2027-04-10" })
+    .getByRole("button", { name: "Ivy" });
+  await expect(choice).toBeInViewport({ ratio: 1 });
+  await choice.tap();
+  await expect(menu).toHaveText("Ivy");
 });

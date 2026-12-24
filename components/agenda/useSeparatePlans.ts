@@ -19,8 +19,6 @@ export type OpenSplit = {
   side: "left" | "right" | "over" | "switch";
   /** How far it reaches over the days beside it. */
   width: number;
-  /** Whether a switch wider than its day reaches over the day before. */
-  back?: boolean;
 };
 
 /** One plan's visits in the period, with the parent activities around them. */
