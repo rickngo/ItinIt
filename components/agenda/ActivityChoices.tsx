@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { CalendarDays, Plus, Search } from "lucide-react";
+import { CalendarDays, MapPinPlus, Search } from "lucide-react";
 import { type AgendaItem, formatDate, reusableActivities, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryColor, colorStyle } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
@@ -139,7 +139,7 @@ export function ActivityChoices({
           onAdd?.(day, time);
         }}
       >
-        <Plus size={16} />
+        <MapPinPlus size={16} />
         <span>New activity</span>
       </button>
     </div>

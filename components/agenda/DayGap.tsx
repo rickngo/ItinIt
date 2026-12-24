@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type MouseEvent, useId, useState } from "react";
-import { Plus } from "lucide-react";
+import { MapPinPlus } from "lucide-react";
 import { TrainPlus } from "../ui/toolIcons";
 import { ActivityChoices } from "./ActivityChoices";
 import { durationLabel } from "./AgendaCard";
@@ -103,7 +103,7 @@ export function DayGap({
               aria-label={`New activity on ${day} at ${clockLabel(start)}`}
               onClick={(event) => onAdd?.(day, minuteTime(pressed(event)))}
             >
-              <Plus size={14} />
+              <MapPinPlus size={14} />
               <span>New activity</span>
             </button>
             {before && after && onTransport && (
