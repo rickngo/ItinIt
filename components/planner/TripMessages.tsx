@@ -22,7 +22,6 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
     interest,
     navigate,
     online,
-    panel,
     panels,
     placed,
     persist,
@@ -104,27 +103,24 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
           </button>
         </div>
       )}
-      {failed &&
-        selected?.id !== failed.id &&
-        placed?.activityId !== failed.id &&
-        panel?.kind !== "general" && (
-          <div className="notice" role="alert">
-            {edits.find(failed.id)?.name} · {failed.error}
-            {edits.find(failed.id) ? (
-              <button
-                className="outline-new"
-                onClick={() => {
-                  navigate(edits.find(failed.id)?.kind === "hotel" ? "hotel" : "activity");
-                  panels.switchTo({ kind: "details", id: failed.id, visits: false, focus: "error" });
-                }}
-              >
-                Review edits
-              </button>
-            ) : (
-              <button onClick={() => edits.discard(failed.id)}>Discard draft</button>
-            )}
-          </div>
-        )}
+      {failed && selected?.id !== failed.id && placed?.activityId !== failed.id && (
+        <div className="notice" role="alert">
+          {edits.find(failed.id)?.name} · {failed.error}
+          {edits.find(failed.id) ? (
+            <button
+              className="outline-new"
+              onClick={() => {
+                navigate(edits.find(failed.id)?.kind === "hotel" ? "hotel" : "activity");
+                panels.switchTo({ kind: "details", id: failed.id, visits: false, focus: "error" });
+              }}
+            >
+              Review edits
+            </button>
+          ) : (
+            <button onClick={() => edits.discard(failed.id)}>Discard draft</button>
+          )}
+        </div>
+      )}
       {tab === "agenda" && agenda.failedSettings && (
         <div role="alert" className="notice">
           Your {agenda.failedSettings} changed for this session. This device couldn’t save it.

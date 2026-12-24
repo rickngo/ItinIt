@@ -13,7 +13,7 @@ import {
 import { ChevronDown } from "lucide-react";
 import { RequiredLabel } from "./RequiredLabel";
 
-export type Suggestion = { id: string; text: ReactNode };
+export type Suggestion = { id: string; text: ReactNode; note?: string };
 
 /** A text field with a list of suggestions, for the mouse and the keyboard alike. */
 export function SuggestField({
@@ -175,6 +175,7 @@ export function SuggestField({
               onClick={() => pick(option)}
             >
               {option.text}
+              {option.note && <small>{option.note}</small>}
             </li>
           ))}
         </ul>

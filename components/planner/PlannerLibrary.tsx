@@ -1,7 +1,6 @@
 "use client";
 
 import { coverage } from "@/lib/accommodation";
-import { reusableActivities } from "@/lib/model";
 import Library, { type LibrarySection } from "../library/Library";
 import Transport from "../transport/Transport";
 import { ProfileSwitch } from "./ProfileSwitch";
@@ -21,6 +20,7 @@ export function PlannerLibrary({
   const {
     actions,
     add,
+    addQuick,
     colors,
     disabled,
     edit,
@@ -102,10 +102,7 @@ export function PlannerLibrary({
       interestDisabled={disabled || interest.disabled}
       onAdd={(kind) => add(null, undefined, kind)}
       onEdit={edit}
-      onUseReusable={(id) => {
-        const activity = reusableActivities(trip).find((a) => a.id === id);
-        if (activity) actions.schedule(activity);
-      }}
+      onQuick={() => void addQuick(workingDay)}
     />
   );
 }

@@ -4,7 +4,6 @@ import {
   agendaItems,
   clockFields,
   newRow,
-  reusableActivities,
   type SavedActivity,
   type Trip,
   validateTrip,
@@ -72,17 +71,6 @@ test("a new visit lasts its usual duration or one hour, and later changes leave 
   longer.activities[0].suggestedDuration = 90;
   expect(only(longer).endTime).toBe("10:45");
   expect(only(moveEntry(longer, only(longer).id, second, "12:00")).endTime).toBe("12:45");
-});
-
-test("a reusable activity makes a new visit every time", () => {
-  const trip = lisbon("Breaks");
-  const pause = reusableActivities(trip)[0];
-  const twice = moveEntry(moveEntry(trip, pause.id, first, "10:00"), pause.id, first, "15:00");
-  expect(visits(twice).map((v) => [v.time, v.endTime])).toEqual([
-    ["10:00", "10:30"],
-    ["15:00", "15:30"],
-  ]);
-  expect(twice.activities).toHaveLength(1);
 });
 
 test("moving a visit keeps its length and never moves what comes after", () => {

@@ -29,8 +29,6 @@ export function LibraryEntry({
   stays,
   scheduled,
   occurrence,
-  reusable,
-  saved,
   actions,
   section,
   full,
@@ -42,14 +40,10 @@ export function LibraryEntry({
   interestDisabled,
   onToggleInterest,
   onEdit,
-  onUseReusable,
   onAddStay,
 }: LibraryRow & {
   occurrence?: Occurrence;
   /** A routine, such as a break, that every trip offers. */
-  reusable: boolean;
-  /** Whether the trip itself holds the activity, as it does once a routine is changed. */
-  saved: boolean;
   actions: ActivityActions;
   section: Exclude<LibrarySection, "transport">;
   full?: boolean;
@@ -61,14 +55,13 @@ export function LibraryEntry({
   interestDisabled: boolean;
   onToggleInterest: (id: string) => void;
   onEdit: (id: string) => void;
-  onUseReusable: (id: string) => void;
   onAddStay: (id?: string) => void;
 }) {
   const sidebarDrag = useSidebarDrag("activity");
   // A heart that was just taken away stays until the pointer or keyboard leaves its row, so nothing moves.
   const [pressed, setPressed] = useState(false);
   const groupActivities = section === "activity";
-  const canLike = a.kind !== "hotel" && (!reusable || saved);
+  const canLike = a.kind !== "hotel";
   const category = iconLabel(a.kind, a.subcategory);
   const people = interestByActivity.get(a.id) ?? [];
   const showInterest = canLike && (full || !!people.length || pressed);
@@ -91,7 +84,6 @@ export function LibraryEntry({
       onClick={() => {
         if (occurrence) onEdit(occurrence.id);
         else if (!full) actions.details(a.id);
-        else if (reusable) onUseReusable(a.id);
         else if (groupActivities) actions.schedule(a);
         else if (!full && section === "hotel") onAddStay(a.id);
         else onEdit(a.id);

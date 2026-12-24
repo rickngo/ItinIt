@@ -221,12 +221,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     addStay: openers.addStay,
   });
   const sideOpen =
-    !!panels.active ||
-    !!placed ||
-    !!stay ||
-    !!journey ||
-    panel?.kind === "general" ||
-    (panel?.kind === "details" && !!selected);
+    !!panels.active || !!placed || !!stay || !!journey || (panel?.kind === "details" && !!selected);
   const unfinished =
     !!entry?.name &&
     !(

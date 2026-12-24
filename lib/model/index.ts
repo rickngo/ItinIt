@@ -9,7 +9,6 @@ export {
   savedTransportModes,
   emptyTrip,
   newRow,
-  reusableActivities,
 } from "./trip";
 export {
   type Category,

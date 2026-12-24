@@ -5,7 +5,6 @@ import {
   type AgendaItem,
   isPlacedActivity,
   type PlacedActivity,
-  reusableActivities,
   savedActivities,
   type Trip,
 } from "@/lib/model";
@@ -91,7 +90,6 @@ export function mismatchedActivity(plan: PlacedActivity, id: string) {
 }
 
 export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<string, ActivityInterest[]>) {
-  const routines = new Set(reusableActivities(trip).map((a) => a.id));
   const placements = new Map<string, PlacedActivity[]>();
   for (const v of entries) {
     if (!isPlacedActivity(v)) continue;
@@ -102,7 +100,7 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
     }
   }
   return savedActivities(trip)
-    .filter((a) => !routines.has(a.id) && (a.kind === "activity" || a.kind === "food"))
+    .filter((a) => a.kind === "activity" || a.kind === "food")
     .map((a) => {
       const visits = (placements.get(a.id) ?? []).sort((x, y) =>
         (x.date + x.time).localeCompare(y.date + y.time),

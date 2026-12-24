@@ -15,7 +15,9 @@ import {
 import { applyItem, moveEntry, resizeSplit, startEntry } from "@/lib/planning";
 import { message } from "../ui/message";
 import { minuteTime, rangeLabel } from "./agendaLayout";
+import { quickItem } from "../visits/quickItems";
 import { durationLabel } from "./AgendaCard";
+import { QUICK_ITEM } from "./agendaDrag";
 
 type Change =
   | { id: string; start?: number; end: number }
@@ -36,6 +38,10 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
           : source
             ? applyItem(trip, { ...source, endTime: minuteTime(change.end) })
             : resizeSplit(trip, change.id, minuteTime(change.end));
+    } else if (id === QUICK_ITEM) {
+      const item = quickItem(change.day, minuteTime(change.minute), "Quick item", change.parentId);
+      next = applyItem(trip, item, travelerId);
+      target = next.visits.at(-1)?.id;
     } else if (id) {
       next = moveEntry(
         trip,

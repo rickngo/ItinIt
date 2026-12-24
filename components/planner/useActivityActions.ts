@@ -46,7 +46,6 @@ export function useActivityActions({
     edits,
     selected: selected?.id ?? placed?.activityId ?? panels.active?.initial.activityId,
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
-    manage: () => panels.switchTo({ kind: "general" }),
     create: async (name, added) => {
       const next = applyItem(trip, { ...blankItem(null, null, "activity"), title: name });
       const id = next.activities.at(-1)!.id;
@@ -85,7 +84,7 @@ export function useActivityActions({
           notes: "",
           title: values.title,
           suggestedDuration: Number(values.duration) || undefined,
-          time: a.id.startsWith("reusable-activity-") ? "09:00" : null,
+          time: null,
         },
       });
     },

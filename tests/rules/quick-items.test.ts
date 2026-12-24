@@ -11,6 +11,8 @@ import {
   removePlan,
   reverseEdit,
 } from "../../lib/planning";
+import { QUICK_ITEM } from "../../components/agenda/agendaDrag";
+import { placementPreview } from "../../components/agenda/agendaPreview";
 import { apart, lisbon, plan } from "../trips";
 
 const [first, second] = ["2027-05-05", "2027-05-06"];
@@ -82,4 +84,14 @@ test("a quick item can’t be unplanned, so it stays where others go back to the
 test("a quick item isn’t changed along with saved activities", () => {
   const trip = quick(lisbon("Quick"));
   expect(() => editActivities(trip, [trip.activities[0]!.id], { category: "food" })).toThrow(/Choose saved/);
+});
+
+test("a dragged quick item says whether it fits, also inside a parent activity", () => {
+  const trip = plan(lisbon("Quick"), "Alfama", first, "09:00", { endTime: "13:00", holds: true });
+  const items = agendaItems(trip);
+  const at = (minute: number, parentId?: string) =>
+    placementPreview(trip, items, { id: QUICK_ITEM, day: first, minute, parentId });
+  expect(at(840)).toMatchObject({ range: "2:00–3:00 PM", status: "Fits" });
+  expect(at(600)).toMatchObject({ conflict: true });
+  expect(at(600, items[0]!.id)).toMatchObject({ status: "Fits" });
 });

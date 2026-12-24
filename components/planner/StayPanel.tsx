@@ -1,8 +1,9 @@
 "use client";
 
+import { quickItem } from "../visits/quickItems";
 import { useState } from "react";
 import { dateRange } from "@/lib/accommodation";
-import { libraryItem, newId, reusableActivities, type StayItem, stayOptions, type Trip } from "@/lib/model";
+import { type StayItem, stayOptions, type Trip } from "@/lib/model";
 import { chooseHotel, saveStay } from "@/lib/planning";
 import { savedDetails } from "../library/activityDetails";
 import { EditProblem } from "../library/ActivityFields";
@@ -67,17 +68,18 @@ export function StayPanel({
   };
   /** Starts a visit for arriving or leaving, at the hour planned for it. */
   function schedule(hotel: string, kind: "check-in" | "check-out", time?: string) {
-    const routine = reusableActivities(trip).find((a) => a.id === "reusable-activity-" + kind)!;
+    const arriving = kind === "check-in";
     panels.visit({
       kind: "item",
       fresh: true,
       base: trip,
       travelerId,
       initial: {
-        ...libraryItem(trip, routine),
-        id: newId(),
-        date: kind === "check-in" ? stay.checkIn : stay.checkOut,
-        time: time || (kind === "check-in" ? "15:00" : "11:00"),
+        ...quickItem(
+          arriving ? stay.checkIn : stay.checkOut,
+          time || (arriving ? "15:00" : "11:00"),
+          arriving ? "Check in" : "Check out",
+        ),
         notes: detailsOf(hotel).values.title,
       },
     });

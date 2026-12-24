@@ -48,12 +48,7 @@ export function editActivities(trip: Trip, ids: string[], changes: ActivityChang
   if (!selected.size) throw Error("Choose activities to edit.");
   for (const a of next.activities) {
     if (!selected.delete(a.id)) continue;
-    if (
-      a.kind === "hotel" ||
-      a.kind === "transport" ||
-      a.itineraryOnly ||
-      a.id.startsWith("reusable-activity-")
-    )
+    if (a.kind === "hotel" || a.kind === "transport" || a.itineraryOnly)
       throw Error("Choose saved activities or meals.");
     if (changes.category && changes.category !== a.kind) {
       a.kind = changes.category;

@@ -2,7 +2,6 @@ import {
   type ItemDraft,
   libraryItem,
   newRow,
-  reusableActivities,
   savedActivities,
   type SavedActivity,
   type Trip,
@@ -10,20 +9,17 @@ import {
 import type { ActivityDetails } from "../library/activityDetails";
 import { itemValues, valuesToItem } from "../library/useActivityEdits";
 import { blankItem } from "../ui/items";
+import { named, usualQuickItems } from "./quickItems";
 
 type Revise = (change: (draft: ItemDraft) => ItemDraft) => void;
 
 /** The saved activity that something new is a visit to, or a new one that its name will make. */
 export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
-  // The name of a quick item is only its own.
-  const saved = draft.itineraryOnly
-    ? []
-    : [
-        ...savedActivities(trip).filter((a) => a.kind === "activity" || a.kind === "food"),
-        ...reusableActivities(trip).filter((a) => !trip.activities.some((b) => b.id === a.id)),
-      ];
+  const saved = savedActivities(trip).filter((a) => a.kind === "activity" || a.kind === "food");
+  const quick = !!draft.itineraryOnly;
   const query = draft.title.trim().toLowerCase();
-  const called = saved.filter((a) => a.name.toLowerCase() === query);
+  // The name of a quick item is only its own.
+  const called = quick ? [] : saved.filter((a) => a.name.toLowerCase() === query);
   const placed = new Set([
     ...trip.dayIdeas.map((idea) => idea.activityId),
     ...trip.visits.flatMap((visit) =>
@@ -62,6 +58,16 @@ export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
     change: (changes) =>
       revise((item) => ({ ...item, ...valuesToItem({ ...itemValues(item), ...changes }) })),
   };
+  if (quick)
+    return {
+      matches: usualQuickItems
+        .filter(({ name }) => name.toLowerCase().includes(query) && name.toLowerCase() !== query)
+        .map(({ name, minutes }) => ({ id: name, text: name, note: minutes + " min" })),
+      unclear: false,
+      settle,
+      pick: (name: string) => revise((item) => named(item, name)),
+      rename: (name: string) => revise((item) => named(item, name)),
+    };
   return {
     matches: matches.map((a) => ({
       id: a.id,

@@ -4,7 +4,6 @@ import {
   type ItemDraft,
   libraryItem,
   MAX_SUGGESTED_DURATION,
-  reusableActivities,
   type SavedActivity,
   type Trip,
 } from "@/lib/model";
@@ -112,8 +111,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
   const sending = useRef(false);
   const key = (id: string) => JSON.stringify([trip.id, id]);
   const draft = (id: string) => pending[key(id)];
-  const all = [...trip.activities, ...reusableActivities(trip)];
-  const find = (id: string) => all.find((a) => a.id === id);
+  const find = (id: string) => trip.activities.find((a) => a.id === id);
   const drafts = Object.values(pending).filter((d) => draft(d.id) === d);
   const next = drafts.filter((d) => !d.error && d.due < Infinity).sort((a, b) => a.due - b.due)[0];
 

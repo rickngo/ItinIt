@@ -15,7 +15,6 @@ import {
   newId,
   newRow,
   pathFor,
-  reusableActivities,
   shiftRange,
   stayOptions,
   type PlacedActivity,
@@ -83,7 +82,6 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
   const planned = agendaItems(trip).find((i) => i.id === draft.id);
   const original: ItemDraft | undefined = planned;
   let a = t.activities.find((a) => a.id === (draft.activityId ?? draft.id));
-  const reusable = a ? undefined : reusableActivities(t).find((entry) => entry.id === draft.activityId);
   const choice = !!draft.options?.length;
   // Editing a choice changes the slot label. Its candidate places have their own identities.
   const reuseMode =
@@ -94,7 +92,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
     const fields = activityFields(t, draft);
     if (a) Object.assign(a, fields);
     else {
-      a = { ...newRow(t, reusable?.id), ...fields };
+      a = { ...newRow(t), ...fields };
       if (!choice) t.activities.push(a);
     }
   }
@@ -301,7 +299,7 @@ export function moveEntry(
     s.checkOut = addDays(date, nights);
     return finishTravelEdit(trip, t);
   }
-  const a = reusableActivities(t).find((a) => a.id === id) ?? t.activities.find((a) => a.id === id);
+  const a = t.activities.find((a) => a.id === id);
   const item: ItemDraft | undefined = a ? libraryItem(t, a) : agendaItems(t).find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
   if (v && !time && (v.bookings.length || v.plan.kind === "choice" || v.notes || v.route))

@@ -65,24 +65,3 @@ export function emptyTrip({ id, title, destination, startDate, endDate, timeZone
 export function newRow(trip: Trip, key = newId()) {
   return { id: key, tripId: trip.id, revision: 1 };
 }
-
-export function reusableActivities(trip: Trip): SavedActivity[] {
-  const routines = [
-    ["break", "Break", 30],
-    ["freshen-up", "Freshen Up", 30],
-    ["check-in", "Check In", 15],
-    ["check-out", "Check Out", 15],
-  ] as const;
-  return routines.map(([key, name, minutes]) => {
-    const id = `reusable-activity-${key}`;
-    const saved = trip.activities.find((activity) => activity.id === id);
-    if (saved) return { ...saved, suggestedDuration: saved.suggestedDuration ?? minutes };
-    return {
-      suggestedDuration: minutes,
-      ...newRow(trip, id),
-      name,
-      kind: "activity",
-      regionId: null,
-    };
-  });
-}

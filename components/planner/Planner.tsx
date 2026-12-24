@@ -17,7 +17,6 @@ import "../trips/welcome.css";
 import { useMemo, useState } from "react";
 import { askedPlace } from "@/lib/address";
 import { cloudConfigured } from "@/lib/cloud";
-import { ManageGeneral } from "../library/ManageGeneral";
 import { AgendaView } from "./AgendaView";
 import { NextUp } from "../phone/NextUp";
 import { PhoneHeader } from "../phone/PhoneHeader";
@@ -85,7 +84,6 @@ function Planning(props: PlannerProps) {
   const planner = usePlanner(props);
   const recovery = useRecovery(planner);
   const {
-    actions,
     compact,
     disabled,
     jump,
@@ -175,16 +173,6 @@ function Planning(props: PlannerProps) {
                   )}
                   {journey && panel?.kind === "journey" && (
                     <JourneyPanel key={panel.serial} planner={planner} target={panel} journey={journey} />
-                  )}
-                  {panel?.kind === "general" && (
-                    <aside className="activity-panel" aria-label="Reusable activities">
-                      <ManageGeneral
-                        trip={trip}
-                        actions={actions}
-                        busy={disabled}
-                        close={() => panels.switchTo()}
-                      />
-                    </aside>
                   )}
                   <EditorPanels planner={planner} />
                 </div>

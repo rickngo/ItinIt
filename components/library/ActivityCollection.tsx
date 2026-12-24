@@ -62,7 +62,6 @@ export default function ActivityCollection({
   search,
   layout,
   filters,
-  routines,
 }: {
   trip: Trip;
   rows: ActivityRow[];
@@ -80,7 +79,6 @@ export default function ActivityCollection({
   search: ReactNode;
   layout: ReactNode;
   filters: ReactNode;
-  routines: ReactNode;
 }) {
   const creating = !!actions.entry;
   const createButton = useRef<HTMLButtonElement>(null);
@@ -355,7 +353,6 @@ export default function ActivityCollection({
           {!shown.length && !pinned.length && (
             <p>{rows.length ? "No matching activities." : "Add a name to save your first activity."}</p>
           )}
-          {routines}
         </div>
       </div>
     </section>

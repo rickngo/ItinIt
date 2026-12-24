@@ -8,7 +8,6 @@ import {
   type AgendaItem,
   type Journey,
   journeysFor,
-  reusableActivities,
   savedActivities,
   stayOptions,
   staysFor,
@@ -26,7 +25,7 @@ import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
 import { activityRows, type ActivityView, type Column, compare, matches, sortChoices } from "./activityRows";
 import { HotelCollection, type HotelOrder } from "./HotelCollection";
-import { ReusableActivities } from "./ReusableActivities";
+import { QuickItemRow } from "./QuickItemRow";
 import { LibraryEntry, type LibraryRow, type Occurrence } from "./LibraryEntry";
 import { QuickActivity } from "./QuickActivity";
 
@@ -64,7 +63,7 @@ export default function Library({
   travelerId,
   memory,
   onEdit,
-  onUseReusable,
+  onQuick,
   onAdd,
   disabled,
   full,
@@ -93,7 +92,8 @@ export default function Library({
   interestDisabled: boolean;
   trip: Trip;
   onEdit: (id: string) => void;
-  onUseReusable: (id: string) => void;
+  /** Opens a quick item for the itinerary, to be named. */
+  onQuick: () => void;
   onAdd: (kind: Category) => void;
   colors: Palette;
   disabled: boolean;
@@ -132,8 +132,6 @@ export default function Library({
     hotelFilters.category.length ||
     Object.values(filters ?? {}).some((f) => f.length),
   );
-  const reusable = section === "activity" ? reusableActivities(trip) : [];
-  const reusableIds = new Set(reusable.map((a) => a.id));
   const sectionItems = savedActivities(trip).filter((a) =>
     mixed ? a.kind !== "transport" : (a.kind === "food" ? "activity" : a.kind) === section,
   );
@@ -143,8 +141,7 @@ export default function Library({
         .filter((row) => row.search.toLowerCase().includes(query.trim().toLowerCase()))
         .sort((a, b) => a.order - b.order)
     : [];
-  const persistedIds = new Set(sectionItems.map((a) => a.id));
-  const library = [...sectionItems.filter((a) => !reusableIds.has(a.id)), ...(full ? reusable : [])]
+  const library = sectionItems
     .map((a) => {
       const visits = trip.visits.filter((v) =>
         v.plan.kind === "activity" ? v.plan.activityId === a.id : v.plan.candidateActivityIds.includes(a.id),
@@ -164,7 +161,7 @@ export default function Library({
     })
     .filter(({ a, regionName }) =>
       a.kind !== "hotel"
-        ? reusableIds.has(a.id) || matching.has(a.id)
+        ? matching.has(a.id)
         : (!query ||
             [a.name, regionName, a.subRegion, a.address]
               .join(" ")
@@ -177,11 +174,10 @@ export default function Library({
     const order = compare(matching.get(x.a.id)?.[sort] ?? x.a.name, matching.get(y.a.id)?.[sort] ?? y.a.name);
     return sortOrder === "az" ? order : -order;
   });
-  const templates = sortedLibrary.filter(({ a }) => reusableIds.has(a.id));
   const grouped = groupActivities || (!full && section === "hotel");
-  const planned = sortedLibrary.filter(({ a, scheduled }) => grouped && !reusableIds.has(a.id) && scheduled);
+  const planned = sortedLibrary.filter(({ scheduled }) => grouped && scheduled);
   const available = sortedLibrary.filter(
-    ({ a, scheduled, flexible }) => !reusableIds.has(a.id) && (!grouped || (!scheduled && !flexible.length)),
+    ({ scheduled, flexible }) => !grouped || (!scheduled && !flexible.length),
   );
 
   const anytime = sortedLibrary
@@ -204,18 +200,10 @@ export default function Library({
     interestDisabled,
     onToggleInterest,
     onEdit,
-    onUseReusable,
     onAddStay,
   };
   const renderEntry = (row: LibraryRow, occurrence?: Occurrence) => (
-    <LibraryEntry
-      key={occurrence?.id ?? row.a.id}
-      {...row}
-      occurrence={occurrence}
-      reusable={reusableIds.has(row.a.id)}
-      saved={persistedIds.has(row.a.id)}
-      {...shared}
-    />
+    <LibraryEntry key={occurrence?.id ?? row.a.id} {...row} occurrence={occurrence} {...shared} />
   );
 
   const searchLabel = mixed
@@ -320,15 +308,6 @@ export default function Library({
           setSortOrder((descending ?? (sort === key && sortOrder === "az")) ? "za" : "az");
           setActivities({ ...activities, sort: key });
         }}
-        routines={
-          <details className="activity-submenu">
-            <summary>Reusable activities</summary>
-            <button className="activity-link" onClick={actions.manage}>
-              Manage
-            </button>
-            <div className="activity-submenu-items">{templates.map((row) => renderEntry(row))}</div>
-          </details>
-        }
       />
     );
   if (full)
@@ -425,14 +404,6 @@ export default function Library({
           </details>
         )}
         {!grouped && available.map((row) => renderEntry(row))}
-        {groupActivities && !mixed && (
-          <ReusableActivities
-            activities={reusable}
-            disabled={disabled}
-            onUse={onUseReusable}
-            onManage={actions.manage}
-          />
-        )}
         {journeys.length > 0 && (
           <details className="activity-submenu journeys" open>
             <summary>
@@ -453,6 +424,7 @@ export default function Library({
           </p>
         )}
       </div>
+      {groupActivities && <QuickItemRow disabled={disabled} open={onQuick} />}
     </section>
   );
 }

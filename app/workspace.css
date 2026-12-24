@@ -484,37 +484,6 @@ textarea::placeholder {
 #planning-sidebar .interest-button.compact {
   right: 0;
 }
-.general .activity-submenu-items button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 36px;
-  padding: 6px 2px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  overflow-wrap: anywhere;
-  cursor: grab;
-}
-.general .activity-submenu-items button:hover {
-  background: var(--selected);
-}
-.general .activity-submenu-items svg {
-  flex: none;
-  color: var(--muted);
-}
-.general .activity-submenu-items small {
-  margin-left: auto;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.general .activity-submenu-items .manage-general {
-  color: var(--action);
-  font-weight: 650;
-  cursor: pointer;
-}
 #planning-sidebar h3 {
   font-size: 0.75rem;
   margin: 10px 0 3px;

@@ -197,7 +197,7 @@ test("a stay's check-in goes on the calendar at the planned arrival", async () =
   await click("Add check-in to the itinerary");
   await says(() => line("Day and time"), /9:30–9:45 PM/);
   await click(/^Add to /, await panel());
-  await screen.findByRole("button", { name: /^Check In,.*9:30–9:45 PM/ });
+  await screen.findByRole("button", { name: /^Check in,.*9:30–9:45 PM/ });
 });
 
 test("a booking and price follow the hotel, a fee keeps the price's dates, and a wrong link is shown", async () => {

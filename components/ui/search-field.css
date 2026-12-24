@@ -69,3 +69,8 @@
   border-radius: var(--radius);
   background: var(--selected);
 }
+
+.search-field-list small {
+  margin-left: auto;
+  color: var(--muted);
+}

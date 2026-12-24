@@ -7,6 +7,7 @@ import { EditProblem } from "../library/ActivityFields";
 import { NameHeading, NewNameHeading } from "../library/NameHeading";
 import { PanelHeader } from "../library/PanelHeader";
 import { useOpenWindow } from "../ui/DetailLine";
+import { lookOf } from "../ui/items";
 import { message } from "../ui/message";
 import { SuggestField } from "../ui/SuggestField";
 import { useNewVisit } from "../visits/useNewVisit";
@@ -30,13 +31,13 @@ export function NewVisitPanel({
   const { colors, disabled, edit, edits, panelFocus, panels, renderInterest, saveItem, travelerId, trip } =
     planner;
   const { initial: draft, base } = editor;
-  const [fromSaved] = useState(!!draft.activityId);
+  const quick = !!draft.itineraryOnly;
+  const [hasName] = useState(!!draft.activityId || (quick && !!draft.title));
   const [error, setError] = useState("");
   const revise = (change: (item: ItemDraft) => ItemDraft) => panels.revise(editor, change);
   const window = useOpenWindow<VisitWindowName>(editor.open);
   const visit = useNewVisit(trip, draft, revise);
   const activity = draft.activityId && !draft.options ? edits.find(draft.activityId) : undefined;
-  const quick = !!draft.itineraryOnly;
   const details = quick
     ? undefined
     : activity
@@ -77,10 +78,10 @@ export function NewVisitPanel({
     >
       <PanelHeader
         title={
-          fromSaved ? (
+          hasName ? (
             <NameHeading
               name={details?.values.title.trim() || draft.title}
-              kind={draft.category}
+              kind={lookOf(draft)}
               subcategory={draft.subcategory}
               colors={colors}
               disabled={busy}

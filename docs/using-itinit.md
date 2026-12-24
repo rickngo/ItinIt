@@ -20,7 +20,7 @@ Choose **Select**, above the list's icons, then **Edit activities** for shared c
 
 Press an activity, stay or journey to see its details, and press a line to change it. **Done** or a click elsewhere saves it, and Escape puts it back. The pencil changes the name. Close something new with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save drafts before reloading the page.
 
-For something small, such as a walk or picking up a rental car, press the plus at the top of a day or **Choose activity** in free time, type a name and press Enter. This **quick item** is only on the itinerary. **Save as activity** in its panel puts it in your lists.
+For something small, such as a walk or picking up a rental car, press the plus at the top of a day or **Choose activity** in free time, type a name and press Enter. You can also drag **Quick item** onto the calendar from the bottom of the sidebar. It is only on the itinerary. **Save as activity** in its panel puts it in your lists.
 
 If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
 

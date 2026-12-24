@@ -112,7 +112,7 @@ Allow inline edits to name, region, subregion, category, subcategory, usual dura
 
 After adding an activity, open its details panel and show it once at the top of **Recently added**, newest first. Give this section a heading and a small gap before the rest of the list. Keep each new activity visible even if it falls outside the current search or filters and label those exceptions. Keep the current filters and sort order intact. Dismissing the section or leaving Activities returns the entries to their usual positions and applies the filters. Never dismiss the section on a timer.
 
-In the itinerary’s Activities sidebar, list **Reusable activities** as a collapsed group after the saved activities. Selecting an item opens scheduling. Dragging it onto the agenda uses its default duration. Start **Break** and **Freshen Up** at 30 minutes each and **Check In** and **Check Out** at 15 minutes each. Use **Manage** to customize entries and their defaults. Keep them separate from researched ideas. Travelers can adjust each scheduled visit independently.
+At the bottom of the itinerary’s Activities sidebar, **Quick item** stays in view under the list. Drag it onto a day or time, or press it, and then name it. It suggests **Break** and **Freshen up**, which last 30 minutes, and **Check in** and **Check out**, which last 15. Another name lasts an hour. There are no reusable activities beside these.
 
 Show details in a right-hand panel. Leave the list usable and preserve its filters and scroll position. Selecting another activity updates the same panel. Support keyboard navigation between activities. Offer a direct scheduling action on each row. The panel lists the activity’s visits, and each opens in the same panel.
 

@@ -200,41 +200,6 @@ test("a visit that fails to save keeps its form, and Undo takes back only that v
   expect((await read()).activities).toEqual(sampleTrip.activities);
 });
 
-test("a reusable activity makes a new visit every time, and its changes move none of them", async () => {
-  await open();
-  await user.click(await screen.findByText(/^Reusable/, { selector: "summary *, summary" }));
-  const reusable = await screen.findByRole("group", { name: "Reusable activities" });
-  expect(
-    within(reusable)
-      .getAllByRole("button")
-      .map((each) => each.textContent),
-  ).toEqual([
-    expect.stringMatching(/Break\s*30 min/),
-    expect.stringMatching(/Freshen Up\s*30 min/),
-    expect.stringMatching(/Check In\s*15 min/),
-    expect.stringMatching(/Check Out\s*15 min/),
-    "Manage",
-  ]);
-  await click("Manage");
-  await fill("Name", "Rest", (await panel()).querySelector<HTMLElement>(".fields")!);
-  await fill("Usual duration (min)", "40", (await panel()).querySelector<HTMLElement>(".fields")!);
-  await screen.findByText(/Usual duration saved/);
-  await click("Close panel");
-  const before = await read();
-  for (const time of ["09:00", "12:00"]) {
-    await click(/Rest.*40 min/);
-    await fill("Start time", time);
-    await waitFor(async () => expect((await field("End time")).value).toBe(time.slice(0, 2) + ":40"));
-    await done();
-    await click(/^Add to /, await panel());
-    if (time === "12:00") await click("Keep overlap");
-    await noPanel();
-  }
-  const after = await read();
-  expect(after.visits).toHaveLength(before.visits.length + 2);
-  expect(after.visits.slice(0, before.visits.length)).toEqual(before.visits);
-});
-
 test("an activity can be named and canceled, and deleting it asks first", async () => {
   await open();
   await click("Activities");
@@ -370,7 +335,7 @@ test("free time opens by keyboard, nearby areas first, and Escape gives the curs
   const search = await field("Search saved activities");
   await focused(search);
   const areas = within(await popup()).getAllByRole("heading");
-  expect([areas[0].textContent, areas.at(-1)!.textContent]).toEqual(["Higashiyama", "Reusable"]);
+  expect(areas[0].textContent).toBe("Higashiyama");
   await user.keyboard("{Escape}");
   await focused(gap);
   await click("New activity on 2027-04-05 at 11:30 AM");
@@ -439,11 +404,11 @@ test("groups in the Library open and close on their own", async () => {
     [...document.querySelectorAll<HTMLDetailsElement>("#planning-sidebar details")].find((d) =>
       d.querySelector("summary")!.textContent!.startsWith(name),
     )!;
-  const states = () => ["Unplanned", "Scheduled", "Reusable"].map((name) => group(name).open);
-  expect(states()).toEqual([true, false, false]);
+  const states = () => ["Unplanned", "Scheduled"].map((name) => group(name).open);
+  expect(states()).toEqual([true, false]);
   await user.click(group("Scheduled").querySelector("summary")!);
   await user.click(group("Unplanned").querySelector("summary")!);
-  expect(states()).toEqual([false, true, false]);
+  expect(states()).toEqual([false, true]);
   within(group("Scheduled")).getByText("Kiyomizu-dera");
 });
 

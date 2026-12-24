@@ -515,6 +515,42 @@ button.settings-row:hover .settings-value {
     width: 20px;
     height: 20px;
   }
+  #planning-sidebar .ideas {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  /* Always in view, under the list. */
+  #planning-sidebar .quick-item-row {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    position: sticky;
+    bottom: -12px;
+    flex: none;
+    min-height: 48px;
+    margin: auto -14px -12px;
+    padding: 0 14px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--sidebar);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+  }
+  #planning-sidebar .quick-item-row:enabled:hover {
+    background: var(--selected);
+  }
+  #planning-sidebar .quick-item-row > .lucide-circle-dot {
+    justify-self: center;
+    color: var(--muted);
+  }
+  #planning-sidebar .quick-item-row > .library-grip {
+    left: 1px;
+  }
   #planning-sidebar .library-grip {
     position: absolute;
     left: -13px;
@@ -561,7 +597,7 @@ button.settings-row:hover .settings-value {
   }
   /* Names lead. Dragging appears on approach. */
   @media (hover: hover) {
-    #planning-sidebar .interest-row:not(:hover, :focus-within) .library-grip {
+    #planning-sidebar :is(.interest-row, .quick-item-row):not(:hover, :focus-within) .library-grip {
       opacity: 0;
     }
   }

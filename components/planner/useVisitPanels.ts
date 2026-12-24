@@ -66,13 +66,7 @@ export type DetailsTarget = {
   visits: boolean;
   focus?: "name" | "error";
 };
-type Panel =
-  | PlacedTarget
-  | StayTarget
-  | JourneyTarget
-  | DetailsTarget
-  | { kind: "general" }
-  | { kind: "visit"; id: string };
+type Panel = PlacedTarget | StayTarget | JourneyTarget | DetailsTarget | { kind: "visit"; id: string };
 
 /** Something on the itinerary. Opening it again starts it afresh. */
 const saving = (panel: Panel): panel is PlacedTarget | StayTarget | JourneyTarget =>

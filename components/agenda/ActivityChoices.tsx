@@ -2,14 +2,7 @@
 
 import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, CircleDot, MapPinPlus, Search } from "lucide-react";
-import {
-  type AgendaItem,
-  formatDate,
-  reusableActivities,
-  type SavedActivity,
-  savedActivities,
-  type Trip,
-} from "@/lib/model";
+import { type AgendaItem, formatDate, type SavedActivity, savedActivities, type Trip } from "@/lib/model";
 import { categoryColor, colorStyle } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
 import { clockLabel, minuteTime } from "./agendaLayout";
@@ -17,10 +10,8 @@ import type { AgendaState } from "./useAgenda";
 
 type Group = { name: string; activities: SavedActivity[] };
 
-/** Saved activities by region. Regions near the free time come first, reusable activities last. */
+/** Saved activities by region. Regions near the free time come first. */
 export function choiceGroups(trip: Trip, query: string, nearby: string[], placed: Set<string>): Group[] {
-  const reusable = reusableActivities(trip);
-  const isReusable = new Set(reusable.map((a) => a.id));
   const text = query.trim().toLowerCase();
   const regions = new Map(trip.regions.map((r) => [r.id, r.name]));
   const region = (a: SavedActivity) => regions.get(a.regionId ?? "") ?? "";
@@ -28,11 +19,11 @@ export function choiceGroups(trip: Trip, query: string, nearby: string[], placed
     [a.name, region(a), a.subRegion].join(" ").toLowerCase().includes(text);
   const byRegion = new Map<string, SavedActivity[]>();
   for (const a of savedActivities(trip)) {
-    if (!["activity", "food"].includes(a.kind) || isReusable.has(a.id) || !matches(a)) continue;
+    if (!["activity", "food"].includes(a.kind) || !matches(a)) continue;
     byRegion.set(region(a), [...(byRegion.get(region(a)) ?? []), a]);
   }
   const near = (name: string) => (nearby.includes(name) ? nearby.indexOf(name) : nearby.length);
-  const groups = [...byRegion]
+  return [...byRegion]
     .sort(([a], [b]) => Number(!a) - Number(!b) || near(a) - near(b) || a.localeCompare(b))
     .map(([name, activities]) => ({
       name: name || "No region",
@@ -40,8 +31,6 @@ export function choiceGroups(trip: Trip, query: string, nearby: string[], placed
         (a, b) => Number(placed.has(a.id)) - Number(placed.has(b.id)) || a.name.localeCompare(b.name),
       ),
     }));
-  const always = reusable.filter(matches);
-  return always.length ? [...groups, { name: "Reusable", activities: always }] : groups;
 }
 
 /** Saved activities to plan on a day, at a time or as Anytime, with a way to make a new one. */

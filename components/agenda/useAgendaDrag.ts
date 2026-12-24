@@ -7,6 +7,7 @@ import {
   dragGrabOffset,
   ENTRY_DRAG_TYPE,
   JOURNEY_DRAG_TYPE,
+  QUICK_ITEM,
   type DraftKind,
   getActivityGrabOffset,
 } from "./agendaDrag";
@@ -34,6 +35,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     list,
     onAddDraft,
     onMove,
+    onQuick,
     planningStart,
     readOnly,
     selecting,
@@ -196,7 +198,9 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
       target.strip === "idea" || isStay
         ? undefined
         : (target.minute ?? (entry?.time ? timeMinutes(entry.time) : undefined));
-    onMove?.(id, day, minute === undefined ? undefined : minuteTime(minute), target.parentId, "drag");
+    const time = minute === undefined ? undefined : minuteTime(minute);
+    if (id === QUICK_ITEM) onQuick?.(day, time, undefined, target.parentId);
+    else onMove?.(id, day, time, target.parentId, "drag");
     return true;
   }
 

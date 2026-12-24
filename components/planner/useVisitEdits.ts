@@ -30,7 +30,7 @@ import {
 } from "@/lib/planning";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { Overlay } from "./overlay";
-import { blankItem } from "../ui/items";
+import { quickItem } from "../visits/quickItems";
 import { useNotices } from "./useNotices";
 import type { PlannerTab } from "./usePlanner";
 import type { TripSaves } from "./useTripSaves";
@@ -283,10 +283,9 @@ export function useVisitEdits({
     }
   };
   /** Adds a quick item under this name. Without one, its panel opens to be named. */
-  const addQuick = async (day: string, time?: string, name?: string) => {
-    const item: ItemDraft = { ...blankItem(day, time ?? null, "activity"), itineraryOnly: true };
+  const addQuick = async (day: string, time?: string, name?: string, parentId?: string) => {
+    const item = quickItem(day, time, name, parentId);
     if (!name) return show({ kind: "item", initial: item, fresh: true, base: trip });
-    item.title = name;
     try {
       const next = applyItem(trip, item, travelerId);
       const placed = agendaItems(next).find((row) => !entries.some((old) => old.id === row.id))!;
@@ -300,7 +299,7 @@ export function useVisitEdits({
       });
       if (applied) setResult(placement(placed), true);
     } catch (e) {
-      report("add " + name, e, () => void addQuick(day, time, name));
+      report("add " + name, e, () => void addQuick(day, time, name, parentId));
     }
   };
   /** Turns a quick item into an activity. Its panel stays open with the lines of one. */

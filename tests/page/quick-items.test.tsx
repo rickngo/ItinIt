@@ -7,6 +7,7 @@ import {
   closed,
   dialog,
   done,
+  drag,
   fill,
   gone,
   line,
@@ -104,4 +105,35 @@ test("Save as activity puts a quick item in the lists, and its panel gets the ot
   await closed();
   await click("Activities");
   await row("Harbor boat ride");
+});
+
+test("the sidebar's Quick item is named once it is dropped, and a usual name brings its length", async () => {
+  await open();
+  const quickItem = await button("Quick item");
+  await drag(quickItem, day, "18:00");
+  await says(() => line("Day and time"), /Apr 7.*6:00–7:00 PM/);
+  const usual = within(await screen.findByRole("listbox", { name: "Name" })).getAllByRole("option");
+  expect(usual.map((each) => each.textContent)).toEqual([
+    "Break30 min",
+    "Check in15 min",
+    "Check out15 min",
+    "Freshen up30 min",
+  ]);
+  await user.click(usual[0]!);
+  await says(() => line("Day and time"), /6:00–6:30 PM/);
+  await click("Add to Wednesday");
+  await noPanel();
+  await card(day, "Break, Quick item, 6:00–6:30 PM");
+  await click("Quick item");
+  await says(() => line("Day and time"), /Anytime/);
+  await fill("Name", "Laundry", await panel());
+  await click(/^Add to /, await panel());
+  await noPanel();
+  await button(/^Laundry/);
+  expect(
+    (await read()).activities
+      .filter((a) => a.itineraryOnly)
+      .map((a) => a.name)
+      .sort(),
+  ).toEqual(["Break", "Laundry"]);
 });
