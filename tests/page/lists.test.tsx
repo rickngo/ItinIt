@@ -353,6 +353,7 @@ test("interest shows the same hearts and names in the row and the panel, and sur
 
 test("a failed heart says so on every tab, until the interest is loaded again", async () => {
   await open();
+  await click("Activities");
   const heart = () => button("Interested in Kyoto Railway Museum");
   intercept((path) => {
     if (!path.endsWith("itinit_set_activity_interest")) return;
@@ -367,7 +368,7 @@ test("a failed heart says so on every tab, until the interest is loaded again", 
   await says(() => document.querySelector(".save-state"), "Check activity interest");
   await click("Reload interest");
   await gone(alert);
-  await click("Itinerary");
+  await click("Activities");
   expect((await heart()).getAttribute("aria-pressed")).toBe("false");
 });
 

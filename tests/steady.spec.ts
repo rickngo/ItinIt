@@ -214,16 +214,14 @@ test("the calendar and heart of every Library row are a pair in the middle of it
   const rows = page.locator("aside .interest-row");
   const middle = async (part: Locator) => {
     const box = (await part.boundingBox())!;
-    return [Math.round(box.x + box.width / 2), box.y + box.height / 2];
+    return [box.x + box.width / 2, box.y + box.height / 2];
   };
   const museum = rows.filter({ hasText: "Kyoto Railway Museum" });
   const heart = museum.locator(".interest-button");
-  const icon = heart.locator("svg").first();
-  await museum.hover();
-  const before = [await museum.boundingBox(), await middle(icon)];
-  await heart.click();
+  await expect(rows.locator(".interest-button")).toHaveCount(0);
+  await museum.locator(".idea-card").click();
+  await page.locator(".activity-panel").getByRole("button", { name: "Interested" }).click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
-  expect([await museum.boundingBox(), await middle(icon)]).toEqual(before);
 
   // The heart sits right above the calendar, and together they are in the middle of the row.
   const columns: number[] = [];
@@ -237,5 +235,15 @@ test("the calendar and heart of every Library row are a pair in the middle of it
     const pair = parts.reduce((sum, [, y]) => sum + y!, 0) / parts.length;
     expect(Math.abs(pair - center!)).toBeLessThanOrEqual(1);
   }
-  expect(Math.max(...columns) - Math.min(...columns)).toBeLessThanOrEqual(1);
+  expect(columns.length).toBeGreaterThan(await rows.filter({ visible: true }).count());
+  expect(Math.max(...columns) - Math.min(...columns)).toBeLessThan(0.1);
+
+  // Taking the heart away leaves everything in place until the pointer has gone.
+  const calendar = museum.locator(".library-schedule svg");
+  const before = [await museum.boundingBox(), await middle(calendar)];
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  expect([await museum.boundingBox(), await middle(calendar)]).toEqual(before);
+  await page.mouse.move(700, 5);
+  await expect(heart).toHaveCount(0);
 });

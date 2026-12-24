@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { CalendarPlus, ChevronRight, GripVertical } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
 import { areaLabel, formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
@@ -64,10 +65,13 @@ export function LibraryEntry({
   onAddStay: (id?: string) => void;
 }) {
   const sidebarDrag = useSidebarDrag("activity");
+  // A heart that was just taken away stays until the pointer or keyboard leaves its row, so nothing moves.
+  const [pressed, setPressed] = useState(false);
   const groupActivities = section === "activity";
-  const showInterest = a.kind !== "hotel" && (!reusable || saved);
+  const canLike = a.kind !== "hotel" && (!reusable || saved);
   const category = iconLabel(a.kind, a.subcategory);
   const people = interestByActivity.get(a.id) ?? [];
+  const showInterest = canLike && (full || !!people.length || pressed);
   const stay = stays[0];
   const detail = occurrence
     ? formatDate(occurrence.day, { weekday: "short", month: "short", day: "numeric" })
@@ -128,7 +132,14 @@ export function LibraryEntry({
   if (full && !showInterest) return editButton;
   return (
     <div className="library-entry" data-activity={a.id} data-occurrence={occurrence?.id}>
-      <div className="interest-row">
+      <div
+        className="interest-row"
+        onPointerLeave={() => setPressed(false)}
+        onBlur={(event) => {
+          // Saving disables the heart, which also takes the focus from it.
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPressed(false);
+        }}
+      >
         {editButton}
         {showInterest && !occurrence && (
           <InterestButton
@@ -136,7 +147,10 @@ export function LibraryEntry({
             viewer={viewer}
             name={a.name}
             disabled={interestDisabled}
-            onToggle={() => onToggleInterest(a.id)}
+            onToggle={() => {
+              setPressed(true);
+              onToggleInterest(a.id);
+            }}
           />
         )}
         {!full && (
@@ -148,7 +162,7 @@ export function LibraryEntry({
             disabled={disabled}
             onClick={() => actions.schedule(a)}
           >
-            <CalendarPlus size={16} aria-hidden="true" />
+            <CalendarPlus size={18} aria-hidden="true" />
           </button>
         )}
       </div>

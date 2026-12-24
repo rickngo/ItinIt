@@ -99,28 +99,6 @@ export function VisitLines(props: VisitLinesProps) {
   const saved = !item.options && trip.activities.some((a) => a.id === item.activityId);
   return (
     <div className="detail-lines">
-      {!item.options && <HoldsToggle {...props} />}
-      <DetailLine
-        label="Day and time"
-        icon={item.time ? <Clock3 size={16} /> : <ClockFading size={16} />}
-        title={day}
-        text={time}
-        {...line("when")}
-      >
-        {window.name === "when" && <TimeWindow {...form} />}
-      </DetailLine>
-      {item.options && (
-        <DetailLine
-          label="Options"
-          icon={<Shuffle size={16} />}
-          title={chosen ? "Chosen · " + chosen : "Undecided"}
-          text={item.options.map((option) => option.title).join(", ")}
-          {...line("options")}
-        >
-          {window.name === "options" && <OptionsWindow {...form} renderInterest={props.renderInterest} />}
-        </DetailLine>
-      )}
-      {details && <AddressLine details={details} window={window} disabled={disabled} />}
       {parent && (
         <DetailLine
           label="Part of"
@@ -143,6 +121,28 @@ export function VisitLines(props: VisitLinesProps) {
           {window.name === "parent" && <ParentWindow {...form} parents={parents} />}
         </DetailLine>
       )}
+      {!item.options && <HoldsToggle {...props} />}
+      <DetailLine
+        label="Day and time"
+        icon={item.time ? <Clock3 size={16} /> : <ClockFading size={16} />}
+        title={day}
+        text={time}
+        {...line("when")}
+      >
+        {window.name === "when" && <TimeWindow {...form} />}
+      </DetailLine>
+      {item.options && (
+        <DetailLine
+          label="Options"
+          icon={<Shuffle size={16} />}
+          title={chosen ? "Chosen · " + chosen : "Undecided"}
+          text={item.options.map((option) => option.title).join(", ")}
+          {...line("options")}
+        >
+          {window.name === "options" && <OptionsWindow {...form} renderInterest={props.renderInterest} />}
+        </DetailLine>
+      )}
+      {details && <AddressLine details={details} window={window} disabled={disabled} />}
       {holds && (
         <InsideList inside={inside} disabled={disabled} open={props.openEntry} add={props.addInside} />
       )}
