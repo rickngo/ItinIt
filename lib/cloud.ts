@@ -115,10 +115,10 @@ export async function getAccount(): Promise<Account | null> {
   return (await signedIn(async () => {}))?.account ?? null;
 }
 
-export async function openAccount(): Promise<{ account: Account | null; trips: CloudTrip[] }> {
-  const opened = await signedIn(loadCloudTrips);
+export async function openAccount(): Promise<{ account: Account | null } & TripList> {
+  const opened = await signedIn(() => loadTripList());
   if (opened) returnToAddress();
-  return { account: opened?.account ?? null, trips: opened?.loaded ?? [] };
+  return { account: opened?.account ?? null, ...(opened?.loaded ?? { trips: [], unreadable: [] }) };
 }
 
 export async function saveAccountName(account: Account, first: string, last: string, preferred: string) {
@@ -214,11 +214,37 @@ export function decodeCloudTrip(value: unknown): CloudTrip {
   throw new Error("The shared trip data could not be read.");
 }
 
-export async function loadCloudTrips(): Promise<CloudTrip[]> {
+const damagedTrip = z.object({ trip: z.object({ id: z.string(), title: z.string() }) });
+export type DamagedTrip = z.infer<typeof damagedTrip>["trip"];
+type TripList = { trips: CloudTrip[]; unreadable: DamagedTrip[] };
+
+/**
+ * One trip that can't be read never keeps the others from opening. It isn't gone, so a
+ * trip that is already in `known` stays as it was.
+ */
+async function loadTripList(known: CloudTrip[] = []): Promise<TripList> {
   const rows: unknown = await rpc("itinit_load_trips");
   if (!Array.isArray(rows)) throw new Error("The shared trip data could not be read.");
-  return rows.map(decodeCloudTrip);
+  const list: TripList = { trips: [], unreadable: [] };
+  for (const row of rows) {
+    try {
+      list.trips.push(decodeCloudTrip(row));
+    } catch (e) {
+      const damaged = damagedTrip.safeParse(row).data?.trip;
+      if (!damaged) throw e;
+      console.error("Trip " + damaged.id, e);
+      const kept = known.find((c) => c.trip.id === damaged.id);
+      if (kept) list.trips.push(kept);
+      else list.unreadable.push(damaged);
+    }
+  }
+  // An empty list would say that there are no trips.
+  if (!list.trips.length && list.unreadable.length)
+    throw new Error("The shared trip data could not be read.");
+  return list;
 }
+
+export const loadCloudTrips = async (known: CloudTrip[]) => (await loadTripList(known)).trips;
 
 function decodeActivityInterests(value: unknown): ActivityInterest[] {
   if (

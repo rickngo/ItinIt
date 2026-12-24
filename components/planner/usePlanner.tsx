@@ -46,7 +46,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { busy, writing } = queue;
   const online = useOnline();
   const [overlay, open] = useState<Overlay | null>(null);
-  const notices = useNotices();
+  const notices = useNotices(store.unreadable);
   const { setError, setResult } = notices;
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0]!;

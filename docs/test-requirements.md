@@ -24,6 +24,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 1.5 | A new trip needs a title, dates and a time zone. A known place fills in the zone. A place with several zones leaves it empty. | Page |
 | 1.6 | Finding places ignores accents and punctuation, puts well-known places first and tells same-named towns apart. | Rule |
 | 1.7 | On beta, Use sample trip makes a new separate trip each time, with you, a friend and a separate plan in it. | Page |
+| 1.8 | A trip that can’t be read never keeps the others from opening. It is named, and not called deleted. | Page |
 
 ## 2. Saving
 

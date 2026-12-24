@@ -6,7 +6,7 @@ import { agendaItems, type Trip } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { copyTrip } from "../trips";
-import { email, rpc } from "../cloudFixture";
+import { email, row as cloudRow, rpc } from "../cloudFixture";
 import {
   act,
   button,
@@ -203,6 +203,33 @@ test("a save that comes after losing access says so, and keeps what was typed to
   await done();
   await screen.findByText(/Copy anything you need/);
   expect((await notes()).value).toBe("Copy me first");
+});
+
+test("a damaged trip never keeps the others from opening", async () => {
+  await open();
+  const friend = person.n + 500_000;
+  const broken = { ...copyTrip(sampleTrip), title: "Broken trip", timeZone: "Nowhere/Zone" };
+  await rpc(friend, "save_trip", broken, null);
+  await rpc(friend, "invite_editor", broken.id, email(person.n));
+  await reload();
+  await screen.findByText(/“Broken trip” is damaged/);
+  // Its own address explains itself the same way.
+  window.history.replaceState(null, "", "/trips/" + broken.id);
+  await reload();
+  await screen.findByText(/“Broken trip” is damaged/);
+  expect(screen.queryByText(/You can’t open this trip/)).toBeNull();
+});
+
+test("a trip that gets damaged while it is open stays as it was", async () => {
+  await open();
+  const other = { ...copyTrip(sampleTrip), title: "Another trip" };
+  await rpc(person.n, "save_trip", other, null);
+  await reload();
+  const { trip, revision } = await cloudRow(person.n, person.id);
+  await act(() => rpc(person.n, "save_trip", { ...trip, timeZone: "Nowhere/Zone" }, revision));
+  await hear();
+  await heading(sampleTrip.title);
+  expect(screen.queryByText(/was deleted/)).toBeNull();
 });
 
 test("without the server, the last trip opens to read and nothing can be changed", async () => {

@@ -74,7 +74,8 @@ function OpenTrip(props: PlannerProps) {
   const { account, cloud, store } = props;
   const [missing, setMissing] = useState(() => {
     const asked = askedPlace();
-    return !!asked && !cloud.some((c) => c.trip.id === asked.trip);
+    const listed = [...cloud.map((c) => c.trip), ...store.unreadable];
+    return !!asked && !listed.some((t) => t.id === asked.trip);
   });
   if (missing) return <MissingTrip account={account} store={store} leave={() => setMissing(false)} />;
   return <Planning {...props} />;

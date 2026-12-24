@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { DamagedTrip } from "@/lib/cloud";
 import { message } from "../ui/message";
 import { EarlierEditError } from "./useSaveQueue";
 
@@ -9,8 +10,12 @@ const failure = (what: string, e: unknown, retry?: () => void) => ({
 });
 
 /** The planner's messages: what was just saved, and what couldn't be. */
-export function useNotices() {
-  const [error, setError] = useState<{ text: string; retry?: () => void } | null>(null);
+export function useNotices(unreadable: DamagedTrip[]) {
+  const [error, setError] = useState<{ text: string; retry?: () => void } | null>(() =>
+    unreadable.length
+      ? { text: unreadable.map((t) => "“" + t.title + "” is damaged and can’t be opened.").join(" ") }
+      : null,
+  );
   const [{ text: result, undoable }, showResult] = useState({ text: "", undoable: false });
   /** `undoable` offers Undo beside the words where the header has no button for it. */
   const setResult = useCallback(

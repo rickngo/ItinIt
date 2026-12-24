@@ -3,6 +3,7 @@ import {
   type Account,
   cloudConfigured,
   type CloudTrip,
+  type DamagedTrip,
   loadCloudTrips,
   onSignedOut,
   openAccount,
@@ -33,6 +34,7 @@ function adopt(current: CloudTrip[], rows: CloudTrip[]) {
 export function useTrips() {
   const [account, setAccount] = useState<Account | null>(null);
   const [trips, setTrips] = useState<CloudTrip[]>();
+  const [unreadable, setUnreadable] = useState<DamagedTrip[]>([]);
   const [offline, setOffline] = useState<OfflineCopy | null>(null);
   const [error, setError] = useState("");
   const [loadedAt, setLoadedAt] = useState(0);
@@ -66,7 +68,7 @@ export function useTrips() {
       wanted.current = false;
       const before = writes.current;
       try {
-        const rows = await loadCloudTrips();
+        const rows = await loadCloudTrips(known.current);
         // A list that raced a save can miss a new trip. Ask again.
         if (lock.current || writes.current !== before) wanted.current = true;
         else setIncoming(rows);
@@ -92,10 +94,11 @@ export function useTrips() {
     // traveler waiting when there is something to read.
     const waiting = copy && window.setTimeout(() => setOffline(copy), 5000);
     return (copy && !navigator.onLine ? Promise.reject(Error("Offline")) : openAccount())
-      .then(({ account, trips: rows }) => {
+      .then(({ account, trips: rows, unreadable }) => {
         if (!rows.length) eraseOffline();
         setAccount(account);
         setTrips(rows);
+        setUnreadable(unreadable);
         setLoadedAt(Date.now());
         setError("");
         setOffline(null);
@@ -177,6 +180,8 @@ export function useTrips() {
     setAccount,
     trips,
     setTrips,
+    /** Trips that were left out when the app opened, because they can't be read. */
+    unreadable,
     offline,
     error,
     open: () => {
@@ -223,7 +228,7 @@ export function useTrips() {
     hold: setIncoming,
     /** Load now and hand back the list, without waiting for a quiet moment. */
     reload: async () => {
-      const rows = await loadCloudTrips();
+      const rows = await loadCloudTrips(known.current);
       writes.current++;
       return rows;
     },
