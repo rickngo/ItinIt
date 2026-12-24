@@ -130,6 +130,15 @@ export function LibraryEntry({
     <div className="library-entry" data-activity={a.id} data-occurrence={occurrence?.id}>
       <div className="interest-row">
         {editButton}
+        {showInterest && !occurrence && (
+          <InterestButton
+            people={people}
+            viewer={viewer}
+            name={a.name}
+            disabled={interestDisabled}
+            onToggle={() => onToggleInterest(a.id)}
+          />
+        )}
         {!full && (
           <button
             className="icon library-schedule"
@@ -141,15 +150,6 @@ export function LibraryEntry({
           >
             <CalendarPlus size={16} aria-hidden="true" />
           </button>
-        )}
-        {showInterest && !occurrence && (
-          <InterestButton
-            people={people}
-            viewer={viewer}
-            name={a.name}
-            disabled={interestDisabled}
-            onToggle={() => onToggleInterest(a.id)}
-          />
         )}
       </div>
     </div>

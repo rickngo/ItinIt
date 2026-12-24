@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { newRow } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
@@ -205,4 +205,34 @@ test("unsaved work, a message or closing a panel never moves the calendar", asyn
   await button(page, "Close panel").click();
   await expect(button(page, "Resume")).toBeVisible();
   expect([await top(), await undo()]).toEqual(before);
+});
+
+test("the calendar and heart of every Library row stay in one place, centered on the row", async ({
+  page,
+}) => {
+  await open(page);
+  const rows = page.locator("aside .interest-row");
+  const middle = async (part: Locator) => {
+    const box = (await part.boundingBox())!;
+    return [Math.round(box.x + box.width / 2), box.y + box.height / 2];
+  };
+  const museum = rows.filter({ hasText: "Kyoto Railway Museum" });
+  const heart = museum.locator(".interest-button");
+  const icon = heart.locator("svg").first();
+  await museum.hover();
+  const before = [await museum.boundingBox(), await middle(icon)];
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  expect([await museum.boundingBox(), await middle(icon)]).toEqual(before);
+
+  const columns = new Set<number>();
+  for (const row of await rows.filter({ visible: true }).all()) {
+    const [, center] = await middle(row);
+    for (const part of await row.locator(".library-schedule, .interest-button").all()) {
+      const [x, y] = await middle(part);
+      columns.add(x!);
+      expect(Math.abs(y! - center!)).toBeLessThanOrEqual(1);
+    }
+  }
+  expect(columns.size).toBe(2);
 });

@@ -495,14 +495,14 @@ button.settings-row:hover .settings-value {
   #planning-sidebar .interest-row {
     display: grid;
     align-items: center;
-    grid-template-columns: minmax(0, 1fr) 28px;
+    /* The name, the hearts and the calendar, in the same place in every row. */
+    grid-template-columns: minmax(0, 1fr) 32px 28px;
     border-bottom: 1px solid var(--line);
   }
   #planning-sidebar .interest-row:hover {
     background: var(--selected);
   }
   #planning-sidebar .interest-row .idea-card {
-    grid-row: 1 / 3;
     grid-template-columns: 20px minmax(0, 1fr) auto;
     gap: 8px;
     padding: 9px 0;
@@ -530,7 +530,26 @@ button.settings-row:hover .settings-value {
     transform: none;
   }
   #planning-sidebar .interest-row .library-schedule {
+    grid-column: 3;
     color: var(--action);
+  }
+  /* Everyone’s hearts fit in one width behind the traveler’s own, which stays where it is. */
+  #planning-sidebar .interest-row .interest-button {
+    justify-content: start;
+    width: 32px;
+    padding: 0;
+  }
+  #planning-sidebar .interest-row .interest-button > svg {
+    box-sizing: border-box;
+    width: 23px;
+    height: 23px;
+    padding: 2.5px;
+  }
+  #planning-sidebar .interest-heart + .interest-heart {
+    margin-inline-start: -20px;
+  }
+  #planning-sidebar .interest-extra {
+    display: none;
   }
   /* Names lead. Dragging and liking appear on approach, and existing interest stays in view. */
   @media (hover: hover) {
@@ -539,17 +558,6 @@ button.settings-row:hover .settings-value {
       :is(.library-grip, .interest-button:not(:has(.interest-stack))) {
       opacity: 0;
     }
-  }
-  #planning-sidebar .interest-row:has(.interest-heart + .interest-heart) .idea-card {
-    grid-row: 1;
-  }
-  #planning-sidebar .interest-row .interest-button:has(.interest-heart + .interest-heart) {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: end;
-    width: auto;
-    height: auto;
-    gap: 4px;
   }
   @media (max-width: 850px) {
     #planning-sidebar .library-heading {
