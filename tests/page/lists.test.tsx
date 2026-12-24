@@ -6,7 +6,6 @@ import {
   change,
   choose,
   click,
-  closed,
   dialog,
   done,
   field,
