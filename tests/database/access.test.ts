@@ -1,0 +1,183 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { POST } from "../../app/api/trips/route";
+import { agendaItems, decodeTrip, newRow, type Trip } from "../../lib/model";
+import { applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
+import { sampleTrip } from "../../lib/sampleTrip";
+import { database, email, rpc, row, session, uid } from "../cloudFixture";
+import { copyTrip } from "../trips";
+
+const [owner, editor, stranger] = [21, 22, 23];
+let db: Awaited<ReturnType<typeof database>>;
+beforeAll(async () => {
+  db = await database();
+  await db.upgrade();
+});
+afterAll(() => db.close());
+
+/** A trip whose owner has one friend on it. */
+async function shared(trip = copyTrip(sampleTrip)) {
+  await rpc(owner, "save_trip", trip, null);
+  await rpc(owner, "invite_editor", trip.id, email(editor));
+  await row(editor, trip.id);
+  return trip;
+}
+
+/** Save through the app's own server code. */
+async function save(n: number, base: Trip | undefined, next: Trip, revision: number | null, more = {}) {
+  const response = await POST(
+    new Request("http://itinit.test/api/trips", {
+      method: "POST",
+      headers: n ? { Authorization: "Bearer " + session(n).access_token } : {},
+      body: JSON.stringify({ trip: next, base, revision, ...more }),
+    }),
+  );
+  return { status: response.status, body: await response.json() };
+}
+
+test("nobody reaches a function without signing in, except the two that open a link", async () => {
+  const functions = await db.functions();
+  expect(functions.length).toBeGreaterThan(20);
+  const open = functions.filter((f) => f.anonymous).map((f) => f.name);
+  expect(open.sort()).toEqual(["itinit_invitation", "itinit_read_link"]);
+  // The tables themselves are closed to everybody.
+  expect(await db.openTables()).toEqual([]);
+});
+
+test("a stranger gets nothing from a trip, and only its owner manages it", async () => {
+  const { id } = await shared();
+  const activity = (await row(owner, id)).trip.activities[0].id;
+  const { trip, revision } = await row(owner, id);
+  const everyone: (() => [Parameters<typeof rpc>[1], ...unknown[]])[] = [
+    () => ["save_trip", { ...trip, title: "Taken" }, revision],
+    () => ["activity_interests", id],
+    () => ["set_activity_interest", id, activity, true],
+    () => ["change_traveler", id, revision, "claim", trip.travelers[0].id],
+  ];
+  const ownerOnly: typeof everyone = [
+    () => ["list_editors", id],
+    () => ["invite_editor", id, email(stranger)],
+    () => ["remove_editor", id, email(editor)],
+    () => ["view_link", id],
+    () => ["enable_link", id],
+    () => ["reset_link", id],
+    () => ["revoke_link", id],
+    () => ["invite_link", id],
+    () => ["change_invite_link", id, "create"],
+    () => ["assign_traveler", id, revision, trip.travelers[0].id, uid(editor)],
+    () => ["delete_trip", id],
+  ];
+  expect(await row(stranger, id)).toBeUndefined();
+  expect(await rpc(stranger, "load_trip", id)).toBeNull();
+  for (const call of [...everyone, ...ownerOnly])
+    for (const n of [0, stranger]) await expect(rpc(n, ...call()), call()[0]).rejects.toThrow();
+  for (const call of ownerOnly) await expect(rpc(editor, ...call()), call()[0]).rejects.toThrow();
+  expect((await row(owner, id)).revision).toBe(revision);
+});
+
+test("saving one trip leaves the others as they were", async () => {
+  const [one, two] = [await shared(), await shared()];
+  const before = await row(owner, two.id);
+  const { trip, revision } = await row(owner, one.id);
+  const saved = await save(owner, trip, { ...trip, title: "Renamed" }, revision);
+  expect(saved.body.trip.title).toBe("Renamed");
+  expect(await row(owner, two.id)).toEqual(before);
+});
+
+test("a view link shows the plan and nothing private", async () => {
+  const trip = copyTrip(sampleTrip);
+  const secret = "SECRET";
+  const [coffee, pottery] = [trip.visits[0], trip.visits.find((v) => v.bookings.length)!];
+  coffee.notes = secret;
+  pottery.bookings[0].reference = secret;
+  trip.activities.forEach((a) => (a.notes = secret));
+  trip.travelers = [{ ...newRow(trip, "guest"), name: secret }];
+  const [stay] = trip.stays;
+  const other = { ...trip.activities.find((a) => a.id === stay.activityId)!, ...newRow(trip), name: secret };
+  trip.activities.push(other);
+  stay.notes = secret;
+  stay.bookings = [];
+  stay.comparing = true;
+  const quote = {
+    currency: "EUR",
+    basis: "total",
+    amount: 4242,
+    fees: "included",
+    dates: { checkIn: stay.checkIn, checkOut: stay.checkOut },
+  } as const;
+  stay.options = [{ activityId: stay.activityId, quote }, { activityId: other.id }];
+  await shared(trip);
+  const link = await rpc(owner, "enable_link", trip.id);
+  const token = link.split("/").pop()!;
+  const seen = await rpc(0, "read_link", token);
+  const text = JSON.stringify(seen);
+  expect(text).toContain("Morning coffee");
+  for (const hidden of [secret, "4242", "Hana House", "Evening on the Kamo River", email(owner), uid(owner)])
+    expect(text, hidden).not.toContain(hidden);
+  expect(seen.visits.flatMap((v) => v.bookings)).toEqual([]);
+
+  // Resetting and turning off each stop the link before.
+  const next = (await rpc(owner, "reset_link", trip.id)).split("/").pop()!;
+  expect(await rpc(0, "read_link", token)).toBeNull();
+  expect(await rpc(0, "read_link", next)).not.toBeNull();
+  await rpc(owner, "revoke_link", trip.id);
+  expect(await rpc(0, "read_link", next)).toBeNull();
+});
+
+test("two people save at once and both edits survive, exactly as each saw them", async () => {
+  const { id } = await shared();
+  const { trip, revision } = await row(owner, id);
+  const item = (title: string) => agendaItems(trip).find((i) => i.title === title)!;
+  const mine = applyItem(trip, { ...item("Morning coffee"), notes: "By the window" });
+  const theirs = moveEntry(trip, item("Tea and wagashi").id, "2027-04-08", "15:00");
+  const replies = await Promise.all([
+    save(owner, trip, mine, revision),
+    save(editor, trip, theirs, revision),
+  ]);
+  expect(replies.map((r) => r.status)).toEqual([200, 200]);
+  const latest = await row(owner, id);
+  expect(latest.revision).toBe(revision + 2);
+  expect(latest.trip).toEqual(foreseeEdit(trip, theirs, foreseeEdit(trip, mine, trip)));
+
+  // The same visit twice stops for review, and so does an old version sent straight to the database.
+  const clash = await save(
+    editor,
+    trip,
+    applyItem(trip, { ...item("Morning coffee"), notes: "No" }),
+    revision,
+  );
+  expect(clash).toEqual({ status: 409, body: { error: expect.stringContaining("Someone else changed") } });
+  await expect(rpc(editor, "save_trip", { ...trip, title: "Old" }, revision)).rejects.toThrow();
+  expect((await row(owner, id)).revision).toBe(revision + 2);
+});
+
+test("the server refuses a save without an account, access or a valid trip", async () => {
+  const { id } = await shared();
+  const { trip, revision } = await row(owner, id);
+  const renamed = { ...trip, title: "Renamed" };
+  expect((await save(0, trip, renamed, revision)).status).toBe(401);
+  expect((await save(stranger, trip, renamed, revision)).status).toBe(403);
+  expect((await save(owner, undefined, renamed, revision)).status).toBe(400);
+  const broken = { ...trip, visits: [...trip.visits, trip.visits[0]] };
+  expect((await save(owner, trip, broken, revision)).status).toBe(400);
+  expect((await row(owner, id)).trip).toEqual(trip);
+});
+
+test("a trip saved before any database change still opens after it", async () => {
+  const old = await database();
+  try {
+    const kept: Trip[] = [];
+    for (const { file, apply } of old.steps) {
+      const trip = copyTrip(sampleTrip);
+      await old.rpc(1, "save_trip", trip, null);
+      kept.push((await old.rpc(1, "load_trips")).find((r) => r.trip.id === trip.id)!.trip);
+      await apply();
+      const now = await old.rpc(1, "load_trips");
+      for (const before of kept) {
+        const after = now.find((r) => r.trip.id === before.id)!.trip;
+        expect(decodeTrip(after), file).toEqual(decodeTrip(before));
+      }
+    }
+  } finally {
+    await old.close();
+  }
+});

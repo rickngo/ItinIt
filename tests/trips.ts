@@ -23,3 +23,7 @@ export function save(trip: Trip, kind: SavedActivity["kind"], ...names: string[]
   const activities = names.map((name) => ({ ...newRow(trip), kind, name, regionId: null }));
   return { ...trip, activities: [...trip.activities, ...activities] };
 }
+
+/** The same plans under a new ID, so that tests can share a database. */
+export const copyTrip = (trip: Trip, id = newId()): Trip =>
+  JSON.parse(JSON.stringify(trip).replaceAll(trip.id, id));

@@ -7,7 +7,7 @@ app/          pages, the API route that saves, and the global styles
 components/   what a traveler sees, one folder per part of the planner
 lib/          trip rules, without any screens
 supabase/     database migrations
-tests/        Playwright tests, some of them only for the rules
+tests/        automated tests, one folder per kind (see test-requirements.md)
 ```
 
 Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code files under 500 lines.

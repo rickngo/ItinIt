@@ -1,20 +1,18 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { collections, decodeTrip, newId, type Trip } from "../lib/model";
-import { rpc, session, uid } from "./cloudFixture";
+import { row, rpc, session, uid } from "./cloudFixture";
+import { copyTrip } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
 
 /** The traveler that stands for the signed-in person in a fictional trip. */
 export const me = "local-traveler";
-
-/** The same plans under a new ID, so that tests can share a database. */
-export const copyTrip = (trip: Trip, id = newId()): Trip =>
-  JSON.parse(JSON.stringify(trip).replaceAll(trip.id, id));
 
 // Each test plans as somebody new. Fictional trips keep their own IDs inside the test.
 type Planner = { n: number; trip?: Trip; id: string };
 const planners = new WeakMap<Page, Planner>();
 let count = 0;
 export { base as test };
+export { copyTrip, row };
 // A second tab in the same browser is the same person on the same trip.
 function planner(page: Page) {
   const known = [page, ...page.context().pages()].map((p) => planners.get(p)).find(Boolean) ?? {
@@ -28,10 +26,6 @@ function planner(page: Page) {
 const self = (n: number) => "member-" + uid(n);
 const outside = ({ n, id }: Planner, trip: Trip): Trip =>
   JSON.parse(JSON.stringify(copyTrip(trip, id)).replaceAll('"' + me + '"', '"' + self(n) + '"'));
-
-export async function row(n: number, id: string) {
-  return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;
-}
 
 /** The signed-in person's number, for calling the database as them. */
 export const account = (page: Page) => planner(page).n;

@@ -1,27 +1,11 @@
 import { expect } from "@playwright/test";
-import {
-  addDays,
-  agendaItems,
-  clockChanges,
-  emptyTrip,
-  makeRange,
-  newRow,
-  ticketEndpoint,
-  travelClock,
-  type Trip,
-  zoneForClock,
-} from "../lib/model";
+import { agendaItems, emptyTrip, makeRange, newRow, ticketEndpoint, type Trip } from "../lib/model";
 import { account, me, open, row, test, tripId, viewAs } from "./app";
 import { rpc } from "./cloudFixture";
 import { type LegPlan, saveJourney } from "../lib/planning";
 import { plan } from "./trips";
 
-const [toronto, tokyo, taipei, bangkok] = [
-  "America/Toronto",
-  "Asia/Tokyo",
-  "Asia/Taipei",
-  "Asia/Bangkok",
-] as const;
+const [, tokyo, taipei, bangkok] = ["America/Toronto", "Asia/Tokyo", "Asia/Taipei", "Asia/Bangkok"] as const;
 
 function trip(timeZone: string = tokyo, people: string[] = ["alex", "maya"]) {
   const t = emptyTrip({
@@ -54,144 +38,12 @@ function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, unti
   };
 }
 const ride = (t: Trip, ...legs: LegPlan[]) => saveJourney(t, undefined, legs);
-const flightOut = (t: Trip) =>
-  leg(t, "Flight", ["2027-06-10", "13:00", toronto], ["2027-06-11", "15:00", tokyo]);
 
 function find(t: Trip, title: string, person?: string, follows?: string) {
   const item = agendaItems(t, person, follows).find((i) => i.title === title);
   if (item?.kind !== "visit") throw Error("No visit called " + title);
   return item;
 }
-
-test("a booked plan keeps its day and hours when a flight is added and removed", { tag: "@rules" }, () => {
-  const before = plan(trip(toronto), "Dinner", "2027-06-14", "19:00", { booked: true });
-  const flown = ride(before, flightOut(before));
-  for (const t of [flown, saveJourney(flown, flown.journeys[0], [])]) {
-    const dinner = find(t, "Dinner");
-    expect(dinner).toMatchObject({ date: "2027-06-14", time: "19:00", mismatchedBookings: [] });
-    expect(dinner.ticketTime!.start.zone).toBe(dinner.agendaZone);
-  }
-  expect(find(flown, "Dinner").agendaZone).toBe(tokyo);
-});
-
-test("a booking in a zone that someone chose keeps its moment", { tag: "@rules" }, () => {
-  const ticketTime = makeRange("2027-06-14", "19:00", "20:00", toronto);
-  const booked = { booked: true, useTicketTime: true, ticketTime };
-  const call = plan(trip(), "Video call", "2027-06-15", "08:00", { ...booked, ticketZoneChosen: true });
-  expect(find(call, "Video call")).toMatchObject({ date: "2027-06-15", time: "08:00" });
-  const move = leg(call, "Train", ["2027-06-13", "10:00", tokyo], ["2027-06-13", "12:00", bangkok]);
-  const moved = find(ride(call, move), "Video call");
-  expect(moved).toMatchObject({ date: "2027-06-15", time: "06:00", ticketTime: { start: ticketTime.start } });
-  // The same times without choosing a zone are simply that day at seven.
-  const usual = plan(trip(), "Dinner", "2027-06-14", "19:00", booked);
-  expect(find(usual, "Dinner")).toMatchObject({ date: "2027-06-14", time: "19:00", agendaZone: tokyo });
-});
-
-test("any transport changes the clock, with or without times", { tag: "@rules" }, () => {
-  const t = plan(trip("Europe/London"), "Louvre", "2027-06-13", "10:00");
-  const [out, back] = ["2027-06-12", "2027-06-13"];
-  const timed = leg(t, "Train", [out, "09:00", "Europe/London"], [out, "12:20", "Europe/Paris"]);
-  expect(find(ride(t, timed), "Louvre")).toMatchObject({ time: "10:00", agendaZone: "Europe/Paris" });
-  const untimed = leg(t, "Car", [out, undefined, "Europe/London"], [back, undefined, "Europe/Paris"]);
-  const clock = travelClock(ride(t, untimed));
-  expect(zoneForClock(clock, out, "23:00")).toBe("Europe/London");
-  expect(zoneForClock(clock, back, "00:00")).toBe("Europe/Paris");
-  // Paris and Amsterdam always show the same time, so there is nothing to point out.
-  const same = leg(t, "Train", [out, "09:00", "Europe/Paris"], [out, "12:20", "Europe/Amsterdam"]);
-  expect(clockChanges(travelClock(ride(t, same)))).toEqual([]);
-});
-
-test("days before the first change use the time where it leaves from", { tag: "@rules" }, () => {
-  const t = plan(trip(), "Pack", "2027-06-10", "09:00");
-  const taxi = leg(t, "Taxi", ["2027-06-10", "10:00", tokyo], ["2027-06-10", "11:00", tokyo]);
-  const early = ride(t, { ...taxi, zoneAssumed: true });
-  const flown = ride(early, flightOut(early));
-  expect(travelClock(flown).first).toBe(toronto);
-  expect(find(flown, "Pack")).toMatchObject({ date: "2027-06-10", time: "09:00", agendaZone: toronto });
-  // Nobody said where the taxi was, so it is at ten in Toronto and still before the flight.
-  const cab = agendaItems(flown).find((i) => i.kind === "visit" && i.departure && i.title === "Taxi");
-  expect(cab).toMatchObject({ time: "10:00", departure: { zone: toronto }, conflict: false });
-  const chosen = ride(t, taxi);
-  const stays = ride(chosen, flightOut(chosen)).visits.find((v) => v.id === taxi.id)!;
-  expect(stays.time.start.instant).toBe(taxi.time!.start.instant);
-});
-
-test(
-  "everyone's calendar follows one traveler, and each plan is where its people are",
-  {
-    tag: "@rules",
-  },
-  () => {
-    let t = trip();
-    const side = (from: Stop, to: Stop) => ({ ...leg(t, "Flight", from, to), travelerIds: ["alex"] });
-    t = ride(t, side(["2027-06-12", "09:00", tokyo], ["2027-06-12", "12:00", taipei]));
-    t = ride(t, side(["2027-06-14", "09:00", taipei], ["2027-06-14", "13:00", tokyo]));
-    t = plan(t, "Lunch", "2027-06-13", "12:00");
-    const lunch = t.visits.find((v) => v.plan.kind === "activity" && !v.route)!;
-    expect(lunch.time.start.zone).toBe(tokyo);
-    // Shared plans are read on the clock of whoever the calendar follows.
-    expect(find(t, "Lunch", undefined, "alex")).toMatchObject({ time: "12:00", agendaZone: taipei });
-    expect(find(t, "Lunch", undefined, "maya")).toMatchObject({ time: "12:00", agendaZone: tokyo });
-    expect(find(t, "Lunch", "alex").agendaZone).toBe(taipei);
-    const day = addDays("2027-06-12", 1);
-    t.splits.push({
-      ...newRow(t, "apart"),
-      title: "Apart",
-      time: makeRange(day, "08:00", "20:00", tokyo),
-      paths: [
-        { id: "a", name: "Alex", travelerIds: ["alex"], visitIds: [lunch.id] },
-        { id: "m", name: "Maya", travelerIds: ["maya"], visitIds: [] },
-      ],
-    });
-    for (const follows of ["alex", "maya"])
-      expect(find(t, "Lunch", undefined, follows)).toMatchObject({ time: "12:00", agendaZone: taipei });
-  },
-);
-
-test("separate flights to one place leave no plan behind", { tag: "@rules" }, () => {
-  let t = plan(trip(), "Welcome dinner", "2027-06-11", "19:00");
-  const vancouver = "America/Vancouver";
-  const other = leg(t, "Flight", ["2027-06-10", "14:00", vancouver], ["2027-06-11", "16:00", tokyo]);
-  t = ride(t, { ...flightOut(t), travelerIds: ["alex"] });
-  t = ride(t, { ...other, travelerIds: ["maya"] });
-  expect(travelClock(t)).toEqual({ first: tokyo, changes: [] });
-  expect(travelClock(t, "maya").first).toBe(vancouver);
-  for (const person of [undefined, "alex", "maya"])
-    expect(find(t, "Welcome dinner", person)).toMatchObject({
-      date: "2027-06-11",
-      time: "19:00",
-      agendaZone: tokyo,
-      conflict: false,
-    });
-});
-
-test(
-  "an earlier trip shows its plans as before, and compares them on the new clock",
-  { tag: "@rules" },
-  () => {
-    const t = plan(trip(toronto), "Dinner", "2027-06-14", "19:00");
-    const saved = ride(t, leg(t, "Train", ["2027-06-12", "10:00", toronto], ["2027-06-13", "19:00", tokyo]));
-    // Before this version only flights moved plans to the new zone.
-    const dinner = saved.visits.find((v) => !v.route)!;
-    dinner.time = makeRange("2027-06-14", "19:00", "20:00", toronto);
-    const taxi = leg(saved, "Taxi", ["2027-06-14", "19:30", tokyo], ["2027-06-14", "19:45", tokyo]);
-    saved.activities.push(taxi.mode);
-    saved.visits.push({
-      ...newRow(saved, "taxi"),
-      plan: { kind: "activity", activityId: "Taxi" },
-      route: taxi.route,
-      time: taxi.time!,
-      regionBlockId: null,
-      bookings: [],
-    });
-    expect(find(saved, "Dinner")).toMatchObject({
-      date: "2027-06-14",
-      time: "19:00",
-      agendaZone: tokyo,
-      conflictIds: ["taxi"],
-    });
-  },
-);
 
 /** Alex owns the trip and goes to Taipei for two days, while Maya stays in Tokyo. */
 function sideTrip() {

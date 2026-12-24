@@ -1,8 +1,8 @@
-import { expect, test } from "@playwright/test";
-import { editQuestions } from "../lib/editQuestions";
-import { agendaItems, makeRange, newRow, SplitWindowError, validateTrip, type Trip } from "../lib/model";
-import { addTravelers, applyItem, changeAttendance, moveEntry, planSeparately } from "../lib/planning";
-import { sampleTrip } from "../lib/sampleTrip";
+import { expect, test } from "vitest";
+import { editQuestions } from "../../lib/editQuestions";
+import { agendaItems, makeRange, newRow, SplitWindowError, validateTrip, type Trip } from "../../lib/model";
+import { addTravelers, applyItem, changeAttendance, moveEntry, planSeparately } from "../../lib/planning";
+import { sampleTrip } from "../../lib/sampleTrip";
 
 const entry = (trip: Trip, title: string) => agendaItems(trip).find((item) => item.title === title)!;
 const coffee = entry(sampleTrip, "Morning coffee");
@@ -29,11 +29,11 @@ function separateTrip() {
   });
 }
 
-test("moving a visit to a free time asks nothing", { tag: "@rules" }, () => {
+test("moving a visit to a free time asks nothing", () => {
   expect(kinds(sampleTrip, moveEntry(sampleTrip, coffee.id, monday, "06:00"))).toEqual([]);
 });
 
-test("changing a booked stay lists what is reserved and what is planned", { tag: "@rules" }, () => {
+test("changing a booked stay lists what is reserved and what is planned", () => {
   const next = structuredClone(sampleTrip);
   next.stays[0].checkOut = "2027-04-09";
   expect(editQuestions(sampleTrip, next)).toMatchObject([
@@ -51,7 +51,7 @@ test("changing a booked stay lists what is reserved and what is planned", { tag:
   expect(kinds(sampleTrip, { ...sampleTrip, stays: [] })).toEqual([]);
 });
 
-test("a new traveler is checked against bookings made for everyone", { tag: "@rules" }, () => {
+test("a new traveler is checked against bookings made for everyone", () => {
   const alone = addTravelers(sampleTrip, [{ ...newRow(sampleTrip, "Alex"), name: "Alex" }]);
   expect(kinds(sampleTrip, alone)).toEqual([]);
   const together = addTravelers(alone, [{ ...newRow(alone, "Emi"), name: "Emi" }]);
@@ -64,7 +64,7 @@ test("a new traveler is checked against bookings made for everyone", { tag: "@ru
   ]);
 });
 
-test("moving a booked visit compares the reservation with the new plan", { tag: "@rules" }, () => {
+test("moving a booked visit compares the reservation with the new plan", () => {
   const next = moveEntry(sampleTrip, pottery.id, wednesday, "16:00");
   expect(editQuestions(sampleTrip, next)).toMatchObject([
     {
@@ -80,7 +80,7 @@ test("moving a booked visit compares the reservation with the new plan", { tag: 
   ]);
 });
 
-test("moving an outing counts the visits it carries, with their bookings", { tag: "@rules" }, () => {
+test("moving an outing counts the visits it carries, with their bookings", () => {
   const base = structuredClone(sampleTrip);
   expect(editQuestions(base, moveEntry(base, "outing-gion", monday, "17:00"))).toMatchObject([
     { kind: "outing", count: 1, booked: 0, changes: [] },
@@ -95,7 +95,7 @@ test("moving an outing counts the visits it carries, with their bookings", { tag
   expect(kinds(base, moveEntry(base, "outing-gion", monday, "17:00"))).toEqual([]);
 });
 
-test("an overlap is asked about once, after the booking", { tag: "@rules" }, () => {
+test("an overlap is asked about once, after the booking", () => {
   const onTea = moveEntry(sampleTrip, pottery.id, wednesday, "11:00");
   expect(editQuestions(sampleTrip, onTea)).toMatchObject([
     { kind: "bookings" },
@@ -109,7 +109,7 @@ test("an overlap is asked about once, after the booking", { tag: "@rules" }, () 
   expect(kinds(onTea, applyItem(onTea, { ...coffee, endTime: "08:30" }))).toEqual([]);
 });
 
-test("a visit that a traveler joins can overlap without moving", { tag: "@rules" }, () => {
+test("a visit that a traveler joins can overlap without moving", () => {
   const base = separateTrip();
   const [split] = base.splits;
   const visits = agendaItems(base).filter((item) => item.title === "Kiyomizu-dera");
@@ -119,7 +119,7 @@ test("a visit that a traveler joins can overlap without moving", { tag: "@rules"
   expect(editQuestions(base, next)).toMatchObject([{ kind: "overlap", visit: { id: joined.id } }]);
 });
 
-test("a visit outside its separate plans has its own error", { tag: "@rules" }, () => {
+test("a visit outside its separate plans has its own error", () => {
   const base = separateTrip();
   const own = agendaItems(base).find((item) => item.kind === "visit" && item.pathId)!;
   const next = applyItem(base, { ...own, time: "18:00", endTime: "19:00" }, "Alex");

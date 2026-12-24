@@ -1,0 +1,166 @@
+import { expect, test } from "vitest";
+import { sampleTrip } from "../../lib/sampleTrip";
+import { agendaItems, newRow, makeRange, validateTrip, type Trip } from "../../lib/model";
+import {
+  addTravelers,
+  changeSelection,
+  editActivities,
+  mergeEdit,
+  personalEdit,
+  reverseEdit,
+  planSeparately,
+  saveJourney,
+  selectionScope,
+} from "../../lib/planning";
+import { changeReview } from "../../components/selection/changeReview";
+const monday = sampleTrip.startDate;
+const [coffee, temple, lunch] = sampleTrip.visits;
+const visit = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id)!;
+function splitTrip() {
+  const trip = addTravelers(
+    sampleTrip,
+    ["Alex", "Emi", "Leo"].map((name, i) => ({ ...newRow(sampleTrip, i ? name : "local-traveler"), name })),
+  );
+  return planSeparately(trip, {
+    time: makeRange(monday, "09:30", "14:30", trip.timeZone),
+    forId: "local-traveler",
+    joining: ["local-traveler"],
+    guests: [],
+    action: "copy",
+    choices: { [lunch.id]: "shared" },
+    keepBookings: true,
+  });
+}
+
+test("an outing and its selected child travel once, including untimed stops and reservations", () => {
+  const t = structuredClone(sampleTrip);
+  const v = t.visits[3];
+  if (v.plan.kind !== "activity") throw Error();
+  v.bookings = [{ activityId: v.plan.activityId, reference: "TEST" }];
+  const ids = [v.id, "outing-gion", v.id];
+  const next = changeSelection(t, ids, { kind: "shift", minutes: 45 });
+  expect(visit(next, v.id)).toMatchObject({ time: "16:15", endTime: "17:45", ticketTime: v.time });
+  expect(visit(next, "idea-matcha").time).toBeNull();
+  const copy = changeSelection(t, ids, { kind: "duplicate", date: "2027-04-09" });
+  const b = copy.blocks.at(-1)!;
+  expect(copy.visits).toHaveLength(t.visits.length + 1);
+  expect(copy.visits.at(-1)).toMatchObject({ plan: v.plan, regionBlockId: b.id, bookings: [] });
+  expect(copy.dayIdeas.at(-1)?.placement).toEqual({ kind: "region", blockId: b.id });
+  expect(() => changeSelection(t, [v.id], { kind: "shift", minutes: 90 })).toThrow(/outing/);
+  const removed = changeSelection(t, ids, { kind: "remove" });
+  expect(removed.blocks).toHaveLength(0);
+  expect(removed.dayIdeas.some((i) => i.id === "idea-matcha")).toBe(false);
+  expect(removed.activities).toEqual(t.activities);
+  expect(changeReview(t, removed).bookings.join()).toContain("TEST");
+});
+
+test("split move and copy cover all paths once, reject escaping visits, and keep shared plans when dissolved", () => {
+  const t = splitTrip();
+  const split = t.splits[0];
+  const ids = [split.id, temple.id, lunch.id];
+  expect(selectionScope(t, ids).visits).toHaveLength(3);
+  expect(() => changeSelection(t, [temple.id], { kind: "shift", minutes: -60 })).toThrow(/split window/);
+  const moved = changeSelection(t, ids, { kind: "shift", minutes: 30 });
+  for (const person of t.travelers) {
+    const view = agendaItems(moved, person.id);
+    expect(view.filter((i) => i.title === "Kiyomizu-dera")).toMatchObject([
+      { time: "10:30", endTime: "12:00" },
+    ]);
+    expect(view.filter((i) => i.id === lunch.id)).toMatchObject([{ time: "13:00" }]);
+  }
+  const copy = changeSelection(t, ids, { kind: "duplicate", date: "2027-04-09" });
+  expect(copy.splits).toHaveLength(2);
+  expect(visit(copy, lunch.id).date).toBe(monday);
+  expect(copy.visits.slice(0, t.visits.length)).toEqual(t.visits);
+  expect(copy.visits).toHaveLength(t.visits.length + 3);
+  expect(copy.splits[1].paths.flatMap((p) => p.visitIds)).not.toContain(temple.id);
+  expect(() => changeSelection(t, [split.id], { kind: "duplicate", date: monday })).toThrow(
+    /overlap another split/,
+  );
+  const dissolved = changeSelection(t, ids, { kind: "remove" });
+  expect(dissolved.splits).toHaveLength(0);
+  expect(dissolved.visits).toEqual(t.visits);
+  validateTrip(dissolved);
+});
+
+test("booked transport and stays preserve original references, protect connections and omit tickets on copies", () => {
+  const t = structuredClone(sampleTrip);
+  const mode = t.activities.find((a) => a.kind === "transport")!;
+  const connected = saveJourney(
+    t,
+    undefined,
+    ["07:00", "08:30"].map((time, i) => ({
+      id: "train" + i,
+      mode,
+      route: { from: i ? "Port" : "Station", to: i ? "River" : "Port" },
+      date: monday,
+      arrivalDate: monday,
+      departureZone: t.timeZone,
+      arrivalZone: t.timeZone,
+      booked: !i,
+      reference: "TEST",
+      seat: "21",
+      time: makeRange(monday, time, null, t.timeZone),
+    })),
+  );
+  expect(() => changeSelection(connected, ["train0"], { kind: "shift", minutes: 60 })).toThrow(
+    /River.*previous arrival/,
+  );
+  const ids = ["train0", "train1", t.stays[0].id];
+  const moved = changeSelection(connected, ids, { kind: "move", date: "2027-04-06" });
+  const ticket = (t: Trip) =>
+    agendaItems(t).flatMap((i) => (i.kind === "visit" && i.id === "train0" ? [i.ticketTime] : []));
+  expect(ticket(moved)).toEqual(ticket(connected));
+  expect(moved.stays[0].bookings[0].reserved?.checkIn).toBe(monday);
+  expect(changeReview(connected, moved).bookings).toHaveLength(2);
+  expect(changeReview(connected, moved).connections.join()).toContain("30 min");
+  const copy = changeSelection(connected, ids, { kind: "duplicate", date: "2027-04-06" });
+  expect(copy.journeys.at(-1)?.legs).toHaveLength(2);
+  expect(JSON.stringify(copy.journeys.at(-1))).not.toMatch(/seat|reservedRoute/);
+  expect(copy.stays.at(-1)?.bookings).toEqual([]);
+  expect(copy.visits.at(-2)?.bookings).toEqual([]);
+  const removed = changeSelection(connected, ids, { kind: "remove" });
+  expect(removed.journeys).toHaveLength(0);
+  expect(removed.stays).toHaveLength(0);
+});
+
+test("history rebases only the writer’s intent and rejects stale reviews and new overlaps", () => {
+  const ids = [coffee.id, temple.id];
+  const next = changeSelection(sampleTrip, ids, { kind: "shift", minutes: 30 });
+  const other = editActivities(sampleTrip, [sampleTrip.activities[0].id], { region: "Central" });
+  const latest = mergeEdit(sampleTrip, other, sampleTrip);
+  const saved = mergeEdit(sampleTrip, next, latest);
+  const reversed = reverseEdit(personalEdit(sampleTrip, next)!, saved);
+  expect(reversed.activities).toEqual(latest.activities);
+  expect(visit(reversed, coffee.id).time).toBe("08:00");
+  const concurrent = mergeEdit(
+    saved,
+    changeSelection(saved, [temple.id], { kind: "shift", minutes: 5 }),
+    saved,
+  );
+  expect(() => reverseEdit(personalEdit(sampleTrip, next)!, concurrent)).toThrow(/Someone else changed/);
+  const copied = changeSelection(sampleTrip, ids, { kind: "duplicate", date: "2027-04-10" });
+  expect(() => mergeEdit(sampleTrip, copied, saved, ids)).toThrow(/Someone else changed/);
+  const conflict = changeSelection(sampleTrip, [lunch.id], { kind: "shift", minutes: -45 });
+  expect(() => mergeEdit(sampleTrip, next, mergeEdit(sampleTrip, conflict, sampleTrip))).toThrow(
+    /Someone else changed/,
+  );
+});
+
+test("bulk activity changes clear only explicit fields", () => {
+  const t = structuredClone(sampleTrip);
+  const ids = t.activities.slice(0, 3).map((a) => a.id);
+  const next = editActivities(t, ids, { subRegion: "Central", duration: 90 });
+  const cleared = editActivities(next, ids, { duration: null, region: "", subRegion: "", subcategory: "" });
+  expect(cleared.visits).toEqual(t.visits);
+  for (const a of cleared.activities.slice(0, 3)) {
+    expect(a.regionId).toBeNull();
+    expect(a.subcategory).toBeUndefined();
+    expect(a.suggestedDuration).toBeUndefined();
+    expect(a.subRegion).toBeUndefined();
+  }
+  expect(() => editActivities(t, ids, { duration: 0 })).toThrow(/whole minutes/);
+  expect(() => editActivities(t, [...ids, t.stays[0].activityId], { duration: 65 })).toThrow(
+    /saved activities/,
+  );
+});

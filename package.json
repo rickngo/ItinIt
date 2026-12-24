@@ -10,11 +10,12 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
-    "test": "playwright test",
+    "test": "npm run test:quick && npm run test:browser",
+    "test:quick": "vitest run",
+    "test:browser": "playwright test",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "test:rules": "playwright test --config playwright.rules.config.ts"
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
@@ -28,6 +29,9 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "^1.55.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -35,8 +39,11 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
+    "jsdom": "^31.3.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
     "ws": "^8.23.4"
   }
 }

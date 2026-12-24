@@ -1,0 +1,240 @@
+# Test requirements
+
+What must always work, and the cheapest kind of test that can prove it. Rick approved this list on December 23, 2026. When the app gains something that must keep working, add a line here with its test. When a test fails, its requirement says whether the test or the app is wrong.
+
+## The four kinds of test
+
+| Kind | What it does | Folder |
+|---|---|---|
+| Rule | Calls the trip rules directly, without a screen | `tests/rules/` |
+| Database | Checks who may read and change what, with the real migrations in PGlite | `tests/database/` |
+| Page | Uses the real app in a simulated page (jsdom): forms, search, Undo, messages | `tests/page/` |
+| Browser | Uses a real browser. Only for dragging, scrolling, size, position, the look, and what browsers do themselves | `tests/*.spec.ts` |
+
+Choose the first kind in this table that can prove the requirement. A simulated page has no layout, no scrolling and no real dragging, and its pop-up windows are stand-ins.
+
+The tests are being rebuilt from this list, one area at a time. Until that is done, many browser tests still check what a page test should.
+
+## 1. Trips and their data
+
+| | What must always work | Proved by |
+|---|---|---|
+| 1.1 | A trip that breaks a rule is refused: unknown references, plans outside the trip, duplicate IDs, impossible connections. | Rule |
+| 1.2 | Trips saved by earlier versions still open. Nothing in them changes until somebody edits them, and tickets and quotes keep their dates. | Rule |
+| 1.3 | Shortening or moving a trip never drops a plan silently. It is refused with a reason. | Rule |
+| 1.4 | Saving one trip leaves every other trip as it was. | Database |
+| 1.5 | A new trip needs a title, dates and a time zone. A known place fills in the zone. A place with several zones leaves it empty. | Page |
+| 1.6 | Finding places ignores accents and punctuation, puts well-known places first and tells same-named towns apart. | Rule |
+| 1.7 | On beta, Use sample trip makes a new separate trip each time. | Page |
+
+## 2. Saving
+
+| | What must always work | Proved by |
+|---|---|---|
+| 2.1 | Edits to different items both survive. Edits to the same item, or something it depends on, stop for review. | Rule |
+| 2.2 | What the screen shows before the reply is what the server saves. | Rule |
+| 2.3 | Saves go out one at a time, in order. When one fails, it and the edits built on it go back, and Retry is offered. | Page |
+| 2.4 | A form whose save fails comes back with everything typed, and leaves a panel opened since then alone. | Page |
+| 2.5 | Keep mine and Use theirs each keep the right version, and everything else the friend changed. | Page |
+| 2.6 | A save with an outdated version is refused by the database, and the server merges and tries again. | Database |
+| 2.7 | The page never says Saved while something is pending or failed. It says Offline in words, and warns before closing with unsaved work. | Page |
+| 2.8 | Only the app’s own error messages reach the traveler, never a technical one. | Rule |
+| 2.9 | A save reads one trip, only for its members, and neither a save nor switching sections loads everything again. | Database |
+| 2.10 | A view preference that can’t be saved stays for the visit and can be retried. It never touches the trip. | Page |
+| 2.11 | A crash offers a way back to the saved plan. | Page |
+
+## 3. Scheduling
+
+| | What must always work | Proved by |
+|---|---|---|
+| 3.1 | Saving an idea, giving it a day and a time and moving it again keeps every detail. Removing the visit keeps the idea. | Rule |
+| 3.2 | A new visit lasts its usual duration, or one hour. Changing the usual duration leaves existing visits alone. | Rule |
+| 3.3 | Moving keeps the length. Later plans never move by themselves. | Rule |
+| 3.4 | A visit after midnight belongs to the evening before. | Rule |
+| 3.5 | Moving an outing carries its visits. Untimed stops stay untimed. Deleting it keeps the visits. | Rule |
+| 3.6 | Questions come in the right order: stays, attendance, bookings, outing, overlaps. Each overlap is asked once. | Rule |
+| 3.7 | A booked plan that moves keeps its original reservation, also after a second move, and is marked as different. | Rule |
+| 3.8 | Adding from a day’s plus, a gap, the Library or a full tab all end in the same visit, at the time clicked. | Page |
+| 3.9 | Wrong input puts the cursor in the field at fault and keeps what was typed. | Page |
+| 3.10 | The outing warning can be turned off, but never for bookings. | Page |
+| 3.11 | Everything dragging can do, a form or the keyboard can do too. | Page |
+| 3.12 | Options can stay undecided. Choosing one keeps or removes the others, and warns about their bookings. | Page |
+| 3.13 | An overlap is named before saving. Adjust time returns to the same draft, and Keep overlap marks both. | Page |
+| 3.14 | Each option keeps its own confirmation while somebody looks at the others, and the calendar names the booked one. | Page |
+| 3.15 | Typing another name for a visit leaves the saved idea alone. A reusable activity makes a new visit every time. | Page |
+| 3.16 | Adding transport in a gap suggests the places before and after it, and they can be changed. | Page |
+
+## 4. Drafts and panels
+
+| | What must always work | Proved by |
+|---|---|---|
+| 4.1 | Closing a changed form pauses it, Resume brings it back, Cancel discards it. A form nobody changed, or one switched to transport, leaves no draft. | Page |
+| 4.2 | Several drafts can wait at once, for the right traveler and tab, and survive a change of theme. | Page |
+| 4.3 | Shared activity details save themselves. A failed field stays available when switching rows. | Page |
+| 4.4 | Escape closes one thing at a time: a menu, the search, then the panel. Never the Library. | Page |
+
+## 5. Undo and group changes
+
+| | What must always work | Proved by |
+|---|---|---|
+| 5.1 | Undo and Redo restore exactly, in order, and only one’s own changes. | Rule |
+| 5.2 | Undo stops when somebody else changed the same item. | Rule |
+| 5.3 | Undo buttons and shortcuts work, text fields keep their own, a new edit clears Redo, and a blocked step can be skipped. | Page |
+| 5.4 | Changing a selection counts each plan once, keeps relative times and happens completely or not at all. | Rule |
+| 5.5 | Copies carry no bookings, references or seats. | Rule |
+| 5.6 | Select, Shift-click and Cmd-click choose the right plans. Bookings, nights and overlaps are shown before applying. | Page |
+| 5.7 | Editing activities together changes only the chosen fields. | Rule |
+| 5.8 | History belongs to one trip, leaves out failed saves and starts empty after a reload. | Page |
+| 5.9 | A friend’s edit to a selected plan during the review stops the whole change. | Page |
+
+## 6. Clocks and transport
+
+| | What must always work | Proved by |
+|---|---|---|
+| 6.1 | Only transport changes the calendar’s time zone, for its own passengers, from the arrival. | Rule |
+| 6.2 | Adding, changing or removing transport never moves another plan to a different day or hour, except a booking whose zone was chosen by hand. | Rule |
+| 6.3 | Clock changes, repeated hours and the date line give the right day, length and order. A time that doesn’t exist is refused. | Rule |
+| 6.4 | Everyone’s calendar and the view link follow the owner, or the traveler chosen in View settings. | Rule |
+| 6.5 | Transport without times keeps its day and can’t count as a night. Connections that can’t work are refused. | Rule |
+| 6.6 | Editing one leg leaves the other legs, their confirmations and passengers alone. | Rule |
+| 6.7 | Overnight and backwards-clock transport is drawn on the right days. | Rule |
+| 6.8 | The form shows the fields of its mode, suggests the next connection and home airport, and says which leg and field is wrong. | Page |
+| 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
+| 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
+
+## 7. Stays
+
+| | What must always work | Proved by |
+|---|---|---|
+| 7.1 | A Friday to Sunday stay covers two nights. Every night has the right status for each traveler. | Rule |
+| 7.2 | In transit needs one leg over the whole midnight to 5 am window, on the departure clock. | Rule |
+| 7.3 | Moving or resizing keeps the reservation’s original dates and names the nights left without a stay. | Rule |
+| 7.4 | Nightly and total prices convert correctly, and an old quote is flagged after new dates. | Rule |
+| 7.5 | Comparing hotels can stay undecided. Choosing one keeps the others and never confirms a booking. | Page |
+| 7.6 | Next uncovered night advances, wraps, skips nights that need nothing and disappears when all are covered. | Page |
+| 7.7 | Two reservations at one hotel stay separate, and cancellation deadlines are flagged seven days ahead. | Rule |
+
+## 8. Travelers and separate plans
+
+| | What must always work | Proved by |
+|---|---|---|
+| 8.1 | Everyone is in exactly one plan per period. Ending the last separate plan keeps its visits. | Rule |
+| 8.2 | Start fresh, Keep shared and Make a copy each do what they say. Bookings are never copied. | Rule |
+| 8.3 | Moving or resizing a period carries its visits once, and leaves other groups alone. | Rule |
+| 8.4 | Attendance exceptions survive changes of members. No visit is left without anybody. | Rule |
+| 8.5 | Deleting a traveler removes only their own plans and asks about bookings. The deleted person can’t return through an old save or Undo. | Rule |
+| 8.6 | Same names are told apart with an initial, then a number. | Rule |
+| 8.7 | Switching travelers shows their plans and clock, keeps the day and zoom, and never changes who is signed in. Everyone is read-only. | Page |
+| 8.8 | Joining offers only free travelers. Decide later is remembered, and later visits don’t ask again. | Page |
+
+## 9. Accounts and access
+
+| | What must always work | Proved by |
+|---|---|---|
+| 9.1 | Only members can read or change a trip. A stranger, signed in or not, gets nothing. Every database function is checked. | Database |
+| 9.2 | Only the owner can invite, remove people, manage links, link accounts and delete the trip. An editor can leave. | Database |
+| 9.3 | The view link returns nothing private: names, notes, prices, bookings, ideas, undecided hotels. | Database |
+| 9.4 | Resetting or turning off a link stops the old one at once, for both kinds of link. | Database |
+| 9.5 | Joining by link and by email both work, once. A removed person loses access at once. | Database |
+| 9.6 | One account per traveler and one traveler per account, also when two people claim at once. | Database |
+| 9.7 | Deleting an account passes on the chosen trips, deletes the rest, and stops if somebody joined or left meanwhile. | Database |
+| 9.8 | Photos reach people on the same trips and nobody else. | Database |
+| 9.9 | Change signals reach current members only, and hold no plans. | Database |
+| 9.10 | Every database change applies in order, and a trip saved before each one still opens after the last. | Database |
+| 9.11 | Signed out, no trips, missing trip, expired link and failed loading each explain themselves and offer a way on. | Page |
+| 9.12 | The profile saves name, photo, home airport and look. A newer name from elsewhere is not overwritten, and the last of several quick choices is kept. | Page |
+| 9.13 | An ordinary save can’t add, remove or relink travelers around Manage travelers. | Database |
+| 9.14 | Deleting a trip first names everyone who loses access. | Page |
+| 9.15 | An invitation shows up by itself, on the empty page and during planning. | Page |
+
+## 10. Friends’ changes and offline
+
+| | What must always work | Proved by |
+|---|---|---|
+| 10.1 | A friend’s change appears by itself, but waits while something is selected or edited. An open panel nobody changed follows the plan. | Page |
+| 10.2 | Losing access closes the trip and erases the offline copy. A draft stays readable first. | Page |
+| 10.3 | The last trip opens without a connection, read-only. No trip or email is left in the page cache. | Browser |
+| 10.4 | Signing out erases the copy. | Browser |
+| 10.5 | After a lost signal or a failed load, the page catches up without a reload. | Page |
+| 10.6 | A friend’s change never redraws the calendar under a drag. | Browser |
+
+## 11. Finding and listing
+
+| | What must always work | Proved by |
+|---|---|---|
+| 11.1 | Search, filters, sorting and grouping give the right rows. Missing values come last. | Rule |
+| 11.2 | Search and filters stay when switching tabs. A new activity stays visible even if it doesn’t match. | Page |
+| 11.3 | Select all takes only what is shown. Closed groups and hidden rows are left out. | Page |
+| 11.4 | Interest shows the right hearts and names, the same in the row and the panel. | Page |
+| 11.5 | Columns, grouping and view choices are remembered. | Page |
+| 11.6 | Two activities with the same name stay separate, and the plus schedules the one clicked. | Page |
+| 11.7 | The line under a name shows its region and subregion, and nothing when both are empty. | Page |
+
+## 12. The calendar on screen
+
+| | What must always work | Proved by |
+|---|---|---|
+| 12.1 | Drag a visit to another day and time. Its top edge lands where the line showed. | Browser |
+| 12.2 | Drag from the Library onto a time, onto Anytime (also closed), onto a Stay night and into an outing. A saved route lands once. | Browser |
+| 12.3 | Resize a visit, a period and both ends of a stay. | Browser |
+| 12.4 | Holding a drag at the edge scrolls, faster nearer the edge, and stops afterwards. Escape puts everything back. | Browser |
+| 12.5 | Overlapping cards get side-by-side lanes, and gaps are found correctly. | Rule |
+| 12.6 | Cards start and end on their time lines at every zoom, none covers another, and short gaps can be clicked. | Browser |
+| 12.7 | The outing title tucks away, grows upward and returns (the Gion check). | Browser |
+| 12.8 | Dates, stays and the time axis stay in sight while scrolling. | Browser |
+| 12.9 | Opening a day, a stay or a visit scrolls only as far as needed, and closing goes back. | Browser |
+| 12.10 | Early trains and late visits show in both views, even outside the planning hours. | Page |
+| 12.11 | Now uses the destination’s time and never scrolls the calendar while planning. | Page |
+| 12.12 | The day window follows its day and stays inside the screen. | Browser |
+| 12.13 | Every one of several quick clicks on Next day counts. | Browser |
+
+## 13. Nothing jumps
+
+| | What must always work | Proved by |
+|---|---|---|
+| 13.1 | Opening and closing panels, menus, filters, selection, Undo, saving and messages moves no other control. | Browser |
+| 13.2 | At half screen, laptop and large sizes everything fits, days keep their width, menus stay inside the screen, Save is reachable and navigation changes only at 1200. | Browser |
+| 13.3 | A drop, a save or reopening the sidebar leaves the calendar at the same day and time. | Browser |
+
+## 14. The look
+
+| | What must always work | Proved by |
+|---|---|---|
+| 14.1 | Every theme, light and dark, keeps text and fields readable. | Browser |
+| 14.2 | Themes differ only in colors, fonts and artwork: the same sizes, corners and positions. | Browser |
+| 14.3 | Only the allowed text sizes and corner sizes appear in the styles. | Rule |
+| 14.4 | Every icon has a name, and shows it on hover and keyboard focus without moving anything. | Browser |
+| 14.5 | Shortened names expand where they are. | Browser |
+| 14.6 | The same thing looks the same everywhere: the Booked mark, toggles, category colors, written times, toolbar icons and panel width. | Browser |
+
+## 15. The browser itself
+
+| | What must always work | Proved by |
+|---|---|---|
+| 15.1 | Refresh, Back, Forward, a copied address and signing in return to the same trip and section. Back never drops a form and passes over a deleted trip. | Browser |
+| 15.2 | Keyboard focus follows the visual order, goes into a panel or dialog and comes back after it closes. | Browser |
+| 15.3 | The view link opens without signing in, isn’t indexed, and other sites can’t show the app inside theirs. | Browser |
+| 15.4 | A photo is cropped to the part shown. The look follows a person to another device. | Browser |
+
+## 16. Whole journeys
+
+| | What must always work | Proved by |
+|---|---|---|
+| 16.1 | Create two trips, save an idea, schedule it, move it by drag and keyboard, edit a two-night stay, reload, and find it all there. | Browser |
+| 16.2 | Two people edit the same trip in two browsers, clash, and both keep their work. | Browser |
+| 16.3 | An owner shares, a friend joins by link and picks a traveler, a visitor reads the view link, and the owner turns it off. | Browser |
+| 16.4 | Plan separately, see each side, end it. | Browser |
+| 16.5 | A flight abroad with a connection and an overnight leg. | Browser |
+| 16.6 | A large two-week trip for six people opens and stays usable. | Browser |
+| 16.7 | On a phone: open the agenda, move a visit with its fields and edit a stay. | Browser |
+
+## Not tested on purpose
+
+| What | Why |
+|---|---|
+| The exact place of small decorations, such as the “1h” at the left of a gap, the centered traveler name or how hearts overlap | A test for them fails whenever the design changes, even for the better. A few of those places were chosen on purpose and are listed in [DESIGN.md](../DESIGN.md). Areas 13 and 14 still check that nothing jumps and the same thing looks the same. |
+| The same look on many separate screens, themes and widths | One sweep over all themes and one over four widths cover them. |
+| The same rule twice, once directly and once through a browser | The direct check is enough. One journey shows that the screen uses the rule. |
+| Hover hints and icon names one button at a time | One sweep checks every icon. |
+| Phone details, such as selecting by touch | Phone design is on hold. One phone journey (16.7) is enough. |
+| Exact wording of messages | Tests look for the fact a message must give, such as the name of the overlapping visit. |

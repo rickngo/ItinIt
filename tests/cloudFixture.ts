@@ -9,7 +9,8 @@ import type { AccountSettings } from "../lib/accountSettings";
 import type { ActivityInterest, CloudTrip, InvitedTrip, Photos } from "../lib/cloud";
 import type { AccountName, Trip } from "../lib/model";
 
-const port = 3165;
+// Vitest and Playwright each have their own, so both can run at once.
+const port = Number(process.env.FIXTURE_PORT ?? 3165);
 export const fixtureUrl = "http://127.0.0.1:" + port;
 export const uid = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 export const email = (n: number) => "user" + n + "@example.test";
@@ -41,6 +42,10 @@ export async function rpc<M extends Method>(n: number, method: M, ...args: unkno
   const result = await response.json();
   if (!response.ok) throw Error(result.message);
   return result;
+}
+/** One trip as this person loads it. */
+export async function row(n: number, id: string) {
+  return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;
 }
 export async function login(page: Page, n: number, trip: string) {
   await page.addInitScript(
@@ -206,6 +211,23 @@ export async function database() {
       )
     ).rows;
   }
+  /** The app's functions in the database, and whether they work without signing in. */
+  const functions = async () =>
+    (
+      await db.query<{ name: string; anonymous: boolean }>(
+        "select proname as name, has_function_privilege('anon',oid,'execute') as anonymous from pg_proc where pronamespace='public'::regnamespace",
+      )
+    ).rows;
+  /** Tables that somebody could read or write without going through those functions. */
+  const openTables = async () =>
+    (
+      await db.query<{ name: string }>(
+        `select c.oid::regclass::text as name from pg_class c, (values ('anon'),('authenticated')) r(role)
+          where c.relkind in ('r','v') and c.relnamespace in ('public'::regnamespace,'itinit_private'::regnamespace)
+            and has_schema_privilege(r.role,c.relnamespace,'usage')
+            and has_table_privilege(r.role,c.oid,'select,insert,update,delete')`,
+      )
+    ).rows;
   const listeners = new Map<WebSocket, Set<string>>();
   async function deliver() {
     for (const { topic, event, payload } of await signals())
@@ -273,6 +295,10 @@ export async function database() {
     rpc,
     signals,
     canListen,
+    functions,
+    openTables,
+    /** The changes that come after linking travelers to accounts, one by one. */
+    steps: migrations.slice(linksMigration).map((file) => ({ file, apply: () => migrate(db, [file]) })),
     upgrade: () => migrate(db, migrations.slice(linksMigration)),
     linksOnly: () => migrate(db, migrations.slice(linksMigration, linksMigration + 1)),
     joining: () => migrate(db, migrations.slice(linksMigration + 1)),

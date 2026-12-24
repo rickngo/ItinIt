@@ -25,21 +25,27 @@ The [guide to the planner](docs/using-itinit.md) covers what a traveler can do a
 npm run typecheck
 npm run lint
 npm run format:check
-npm run test:rules
+npm run test:quick
 npx playwright install chromium
-npm test
+npm run test:browser
 ```
 
-`npm run test:rules` runs the tests tagged `@rules`. They need no browser or build, so they finish in seconds. Tag a new test that way when it doesn't open a page, and check rules such as error messages, sorting and dates there instead of through a form. Browser tests are for what a traveler does. Start them from a prepared trip ([tests/trips.ts](tests/trips.ts)) unless filling in the form is what you test. Tests run side by side, so each one needs its own account and trip. GitHub runs the type check, the linter and all tests, split over three machines, on every push to `codex/beta` and `main` ([workflow](.github/workflows/checks.yml)).
+[docs/test-requirements.md](docs/test-requirements.md) lists what must always work and which kind of test proves it. Start there before adding a test.
 
-For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm test`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100 and 3165 free so Playwright can start the app and a [local cloud fixture](tests/cloudFixture.ts). The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
+- `npm run test:quick` runs the rule, database and page tests with [Vitest](vitest.config.mts). They need no browser or build. Add a file name to run only that file, or `--project rules` for one kind.
+- `npm run test:browser` builds the app and runs the tests that need a real browser, with Playwright.
+- `npm test` runs both.
+
+Start tests from a prepared trip ([tests/trips.ts](tests/trips.ts)) unless filling in the form is what you test. Tests run side by side, so each one needs its own account and trip. GitHub runs the type check, the linter and all tests on every push to `codex/beta` and `main`, with the browser tests split over three machines ([workflow](.github/workflows/checks.yml)).
+
+For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100, 3165 and 3166 free for the app and a [local cloud fixture](tests/cloudFixture.ts), one for each kind of runner. The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 
 To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. Build it with the fixture settings below, because every test signs in with a fictional account. The offline checks need a production build. Run the server and the tests in separate terminals.
 
 ```sh
 VERCEL_ENV=preview NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3165 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture npm run build
 npm run start -- --hostname 127.0.0.1 --port 3100
-PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm test
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:browser
 ```
 
 ## Releasing changes

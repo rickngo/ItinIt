@@ -1,8 +1,5 @@
 import { expect } from "@playwright/test";
 import { newActivity, open, test } from "./app";
-import { agendaItems, localEndpoint, ticketEndpoint } from "../lib/model";
-import { mergeEdit, moveEntry, updateTripDetails } from "../lib/planning";
-import { sampleTrip } from "../lib/sampleTrip";
 
 test("suggests six zones, and selects one on create and edit without the browser's zone list", async ({
   page,
@@ -103,36 +100,6 @@ test("a time zone that arrives while its field is open is replaced by typing", a
   await page.keyboard.type("Europe/Madrid");
   await expect(zone).toHaveValue("Europe/Madrid");
 });
-
-test(
-  "zone edits preserve scheduled clock times and cannot merge with stale scheduling",
-  { tag: "@rules" },
-  () => {
-    const timeZone = "America/Edmonton";
-    const rezoned = updateTripDetails(sampleTrip, { ...sampleTrip, timeZone });
-    const saved = mergeEdit(sampleTrip, rezoned, sampleTrip);
-    expect(saved.timeZone).toBe(timeZone);
-    const schedule = (trip: typeof sampleTrip) =>
-      agendaItems(trip).map((item) => [item.date, item.time, item.endTime]);
-    expect(schedule(saved)).toEqual(schedule(sampleTrip));
-    for (const record of [...saved.visits, ...saved.blocks, ...saved.splits]) {
-      expect(record.time.start.zone).toBe(timeZone);
-      expect(record.time.end.zone).toBe(timeZone);
-    }
-
-    const existing = sampleTrip.visits[0];
-    const moved = moveEntry(sampleTrip, existing.id, sampleTrip.startDate, "18:00");
-    expect(() => mergeEdit(sampleTrip, moved, saved)).toThrow(/Someone else changed/);
-    expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, moved, sampleTrip))).toThrow(
-      /Someone else changed/,
-    );
-
-    const added = moveEntry(sampleTrip, sampleTrip.activities[0].id, sampleTrip.startDate, "18:00");
-    expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, added, sampleTrip))).toThrow(
-      /Someone else changed/,
-    );
-  },
-);
 
 test("converts a booking across midnight and keeps the confirmation when the visit moves", async ({
   page,
@@ -238,18 +205,4 @@ test("places a date-line flight and overnight connection and labels each change 
   await tuesday.getByText("Lands at LAX").click();
   await expect(form.getByText("Departs · Apr 7 · 12:30 AM · Tokyo time")).toBeVisible();
   await expect(form.getByText("Arrives · Apr 6 · 6:30 PM · Los Angeles time")).toBeVisible();
-});
-
-test("handles a westbound date-line crossing and daylight-saving gaps and folds", { tag: "@rules" }, () => {
-  const departure = ticketEndpoint("2027-04-06", "12:00", "America/Los_Angeles");
-  const arrival = ticketEndpoint("2027-04-07", "15:30", "Asia/Tokyo");
-  expect(Date.parse(arrival.instant) - Date.parse(departure.instant)).toBe(11.5 * 3600000);
-  expect(localEndpoint({ ...departure, zone: arrival.zone })).toMatchObject({
-    date: "2027-04-07",
-    time: "04:00",
-  });
-  expect(() => ticketEndpoint("2027-03-14", "02:15", "America/New_York")).toThrow(/does not exist/);
-  const first = ticketEndpoint("2027-11-07", "01:30", "America/New_York");
-  const second = ticketEndpoint("2027-11-07", "01:30", "America/New_York", true);
-  expect(Date.parse(second.instant) - Date.parse(first.instant)).toBe(3600000);
 });

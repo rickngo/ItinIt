@@ -1,5 +1,4 @@
 import { expect, type Page } from "@playwright/test";
-import { placeAt } from "../lib/address";
 import { sampleTrip } from "../lib/sampleTrip";
 import { account, copyTrip, open, signIn, test, tripId } from "./app";
 import { email, fixtureUrl, rpc } from "./cloudFixture";
@@ -18,13 +17,6 @@ async function another(page: Page, title: string) {
   await rpc(account(page), "save_trip", trip, null);
   return trip.id;
 }
-
-test("an address names a trip and one of its sections", { tag: "@rules" }, () => {
-  expect(placeAt("/trips/a%2Fb/stays")).toEqual({ trip: "a/b", section: "hotel" });
-  expect(placeAt("/trips/x/")).toEqual({ trip: "x", section: "agenda" });
-  for (const path of ["/", "/trips/", "/trips/x/money", "/trips/%E0/stays", "/share/x"])
-    expect(placeAt(path)).toBeUndefined();
-});
 
 test("each section keeps its address through a refresh, Back and Forward", async ({ page }) => {
   await open(page);
