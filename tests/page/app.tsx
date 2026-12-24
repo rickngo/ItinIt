@@ -99,6 +99,7 @@ export async function open(trip: Trip = sampleTrip) {
 }
 
 export async function reload() {
+  await saved();
   await load();
   await screen.findByRole("heading", { name: person.trip!.title });
 }
@@ -108,7 +109,15 @@ type Scope = Pick<typeof screen, "findByRole" | "queryAllByLabelText"> | HTMLEle
 const inside = (scope: Scope) => (scope instanceof HTMLElement ? within(scope) : scope);
 
 export const button = (name: Name, scope: Scope = screen) => inside(scope).findByRole("button", { name });
-export const click = async (name: Name, scope?: Scope) => user.click(await button(name, scope));
+/** Buttons and fields can't be used during a save. A traveler waits, so the test does too. */
+async function ready<T extends Element>(control: Promise<T>) {
+  const found = await control;
+  await waitFor(() => {
+    if (found.matches(":disabled")) throw Error("Still disabled: " + found.outerHTML.slice(0, 200));
+  });
+  return found;
+}
+export const click = async (name: Name, scope?: Scope) => user.click(await ready(button(name, scope)));
 /** The dialog with this name, or else the one in front of the page. */
 export const dialog = (name?: Name) =>
   name
@@ -135,14 +144,14 @@ export const field = (label: Name, scope: Scope = screen) =>
   });
 /** Replace what a field says, at once. Use the keyboard when typing itself matters. */
 export async function fill(label: Name, value: string, scope?: Scope) {
-  const input = await field(label, scope);
+  const input = await ready(field(label, scope));
   act(() => input.focus());
   fireEvent.change(input, { target: { value } });
 }
 export async function select(label: Name, option: string, scope?: Scope) {
-  await user.selectOptions(await field(label, scope), option);
+  await user.selectOptions(await ready(field(label, scope)), option);
 }
-export const tick = async (label: Name, scope?: Scope) => user.click(await field(label, scope));
+export const tick = async (label: Name, scope?: Scope) => user.click(await ready(field(label, scope)));
 export const gone = (find: () => Element | null) =>
   waitFor(() => {
     const left = find();

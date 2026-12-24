@@ -21,6 +21,8 @@ export default defineConfig({
     exclude: configDefaults.exclude,
     env,
     testTimeout: 20_000,
+    // The runner itself is idle most of the time, so every processor can run tests.
+    maxWorkers: "100%",
     // A page that loads again makes a new Supabase client, which it warns about. jsdom can't load another page.
     onConsoleLog: (text) => !/Multiple GoTrueClient instances|Not implemented: navigation/.test(text),
     projects: [

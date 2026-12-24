@@ -141,7 +141,7 @@ test("losing access closes the trip and erases its copy, once a draft has been r
   await openCoffee();
   await fill("Visit notes", "Copy me first");
   await rpc(owner, "remove_editor", person.id, email(person.n));
-  await screen.findByText(/no longer have access to this trip/);
+  await screen.findByText(/Copy anything you need/);
   expect((await notes()).value).toBe("Copy me first");
   expect(localStorage.getItem("itinit.offline.v1")).not.toBeNull();
   await click("Cancel", await panel());

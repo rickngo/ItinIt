@@ -293,7 +293,13 @@ test("deleting a traveler names their bookings, and a stale review starts over",
     await tick("Delete despite confirmed bookings");
   };
   await review();
-  await writeTrip(person, { ...(await read()), title: "Kyoto again" });
+  // A friend's change arrives just before the deletion does.
+  const renamed = { ...(await read()), title: "Kyoto again" };
+  intercept((path, ask) => {
+    if (path !== "/api/trips") return;
+    intercept();
+    return writeTrip(person, renamed).then(ask);
+  });
   await click("Delete permanently");
   await says(alert, "changed");
   expect((await read()).travelers).toHaveLength(3);
