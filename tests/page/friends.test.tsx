@@ -12,6 +12,7 @@ import {
   closed,
   dialog,
   field,
+  focused,
   fill,
   gone,
   hear,
@@ -86,7 +87,8 @@ test("a friend's change waits while plans are selected", async () => {
 test("an open panel that nobody changed follows the plan, and closes with its visit", async () => {
   await open();
   await openCoffee();
-  await notes();
+  // The panel takes the focus a moment after it opens. It doesn't change under somebody who is in a field.
+  await focused(await field("Day", await panel()));
   act(() => (document.activeElement as HTMLElement).blur());
   await write(await changed("Morning coffee", { notes: "Their coffee" }));
   await waitFor(async () => expect((await notes()).value).toBe("Their coffee"));
