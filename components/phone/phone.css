@@ -145,7 +145,7 @@
   color: var(--frame-ink);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
   .planner {
     margin: 0;
     height: 100dvh;
@@ -248,7 +248,7 @@
     font-size: 1rem;
   }
 }
-@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+@media ((max-width: 600px) or ((hover: none) and (max-height: 500px))) and (prefers-reduced-motion: no-preference) {
   .activity-panel:not([hidden]),
   .dialog[open],
   #view-settings:popover-open {

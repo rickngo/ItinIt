@@ -246,3 +246,37 @@ test("a trip with several travelers fits in the header", async ({ page }) => {
   await expect(button(page, "More")).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test("turning the phone keeps its layout, the view and the day", async ({ page }) => {
+  await open(page);
+  await choose(page, "Three days");
+  await page.setViewportSize({ width: 750, height: 342 });
+  await expect(button(page, "View: Three days")).toBeVisible();
+  await expect(visit(page, "Morning coffee")).toBeInViewport();
+  const tabs = (await page.getByRole("navigation", { name: "Trip sections" }).boundingBox())!;
+  expect(tabs.width).toBeLessThan(80);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(342);
+  const touch = await carry(page, "Morning coffee", ({ x, y }) => ({ x: x + 213, y: y - 60 }));
+  await touch.lift();
+  await expect(day(page, "2027-04-06").getByRole("button", { name: /^Morning coffee,/ })).toBeVisible();
+  await page.touchscreen.tap(500, 20);
+  await visit(page, "Morning coffee").tap();
+  // The details come from the right, over the full height.
+  await expect.poll(async () => await sheet(page).boundingBox()).toMatchObject({ x: 370, y: 0, height: 342 });
+});
+
+test("a tablet has the desktop layout", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await open(page);
+  await expect(visit(page, "Morning coffee")).toBeVisible();
+  await expect(button(page, "More")).toHaveCount(0);
+});
+
+test.describe("with a mouse", () => {
+  test.use({ hasTouch: false, isMobile: false, viewport: { width: 1000, height: 420 } });
+  test("a short window has the desktop layout", async ({ page }) => {
+    await open(page);
+    await expect(visit(page, "Morning coffee")).toBeVisible();
+    await expect(button(page, "More")).toHaveCount(0);
+  });
+});

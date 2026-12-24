@@ -1,10 +1,12 @@
 import { useLayoutEffect, useMemo, useState } from "react";
 import { isCalendarDate } from "@/lib/model";
 import type { LibrarySection } from "../library/Library";
+import { usePhone } from "../ui/useMedia";
 import { useStored } from "../ui/useStored";
 import { libraryWidth, navigation, railWidth, timeGutter } from "./workspaceLayout";
 
 export function useWorkspaceLayout() {
+  const phone = usePhone();
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const page = document.documentElement;
@@ -15,7 +17,7 @@ export function useWorkspaceLayout() {
     return () => observer.disconnect();
   }, []);
   return {
-    navigation: navigation(width),
+    navigation: navigation(width, phone),
     style: {
       "--library-width": libraryWidth(width) + "px",
       "--rail-width": railWidth + "px",

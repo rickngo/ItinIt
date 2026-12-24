@@ -119,7 +119,7 @@ For [separate plans](components/travelers/SplitEditor.tsx), keep the ordinary vi
 
 For [group edits](components/selection/GroupEdits.tsx), keep Select quiet until requested. Show the count and relevant actions together in the free space of the toolbar, where other controls stay in place and dim. Outline selected agenda cards with the theme’s action color, following each card’s corners. Keep activity colors and booking marks visible, and give keyboard focus a separate outer ring. Use the same pressed state on all segments of one itinerary item. The review holds the original booking, proposed schedule and conflicts above reachable actions. Keep [personal Undo and Redo](components/planner/Recovery.tsx) beside save status across tabs. Provide the affected edit and shortcut on focus and hover.
 
-At 600 CSS pixels and below, the [phone layout](#phones) applies. On desktop, the agenda takes the width beside the sidebar. Every side panel has the same width, whatever it edits or shows. Closing a changed visit, stay or journey pauses it. Reserve Cancel in the editor for discarding that draft.
+The [phone layout](#phones) applies at 600 CSS pixels and below, and on a touch screen up to 500px high, which is a phone on its side. Tablets and short windows on a computer keep the desktop layout. On desktop, the agenda takes the width beside the sidebar. Every side panel has the same width, whatever it edits or shows. Closing a changed visit, stay or journey pauses it. Reserve Cancel in the editor for discarding that draft.
 
 ### Phones
 
@@ -128,6 +128,7 @@ At 600 CSS pixels and below, the [phone layout](#phones) applies. On desktop, th
 - **Views.** Whole trip is a list, One day and Three days are the calendar. Three days show only the start of each visit.
 - **Sheets.** Details, forms, settings and questions slide up from the bottom over a dimmed page, with the larger corners at the top. They cover at most 86% of the screen.
 - **Touch.** Holding a plan lifts it. After it is let go, a handle shows at its top and bottom. A swipe always scrolls. Buttons are 44px high where there is room, and never under 36px.
+- **Held sideways.** The dates join the header’s row, the tabs stand at the left, and sheets slide in from the right at 380px wide. Everything else stays the same.
 - **Next bar.** During the trip, one row above the tabs shows what comes next. It is the only bar that desktop doesn’t have.
 
 ## Do's and Don'ts

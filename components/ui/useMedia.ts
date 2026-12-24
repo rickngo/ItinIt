@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { compactWidth } from "../planner/workspaceLayout";
+import { phoneQuery } from "../planner/workspaceLayout";
 
 function useMedia(query: string) {
   const subscribe = useCallback(
@@ -19,5 +19,5 @@ function useMedia(query: string) {
 
 /** Whether the screen is worked with a finger alone, whatever its size. */
 export const useTouchOnly = () => useMedia("(hover: none)");
-/** Whether the page is as narrow as a phone. */
-export const usePhone = () => useMedia(`(max-width: ${compactWidth}px)`);
+/** Whether the page has the phone layout. */
+export const usePhone = () => useMedia(phoneQuery);

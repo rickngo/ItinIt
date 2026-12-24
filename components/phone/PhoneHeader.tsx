@@ -13,6 +13,7 @@ import { ViewMenu } from "../ui/ViewMenu";
 import { DateStrip } from "./DateStrip";
 import { PhoneMenu } from "./PhoneMenu";
 import "./phone.css";
+import "./landscape.css";
 
 const viewIcons = { "Whole trip": List, "One day": Square, "Three days": Columns3 } satisfies Record<
   PhoneView,

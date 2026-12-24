@@ -276,7 +276,7 @@
   padding: 6px 12px;
   border-top: 1px solid var(--line);
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
   .view-menu.filter-window {
     position-try-fallbacks: none;
   }
@@ -797,7 +797,7 @@ button.activity-link,
     grid-template-columns: minmax(0, 1fr) 92px 39px;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
   .workspace {
     --panel-width: 0px;
   }
@@ -895,7 +895,7 @@ button.activity-link,
   color: var(--muted);
 }
 
-@media (min-width: 601px) {
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
   .activity-collection .activity-controls {
     border: 0;
     padding-bottom: 12px;

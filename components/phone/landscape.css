@@ -1,0 +1,143 @@
+/* A phone on its side has little height. The dates join the header, the sections stand at the left, and sheets come from the right. */
+@media (hover: none) and (max-height: 500px) and (orientation: landscape) {
+  .planner:has(> .phone-header) {
+    display: grid;
+    grid-template: 46px minmax(0, 1fr) auto / 64px minmax(0, 1fr);
+    min-height: 0;
+  }
+  .phone-header {
+    grid-area: 1 / 1 / 2 / 3;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px 0 8px;
+  }
+  .phone-header > .trip-art {
+    height: 46px;
+  }
+  .phone-bar {
+    display: contents;
+  }
+  .phone-header .phone-bar > * {
+    position: relative;
+    order: 2;
+  }
+  .phone-header .phone-bar > .trip-identity {
+    flex: 0 1 auto;
+    order: 0;
+    margin-right: auto;
+  }
+  .phone-bar .trip-identity h1 {
+    font-size: 1rem;
+  }
+  .phone-bar .plan-switch {
+    max-width: 120px;
+  }
+  .date-strip {
+    flex: 0 1 auto;
+    order: 1;
+    min-width: 40%;
+    margin-right: auto;
+    padding: 0;
+  }
+  .date-strip button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 9px;
+  }
+  .date-strip b {
+    font-size: 1rem;
+  }
+
+  .planner:has(> .phone-header) > .workspace {
+    grid-area: 2 / 2 / 3 / 3;
+  }
+  .planner > .tabs {
+    grid-area: 2 / 1 / 4 / 2;
+    flex-direction: column;
+    padding: 4px;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+  }
+  .planner > .tabs button {
+    width: 100%;
+    max-height: 64px;
+    min-height: 0;
+    padding: 0;
+  }
+  .next-up {
+    grid-area: 3 / 2 / 4 / 3;
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  .next-up > span:not(.category-icon, .booking-mark) {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .next-up small {
+    flex: none;
+  }
+
+  .activity-panel:not([hidden]),
+  .itinerary:not([hidden]) ~ .activity-panel:not([hidden]),
+  .dialog[open],
+  #view-settings {
+    inset: 0 0 0 auto;
+    width: min(380px, 100%);
+    height: 100dvh;
+    max-height: none;
+    border-radius: var(--radius-popup) 0 0 var(--radius-popup);
+    box-shadow: -8px 0 30px rgb(10 25 35 / 18%);
+  }
+  .activity-panel .plan-summary {
+    display: none;
+  }
+  .activity-controls .activity-toolbar > .search-input,
+  .activity-controls .activity-toolbar > .quick-activity,
+  .collection-view .list-tools > .search-input {
+    flex: 1 1 150px;
+  }
+  .collection-view :is(.activity-toolbar, .list-tools) > .view-menu-button {
+    flex: none;
+  }
+  .selection-bar {
+    left: 64px;
+    flex-wrap: nowrap;
+    padding-block: 0;
+  }
+  .selection-bar::before {
+    content: none;
+  }
+  .selection-bar button:has(svg) {
+    order: 0;
+    min-height: 44px;
+  }
+
+  /* One line for the date and one for the stay leave more of the day in view. */
+  .ag-board[data-phone="true"]:not(.ag-list) .ag-stays:not(:has(.ag-stay-cell > :nth-child(2))) {
+    grid-template-rows: 32px;
+    row-gap: 0;
+  }
+  .ag-board[data-phone="true"]:not(.ag-list)
+    .ag-stays:not(:has(.ag-stay-cell > :nth-child(2)))
+    .ag-stay-cell
+    > * {
+    grid-row: 1;
+  }
+}
+@media (hover: none) and (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: no-preference) {
+  .activity-panel:not([hidden]),
+  .dialog[open],
+  #view-settings:popover-open {
+    animation-name: sheet-in;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}

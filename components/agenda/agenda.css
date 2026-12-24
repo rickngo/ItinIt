@@ -1517,7 +1517,7 @@ button + .day-places .day-areas {
 }
 
 /* Keep the same time scale and hit targets in the private desktop grid. */
-@media (min-width: 601px) {
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
   .planner .ag-pager {
     font-size: 0.75rem;
     color: var(--muted);
@@ -1572,7 +1572,7 @@ button + .day-places .day-areas {
     }
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
   .planner .ag-participants {
     display: none;
   }

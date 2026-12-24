@@ -203,6 +203,7 @@ Show the outing title, time range and **Possible stops** button above its stops 
 - Hold a plan to lift it, then drag it to another time or day. It snaps to 15 minutes. Waiting at the side of the screen brings in the next day. After that, drag its top or bottom edge to change when it starts or ends. A tap elsewhere puts the edges away. The message about a move offers **Undo**.
 - In Whole trip, a plan moves into free time or onto a day’s heading, which makes it Anytime. Its length changes in its details.
 - During the trip, a bar above the tabs shows the next plan. It opens the way there, the rest of today and tonight’s stay.
+- Held sideways, the phone keeps its own layout, with the tabs at the left. Turning the phone keeps the view and the day.
 - Directions open Google Maps, also from the details of a visit, an activity and a stay.
 
 ## Accounts and sharing
@@ -295,7 +296,6 @@ Only what is still open. Take an item out when it is built. Building the live si
 
 **Later**
 
-- An iPhone held sideways is wider than the phone layout and gets the desktop one.
 - Imports with AI from pasted text, email files, PDFs and screenshots. Review data handling and verification first.
 - Adding many activities at once. How it works is open.
 - Notifications outside the app, such as for cancellation deadlines.
