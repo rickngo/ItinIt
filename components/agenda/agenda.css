@@ -365,97 +365,243 @@ button.ag-event-title {
   background-color: var(--selected);
 }
 
-.ag-plan-tint {
+/* Separate plans: a card around one plan, with who follows it at the left edge. */
+.ag-split,
+.ag-split-list {
+  /* Neutral, because a color on the calendar says what kind of plan it is. */
+  --split-tint: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  --split-line: color-mix(in srgb, var(--ink) 42%, var(--paper));
+  --split-ink: color-mix(in srgb, var(--ink) 78%, var(--paper));
+  color: var(--split-ink);
+}
+.ag-split {
   position: absolute;
-  inset-inline: 0;
+  inset-inline: 4px;
   pointer-events: none;
-  background: color-mix(in srgb, var(--action) 8%, transparent);
-  border-block: 1px solid color-mix(in srgb, var(--action) 28%, transparent);
 }
-.ag-plan-tint > .ag-resize {
-  --ag-accent: var(--action);
+.ag-split > * {
   pointer-events: auto;
-  left: auto;
-  right: 0;
-  width: 32px;
-  transform: none;
-  z-index: 3;
 }
-.ag-plan-header {
-  color: var(--action);
-  background: color-mix(in srgb, var(--action) 9%, var(--paper));
-  font-size: 0.75rem;
-  font-weight: 650;
-  min-width: 0;
-  z-index: 3;
+.ag-split-frame,
+.ag-split-list {
+  border-radius: var(--radius);
+  outline: 1px dashed var(--split-line);
+  outline-offset: -1px;
+  background: var(--split-tint);
 }
-.ag-column > .ag-plan-header {
+.ag-split > .ag-split-frame {
   position: absolute;
-  inset-inline: 0;
+  inset: 0;
+  pointer-events: none;
 }
-.ag-plan-header,
-.ag-plan-header > :is(div, button) {
+.ag-split-edge {
   display: flex;
-  min-height: 25px;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
-}
-.ag-plan-header > :is(div, button, select) {
-  min-width: 0;
+  gap: 3px;
+  width: 24px;
+  padding: 5px 0 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius);
   background: transparent;
   color: inherit;
-  padding: 3px 7px;
-  font-weight: inherit;
 }
-.ag-plan-header > :is(div, button) {
-  width: 100%;
+.ag-split > .ag-split-edge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: clip;
+  justify-content: flex-start;
 }
-.ag-plan-header > :is(button, select):hover {
-  background: var(--selected);
-  color: var(--action-hover);
-}
-.ag-plan-header > :is(button, select):focus-visible {
-  outline-offset: -2px;
-}
-.ag-plan-header span {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.ag-plan-header span + span {
-  margin-left: auto;
-  font-weight: 500;
-  flex-shrink: 0;
-}
-.ag-plan-header svg {
+.ag-split-edge > svg {
   flex: none;
 }
-.ag-pinned-plans > div {
+button.ag-split-edge:hover {
+  background: color-mix(in srgb, var(--split-ink) 10%, transparent);
+}
+.ag-split-edge .avatar {
+  background: var(--paper);
+  color: var(--split-ink);
+}
+.ag-split-more {
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+.ag-split > .ag-resize {
+  --ag-accent: var(--split-ink);
+  right: 0;
+  left: auto;
+  width: 32px;
+  transform: none;
+}
+/* Opened, the card grows upward around the names, and sideways over the next day. */
+.ag-split[data-side] {
+  --lift: 40px;
+  z-index: 8;
+  pointer-events: auto;
+}
+.ag-split[data-side] > .ag-split-frame {
+  inset: calc(-1 * var(--lift)) calc(-1 * var(--others)) 0 0;
+  box-shadow: 0 2px 12px
+    light-dark(
+      color-mix(in srgb, var(--ink) 16%, transparent),
+      color-mix(in srgb, var(--paper) 85%, transparent)
+    );
+  animation: outing-grow 0.14s ease-out;
+}
+.ag-split[data-side="left"] > .ag-split-frame {
+  inset: calc(-1 * var(--lift)) 0 0 calc(-1 * var(--others));
+}
+.ag-split-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
 }
-.ag-list .ag-column > .ag-plan-header {
-  position: relative;
-  margin: 4px 0;
+.ag-split > .ag-split-header {
+  position: absolute;
+  inset: calc(-1 * var(--lift)) 0 100%;
+  padding: 0 4px;
 }
-.ag-list .ag-plan-header > :is(div, button) {
+/* On a narrow day the switch reaches over the days beside it. */
+.ag-split[data-side="switch"] {
+  --lift: 42px;
+}
+.ag-split[data-side="switch"] > .ag-split-frame {
+  inset: calc(-1 * var(--lift)) 0 0;
+}
+.ag-split[data-side="switch"] > .ag-split-header {
+  right: calc(-1 * var(--others));
+  border-radius: var(--radius);
+  outline: 1px dashed var(--split-line);
+  outline-offset: -1px;
+  background: var(--split-tint);
+}
+.ag-split[data-back="true"] > .ag-split-header {
+  right: 0;
+  left: calc(-1 * var(--others));
+}
+.ag-split-header > :is(button, div):not(.tool, .toggle) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: 0;
-  min-height: 32px;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
   text-align: left;
+  line-height: 1.25;
 }
-.ag-list .ag-plan-header span + span {
-  grid-column: 1;
-  margin-left: 0;
+.ag-split-header > button:not(.tool):hover {
+  background: color-mix(in srgb, var(--split-ink) 10%, transparent);
 }
-.ag-list .ag-plan-header svg {
-  grid-area: 1 / 2 / 3 / 3;
+.ag-split-header small {
+  color: inherit;
+  font-size: 0.75rem;
 }
-.ag-list .ag-plan-header span {
-  white-space: normal;
-  overflow-wrap: anywhere;
+.ag-split :is([data-name], .ag-split-names) {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 660;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-split-header .toggle {
+  flex: 1;
+  min-width: 0;
+}
+.ag-split-header .toggle button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ag-split-header .toggle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Without room for every name, the first one stands for the plan. */
+.ag-split-header:has(> .toggle) {
+  container-type: inline-size;
+}
+.ag-split-header .toggle span + span {
+  display: none;
+}
+@container (width < 220px) {
+  .ag-split-header .toggle span:has(+ span) {
+    display: none;
+  }
+  .ag-split-header .toggle span + span {
+    display: inline;
+  }
+  .ag-split-header .toggle button {
+    padding-inline: 3px;
+  }
+}
+.ag-split-others {
+  position: absolute;
+  inset: calc(-1 * var(--lift)) auto 0 100%;
+  display: flex;
+  width: var(--others);
+}
+.ag-split[data-side="left"] > .ag-split-others {
+  inset: calc(-1 * var(--lift)) 100% 0 auto;
+}
+.ag-split[data-side="over"] > .ag-split-others {
+  z-index: 10;
+  inset: calc(-1 * var(--lift)) 0 0 var(--share);
+  width: auto;
+}
+.ag-split-others > section {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px dashed var(--split-line);
+}
+.ag-split[data-side="left"] section {
+  border-right: 1px dashed var(--split-line);
+  border-left: 0;
+}
+.ag-split-names {
+  flex: 0 0 var(--lift);
+  padding: 4px 8px;
+}
+.ag-split-others > section:last-of-type > .ag-split-names {
+  padding-right: 36px;
+}
+.ag-split-others > .tool {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+.ag-split-plan {
+  position: relative;
+  flex: 1;
+  overflow: clip;
+}
+.ag-split-plan > div {
+  position: absolute;
+  inset-inline: 0;
+}
+.ag-gap[data-separate="true"] {
+  left: 28px;
+}
+.ag-split-list {
+  display: flex;
+  margin: 3px 0;
+}
+.ag-split-rows {
+  flex: 1;
+  min-width: 0;
+  padding-right: 3px;
+}
+.ag-split-list .ag-split-edge {
+  flex: none;
+  padding-top: 13px;
+}
+.ag-split-list .ag-split-header {
+  min-height: 40px;
+  font-size: 0.8125rem;
+  font-weight: 660;
 }
 .ag-marks:has(> :nth-child(3)) + .ag-card-copy {
   --mark-space: 54px;
@@ -826,7 +972,7 @@ button.ag-count:hover {
 .ag-resize span {
   opacity: 0;
 }
-:is(.ag-event, .ag-region, .ag-plan-tint):is(:hover, :focus-within) > .ag-resize span {
+:is(.ag-event, .ag-region, .ag-split):is(:hover, :focus-within) > .ag-resize span {
   opacity: 1;
 }
 .ag-region-header .ag-event-time {
@@ -1068,9 +1214,6 @@ button.ag-count:hover {
   margin-left: 8px;
   min-height: 27px;
   align-items: center;
-}
-.ag-list .ag-gap[data-separate="true"] {
-  background: color-mix(in srgb, var(--action) 6%, transparent);
 }
 .ag-list .ag-gap button {
   align-self: stretch;
@@ -1544,10 +1687,6 @@ button + .day-places .day-areas {
   }
   .planner .ag-list .ag-card-copy .ag-participants {
     white-space: normal;
-  }
-  .planner .ag-plan-header {
-    background: var(--selected);
-    color: var(--action);
   }
   @container (width < 159px) and (height >= 100px) {
     .planner .ag-event .ag-event-title {

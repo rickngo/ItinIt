@@ -36,6 +36,11 @@ const visit = (name: string) =>
 const absent = (name: string) => gone(() => visits(name)[0] ?? null);
 const named = async (name: string) => (await visit(name)).getAttribute("aria-label");
 const header = async () => (await screen.findAllByRole("button", { name: /^Separate plans for/ }))[0]!;
+/** Open the card around separate plans, and their dialog from there. */
+async function openPlans() {
+  await user.click(await header());
+  await click("Edit separate plans");
+}
 const off = async (name: string) => (await button(name, await dialog())).hasAttribute("disabled");
 
 async function add(name: string) {
@@ -59,7 +64,7 @@ async function period(day: string, from: string, to: string) {
   await fill("End time", to, await dialog());
 }
 async function plans(action: string) {
-  await user.click(await header());
+  await openPlans();
   await click(action, await dialog("Separate plans"));
 }
 
@@ -92,7 +97,27 @@ test("each group sees its own day, and Everyone shows all of it without changing
   await visit("Tile museum");
   await absent("Riverside walk");
 
+  // Without room beside it, the card opens to a switch. What the others do can only be read.
+  const switchTo = async (name: string) =>
+    user.click(await button(name, await screen.findByRole("group", { name: "View plan on " + day })));
   await user.click(await header());
+  await switchTo("Jonah");
+  await screen.findByRole("group", { name: /^Riverside walk,/ });
+  await absent("Tile museum");
+  await user.keyboard("{Escape}");
+  await visit("Tile museum");
+
+  // A list switches between the plans in place. Everything outside them stays.
+  await click("List");
+  await switchTo("Jonah");
+  await screen.findByRole("group", { name: /^Riverside walk,/ });
+  await absent("Tile museum");
+  await visit("Lunch together");
+  await switchTo("You, Maya");
+  await visit("Tile museum");
+  await click("Grid");
+
+  await openPlans();
   await says(() => dialog("Separate plans"), "Riverside walk");
   await click("View Jonah’s itinerary");
   await visit("Riverside walk");

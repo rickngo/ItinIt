@@ -16,6 +16,10 @@
   height: 64px;
   font-size: 1.5rem;
 }
+.avatar[data-small] {
+  width: 18px;
+  height: 18px;
+}
 .avatar img {
   display: block;
   width: 100%;

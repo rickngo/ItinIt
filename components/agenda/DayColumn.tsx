@@ -2,11 +2,12 @@
 
 import { Fragment } from "react";
 import { DayGap } from "./DayGap";
-import { PlanHeader } from "./PlanHeader";
 import { RegionCard } from "./RegionCard";
-import { ResizeHandle } from "./ResizeHandle";
+import { SplitCard } from "./SplitCard";
+import { SplitList } from "./SplitList";
 import { VisitCard } from "./VisitCard";
-import { clockLabel, dayGaps, isOuting, isVisit, minuteTime } from "./agendaLayout";
+import { clockLabel, dayGaps, during, isOuting, isVisit, minuteTime, type SplitSpan } from "./agendaLayout";
+import { readOnlyPlan } from "./readOnlyPlan";
 import type { AgendaState } from "./useAgenda";
 import type { AgendaPlan } from "./useAgendaPlan";
 
@@ -28,17 +29,18 @@ export function DayColumn({
     dropTarget,
     feedback,
     from,
+    guestPlan,
+    guests,
     hourHeight,
+    isOpen,
     list,
     now,
     onAdd,
-    onResizeSplit,
+    opened,
     planningEnd,
     planningStart,
     preview,
     proposal,
-    readOnly,
-    selecting,
     timeAtDrag,
     timeAtY,
     timed,
@@ -68,6 +70,48 @@ export function DayColumn({
     : dropTarget?.day === day
       ? dropTarget.minute
       : undefined;
+  const reading = readOnlyPlan(agenda);
+  function draw(row: (typeof rows)[number]) {
+    const key = "item" in row ? row.item.id + (row.legSegment ?? "") : "gap" + row.start;
+    const period = periods.find((w) => during(row, w));
+    const raised = opened?.side === "over" && period ? 1 / period.split.paths.length : 1;
+    const span = !list && period && isOpen(period) ? { ...row, raised } : row;
+    return (
+      <Fragment key={key}>
+        {active === row && nowLine}
+        {isOuting(span) && <RegionCard agenda={agenda} span={span} layout={regions.get(span.item.id)!} />}
+        {isVisit(span) && (
+          <VisitCard agenda={guests.has(span.item.id) ? reading : agenda} span={span} baseline={from * 60} />
+        )}
+        {!("item" in span) && (
+          <DayGap
+            agenda={period && guestPlan(period.split) ? reading : agenda}
+            day={day}
+            gap={span}
+            separate={!!period}
+          />
+        )}
+      </Fragment>
+    );
+  }
+  /** A list puts what happens during separate plans inside their card. */
+  function listed() {
+    const inside = (row: { start: number }, w: SplitSpan) => row.start >= w.start && row.start < w.end;
+    const blocks = [
+      ...rows
+        .filter((row) => !periods.some((w) => inside(row, w)))
+        .map((row) => ({ start: row.start, content: draw(row) })),
+      ...periods.map((w) => ({
+        start: w.start,
+        content: (
+          <SplitList key={w.split.id} agenda={agenda} span={w}>
+            {rows.filter((row) => inside(row, w)).map(draw)}
+          </SplitList>
+        ),
+      })),
+    ];
+    return blocks.sort((a, b) => a.start - b.start).map((block) => block.content);
+  }
   return (
     <div
       data-ag-day={day}
@@ -94,25 +138,7 @@ export function DayColumn({
           onAdd?.(day, minuteTime(list ? planningStart : timeAtY(event.currentTarget, event.clientY)));
       }}
     >
-      {!list &&
-        periods.map((w) => (
-          <Fragment key={w.split.id}>
-            <div
-              className="ag-plan-tint"
-              style={{
-                top: (w.start / 60 - from) * hourHeight,
-                height:
-                  (((preview?.id === w.split.id && w.last ? preview.end : w.end) - w.start) / 60) *
-                  hourHeight,
-              }}
-            >
-              {w.last && !selecting && !readOnly && onResizeSplit && (
-                <ResizeHandle agenda={agenda} span={w} />
-              )}
-            </div>
-            {w.header !== undefined && <PlanHeader agenda={agenda} span={w} />}
-          </Fragment>
-        ))}
+      {!list && periods.map((w) => <SplitCard key={w.split.id} agenda={agenda} span={w} />)}
       {proposed !== undefined && feedback && (
         <div
           className="ag-proposal"
@@ -127,32 +153,7 @@ export function DayColumn({
           </div>
         </div>
       )}
-      {rows.map((span, index) => {
-        const key = "item" in span ? span.item.id + (span.legSegment ?? "") : "gap" + span.start;
-        return (
-          <Fragment key={key}>
-            {list &&
-              periods
-                .filter((w) => w.start <= span.start && (!index || w.start > rows[index - 1]!.start))
-                .map((w) => <PlanHeader key={w.split.id} agenda={agenda} span={w} />)}
-            {active === span && nowLine}
-            {isOuting(span) && <RegionCard agenda={agenda} span={span} layout={regions.get(span.item.id)!} />}
-            {isVisit(span) && <VisitCard agenda={agenda} span={span} baseline={from * 60} />}
-            {!("item" in span) && (
-              <DayGap
-                agenda={agenda}
-                day={day}
-                gap={span}
-                separate={periods.some((w) => span.start >= w.start && span.end <= w.end)}
-              />
-            )}
-          </Fragment>
-        );
-      })}
-      {list &&
-        periods
-          .filter((w) => w.start > (rows.at(-1)?.start ?? -1))
-          .map((w) => <PlanHeader key={w.split.id} agenda={agenda} span={w} />)}
+      {list ? listed() : rows.map(draw)}
       {!active && nowLine}
     </div>
   );

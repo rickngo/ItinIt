@@ -304,7 +304,17 @@ test("two groups plan separately, see each side, and come back together", async 
   await expect(visit(page, "Lunch together")).toBeVisible();
 
   const header = page.getByRole("button", { name: /^Separate plans for/ }).first();
+  const own = (await visit(page, "Riverside walk").boundingBox())!;
   await header.click();
+  const others = page.getByRole("region", { name: /Alex|You|Maya/ }).filter({ hasText: "Tile museum" });
+  await expect(others).toBeInViewport();
+  await expect(others.locator("button, [draggable=true]")).toHaveCount(0);
+  // The others' plan opens at the same hour, beside a plan that stays where it is.
+  const theirs = (await others.locator(".ag-event").boundingBox())!;
+  expect(await visit(page, "Riverside walk").boundingBox()).toEqual(own);
+  expect(theirs.y).toBeCloseTo(own.y, 0);
+  expect(theirs.x >= own.x + own.width || theirs.x + theirs.width <= own.x).toBe(true);
+  await button(page, "Edit separate plans").click();
   await button(page, "Edit plans").click();
   await button(page, "End separate plans").click();
   const end = page.getByRole("dialog", { name: "End separate plans?" });

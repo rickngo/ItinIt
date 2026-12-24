@@ -39,7 +39,7 @@ export function useTouchDrag(
   /** Brings the next or previous day into view. A list has no days beside each other. */
   page?: (direction: number) => void,
 ) {
-  const { canMove, canResize, items, list, planningStart } = plan;
+  const { canMove, canResize, guests, items, list, planningStart } = plan;
   const [lifted, setLifted] = useState<string>();
   const [held, hold] = useState<string>();
   const ghost = useRef<HTMLDivElement>(null);
@@ -119,7 +119,7 @@ export function useTouchDrag(
     // A journey over several days moves by its departure.
     if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
     const item = items.find((i) => i.id === card.dataset.agEntry);
-    if (!item) return;
+    if (!item || guests.has(item.id)) return;
     const { clientX: x, clientY: y } = event.touches[0]!;
     const corner = card.getBoundingClientRect();
     clearTimeout(timer.current);

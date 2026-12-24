@@ -35,7 +35,7 @@ test("overlapping plans stand side by side, and the next one has the full width 
     ["Lunch", "13:00", "14:00"],
   ])
     trip = plan(trip, title, day, time, { endTime });
-  const { visible, columns } = scale.layoutDay(day, spans(trip), [], 0);
+  const { visible, columns } = scale.layoutDay(day, spans(trip), []);
   // The market takes the coffee's place, since the coffee is over.
   expect(lanes(visible)).toEqual({ Castle: [0, 2], Coffee: [1, 2], Market: [1, 2], Lunch: [0, 1] });
   expect(columns).toBe(2);
@@ -43,7 +43,7 @@ test("overlapping plans stand side by side, and the next one has the full width 
 
 test("a card starts and ends on its time lines", () => {
   const trip = plan(lisbon("Lines"), "Castle", day, "09:15", { endTime: "11:00" });
-  const [card] = scale.layoutDay(day, spans(trip), [], 0).visible;
+  const [card] = scale.layoutDay(day, spans(trip), []).visible;
   const { top, height } = scale.placement(card, minutes("08:00"), undefined, 0);
   expect([top, height]).toEqual([75, 105]);
 });
@@ -56,7 +56,7 @@ test("free time is found around plans, with overlaps counted once", () => {
     ["Lunch", "13:00", "14:00"],
   ])
     trip = plan(trip, title, day, time, { endTime });
-  const { visible } = scale.layoutDay(day, spans(trip), [], 0);
+  const { visible } = scale.layoutDay(day, spans(trip), []);
   const gaps = (periods: { start: number; end: number }[] = []) =>
     dayGaps(visible, minutes("08:00"), minutes("18:00"), periods).map((g) => rangeLabel(g.start, g.end));
   expect(gaps()).toEqual(["8:00–9:00 AM", "12:00–1:00 PM", "2:00–6:00 PM"]);

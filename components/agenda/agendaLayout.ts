@@ -22,6 +22,10 @@ export type Positioned<T extends MinuteSpan = Span> = T & {
   lane: number;
   lanes: number;
   width: number;
+  /** Room at the left for the edge of the separate plans it is in. */
+  indent?: number;
+  /** Shown above the other plans while they are open, in this share of the column. */
+  raised?: number;
 };
 export type RegionLayout = {
   visits: Positioned<Span<VisitItem>>[];
@@ -34,7 +38,6 @@ export type SplitSpan = MinuteSpan & {
   offset: number;
   last: boolean;
   minimumEnd: number;
-  header?: number;
 };
 
 // A multi-day split is one interval. Only the actual endpoints extend the
@@ -62,6 +65,11 @@ export function splitSpans(splits: Split[], day: string, from: number, until: nu
     })
     .sort((a, b) => a.start - b.start);
 }
+
+/** The left edge of separate plans, as wide as an outing's. */
+export const splitEdge = 26;
+export const during = (span: MinuteSpan, period: MinuteSpan) =>
+  span.start < period.end && span.end > period.start;
 
 /** Whether a row of the day is an outing or a visit. Otherwise it is free time. */
 export const isOuting = (row: Positioned | Gap): row is Positioned<Span<OutingItem>> =>
@@ -152,6 +160,7 @@ export function agendaScale(hourHeight: number) {
     spans: T[],
     spanEnd: (span: T) => number,
     spanWidth: (span: T) => number = () => 1,
+    periods: MinuteSpan[] = [],
   ): Positioned<T>[] {
     const positioned: Positioned<T>[] = [];
     let group: Positioned<T>[] = [];
@@ -165,7 +174,10 @@ export function agendaScale(hourHeight: number) {
         starts.push(total);
         total += width;
       }
+      // Overlapping cards share one indent, so that they stay side by side.
+      const indent = group.some((span) => periods.some((p) => during(span, p))) ? splitEdge : 0;
       group.forEach((span) => {
+        span.indent = indent;
         span.width = laneWidths[span.lane]!;
         span.lane = starts[span.lane]!;
         span.lanes = total;
@@ -196,15 +208,19 @@ export function agendaScale(hourHeight: number) {
     gutter = 4,
     verticalInset = gutter ? 2 : 0,
   ): CSSProperties {
+    const { indent = 0, raised } = span;
+    // An unindented card keeps the whole width of its day.
+    const room = indent ? `(${(raised ?? 1) * 100}% - ${indent + 2}px)` : "100%";
     return {
       top: ((span.start - from) / 60) * hourHeight + verticalInset,
       height: Math.max(minHeight, ((span.end - span.start) / 60) * hourHeight - 2 * verticalInset),
-      left: `calc(${(span.lane / span.lanes) * 100}% + ${gutter}px)`,
-      width: `calc(${(span.width / span.lanes) * 100}% - ${2 * gutter}px)`,
+      left: `calc(${room} * ${span.lane / span.lanes} + ${indent + gutter}px)`,
+      width: `calc(${room} * ${span.width / span.lanes} - ${2 * gutter}px)`,
+      ...(raised ? { zIndex: 9 } : {}),
     };
   }
 
-  function layoutDay(day: string, spans: Span[], windows: SplitSpan[], from: number) {
+  function layoutDay(day: string, spans: Span[], windows: SplitSpan[]) {
     const dayItems = spans.filter((span) => span.item.date === day);
 
     const regions = new Map<string, RegionLayout>();
@@ -233,24 +249,8 @@ export function agendaScale(hourHeight: number) {
           span.start + (((regions.get(span.item.id)?.height ?? 0) + 2) * 60) / hourHeight,
         ),
       (span) => regions.get(span.item.id)?.lanes ?? 1,
+      windows,
     );
-    // Keep every visit anchored. If there is no room beside the boundary,
-    // pin the small plan control under the date instead of covering a card.
-    const headerSpace = (26 * 60) / hourHeight;
-    const occupied = visible.map((span) => ({
-      start: span.start,
-      end: Math.max(
-        occupiedEnd(span),
-        span.start + ((regions.get(span.item.id)?.height ?? 0) * 60) / hourHeight,
-      ),
-    }));
-    for (const window of windows) {
-      const top = [window.start, window.start - headerSpace].find(
-        (pos) => pos >= from && !occupied.some((o) => pos < o.end && pos + headerSpace > o.start),
-      );
-      window.header = top;
-      if (top !== undefined) occupied.push({ start: top, end: top + headerSpace });
-    }
     return {
       day,
       windows,
