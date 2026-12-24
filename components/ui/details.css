@@ -310,6 +310,10 @@
     min-height: 44px;
     font-size: 0.875rem;
   }
+  /* As tall as the close button, so that every panel starts at the same height. */
+  .panel-heading .name-heading .icon {
+    height: 40px;
+  }
   .detail-list li {
     grid-template-columns: minmax(0, 1fr) 44px;
   }

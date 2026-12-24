@@ -114,12 +114,19 @@ export function panelOpeners({
       panels.switchTo({ kind: "placed", id: visit.id, open: "when", unsaved: visit });
     else show({ kind: "item", initial: visit, fresh: true, base: trip, open: "when" });
   };
-  const add = (date: string | null, time?: string, category: Category = "activity", parentId?: string) =>
+  const add = (
+    date: string | null,
+    time?: string,
+    category: Category = "activity",
+    parentId?: string,
+    title = "",
+  ) =>
     show({
       kind: "item",
       // It ends after its usual duration, which isn't known yet.
-      initial: { ...blankItem(date, time || null, category), endTime: null, parentId },
+      initial: { ...blankItem(date, time || null, category), title, endTime: null, parentId },
       fresh: true,
+      dirty: !!title,
       base: trip,
     });
 

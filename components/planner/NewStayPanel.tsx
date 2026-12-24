@@ -7,7 +7,7 @@ import { formatDate, type Trip } from "@/lib/model";
 import { changeNight, chooseHotel, saveStay } from "@/lib/planning";
 import { savedDetails } from "../library/activityDetails";
 import { EditProblem } from "../library/ActivityFields";
-import { NameHeading, NewNameHeading } from "../library/NameHeading";
+import { NameHeading, NewStayHeading } from "../library/NameHeading";
 import { PanelHeader } from "../library/PanelHeader";
 import { NightWindow } from "../stays/NightWindow";
 import { StayComparison } from "../stays/StayComparison";
@@ -110,7 +110,7 @@ export function NewStayPanel({
               rename={details && ((title) => details.change({ title }))}
             />
           ) : (
-            <NewNameHeading>
+            <NewStayHeading colors={colors}>
               <form
                 noValidate
                 onSubmit={(event) => {
@@ -134,7 +134,7 @@ export function NewStayPanel({
                   onLeave={draft.settle}
                 />
               </form>
-            </NewNameHeading>
+            </NewStayHeading>
           )
         }
         close={close}
