@@ -13,6 +13,7 @@ export function SuggestField({
   field,
   placeholder,
   empty,
+  autoFocus,
   below,
   whole,
   onOpen,
@@ -28,6 +29,7 @@ export function SuggestField({
   placeholder?: string;
   /** What the list says without suggestions. Left out, there is no list then. */
   empty?: string;
+  autoFocus?: boolean;
   /** Opens the list under the field instead of over it. */
   below?: boolean;
   /** Only a suggestion will do: opening selects the text, and Enter takes the best match. */
@@ -78,6 +80,7 @@ export function SuggestField({
           role="combobox"
           data-field={field}
           required
+          autoFocus={autoFocus}
           placeholder={placeholder}
           aria-autocomplete="list"
           aria-expanded={shown}

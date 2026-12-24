@@ -13,6 +13,7 @@ import {
   fill,
   focused,
   gone,
+  line,
   me,
   noPanel,
   open,
@@ -174,9 +175,8 @@ test("a stay's check-in goes on the calendar at the planned arrival", async () =
   await openNight();
   await says(panel, /Hotel policy · In 2:00 PM · Out 10:00 AM/);
   await click("Schedule check-in");
-  expect(await value("Start time")).toBe("21:30");
-  expect(await value("End time")).toBe("21:45");
-  await click("Add visit");
+  await says(() => line("Day and time"), /9:30–9:45 PM/);
+  await click(/^Add to /, await panel());
   await screen.findByRole("button", { name: /^Check In,.*9:30–9:45 PM/ });
 });
 

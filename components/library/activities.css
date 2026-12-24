@@ -653,10 +653,6 @@ button.activity-link,
   margin-left: auto;
   color: var(--muted);
 }
-.activity-fields .popup-interest {
-  margin: 0;
-  grid-column: auto;
-}
 .activity-panel .form :is(input, select, textarea):not([type="checkbox"]) {
   font-size: 0.8125rem;
   font-weight: 500;
@@ -668,9 +664,6 @@ button.activity-link,
 }
 .activity-panel .form h3 {
   font-size: 0.8125rem;
-}
-.activity-panel .form .visit-identity h3 {
-  font: 1.5rem var(--serif);
 }
 .activity-panel > .form > footer {
   padding: 10px 0 13px;
@@ -715,21 +708,6 @@ button.activity-link,
 }
 .visit-line > span {
   margin-right: auto;
-}
-.visit-panel .ticket-fields {
-  min-width: 0;
-}
-.visit-panel .plan-summary small {
-  color: var(--action);
-}
-.visit-panel .ticket-summary {
-  font-size: 0.75rem;
-}
-.visit-panel .panel-inputs > .popup-interest {
-  margin: 0;
-}
-.visit-panel .panel-inputs > .fields {
-  align-items: start;
 }
 @container (max-width: 699px) {
   .compact-columns-note {
@@ -813,19 +791,6 @@ button.activity-link,
     grid-template-columns: 1fr;
   }
 }
-.visit-panel > .booking-decision {
-  flex: none;
-  background: var(--canvas);
-  border-top: 2px solid var(--action);
-  padding-bottom: 12px;
-}
-.visit-panel:has(.booking-decision) form > footer {
-  display: none;
-}
-.visit-panel .plan-summary small.activity-error {
-  color: var(--alert);
-  font-weight: 650;
-}
 .booking-comparison {
   display: grid;
   gap: 5px;
@@ -834,10 +799,6 @@ button.activity-link,
 .booking-comparison b {
   font-weight: 600;
   margin-right: 4px;
-}
-.booking-decision {
-  max-height: 65%;
-  overflow: auto;
 }
 .activity-problem .buttons {
   margin-top: 5px;

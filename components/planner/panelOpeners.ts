@@ -59,7 +59,7 @@ export function panelOpeners({
       dirty: !!dates,
     });
   }
-  const show = (m: Overlay | (VisitEditor & { kind: "picker" })) => {
+  const show = (m: Overlay | VisitEditor) => {
     if (group.active) group.cancel();
     setError(null);
     if (m.kind === "split" && !trip.travelers.length && (!m.mode || m.mode === "new")) {
@@ -67,17 +67,10 @@ export function panelOpeners({
       return;
     }
     if (m.kind === "item" && m.initial.category === "hotel") {
-      if (m.initial.date)
-        return openStay(m.initial.date, m.initial.activityId, m.fresh ? undefined : m.initial);
-      if (!m.fresh) return panels.switchTo({ kind: "details", id: m.initial.id, visits: false });
+      if (m.initial.date) return openStay(m.initial.date, m.initial.activityId);
+      return open({ kind: "hotel" });
     }
-    if (
-      m.kind === "picker" ||
-      (m.kind === "item" && m.initial.date && ["activity", "food"].includes(m.initial.category))
-    ) {
-      panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
-      return;
-    }
+    if (m.kind === "item") return panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
     open(m);
   };
   function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Route) {
@@ -102,15 +95,27 @@ export function panelOpeners({
     if (journey) return openJourney(journey);
     const activity = trip.activities.find((a) => a.id === id);
     const item = activity ? libraryItem(trip, activity) : entries.find((i) => i.id === id);
-    if (item) show({ kind: "item", initial: item, fresh: false, base: trip });
+    if (!item) return;
+    if (group.active) group.cancel();
+    setError(null);
+    if (activity) panels.switchTo({ kind: "details", id, visits: false });
+    else if (item.kind === "stay") openStay(item.date, undefined, item);
+    else panels.switchTo({ kind: "placed", id });
+  };
+  /** Opens the time of an entry, with one that was tried and overlaps something. */
+  const adjust = (visit: ItemDraft) => {
+    if (entries.some((item) => item.id === visit.id))
+      panels.switchTo({ kind: "placed", id: visit.id, open: "when", unsaved: visit });
+    else show({ kind: "item", initial: visit, fresh: true, base: trip, open: "when" });
   };
   const add = (date: string | null, time?: string, category: Category = "activity", parentId?: string) =>
     show({
-      kind: date && category === "activity" && !parentId ? "picker" : "item",
-      initial: { ...blankItem(date, time || null, category), parentId },
+      kind: "item",
+      // It ends after its usual duration, which isn't known yet.
+      initial: { ...blankItem(date, time || null, category), endTime: null, parentId },
       fresh: true,
       base: trip,
     });
 
-  return { openStay, show, openJourney, edit, add };
+  return { openStay, show, openJourney, edit, adjust, add };
 }

@@ -2,25 +2,19 @@
 
 import {
   formatDate,
-  type ItemDraft,
   journeysFor,
   libraryItem,
   newId,
   reusableActivities,
-  timeOverlaps,
   transportLeg,
   travelerNames,
 } from "@/lib/model";
 import { deleteEntry, saveMode } from "@/lib/planning";
-import { PanelHeader } from "../library/ActivityPanel";
-import ActivityPicker from "../library/ActivityPicker";
-import { ItemForm } from "../visits/ItemForm";
 import JourneyEditor from "../transport/JourneyEditor";
 import StayEditor from "../stays/StayEditor";
 import { DraftNotice } from "./DraftNotice";
-import { BookingQuestion } from "./EditQuestions";
+import { NewVisitPanel } from "./NewVisitPanel";
 import { PausedDrafts } from "./PausedDrafts";
-import { focusSave } from "./pageFocus";
 import type { Planner } from "./usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
@@ -185,141 +179,6 @@ function StayPanel({ planner, editor, close, cancel }: PanelProps) {
   );
 }
 
-function VisitPanel({ planner, editor, close, cancel }: PanelProps) {
-  const {
-    actions,
-    answer,
-    busy,
-    disabled,
-    edits,
-    formQuestion,
-    openJourney,
-    openStay,
-    panelFocus,
-    panels,
-    renderInterest,
-    saveItem,
-    sentForm,
-    settle,
-    show,
-    travelerId,
-    trip,
-    workingDay,
-  } = planner;
-  const { initial, base } = editor;
-  const activity = initial.activityId ? edits.find(initial.activityId) : undefined;
-  const title =
-    editor.kind === "picker"
-      ? "Add to " +
-        formatDate(initial.date!, {
-          weekday: "long",
-          month: "short",
-          day: "numeric",
-        })
-      : editor.fresh
-        ? "Add to itinerary"
-        : "Edit visit";
-  const save = async (draft: ItemDraft) => {
-    try {
-      await saveItem(draft, editor);
-    } catch (e) {
-      panelFocus.focusNext("retry");
-      panels.update(editor, { failed: true });
-      throw e;
-    }
-  };
-  // The form shows its own booking question.
-  const question = formQuestion?.editorId === initial.id ? formQuestion.question : undefined;
-  return (
-    <section
-      role="dialog"
-      aria-modal="false"
-      aria-label={title}
-      hidden={editor !== panels.active}
-      className="activity-panel visit-panel"
-      onChangeCapture={() => {
-        if (!editor.dirty) panels.update(editor, {});
-      }}
-      onClickCapture={(e) => {
-        if (
-          !editor.dirty &&
-          (e.target as Element).closest(
-            ".toggle button, .activity-suggestions button, .extra button, .form > div > .outline-new",
-          )
-        )
-          panels.update(editor, {});
-      }}
-    >
-      {editor.kind === "picker" ? (
-        <>
-          <PanelHeader title={title} close={close} dirty={editor.dirty} disabled={busy} />
-          <ActivityPicker
-            trip={base}
-            initial={initial}
-            busy={disabled || !!editor.saving}
-            onCancel={cancel}
-            onSave={save}
-            onDetails={(item) => panels.update(editor, { kind: "item", initial: item })}
-          />
-        </>
-      ) : (
-        <ItemForm
-          initial={initial}
-          trip={base}
-          isNew={editor.fresh}
-          travelerId={editor.travelerId ?? travelerId}
-          onTransport={(day, time, started) => {
-            if (!started) panels.discard(editor);
-            openJourney(undefined, day, time);
-          }}
-          onStay={(day, name) => {
-            panels.discard(editor);
-            openStay(day, undefined, undefined, undefined, name);
-          }}
-          onSeparate={(mode) => {
-            const visit = base.visits.find((v) => v.id === initial.id);
-            const split = visit && base.splits.find((s) => timeOverlaps(s.time, visit.time));
-            show({ kind: "split", base, fromVisit: initial.id, mode, splitId: split?.id });
-          }}
-          dirty={editor.dirty}
-          panel={{
-            close,
-            title: activity?.name,
-            review: question && (
-              <BookingQuestion
-                question={question}
-                answer={(reply) => {
-                  if (reply === "cancel") requestAnimationFrame(focusSave);
-                  answer(reply);
-                }}
-              />
-            ),
-            details:
-              activity && trip.activities.some((a) => a.id === activity.id)
-                ? () => actions.details(activity.id)
-                : undefined,
-          }}
-          busy={disabled || !!editor.saving}
-          workingDay={workingDay}
-          onCancel={cancel}
-          renderInterest={renderInterest}
-          onSave={save}
-          onDelete={async () => {
-            if (
-              await settle(deleteEntry(base, initial.id), base, {
-                editor,
-                shown: () => panelFocus.leave(editor, activity?.id),
-                theirs: () => panels.discard(editor),
-              })
-            )
-              sentForm(editor);
-          }}
-        />
-      )}
-    </section>
-  );
-}
-
 /** The open form beside the section, and the unsaved ones that wait out of sight. */
 export function EditorPanels({ planner }: { planner: Planner }) {
   const { edits, panelFocus, panels, setResumeId } = planner;
@@ -336,7 +195,11 @@ export function EditorPanels({ planner }: { planner: Planner }) {
       panelFocus.focusNext("resume");
     };
     const Panel =
-      initial.category === "transport" ? JourneyPanel : initial.category === "hotel" ? StayPanel : VisitPanel;
+      initial.category === "transport"
+        ? JourneyPanel
+        : initial.category === "hotel"
+          ? StayPanel
+          : NewVisitPanel;
     return (
       <PausedDrafts.Provider
         key={base.id + "/" + initial.id + "/" + editor.serial}

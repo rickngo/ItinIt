@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { useId } from "react";
 import { Check, Pencil } from "lucide-react";
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
@@ -37,10 +37,8 @@ export function ActivityField({
       ? "Name"
       : field === "duration"
         ? labels.duration + " (min)"
-        : field === "activityNotes"
-          ? activity.kind === "hotel"
-            ? "Hotel notes"
-            : "Notes · shared across visits"
+        : field === "activityNotes" && activity.kind === "hotel"
+          ? "Hotel notes"
           : labels[field];
   const invalid = edits.draft(activity.id)?.invalid === field;
   const props = {
@@ -113,12 +111,8 @@ export function ActivityField({
   );
 }
 
-/** Every field an activity or hotel has besides its name, in one order everywhere. */
-export function ActivityFieldSet({ trip, activity, edits, interest }: FieldProps & { interest?: ReactNode }) {
-  const values = edits.values(activity);
-  const invalid = edits.draft(activity.id)?.invalid === "duration";
-  // Emptying the field leaves the section open, so nothing jumps.
-  const [more, setMore] = useState(!!values.duration);
+/** Every field a hotel has besides its name, in one order everywhere. */
+export function HotelFieldSet({ trip, activity, edits }: FieldProps) {
   const field = (field: Field) => <ActivityField {...{ field, trip, activity, edits }} />;
   return (
     <>
@@ -126,39 +120,22 @@ export function ActivityFieldSet({ trip, activity, edits, interest }: FieldProps
         {field("region")}
         {field("subRegion")}
       </div>
-      {activity.kind === "hotel" ? (
-        <>
-          {field("subcategory")}
-          <div className="fields">
-            {field("policyIn")}
-            {field("policyOut")}
-          </div>
-          <small>Hotel’s policy, not your times</small>
-        </>
-      ) : (
-        <>
-          <div className="fields">
-            {field("category")}
-            {field("subcategory")}
-          </div>
-          {interest}
-        </>
-      )}
+      {field("subcategory")}
+      <div className="fields">
+        {field("policyIn")}
+        {field("policyOut")}
+      </div>
+      <small>Hotel’s policy, not your times</small>
       {field("location")}
       {field("activityNotes")}
       {field("url")}
-      <WebsiteLink url={values.url} />
-      {activity.kind !== "hotel" && (
-        <details open={more || invalid} onToggle={(e) => setMore(e.currentTarget.open)}>
-          <summary>More</summary>
-          <div className="extra">{field("duration")}</div>
-        </details>
-      )}
+      <WebsiteLink url={edits.values(activity).url} />
     </>
   );
 }
 
-export function SaveFeedback({
+/** What went wrong with an edit, and what can be done about it. */
+export function EditProblem({
   activity,
   edits,
   busy,
@@ -168,9 +145,8 @@ export function SaveFeedback({
   busy: boolean;
 }) {
   const d = edits.draft(activity.id);
-  const receipt = edits.receipt?.id === activity.id ? edits.receipt : undefined;
-  if (d?.error)
-    return (
+  return (
+    d?.error && (
       <div className="activity-problem" role="alert">
         <span id={"field-error-" + activity.id}>{d.error}</span>
         {d.conflict && (
@@ -192,7 +168,22 @@ export function SaveFeedback({
           </button>
         </div>
       </div>
-    );
+    )
+  );
+}
+
+export function SaveFeedback({
+  activity,
+  edits,
+  busy,
+}: {
+  activity: SavedActivity;
+  edits: ActivityEdits;
+  busy: boolean;
+}) {
+  const d = edits.draft(activity.id);
+  const receipt = edits.receipt?.id === activity.id ? edits.receipt : undefined;
+  if (d?.error) return <EditProblem activity={activity} edits={edits} busy={busy} />;
   return (
     <div className="activity-feedback" role="status">
       {d ? <Pencil size={14} /> : <Check size={16} />}

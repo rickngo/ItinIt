@@ -5,16 +5,20 @@ import {
   act,
   button,
   card,
+  change,
   click,
   closed,
   dialog,
+  done,
   drag,
   field,
   fill,
   gone,
   newActivity,
   noPanel,
+  noWindow,
   open,
+  openLine,
   panel,
   press,
   read,
@@ -88,7 +92,8 @@ test("a drop on other plans names them, and can become a form with that time", a
   expect((await field("Start time", await panel())).value).toBe("10:00");
   await fill("Start time", "11:30", await panel());
   await fill("End time", "12:30", await panel());
-  await click("Add visit");
+  await done();
+  await click("Add to Monday");
   await noPanel();
   expect(await label(monday, "Kyoto Railway Museum")).toMatch(/11:30 AM–12:30 PM/);
 });
@@ -109,13 +114,13 @@ test("early trains and late visits show in both views, whatever the planning hou
   await click("Add transport", await panel());
   await noPanel();
   await newActivity(monday);
-  await click("More options");
   await fill("Name", "Midnight lantern walk", await panel());
-  await click("Timed");
+  await openLine("Day and time");
   await fill("Start time", "00:30");
   await fill("End time", "00:45");
   await tick("Starts after midnight");
-  await click("Add to itinerary");
+  await done();
+  await click("Add to Monday");
   await noPanel();
   // It belongs to the night before, and the clock says so.
   expect(await label(monday, "Midnight lantern walk")).toMatch(/12:30 AM \+1.*12:45 AM \+1/);
@@ -175,9 +180,8 @@ test("resizing by keyboard shows an overlap, and asks before it changes a bookin
   const coffee = () => label(monday, "Morning coffee,");
   const resize = async (name: string, key: string) => press(await button("Resize " + name), key);
   await user.click(await card(monday, "Morning coffee,"));
-  await fill("End time", "10:00", await panel());
-  await click("Save changes");
-  await noPanel();
+  await change("Day and time", { "End time": "10:00" });
+  await noWindow();
   expect(await coffee()).not.toContain("Time conflict");
   await resize("Morning coffee", "{ArrowDown}");
   await click("Keep overlap");
@@ -341,11 +345,9 @@ test("focus mode leaves only the calendar, and Escape brings the Library back", 
 test("a new parent activity appears on the calendar at its time, without a region", async () => {
   await open();
   await newActivity(tuesday);
-  await click("More options");
   await fill("Name", "Tea fields", await panel());
   await click("Parent activity", await panel());
-  await fill("Start time", "18:00", await panel());
-  await fill("End time", "20:00", await panel());
+  await change("Day and time", { "Start time": "18:00", "End time": "20:00" });
   await click(/^Add/, (await panel()).querySelector("footer")!);
   await noPanel();
   const parent = (await read()).visits.find((v) => v.holds && v.id !== "explore-gion")!;
@@ -361,20 +363,19 @@ test("switching back to a single activity asks where the activities inside go", 
   const single = async () => {
     await user.click(await card(monday, "Explore Gion"));
     await click("Single activity", await panel());
-    await click("Save changes", await panel());
   };
   await single();
   await click("Close dialog", await dialog("What about the activities inside?"));
   expect(await inside()).toHaveLength(2);
-  await click("Save changes", await panel());
+  await click("Single activity", await panel());
   await click("Keep on calendar");
-  await noPanel();
+  await closed();
   expect((await inside()).map(([, parent]) => parent)).toEqual([undefined, undefined]);
   await click(/^Undo/);
   await waitFor(async () => expect((await inside()).every(([, parent]) => parent)).toBe(true));
   await single();
   await click("Move to Unplanned");
-  await noPanel();
+  await closed();
   expect(await inside()).toEqual([]);
 });
 

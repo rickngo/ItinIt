@@ -16,7 +16,7 @@ import {
 import { saveJourney } from "@/lib/planning";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import type { VisitEditor } from "../planner/useVisitPanels";
-import { PanelHeader } from "../library/ActivityPanel";
+import { PanelHeader } from "../library/PanelHeader";
 import { clearMarks, markField } from "../ui/markField";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import {

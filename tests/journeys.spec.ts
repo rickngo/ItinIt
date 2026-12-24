@@ -1,5 +1,18 @@
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
-import { account, open, read, signIn, test as base, tripId, viewAs, viewer } from "./app";
+import {
+  account,
+  change,
+  line,
+  open,
+  read,
+  saved,
+  signIn,
+  test as base,
+  tripId,
+  viewAs,
+  viewer,
+  visitNotes,
+} from "./app";
 import { email, fixtureUrl, login, rpc } from "./cloudFixture";
 import { makeRange, newRow, validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
@@ -71,12 +84,9 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
   await page.getByRole("button", { name: "New activity", exact: true }).click();
   await page.getByLabel("Activity name").fill("Tile museum");
   await page.getByLabel("Activity name").press("Enter");
-  const panel = page.getByLabel("Activity details", { exact: true });
-  await panel.getByLabel("Address").fill("Rua da Madre de Deus");
-  await panel.getByText("More", { exact: true }).click();
-  await panel.getByLabel("Usual duration (min)").fill("75");
-  await expect(panel.getByText(/saved/)).toBeVisible();
-  await panel.getByRole("button", { name: "Close panel" }).click();
+  await change(page, "Address", { Address: "Rua da Madre de Deus" });
+  await change(page, "Kind of activity", { "Usual duration (min)": "75" });
+  await page.getByRole("button", { name: "Close panel" }).click();
 
   const idea = page.locator("aside .idea-card").filter({ hasText: "Tile museum" });
   await dragToTime(page, idea, firstDay, "1 PM", true);
@@ -107,8 +117,9 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
   await afternoonVisit.focus();
   await afternoonVisit.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("dialog").getByLabel("Day", { exact: true }).fill(thirdDay);
-  await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).press("Enter");
+  await line(page, "Day and time").press("Enter");
+  await page.getByLabel("Day", { exact: true }).fill(thirdDay);
+  await page.keyboard.press("Enter");
   await expect(
     day(page, thirdDay).getByRole("button", {
       name: /Tile museum.*2:00–3:15 PM.*Rua da Madre de Deus/,
@@ -197,23 +208,20 @@ test("two people edit one trip at once, clash, and both keep their work", async 
   await rpc(account(page), "invite_editor", tripId(page), email(n));
   await login(friend, n, tripId(page));
   await expect(heading(friend, "Kyoto in Spring")).toBeVisible();
-  const field = (p: Page, name: string) => p.locator(".visit-panel:visible").getByLabel(name);
   // A change shows on the other screen by itself.
   await visit(page, "Morning coffee").click();
-  await field(page, "Start time").fill("07:30");
-  await button(page, "Save changes").click();
+  await change(page, "Day and time", { "Start time": "07:30" });
   await expect(visit(friend, "Morning coffee")).toHaveAccessibleName(/7:30/);
 
   await visit(friend, "Morning coffee").click();
-  await field(friend, "Visit notes").fill("By the window");
+  await line(friend, "Notes").click();
+  await friend.getByLabel(visitNotes).fill("By the window");
   await visit(page, "Morning coffee").click();
-  await field(page, "Start time").fill("06:30");
-  await button(page, "Save changes").click();
+  await change(page, "Day and time", { "Start time": "06:30" });
   await visit(page, "Kiyomizu-dera").click();
-  await field(page, "Visit notes").fill("From the owner");
-  await button(page, "Save changes").click();
-  await expect(visit(friend, "Morning coffee")).toHaveAccessibleName(/6:30/);
-  await button(friend, "Save changes").click();
+  await change(page, "Notes", { [visitNotes]: "From the owner" });
+  await saved(page);
+  await button(friend, "Done").click();
   const clash = friend.getByRole("dialog", { name: "Someone else changed this too" });
   await expect(clash).toContainText("6:30");
   await clash.getByRole("button", { name: "Keep mine" }).click();
@@ -260,8 +268,7 @@ test("a friend joins by link and plans, a visitor reads the view link, and both 
   // The calendar takes no clicks until this is saved.
   await expect(friend.locator(".save-state")).toHaveText("Saved");
   await visit(friend, "Morning coffee").click();
-  await friend.locator(".visit-panel:visible").getByLabel("Visit notes").fill("From a friend");
-  await button(friend, "Save changes").click();
+  await change(friend, "Notes", { [visitNotes]: "From a friend" });
   await expect.poll(async () => JSON.stringify(await read(page))).toContain("From a friend");
 
   const address = await link("View link");

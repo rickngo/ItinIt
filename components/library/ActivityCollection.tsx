@@ -171,7 +171,7 @@ export default function ActivityCollection({
         `[data-activity="${CSS.escape(target.row)}"] .activity-title`,
       );
     if (button && button.offsetWidth) button.focus();
-    else document.querySelector<HTMLInputElement>(".activity-fields input")?.focus();
+    else document.querySelector<HTMLElement>(".activity-panel .detail-box")?.focus();
   }, [focus]);
   function resize(key: Column, value: number) {
     columnView.save({

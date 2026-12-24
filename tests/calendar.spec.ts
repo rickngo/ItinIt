@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { newRow } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
-import { clickDay, open, test, viewAs, viewer } from "./app";
+import { change, clickDay, open, test, viewAs, viewer, visitNotes } from "./app";
 import { plan } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
@@ -24,11 +24,9 @@ test("a parent activity and its visit keep to their time lines through edits, zo
   const tick = page.locator(".ag-tick").filter({ hasText: /^3 PM$/ });
   async function schedule(start: string, end: string) {
     await walk.locator(".ag-event-title").click();
-    const editor = page.getByRole("dialog");
-    await editor.getByLabel("Start time").fill(start);
-    await editor.getByLabel("End time").fill(end);
-    await editor.getByRole("button", { name: "Save changes" }).click();
-    await expect(editor).toHaveCount(0);
+    await change(page, "Day and time", { "Start time": start, "End time": end });
+    await button(page, "Close panel").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   }
   async function checkTime(offset: number) {
     const line = (await tick.boundingBox())!;
@@ -278,8 +276,8 @@ test("a visit under its panel comes into view, then the calendar returns", async
   // Saving leaves the calendar where it is.
   await covered.click();
   await expect.poll(left).toBeGreaterThan(start);
-  await panel.getByLabel("Visit notes").fill("Bring water");
-  await button(page, "Save changes").click();
+  await change(page, "Notes", { [visitNotes]: "Bring water" });
+  await button(page, "Close panel").click();
   await expect(panel).toBeHidden();
   await expect.poll(left).toBe(start);
 });

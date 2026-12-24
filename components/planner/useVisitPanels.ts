@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import type { ItemDraft, Trip } from "@/lib/model";
+import type { VisitWindowName } from "../visits/VisitLines";
 
 export type VisitEditor = {
-  kind: "picker" | "item";
+  kind: "item";
   initial: ItemDraft;
   fresh: boolean;
   base: Trip;
@@ -14,16 +15,33 @@ export type VisitEditor = {
   stayCandidates?: string[];
   stayDates?: { checkIn: string; checkOut: string };
   dirty?: boolean;
+  /** The window that a new visit opens with. */
+  open?: VisitWindowName;
   failed?: boolean;
   /** Sent and out of sight. The form stays mounted, so a failed save brings it back as it was. */
   saving?: boolean;
   /** Remounts the form when a clean panel reopens on newer plans. */
   serial?: number;
 };
-type Panel =
-  | { kind: "details"; id: string; visits: boolean; focus?: "name" | "error" }
-  | { kind: "general" }
-  | { kind: "visit"; id: string };
+/** A visit or idea on the itinerary, which saves every change by itself. */
+export type PlacedTarget = {
+  kind: "placed";
+  id: string;
+  /** Opens with this window, and with values in it that were never saved. */
+  open?: VisitWindowName;
+  unsaved?: ItemDraft;
+  /** The plan that those values were entered on, to notice what a friend changed since. */
+  base?: Trip;
+  serial?: number;
+};
+/** Something saved, with or without plans for it. */
+export type DetailsTarget = {
+  kind: "details";
+  id: string;
+  visits: boolean;
+  focus?: "name" | "error";
+};
+type Panel = PlacedTarget | DetailsTarget | { kind: "general" } | { kind: "visit"; id: string };
 
 // Keep a changed form mounted when another row or tab is selected. Each form
 // keeps the exact revision it opened against for conflict detection on save.
@@ -38,7 +56,11 @@ export function useVisitPanels(tripId: string) {
   const drafts = open.filter((s) => s.dirty);
   function switchTo(next?: Panel) {
     setSessions((all) => all.filter((s) => s.dirty || (next?.kind === "visit" && belongs(s, next.id))));
-    select(next);
+    select(next?.kind === "placed" ? { ...next, serial: ++opened.current } : next);
+  }
+  /** The values that a panel opened with are saved or given up. */
+  function settled() {
+    select((now) => (now?.kind === "placed" ? { ...now, unsaved: undefined, base: undefined } : now));
   }
   function visit(editor: VisitEditor) {
     const id = editor.initial.id;
@@ -65,6 +87,12 @@ export function useVisitPanels(tripId: string) {
   function update(editor: VisitEditor, changes: Partial<VisitEditor>) {
     setSessions((all) => all.map((s) => (same(s, editor) ? { ...s, ...changes, dirty: true } : s)));
   }
+  /** Fills in more of something new. */
+  function revise(editor: VisitEditor, change: (draft: ItemDraft) => ItemDraft) {
+    setSessions((all) =>
+      all.map((s) => (same(s, editor) ? { ...s, initial: change(s.initial), dirty: true } : s)),
+    );
+  }
   function deselect(editor: VisitEditor) {
     select((current) =>
       current?.kind === "visit" && current.id === editor.initial.id ? undefined : current,
@@ -89,5 +117,19 @@ export function useVisitPanels(tripId: string) {
   function forget(id: string) {
     setSessions((all) => all.filter((s) => s.base.id !== id));
   }
-  return { forget, panel, active, drafts, sessions, switchTo, visit, update, discard, send, bringBack };
+  return {
+    forget,
+    panel,
+    active,
+    drafts,
+    sessions,
+    switchTo,
+    settled,
+    visit,
+    update,
+    revise,
+    discard,
+    send,
+    bringBack,
+  };
 }

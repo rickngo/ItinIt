@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../lib/sampleTrip";
-import { account, copyTrip, open, signIn, test, tripId } from "./app";
+import { account, copyTrip, line, newActivity, open, signIn, test, tripId, visitNotes } from "./app";
 import { fixtureUrl, rpc } from "./cloudFixture";
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
@@ -78,11 +78,18 @@ test("Back keeps unsaved work and never reaches behind a form", async ({ page })
   await section(page, "Activities").click();
   await section(page, "Itinerary").click();
   await page.locator(".ag-event-title").filter({ hasText: "Morning coffee" }).click();
-  await page.locator(".visit-panel:visible").getByLabel("Visit notes").fill("By the window");
+  await line(page, "Notes").click();
+  const notes = page.getByLabel(visitNotes);
+  await notes.fill("By the window");
+  await page.goBack();
+  await expect(notes).toHaveValue("By the window");
+  await page.keyboard.press("Escape");
+  await newActivity(page, sampleTrip.startDate);
+  await page.locator(".visit-panel:visible").getByLabel("Name").fill("Lantern shop");
   await page.goBack();
   await current(page, "Activities");
   await button(page, "Resume").click();
-  await expect(page.locator(".visit-panel:visible").getByLabel("Visit notes")).toHaveValue("By the window");
+  await expect(page.locator(".visit-panel:visible").getByLabel("Name")).toHaveValue("Lantern shop");
   await page.locator(".visit-panel:visible").getByRole("button", { name: "Cancel" }).click();
 
   await section(page, "Stays").click();

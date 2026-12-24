@@ -648,6 +648,7 @@ button:disabled {
 /* A category’s icon has one shade on every screen. Stays are neutral on the calendar. */
 .library-swatch,
 .leg-icon,
+.name-heading > .category-icon,
 .planner .ag-event-name > svg,
 .planner .ag-anytime .ag-chip-title > svg:first-child,
 .ag-parent-edge svg {
@@ -957,54 +958,17 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
-/* Short entry forms keep the current day and the next action together. */
-.activity-picker {
-  gap: 12px;
-}
-.activity-picker small {
-  color: var(--muted);
-}
-.activity-suggestions,
 .saved-feedback {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.activity-suggestions button {
-  white-space: normal;
-  text-align: left;
-}
-.picker-suggestions {
-  align-content: start;
-  height: calc(2 * 36px + 2 * 8px + 1.25rem);
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-.detail-link {
-  color: var(--action);
-  background: transparent;
-  border: none;
-  padding: 4px 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font: inherit;
-}
-.detail-link {
-  justify-self: start;
-  align-self: start;
-}
 .saved-feedback {
   color: var(--action);
   padding: 5px 12px;
   margin: 0;
   overflow-wrap: anywhere;
-}
-@media (pointer: coarse) {
-  .detail-link,
-  .activity-suggestions button {
-    min-height: 44px;
-  }
 }
 .legend-trigger {
   position: relative;

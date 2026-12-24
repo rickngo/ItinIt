@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
+  type Category,
+  type ItemDraft,
   libraryItem,
   MAX_SUGGESTED_DURATION,
   reusableActivities,
@@ -26,8 +28,10 @@ export const labels = {
 export type Field = keyof typeof labels;
 export type Values = Record<Field, string>;
 
-function fields(trip: Trip, activity: SavedActivity): Values {
-  const item = libraryItem(trip, activity);
+const fields = (trip: Trip, activity: SavedActivity) => itemValues(libraryItem(trip, activity));
+
+/** What an entry holds, as the fields show it. */
+export function itemValues(item: ItemDraft): Values {
   return {
     title: item.title,
     region: item.region || "",
@@ -68,32 +72,37 @@ type Receipt = {
   message: string;
 };
 
-function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Values>) {
-  const v = { ...fields(trip, activity), ...changes };
+/** What is wrong with these values, before anything is saved. */
+export function problemWith(kind: Category, v: Values, changes: Partial<Values> = v): FieldError | undefined {
   if (!v.title.trim())
-    throw new FieldError(
-      "title",
-      activity.kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.",
-    );
+    return new FieldError("title", kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.");
   const duration = v.duration ? Number(v.duration) : undefined;
   if (
     duration !== undefined &&
     (!Number.isInteger(duration) || duration < 1 || duration > MAX_SUGGESTED_DURATION)
   )
-    throw new FieldError("duration", "Usual duration must be 1 to 1,439 whole minutes.");
-  if (
-    changes.url !== undefined &&
-    v.url.trim() &&
-    (!URL.canParse(v.url) || !/^https?:\/\//i.test(v.url.trim()))
-  )
-    throw new FieldError("url", "Start the website with https:// or http://.");
-  const item = libraryItem(trip, activity);
-  return applyItem(trip, {
-    ...item,
-    ...v,
-    category: activity.kind === "hotel" ? "hotel" : v.category === "food" ? "food" : "activity",
-    suggestedDuration: duration,
-  });
+    return new FieldError("duration", "Usual duration must be 1 to 1,439 whole minutes.");
+  const url = changes.url?.trim();
+  if (url && (!URL.canParse(url) || !/^https?:\/\//i.test(url)))
+    return new FieldError("url", "Start the website with https:// or http://.");
+}
+
+/** The values as an entry holds them. */
+export function valuesToItem({ duration, category, subcategory, ...values }: Values) {
+  const kind: Category = category === "hotel" || category === "food" ? category : "activity";
+  return {
+    ...values,
+    category: kind,
+    subcategory: subcategory || undefined,
+    suggestedDuration: duration ? Number(duration) : undefined,
+  };
+}
+
+function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Values>) {
+  const v = { ...fields(trip, activity), ...changes };
+  const problem = problemWith(activity.kind, v, changes);
+  if (problem) throw problem;
+  return applyItem(trip, { ...libraryItem(trip, activity), ...valuesToItem(v) });
 }
 
 export type ActivityEdits = ReturnType<typeof useActivityEdits>;
@@ -118,8 +127,9 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     });
   }
 
-  function change(a: SavedActivity, field: Field, value: string) {
-    const due = Date.now() + 480;
+  /** Saves after a pause in typing, or right away when the value is complete. */
+  function change(a: SavedActivity, field: Field, value: string, complete = false) {
+    const due = Date.now() + (complete ? 0 : 480);
     replace(a.id, (previous) => ({
       id: a.id,
       revision: previous?.revision ?? a.revision,

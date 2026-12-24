@@ -3,6 +3,7 @@ import { sampleTrip } from "../../lib/sampleTrip";
 import { lisbon, plan } from "../trips";
 import {
   button,
+  change,
   click,
   closed,
   dialog,
@@ -11,7 +12,9 @@ import {
   field,
   fill,
   gone,
+  line,
   open,
+  openLine,
   panel,
   press,
   read,
@@ -21,6 +24,7 @@ import {
   select,
   user,
   viewAs,
+  visitNotes,
   waitFor,
   within,
 } from "./app";
@@ -165,13 +169,13 @@ test("a booking stays one shared visit, until somebody gets a copy without it", 
   const pottery = "Pottery studio visit";
   expect(await named(pottery)).toMatch(/Booked.*3 attending/);
   await user.click(await visit(pottery));
-  await fill("Visit notes", "Bring a bag", await panel());
-  await click("Save changes");
+  await change("Notes", { [visitNotes]: "Bring a bag" });
   await screen.findByText(/Updated for You, Maya, Jonah/);
 
   await viewAs("Maya");
   await user.click(await visit(pottery));
-  expect((await field("Visit notes", await panel())).value).toBe("Bring a bag");
+  await says(() => line("Notes"), "Bring a bag");
+  await openLine("Attending");
   await click("Customize", await panel());
   await click("Jonah", await dialog("Customize attendance"));
   expect(await off("Make independent")).toBe(true);
@@ -289,6 +293,7 @@ test("an idea dropped on the calendar goes to the group on screen", async () => 
   await absent(name);
   await viewAs("Maya");
   await user.click(await visit(name));
+  await openLine("Attending");
   await click("Customize", await panel());
   await click("Jonah", await dialog("Customize attendance"));
   await click("Save attendance");
@@ -307,7 +312,7 @@ test("an empty separate plan can be filled by keyboard from List", async () => {
   await click("List");
   const add = `New activity on ${day} at 10:00 AM`;
   await press(await button(add), "{Enter}");
-  expect((await field("Start time")).value).toBe("10:00");
+  await says(() => line("Day and time"), /10:00/);
   await click("Cancel", await panel());
   await viewAs("Maya");
   await button(add);

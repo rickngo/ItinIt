@@ -97,6 +97,22 @@ export function failNextSave(page: Page, error: string) {
   return page.route("**/api/trips", (route) => route.fulfill({ status: 500, json: { error } }), { times: 1 });
 }
 
+/** One detail in the open panel, which opens a small window to change it. */
+export const line = (page: Page, name: string) =>
+  page
+    .locator(".activity-panel:visible")
+    .getByRole("button", { name: new RegExp(`^(${name}: |Add ${name.toLowerCase()}$)`) });
+/** Notes of one visit, next to those of its activity. */
+export const visitNotes = "Only for this visit";
+/** Change details of the open panel through their window. */
+export async function change(page: Page, name: string, values: Record<string, string>) {
+  await line(page, name).click();
+  const window = page.locator(".detail-window");
+  for (const [label, value] of Object.entries(values))
+    await window.getByLabel(label, { exact: true }).fill(value);
+  await window.getByRole("button", { name: "Done" }).click();
+}
+
 /** Keep a page from hearing about other people's changes, as if its signal was lost. */
 export function loseSignals(page: Page) {
   return page.routeWebSocket(/\/realtime\//, () => {});

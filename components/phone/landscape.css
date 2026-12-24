@@ -93,9 +93,6 @@
     border-radius: var(--radius-popup) 0 0 var(--radius-popup);
     box-shadow: -8px 0 30px rgb(10 25 35 / 18%);
   }
-  .activity-panel .plan-summary {
-    display: none;
-  }
   .activity-controls .activity-toolbar > .search-input,
   .activity-controls .activity-toolbar > .quick-activity,
   .collection-view .list-tools > .search-input {

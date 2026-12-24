@@ -17,15 +17,14 @@ import { Dialog } from "../ui/Dialog";
 
 type Reply = "confirm" | "cancel" | "adjust";
 type Question<K extends EditQuestion["kind"]> = Extract<EditQuestion, { kind: K }>;
-type Asking = { question: EditQuestion; editorId?: string; resolve: (reply: Reply) => void };
+type Asking = { question: EditQuestion; resolve: (reply: Reply) => void };
 
 /** The question on screen about an edit that waits for its answer. */
 export function useEditQuestions() {
   const [asking, setAsking] = useState<Asking>();
   return {
     asking,
-    ask: (question: EditQuestion, editorId?: string) =>
-      new Promise<Reply>((resolve) => setAsking({ question, editorId, resolve })),
+    ask: (question: EditQuestion) => new Promise<Reply>((resolve) => setAsking({ question, resolve })),
     answer: (reply: Reply) => {
       asking?.resolve(reply);
       setAsking(undefined);
@@ -66,8 +65,8 @@ function BookingComparison({ change }: { change: BookingChange }) {
   );
 }
 
-/** A change to something booked. The visit form shows it in place, and everything else in a dialog. */
-export function BookingQuestion({
+/** A change to something booked. */
+function BookingQuestion({
   question,
   answer,
 }: {
@@ -75,7 +74,7 @@ export function BookingQuestion({
   answer: (reply: Reply) => void;
 }) {
   return (
-    <div className="form booking-decision">
+    <div className="form">
       {question.kind === "stay" ? (
         <>
           <strong>{question.name}</strong>

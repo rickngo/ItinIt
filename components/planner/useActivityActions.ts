@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { libraryItem, newId, type SavedActivity, type Trip } from "@/lib/model";
+import { libraryItem, newId, type PlacedActivity, type SavedActivity, type Trip } from "@/lib/model";
 import { applyItem } from "@/lib/planning";
 import type { Selection } from "../selection/selection";
 import type { ActivityActions } from "../library/activityActions";
@@ -19,6 +19,7 @@ export function useActivityActions({
   panels,
   edits,
   selected,
+  placed,
   persist,
   openStay,
 }: {
@@ -30,6 +31,7 @@ export function useActivityActions({
   panels: ReturnType<typeof useVisitPanels>;
   edits: ActivityEdits;
   selected?: SavedActivity;
+  placed?: PlacedActivity;
   persist: TripSaves["persist"];
   openStay: (day: string, property?: string) => void;
 }) {
@@ -41,7 +43,7 @@ export function useActivityActions({
     entry,
     setEntry: (value) => setEntriesInProgress((prev) => ({ ...prev, [trip.id]: value })),
     edits,
-    selected: selected?.id ?? panels.active?.initial.activityId,
+    selected: selected?.id ?? placed?.activityId ?? panels.active?.initial.activityId,
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
     manage: () => panels.switchTo({ kind: "general" }),
     create: async (name, added) => {
@@ -71,6 +73,7 @@ export function useActivityActions({
       if (edits.draft(a.id)?.error) return actions.details(a.id);
       panels.visit({
         kind: "item",
+        open: "when",
         fresh: true,
         base: trip,
         travelerId,

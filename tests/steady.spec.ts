@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { newRow } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
-import { chooseLook, choose, me, open, test, viewAs } from "./app";
+import { choose, chooseLook, me, newActivity, open, test, viewAs } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -198,10 +198,10 @@ test("unsaved work, a message or closing a panel never moves the calendar", asyn
   await button(page, "Close panel").click();
   await expect(panel).toHaveCount(0);
   await expect(button(page, "Resume")).toHaveCount(0);
-  await page.locator(".ag-event").filter({ hasText: "Morning coffee" }).click();
-  await panel.getByLabel("Visit notes").fill("Bring cash");
+  await newActivity(page, "2027-04-05");
+  await panel.getByLabel("Name").fill("Lantern shop");
   await stay.click();
-  await expect(panel.locator(".paused-drafts")).toContainText("Morning coffee");
+  await expect(panel.locator(".paused-drafts")).toContainText("Lantern shop");
   await button(page, "Close panel").click();
   await expect(button(page, "Resume")).toBeVisible();
   expect([await top(), await undo()]).toEqual(before);

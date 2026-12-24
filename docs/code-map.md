@@ -34,8 +34,8 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels |
 | [agenda](../components/agenda/Agenda.tsx) | The calendar. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
-| [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full |
-| [visits](../components/visits/ItemForm.tsx) | The form for a visit or idea |
+| [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |
+| [visits](../components/visits/VisitLines.tsx) | The details of a visit or idea, a line each, and the small windows that change them |
 | [stays](../components/stays/StayEditor.tsx) | Hotels and nights |
 | [transport](../components/transport/JourneyEditor.tsx) | Journeys and their legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
@@ -50,7 +50,7 @@ A large form or screen has one hook that holds its state, such as `useStayForm`.
 1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/useTripSaves.ts), which asks any questions first.
 2. The change shows at once and joins a queue, [useSaveQueue](../components/planner/useSaveQueue.ts).
 3. [The API route](../app/api/trips/route.ts) merges it with what others saved and writes it through the database's own permission checks.
-4. If the save fails, the change is taken back and the form returns.
+4. If the save fails, the change is taken back. A form returns, and a line or a drag offers Retry in a message.
 
 ## Styles
 

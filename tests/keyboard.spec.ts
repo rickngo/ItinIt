@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { open, test } from "./app";
+import { change, line, open, test, visitNotes } from "./app";
 import { sampleTrip } from "../lib/sampleTrip";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -65,9 +65,9 @@ test("the focus is never hidden, and returns to where a panel or question was op
   await page.getByRole("button", { name: "Activities", exact: true }).click();
   await page.locator(".activity-title").filter({ hasText: "Pottery studio" }).press("Enter");
   const panel = page.locator(".activity-panel:visible");
-  await expect(panel.getByLabel("Name", { exact: true })).toBeFocused();
-  await panel.getByLabel("Notes · shared across visits").focus();
-  for (const key of ["Tab", "Tab", "Tab", "Tab", "Shift+Tab"]) {
+  const visits = panel.getByRole("button", { name: /Open visit · Apr 7/ });
+  await expect(panel.locator(".detail-box").first()).toBeFocused();
+  for (const key of ["Tab", "Tab", "Tab", "Tab", "Tab", "Shift+Tab"]) {
     await page.keyboard.press(key);
     await expect
       .poll(() =>
@@ -79,19 +79,20 @@ test("the focus is never hidden, and returns to where a panel or question was op
       )
       .toBe(true);
   }
-  await expect(panel.getByRole("button", { name: /Edit visit · Apr 7/ })).toBeFocused();
-  await page.keyboard.press("Enter");
+  await visits.press("Enter");
+  await line(page, "Day and time").press("Enter");
   await expect(panel.getByLabel("Day", { exact: true })).toBeFocused();
   await panel.getByLabel("Day", { exact: true }).fill("2027-04-08");
-  await expect(panel.locator(".plan-summary")).toBeInViewport({ ratio: 1 });
-  const save = panel.getByRole("button", { name: "Save changes" });
+  const save = panel.getByRole("button", { name: "Done" });
   await save.press("Enter");
-  const review = panel.locator(".booking-comparison");
+  const review = page.locator(".booking-comparison");
   await expect(review).toBeInViewport({ ratio: 1 });
   await expect(review).toContainText(/Reserved for Apr 7.*New plan Apr 8/);
-  await panel.locator(".booking-decision").getByText("Cancel").press("Enter");
+  await button(page, "Cancel").press("Enter");
   await expect(save).toBeFocused();
-  await panel.getByRole("button", { name: "Cancel" }).click();
+  await page.keyboard.press("Escape");
+  await expect(line(page, "Day and time")).toBeFocused();
+  await button(page, "Close panel").click();
   const row = page.locator(".activity-title").filter({ hasText: "Pottery studio" });
   await row.press("F2");
   await page.keyboard.press("Enter");
@@ -101,13 +102,13 @@ test("the focus is never hidden, and returns to where a panel or question was op
   await name.fill("Temple garden");
   await name.press("Enter");
   await expect(page.locator(".activity-title").filter({ hasText: "Temple garden" })).toBeFocused();
-  const field = panel.getByLabel("Name", { exact: true });
-  await field.clear();
-  await expect(field).not.toHaveAttribute("placeholder", "Optional");
+  await button(page, "Edit name").press("Enter");
+  await panel.getByLabel("Name", { exact: true }).clear();
+  await page.keyboard.press("Enter");
   await expect(panel.getByRole("alert")).toContainText("Enter an activity name");
 });
 
-test("a resumed visit comes into view, and Cancel gives the focus back to its card", async ({ page }) => {
+test("a visit comes into view, and closing it gives the focus back to its card", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);
   await expect(page.locator(".save-state")).toHaveText("Saved");
@@ -117,10 +118,8 @@ test("a resumed visit comes into view, and Cancel gives the focus back to its ca
     .locator(".ag-event-title");
   await picnic.press("Enter");
   await expect(picnic).toBeInViewport({ ratio: 0.98 });
-  await page.locator(".activity-panel:visible").getByLabel("Visit notes").fill("Meet by the bridge");
-  await button(page, "Activities").click();
-  await button(page, "Resume").press("Enter");
+  await change(page, "Notes", { [visitNotes]: "Meet by the bridge" });
   await expect(picnic).toBeInViewport({ ratio: 0.98 });
-  await button(page, "Cancel").press("Enter");
+  await button(page, "Close panel").press("Enter");
   await expect(picnic).toBeFocused();
 });

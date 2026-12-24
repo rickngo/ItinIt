@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
-import { agendaItems, type AgendaItem } from "@/lib/model";
+import { agendaItems, type AgendaItem, isPlacedActivity } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { LibraryMemory } from "../library/Library";
@@ -123,7 +123,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     identity,
     starting: notices.clear,
   });
-  const { persist, asking, answer } = saves;
+  const { persist, asking } = saves;
   const travelers = useTravelerChanges({
     trip,
     cloudEntry,
@@ -157,7 +157,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setError,
     setResult,
   });
-  const { show, edit, openJourney } = openers;
+  const { adjust, edit, openJourney } = openers;
   const visits = useVisitEdits({
     trip,
     entries,
@@ -165,7 +165,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     travelerId,
     identity,
     labels,
-    overlay,
     compact,
     agenda,
     panels,
@@ -173,7 +172,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setResult,
     report: notices.report,
     open,
-    show,
+    adjust,
     edit,
     jump,
     showOnAgenda,
@@ -200,6 +199,8 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     if (tab === "agenda") setReveal(undefined);
   }
   const selected = panel?.kind === "details" ? edits.find(panel.id) : undefined;
+  const placed =
+    panel?.kind === "placed" ? entries.filter(isPlacedActivity).find((e) => e.id === panel.id) : undefined;
   const { actions, entry, anyEntry } = useActivityActions({
     trip,
     tab,
@@ -209,10 +210,12 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panels,
     edits,
     selected,
+    placed,
     persist,
     openStay: openers.openStay,
   });
-  const sideOpen = !!panels.active || panel?.kind === "general" || (panel?.kind === "details" && !!selected);
+  const sideOpen =
+    !!panels.active || !!placed || panel?.kind === "general" || (panel?.kind === "details" && !!selected);
   const unfinished =
     !!entry?.name &&
     !(
@@ -243,9 +246,16 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   });
   // With no panel open, unsaved work is one icon in the header. Nothing on the page moves.
   const resumable = sideOpen ? undefined : drafts.otherDraft;
-  const unsaved = !!(edits.drafts.length || panels.drafts.length || entry?.name);
+  const [typing, setTyping] = useState(false);
+  const entered = typing || visits.keeping || (panel?.kind === "placed" && !!panel.unsaved);
+  const unsaved = entered || !!(edits.drafts.length || panels.drafts.length || entry?.name);
   const unsavedAnywhere =
-    writing || !!group.review || edits.hasPending || panels.sessions.some((s) => s.dirty) || anyEntry;
+    entered ||
+    writing ||
+    !!group.review ||
+    edits.hasPending ||
+    panels.sessions.some((s) => s.dirty) ||
+    anyEntry;
   useEffect(() => {
     if (!unsavedAnywhere) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -254,11 +264,12 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   }, [unsavedAnywhere]);
   const inUse =
     writing ||
+    entered ||
     group.active ||
     editingColors ||
     !!asking ||
     edits.drafts.some((d) => !d.error) ||
-    (!!overlay && ["item", "split", "trip-settings", "travelers"].includes(overlay.kind));
+    (!!overlay && ["hotel", "split", "trip-settings", "travelers"].includes(overlay.kind));
   const gone = useIncomingTrips({
     store,
     account,
@@ -281,6 +292,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   });
   useBackButton({ trip: selection, section: tab }, (next) => {
     // Like a click, Back doesn't reach behind a dialog. It closes one that holds no answers.
+    if (typing) return false;
     if (overlay || asking || group.review || editingColors) {
       if (overlay && ["trips", "legend", "share"].includes(overlay.kind) && !editingColors) open(null);
       return false;
@@ -304,7 +316,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     asking ||
     unsaved ||
     panels.active ||
-    (overlay && ["new", "item", "picker", "split", "trip-settings", "travelers"].includes(overlay.kind));
+    (overlay && ["new", "hotel", "split", "trip-settings", "travelers"].includes(overlay.kind));
   // Overview is a temporary review mode, never a traveler or a saved profile.
   const overview = agenda.everyone && profiles.length > 1 && tab === "agenda";
   function review(mode: boolean | "everyone") {
@@ -313,17 +325,8 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     agenda.setPanel(undefined);
     agenda.setReview(mode);
   }
-  // The visit form shows its own booking question. Leaving the form answers it.
-  const formQuestion =
-    asking?.editorId && asking.question.kind === "bookings"
-      ? { editorId: asking.editorId, question: asking.question }
-      : undefined;
-  const leftFormQuestion = !!formQuestion && formQuestion.editorId !== panels.active?.initial.id;
-  useEffect(() => {
-    if (leftFormQuestion) answer("cancel");
-  }, [leftFormQuestion, answer]);
-
   return {
+    setTyping,
     account,
     appearance,
     cloud,
@@ -361,6 +364,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panel,
     panels,
     selected,
+    placed,
     sideOpen,
     panelFocus,
     resumable,
@@ -377,7 +381,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     renderInterest,
     editingColors,
     editColors,
-    formQuestion,
     comparison,
     setComparison,
     libraryMemory,

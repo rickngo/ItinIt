@@ -29,14 +29,14 @@ export function AgendaView({ planner }: { planner: Planner }) {
     move,
     openJourney,
     overview,
-    panel,
     panels,
+    placed,
     resize,
     resizePlans,
     reveal,
     review,
-    selected,
     show,
+    sideOpen,
     tab,
     travelerId,
     trip,
@@ -156,10 +156,10 @@ export function AgendaView({ planner }: { planner: Planner }) {
             onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "preview", base: trip })}
             onResizeSplit={resizePlans}
             focusDay={workingDay}
-            editingDay={tab === "agenda" ? (panels.active?.initial.date ?? undefined) : undefined}
-            panelOpen={
-              !!panels.active || panel?.kind === "general" || (panel?.kind === "details" && !!selected)
+            editingDay={
+              tab === "agenda" ? (placed?.date ?? panels.active?.initial.date ?? undefined) : undefined
             }
+            panelOpen={sideOpen}
             reveal={tab === "agenda" ? reveal : undefined}
             onVisibleDay={(day) => {
               if (tab === "agenda" && day !== workingDay && days.includes(day)) workspace.focus(day);

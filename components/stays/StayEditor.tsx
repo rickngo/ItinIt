@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { dateRange, stayWord } from "@/lib/accommodation";
 import { deleteEntry } from "@/lib/planning";
-import { PanelHeader } from "../library/ActivityPanel";
+import { PanelHeader } from "../library/PanelHeader";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { ArrivalFields, CompareFields, NightFields, StayDetails } from "./StayFields";
 import { StayImpact } from "./StayImpact";

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { dateRange } from "@/lib/accommodation";
+import { TripAccessError } from "@/lib/cloud";
 import { commitmentName } from "@/lib/editQuestions";
 import {
   agendaItems,
@@ -10,7 +12,7 @@ import {
   travelerNames,
   type Trip,
 } from "@/lib/model";
-import { applyItem, moveEntry, resizeSplit, startEntry } from "@/lib/planning";
+import { applyItem, deleteEntry, moveEntry, resizeSplit, startEntry } from "@/lib/planning";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { Overlay } from "./overlay";
 import { useNotices } from "./useNotices";
@@ -26,15 +28,14 @@ export function useVisitEdits({
   travelerId,
   identity,
   labels,
-  overlay,
   compact,
   agenda,
   panels,
-  saves: { commitEdit },
+  saves: { commitEdit, settle },
   setResult,
   report,
   open,
-  show,
+  adjust,
   edit,
   jump,
   showOnAgenda,
@@ -45,7 +46,6 @@ export function useVisitEdits({
   travelerId: string;
   identity?: string;
   labels: Map<string, string>;
-  overlay: Overlay | null;
   compact: boolean;
   agenda: ReturnType<typeof useAgendaSettings>;
   panels: ReturnType<typeof useVisitPanels>;
@@ -53,11 +53,14 @@ export function useVisitEdits({
   setResult: (text: string, undoable?: boolean) => void;
   report: ReturnType<typeof useNotices>["report"];
   open: (overlay: Overlay | null) => void;
-  show: (overlay: Overlay) => void;
+  /** Opens the time of a visit, with one that overlaps something. */
+  adjust: (visit: ItemDraft) => void;
   edit: (id: string) => void;
   jump: (day: string, entry?: string, region?: string) => void;
   showOnAgenda: (item: AgendaItem) => void;
 }) {
+  // Until a change is saved, what was entered can still come back.
+  const [keeping, setKeeping] = useState(false);
   function bookingNotice(item: AgendaItem) {
     if (item.kind === "stay" && item.reservedStay) return " · Reserved for " + dateRange(item.reservedStay);
     const original = item.kind === "visit" ? item.mismatchedBookings[0]?.ticketTime : undefined;
@@ -67,42 +70,88 @@ export function useVisitEdits({
     if (item.kind !== "visit" || !item.unusualAttendance || !item.attendeeIds.length) return "";
     return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
   }
-  const saveItem = async (item: ItemDraft, editor?: VisitEditor) => {
-    const base = editor?.base ?? (overlay?.kind === "item" ? overlay.base : trip);
+  /** Adds something new, from its panel or from the form for a hotel. */
+  const saveItem = async (item: ItemDraft, editor?: VisitEditor, adjust?: () => void) => {
+    const base = editor?.base ?? trip;
     const next = applyItem(base, item, editor?.travelerId ?? travelerId);
-    let occurrence: AgendaItem | undefined;
-    if (item.date) {
-      const previous = new Set([...base.visits, ...base.dayIdeas, ...base.stays].map((row) => row.id));
-      occurrence = agendaItems(next).find((row) => row.id === item.id || !previous.has(row.id));
-      if (tab !== "agenda" && item.category !== "activity" && item.category !== "food")
-        occurrence = undefined;
-    }
+    const previous = new Set([...base.visits, ...base.dayIdeas].map((row) => row.id));
+    const occurrence = agendaItems(next).find((row) => row.kind !== "stay" && !previous.has(row.id));
     const reveal = () => {
       open(null);
       if (occurrence) showOnAgenda(occurrence);
-      else if (item.date) jump(item.date);
     };
     const saved = await commitEdit(next, base, {
-      editorId: editor?.initial.id,
       editor,
+      adjust,
       shown: editor && reveal,
       theirs: () => (editor ? panels.discard(editor) : open(null)),
     });
     if (!saved) return;
     if (editor) sentForm(editor);
     else reveal();
-    if (occurrence)
-      setResult(
-        `${item.title} · ${formatDate(occurrence.date)}${
-          occurrence.time
-            ? " · " + formatTime(occurrence.time)
-            : item.category === "hotel"
-              ? " · Overnight stay"
-              : " · Anytime"
-        }` +
-          bookingNotice(occurrence) +
-          attendanceNotice(occurrence),
-      );
+    if (occurrence) setResult(placement(occurrence));
+  };
+  /** Where an entry is now, and what is no longer the same for its booking or for others. */
+  const placement = (item: AgendaItem) =>
+    item.title +
+    " · " +
+    formatDate(item.date) +
+    (item.time ? " · " + formatTime(item.time) : item.kind === "idea" ? " · Anytime" : "") +
+    bookingNotice(item) +
+    attendanceNotice(item);
+  /**
+   * Saves one change to something on the itinerary, like a drag: it shows at once, and a failure
+   * is a message with a way to try again. An error before that is thrown, for the open window.
+   */
+  const changeVisit = async (
+    item: ItemDraft,
+    base: Trip,
+    { shown, reopen }: { shown?: () => void; reopen?: () => void } = {},
+  ): Promise<void> => {
+    const next = applyItem(base, item, travelerId);
+    const before = agendaItems(base).find((row) => row.id === item.id);
+    const after = agendaItems(next).find((row) => row.id === item.id);
+    const moved =
+      !!after &&
+      (after.date !== before?.date || after.time !== before.time || after.endTime !== before.endTime);
+    let seen = false;
+    let dropped = false;
+    setKeeping(true);
+    try {
+      const saved = await commitEdit(next, base, {
+        background: true,
+        shown: () => {
+          seen = true;
+          shown?.();
+          if (!moved || tab !== "agenda") return;
+          if (after.kind === "idea" && !after.parentId && !agenda.anytime) agenda.change({ anytime: true });
+          jump(after.date, after.id, after.kind === "idea" ? after.parentId : undefined);
+        },
+        theirs: () => {
+          dropped = true;
+          shown?.();
+        },
+      });
+      if (!saved && seen && !dropped) reopen?.();
+      if (saved && after && (moved || attendanceNotice(after))) setResult(placement(after), moved);
+    } catch (e) {
+      if (!seen) throw e;
+      // It can't be saved anymore. What was entered comes back, to be copied.
+      if (e instanceof TripAccessError) reopen?.();
+      report("change " + (before ? commitmentName(before) : item.title), e, () => {
+        void changeVisit(item, base).catch((again) => report("change " + item.title, again));
+      });
+    } finally {
+      setKeeping(false);
+    }
+  };
+  /** Takes something off the itinerary. Its activity stays in the library. */
+  const removeVisit = async (item: AgendaItem) => {
+    try {
+      await settle(deleteEntry(trip, item.id), trip, { background: true, shown: () => panels.switchTo() });
+    } catch (e) {
+      report("remove " + commitmentName(item), e, () => void removeVisit(item));
+    }
   };
   /** A saved form is no longer needed. Leave whatever was opened since alone. */
   const sentForm = (editor: VisitEditor) => panels.discard({ ...editor, saving: true });
@@ -122,13 +171,7 @@ export function useVisitEdits({
         adjust: (visit) => {
           const original = entries.find((item) => item.id === id);
           if (original?.kind === "visit" && (original.holds || original.departure)) return edit(id);
-          const fromIdea = original?.kind === "idea";
-          show({
-            kind: "item",
-            initial: { ...visit, id },
-            fresh: !fromIdea && !trip.visits.some((v) => v.id === id),
-            base: trip,
-          });
+          adjust({ ...visit, id });
         },
         background: true,
         shown: () => {
@@ -137,16 +180,7 @@ export function useVisitEdits({
           if (origin !== "drag") jump(day, placed?.id);
         },
       });
-      if (applied && placed)
-        setResult(
-          placed.title +
-            " · " +
-            formatDate(placed.date) +
-            (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") +
-            bookingNotice(placed) +
-            attendanceNotice(placed),
-          true,
-        );
+      if (applied && placed) setResult(placement(placed), true);
     } catch (e) {
       report((planned ? "move " : "schedule ") + name, e, retry);
     }
@@ -160,7 +194,7 @@ export function useVisitEdits({
         "start" in edge ? startEntry(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
       retry = () => void resize(id, edge);
       const saved = await commitEdit(next, trip, {
-        adjust: (visit) => show({ kind: "item", initial: visit, fresh: false, base: trip }),
+        adjust,
         background: true,
       });
       const placed = agendaItems(next).find((i) => i.id === id);
@@ -187,5 +221,5 @@ export function useVisitEdits({
     }
   };
 
-  return { saveItem, sentForm, move, resize, resizePlans };
+  return { keeping, saveItem, changeVisit, removeVisit, sentForm, move, resize, resizePlans };
 }

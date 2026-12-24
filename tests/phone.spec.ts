@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { copyTrip, open, read, test } from "./app";
+import { change, copyTrip, line, open, read, test } from "./app";
 import { apart } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
 
@@ -93,10 +93,9 @@ test("the whole trip opens first, and each view keeps the day", async ({ page })
 test("visits and stays change in a sheet with their fields", async ({ page }) => {
   await open(page);
   await visit(page, "Morning coffee").tap();
-  await sheet(page).getByLabel("Day", { exact: true }).fill("2027-04-08");
-  await sheet(page).getByLabel("Start time").fill("07:00");
-  await sheet(page).getByLabel("End time").fill("07:30");
-  await button(page, "Save changes").tap();
+  const time = { Day: "2027-04-08", "Start time": "07:00", "End time": "07:30" };
+  await change(page, "Day and time", time);
+  await button(page, "Close panel").tap();
   await expect(
     day(page, "2027-04-08").getByRole("button", { name: /Morning coffee.*7:00–7:30 AM/ }),
   ).toBeInViewport();
@@ -214,7 +213,7 @@ test("what comes next shows only during the trip, with the way there", async ({ 
   );
   await expect(sheet(page)).toContainText(/Later today.*Walk through Gion.*Tonight.*Hana House/s);
   await sheet(page).getByRole("button", { name: "Details" }).tap();
-  await expect(sheet(page).getByLabel("Start time")).toHaveValue("12:30");
+  await expect(line(page, "Day and time")).toContainText("12:30");
   await expect(sheet(page).getByRole("link", { name: "Directions" })).toBeVisible();
 });
 

@@ -5,14 +5,19 @@ import { lisbon, plan, save } from "../trips";
 import {
   button,
   card,
+  change,
   click,
   dialog,
+  done,
   field,
   fill,
   gone,
+  line,
   newActivity,
   noPanel,
+  noWindow,
   open,
+  openLine,
   panel,
   read,
   reload,
@@ -21,7 +26,6 @@ import {
   select,
   user,
   waitFor,
-  within,
 } from "./app";
 
 const [monday, tuesday] = ["2027-05-05", "2027-05-06"];
@@ -33,34 +37,35 @@ const choices = async () => {
   const input = (await field("Chosen", await panel())) as unknown as HTMLSelectElement;
   return [...input.options].map((option) => option.text);
 };
+const window = () => document.querySelector<HTMLElement>(".detail-window")!;
 const label = async (day: string, name: string) => (await card(day, name)).getAttribute("aria-label");
 
 test("options can stay undecided, and choosing one asks what happens to each of the others", async () => {
   await open(save(lisbon("Lunch"), "activity", "Market hall", "Garden cafe", "Riverside bistro"));
   await newActivity(monday);
-  await click("More options");
-  const form = await dialog("Add to itinerary");
-  await fill("Name", "Group lunch", form);
-  await select("Type", "Options", form);
-  await fill("Start time", "12:00", form);
-  await fill("End time", "13:00", form);
+  await click("Add options");
+  await fill("Name", "Group lunch", window());
   for (const name of ["Market hall", "Garden cafe", "Riverside bistro"])
-    await select("Add a saved activity", name, form);
+    await select("Add a saved activity", name);
   expect(await chosen()).toBe("Undecided");
-  await select("Booked option", "Riverside bistro", form);
-  await fill("Booking reference", "BISTRO-123", form);
-  await click("Add to itinerary", form);
+  await done();
+  await change("Day and time", { "Start time": "12:00", "End time": "13:00" });
+  await openLine("Booking");
+  await select("Booked option", "Riverside bistro");
+  await fill("Booking reference", "BISTRO-123");
+  await done();
+  await click(/^Add to /, (await panel()).querySelector("footer")!);
   await noPanel();
   await reload();
   expect(await label(monday, "Group lunch")).toMatch(/12:00–1:00 PM.*Undecided · 3 options/);
 
   // It moves as one plan, and stays undecided.
   await user.click(await card(monday, "Group lunch"));
-  await fill("Day", tuesday, await panel());
-  await click("Save changes");
+  await change("Day and time", { Day: tuesday });
   await click("Confirm move");
-  await noPanel();
-  await user.click(await card(tuesday, "Group lunch"));
+  await noWindow();
+  await card(tuesday, "Group lunch");
+  await openLine("Options");
   expect(await chosen()).toBe("Undecided");
 
   const review = () => dialog("Review backups");
@@ -76,14 +81,16 @@ test("options can stay undecided, and choosing one asks what happens to each of 
   expect(await chosen()).toBe("Undecided");
   await choose();
   await click("Confirm choice");
-  await click("Save changes");
-  await noPanel();
+  await done();
+  await noWindow();
   await reload();
   expect(await label(tuesday, "Garden cafe")).toMatch(/Chosen · 1 backup/);
   await user.click(await card(tuesday, "Garden cafe"));
+  await openLine("Options");
   expect(await choices()).toEqual(expect.arrayContaining(["Market hall", "Garden cafe"]));
   expect(await choices()).not.toContain("Riverside bistro");
-  expect(within(await panel()).queryByLabelText("Booking reference")).toBeNull();
+  await user.keyboard("{Escape}");
+  expect((await line("Booking")).textContent).toBe("Add booking");
   // The one that lost is still a saved idea.
   expect((await read()).activities.map((a) => a.name)).toContain("Riverside bistro");
 });
@@ -93,18 +100,19 @@ test("a booked visit can become a choice, and a new option that is declined stay
   await open(plan(lisbon("Dinners"), "Alfama kitchen", monday, "19:00", booking));
   await user.click(await card(monday, "Alfama kitchen,"));
   await click("Add options");
-  await fill("Name", "Dinner", await panel());
+  await fill("Name", "Dinner", window());
   await click("Add a new option");
   await fill("Option 2", "River grill", await panel());
   await select("Chosen", "Alfama kitchen", await panel());
   await select("Backup decision for River grill", "remove", await dialog("Review backups"));
   await click("Confirm choice");
-  await click("Save changes");
-  await noPanel();
+  await done();
+  await noWindow();
   await reload();
   expect(await label(monday, "Alfama kitchen,")).toMatch(/Chosen.*Booked: Alfama kitchen/);
   await user.click(await card(monday, "Alfama kitchen,"));
-  expect((await field("Booking reference", await panel())).value).toBe("DINNER-42");
+  await says(() => line("Booking"), /Booked.*DINNER-42/);
+  await openLine("Options");
   expect(await choices()).toHaveLength(2);
   expect((await read()).activities.map((a) => a.name)).toContain("River grill");
 });
@@ -114,13 +122,16 @@ test("a reference stays with its own option while weighing another booking", asy
   await user.click(await card("2027-04-07", "Pottery studio visit"));
   await click("Add options");
   await select("Add a saved activity", "Morning coffee", await panel());
+  await done();
+  await noWindow();
+  await openLine("Booking");
   await fill("Booking reference", "STUDIO-42", await panel());
   await select("Booked option", "Morning coffee", await panel());
   expect((await field("Booking reference")).value).toBe("");
   await select("Booked option", "Pottery studio visit", await panel());
   expect((await field("Booking reference")).value).toBe("STUDIO-42");
-  await click("Save changes");
-  await noPanel();
+  await done();
+  await noWindow();
   const trip = await read();
   const booked = trip.visits.flatMap((v) => v.bookings).find((b) => b.reference === "STUDIO-42");
   expect(booked?.activityId).toBe(trip.activities.find((a) => a.name === "Pottery studio visit")!.id);
@@ -145,12 +156,14 @@ test("looking at another confirmation keeps both, and the calendar names what is
   await open(trip);
   expect(await label("2027-04-07", "Birthday outing")).toMatch(/Booked/);
   await user.click(await card("2027-04-07", "Birthday outing"));
+  await openLine("Booking");
   await select("Booked option", "Morning coffee", await panel());
   expect((await field("Booking reference")).value).toBe("CAFE-22");
   await select("Booked option", "Pottery studio visit", await panel());
-  await fill("Visit notes", "Meet after lunch");
-  await click("Save changes");
-  await noPanel();
+  await done();
+  await noWindow();
+  await change("Notes", { Notes: "Meet after lunch" });
+  await noWindow();
   const saved = (await read()).visits.find((v) => v.id === visit.id)!;
   expect(saved.notes).toBe("Meet after lunch");
   expect(saved.bookings).toEqual(visit.bookings);
@@ -184,10 +197,7 @@ test("the question before moving a parent activity can be turned off, but never 
   await open(trip);
   const move = async (from: string, to: string, time: string) => {
     await user.click(await card(from, "Alfama day"));
-    const form = await dialog();
-    await fill("Day", to, form);
-    await fill("Start time", time, form);
-    await click("Save changes", form);
+    await change("Day and time", { Day: to, "Start time": time });
     expect(await card(from, "Tile workshop,")).toBeTruthy();
   };
   await move(monday, tuesday, "14:00");
@@ -203,7 +213,7 @@ test("the question before moving a parent activity can be turned off, but never 
   await screen.findByText(/Reserved for/);
   await click("Move");
   await card(monday, "Tile workshop,");
-  await noPanel();
+  await noWindow();
   const booked = agendaItems(await read()).find((item) => item.title === "Tile workshop")!;
   expect(booked).toMatchObject({ date: monday, time: "14:00", parentId: "parent" });
 });

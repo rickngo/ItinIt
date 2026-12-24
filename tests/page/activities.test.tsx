@@ -3,16 +3,22 @@ import { sampleTrip } from "../../lib/sampleTrip";
 import {
   button,
   card,
+  change,
   click,
+  closed,
   dialog,
+  done,
   failNextSave,
   field,
   fill,
   focused,
   gone,
+  line,
   newActivity,
   noPanel,
+  noWindow,
   open,
+  openLine,
   openRow,
   panel,
   popup,
@@ -26,13 +32,15 @@ import {
   select,
   tick,
   user,
+  visitNotes,
   waitFor,
   within,
 } from "./app";
 
 const state = () => document.querySelector(".save-state");
 const visits = async () =>
-  [...(await panel()).querySelectorAll(".visit-line")].map((visit) => visit.textContent);
+  [...(await panel()).querySelectorAll(".detail-entry")].map((visit) => visit.getAttribute("aria-label"));
+
 test("an idea found on another day keeps its details when it is planned, moved and planned again", async () => {
   await open();
   await click("Activities");
@@ -43,18 +51,17 @@ test("an idea found on another day keeps its details when it is planned, moved a
   await fill("Start time", "16:30", await panel());
   // Without a usual duration, a visit lasts an hour.
   expect((await field("End time", await panel())).value).toBe("17:30");
-  await click("Add visit");
+  await done();
+  await click("Add to Tuesday");
   await user.click(await card("2027-04-06", "Textile studio,"));
-  await fill("Day", "2027-04-09", await panel());
-  await click("Save changes");
+  await change("Day and time", { Day: "2027-04-09" });
   await card("2027-04-09", "Textile studio,");
   // Typing its name again finds the saved activity instead of making another.
   await newActivity("2027-04-09");
-  const form = await dialog();
-  await fill("Activity", "textile studio", form);
-  await within(form).findByText("From your saved activities");
-  await click("Add to Friday", form);
-  await gone(() => screen.queryByRole("dialog"));
+  await fill("Name", "textile studio", await panel());
+  await within(await panel()).findByText("Textile studio");
+  await click("Add to Friday");
+  await noPanel();
   await click("Activities");
   expect((await field("Search activities")).value).toBe("studio");
   await user.click(await within(await row("Textile studio")).findByText("2 visits"));
@@ -70,12 +77,11 @@ test("an idea found on another day keeps its details when it is planned, moved a
 test("typing another name for a visit leaves the saved idea alone", async () => {
   await open();
   await newActivity("2027-04-05");
-  const form = await dialog();
-  await fill("Activity", "Kyoto Railway Museum", form);
-  await within(form).findByText("From your saved activities");
-  await fill("Activity", "Garden visit", form);
-  await click("Add to Monday", form);
-  await gone(() => screen.queryByRole("dialog"));
+  await fill("Name", "Kyoto Railway Museum", await panel());
+  await within(await panel()).findByText("Kyoto Railway Museum");
+  await fill("Name", "Garden visit", await panel());
+  await click("Add to Monday");
+  await noPanel();
   const names = (await read()).activities.map((a) => a.name);
   expect(names).toEqual(expect.arrayContaining(["Kyoto Railway Museum", "Garden visit"]));
 });
@@ -84,20 +90,20 @@ test("a failed field stays available when switching rows, and retries what was t
   await open();
   await click("Activities");
   await openRow("Kiyomizu");
-  const notes = "Notes · shared across visits";
+  const notes = () => line("Notes");
   failNextSave("Could not write to device");
-  await fill(notes, "Meet at the entrance");
+  await change("Notes", { Notes: "Meet at the entrance" });
   await says(() => within(screen.getByRole("main")).findByRole("alert"), /Could not write/);
   await says(state, /^Not saved$/);
   await openRow("Morning coffee");
   await click("Review edits");
-  expect((await field(notes)).value).toBe("Meet at the entrance");
+  await says(notes, "Meet at the entrance");
   await click("Retry");
-  await screen.findByText("Notes saved");
+  await says(state, /^Saved$/);
   await reload();
   await click("Activities");
   await openRow("Kiyomizu");
-  expect((await field(notes)).value).toBe("Meet at the entrance");
+  await says(notes, "Meet at the entrance");
 });
 
 test("two visits to one activity keep their own dates, notes, bookings and times", async () => {
@@ -106,49 +112,50 @@ test("two visits to one activity keep their own dates, notes, bookings and times
   await click("Add another visit to Pottery studio visit");
   await fill("Day", "2027-04-09");
   await fill("Start time", "17:00");
-  await fill("Visit notes", "Second visit");
+  await done();
+  await change("Notes", { [visitNotes]: "Second visit" });
   // Another row opens, and the unfinished visit waits.
   await openRow("Morning coffee");
   await click("Resume");
-  expect((await field("Visit notes")).value).toBe("Second visit");
-  await click("Add visit");
+  await says(() => line("Notes"), "Second visit");
+  await click("Add to Friday");
   await screen.findByRole("button", { name: /Pottery studio visit.*5:00–6:00 PM/ });
   await click("Activities");
   await says(() => row("Pottery studio visit"), /1 booked.*2 visits|2 visits.*1 booked/);
   await openRow("Pottery studio visit");
-  await fill("Usual duration (min)", "90", await panel());
-  await fill("Notes · shared across visits", "Research", await panel());
-  await within(await panel()).findByText(/saved$/);
+  await change("Kind of activity", { "Usual duration (min)": "90" });
+  await change("Notes", { Notes: "Research" });
   // The new usual duration changes no visit that is there already.
-  const both = [/Apr 7.*2:00 PM–3:30 PM.*Booked/, /Apr 9.*5:00 PM–6:00 PM/];
+  const both = [/Apr 7.*2:00.*3:30 PM.*Booked/, /Apr 9.*5:00.*6:00 PM/];
   expect(await visits()).toEqual(both.map((text) => expect.stringMatching(text)));
 
-  await click(/^Edit visit · .*Apr 7/, await panel());
-  await fill("Day", "2027-04-08");
-  await fill("Visit notes", "First visit");
-  await click("Save changes");
-  const review = () => document.querySelector<HTMLElement>(".booking-decision");
+  await click(/^Open visit · .*Apr 7/, await panel());
+  await change("Notes", { [visitNotes]: "First visit" });
+  await noWindow();
+  await change("Day and time", { Day: "2027-04-08" });
+  const review = () => dialog("Move a booked visit?");
   await says(review, /Reserved for Apr 7.*New plan.*Apr 8/);
-  await click("Cancel", review()!);
+  await click("Cancel", await review());
   expect((await field("Day")).value).toBe("2027-04-08");
-  await click("Save changes");
+  await done();
   await click("Confirm move");
-  await gone(review);
+  await closed();
 
   await reload();
   await click("Activities");
   await openRow("Pottery studio visit");
-  expect((await field("Notes · shared across visits")).value).toBe("Research");
-  both[0] = /Apr 8.*2:00 PM–3:30 PM.*Booked/;
+  await says(() => line("Notes"), "Research");
+  both[0] = /Apr 8.*2:00.*3:30 PM.*Booked/;
   expect(await visits()).toEqual(both.map((text) => expect.stringMatching(text)));
-  await click(/^Edit visit · .*Apr 9/, await panel());
-  expect((await field("Visit notes")).value).toBe("Second visit");
-  await click("Activity details");
-  await click(/^Edit visit · .*Apr 8/, await panel());
-  expect((await field("Visit notes")).value).toBe("First visit");
+  await click(/^Open visit · .*Apr 9/, await panel());
+  await says(() => line("Notes"), /Research\s*Second visit/);
+  await openRow("Pottery studio visit");
+  await click(/^Open visit · .*Apr 8/, await panel());
+  await says(() => line("Notes"), /Research\s*First visit/);
   // The ticket still says when it was booked for.
-  await says(panel, /Starts · Apr 7/);
-  await click("Activity details");
+  expect((await openLine("Booking")).textContent).toMatch(/Starts · Apr 7/);
+  await user.keyboard("{Escape}");
+  await openRow("Pottery studio visit");
   await click("Add to itinerary");
   await fill("Start time", "09:00");
   expect((await field("End time")).value).toBe("10:30");
@@ -158,9 +165,8 @@ test("a usual duration can be cleared, and new visits last an hour again", async
   await open();
   await click("Activities");
   await openRow("Kyoto Railway Museum");
-  await fill("Usual duration (min)", "45", await panel());
-  await screen.findByText("Usual duration saved");
-  await fill("Usual duration (min)", "", await panel());
+  await change("Kind of activity", { "Usual duration (min)": "45" });
+  await change("Kind of activity", { "Usual duration (min)": "" });
   await waitFor(async () =>
     expect(
       (await read()).activities.find((a) => a.name === "Kyoto Railway Museum")!.suggestedDuration,
@@ -176,13 +182,14 @@ test("a visit that fails to save keeps its form, and Undo takes back only that v
   const ideas = sampleTrip.dayIdeas.length;
   await click("Schedule Kyoto Railway Museum");
   expect((await field("Start time")).value).toBe("");
-  await fill("Visit notes", "Bring sketchbook");
+  await done();
+  await change("Notes", { [visitNotes]: "Bring sketchbook" });
   failNextSave("Device full");
-  await click("Add visit");
+  await click(/^Add to /);
   await says(async () => within(await panel()).findByRole("alert"), /^Device full$/);
   await says(state, /^Not saved$/);
-  expect((await field("Visit notes")).value).toBe("Bring sketchbook");
-  const save = await button("Add visit");
+  await says(() => line("Notes"), "Bring sketchbook");
+  const save = await button(/^Add to /);
   await focused(save);
   await user.keyboard("{Enter}");
   await waitFor(async () => expect((await read()).dayIdeas).toHaveLength(ideas + 1));
@@ -216,7 +223,8 @@ test("a reusable activity makes a new visit every time, and its changes move non
     await click(/Rest.*40 min/);
     await fill("Start time", time);
     await waitFor(async () => expect((await field("End time")).value).toBe(time.slice(0, 2) + ":40"));
-    await click("Add visit");
+    await done();
+    await click(/^Add to /, await panel());
     if (time === "12:00") await click("Keep overlap");
     await noPanel();
   }
@@ -233,9 +241,9 @@ test("an activity can be named and canceled, and deleting it asks first", async 
   await click("Cancel");
   expect(document.querySelector(".activity-collection")!.textContent).not.toContain("Garden tour");
   await quick("Garden tour");
-  await fill("Name", "", await panel());
+  await rename("");
   await says(async () => within(await panel()).findByRole("alert"), /Enter an activity name/);
-  await fill("Name", "Garden tour", await panel());
+  await rename("Garden tour");
   await click("Delete from library");
   await click("Cancel", await dialog());
   await row("Garden tour");
@@ -246,6 +254,12 @@ test("an activity can be named and canceled, and deleting it asks first", async 
   );
   expect((await read()).activities.some((a) => a.name === "Garden tour")).toBe(false);
 });
+
+async function rename(name: string) {
+  await click("Edit name", await panel());
+  await fill("Name", name, await panel());
+  await user.keyboard("{Enter}");
+}
 
 test("hotels are saved by name, open their details and are deleted after a question", async () => {
   await open();
@@ -271,37 +285,37 @@ test("hotels are saved by name, open their details and are deleted after a quest
 test("wrong input puts the cursor in the field at fault and keeps what was typed", async () => {
   await open();
   await user.click(await card("2027-04-05", "Morning coffee,"));
-  const fails = async (save: string, name: string, error: RegExp) => {
-    await click(save, await panel());
+  const fails = async (name: string, error: RegExp) => {
+    await done();
     await says(async () => within(await panel()).findByRole("alert"), error);
     const input = (await panel()).querySelector(`[data-field="${name}"]`)!;
     await focused(input);
     expect(document.getElementById(input.getAttribute("aria-describedby")!)!.textContent).toMatch(error);
   };
-  await fill("Visit notes", "Window seat");
+  await openLine("Day and time");
   const planned = (await field("Day")).value;
   await fill("Day", "2030-01-01");
-  await fails("Save changes", "date", /Choose a day within this trip/);
+  await fails("date", /Choose a day within this trip/);
   await fill("Day", planned);
   await fill("End time", "");
-  await fails("Save changes", "endTime", /Enter both a start and an end time/);
+  await fails("endTime", /Enter both a start and an end time/);
   expect((await field("Day")).getAttribute("aria-describedby")).toBeNull();
-  await tick("Use dates and times from booking");
+  await user.keyboard("{Escape}");
+  await openLine("Booking");
+  await tick("Booked");
+  await fill("Booking reference", "SEAT-1");
+  await tick("The booking has other times");
   await fill("Booking start time zone", "Nowhere");
-  await fails("Save changes", "ticketStartZone", /valid time zone/);
-  expect((await field("Visit notes")).value).toBe("Window seat");
+  await fails("ticketStartZone", /valid time zone/);
+  expect((await field("Booking reference")).value).toBe("SEAT-1");
 });
 
 test("an overlap is named before saving, and Adjust time returns to the same draft", async () => {
   await open();
   await newActivity("2027-04-05");
-  await click("More options");
-  const form = await dialog("Add to itinerary");
-  await fill("Name", "Market tasting", form);
-  await click("Timed", form);
-  await fill("Start time", "13:15", form);
-  await fill("End time", "15:15", form);
-  await click("Add to itinerary", form);
+  await fill("Name", "Market tasting", await panel());
+  await change("Day and time", { "Start time": "13:15", "End time": "15:15" });
+  await click("Add to Monday");
   const overlaps = async () =>
     within(await dialog(/overlaps$/))
       .getAllByRole("listitem")
@@ -311,14 +325,15 @@ test("an overlap is named before saving, and Adjust time returns to the same dra
     expect.stringContaining("Explore Gion"),
   ]);
   await click("Adjust time");
-  expect((await field("Name", form)).value).toBe("Market tasting");
-  expect((await field("Start time", form)).value).toBe("13:15");
-  await fill("Start time", "15:00", form);
-  await fill("End time", "15:25", form);
-  await click("Add to itinerary", form);
+  expect((await field("Name", await panel())).value).toBe("Market tasting");
+  expect((await field("Start time")).value).toBe("13:15");
+  await fill("Start time", "15:00");
+  await fill("End time", "15:25");
+  await done();
+  await click("Add to Monday");
   await waitFor(async () => expect(await overlaps()).toEqual([expect.stringContaining("Explore Gion")]));
   await click("Keep overlap");
-  await gone(() => screen.queryByRole("dialog"));
+  await noPanel();
   await reload();
   await screen.findByRole("button", { name: /Market tasting.*Time conflict/ });
 });
@@ -357,7 +372,7 @@ test("free time opens by keyboard, nearby areas first, and Escape gives the curs
   await user.keyboard("{Escape}");
   await focused(gap);
   await click("New activity on 2027-04-05 at 11:30 AM");
-  expect((await field("Start time")).value).toBe("11:30");
+  await says(() => line("Day and time"), /11:30 AM/);
 });
 
 test("transport in free time suggests the places before and after it, and they can be changed", async () => {
@@ -381,12 +396,11 @@ test("website links open from the activity and its visits", async () => {
   await open();
   await click("Activities");
   await openRow("Kiyomizu");
-  await fill("Website", "https://example.com/temple", await panel());
-  await screen.findByText("Website saved");
+  await change("Website", { Website: "https://example.com/temple" });
   const link = async () =>
     (await within(await panel()).findByRole("link", { name: /website/i })).getAttribute("href");
   expect(await link()).toBe("https://example.com/temple");
-  await click(/^Edit visit/, await panel());
+  await click(/^Open visit/, await panel());
   expect(await link()).toBe("https://example.com/temple");
 });
 
@@ -445,8 +459,9 @@ test("the plus schedules the activity that was clicked, also when another has it
     const entry = document.querySelector<HTMLElement>(`#planning-sidebar [data-activity="${twin.id}"]`)!;
     await click("Schedule Print studio", entry);
     await fill("Day", "2027-04-06");
-    await fill("Visit notes", twin.id);
-    await click("Add visit");
+    await done();
+    await change("Notes", { [visitNotes]: twin.id });
+    await click("Add to Tuesday");
     await noPanel();
   }
   const ideas = (await read()).dayIdeas.filter((idea) => idea.notes);
@@ -457,10 +472,11 @@ test("the plus schedules the activity that was clicked, also when another has it
 test("a visit moves by keyboard, with its fields", async () => {
   await open();
   await press(await card("2027-04-05", "Morning coffee,"), "{Enter}");
+  await press(await line("Day and time"), "{Enter}");
   await fill("Day", "2027-04-07");
   await fill("Start time", "17:00");
   expect((await field("End time")).value).toBe("18:00");
-  await press(await button("Save changes"), "{Enter}");
+  await user.keyboard("{Enter}");
   const moved = await card("2027-04-07", "Morning coffee,");
   expect(moved.getAttribute("aria-label")).toMatch(/5:00–6:00 PM/);
   expect((await read()).visits).toHaveLength(sampleTrip.visits.length);
@@ -469,8 +485,9 @@ test("a visit moves by keyboard, with its fields", async () => {
 test("a wrong value stays in its field while looking at other tabs, and isn't saved", async () => {
   await open();
   await quick("Kyoto evening market");
-  await focused(await field("Name", await panel()));
-  await fill("Usual duration (min)", "0", await panel());
+  await openLine("Kind of activity");
+  await fill("Usual duration (min)", "0");
+  await done();
   await within(await panel()).findByText(/Usual duration must be/);
   await click("Stays");
   await click("Review edits");
@@ -478,6 +495,7 @@ test("a wrong value stays in its field while looking at other tabs, and isn't sa
   await focused(duration);
   expect(duration.value).toBe("0");
   await fill("Usual duration (min)", "75", await panel());
+  await done();
   await waitFor(async () =>
     expect((await read()).activities.find((a) => a.name === "Kyoto evening market")).toMatchObject({
       suggestedDuration: 75,
@@ -489,10 +507,9 @@ test("a moved booking is marked everywhere the visit shows", async () => {
   await open();
   const title = () => card("2027-04-08", "Pottery studio visit");
   await user.click(await card("2027-04-07", "Pottery studio visit"));
-  await fill("Day", "2027-04-08");
-  await click("Save changes");
+  await change("Day and time", { Day: "2027-04-08" });
   await click("Confirm move");
-  await focused(await title());
+  await title();
   await says(() => document.querySelector(".saved-feedback"), /Apr 8.*Reserved for Apr 7/);
   const changed = /Check booking.*Apr 7.*2:00 PM.*3:30 PM/;
   expect((await title()).getAttribute("aria-label")).toMatch(changed);

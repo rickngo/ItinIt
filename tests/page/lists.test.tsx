@@ -3,9 +3,11 @@ import { sampleTrip } from "../../lib/sampleTrip";
 import { lisbon, save } from "../trips";
 import {
   button,
+  change,
   choose,
   click,
   dialog,
+  done,
   field,
   fill,
   focused,
@@ -33,6 +35,8 @@ const names = () => rows().map((r) => r.querySelector(".activity-title strong")!
 const groups = () => [...document.querySelectorAll<HTMLElement>(".activity-group button")];
 const search = (text: string) => fill("Search activities", text);
 const sorted = (name: string) => button("Sort by " + name);
+const shows = (name: string) =>
+  waitFor(async () => void (await within(await panel()).findByRole("heading", { name })));
 const selected = () => rows().filter((r) => r.dataset.selected === "true").length;
 async function start(trip = sampleTrip) {
   await open(trip);
@@ -179,7 +183,7 @@ test("rows are picked by keyboard, and a click beside the name opens the details
   await user.keyboard("{Escape}");
   await waitFor(() => expect(selected()).toBe(0));
   await user.click(await row(all[1]!));
-  expect((await field("Name", await panel())).value).toBe(all[1]);
+  await shows(all[1]!);
 });
 
 test("a new activity stays on top until dismissed, even when it matches nothing", async () => {
@@ -211,12 +215,12 @@ test("arrow keys move between rows, each with its own details", async () => {
   const titles = () => [...document.querySelectorAll<HTMLElement>(".activity-title")];
   titles()[0].focus();
   await user.keyboard("{ArrowDown}");
-  await waitFor(async () => expect((await field("Name", await panel())).value).toBe("Pottery lesson"));
-  await fill("Address", "Near the river");
+  await shows("Pottery lesson");
+  await change("Address", { Address: "Near the river" });
   titles()[1].focus();
   await user.keyboard("{ArrowUp}");
-  await waitFor(async () => expect((await field("Name", await panel())).value).toBe("Tea ceremony"));
-  await fill("Address", "By the park");
+  await shows("Tea ceremony");
+  await change("Address", { Address: "By the park" });
   await waitFor(async () => {
     const saved = (await read()).activities;
     const address = (name: string) => saved.find((a) => a.name === name)!.address;
@@ -229,7 +233,6 @@ test("a name changes in its row, and Undo brings it back", async () => {
   await click("Rename Kyoto Railway Museum");
   await fill("Name for Kyoto Railway Museum", "Railway museum");
   await user.keyboard("{Enter}");
-  await screen.findByText(/Name saved/);
   await row("Railway museum");
   await click("Undo");
   await row("Kyoto Railway Museum");
@@ -272,7 +275,8 @@ test("the plus names its area, and schedules the right one of two with the same 
   );
   expect(schedule.getAttribute("aria-description")).toMatch(/Downtown Kyoto/);
   await user.click(schedule);
-  await click("Add visit");
+  await done();
+  await click(/^Add to /, await panel());
   await noPanel();
   const added = (await read()).dayIdeas.filter((i) => !trip.dayIdeas.some((old) => old.id === i.id));
   expect(added.map((i) => i.activityId)).toEqual([second.id]);

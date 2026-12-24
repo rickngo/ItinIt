@@ -37,8 +37,6 @@ type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "sho
 type CommitOptions = EditOptions & {
   /** Opens the entry whose time overlaps, for the traveler to change. */
   adjust?: (visit: VisitItem) => void;
-  /** The open form that shows its own booking question. */
-  editorId?: string;
   /** The transport form already showed what happens to its bookings. */
   reviewedJourney?: boolean;
 };
@@ -169,12 +167,12 @@ export function useTripSaves({
   async function commitEdit(
     next: Trip,
     base: Trip,
-    { adjust, editorId, reviewedJourney, ...options }: CommitOptions = {},
+    { adjust, reviewedJourney, ...options }: CommitOptions = {},
   ) {
     validateTrip(next);
     for (const question of editQuestions(base, next, { labels, selfId: identity, reviewedJourney })) {
       if (question.kind === "parent" && !question.changes.length && (await getWarningPreference())) continue;
-      const reply = await ask(question, editorId);
+      const reply = await ask(question);
       if (reply === "adjust" && question.kind === "overlap") adjust?.(question.visit);
       if (reply !== "confirm") return false;
     }

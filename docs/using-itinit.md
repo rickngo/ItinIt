@@ -18,7 +18,7 @@ Choose **Select**, above the list's icons, then **Edit activities** for shared c
 
 ## Editing visits
 
-Close an edited visit, stay or journey with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save changes before reloading the page. If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
+Press an activity to see its details, and press a line to change it. **Done** or a click elsewhere saves it, and Escape puts it back. The pencil changes the name. Close something new, or an edited stay or journey, with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save drafts before reloading the page. If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
 
 Use **Select** on Itinerary to move plans to another day, shift their times, duplicate them or remove them together. Cmd/Ctrl-click toggles individual items and Shift-click includes a range. Review the affected plans before applying. Confirmed bookings stay with their originals. A change in ItinIt never updates a reservation with a provider.
 

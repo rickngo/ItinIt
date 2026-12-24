@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { chooseLook, newActivity, open, test } from "./app";
+import { chooseLook, line, newActivity, open, test } from "./app";
 import { apart } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
@@ -219,8 +219,10 @@ test("toggles, written times and toolbar icons look the same everywhere", async 
   const agenda = await look("Agenda view");
   expect(agenda.chosen[0]).not.toBe(agenda.track[0]);
   await newActivity(page, "2027-04-05");
-  await button(page, "More options").click();
+  await line(page, "Day and time").click();
   expect(await look("Placement")).toEqual(agenda);
+  await page.keyboard.press("Escape");
+  expect(await look("Single or parent")).toEqual(agenda);
   await button(page, "Close panel").click();
   await button(page, "Activities").click();
   expect(await look("Layout")).toEqual(agenda);
@@ -315,13 +317,11 @@ test("every tab puts its title, plus and search in the same place, and every pan
   const panel = page.locator(".activity-panel:not([hidden])");
   const width = async () => (await panel.boundingBox())!.width;
   await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
-  await expect(panel.getByRole("heading", { name: "Edit visit" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Morning coffee" })).toBeVisible();
   const visit = await width();
-  await panel.getByLabel("Use dates and times from booking").check();
-  expect(await width()).toBe(visit);
-  await panel.getByLabel("Use dates and times from booking").uncheck();
-  await button(page, "Activity details").click();
-  await expect(panel.getByRole("heading", { name: "Activity details" })).toBeVisible();
+  await button(page, "Close panel").click();
+  await page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" }).click();
+  await expect(panel.getByRole("heading", { name: "Kyoto Railway Museum" })).toBeVisible();
   expect(await width()).toBe(visit);
   await page.locator('[data-ag-overnight="2027-04-06"] .ag-chip-title').click();
   await expect(panel.getByRole("heading", { name: "Edit stay" })).toBeVisible();

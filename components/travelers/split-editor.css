@@ -4,8 +4,7 @@
   gap: 16px;
   padding-bottom: 0;
 }
-.plan-form small,
-.visit-attendance small {
+.plan-form small {
   display: block;
   color: var(--muted);
   font-size: 0.75rem;
@@ -18,8 +17,7 @@
 .plan-form button {
   overflow-wrap: anywhere;
 }
-.plan-form .activity-link,
-.visit-attendance .activity-link {
+.plan-form .activity-link {
   justify-self: start;
   min-height: 32px;
   display: inline-flex;
@@ -82,14 +80,6 @@
   gap: 9px;
   padding-top: 12px;
   border-top: 1px solid var(--grid);
-}
-.visit-attendance {
-  display: grid;
-  gap: 4px;
-  overflow-wrap: anywhere;
-}
-.visit-attendance + .check {
-  color: var(--action);
 }
 .plan-switch {
   display: flex;
@@ -160,8 +150,7 @@
   border-top: 1px solid var(--line);
 }
 @media (pointer: coarse) {
-  .plan-form :is(button, .outline-new, .activity-link),
-  .visit-attendance .activity-link {
+  .plan-form :is(button, .outline-new, .activity-link) {
     min-height: 44px;
   }
 }

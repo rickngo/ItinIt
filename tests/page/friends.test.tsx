@@ -14,14 +14,17 @@ import {
   click,
   closed,
   dialog,
+  done,
   field,
-  focused,
   fill,
   gone,
   hear,
   intercept,
+  line,
   load,
+  noWindow,
   open,
+  openLine,
   openRow,
   panel,
   person,
@@ -34,7 +37,7 @@ import {
   screen,
   signIn,
   user,
-  waitFor,
+  visitNotes,
   within,
   write,
 } from "./app";
@@ -42,7 +45,7 @@ import {
 const [monday, tuesday] = ["2027-04-05", "2027-04-06"];
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
 const openCoffee = async () => user.click(await card(monday, "Morning coffee,"));
-const notes = async () => field("Visit notes", await panel());
+const notes = async () => field(visitNotes, await panel());
 const find = (trip: Trip, title: string) =>
   agendaItems(trip).find((i) => i.title === title && i.kind === "visit")!;
 /** The trip with a friend's change to one visit, and to nothing else. */
@@ -55,14 +58,18 @@ const renamed = async (from: string, to: string): Promise<Trip> => {
   return { ...trip, activities: trip.activities.map((a) => (a.name === from ? { ...a, name: to } : a)) };
 };
 
-test("a friend's change arrives by itself beside a draft, but waits while a trip form is open", async () => {
+test("a friend's change waits while something is typed or a trip form is open", async () => {
   await open();
   await openCoffee();
-  await fill("Visit notes", "My coffee");
+  await openLine("Notes");
+  await fill(visitNotes, "My coffee");
   await write(await renamed("Bamboo grove walk", "Bamboo at dawn"));
-  await card(tuesday, "Bamboo at dawn,");
+  await hear();
+  await card(tuesday, "Bamboo grove walk,");
   expect((await notes()).value).toBe("My coffee");
-  await click("Save changes");
+  await done();
+  await noWindow();
+  await card(tuesday, "Bamboo at dawn,");
   const both = await read();
   expect(find(both, "Morning coffee").notes).toBe("My coffee");
   expect(find(both, "Bamboo at dawn")).toBeTruthy();
@@ -87,14 +94,11 @@ test("a friend's change waits while plans are selected", async () => {
   await card(tuesday, "Bamboo at dawn,");
 });
 
-test("an open panel that nobody changed follows the plan, and closes with its visit", async () => {
+test("an open panel follows the plan, and closes with its visit", async () => {
   await open();
   await openCoffee();
-  // The panel takes the focus a moment after it opens. It doesn't change under somebody who is in a field.
-  await focused(await field("Day", await panel()));
-  act(() => (document.activeElement as HTMLElement).blur());
   await write(await changed("Morning coffee", { notes: "Their coffee" }));
-  await waitFor(async () => expect((await notes()).value).toBe("Their coffee"));
+  await says(() => line("Notes"), "Their coffee");
   const trip = await read();
   const { id } = find(trip, "Morning coffee");
   await write({ ...trip, visits: trip.visits.filter((v) => v.id !== id) });
@@ -167,12 +171,13 @@ test("losing access closes the trip and erases its copy, once a draft has been r
   await heading(sampleTrip.title);
   await saved();
   await openCoffee();
-  await fill("Visit notes", "Copy me first");
+  await openLine("Notes");
+  await fill(visitNotes, "Copy me first");
   await rpc(owner, "remove_editor", person.id, email(person.n));
   await screen.findByText(/Copy anything you need/);
   expect((await notes()).value).toBe("Copy me first");
   expect(localStorage.getItem("itinit.offline.v1")).not.toBeNull();
-  await click("Cancel", await panel());
+  await user.keyboard("{Escape}");
   await heading("No trips yet");
   expect(localStorage.getItem("itinit.offline.v1")).toBeNull();
 });
@@ -187,14 +192,15 @@ test("a save that comes after losing access says so, and keeps what was typed to
   await load();
   await heading(sampleTrip.title);
   await openCoffee();
-  await fill("Visit notes", "Copy me first");
+  await openLine("Notes");
+  await fill(visitNotes, "Copy me first");
   // The owner removes this account just before the save arrives.
   intercept((path, ask) => {
     if (path !== "/api/trips") return;
     intercept();
     return rpc(owner, "remove_editor", person.id, email(person.n)).then(ask);
   });
-  await click("Save changes");
+  await done();
   await screen.findByText(/Copy anything you need/);
   expect((await notes()).value).toBe("Copy me first");
 });
@@ -223,11 +229,12 @@ test("an activity detail that a friend changed too keeps what you typed, until y
   await open();
   await click("Activities");
   await openRow("Bamboo grove walk");
+  await click("Edit name", await panel());
   await fill("Name", "Bamboo by moonlight");
   await write(await renamed("Bamboo grove walk", "Bamboo at dawn"));
   await press(await field("Name", await panel()), "{Tab}");
   await says(() => within(screen.getByRole("main")).queryByRole("alert"), "Someone else changed this too");
-  expect((await field("Name", await panel())).value).toBe("Bamboo by moonlight");
+  await within(await panel()).findByRole("heading", { name: "Bamboo by moonlight" });
   expect((await read()).activities.map((a) => a.name)).toContain("Bamboo at dawn");
   await reload();
   await row("Bamboo at dawn");

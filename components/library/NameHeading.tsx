@@ -1,0 +1,87 @@
+"use client";
+
+import { type ReactNode, useState } from "react";
+import { MapPinPlus, Pencil } from "lucide-react";
+import type { Category } from "@/lib/model";
+import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
+import { ItemIcon } from "../ui/ItemIcon";
+
+/** The icon and name at the top of an activity's panel. The name is the panel's title. */
+function Heading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className="name-heading">
+      {icon}
+      {children}
+    </div>
+  );
+}
+
+/** A name with a pencil, which turns it into a field in the same place. */
+export function NameHeading({
+  name,
+  kind,
+  subcategory,
+  colors,
+  disabled,
+  editing: startEditing = false,
+  rename,
+}: {
+  name: string;
+  kind: Category;
+  subcategory?: string;
+  colors: Palette;
+  disabled: boolean;
+  /** Opens with the name as a field, for something that was just named. */
+  editing?: boolean;
+  rename: (name: string) => void;
+}) {
+  const [draft, setDraft] = useState(startEditing ? name : undefined);
+  const keep = () => {
+    if (draft !== undefined && draft !== name) rename(draft);
+    setDraft(undefined);
+  };
+  return (
+    <Heading
+      icon={
+        <span className="category-icon" style={colorStyle(categoryColor(kind, colors))}>
+          <ItemIcon kind={kind} subcategory={subcategory} size={20} />
+        </span>
+      }
+    >
+      {draft === undefined ? (
+        <>
+          <h2>{name}</h2>
+          <button
+            type="button"
+            className="icon"
+            aria-label="Edit name"
+            data-hint="Edit name"
+            disabled={disabled}
+            onClick={() => setDraft(name)}
+          >
+            <Pencil size={16} aria-hidden="true" />
+          </button>
+        </>
+      ) : (
+        <input
+          autoFocus
+          aria-label="Name"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={keep}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") keep();
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            setDraft(undefined);
+          }}
+        />
+      )}
+    </Heading>
+  );
+}
+
+/** The name of something new, which is a field from the start. */
+export function NewNameHeading({ children }: { children: ReactNode }) {
+  return <Heading icon={<MapPinPlus size={20} aria-hidden="true" />}>{children}</Heading>;
+}

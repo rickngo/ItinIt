@@ -4,14 +4,19 @@ import { type LegPlan, saveJourney } from "../../lib/planning";
 import { row, rpc } from "../cloudFixture";
 import { plan } from "../trips";
 import {
+  change,
   click,
   dialog,
+  done,
   field,
   fill,
   gone,
   hold,
   me,
+  noWindow,
   open,
+  openLine,
+  panel,
   person,
   popup,
   reload,
@@ -137,17 +142,18 @@ test("a booking in another time zone lands on the local day, and keeps its own t
   await open();
   await click("Add an activity on 2027-04-05");
   await click("New activity", await popup());
-  await click("More options");
-  await fill("Name", "Gallery opening", await dialog());
-  await click("Timed", await dialog());
-  await tick("Use dates and times from booking");
+  await fill("Name", "Gallery opening", await panel());
+  await openLine("Booking");
+  await tick("Booked");
+  await tick("The booking has other times");
   await fill("Booking start date", "2027-04-04");
   await fill("Booking start time", "18:30");
   await fill("Booking start time zone", "Europe/London");
   await fill("Booking end date", "2027-04-04");
   await fill("Booking end time", "19:30");
   await screen.findByText(/Apr 5 · 2:30 AM · Tokyo time/);
-  await click("Add to itinerary", await dialog());
+  await done();
+  await click(/^Add to /, await panel());
   const card = (day: string) =>
     waitFor(() => {
       const column = document.querySelector<HTMLElement>(`[data-ag-day="${day}"]`)!;
@@ -155,16 +161,16 @@ test("a booking in another time zone lands on the local day, and keeps its own t
     });
   expect((await card("2027-04-05")).getAttribute("aria-label")).toMatch(/2:30–3:30 AM/);
   await user.click(await card("2027-04-05"));
-  await fill("Day", "2027-04-06", await dialog());
-  await click("Save changes", await dialog());
+  await change("Day and time", { Day: "2027-04-06" });
   await screen.findByText(/Reserved for/);
   expect(document.querySelector(".booking-comparison")!.textContent).toMatch(
     /Reserved for.*London time.*New plan/,
   );
   await click("Confirm move");
-  await gone(() => screen.queryByRole("dialog"));
+  await noWindow();
   await reload();
   await user.click(await card("2027-04-06"));
+  await openLine("Booking");
   await screen.findByText("Starts · Apr 4 · 6:30 PM · London time");
 });
 

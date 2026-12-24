@@ -3,11 +3,13 @@
 
 const find = (selector: string) => document.querySelector<HTMLElement>(selector);
 const named = (attribute: string, value: string) => `[data-${attribute}="${CSS.escape(value)}"]`;
-const openVisit = ".visit-panel:not([hidden]) form";
+const openVisit = ".visit-panel:not([hidden])";
 
-/** The main button of the open visit form. */
-export const focusSave = () => find(openVisit + " > footer .primary")?.focus();
-export const focusVisitField = () => find(openVisit + " :is(input,textarea,select):enabled")?.focus();
+/** The main button of a new visit. */
+export const focusSave = () => find(openVisit + " > .form > footer .primary")?.focus();
+export const focusNewName = () => find(openVisit + " .name-heading input")?.focus();
+export const focusVisitField = () =>
+  find(openVisit + " .name-heading input")?.focus() ?? find(openVisit + " .detail-box:enabled")?.focus();
 export const focusResume = () => find(".resume-draft")?.focus();
 export const focusLibraryType = () => find("#planning-sidebar .library-type")?.focus();
 

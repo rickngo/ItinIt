@@ -32,7 +32,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 2.1 | Edits to different items both survive. Edits to the same item, or something it depends on, stop for review. | Rule |
 | 2.2 | What the screen shows before the reply is what the server saves. | Rule |
 | 2.3 | Saves go out one at a time, in order. When one fails, it and the edits built on it go back, and Retry is offered. | Page |
-| 2.4 | A form whose save fails comes back with everything typed, and leaves a panel opened since then alone. | Page |
+| 2.4 | Something new whose save fails comes back with everything typed, and a changed line offers Retry. Both leave a panel opened since then alone. | Page |
 | 2.5 | Keep mine and Use theirs each keep the right version, and everything else the friend changed. | Page |
 | 2.6 | A save with an outdated version is refused by the database, and the server merges and tries again. | Database |
 | 2.7 | The page never says Saved while something is pending or failed. It says Offline in words, and warns before closing with unsaved work. | Page |
@@ -67,7 +67,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 
 | | What must always work | Proved by |
 |---|---|---|
-| 4.1 | Closing a changed form pauses it, Resume brings it back, Cancel discards it. A form nobody changed, or one switched to transport, leaves no draft. | Page |
+| 4.1 | Closing something new pauses it, Resume brings it back, Cancel discards it. A panel in which nobody changed anything leaves no draft. | Page |
 | 4.2 | Several drafts can wait at once, for the right traveler and tab, and survive a change of theme. | Page |
 | 4.3 | Shared activity details save themselves. A failed field stays available when switching rows. | Page |
 | 4.4 | Escape closes one thing at a time: a menu, the search, then the panel. Never the Library. | Page |
@@ -150,7 +150,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 
 | | What must always work | Proved by |
 |---|---|---|
-| 10.1 | A friend’s change appears by itself, but waits while something is selected or edited. An open panel nobody changed follows the plan. | Page |
+| 10.1 | A friend’s change appears by itself, but waits while something is selected or edited. An open panel follows the plan. | Page |
 | 10.2 | Losing access closes the trip and erases the offline copy. A draft stays readable first. | Page |
 | 10.3 | The last trip opens without a connection, read-only. No trip or email is left in the page cache. | Browser |
 | 10.4 | Signing out erases the copy. | Browser |

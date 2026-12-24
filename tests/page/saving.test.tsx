@@ -7,8 +7,11 @@ import {
   act,
   button,
   card,
+  change,
   click,
+  closed,
   dialog,
+  done,
   drag,
   failNextSave,
   field,
@@ -16,9 +19,12 @@ import {
   gone,
   hear,
   intercept,
+  line,
   newActivity,
   noPanel,
+  noWindow,
   open,
+  openLine,
   panel,
   person,
   read,
@@ -28,6 +34,7 @@ import {
   screen,
   select,
   user,
+  visitNotes,
   waitFor,
   within,
   write,
@@ -41,16 +48,14 @@ const placed = async () => agendaItems(await read()).find((i) => i.id === coffee
 const openCoffee = async (day = monday) => user.click(await card(day, "Morning coffee,"));
 async function move(from: string, to: string) {
   await openCoffee(from);
-  await fill("Day", to, await panel());
-  await click("Save changes");
+  await change("Day and time", { Day: to });
   if (screen.queryByRole("button", { name: "Keep overlap" })) await click("Keep overlap");
   await card(to, "Morning coffee,");
 }
 const notes = "By the window";
 async function note() {
   await openCoffee();
-  await fill("Visit notes", notes);
-  await click("Save changes");
+  await change("Notes", { [visitNotes]: notes });
 }
 
 /** Keep saves waiting. `answer` lets them through in turn, or fails the first of them. */
@@ -117,31 +122,37 @@ test("a failed drag names what stayed put and can be tried again", async () => {
   await gone(alert);
 });
 
-test("a saved form closes at once and comes back as it was when its save fails", async () => {
+test("a changed line shows at once, and can be tried again when its save fails", async () => {
   await open();
   const saves = holdSaves();
   await note();
-  await noPanel();
-  expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
-  await saves.answer("fail");
-  await says(async () => within(await panel()).findByRole("alert"), /The server is full\./);
-  expect((await field("Visit notes")).value).toBe(notes);
-  await click("Save changes");
-  await noPanel();
-  expect((await placed()).notes).toBe(notes);
-});
-
-test("a form that can't be saved leaves the panel opened since alone", async () => {
-  await open();
-  const saves = holdSaves();
-  await note();
+  await noWindow();
+  await says(() => line("Notes"), notes);
+  // Another panel that was opened meanwhile stays.
   await user.click(await card(monday, "Kiyomizu-dera,"));
   await saves.answer("fail");
-  await says(state, /Not saved/);
+  await says(alert, "Couldn’t change Morning coffee. The server is full.");
   await says(panel, /Kiyomizu/);
-  await says(panel, /Unsaved visit · Morning coffee/);
+  expect((await placed()).notes).not.toBe(notes);
+  await click("Retry");
+  await waitFor(async () => expect((await placed()).notes).toBe(notes));
+});
+
+test("something new closes at once and comes back as it was when its save fails", async () => {
+  await open();
+  const saves = holdSaves();
+  await draft(monday, "Lantern shop");
+  await click(/^Add to /, await panel());
+  await noPanel();
+  expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+  await user.click(await card(monday, "Kiyomizu-dera,"));
+  await saves.answer("fail");
+  await says(panel, /Kiyomizu/);
   await click("Resume");
-  await waitFor(async () => expect((await field("Visit notes")).value).toBe(notes));
+  await says(() => line("Notes"), "Bring cash for Lantern shop");
+  await click(/^Add to /, await panel());
+  await noPanel();
+  await card(monday, "Lantern shop");
 });
 
 test("removing a visit shows at once, and a failure brings it back", async () => {
@@ -155,7 +166,7 @@ test("removing a visit shows at once, and a failure brings it back", async () =>
   expect(document.querySelector("dialog[open]")).toBeNull();
   await saves.answer("fail");
   await card(monday, "Morning coffee,");
-  await says(async () => within(await panel()).findByRole("alert"), /The server is full\./);
+  await says(alert, "Couldn’t remove Morning coffee. The server is full.");
 });
 
 test("a new name that fails to save stays, and is never called saved", async () => {
@@ -205,20 +216,22 @@ for (const choice of ["Keep mine", "Use theirs"])
   test(`a visit two people changed can be finished with ${choice}`, async () => {
     await open();
     await openCoffee();
-    await fill("Visit notes", notes);
+    await openLine("Notes");
+    await fill(visitNotes, notes);
     const theirs = applyItem(await read(), { ...coffee, time: "08:30", endTime: "09:30" });
     // Something else that a friend changed survives either way.
     theirs.visits.find((v) => v.id !== coffee.id && v.time.start.instant.startsWith("2027-04-05"))!.notes =
       "From a friend";
     await write(theirs);
-    await click("Save changes");
+    await done();
     const question = () => dialog("Someone else changed this too");
     await says(question, /8:30/);
     await user.keyboard("{Escape}");
-    expect((await field("Visit notes")).value).toBe(notes);
-    await click("Save changes");
+    expect((await field(visitNotes)).value).toBe(notes);
+    await done();
     await click(choice, await question());
-    await noPanel();
+    await noWindow();
+    await closed();
     const mine = choice === "Keep mine";
     expect(await placed()).toMatchObject(
       mine ? { time: "08:00", notes } : { time: "08:30", notes: coffee.notes },
@@ -243,7 +256,8 @@ test("says Offline in words, and warns before closing with unsaved work", async 
   act(() => void window.dispatchEvent(new Event("online")));
   await says(state, /^Saved$/);
   await openCoffee();
-  await fill("Visit notes", notes);
+  await openLine("Notes");
+  await fill(visitNotes, notes);
   expect(closing()).toBe(true);
 });
 
@@ -264,13 +278,20 @@ test("a crash offers a way back to the saved plan, without the technical reason"
   await card(monday, "Morning coffee,");
 });
 
-const drafts = ["Morning coffee", "Fushimi Inari hike", "Picnic by the canal"];
+const drafts = ["Morning market", "Fan museum", "Picnic lunch"];
+/** Something new for a day, with a note, and not added yet. */
+async function draft(day: string, name: string) {
+  await newActivity(day);
+  await fill("Name", name, await panel());
+  await change("Notes", { [visitNotes]: "Bring cash for " + name });
+  await change("Day and time", { "Start time": "20:30" });
+  await noWindow();
+}
 
 test("several drafts wait at once, and each can be resumed or canceled", async () => {
   await open();
   for (const [i, name] of drafts.entries()) {
-    await user.click(await card([monday, wednesday, thursday][i], name));
-    await fill("Visit notes", "Bring cash for " + name);
+    await draft([monday, wednesday, thursday][i], name);
   }
   await click("Close panel");
   await click("Transport");
@@ -278,10 +299,10 @@ test("several drafts wait at once, and each can be resumed or canceled", async (
   await click("Resume");
   for (const [resumed, next] of [
     ["Picnic", "Morning"],
-    ["Morning", "Fushimi"],
-    ["Fushimi", "Picnic"],
+    ["Morning", "Fan"],
+    ["Fan", "Picnic"],
   ]) {
-    await waitFor(async () => expect((await field("Visit notes", await panel())).value).toContain(resumed));
+    await says(() => line("Notes"), "Bring cash for " + resumed);
     const others = (await field("Unsaved drafts", await panel())) as unknown as HTMLSelectElement;
     expect(others.options).toHaveLength(2);
     const option = [...others.options].find((o) => o.text.includes(next))!;
@@ -294,7 +315,7 @@ test("several drafts wait at once, and each can be resumed or canceled", async (
   );
 });
 
-test("a form nobody changed, or one switched to transport, leaves no draft", async () => {
+test("a panel in which nobody changed anything leaves no draft", async () => {
   await open();
   const resume = () => screen.queryByRole("button", { name: "Resume" });
   await openCoffee();
@@ -302,31 +323,28 @@ test("a form nobody changed, or one switched to transport, leaves no draft", asy
   await noPanel();
   expect(resume()).toBeNull();
   await newActivity(monday);
-  await click("More options");
-  await select("Type", "transport", await panel());
-  await click("Cancel", await dialog("Add transport"));
-  await gone(() => screen.queryByRole("dialog"));
+  await click("Close panel");
+  await noPanel();
   expect(resume()).toBeNull();
 });
 
 test("a draft survives another theme, and is saved with everything typed", async () => {
   await open();
-  await openCoffee();
-  await fill("Visit notes", notes);
+  await draft(monday, "Lantern shop");
   await click("Profile");
   const profile = await dialog("Profile");
   await select("Theme", (await themes(profile)).at(-1)!, profile);
   await click("Dark", profile);
   await click("Close dialog", profile);
   await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
-  expect((await field("Visit notes")).value).toBe(notes);
+  await says(() => line("Notes"), "Bring cash");
   await click("Close panel");
   await click("Resume");
-  await click("Save changes");
+  await click(/^Add to /, await panel());
   await noPanel();
   await reload();
-  await openCoffee();
-  expect((await field("Visit notes")).value).toBe(notes);
+  await user.click(await card(monday, "Lantern shop"));
+  await says(() => line("Notes"), "Bring cash");
 });
 async function themes(profile: HTMLElement) {
   const theme = (await field("Theme", profile)) as unknown as HTMLSelectElement;

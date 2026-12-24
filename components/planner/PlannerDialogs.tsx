@@ -4,11 +4,10 @@ import { Check, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
 import { clockFields } from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
-import { deleteEntry } from "@/lib/planning";
 import { Profile } from "../trips/Profile";
 import { ColorEditor } from "../ui/CategoryColors";
 import { Dialog } from "../ui/Dialog";
-import { ItemForm } from "../visits/ItemForm";
+import { HotelForm } from "../stays/HotelForm";
 import { TripForm } from "../trips/TripForm";
 import { GroupEdits } from "../selection/GroupEdits";
 import { RemoveTrip } from "../trips/RemoveTrip";
@@ -38,7 +37,6 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
     disabled,
     editColors,
     editingColors,
-    formQuestion,
     group,
     historyKey,
     identity,
@@ -49,7 +47,6 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
     persist,
     personalColors,
     planningFor,
-    renderInterest,
     saveColors,
     saveItem,
     setActive,
@@ -87,25 +84,8 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
           }}
         />
       )}
-      {overlay?.kind === "item" && (
-        <ItemForm
-          initial={overlay.initial}
-          trip={trip}
-          isNew={overlay.fresh}
-          busy={busy}
-          workingDay={workingDay}
-          onCancel={() => open(null)}
-          renderInterest={renderInterest}
-          onSave={saveItem}
-          onDelete={async () => {
-            if (
-              await settle(deleteEntry(overlay.base, overlay.initial.id), overlay.base, {
-                theirs: () => open(null),
-              })
-            )
-              open(null);
-          }}
-        />
+      {overlay?.kind === "hotel" && (
+        <HotelForm trip={trip} busy={busy} close={() => open(null)} save={saveItem} />
       )}
       {overlay?.kind === "travelers" && (
         <Travelers
@@ -147,8 +127,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
               }))
             )
               return;
-            if (overlay.fromVisit && panels.active) panels.discard(panels.active);
-            else panels.switchTo();
+            panels.switchTo();
             open(null);
             setTab("agenda");
             const split = next.splits.find(
@@ -195,7 +174,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
       {overlay &&
         overlay.kind !== "account" &&
         overlay.kind !== "remove" &&
-        overlay.kind !== "item" &&
+        overlay.kind !== "hotel" &&
         overlay.kind !== "split" &&
         overlay.kind !== "travelers" && (
           <Dialog
@@ -316,7 +295,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
           </div>
         </Dialog>
       )}
-      {asking && !formQuestion && (
+      {asking && (
         <EditQuestionDialog
           key={asking.question.kind}
           question={asking.question}

@@ -1,0 +1,283 @@
+/* The name of an activity at the top of its panel. */
+.name-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+}
+.name-heading > svg,
+.name-heading > .category-icon {
+  flex: none;
+}
+.name-heading > .category-icon {
+  width: 20px;
+}
+.panel-heading:has(.name-heading) {
+  align-items: start;
+}
+.panel-heading .name-heading ~ .icon {
+  height: 40px;
+}
+.panel-heading .name-heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 500 1.5rem/1.15 var(--serif);
+}
+.name-heading form {
+  flex: 1;
+  min-width: 0;
+}
+.name-heading input {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 1.5rem/1.15 var(--serif);
+}
+/* The placeholder and the place say what it is. */
+.name-heading label > span {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+/* One line for each detail: an icon, a box to press, and room for one icon beside it. */
+.detail-lines {
+  display: grid;
+  gap: 7px;
+}
+.detail-line {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 34px;
+  align-items: start;
+}
+.detail-line > :is(.detail-box, .toggle, h3) {
+  grid-column: 2;
+}
+.activity-panel .detail-line > h3 {
+  align-self: center;
+}
+.detail-icon {
+  display: grid;
+  height: 38px;
+  align-items: center;
+  justify-content: start;
+  color: var(--muted);
+}
+/* Beside two lines of text, the icon belongs to the first. */
+.detail-line[data-two="true"] > .detail-icon {
+  height: 34px;
+}
+.detail-icon .booking-mark {
+  display: flex;
+}
+.detail-box {
+  anchor-name: var(--detail);
+  display: grid;
+  gap: 3px;
+  min-height: 38px;
+  padding: 8px 10px;
+  align-content: center;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.detail-box:enabled:hover,
+.detail-box[aria-expanded="true"] {
+  border-color: var(--action);
+  background: var(--selected);
+}
+.detail-box strong {
+  font-weight: 600;
+}
+.detail-box strong + span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.detail-empty {
+  color: var(--muted);
+}
+.detail-end {
+  grid-column: 3;
+  display: grid;
+  height: 38px;
+  align-items: center;
+  justify-items: end;
+}
+.detail-end .icon {
+  width: 30px;
+}
+
+/* A list inside the panel, such as the visits to an activity. */
+.detail-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.detail-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  padding-left: 26px;
+}
+.detail-list .icon {
+  justify-self: end;
+  width: 30px;
+}
+.detail-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+.detail-entry:hover {
+  background: var(--selected);
+}
+.detail-entry > :is(svg, .booking-mark) {
+  flex: none;
+  color: var(--muted);
+}
+.detail-entry strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.detail-entry > span:last-child {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+/* What else can be done, without boxes, because nothing is entered here. */
+.detail-actions {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.detail-actions:empty {
+  display: none;
+}
+.detail-actions hr {
+  width: calc(100% - 60px);
+  margin: 2px 34px 6px 26px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.detail-action,
+.detail-actions .interest-button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.8125rem;
+}
+.detail-action {
+  anchor-name: var(--detail);
+  grid-column: 1 / 3;
+  color: var(--action);
+  font-weight: 600;
+}
+.detail-action:enabled:hover {
+  text-decoration: underline;
+}
+.detail-action.danger {
+  color: var(--alert);
+}
+.detail-actions .interest-button {
+  color: var(--ink);
+}
+.detail-actions .interest-button > svg {
+  width: 16px;
+}
+
+/* The window of a line opens over the lines below it, so that none of them move. */
+.form.detail-window {
+  position-anchor: var(--detail);
+  position: fixed;
+  inset: auto;
+  top: calc(anchor(bottom) + 6px);
+  left: anchor(left);
+  position-try-fallbacks: flip-block;
+  box-sizing: border-box;
+  width: calc(var(--panel-width) - 88px);
+  max-height: min(560px, calc(100dvh - 24px));
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-popup);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 28px rgb(15 28 40 / 19%);
+}
+.form.detail-window:not(:popover-open) {
+  display: none;
+}
+.form.detail-window:focus {
+  outline: 0;
+}
+.detail-window footer .error {
+  flex: 1 0 100%;
+}
+.detail-actions .detail-window {
+  margin-left: 26px;
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .detail-line {
+    grid-template-columns: 26px minmax(0, 1fr) 44px;
+  }
+  .detail-box,
+  .detail-icon,
+  .detail-end,
+  .detail-entry {
+    min-height: 44px;
+    font-size: 0.875rem;
+  }
+  .detail-list li {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  :is(.detail-end, .detail-list) .icon {
+    width: 44px;
+    height: 44px;
+  }
+  .detail-action,
+  .detail-actions .interest-button {
+    min-height: 44px;
+    font-size: 0.875rem;
+  }
+  .form.detail-window {
+    width: min(calc(100vw - 58px), 340px);
+  }
+}

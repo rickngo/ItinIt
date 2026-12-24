@@ -253,6 +253,37 @@ export async function quick(name: string) {
   await gone(() => document.querySelector(".quick-activity"));
 }
 
+type Line =
+  | "Day and time"
+  | "Address"
+  | "Part of"
+  | "Booking"
+  | "Notes"
+  | "Website"
+  | "Kind of activity"
+  | "Options"
+  | "Attending";
+/** One detail in the open panel, which opens its window. */
+export const line = async (name: Line) =>
+  button(RegExp(`^(${name}: |Add ${name.toLowerCase()}$)`), await panel());
+/** The small window over the panel. */
+const detail = () => document.querySelector<HTMLElement>(".detail-window");
+export async function openLine(name: Line) {
+  await user.click(await ready(line(name)));
+  return waitFor(() => detail() ?? Promise.reject(Error("No window for " + name)));
+}
+/** Keep what was entered in the window. It closes, unless there is something to correct or answer. */
+export const done = async () => click("Done", detail()!);
+export const noWindow = () => gone(detail);
+/** Change details of the open panel through their window, up to pressing Done. */
+export async function change(name: Line, values: Record<string, string>) {
+  const window = await openLine(name);
+  for (const [label, value] of Object.entries(values)) await fill(label, value, window);
+  await done();
+}
+/** Notes of one visit, next to those of its activity. */
+export const visitNotes = "Only for this visit";
+
 /** Give signals that are on their way the time to arrive, before checking that nothing happened. */
 export const hear = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
