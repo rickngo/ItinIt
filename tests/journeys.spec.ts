@@ -369,7 +369,8 @@ test("with more separate plans than fit, the names scroll inside the card", asyn
   await expect(last).not.toBeInViewport();
   await last.click();
   await expect(last).toHaveAttribute("aria-pressed", "true");
-  await expect(last).toBeInViewport({ ratio: 1 });
+  // The end of a scrolled row can fall between two pixels.
+  await expect(last).toBeInViewport({ ratio: 0.98 });
 });
 
 test("a two-week trip for six opens, and shows each of them their own plans in both views", async ({
