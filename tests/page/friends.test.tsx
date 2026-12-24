@@ -1,4 +1,7 @@
+import { renderHook } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { useTrips } from "../../components/trips/useTrips";
+import type { CloudTrip } from "../../lib/cloud";
 import { agendaItems, type Trip } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
@@ -96,6 +99,29 @@ test("an open panel that nobody changed follows the plan, and closes with its vi
   const { id } = find(trip, "Morning coffee");
   await write({ ...trip, visits: trip.visits.filter((v) => v.id !== id) });
   await gone(() => document.querySelector(".visit-panel"));
+});
+
+test("a change that arrives while an earlier one is being shown isn't lost", async () => {
+  await signIn();
+  const { result } = renderHook(() => useTrips());
+  const list = (title: string) =>
+    [{ trip: { ...sampleTrip, title }, revision: 1, access: {}, members: [] }] as unknown as CloudTrip[];
+  const [first, second] = [list("First"), list("Second")];
+  act(() => result.current.hold(first));
+  act(() => {
+    result.current.hold(second);
+    result.current.apply(first);
+  });
+  expect(result.current.incoming).toBe(second);
+  act(() => result.current.apply(second));
+  expect(result.current.incoming).toBeUndefined();
+
+  // An older list never comes back after one that was asked for later, as after joining a trip.
+  act(() => {
+    result.current.hold(first);
+    result.current.apply(second);
+  });
+  expect(result.current.incoming).toBeUndefined();
 });
 
 test("a lost signal or a failed load is made up for without loading the page again", async () => {

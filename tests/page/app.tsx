@@ -134,14 +134,19 @@ export const dialog = (name?: Name) =>
 export const closed = () => gone(() => document.querySelector("dialog[open]"));
 
 /** The field with this label that a traveler can see. */
-export const field = (label: Name, scope: Scope = screen) =>
-  waitFor(() => {
+export async function field(label: Name, scope: Scope = screen) {
+  const found = await waitFor(() => {
+    // The page can draw a panel again meanwhile. Waiting for more in the old one would never end.
+    if (scope instanceof HTMLElement && !scope.isConnected) return null;
     const [input, ...others] = inside(scope)
       .queryAllByLabelText<HTMLInputElement>(label, { selector: "input, select, textarea" })
       .filter((found) => !isInaccessible(found));
     if (!input || others.length) throw Error(`${input ? "Several fields" : "No field"} called ${label}`);
     return input;
   });
+  if (!found) throw Error(`The part of the page with ${label} is gone`);
+  return found;
+}
 /** Replace what a field says, at once. Use the keyboard when typing itself matters. */
 export async function fill(label: Name, value: string, scope?: Scope) {
   const input = await ready(field(label, scope));
@@ -155,7 +160,8 @@ export const tick = async (label: Name, scope?: Scope) => user.click(await ready
 export const gone = (find: () => Element | null) =>
   waitFor(() => {
     const left = find();
-    if (left) throw Error("Still there: " + left.outerHTML.slice(0, 200));
+    const problem = left?.querySelector("[role=alert]")?.textContent;
+    if (left) throw Error("Still there: " + (problem ?? left.outerHTML.slice(0, 200)));
   });
 
 /** This has the keyboard focus. */

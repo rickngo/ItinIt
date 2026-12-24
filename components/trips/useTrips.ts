@@ -215,7 +215,9 @@ export function useTrips() {
     apply: (rows: CloudTrip[]) => {
       setTrips((current) => adopt(current ?? [], rows));
       setLoadedAt(Date.now());
-      setIncoming(undefined);
+      // While the waiting list is shown, a newer one can arrive. That one waits for its own turn.
+      // A list that was asked for just now, as after joining a trip, replaces whatever waits.
+      setIncoming((waiting) => (rows === incoming && waiting !== rows ? waiting : undefined));
     },
     /** Hand over a list that the planner may not be ready to show. */
     hold: setIncoming,

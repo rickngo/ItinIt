@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { localEndpoint, type TravelClock, travelClock, type Trip, zoneAtInstant } from "@/lib/model";
 import { useScoped } from "../ui/useScoped";
-import { useStored } from "../ui/useStored";
+import { usePreference } from "../ui/usePreference";
 import { cardSettings } from "./AgendaCard";
 
 export const densities = ["Auto", "1", "3", "5", "7"] as const;
@@ -26,18 +26,6 @@ export const initialSettings: AgendaSettings = {
   list: false,
   anytime: true,
 };
-
-function usePreference<T>(key: string, schema: z.ZodType<T>, initial: T) {
-  const stored = useStored(key);
-  const value = useMemo(() => {
-    try {
-      return schema.parse(JSON.parse(stored.value ?? "null"));
-    } catch {
-      return initial;
-    }
-  }, [stored.value, schema, initial]);
-  return { value, save: (next: T) => stored.save(JSON.stringify(next)), error: stored.failed };
-}
 
 const defaultCards = cardSettings.parse({});
 type Watch = {

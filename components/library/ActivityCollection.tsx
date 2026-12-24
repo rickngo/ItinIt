@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react"
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/CategoryColors";
 import { CollectionHeading } from "../ui/CollectionHeading";
+import { usePreference } from "../ui/usePreference";
 import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
@@ -19,12 +20,13 @@ import {
   type ActivityView,
   type Column,
   columns,
+  columnSettings,
   compare,
   compareColumn,
   facets,
   groupFields,
   hasMultipleRegions,
-  hiddenColumns,
+  initialColumns,
   matches,
   sortChoices,
 } from "./activityRows";
@@ -49,7 +51,6 @@ export default function ActivityCollection({
   actions,
   query,
   settings,
-  update,
   view,
   descending,
   sort,
@@ -68,7 +69,6 @@ export default function ActivityCollection({
   actions: ActivityActions;
   query: string;
   settings: ActivityView;
-  update: (settings: ActivityView) => void;
   view: "cards" | "list";
   descending: boolean;
   sort: (key: Column, descending?: boolean) => void;
@@ -94,7 +94,9 @@ export default function ActivityCollection({
     const row = scroller.current?.querySelector<HTMLElement>('[data-selected="true"]');
     if (row?.offsetWidth) row.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected, view]);
-  const { sort: order = "name", widths = {}, hidden = hiddenColumns } = settings;
+  const { sort: order = "name" } = settings;
+  const columnView = usePreference("itinit.columns.activities." + viewer, columnSettings, initialColumns);
+  const { widths, hidden } = columnView.value;
   const preference = "itinit.group.activities." + viewer;
   const stored = useStored(preference);
   const preferred: ActivityGroup = groupFields.find((field) => field === stored.value) ?? "";
@@ -172,8 +174,8 @@ export default function ActivityCollection({
     else document.querySelector<HTMLInputElement>(".activity-fields input")?.focus();
   }, [focus]);
   function resize(key: Column, value: number) {
-    update({
-      ...settings,
+    columnView.save({
+      hidden,
       widths: { ...widths, [key]: Math.max(key === "name" ? 160 : 98, Math.min(value, 580)) },
     });
   }
@@ -249,8 +251,8 @@ export default function ActivityCollection({
                     type="checkbox"
                     checked={!hidden.includes(k)}
                     onChange={() =>
-                      update({
-                        ...settings,
+                      columnView.save({
+                        widths,
                         hidden: hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k],
                       })
                     }
@@ -258,20 +260,19 @@ export default function ActivityCollection({
                   {headers[k]}
                 </label>
               ))}
-              <button
-                type="button"
-                className="activity-link"
-                onClick={() => update({ ...settings, hidden: undefined, widths: {} })}
-              >
+              <button type="button" className="activity-link" onClick={() => columnView.save(initialColumns)}>
                 Reset columns
               </button>
             </ViewMenu>
             {layout}
           </div>
-          {stored.failed && (
+          {(stored.failed || columnView.error) && (
             <div className="filter-chips" role="alert">
-              Couldn’t save grouping on this device.
-              <button className="activity-link" onClick={() => stored.save(preferred)}>
+              Couldn’t save {stored.failed ? "grouping" : "columns"} on this device.
+              <button
+                className="activity-link"
+                onClick={() => (stored.failed ? stored.save(preferred) : columnView.save(columnView.value))}
+              >
                 Retry
               </button>
             </div>

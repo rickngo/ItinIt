@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   formatDate,
   formatTime,
@@ -25,8 +26,14 @@ export const sortChoices = (headings: Record<Column, string> = columns) =>
     value,
     label: value === "name" ? "Name" : value === "status" ? facets.status : headings[value],
   }));
-/** Columns left out until someone turns them on. */
-export const hiddenColumns: Column[] = ["duration"];
+const column = z.enum(Object.keys(columns) as Column[]);
+/** Which columns are left out, and the widths somebody gave them. */
+export const columnSettings = z.object({
+  hidden: z.array(column),
+  widths: z.partialRecord(column, z.number()),
+});
+/** Usual duration is left out until someone turns it on. */
+export const initialColumns: z.infer<typeof columnSettings> = { hidden: ["duration"], widths: {} };
 export const facets = {
   region: "Region",
   subRegion: "Subregion",
@@ -44,8 +51,6 @@ export type ActivityGroup = "" | (typeof groupFields)[number];
 export type ActivityView = {
   filters?: Filters;
   sort?: Column;
-  hidden?: Column[];
-  widths?: Partial<Record<Column, number>>;
 };
 export function durationLabel(minutes: number | "") {
   if (!minutes) return "";

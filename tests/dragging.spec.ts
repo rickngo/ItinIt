@@ -306,6 +306,15 @@ test("dragging an edge resizes a visit and a separate plan, and names what it ov
   await page.mouse.down();
   await page.mouse.move(end.x + 10, end.y + 3 + hour, { steps: 8 });
   await expect(page.locator(".ag-feedback")).toContainText("Booked");
+  // Escape puts it back. Letting go then neither asks nor opens the visit.
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".ag-feedback")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect((await booked.boundingBox())!.y).toBeCloseTo(end.y, 0);
+  await page.mouse.move(end.x + 10, end.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(end.x + 10, end.y + 3 + hour, { steps: 8 });
   await page.mouse.up();
   await page
     .getByRole("dialog", { name: "Move a booked visit?" })

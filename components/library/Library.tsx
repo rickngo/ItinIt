@@ -314,7 +314,6 @@ export default function Library({
         actions={actions}
         rows={rows}
         settings={activities}
-        update={setActivities}
         query={query}
         view={view}
         descending={sortOrder === "za"}

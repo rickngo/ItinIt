@@ -146,7 +146,7 @@ test("filters by interest and status, and columns can be shown and hidden", asyn
   expect(duration()).toBeNull();
 });
 
-test("a column's width changes by keyboard, and stays while switching tabs", async () => {
+test("chosen columns and their widths are remembered", async () => {
   await start();
   // The narrowest that names can get. A simulated page has no widths of its own to start from.
   const wide = () => !!document.querySelector('[style*="160px"]');
@@ -154,9 +154,16 @@ test("a column's width changes by keyboard, and stays while switching tabs", asy
   (await button("Resize Activity")).focus();
   await user.keyboard("{ArrowRight}");
   await waitFor(() => expect(wide()).toBe(true));
-  await click("Stays");
+  await click("Columns");
+  await user.click(await within(await popup()).findByRole("checkbox", { name: "Usual duration" }));
+  await reload();
   await click("Activities");
   expect(wide()).toBe(true);
+  await button("Sort by Usual duration");
+  await click("Columns");
+  await click("Reset columns");
+  expect(wide()).toBe(false);
+  expect(screen.queryByRole("button", { name: "Sort by Usual duration" })).toBeNull();
 });
 
 test("rows are picked by keyboard, and a click beside the name opens the details", async () => {

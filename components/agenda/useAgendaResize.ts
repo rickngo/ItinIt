@@ -1,4 +1,4 @@
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 
 type Resize = {
   id: string;
@@ -14,6 +14,23 @@ export function useAgendaResize(hourHeight: number) {
   const resizeRef = useRef<Resize | null>(null);
   const resizedRef = useRef(false);
   const [preview, setPreview] = useState<{ id: string; end: number } | null>(null);
+
+  // Escape puts the end back, as it does for a plan being moved. Nothing else may use that key press.
+  const resizing = !!preview;
+  useEffect(() => {
+    if (!resizing) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      resizeRef.current = null;
+      // Letting go is no click on the plan.
+      resizedRef.current = true;
+      setPreview(null);
+    }
+    window.addEventListener("keydown", cancel, true);
+    return () => window.removeEventListener("keydown", cancel, true);
+  }, [resizing]);
 
   function resizeTo(minimumEnd: number, end: number) {
     return Math.min(47 * 60 + 59, Math.max(minimumEnd, end));

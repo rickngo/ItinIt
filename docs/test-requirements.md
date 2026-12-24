@@ -164,7 +164,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 11.2 | Search and filters stay when switching tabs. A new activity stays visible even if it doesn’t match. | Page |
 | 11.3 | Select all takes only what is shown. Closed groups and hidden rows are left out. | Page |
 | 11.4 | Interest shows the right hearts and names, the same in the row and the panel. | Page |
-| 11.5 | Columns, grouping and view choices are remembered. Today, chosen columns and their widths last only until the page is loaded again. | Page |
+| 11.5 | Columns, grouping and view choices are remembered. | Page |
 | 11.6 | Two activities with the same name stay separate, and the plus schedules the one clicked. | Page |
 | 11.7 | The line under a name shows its region and subregion, and nothing when both are empty. | Page |
 
@@ -175,7 +175,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 12.1 | Drag a visit to another day and time. Its top edge lands where the line showed. | Browser |
 | 12.2 | Drag from the Library onto a time, onto Anytime (also closed), onto a Stay night and into an outing. A saved route lands once. | Browser |
 | 12.3 | Resize a visit, a period and both ends of a stay. | Browser |
-| 12.4 | Holding a drag at the edge scrolls, faster nearer the edge, and stops afterwards. Escape puts everything back. | Browser |
+| 12.4 | Holding a drag at the edge scrolls, faster nearer the edge, and stops afterwards. Escape puts everything back, also while resizing. | Browser |
 | 12.5 | Overlapping cards get side-by-side lanes, and gaps are found correctly. | Rule |
 | 12.6 | Cards start and end on their time lines at every zoom, none covers another, and short gaps can be clicked. | Browser |
 | 12.7 | The outing title tucks away, grows upward and returns (the Gion check). | Browser |
