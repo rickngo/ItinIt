@@ -4,11 +4,6 @@
 }
 .ag-board[data-phone="true"]:not(.ag-list) .ag-gutter {
   overflow: hidden;
-  font-size: 0.6875rem;
-}
-.ag-board[data-phone="true"]:not(.ag-list) .ag-gutter button > svg,
-.ag-board[data-phone="true"]:not(.ag-list) .ag-stays .ag-label > svg {
-  display: none;
 }
 /* A tap in free time offers the same choices. */
 .ag-board[data-phone="true"]:not(.ag-list) .ag-gap .ag-gap-tool {
@@ -110,8 +105,9 @@
   justify-content: start;
 }
 .ag-day .ag-label {
-  width: 60px;
+  width: 28px;
   align-items: start;
+  padding-left: 7px;
 }
 .ag-day :is(.ag-chip, .ag-empty) {
   min-height: 36px;

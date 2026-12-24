@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Clock3 } from "lucide-react";
+import { Clock3, ClockFading } from "lucide-react";
 import { formatDate, formatTime, type IdeaItem, localEndpoint, zoneBefore } from "@/lib/model";
 import { zoneName, zonePlace } from "@/lib/timeZones";
 import { CompactItem } from "./CompactItem";
@@ -37,8 +37,7 @@ export function ClockRow({ agenda }: { agenda: AgendaState }) {
   return (
     <div className="ag-row ag-strip ag-clocks" aria-label="Itinerary clock changes">
       <div className="ag-gutter ag-label">
-        <Clock3 size={16} />
-        <span>Clock</span>
+        <Clock3 size={16} role="img" aria-label="Clock" />
       </div>
       {agenda.days.map((day) => (
         <ClockCell key={day} agenda={agenda} day={day} />
@@ -89,11 +88,11 @@ export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
     <div className="ag-row ag-strip ag-anytime">
       <div className="ag-gutter ag-label">
         {onAnytime ? (
-          <button type="button" aria-expanded={settings.anytime} onClick={onAnytime}>
-            <ChevronDown size={14} /> Anytime
+          <button type="button" aria-label="Anytime" aria-expanded={settings.anytime} onClick={onAnytime}>
+            <ClockFading size={16} aria-hidden="true" />
           </button>
         ) : (
-          "Anytime"
+          <ClockFading size={16} role="img" aria-label="Anytime" />
         )}
       </div>
       {days.map((day) => (

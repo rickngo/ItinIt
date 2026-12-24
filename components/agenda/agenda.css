@@ -163,11 +163,8 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 3px;
   min-height: 34px;
   color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 600;
 }
 
 .ag-strip-cell {
@@ -711,18 +708,13 @@ button.ag-event-title {
 }
 .ag-anytime button[aria-expanded] {
   display: flex;
-  flex-direction: row-reverse;
   align-items: center;
   justify-content: center;
-  gap: 1px;
   width: 100%;
   background: transparent;
   color: inherit;
   padding: 3px;
   border: 0;
-}
-.ag-anytime button[aria-expanded="false"] svg {
-  transform: rotate(-90deg);
 }
 /* Closed, each day keeps one line: the first name, then how many more. */
 .ag-anytime .ag-strip-cell:has(> .ag-count) {
@@ -1394,10 +1386,6 @@ button + .day-places .day-areas {
 .planner .ag-stays,
 .planner .ag-stays .ag-gutter {
   background: var(--sidebar);
-}
-.planner .ag-stays .ag-label {
-  flex-direction: row;
-  gap: 4px;
 }
 .planner .ag-anytime {
   background: var(--paper);

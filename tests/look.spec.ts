@@ -317,3 +317,13 @@ test("every tab puts its title, plus and search in the same place, and every pan
   await expect(panel.getByRole("heading", { name: "Edit transport" })).toBeVisible();
   expect(await width()).toBe(visit);
 });
+
+test("the rows above the hours are named by an icon and its hint", async ({ page }) => {
+  await open(page);
+  const rows = page.locator(".ag-gutter");
+  for (const name of ["Stay", "Anytime"]) {
+    await rows.getByLabel(name, { exact: true }).hover();
+    await expect(page.locator(".hint")).toHaveText(name);
+    await expect(rows.getByText(name, { exact: true })).toHaveCount(0);
+  }
+});

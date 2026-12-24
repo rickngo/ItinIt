@@ -84,8 +84,7 @@ export function StayRow({ agenda }: { agenda: AgendaState }) {
   return (
     <div className="ag-row ag-strip ag-stays">
       <div className="ag-gutter ag-label">
-        <BedDouble size={16} aria-hidden="true" />
-        <span>Stay</span>
+        <BedDouble size={16} role="img" aria-label="Stay" />
       </div>
       {agenda.days.map((day) => (
         <StayCell key={day} agenda={agenda} day={day} />

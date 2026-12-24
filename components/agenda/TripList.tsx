@@ -1,5 +1,6 @@
 "use client";
 
+import { ClockFading } from "lucide-react";
 import { localEndpoint } from "@/lib/model";
 import { AgendaBoard } from "./AgendaBoard";
 import type { AgendaOptions } from "./agendaProps";
@@ -29,7 +30,9 @@ export function TripList(props: AgendaOptions) {
             )}
             {anytimeIdeas(agenda, day).length > 0 && (
               <div className="ag-strip ag-anytime">
-                <span className="ag-label">Anytime</span>
+                <span className="ag-label">
+                  <ClockFading size={16} role="img" aria-label="Anytime" />
+                </span>
                 <AnytimeCell agenda={agenda} day={day} open />
               </div>
             )}
