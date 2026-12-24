@@ -278,6 +278,13 @@
 .form.detail-window:focus {
   outline: 0;
 }
+/* Two dates side by side need all of the width to show the year. */
+@media (hover: hover) and (min-width: 601px) {
+  .detail-window .fields input[type="date"] {
+    padding-inline: 5px;
+    font-size: 0.75rem;
+  }
+}
 /* A status that has nothing to say yet takes no room. */
 .detail-window > [role="status"]:empty {
   display: none;
