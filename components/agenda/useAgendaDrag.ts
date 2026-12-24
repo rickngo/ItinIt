@@ -6,6 +6,8 @@ import {
   draggedActivity,
   dragGrabOffset,
   ENTRY_DRAG_TYPE,
+  JOURNEY_DRAG_TYPE,
+  type DraftKind,
   getActivityGrabOffset,
 } from "./agendaDrag";
 import { useTouchOnly } from "../ui/useMedia";
@@ -113,6 +115,23 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     return hotel ? !target.parentId && target.strip !== "idea" : target.strip !== "stay";
   }
 
+  /** Whether transport or separate plans may start there. */
+  function canStart(target: DropTarget) {
+    return (
+      !selecting &&
+      !readOnly &&
+      target.day >= trip.startDate &&
+      target.day <= trip.endDate &&
+      Boolean(onAddDraft && target.minute !== undefined && !target.strip && !target.parentId)
+    );
+  }
+
+  function start(draft: DraftKind, target: DropTarget, journeyId?: string) {
+    if (target.minute === undefined || !onAddDraft) return false;
+    onAddDraft(draft, target.day, minuteTime(target.minute), journeyId);
+    return true;
+  }
+
   function draggingStay() {
     const source = dragEntryRef.current?.item;
     return source ? source.kind === "stay" : isHotel(draggedActivity());
@@ -120,14 +139,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   function acceptsDrop(event: DragEvent, target: DropTarget) {
     const { types } = event.dataTransfer;
-    if (types.includes(DRAFT_DRAG_TYPE))
-      return (
-        !selecting &&
-        !readOnly &&
-        target.day >= trip.startDate &&
-        target.day <= trip.endDate &&
-        Boolean(onAddDraft && target.minute !== undefined && !target.strip && !target.parentId)
-      );
+    if (types.includes(DRAFT_DRAG_TYPE)) return canStart(target);
     return (
       (types.includes(ACTIVITY_DRAG_TYPE) || types.includes(ENTRY_DRAG_TYPE)) &&
       canLand(target, dragEntryRef.current?.item, draggingStay())
@@ -159,16 +171,8 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     event.stopPropagation();
     aim(null);
     const draft = event.dataTransfer.getData(DRAFT_DRAG_TYPE);
-    if (draft === "split" || draft === "transport") {
-      if (target.minute === undefined || !onAddDraft) return false;
-      onAddDraft(
-        draft,
-        target.day,
-        minuteTime(target.minute),
-        event.dataTransfer.getData("application/x-itinit-journey"),
-      );
-      return true;
-    }
+    if (draft === "split" || draft === "transport")
+      return start(draft, target, event.dataTransfer.getData(JOURNEY_DRAG_TYPE));
     const id = event.dataTransfer.getData(ACTIVITY_DRAG_TYPE) || event.dataTransfer.getData(ENTRY_DRAG_TYPE);
     if (!id) return false;
     const night = dragEntryRef.current?.night;
@@ -216,8 +220,11 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     dropTarget,
     aim,
     landing: () => aimed.current,
+    isHotel,
     canLand,
+    canStart,
     place,
+    start,
     scrollWhileDragging,
     stopEdgeScroll,
     dragProps,

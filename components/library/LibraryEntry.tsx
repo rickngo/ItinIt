@@ -3,7 +3,7 @@
 import { CalendarPlus, ChevronRight, GripVertical } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
 import { areaLabel, formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
-import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
+import { useSidebarDrag } from "../agenda/useSidebarDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
 import { iconLabel } from "../ui/items";
@@ -63,6 +63,7 @@ export function LibraryEntry({
   onUseReusable: (id: string) => void;
   onAddStay: (id?: string) => void;
 }) {
+  const sidebarDrag = useSidebarDrag("activity");
   const groupActivities = section === "activity";
   const showInterest = a.kind !== "hotel" && (!reusable || saved);
   const category = iconLabel(a.kind, a.subcategory);
@@ -92,9 +93,7 @@ export function LibraryEntry({
         else onEdit(a.id);
       }}
       disabled={disabled}
-      draggable={!disabled && !occurrence}
-      onDragStart={(e) => startActivityDrag(e, a.id)}
-      onDragEnd={endActivityDrag}
+      {...sidebarDrag(a.id, !disabled && !occurrence)}
     >
       {!full && !occurrence && (
         <GripVertical

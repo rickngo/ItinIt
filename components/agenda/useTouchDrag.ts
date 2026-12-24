@@ -1,6 +1,5 @@
 import { type MouseEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
-import type { AgendaItem } from "@/lib/model";
-import { touchTarget } from "./touchTarget";
+import { type Lifted, touchTarget } from "./touchTarget";
 import type { AgendaDrag } from "./useAgendaDrag";
 import type { AgendaPlan } from "./useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
@@ -16,7 +15,7 @@ const headed = 20;
 const turnTime = 850;
 
 type Grab = {
-  item: AgendaItem;
+  what: Lifted;
   night?: string;
   card: HTMLElement;
   /** Where the finger started, and where it is. */
@@ -26,14 +25,19 @@ type Grab = {
   offset: { x: number; y: number };
   lifted: boolean;
   moved: boolean;
+  /** The furthest right that something from the sidebar has been. Going back from there is heading left. */
+  reach: number;
   /** When the plan reached the side of the calendar. */
   side?: { direction: number; since: number };
 };
 
-/** Holding a plan lifts it, and then it follows the finger. A plan let go of shows its edges to resize. */
+/**
+ * Holding a plan, or something in the sidebar, lifts it, and then it follows the finger. A plan let go of shows
+ * its edges to resize.
+ */
 export function useTouchDrag(
   plan: AgendaPlan,
-  { aim, landing, canLand, place, timeAtY }: AgendaDrag,
+  { aim, landing, isHotel, canLand, canStart, place, start: startDraft, timeAtY }: AgendaDrag,
   { resizeRef }: AgendaResize,
   scrollRef: RefObject<HTMLDivElement | null>,
   /** Brings the next or previous day into view. A list has no days beside each other. */
@@ -51,27 +55,46 @@ export function useTouchDrag(
     clearTimeout(timer.current);
     grab.current = null;
     ghost.current?.querySelector(".ag-ghost-card")?.replaceChildren();
+    ghost.current?.hidePopover();
     aim(null);
     setLifted(undefined);
   });
+
+  function carry({ at, offset }: Grab) {
+    ghost.current!.style.transform = `translate(${at.x - offset.x}px, ${at.y - offset.y}px)`;
+  }
 
   const follow = useEffectEvent((now: number) => {
     const state = grab.current;
     const box = scrollRef.current;
     if (!state?.lifted || !box || !ghost.current) return;
     const { x, y } = state.at;
-    const dx = x - state.from.x;
-    const dy = y - state.from.y;
-    state.moved ||= Math.hypot(dx, dy) > slop;
+    const { what } = state;
+    state.moved ||= Math.hypot(x - state.from.x, y - state.from.y) > slop;
     const bounds = box.getBoundingClientRect();
-    ghost.current.style.transform = `translate(${x - state.offset.x - bounds.left}px, ${y - state.offset.y - bounds.top}px)`;
+    carry(state);
+    if (what.kind !== "plan") {
+      // Over the sidebar it lands nowhere, and the way across says nothing about where it is headed.
+      if (x < bounds.left) {
+        state.from = { x, y };
+        state.side = undefined;
+        aim(null);
+        return;
+      }
+      state.reach = Math.max(state.reach, x);
+    }
     if (state.moved) {
+      const dy = y - state.from.y;
       const top = bounds.top + (parseFloat(box.style.scrollPaddingTop) || 0) + scrollZone;
       const bottom = bounds.bottom - scrollZone;
       if (y < top && dy < -headed) box.scrollTop -= Math.min(12, (top - y) / 6);
       if (y > bottom && dy > headed) box.scrollTop += Math.min(12, (y - bottom) / 6);
       const direction =
-        x > bounds.right - sideZone && dx > headed ? 1 : x < bounds.left + sideZone && dx < -headed ? -1 : 0;
+        x > bounds.right - sideZone && x - state.from.x > headed
+          ? 1
+          : x < bounds.left + sideZone && state.reach - x > headed
+            ? -1
+            : 0;
       if (!direction) state.side = undefined;
       else if (state.side?.direction !== direction) state.side = { direction, since: now };
       else if (now - state.side.since > turnTime) {
@@ -79,11 +102,13 @@ export function useTouchDrag(
         state.side.since = now + 200;
       }
       const target = touchTarget(
-        state.item,
+        what,
         { x: Math.min(Math.max(x, bounds.left + 1), bounds.right - 2), y, offset: state.offset.y },
         { list, planningStart, timeAtY },
       );
-      aim(target && canLand(target, state.item) ? target : null);
+      const lands =
+        target && (what.kind === "journey" ? canStart(target) : canLand(target, what.plan, what.stay));
+      aim(lands ? target : null);
     }
   });
   useEffect(() => {
@@ -103,28 +128,35 @@ export function useTouchDrag(
     const copy = state.card.cloneNode(true) as HTMLElement;
     copy.removeAttribute("data-ag-entry");
     copy.removeAttribute("data-held");
+    copy.removeAttribute("data-journey");
     Object.assign(copy.style, { inset: "0", width: width + "px", height: height + "px", margin: "0" });
     room.replaceChildren(copy);
+    carry(state);
+    ghost.current!.showPopover();
     state.lifted = true;
     hold(undefined);
-    setLifted(state.item.id);
+    setLifted(state.what.id);
     navigator.vibrate?.(8);
   });
 
   const start = useEffectEvent((event: TouchEvent) => {
     if (event.touches.length !== 1) return release();
     const target = event.target as Element;
-    const card = target.closest<HTMLElement>("[data-ag-entry]");
+    const saved = target.closest<HTMLElement>("[data-lift]");
+    const card = saved ?? target.closest<HTMLElement>("[data-ag-entry]");
     if (!canMove || !card || resizeRef.current || target.closest(".ag-resize, .ag-stay-checkout")) return;
     // A journey over several days moves by its departure.
     if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
-    const item = items.find((i) => i.id === card.dataset.agEntry);
-    if (!item || guests.has(item.id)) return;
+    const plan = items.find((i) => i.id === card.dataset.agEntry);
+    if (!saved && (!plan || guests.has(plan.id))) return;
+    const id = saved ? saved.dataset.liftId! : plan!.id;
+    const kind = saved ? (saved.dataset.lift as "activity" | "journey") : "plan";
+    const stay = kind === "activity" ? isHotel(id) : plan?.kind === "stay";
     const { clientX: x, clientY: y } = event.touches[0]!;
     const corner = card.getBoundingClientRect();
     clearTimeout(timer.current);
     grab.current = {
-      item,
+      what: { id, kind, stay, plan },
       night: card.closest<HTMLElement>("[data-ag-overnight]")?.dataset.agOvernight,
       card,
       from: { x, y },
@@ -132,6 +164,7 @@ export function useTouchDrag(
       offset: { x: x - corner.left, y: y - corner.top },
       lifted: false,
       moved: false,
+      reach: x,
     };
     timer.current = setTimeout(() => lift(), holdTime);
   });
@@ -151,15 +184,17 @@ export function useTouchDrag(
     if (!state?.lifted) return release();
     // Letting go is no tap on the card.
     event.preventDefault();
-    const { item, night, moved } = state;
+    const { what, night, moved } = state;
     const target = moved ? landing() : null;
     release();
-    if (target) place(item.id, target, night);
-    if (canResize && item.kind === "visit" && !item.departure) hold(item.id);
+    if (target && what.kind === "journey") startDraft("transport", target, what.id);
+    else if (target) place(what.id, target, night);
+    if (canResize && what.plan?.kind === "visit" && !what.plan.departure) hold(what.id);
   });
 
   useEffect(() => {
-    const box = scrollRef.current!;
+    // The sidebar is beside the calendar, and its rows land on it too.
+    const box = scrollRef.current!.closest<HTMLElement>(".itinerary") ?? scrollRef.current!;
     const menu = (event: Event) => {
       if (grab.current) event.preventDefault();
     };

@@ -16,6 +16,7 @@ import { zoneName } from "@/lib/timeZones";
 import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading, SidebarHeading } from "../ui/CollectionHeading";
 import { startDraftDrag } from "../agenda/agendaDrag";
+import { useSidebarDrag } from "../agenda/useSidebarDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
 
@@ -430,6 +431,7 @@ export function JourneyList({
   useEffect(() => {
     current.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
+  const sidebarDrag = useSidebarDrag("journey");
   const zones = full && journeyZones(rows).size > 1;
   return (
     <ol aria-label="Transport" className={full ? "leg-list" : "idea-list view-list"}>
@@ -455,12 +457,8 @@ export function JourneyList({
               aria-description={schedule}
               ref={active ? current : undefined}
               onClick={() => onOpen(journey)}
-              draggable={drag}
               data-hint={drag ? "Drag to a time" : undefined}
-              onDragStart={(event) => {
-                startDraftDrag(event, "transport");
-                event.dataTransfer.setData("application/x-itinit-journey", journey.id);
-              }}
+              {...sidebarDrag(journey.id, drag)}
             >
               {full ? (
                 <Departure row={row} zones={!!zones} />

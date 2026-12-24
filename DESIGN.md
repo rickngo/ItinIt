@@ -137,7 +137,7 @@ The [phone layout](#phones) applies at 600 CSS pixels and below, and on a touch 
 - **Sections.** Itinerary, Activities, Stays and Transport are tabs at the bottom. There is no sidebar.
 - **Views.** Whole trip is a list, One day and Three days are the calendar. Three days show only the start of each visit.
 - **Sheets.** Details, forms, settings and questions slide up from the bottom over a dimmed page, with the larger corners at the top. They cover at most 86% of the screen.
-- **Touch.** Holding a plan lifts it. After it is let go, a handle shows at its top and bottom. A swipe always scrolls. Buttons are 44px high where there is room, and never under 36px.
+- **Touch.** Holding a plan lifts it. After it is let go, a handle shows at its top and bottom. On a tablet, holding something in the sidebar lifts it too, to drop it on the calendar. A swipe always scrolls. Buttons are 44px high where there is room, and never under 36px.
 - **Held sideways.** The dates join the header’s row, the tabs stand at the left, and sheets slide in from the right at 380px wide. Everything else stays the same.
 - **Next bar.** During the trip, one row above the tabs shows what comes next. It is the only bar that desktop doesn’t have.
 

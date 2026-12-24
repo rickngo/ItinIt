@@ -2,7 +2,7 @@
 
 import { GripVertical } from "lucide-react";
 import type { SavedActivity } from "@/lib/model";
-import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
+import { useSidebarDrag } from "../agenda/useSidebarDrag";
 
 /** Routines such as a break, to drag onto the calendar. */
 export function ReusableActivities({
@@ -16,6 +16,7 @@ export function ReusableActivities({
   onUse: (id: string) => void;
   onManage: () => void;
 }) {
+  const sidebarDrag = useSidebarDrag("activity");
   return (
     <details className="activity-submenu general">
       <summary>
@@ -26,9 +27,7 @@ export function ReusableActivities({
           <button
             key={a.id}
             disabled={disabled}
-            draggable={!disabled}
-            onDragStart={(event) => startActivityDrag(event, a.id)}
-            onDragEnd={endActivityDrag}
+            {...sidebarDrag(a.id, !disabled)}
             onClick={() => onUse(a.id)}
           >
             <GripVertical size={14} aria-hidden="true" data-hint="Drag to a time" />

@@ -140,7 +140,7 @@
   position: relative;
 }
 @media (hover: none) {
-  .ag-board [data-ag-entry] {
+  :is(.ag-board [data-ag-entry], [data-lift]) {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
@@ -150,16 +150,34 @@
   opacity: 0.35;
 }
 .ag-ghost {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 20;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
   pointer-events: none;
 }
 .ag-ghost-card > * {
   position: relative !important;
   overflow: hidden;
   box-shadow: 0 8px 24px rgb(10 25 35 / 30%);
+}
+/* Something from the sidebar is a plain row there, and a card once it is lifted. */
+.ag-ghost-card > [data-lift] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.ag-ghost-card > [data-lift] > svg {
+  display: none;
 }
 .ag-ghost .ag-feedback {
   inset: auto auto calc(100% + 6px) 0;

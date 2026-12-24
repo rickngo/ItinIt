@@ -84,7 +84,7 @@ export function AgendaBoard({
           {children}
         </div>
       </div>
-      <div className="ag-ghost" ref={ghost} hidden={!lifted} aria-hidden="true">
+      <div className="ag-ghost" ref={ghost} popover="manual" aria-hidden="true">
         {dropTarget && (
           <span className="ag-feedback" data-conflict={feedback?.conflict}>
             {dropTarget.strip === "idea" ? (
