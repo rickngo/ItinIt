@@ -302,8 +302,8 @@ export async function database() {
     upgrade: () => migrate(db, migrations.slice(linksMigration)),
     linksOnly: () => migrate(db, migrations.slice(linksMigration, linksMigration + 1)),
     joining: () => migrate(db, migrations.slice(linksMigration + 1)),
-    listen: () =>
-      new Promise<void>((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve)),
+    listen: (on = port) =>
+      new Promise<void>((resolve, reject) => server.once("error", reject).listen(on, "127.0.0.1", resolve)),
     close: async () => {
       for (const socket of listeners.keys()) socket.terminate();
       server.close();

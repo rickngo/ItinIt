@@ -5,6 +5,8 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || localUrl;
 
 export default defineConfig({
   testDir: "./tests",
+  // The other kinds of test run in Vitest.
+  testMatch: "*.spec.ts",
   globalSetup: "./tests/globalSetup.ts",
   forbidOnly: Boolean(process.env.CI),
   // Each test plans as somebody new, so any of them can run side by side.

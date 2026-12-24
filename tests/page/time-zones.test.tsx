@@ -1,0 +1,286 @@
+import { expect, test, vi } from "vitest";
+import { agendaItems, emptyTrip, makeRange, newRow, ticketEndpoint, type Trip } from "../../lib/model";
+import { type LegPlan, saveJourney } from "../../lib/planning";
+import { row, rpc } from "../cloudFixture";
+import { plan } from "../trips";
+import {
+  click,
+  dialog,
+  field,
+  fill,
+  gone,
+  hold,
+  me,
+  open,
+  person,
+  popup,
+  reload,
+  screen,
+  select,
+  tick,
+  user,
+  viewAs,
+  visitLink,
+  waitFor,
+  within,
+} from "./app";
+
+const value = (label: string, text: string | RegExp) =>
+  waitFor(async () => expect((await field(label)).value).toMatch(text));
+const zone = "Destination time zone";
+const options = async () =>
+  within(await screen.findByRole("listbox"))
+    .getAllByRole("option")
+    .map((option) => option.textContent);
+async function newTrip() {
+  await open();
+  await click(/My trips/);
+  await click("Create trip", await dialog());
+}
+
+test("a trip needs its name, dates and time zone, and a zone is found by a part of its name", async () => {
+  await newTrip();
+  await click("Create trip", await dialog());
+  await screen.findByText("Add a trip name and destination.");
+  await fill("Trip name", "Himalayan weekend");
+  await fill("Destination", "Grandma’s cabin");
+  await click("Create trip", await dialog());
+  await screen.findByText("Choose a start and end date in order.");
+  await fill("Start date", "2027-06-10");
+  await fill("End date", "2027-06-11");
+  await click("Create trip", await dialog());
+  await screen.findByText("Choose the destination’s time zone.");
+  await fill(zone, "Kathmandu");
+  await screen.findByRole("option", { name: "Asia/Kathmandu" });
+  await user.keyboard("{ArrowDown}{Enter}");
+  await value(zone, "Asia/Kathmandu");
+  await click("Create trip", await dialog());
+  await screen.findByRole("heading", { name: "Himalayan weekend" });
+
+  await click("Edit trip");
+  await value(zone, "Asia/Kathmandu");
+  await fill(zone, "Australia Lord Howe");
+  await user.click(await screen.findByRole("option", { name: "Australia/Lord_Howe" }));
+  await click("Save changes", await dialog());
+  await gone(() => screen.queryByRole("dialog"));
+  await click("Edit trip");
+  await value(zone, "Australia/Lord_Howe");
+});
+
+test("time zones start with six suggestions, also when the browser has no list of them", async () => {
+  vi.stubGlobal("Intl", Object.assign(Object.create(Intl), { supportedValuesOf: undefined }));
+  await open();
+  await click("Edit trip");
+  await user.click(await field(zone));
+  const listed = await options();
+  // The trip's own, then the one this device is in.
+  expect(listed.slice(0, 2)).toEqual(["Asia/Tokyo", "America/Edmonton"]);
+  expect(new Set(listed).size).toBe(6);
+});
+
+test("a destination brings its time zone, or the ones to choose from", async () => {
+  await newTrip();
+  await fill("Destination", "kyo");
+  await waitFor(async () => expect((await options())[0]).toBe("Kyoto Japan"));
+  await user.keyboard("{ArrowDown}{Enter}");
+  await value("Destination", "Kyoto, Japan");
+  await value(zone, "Asia/Tokyo");
+  // Several zones, so nothing is assumed.
+  await fill("Destination", "united st");
+  await user.click(await screen.findByRole("option", { name: "United States" }));
+  await value(zone, /^$/);
+  await user.click(await field(zone));
+  expect((await options()).slice(0, 2)).toEqual(["America/New_York", "America/Chicago"]);
+  // Written out without picking it. A zone that is there already stays.
+  await fill("Destination", "Lisbon");
+  await user.click(await field("Trip name"));
+  await value(zone, "Europe/Lisbon");
+  await fill("Destination", "Tokyo");
+  await screen.findByRole("listbox");
+  await user.click(await field("Trip name"));
+  await value(zone, "Europe/Lisbon");
+});
+
+test("a time zone that arrives while its field is open is replaced by typing", async () => {
+  await newTrip();
+  const answer = hold("/api/places");
+  await fill("Destination", "Lisbon");
+  await user.click(await field(zone));
+  answer();
+  await value(zone, "Europe/Lisbon");
+  await user.keyboard("Europe/Madrid");
+  await value(zone, /^Europe\/Madrid$/);
+});
+
+test("airports entered before their list arrives get their time zones afterwards", async () => {
+  let arrive = () => {};
+  const wait = new Promise<void>((resolve) => (arrive = resolve));
+  vi.doMock("../../lib/data/airport-zones.json", async (original) => {
+    await wait;
+    return original();
+  });
+  await open();
+  await click("Transport");
+  await click("Add transport");
+  const form = await dialog("Add transport");
+  await select("Transport mode", "Flight", form);
+  await fill("From airport", "HND", form);
+  await fill("To airport", "LAX", form);
+  await value("Departure time zone", /^$/);
+  arrive();
+  await value("Departure time zone", "Asia/Tokyo");
+  await value("Arrival time zone", "America/Los_Angeles");
+  vi.doUnmock("../../lib/data/airport-zones.json");
+});
+
+test("a booking in another time zone lands on the local day, and keeps its own time when the visit moves", async () => {
+  await open();
+  await click("Add an activity on 2027-04-05");
+  await click("New activity", await popup());
+  await click("More options");
+  await fill("Name", "Gallery opening", await dialog());
+  await click("Timed", await dialog());
+  await tick("Use dates and times from booking");
+  await fill("Booking start date", "2027-04-04");
+  await fill("Booking start time", "18:30");
+  await fill("Booking start time zone", "Europe/London");
+  await fill("Booking end date", "2027-04-04");
+  await fill("Booking end time", "19:30");
+  await screen.findByText(/Apr 5 · 2:30 AM · Tokyo time/);
+  await click("Add to itinerary", await dialog());
+  const card = (day: string) =>
+    waitFor(() => {
+      const column = document.querySelector<HTMLElement>(`[data-ag-day="${day}"]`)!;
+      return within(column).getByRole("button", { name: /^Gallery opening/ });
+    });
+  expect((await card("2027-04-05")).getAttribute("aria-label")).toMatch(/2:30–3:30 AM/);
+  await user.click(await card("2027-04-05"));
+  await fill("Day", "2027-04-06", await dialog());
+  await click("Save changes", await dialog());
+  await screen.findByText(/Reserved for/);
+  expect(document.querySelector(".booking-comparison")!.textContent).toMatch(
+    /Reserved for.*London time.*New plan/,
+  );
+  await click("Confirm move");
+  await gone(() => screen.queryByRole("dialog"));
+  await reload();
+  await user.click(await card("2027-04-06"));
+  await screen.findByText("Starts · Apr 4 · 6:30 PM · London time");
+});
+
+const [tokyo, taipei, bangkok] = ["Asia/Tokyo", "Asia/Taipei", "Asia/Bangkok"] as const;
+type Stop = [date: string, time: string | undefined, zone: string];
+/** One leg of transport. Without times it only says on which day it leaves and arrives. */
+function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
+  return {
+    id: `${mode}-${date}-${from}`,
+    mode: { ...newRow(t, mode), kind: "transport", name: mode, subcategory: mode, regionId: null },
+    route: { from, to },
+    date,
+    arrivalDate,
+    departureZone: from,
+    arrivalZone: to,
+    time: time
+      ? { start: ticketEndpoint(date, time, from), end: ticketEndpoint(arrivalDate, until!, to) }
+      : undefined,
+    booked: false,
+  };
+}
+const ride = (t: Trip, ...legs: LegPlan[]) => saveJourney(t, undefined, legs);
+const dates = { startDate: "2027-06-10", endDate: "2027-06-20" };
+
+/** Alex owns the trip and goes to Taipei for two days, while Maya stays in Tokyo. */
+function sideTrip() {
+  let t = emptyTrip({ id: "fictional", title: "Clocks", destination: "Japan", ...dates, timeZone: tokyo });
+  t.travelers = [
+    { ...newRow(t, me), name: "Alex" },
+    { ...newRow(t, "maya"), name: "Maya" },
+  ];
+  const side = (from: Stop, to: Stop) => ({ ...leg(t, "Flight", from, to), travelerIds: [me] });
+  t = ride(t, side(["2027-06-11", "09:00", tokyo], ["2027-06-11", "12:00", taipei]));
+  t = ride(t, side(["2027-06-12", "18:00", taipei], ["2027-06-12", "22:00", tokyo]));
+  t = plan(t, "Hike", "2027-06-12", "09:00");
+  t = plan(t, "Museum", "2027-06-12", "10:00");
+  const id = (title: string) => agendaItems(t).find((item) => item.title === title)!.id;
+  t.splits.push({
+    ...newRow(t, "apart"),
+    title: "Apart",
+    time: makeRange("2027-06-12", "08:00", "17:00", tokyo),
+    paths: [
+      { id: "path-alex", name: "Alex", travelerIds: [me], visitIds: [id("Hike")] },
+      { id: "path-maya", name: "Maya", travelerIds: ["maya"], visitIds: [id("Museum")] },
+    ],
+  });
+  return t;
+}
+
+test("everyone's calendar follows the owner until someone else is chosen", async () => {
+  await open(sideTrip());
+  const card = (name: string) => document.querySelector(`[data-ag-day] [aria-label^="${name}"]`);
+  const says = (name: string, text: RegExp) =>
+    waitFor(() => expect(card(name)?.getAttribute("aria-label")).toMatch(text));
+  await says("Hike", /9:00–10:00 AM, .*Taipei time/);
+  await viewAs("Everyone");
+  await says("Museum", /10:00–11:00 AM · Tokyo time/);
+  await screen.findByText("Tokyo → Taipei time");
+
+  await click("View settings");
+  const follows = await field("Itinerary time");
+  expect(follows.value).toMatch(/^member-/);
+  await select("Itinerary time", "Maya");
+  await says("Hike", /9:00–10:00 AM · Taipei time/);
+  expect(card("Museum")!.getAttribute("aria-label")).not.toMatch(/· Tokyo time/);
+  expect(screen.queryByText("Tokyo → Taipei time")).toBeNull();
+  await reload();
+  await viewAs("Everyone");
+  await says("Hike", /· Taipei time/);
+});
+
+test("a view link shows the owner's clock without saying whose it is", async () => {
+  let t = sideTrip();
+  // Without times it isn't on the calendar, but it still changes the clock.
+  t = ride(t, leg(t, "Train", ["2027-06-14", undefined, tokyo], ["2027-06-15", undefined, bangkok]));
+  t = ride(t, {
+    ...leg(t, "Flight", ["2027-06-14", "09:00", tokyo], ["2027-06-14", "12:00", "Asia/Manila"]),
+    travelerIds: ["maya"],
+  });
+  await open(t);
+  expect((await row(person.n, person.id)).clockTraveler).toMatch(/^member-/);
+  const token = await rpc(person.n, "enable_link", person.id);
+  expect(JSON.stringify(await rpc(0, "read_link", token))).not.toMatch(/maya|member-/i);
+  await visitLink(token);
+  const clocks = (await screen.findByLabelText("Itinerary clock changes")).textContent;
+  expect(clocks).toContain("Tokyo → Taipei time");
+  expect(clocks).toContain("Tokyo → Bangkok time");
+  expect(clocks).not.toContain("Manila");
+});
+
+test("picked places set the time zones of a train", async () => {
+  let t = emptyTrip({
+    id: "fictional",
+    title: "Rails",
+    destination: "x",
+    ...dates,
+    timeZone: "Europe/London",
+  });
+  t.travelers = [{ ...newRow(t, me), name: "Alex" }];
+  t = plan(t, "Louvre", "2027-06-13", "10:00");
+  await open(t);
+  await click("Add transport");
+  const form = await dialog("Add transport");
+  const zones = () => form.querySelector(".leg-zones summary")!.textContent;
+  await fill("From", "london", form);
+  await user.click(await within(form).findByRole("option", { name: "London United Kingdom" }));
+  await waitFor(() => expect(zones()).toBe("London time"));
+  await fill("To", "paris", form);
+  await user.click(await within(form).findByRole("option", { name: "Paris France" }));
+  await value("To", /^Paris$/);
+  expect(zones()).toBe("London time → Paris time");
+  await fill("Departure date", "2027-06-12", form);
+  await click("Add transport", form);
+  await gone(() => screen.queryByRole("dialog"));
+  const clocks = await screen.findByLabelText("Itinerary clock changes");
+  expect(clocks.textContent).toMatch(/Arrival.*London → Paris time/);
+  const louvre = (await screen.findAllByRole("button", { name: /^Louvre/ }))[0];
+  expect(louvre.getAttribute("aria-label")).toMatch(/10:00–11:00 AM, .*Paris time/);
+});

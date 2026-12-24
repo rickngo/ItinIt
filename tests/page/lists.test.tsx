@@ -1,0 +1,337 @@
+import { expect, test } from "vitest";
+import { sampleTrip } from "../../lib/sampleTrip";
+import { lisbon, save } from "../trips";
+import {
+  button,
+  choose,
+  click,
+  dialog,
+  field,
+  fill,
+  focused,
+  gone,
+  intercept,
+  noPanel,
+  open,
+  openRow,
+  panel,
+  popup,
+  quick,
+  read,
+  reload,
+  row,
+  says,
+  screen,
+  select,
+  user,
+  waitFor,
+  within,
+} from "./app";
+
+const rows = () => [...document.querySelectorAll<HTMLElement>(".activity-row")];
+const names = () => rows().map((r) => r.querySelector(".activity-title strong")!.textContent);
+const groups = () => [...document.querySelectorAll<HTMLElement>(".activity-group button")];
+const search = (text: string) => fill("Search activities", text);
+const sorted = (name: string) => button("Sort by " + name);
+const selected = () => rows().filter((r) => r.dataset.selected === "true").length;
+async function start(trip = sampleTrip) {
+  await open(trip);
+  await click("Activities");
+}
+async function foldAll(action: "Expand all" | "Collapse all") {
+  await click(/^Group/);
+  await click(action);
+  await user.keyboard("{Escape}");
+}
+async function filter(facet: string, ...choices: string[]) {
+  await click(/^Filter/);
+  await user.click(await within(await popup()).findByRole("tab", { name: RegExp("^" + facet) }));
+  for (const name of choices) await user.click(await within(await popup()).findByRole("checkbox", { name }));
+  await user.keyboard("{Escape}");
+}
+
+test("groups, folds and search show the matching activities, and the grouping is remembered", async () => {
+  await start();
+  await choose("Group", "Region");
+  expect(groups()[0].textContent).toBe("Arashiyama 3");
+  expect(groups().at(-1)!.textContent).toMatch(/Unassigned/);
+  await sorted("Subregion");
+  await foldAll("Collapse all");
+  expect(rows()).toHaveLength(0);
+  // A search looks inside closed groups, and leaves them closed.
+  await search("Higashiyama");
+  await waitFor(() => expect(rows()).toHaveLength(3));
+  expect(groups()).toHaveLength(0);
+  await search("");
+  await waitFor(() => expect(rows()).toHaveLength(0));
+  await foldAll("Expand all");
+  await click("Card view");
+  expect(rows()).toHaveLength(17);
+  await choose("Group", "Category");
+  await click("Stays");
+  await click("Activities");
+  await button("Group: Category");
+  await reload();
+  await click("Activities");
+  await button("Group: Category");
+});
+
+test("one region offers no grouping by region, and leaves the saved choice for other trips", async () => {
+  const trip = structuredClone(sampleTrip);
+  for (const a of trip.activities) if (["activity", "food"].includes(a.kind)) a.regionId = trip.regions[0].id;
+  localStorage.setItem("itinit.group.activities.device", "region");
+  await start(trip);
+  await click("Group");
+  expect(within(await popup()).queryByRole("radio", { name: "Region" })).toBeNull();
+  expect(groups()).toHaveLength(0);
+  expect(localStorage.getItem("itinit.group.activities.device")).toBe("region");
+});
+
+test("Select all takes only the rows that are shown", async () => {
+  await start();
+  await choose("Group", "Region");
+  await foldAll("Collapse all");
+  await user.click(groups()[0]);
+  await click("Select", document.querySelector<HTMLElement>(".activity-collection")!);
+  await click("Select all shown");
+  await screen.findByText("3 selected");
+  await user.click(groups()[0]);
+  expect(await button("Edit activities")).toHaveProperty("disabled", true);
+  await user.click(groups()[1]);
+  await click("Select all shown");
+  await click("Edit activities");
+  await fill("Usual duration (min)", "47", await dialog());
+  await click("Apply changes");
+  await gone(() => screen.queryByRole("dialog"));
+  await waitFor(async () => {
+    const changed = (await read()).activities.filter((a) => a.suggestedDuration === 47);
+    expect(changed.map((a) => a.regionId)).toEqual(Array(3).fill("region-Downtown Kyoto"));
+  });
+  expect((await read()).visits).toEqual(sampleTrip.visits);
+});
+
+test("filters say how many are chosen, and clearing them keeps the grouping", async () => {
+  await start();
+  await choose("Group", "Category");
+  await filter("Status", "Planned");
+  await filter("Category", "Food & drink");
+  expect(groups()).toHaveLength(1);
+  expect(groups()[0].textContent).toContain("Food & drink");
+  await click("Filter · 2");
+  const tab = await within(await popup()).findByRole("tab", { name: /^Category/ });
+  expect(tab.textContent).toBe("Category1");
+  await click("Clear all");
+  await user.keyboard("{Escape}");
+  expect(groups()).toHaveLength(2);
+  await button("Group: Category");
+});
+
+test("filters by interest and status, and columns can be shown and hidden", async () => {
+  await start();
+  await click("Interested in Kyoto Railway Museum");
+  await waitFor(async () =>
+    expect((await button("Interested in Kyoto Railway Museum")).getAttribute("aria-pressed")).toBe("true"),
+  );
+  await filter("Interested travelers", "My interest");
+  await filter("Status", "Unplanned");
+  await filter("Interest count", "1 interested");
+  expect(names()).toEqual(["Kyoto Railway Museum"]);
+  await button("Filter · 3");
+  const duration = () => document.querySelector(".activity-row .activity-col-duration");
+  expect(duration()).toBeNull();
+  await click("Columns");
+  await user.click(await within(await popup()).findByRole("checkbox", { name: "Usual duration" }));
+  expect(duration()!.textContent).toBe("—");
+  await click("Reset columns");
+  expect(duration()).toBeNull();
+});
+
+test("a new activity stays on top until dismissed, even when it matches nothing", async () => {
+  await start();
+  await search("Kamo");
+  await filter("Subcategory", "Outdoors");
+  await click("Sort by Activity");
+  await quick("Pottery lesson");
+  await quick("Tea ceremony");
+  expect(names()).toEqual(["Tea ceremony", "Pottery lesson", "Evening on the Kamo River"]);
+  expect(screen.getAllByText("Outside current filters")).toHaveLength(2);
+  // It is no part of what Select all takes.
+  await click("Select", document.querySelector<HTMLElement>(".activity-collection")!);
+  await click("Select all shown");
+  await screen.findByText("1 selected");
+  expect((await row("Tea ceremony")).dataset.selected).toBe("false");
+  await click("Cancel", document.querySelector<HTMLElement>(".selection-bar")!);
+  expect(selected()).toBe(0);
+  await click("Dismiss");
+  expect(names()).toEqual(["Evening on the Kamo River"]);
+  expect((await field("Search activities")).value).toBe("Kamo");
+  await button("Filter · 1");
+});
+
+test("arrow keys move between rows, each with its own details", async () => {
+  await start();
+  await quick("Pottery lesson");
+  await quick("Tea ceremony");
+  const titles = () => [...document.querySelectorAll<HTMLElement>(".activity-title")];
+  titles()[0].focus();
+  await user.keyboard("{ArrowDown}");
+  await waitFor(async () => expect((await field("Name", await panel())).value).toBe("Pottery lesson"));
+  await fill("Address", "Near the river");
+  titles()[1].focus();
+  await user.keyboard("{ArrowUp}");
+  await waitFor(async () => expect((await field("Name", await panel())).value).toBe("Tea ceremony"));
+  await fill("Address", "By the park");
+  await waitFor(async () => {
+    const saved = (await read()).activities;
+    const address = (name: string) => saved.find((a) => a.name === name)!.address;
+    expect([address("Pottery lesson"), address("Tea ceremony")]).toEqual(["Near the river", "By the park"]);
+  });
+});
+
+test("a name changes in its row, and Undo brings it back", async () => {
+  await start();
+  await click("Rename Kyoto Railway Museum");
+  await fill("Name for Kyoto Railway Museum", "Railway museum");
+  await user.keyboard("{Enter}");
+  await screen.findByText(/Name saved/);
+  await row("Railway museum");
+  await click("Undo");
+  await row("Kyoto Railway Museum");
+});
+
+test("a choice that can't be stored stays for the visit and can be retried, without touching the trip", async () => {
+  await start();
+  const before = await read();
+  const write = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (!key.startsWith("itinit.group.")) return write.call(this, key, value);
+    Storage.prototype.setItem = write;
+    throw Error("Device full");
+  };
+  await choose("Group", "Region");
+  const alert = () =>
+    within(document.querySelector<HTMLElement>(".activity-collection")!).queryByRole("alert");
+  await says(alert, /save grouping/);
+  expect(groups()[0].textContent).toBe("Arashiyama 3");
+  await click("Retry");
+  await gone(alert);
+  await reload();
+  await click("Activities");
+  await button("Group: Region");
+  expect(await read()).toEqual(before);
+});
+
+test("the plus names its area, and schedules the right one of two with the same name", async () => {
+  const trip = structuredClone(sampleTrip);
+  const [first, second] = ["Kyoto Railway Museum", "Evening on the Kamo River"].map((name) =>
+    trip.activities.find((a) => a.name === name)!,
+  );
+  first.name = second.name = "Print studio";
+  await start(trip);
+  await choose("Group", "Region");
+  await click("Card view");
+  const schedule = await button(
+    "Schedule Print studio",
+    document.querySelector<HTMLElement>(`.activity-row[data-activity="${second.id}"]`)!,
+  );
+  expect(schedule.getAttribute("aria-description")).toMatch(/Downtown Kyoto/);
+  await user.click(schedule);
+  await click("Add visit");
+  await noPanel();
+  const added = (await read()).dayIdeas.filter((i) => !trip.dayIdeas.some((old) => old.id === i.id));
+  expect(added.map((i) => i.activityId)).toEqual([second.id]);
+});
+
+test("the line under a name says region and subregion, and nothing without them", async () => {
+  const trip = structuredClone(sampleTrip);
+  trip.activities.find((a) => a.name === "Matcha parfait")!.subRegion = "Hanamikoji";
+  await open(trip);
+  const line = (name: string) =>
+    [...document.querySelectorAll("#planning-sidebar .idea-card")]
+      .find((entry) => entry.textContent!.includes(name))!
+      .querySelector("small")?.textContent;
+  expect(line("Matcha parfait")).toBe("Gion · Hanamikoji");
+  expect(line("Evening on the Kamo River")).toBe("Downtown Kyoto");
+  expect(line("Kyoto Railway Museum")).toBeUndefined();
+});
+
+test("each tab shares its search with the Library, and keeps it while switching", async () => {
+  await open();
+  const library = screen.getByRole("complementary", { name: "Planning sidebar" });
+  for (const [tab, text] of [
+    ["Activities", "Kamo"],
+    ["Stays", "Hana"],
+    ["Transport", "Train"],
+  ]) {
+    await select("Library type", tab);
+    await user.clear(within(library).getByRole("textbox"));
+    await user.type(within(library).getByRole("textbox"), text);
+    await click(tab);
+    const page = document.querySelector<HTMLElement>(".ideas.full")!;
+    expect(within(page).getByRole<HTMLInputElement>("textbox").value).toBe(text);
+    if (tab === "Activities") await filter("Subcategory", "Outdoors");
+    await click("Itinerary");
+    expect(within(library).getByRole<HTMLInputElement>("textbox").value).toBe(text);
+  }
+  await select("Library type", "Activities");
+  await button("Filter · 1");
+  await within(library).findByText("Evening on the Kamo River");
+});
+
+test("interest shows the same hearts and names in the row and the panel, and survives a reload", async () => {
+  await start(save(lisbon("Lisbon interests"), "activity", "Tile museum"));
+  const heart = () => button("Interested in Tile museum");
+  const pressed = async (find: () => Promise<HTMLElement>, on: boolean) =>
+    waitFor(async () => expect((await find()).getAttribute("aria-pressed")).toBe(String(on)));
+  const described = async (find: () => Promise<HTMLElement>) =>
+    document.getElementById((await find()).getAttribute("aria-describedby")!)?.textContent;
+  await pressed(heart, false);
+  await user.click(await heart());
+  await pressed(heart, true);
+  expect(await described(heart)).toContain("You");
+  await openRow("Tile museum");
+  const inPanel = async () => button("Interested", await panel());
+  await pressed(inPanel, true);
+  expect(await described(inPanel)).toContain("You");
+  await reload();
+  await click("Activities");
+  await pressed(heart, true);
+  await openRow("Tile museum");
+  await user.click(await inPanel());
+  await pressed(inPanel, false);
+  await pressed(heart, false);
+  await reload();
+  await click("Activities");
+  await pressed(heart, false);
+});
+
+test("a failed heart says so on every tab, until the interest is loaded again", async () => {
+  await open();
+  const heart = () => button("Interested in Kyoto Railway Museum");
+  intercept((path) => {
+    if (!path.endsWith("itinit_set_activity_interest")) return;
+    intercept();
+    return Promise.resolve(Response.json({ message: "The server is full" }, { status: 500 }));
+  });
+  await waitFor(async () => expect(await heart()).toHaveProperty("disabled", false));
+  await user.click(await heart());
+  const alert = () => within(screen.getByRole("main")).queryByRole("alert");
+  await says(alert, /Something went wrong. Please try again./);
+  await click("Transport");
+  await says(() => document.querySelector(".save-state"), "Check activity interest");
+  await click("Reload interest");
+  await gone(alert);
+  await click("Itinerary");
+  expect((await heart()).getAttribute("aria-pressed")).toBe("false");
+});
+
+test("Escape in the filter window gives the cursor back to its button", async () => {
+  await start();
+  const menu = await button("Group");
+  menu.focus();
+  await user.keyboard("{Enter}");
+  await popup();
+  await user.keyboard("{Escape}");
+  await focused(menu);
+  expect(document.querySelector(".view-menu:popover-open")).toBeNull();
+});

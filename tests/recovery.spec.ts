@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { agendaItems } from "../lib/model";
 import { applyItem } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
-import { newActivity, failNextSave, loseSignals, open, read, test, write } from "./app";
+import { loseSignals, open, read, test, write } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const card = (page: Page, name: string) => page.locator(".ag-event-title").filter({ hasText: name });
@@ -37,39 +37,6 @@ for (const choice of ["Keep mine", "Use theirs"])
     await expect(button(page, "Resume")).toHaveCount(0);
   });
 
-test("a failed drag names what stayed put and can be tried again", async ({ page }) => {
-  await open(page);
-  await failNextSave(page, "The server is full");
-  const target = page.locator('[data-ag-day="2027-04-08"]');
-  await card(page, "Morning coffee").dragTo(target, { targetPosition: { x: 60, y: 500 } });
-  const alert = page.getByRole("main").getByRole("alert");
-  await expect(alert).toContainText("Couldn’t move Morning coffee. The server is full");
-  await alert.getByRole("button", { name: "Retry" }).click();
-  await expect(alert).toHaveCount(0);
-  await expect(target.locator(".ag-event-title").filter({ hasText: "Morning coffee" })).toBeVisible();
-});
-
-test("says Offline in words", async ({ page, context }) => {
-  await open(page);
-  const word = page.locator(".save-state-message");
-  await expect(word).toHaveText("Saved");
-  await context.setOffline(true);
-  await expect(word).toHaveText("Offline");
-  expect((await word.boundingBox())!.width).toBeGreaterThan(30);
-  await context.setOffline(false);
-});
-
-test("switching a new plan to transport leaves no empty draft", async ({ page }) => {
-  await open(page);
-  await newActivity(page, "2027-04-05");
-  await button(page, "More options").click();
-  await page.getByRole("combobox", { name: /^Type/ }).selectOption("transport");
-  await expect(page.getByRole("dialog", { name: "Add transport" })).toBeVisible();
-  await panel(page).getByRole("button", { name: "Cancel" }).click();
-  await expect(panel(page)).toHaveCount(0);
-  await expect(button(page, "Resume")).toHaveCount(0);
-});
-
 test("quick clicks on Next day all count", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 });
   await open(page);
@@ -83,38 +50,6 @@ test("quick clicks on Next day all count", async ({ page }) => {
   await expect.poll(left).toBe(days[2] - days[0]);
   await page.waitForTimeout(400);
   expect(await left()).toBe(days[2] - days[0]);
-});
-
-test("Escape clears the search, then closes the details panel, and never the Library", async ({ page }) => {
-  await open(page);
-  const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
-  const search = sidebar.getByRole("textbox");
-  await card(page, "Morning coffee").click();
-  await search.fill("river");
-  await search.press("Escape");
-  await expect(search).toHaveValue("");
-  await expect(panel(page)).toBeVisible();
-  await search.press("Escape");
-  await expect(panel(page)).toHaveCount(0);
-  await search.press("Escape");
-  await expect(sidebar).toBeVisible();
-});
-
-test("a crash offers a way back to the saved plan", async ({ page }) => {
-  await open(page);
-  await expect(card(page, "Morning coffee")).toBeVisible();
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem("test.crashed")) return;
-    sessionStorage.setItem("test.crashed", "1");
-    window.matchMedia = () => {
-      throw new Error("A broken screen");
-    };
-  });
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
-  await expect(page.getByText("A broken screen")).toHaveCount(0);
-  await button(page, "Try again").click();
-  await expect(card(page, "Morning coffee")).toBeVisible();
 });
 
 test("browsers are told not to show the app inside another site", async ({ request }) => {

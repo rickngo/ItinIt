@@ -1,31 +1,37 @@
 import { configDefaults, defineConfig } from "vitest/config";
 
-// The made-up cloud, on another port than the browser tests use.
-const env = {
-  FIXTURE_PORT: "3166",
-  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:3166",
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture",
-  TZ: "America/Edmonton",
-};
+const env = { NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture", TZ: "America/Edmonton" };
 Object.assign(process.env, env);
 
-/** One kind of test. Only database and page tests need the made-up cloud. */
-const kind = (name: string, cloud: boolean, more = {}) => ({
+/** One kind of test. */
+const kind = (name: string, more = {}) => ({
   extends: true as const,
-  test: {
-    name,
-    include: [`tests/${name}/**/*.test.{ts,tsx}`],
-    globalSetup: cloud ? ["tests/globalSetup.ts"] : [],
-    ...more,
-  },
+  test: { name, include: [`tests/${name}/**/*.test.{ts,tsx}`], ...more },
+});
+/** Its own made-up cloud, on another port than the browser tests use. */
+const cloud = (port: number) => ({
+  globalSetup: ["tests/globalSetup.ts"],
+  env: { FIXTURE_PORT: String(port), NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + port },
 });
 
 export default defineConfig({
   resolve: { alias: { "@": import.meta.dirname } },
+  oxc: { jsx: { runtime: "automatic" } },
   test: {
     exclude: configDefaults.exclude,
     env,
     testTimeout: 20_000,
-    projects: [kind("rules", false), kind("database", true)],
+    // A page that loads again makes a new Supabase client, which it warns about.
+    onConsoleLog: (text) => !text.includes("Multiple GoTrueClient instances"),
+    projects: [
+      kind("rules"),
+      kind("database", cloud(3166)),
+      kind("page", {
+        ...cloud(3167),
+        environment: "jsdom",
+        environmentOptions: { jsdom: { url: "http://127.0.0.1:3100/" } },
+        setupFiles: ["tests/page/browser.ts"],
+      }),
+    ],
   },
 });

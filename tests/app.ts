@@ -1,18 +1,15 @@
 import { expect, test as base, type Page } from "@playwright/test";
-import { collections, decodeTrip, newId, type Trip } from "../lib/model";
-import { row, rpc, session, uid } from "./cloudFixture";
+import { newId, type Trip } from "../lib/model";
+import { row, rpc, session } from "./cloudFixture";
+import { me, outside, type Person, readTrip, writeTrip } from "./person";
 import { copyTrip } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
 
-/** The traveler that stands for the signed-in person in a fictional trip. */
-export const me = "local-traveler";
-
-// Each test plans as somebody new. Fictional trips keep their own IDs inside the test.
-type Planner = { n: number; trip?: Trip; id: string };
-const planners = new WeakMap<Page, Planner>();
+// Each test plans as somebody new.
+const planners = new WeakMap<Page, Person>();
 let count = 0;
 export { base as test };
-export { copyTrip, row };
+export { copyTrip, me, row };
 // A second tab in the same browser is the same person on the same trip.
 function planner(page: Page) {
   const known = [page, ...page.context().pages()].map((p) => planners.get(p)).find(Boolean) ?? {
@@ -22,10 +19,6 @@ function planner(page: Page) {
   planners.set(page, known);
   return known;
 }
-
-const self = (n: number) => "member-" + uid(n);
-const outside = ({ n, id }: Planner, trip: Trip): Trip =>
-  JSON.parse(JSON.stringify(copyTrip(trip, id)).replaceAll('"' + me + '"', '"' + self(n) + '"'));
 
 /** The signed-in person's number, for calling the database as them. */
 export const account = (page: Page) => planner(page).n;
@@ -92,26 +85,12 @@ export const saved = (page: Page) =>
 
 /** The trip as the database has it now, under the test's own IDs and in its order. */
 export async function read(page: Page): Promise<Trip> {
-  const person = planner(page);
   await saved(page);
-  const { trip } = await row(person.n, person.id);
-  const copy = decodeTrip(
-    JSON.parse(JSON.stringify(trip).replaceAll(person.id, person.trip!.id).replaceAll(self(person.n), me)),
-  );
-  // The database returns records by ID.
-  for (const kind of collections) {
-    const order = person.trip![kind].map((r) => r.id);
-    const place = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
-    copy[kind].sort((a, b) => place(a.id) - place(b.id));
-  }
-  return copy;
+  return readTrip(planner(page));
 }
 
 /** Save to the same trip from somewhere else. */
-export async function write(page: Page, trip: Trip) {
-  const person = planner(page);
-  await rpc(person.n, "save_trip", outside(person, trip), (await row(person.n, person.id)).revision);
-}
+export const write = (page: Page, trip: Trip) => writeTrip(planner(page), trip);
 
 /** The next save fails on the server, once. */
 export function failNextSave(page: Page, error: string) {

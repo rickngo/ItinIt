@@ -4,6 +4,6 @@
     // A missing row fails the test by itself, so tests can index lists directly.
     "noUncheckedIndexedAccess": false
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", "**/*.tsx"],
   "exclude": []
 }

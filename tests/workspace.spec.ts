@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { chooseLook, failNextSave, menuButton, open, read, test, clickDay } from "./app";
+import { chooseLook, menuButton, open, test, clickDay } from "./app";
 import { addDays } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 
@@ -54,36 +54,6 @@ test("shares each collection's search and filters without losing the working day
   await expect(sidebar.getByText("Evening on the Kamo River")).toBeVisible();
 });
 
-test("offers General by keyboard and creates a new routine on every drop", async ({ page }) => {
-  await open(page);
-  const general = page.locator("#planning-sidebar summary").filter({ hasText: /^Reusable/ });
-  await general.press("Enter");
-  const routines = page.getByRole("group", { name: "Reusable activities" });
-  await expect(routines.getByRole("button")).toHaveText([
-    /Break\s*30 min/,
-    /Freshen Up\s*30 min/,
-    /Check In\s*15 min/,
-    /Check Out\s*15 min/,
-    /Manage/,
-  ]);
-  await general.press("Enter");
-  await expect(routines).toBeHidden();
-  await general.press("Enter");
-  await routines.getByRole("button", { name: /Check In/ }).press("Enter");
-  await expect(page.getByLabel("End time")).toHaveValue("09:15");
-  await button(page, "Cancel").click();
-  for (const date of ["2027-04-05", "2027-04-06"]) {
-    const column = page.locator('[data-ag-day="' + date + '"]');
-    await routines.getByRole("button", { name: /Break/ }).dragTo(column, {
-      sourcePosition: { x: 8, y: 8 },
-      targetPosition: { x: 40, y: 9 },
-    });
-    await expect(column.getByRole("button", { name: /^Break,.*7:00–7:30 AM/ })).toBeVisible();
-  }
-  await page.reload();
-  await expect(page.getByRole("button", { name: /^Break,.*7:00–7:30 AM/ })).toHaveCount(2);
-});
-
 test("restores device preferences and offers the sidebar on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);
@@ -107,45 +77,6 @@ test("restores device preferences and offers the sidebar on a narrow screen", as
   await expect(button(page, "Show sidebar")).toBeFocused();
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.95 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-});
-
-test("a failed save keeps the draft and never reports it saved", async ({ page }) => {
-  await open(page);
-  await button(page, "New activity").click();
-  const name = page.getByLabel("Activity name", { exact: true });
-  await name.fill("Kyoto gardens");
-  await failNextSave(page, "The server is full");
-  await button(page, "Add").click();
-  await expect(page.getByText("The server is full")).toBeVisible();
-  await expect(page.locator(".save-state")).toHaveText("Not saved");
-  await expect(name).toHaveValue("Kyoto gardens");
-  await button(page, "Retry").click();
-  await expect(page.locator(".save-state")).toHaveText("Saved");
-  await expect(page.getByText("Kyoto gardens", { exact: true })).toHaveCount(1);
-});
-
-test("keeps a failed interest update visible across tabs and reloads it without writing", async ({
-  page,
-}) => {
-  await open(page);
-  const heart = button(page, "Interested in Kyoto Railway Museum");
-  await expect(heart).toBeEnabled();
-  await page.route(
-    "**/rpc/itinit_set_activity_interest",
-    (route) => route.fulfill({ status: 500, json: { message: "The server is full" } }),
-    { times: 1 },
-  );
-  const alert = page.getByRole("main").getByRole("alert");
-  await heart.click();
-  await expect(alert).toContainText("Something went wrong. Please try again.");
-  await button(page, "Transport").click();
-  await expect(page.locator(".save-state")).toHaveText("Check activity interest");
-  await button(page, "Reload interest").click();
-  await expect(alert).toHaveCount(0);
-  await button(page, "Itinerary").click();
-  await expect(heart).toHaveAttribute("aria-pressed", "false");
-  await heart.click();
-  await expect(heart).toHaveAttribute("aria-pressed", "true");
 });
 
 test("puts the same plus right after the title on the three desktop tabs", async ({ page }) => {
@@ -314,25 +245,6 @@ test("labels rail actions on focus and keeps the header accessible with long tri
   }
   await button(page, "My trips").click();
   await expect(dialog.getByRole("button", { name: /Singapore.*Kyoto, Japan/ })).toBeVisible();
-});
-
-test("opens a saved website from the activity and its visits", async ({ page }) => {
-  await open(page);
-  await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
-  const link = page.getByRole("link", { name: "Open website" });
-  await expect(link).toHaveCount(0);
-  await button(page, "Activity details").click();
-  const website = page.getByLabel("Website", { exact: true });
-  await website.fill("javascript:alert(1)");
-  await expect(link).toHaveCount(0);
-  await website.fill("https://example.com/coffee");
-  await expect(link).toHaveAttribute("href", "https://example.com/coffee");
-  await expect(link).toHaveAttribute("target", "_blank");
-  await website.blur();
-  await expect.poll(async () => JSON.stringify(await read(page)).includes("example.com/coffee")).toBe(true);
-  await page.getByRole("button", { name: /^Morning coffee,/ }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Edit visit" })).toBeVisible();
-  await expect(link).toHaveAttribute("href", "https://example.com/coffee");
 });
 
 test("Auto changes the number of days and keeps their width nearly the same", async ({ page }) => {

@@ -38,7 +38,7 @@ npm run test:browser
 
 Start tests from a prepared trip ([tests/trips.ts](tests/trips.ts)) unless filling in the form is what you test. Tests run side by side, so each one needs its own account and trip. GitHub runs the type check, the linter and all tests on every push to `codex/beta` and `main`, with the browser tests split over three machines ([workflow](.github/workflows/checks.yml)).
 
-For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100, 3165 and 3166 free for the app and a [local cloud fixture](tests/cloudFixture.ts), one for each kind of runner. The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
+For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100, 3165, 3166 and 3167 free for the app and a [local cloud fixture](tests/cloudFixture.ts), one for each kind of runner. The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 
 To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. Build it with the fixture settings below, because every test signs in with a fictional account. The offline checks need a production build. Run the server and the tests in separate terminals.
 

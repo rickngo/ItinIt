@@ -1,5 +1,4 @@
 import { expect, type Page } from "@playwright/test";
-import { sampleTrip } from "../lib/sampleTrip";
 import { open, read, test } from "./app";
 
 test.use({ reducedMotion: "reduce" });
@@ -70,42 +69,4 @@ test("keeps two ideas with the same name separate through Anytime, drag, keyboar
   expect(
     result.visits.filter((v) => v.plan.kind === "activity" && v.plan.activityId === saved[0].id),
   ).toHaveLength(1);
-});
-
-test("shows the region and subregion, never the category, under a name", async ({ page }) => {
-  const trip = structuredClone(sampleTrip);
-  trip.activities.find((a) => a.name === "Matcha parfait")!.subRegion = "Hanamikoji";
-  await open(page, trip);
-  const line = (name: string) =>
-    page.locator("#planning-sidebar .idea-card").filter({ hasText: name }).locator("small");
-  await expect(line("Matcha parfait")).toHaveText("Gion · Hanamikoji");
-  await expect(line("Evening on the Kamo River")).toHaveText("Downtown Kyoto");
-  await expect(line("Kyoto Railway Museum")).toHaveCount(0);
-});
-
-test("searches across types and offers the corresponding creation actions", async ({ page }) => {
-  await open(page);
-  const library = page.getByRole("complementary", { name: "Planning sidebar" });
-  const type = page.getByLabel("Library type");
-  await type.selectOption("all");
-  const search = library.getByRole("textbox");
-  for (const name of ["Kyoto Railway Museum", "Hana House", "Train to Arashiyama"]) {
-    await search.fill(name);
-    await expect(library.getByText(name, { exact: true })).toBeVisible();
-  }
-  await search.fill("Nonexistent");
-  await expect(library.getByText("No matching items.")).toBeVisible();
-  await search.clear();
-  const create = button(page, "New");
-  await create.press("Enter");
-  await page.keyboard.press("Escape");
-  await expect(library).toBeVisible();
-  await expect(create).toBeFocused();
-  await create.press("Enter");
-  await library.getByRole("button", { name: "New hotel" }).press("Enter");
-  await expect(page.getByRole("dialog").getByLabel("Name", { exact: true })).toBeVisible();
-  await button(page, "Cancel").click();
-  await type.selectOption("transport");
-  await library.getByRole("button", { name: "Add transport" }).press("Enter");
-  await expect(page.getByRole("dialog", { name: "Add transport" })).toBeVisible();
 });
