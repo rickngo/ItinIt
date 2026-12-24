@@ -195,7 +195,7 @@ test("names the field that keeps a leg from being saved", () => {
     error: expect.stringContaining("before the previous arrival"),
     field: "time",
   });
-  expect(check(draft(), draft({ start: at("10:20"), end: at("11:00") })).connection).toBe("20m connection");
+  expect(check(draft(), draft({ start: at("10:20"), end: at("11:00") })).connection).toBe("20m");
 });
 
 test("a second flight goes home", () => {

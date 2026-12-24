@@ -674,28 +674,11 @@ button.activity-link,
 .activity-panel > .form > footer .outline-new {
   flex: none;
 }
-.activity-panel > .form > footer > :is(.panel-summary, .error) {
+.activity-panel > .form > footer > .error {
   flex: 1 0 100%;
   max-height: 18vh;
   overflow: auto;
   overflow-wrap: anywhere;
-}
-.panel-summary {
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  background: var(--paper);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-.panel-summary:empty {
-  display: none;
-}
-.panel-summary > :is(strong, small, div) {
-  display: block;
-  margin-top: 3px;
-}
-.panel-summary > :first-child {
-  margin-top: 0;
 }
 @container (max-width: 699px) {
   .compact-columns-note {

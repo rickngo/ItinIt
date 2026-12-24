@@ -455,12 +455,8 @@ button:disabled {
   display: flex;
   gap: 4px;
 }
-.dialog-delete,
 .required-mark {
   color: var(--alert);
-}
-.dialog-delete:not(:disabled):hover {
-  background: var(--alert-bg);
 }
 .required-mark::after {
   content: "*";
