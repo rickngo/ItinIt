@@ -38,7 +38,7 @@ Owners and editors can **Delete traveler** only for an unlinked person. Review w
 
 ## Separate plans
 
-Start a split with **Plan separately**. The card around that time shows the initials of everyone in the plan. Open it at the initials to see what the others do meanwhile, or switch between the plans on a phone or in the list. Select the names or the pencil to change who goes together. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
+Start a split with **Plan separately**. The card around that time shows the initials of everyone in the plan. Open it at the initials to see what the others do meanwhile, or switch between the plans on a phone or in the list. Select the time or the pencil to change who goes together. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
 
 ## Stays
 

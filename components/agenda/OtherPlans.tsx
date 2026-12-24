@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { isTimed } from "@/lib/model";
 import { ParentCard } from "./ParentCard";
-import { CloseSplit, planNames } from "./SplitParts";
+import { planNames, SplitPeople } from "./SplitParts";
 import { VisitCard } from "./VisitCard";
 import { during, isParent, isVisit, type SplitSpan, transportSpans } from "./agendaLayout";
 import { readOnlyPlan } from "./readOnlyPlan";
@@ -14,11 +14,17 @@ import { pathItems } from "./useSeparatePlans";
 export function OtherPlans({
   agenda,
   span,
-  onClose,
+  top,
+  room,
+  children,
 }: {
   agenda: AgendaState;
   span: SplitSpan;
-  onClose: () => void;
+  /** Where the card starts, in minutes. */
+  top: number;
+  /** How many initials fit at the edge of a plan. */
+  room: number;
+  children: ReactNode;
 }) {
   const { from, hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
   const { split, day } = span;
@@ -41,12 +47,12 @@ export function OtherPlans({
     <div className="ag-split-others">
       {plans.map(({ path, regions, rows }) => (
         <section key={path.id} aria-label={planNames(agenda, path)}>
-          <span className="ag-split-names" data-name>
-            {planNames(agenda, path)}
-          </span>
+          <div className="ag-split-edge" data-hint={planNames(agenda, path)}>
+            <SplitPeople agenda={agenda} path={path} room={room} />
+          </div>
           <div className="ag-split-plan">
             {/* The same hours as the calendar behind it. */}
-            <div style={{ top: -(span.start / 60 - from) * hourHeight - 2 }}>
+            <div style={{ top: -(top / 60 - from) * hourHeight - 2 }}>
               {rows.map((row) => {
                 const key = row.item.id + (row.legSegment ?? "");
                 if (isParent(row))
@@ -61,7 +67,7 @@ export function OtherPlans({
           </div>
         </section>
       ))}
-      <CloseSplit onClose={onClose} />
+      {children}
     </div>
   );
 }

@@ -18,11 +18,10 @@ export function periodLabel({ preview }: AgendaState, { split, start, end, last 
   return `until ${formatDate(localEndpoint(split.time.end).date)} · ${formatTime(clockFields(split.time).endTime)}`;
 }
 
-/** The split icon with the initials of everyone in the plan on screen, as many as fit. */
-export function SplitMark({ agenda, span, room }: { agenda: AgendaState; span: SplitSpan; room: number }) {
-  const { labels, overview, shownPath, trip } = agenda;
+/** The initials of everyone in a plan, as many as fit. */
+export function SplitPeople({ agenda, path, room }: { agenda: AgendaState; path: Path; room: number }) {
+  const { labels, trip } = agenda;
   const photos = useTravelerPhotos();
-  const path = shownPath(span.split);
   const people = path.travelerIds.length
     ? path.travelerIds.map((id) => ({
         id,
@@ -32,14 +31,24 @@ export function SplitMark({ agenda, span, room }: { agenda: AgendaState; span: S
   const shown = people.length > room ? Math.max(0, room - 1) : people.length;
   return (
     <>
-      <SplitDown size={14} aria-hidden="true" />
-      {!overview &&
-        people.slice(0, shown).map((p) => <Avatar key={p.id} small name={p.name} photo={photos.get(p.id)} />)}
-      {!overview && room > 0 && shown < people.length && (
+      {people.slice(0, shown).map((p) => (
+        <Avatar key={p.id} small name={p.name} photo={photos.get(p.id)} />
+      ))}
+      {room > 0 && shown < people.length && (
         <span className="ag-split-more" aria-hidden="true">
           +{people.length - shown}
         </span>
       )}
+    </>
+  );
+}
+
+/** The split icon with the initials of everyone in the plan on screen. */
+export function SplitMark({ agenda, span, room }: { agenda: AgendaState; span: SplitSpan; room: number }) {
+  return (
+    <>
+      <SplitDown size={14} aria-hidden="true" />
+      {!agenda.overview && <SplitPeople agenda={agenda} path={agenda.shownPath(span.split)} room={room} />}
     </>
   );
 }

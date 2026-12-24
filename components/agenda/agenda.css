@@ -433,9 +433,10 @@ button.ag-split-edge:hover {
   width: 32px;
   transform: none;
 }
-/* Opened, the card grows upward around the names, and sideways over the next day. */
+/* Opened, the card grows upward around the time, and sideways over the next day. */
 .ag-split[data-side] {
-  --lift: 40px;
+  --head: 36px;
+  --lift: calc(var(--head) + var(--rise));
   z-index: 8;
   pointer-events: auto;
 }
@@ -459,12 +460,13 @@ button.ag-split-edge:hover {
 }
 .ag-split > .ag-split-header {
   position: absolute;
-  inset: calc(-1 * var(--lift)) 0 100%;
+  inset: calc(-1 * var(--lift)) 0 auto;
+  height: var(--head);
   padding: 0 4px;
 }
 /* On a narrow day the switch reaches over the days beside it. */
 .ag-split[data-side="switch"] {
-  --lift: 42px;
+  --head: 42px;
 }
 .ag-split[data-side="switch"] > .ag-split-frame {
   inset: calc(-1 * var(--lift)) 0 0;
@@ -481,29 +483,20 @@ button.ag-split-edge:hover {
   left: calc(-1 * var(--others));
 }
 .ag-split-header > :is(button, div):not(.tool, .toggle) {
-  display: grid;
   min-width: 0;
-  padding: 2px 6px;
+  padding: 4px 6px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
   color: inherit;
-  text-align: left;
-  line-height: 1.25;
-}
-.ag-split-header > button:not(.tool):hover {
-  background: color-mix(in srgb, var(--split-ink) 10%, transparent);
-}
-.ag-split-header small {
-  color: inherit;
-  font-size: 0.75rem;
-}
-.ag-split :is([data-name], .ag-split-names) {
   overflow: hidden;
   font-size: 0.8125rem;
   font-weight: 660;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ag-split-header > button:not(.tool):hover {
+  background: color-mix(in srgb, var(--split-ink) 10%, transparent);
 }
 .ag-split-header .toggle {
   flex: 1;
@@ -524,6 +517,25 @@ button.ag-split-edge:hover {
 }
 .ag-split-header .toggle span + span {
   display: none;
+}
+.ag-split[data-side="left"] .tool {
+  margin-left: auto;
+}
+/* Three plans or more keep their first names whole, and the switch scrolls when they don’t fit. */
+.ag-split-header .toggle:has(> :nth-child(3)) {
+  overflow-x: auto;
+  scrollbar-width: none;
+  & > button {
+    flex-shrink: 0;
+    flex-basis: auto;
+    padding-inline: 6px;
+  }
+  & span:has(+ span) {
+    display: none;
+  }
+  & span + span {
+    display: inline;
+  }
 }
 @container (width < 220px) {
   .ag-split-header .toggle span:has(+ span) {
@@ -553,20 +565,17 @@ button.ag-split-edge:hover {
 .ag-split-others > section {
   display: flex;
   flex: 1 1 0;
-  flex-direction: column;
   min-width: 0;
+  padding-top: var(--head);
   border-left: 1px dashed var(--split-line);
 }
 .ag-split[data-side="left"] section {
   border-right: 1px dashed var(--split-line);
   border-left: 0;
 }
-.ag-split-names {
-  flex: 0 0 var(--lift);
-  padding: 4px 8px;
-}
-.ag-split-others > section:last-of-type > .ag-split-names {
-  padding-right: 36px;
+.ag-split-others .ag-split-edge {
+  flex: none;
+  margin-top: var(--rise);
 }
 .ag-split-others > .tool {
   position: absolute;
@@ -576,6 +585,7 @@ button.ag-split-edge:hover {
 .ag-split-plan {
   position: relative;
   flex: 1;
+  margin-right: 3px;
   overflow: clip;
 }
 .ag-split-plan > div {

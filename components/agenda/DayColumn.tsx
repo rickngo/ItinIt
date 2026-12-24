@@ -138,7 +138,15 @@ export function DayColumn({
           onAdd?.(day, minuteTime(list ? planningStart : timeAtY(event.currentTarget, event.clientY)));
       }}
     >
-      {!list && periods.map((w) => <SplitCard key={w.split.id} agenda={agenda} span={w} />)}
+      {!list &&
+        periods.map((w) => (
+          <SplitCard
+            key={w.split.id}
+            agenda={agenda}
+            span={w}
+            top={Math.min(w.start, ...visible.filter((row) => during(row, w)).map((row) => row.start))}
+          />
+        ))}
       {proposed !== undefined && feedback && (
         <div
           className="ag-proposal"

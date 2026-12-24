@@ -12,16 +12,19 @@ import { useLiftScroll } from "./useLiftScroll";
 import type { OpenSplit } from "./useSeparatePlans";
 
 /** The narrowest that another plan's cards stay readable. */
-const readable = 130;
+const readable = 130 + splitEdge;
 
 /** What a switch needs for its names and buttons. */
 const switchWidth = 300;
 
 /** Where a switch wider than its day fits. */
-function findSwitch(column: HTMLElement): Pick<OpenSplit, "side" | "width" | "back"> {
+function findSwitch(column: HTMLElement, plans: number): Pick<OpenSplit, "side" | "width" | "back"> {
   const day = column.getBoundingClientRect();
-  const { right } = column.closest(".ag-scroll")!.getBoundingClientRect();
-  const width = Math.max(0, switchWidth - day.width);
+  const box = column.closest(".ag-scroll")!;
+  const { right, width: view } = box.getBoundingClientRect();
+  const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
+  const wanted = Math.min(Math.max(switchWidth, 84 + plans * 76), view - gutter);
+  const width = Math.max(0, wanted - day.width);
   return { side: "switch", width, back: day.right + width > right };
 }
 
@@ -33,17 +36,26 @@ function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" |
   const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
   const right = view.left + box.clientWidth - panelCover(box) - day.right;
   const left = day.left - view.left - gutter;
-  const wanted = others * Math.max(readable, Math.min(240, day.width - splitEdge));
+  const wanted = others * Math.max(readable, Math.min(240 + splitEdge, day.width));
   if (right >= wanted) return { side: "right", width: wanted };
   if (left >= wanted) return { side: "left", width: wanted };
   const most = Math.max(left, right);
   if (most >= others * readable) return { side: right >= left ? "right" : "left", width: most };
-  if (day.width >= (others + 1) * readable - splitEdge) return { side: "over", width: 0 };
-  return findSwitch(column);
+  if (day.width >= (others + 1) * readable) return { side: "over", width: 0 };
+  return findSwitch(column, others + 1);
 }
 
 /** Separate plans on the grid: a card around one plan, which opens to show the others. */
-export function SplitCard({ agenda, span }: { agenda: AgendaState; span: SplitSpan }) {
+export function SplitCard({
+  agenda,
+  span,
+  top,
+}: {
+  agenda: AgendaState;
+  span: SplitSpan;
+  /** The start of the first visit in the period, which can be before it. The open card reaches above that. */
+  top: number;
+}) {
   const { from, hourHeight, isOpen, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
   const { overview, pick, preview, readOnly, selecting, settings, shownPath, showPath } = agenda;
   const { split, start, day, last } = span;
@@ -98,12 +110,13 @@ export function SplitCard({ agenda, span }: { agenda: AgendaState; span: SplitSp
   function toggle() {
     if (open) return close(true);
     const column = card.current!.closest<HTMLElement>(".ag-column")!;
-    const place =
-      settings.phone || onPublicGroup ? findSwitch(column) : findRoom(column, split.paths.length - 1);
+    const plans = split.paths.length;
+    const place = settings.phone || onPublicGroup ? findSwitch(column, plans) : findRoom(column, plans - 1);
     openSplit({ id: split.id, day, ...place });
   }
 
-  const mark = <SplitMark agenda={agenda} span={span} room={Math.floor((height - 24) / 21)} />;
+  const room = Math.floor((height - 24) / 21);
+  const mark = <SplitMark agenda={agenda} span={span} room={room} />;
   const side = open ? opened!.side : undefined;
   return (
     <div
@@ -117,6 +130,7 @@ export function SplitCard({ agenda, span }: { agenda: AgendaState; span: SplitSp
         {
           top: (start / 60 - from) * hourHeight + 2,
           height,
+          "--rise": ((start - top) / 60) * hourHeight + "px",
           "--share": 100 / split.paths.length + "%",
           "--others": (open ? opened!.width : 0) + "px",
         } as CSSProperties
@@ -133,7 +147,7 @@ export function SplitCard({ agenda, span }: { agenda: AgendaState; span: SplitSp
           type="button"
           className="ag-split-edge"
           aria-label={label}
-          data-hint={open ? undefined : names}
+          data-hint={names}
           aria-expanded={selecting ? undefined : open}
           {...pick(split.id)}
           onClick={toggle}
@@ -146,15 +160,16 @@ export function SplitCard({ agenda, span }: { agenda: AgendaState; span: SplitSp
           {side === "switch" ? (
             <SplitSwitch agenda={agenda} span={span} />
           ) : canEdit ? (
-            <button type="button" aria-label="Edit separate plans" onClick={() => onEditSplit!(split.id)}>
-              <span data-name>{names}</span>
-              <small>{period}</small>
+            <button
+              type="button"
+              aria-label="Edit separate plans"
+              data-hint="Edit separate plans"
+              onClick={() => onEditSplit!(split.id)}
+            >
+              {period}
             </button>
           ) : (
-            <div>
-              <span data-name>{names}</span>
-              <small>{period}</small>
-            </div>
+            <div>{period}</div>
           )}
           {side === "switch" && canEdit && (
             <button
@@ -167,10 +182,14 @@ export function SplitCard({ agenda, span }: { agenda: AgendaState; span: SplitSp
               <Pencil size={16} />
             </button>
           )}
-          {side === "switch" && <CloseSplit onClose={() => close(true)} />}
+          {(side === "switch" || side === "left") && <CloseSplit onClose={() => close(true)} />}
         </div>
       )}
-      {open && side !== "switch" && <OtherPlans agenda={agenda} span={span} onClose={() => close(true)} />}
+      {open && side !== "switch" && (
+        <OtherPlans agenda={agenda} span={span} top={top} room={room}>
+          {side !== "left" && <CloseSplit onClose={() => close(true)} />}
+        </OtherPlans>
+      )}
       {last && !open && !selecting && !readOnly && onResizeSplit && (
         <ResizeHandle agenda={agenda} span={span} />
       )}

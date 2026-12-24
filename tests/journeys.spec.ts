@@ -3,7 +3,7 @@ import { account, open, read, signIn, test as base, tripId, viewAs, viewer } fro
 import { email, fixtureUrl, login, rpc } from "./cloudFixture";
 import { makeRange, newRow, validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
-import { lisbon, plan } from "./trips";
+import { lisbon, plan, threeApart } from "./trips";
 
 // The second person plans in a separate browser, as a friend would.
 const test = base.extend<{ friend: Page }>({
@@ -325,6 +325,29 @@ test("two groups plan separately, see each side, and come back together", async 
   for (const name of ["Tile museum", "Riverside walk", "Lunch together"])
     await expect(visit(page, name)).toBeVisible();
   await expect(header).toHaveCount(0);
+});
+
+test("on the last day three separate plans open to the left, below their time", async ({ page }) => {
+  await open(page, threeApart);
+  const header = page.getByRole("button", { name: /^Separate plans for/ });
+  await header.scrollIntoViewIfNeeded();
+  const train = visit(page, "Train to the airport");
+  const own = (await train.boundingBox())!;
+  await header.click();
+  for (const name of ["Maya", "Sam"]) {
+    const plan = page.getByRole("region", { name, exact: true });
+    await expect(plan).toBeInViewport({ ratio: 1 });
+    await expect(plan.locator(".ag-split-edge")).toHaveText(name[0]!);
+    const { x, width } = (await plan.boundingBox())!;
+    expect(x + width).toBeLessThanOrEqual(own.x);
+  }
+  // The train starts before the plans separate, and doesn't cover the time.
+  const time = page.getByRole("button", { name: "Edit separate plans" });
+  await expect(time).toHaveText("11:00 AM–1:00 PM");
+  const { y, height } = (await time.boundingBox())!;
+  expect(y + height).toBeLessThanOrEqual((await train.boundingBox())!.y);
+  await button(page, "Close separate plans").click();
+  await expect(header).toHaveAttribute("aria-expanded", "false");
 });
 
 test("a two-week trip for six opens, and shows each of them their own plans in both views", async ({
