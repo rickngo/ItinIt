@@ -50,7 +50,6 @@ export function emptyTrip({ id, title, destination, startDate, endDate, timeZone
     activities: [],
     dayIdeas: [],
     visits: [],
-    blocks: [],
     stays: [],
     journeys: [],
     nightOverrides: [],

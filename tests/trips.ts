@@ -27,3 +27,33 @@ export function save(trip: Trip, kind: SavedActivity["kind"], ...names: string[]
 /** The same plans under a new ID, so that tests can share a database. */
 export const copyTrip = (trip: Trip, id = newId()): Trip =>
   JSON.parse(JSON.stringify(trip).replaceAll(trip.id, id));
+
+/** The trip as it was saved while an outing was a record of its own, before parent activities. */
+export function withOutings(trip: Trip) {
+  const { visits, activities, dayIdeas, ...rest } = structuredClone(trip);
+  const parents = visits.filter((v) => v.holds);
+  const activityOf = (v: Trip["visits"][number]) =>
+    activities.find((a) => v.plan.kind === "activity" && a.id === v.plan.activityId)!;
+  const outings = new Set(parents.map(activityOf));
+  return {
+    ...rest,
+    categories: [],
+    activities: activities.filter((a) => !outings.has(a)),
+    blocks: parents.map((v) => ({
+      id: v.id,
+      tripId: v.tripId,
+      revision: v.revision,
+      time: v.time,
+      title: activityOf(v).name,
+      regionId: activityOf(v).regionId,
+    })),
+    visits: visits
+      .filter((v) => !v.holds)
+      .map(({ parentId, ...v }) => ({ ...v, regionBlockId: parentId ?? null })),
+    dayIdeas: dayIdeas.map((i) =>
+      i.placement.kind === "parent"
+        ? { ...i, placement: { kind: "region", blockId: i.placement.parentId } }
+        : i,
+    ),
+  };
+}

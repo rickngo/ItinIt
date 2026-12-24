@@ -72,9 +72,7 @@ export function useVisitEdits({
     const next = applyItem(base, item, editor?.travelerId ?? travelerId);
     let occurrence: AgendaItem | undefined;
     if (item.date) {
-      const previous = new Set(
-        [...base.visits, ...base.dayIdeas, ...base.stays, ...base.blocks].map((row) => row.id),
-      );
+      const previous = new Set([...base.visits, ...base.dayIdeas, ...base.stays].map((row) => row.id));
       occurrence = agendaItems(next).find((row) => row.id === item.id || !previous.has(row.id));
       if (tab !== "agenda" && item.category !== "activity" && item.category !== "food")
         occurrence = undefined;
@@ -108,25 +106,22 @@ export function useVisitEdits({
   };
   /** A saved form is no longer needed. Leave whatever was opened since alone. */
   const sentForm = (editor: VisitEditor) => panels.discard({ ...editor, saving: true });
-  const move = async (id: string, day: string, time?: string, blockId?: string, origin?: "drag") => {
+  const move = async (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => {
     const planned = entries.find((item) => item.id === id);
     const name = planned
       ? commitmentName(planned)
       : (trip.activities.find((a) => a.id === id)?.name ?? "this");
     let retry: (() => void) | undefined;
     try {
-      const next = moveEntry(trip, id, day, time, blockId, undefined, travelerId);
-      retry = () => void move(id, day, time, blockId, origin);
+      const next = moveEntry(trip, id, day, time, parentId, undefined, travelerId);
+      retry = () => void move(id, day, time, parentId, origin);
       const placed = agendaItems(next).find(
-        (i) =>
-          i.id === id ||
-          (i.kind !== "block" && i.activityId === id && !entries.some((old) => old.id === i.id)),
+        (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
       );
       const applied = await commitEdit(next, trip, {
         adjust: (visit) => {
           const original = entries.find((item) => item.id === id);
-          if (original?.kind === "block" || (original?.kind === "visit" && original.departure))
-            return edit(id);
+          if (original?.kind === "visit" && (original.holds || original.departure)) return edit(id);
           const fromIdea = original?.kind === "idea";
           show({
             kind: "item",
@@ -137,7 +132,8 @@ export function useVisitEdits({
         },
         background: true,
         shown: () => {
-          if (placed?.kind === "idea" && !placed.blockId && !agenda.anytime) agenda.change({ anytime: true });
+          if (placed?.kind === "idea" && !placed.parentId && !agenda.anytime)
+            agenda.change({ anytime: true });
           if (origin !== "drag") jump(day, placed?.id);
         },
       });

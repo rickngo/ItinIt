@@ -80,19 +80,19 @@ test("moving a booked visit compares the reservation with the new plan", () => {
   ]);
 });
 
-test("moving an outing counts the visits it carries, with their bookings", () => {
+test("moving a parent activity counts the visits it carries, with their bookings", () => {
   const base = structuredClone(sampleTrip);
-  expect(editQuestions(base, moveEntry(base, "outing-gion", monday, "17:00"))).toMatchObject([
-    { kind: "outing", count: 1, booked: 0, changes: [] },
+  expect(editQuestions(base, moveEntry(base, "explore-gion", monday, "17:00"))).toMatchObject([
+    { kind: "parent", count: 1, booked: 0, changes: [] },
   ]);
-  const walk = base.visits.find((v) => v.regionBlockId)!;
+  const walk = base.visits.find((v) => v.parentId)!;
   if (walk.plan.kind !== "activity") throw Error();
   walk.bookings = [{ activityId: walk.plan.activityId, reference: "TEST" }];
-  expect(editQuestions(base, moveEntry(base, "outing-gion", monday, "17:00"))).toMatchObject([
-    { kind: "outing", count: 1, booked: 1, changes: [{ name: "Walk through Gion" }] },
+  expect(editQuestions(base, moveEntry(base, "explore-gion", monday, "17:00"))).toMatchObject([
+    { kind: "parent", count: 1, booked: 1, changes: [{ name: "Walk through Gion" }] },
   ]);
   base.visits = base.visits.filter((v) => v !== walk);
-  expect(kinds(base, moveEntry(base, "outing-gion", monday, "17:00"))).toEqual([]);
+  expect(kinds(base, moveEntry(base, "explore-gion", monday, "17:00"))).toEqual([]);
 });
 
 test("an overlap is asked about once, after the booking", () => {

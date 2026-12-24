@@ -349,7 +349,6 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
       time: range(start, end),
       plan: { kind: "activity", activityId },
       bookings: id === "art" ? [{ activityId, reference: "Fictional" }] : [],
-      regionBlockId: null,
     });
   }
   trip.splits.push({
@@ -370,7 +369,6 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
       candidateActivityIds: [first, second],
       primaryActivityId: null,
     },
-    regionBlockId: null,
     bookings: [{ activityId: second }],
   });
   validateTrip(trip);

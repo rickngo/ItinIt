@@ -33,23 +33,24 @@ function splitTrip() {
   });
 }
 
-test("an outing and its selected child travel once, including untimed stops and reservations", () => {
+test("a parent activity and its selected child travel once, including untimed stops and reservations", () => {
   const t = structuredClone(sampleTrip);
-  const v = t.visits[3];
+  const v = t.visits.find((v) => v.parentId)!;
   if (v.plan.kind !== "activity") throw Error();
   v.bookings = [{ activityId: v.plan.activityId, reference: "TEST" }];
-  const ids = [v.id, "outing-gion", v.id];
+  const ids = [v.id, "explore-gion", v.id];
   const next = changeSelection(t, ids, { kind: "shift", minutes: 45 });
   expect(visit(next, v.id)).toMatchObject({ time: "16:15", endTime: "17:45", ticketTime: v.time });
   expect(visit(next, "idea-matcha").time).toBeNull();
   const copy = changeSelection(t, ids, { kind: "duplicate", date: "2027-04-09" });
-  const b = copy.blocks.at(-1)!;
-  expect(copy.visits).toHaveLength(t.visits.length + 1);
-  expect(copy.visits.at(-1)).toMatchObject({ plan: v.plan, regionBlockId: b.id, bookings: [] });
-  expect(copy.dayIdeas.at(-1)?.placement).toEqual({ kind: "region", blockId: b.id });
-  expect(() => changeSelection(t, [v.id], { kind: "shift", minutes: 90 })).toThrow(/outing/);
+  const parent = copy.visits.at(-1)!;
+  expect(copy.visits).toHaveLength(t.visits.length + 2);
+  expect(parent.holds).toBe(true);
+  expect(copy.visits.at(-2)).toMatchObject({ plan: v.plan, parentId: parent.id, bookings: [] });
+  expect(copy.dayIdeas.at(-1)?.placement).toEqual({ kind: "parent", parentId: parent.id });
+  expect(() => changeSelection(t, [v.id], { kind: "shift", minutes: 90 })).toThrow(/parent activity/);
   const removed = changeSelection(t, ids, { kind: "remove" });
-  expect(removed.blocks).toHaveLength(0);
+  expect(removed.visits.some((v) => v.holds)).toBe(false);
   expect(removed.dayIdeas.some((i) => i.id === "idea-matcha")).toBe(false);
   expect(removed.activities).toEqual(t.activities);
   expect(changeReview(t, removed).bookings.join()).toContain("TEST");

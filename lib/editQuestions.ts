@@ -8,7 +8,6 @@ import {
   transportLeg,
   travelerNames,
   type AgendaItem,
-  type TimedItem,
   type VisitItem,
   type TimedVisit,
   type TimeRange,
@@ -23,8 +22,8 @@ export type EditQuestion =
   | { kind: "stay"; name: string; current: string; proposed: string; reservations: string[] }
   | { kind: "attendance"; bookings: string[] }
   | { kind: "bookings"; changes: BookingChange[] }
-  | { kind: "outing"; count: number; booked: number; changes: BookingChange[] }
-  | { kind: "overlap"; visit: TimedItem; commitments: TimedItem[] };
+  | { kind: "parent"; count: number; booked: number; changes: BookingChange[] }
+  | { kind: "overlap"; visit: VisitItem; commitments: VisitItem[] };
 
 type Context = {
   /** The names that the itinerary shows for its travelers. */
@@ -72,18 +71,19 @@ function retimed<T extends Timed>(before: T[], after: T[]) {
 
 /**
  * What the traveler should confirm before `next` replaces `base`, in the order to ask:
- * booked stays, attendance, booked visits, a moved outing, then overlaps.
+ * booked stays, attendance, booked visits, a moved parent activity, then overlaps.
  */
 export function editQuestions(base: Trip, next: Trip, context: Context = {}): EditQuestion[] {
   const before = agendaItems(base);
   const planned = agendaItems(next);
+  const movedVisits = retimed(base.visits, next.visits);
   const edit: Edit = {
     ...context,
     base,
     next,
     before,
     planned,
-    movedVisits: retimed(base.visits, next.visits),
+    movedVisits,
     regrouped: visitsIn(planned).filter((item) => {
       const old = byId(visitsIn(before), item.id);
       if (!old) return false;
@@ -91,18 +91,24 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       return !samePeople(attended, item.attendeeIds);
     }),
   };
-  const outing = base.blocks.find((block) => {
-    const after = byId(next.blocks, block.id);
-    return after && after.time.start.instant !== block.time.start.instant;
+  // The visits inside move with it, unless only its start was dragged.
+  const parent = base.visits.find((visit) => {
+    const after = byId(next.visits, visit.id);
+    return (
+      visit.holds &&
+      after?.holds &&
+      after.time.start.instant !== visit.time.start.instant &&
+      movedVisits.some((v) => v.parentId === visit.id)
+    );
   });
   const changes = bookingChanges(edit);
   return [
     ...stayQuestions(edit),
     ...attendanceQuestions(edit),
-    // Moving an outing asks about its bookings in the same question.
-    ...(outing ? outingQuestions(edit, outing.id, changes) : []),
-    ...(!outing && changes.length ? [{ kind: "bookings", changes } as const] : []),
-    ...overlapQuestions(edit, outing?.id),
+    // Moving a parent activity asks about its bookings in the same question.
+    ...(parent ? [parentQuestion(edit, parent.id, changes)] : []),
+    ...(!parent && changes.length ? [{ kind: "bookings", changes } as const] : []),
+    ...overlapQuestions(edit, parent?.id),
   ];
 }
 
@@ -184,20 +190,17 @@ function attendanceQuestions({
   return bookings.length ? [{ kind: "attendance", bookings }] : [];
 }
 
-function outingQuestions({ base }: Edit, outingId: string, changes: BookingChange[]): EditQuestion[] {
-  const visits = base.visits.filter((v) => v.regionBlockId === outingId);
-  if (!visits.length) return [];
-  return [
-    {
-      kind: "outing",
-      count: visits.length,
-      booked: visits.filter((v) => v.bookings.length).length,
-      changes,
-    },
-  ];
+function parentQuestion({ base }: Edit, parentId: string, changes: BookingChange[]): EditQuestion {
+  return {
+    kind: "parent",
+    count: base.visits.filter((v) => v.parentId === parentId).length,
+    booked: base.visits.filter((v) => (v.parentId === parentId || v.id === parentId) && v.bookings.length)
+      .length,
+    changes,
+  };
 }
 
-function overlapQuestions(edit: Edit, outingId?: string): EditQuestion[] {
+function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {
   const { base, next, before, planned, movedVisits, regrouped } = edit;
   // A change of travelers can make a visit overlap without moving it.
   const newlyOverlapping = regrouped.filter(
@@ -205,22 +208,21 @@ function overlapQuestions(edit: Edit, outingId?: string): EditQuestion[] {
       !byId(movedVisits, item.id) &&
       item.conflictIds.some((id) => !byId(visitsIn(before), item.id)?.conflictIds.includes(id)),
   );
-  const askedForOuting = new Set<string>();
+  const askedForParent = new Set<string>();
   const askedPairs = new Set<string>();
   const questions: EditQuestion[] = [];
-  for (const { id } of [...movedVisits, ...retimed(base.blocks, next.blocks), ...newlyOverlapping]) {
+  for (const { id } of [...movedVisits, ...newlyOverlapping]) {
     const visit = byId(planned.filter(isTimed), id);
-    // An outing and the visits it carries can overlap the same commitment.
-    // Ask about it once, and still ask about what only the outing overlaps.
+    // A parent activity and the visits it carries can overlap the same commitment.
+    // Ask about it once, and still ask about what only the parent overlaps.
     const conflictIds = (visit?.conflictIds ?? []).filter((other) => {
       const pair = JSON.stringify([other, id].sort());
-      if (askedPairs.has(pair) || (visit?.kind === "block" && askedForOuting.has(other))) return false;
+      if (askedPairs.has(pair) || (visit?.holds && askedForParent.has(other))) return false;
       askedPairs.add(pair);
       return true;
     });
     if (!visit || !conflictIds.length) continue;
-    if (visit.kind === "visit" && visit.blockId === outingId)
-      conflictIds.forEach((other) => askedForOuting.add(other));
+    if (parentId && visit.parentId === parentId) conflictIds.forEach((other) => askedForParent.add(other));
     questions.push({
       kind: "overlap",
       visit,

@@ -130,7 +130,6 @@ export function saveJourney(trip: Trip, original: Journey | undefined, plans: Le
       bookings: booking ? [booking] : [],
       time: { start: { ...start, localZone: start.zone }, end },
       flightTime: flight ? (unchangedTime && existing?.flightTime) || ticketTime : undefined,
-      regionBlockId: null,
     });
     return leg;
   });

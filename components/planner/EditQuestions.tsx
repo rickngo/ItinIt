@@ -8,7 +8,7 @@ import {
   endpointLabel,
   formatDate,
   formatTime,
-  type TimedItem,
+  type VisitItem,
   localEndpoint,
   timeMinutes,
 } from "@/lib/model";
@@ -33,8 +33,8 @@ export function useEditQuestions() {
   };
 }
 
-function commitmentTime(item: TimedItem) {
-  if (item.kind === "visit" && item.departure && item.arrival)
+function commitmentTime(item: VisitItem) {
+  if (item.departure && item.arrival)
     return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
   const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
   const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
@@ -126,12 +126,12 @@ function AttendanceQuestion({
   );
 }
 
-function OutingQuestion({
+function ParentQuestion({
   question: { count, booked, changes },
   answer,
   onError,
 }: {
-  question: Question<"outing">;
+  question: Question<"parent">;
   answer: (reply: Reply) => void;
   onError: (e: unknown) => void;
 }) {
@@ -163,7 +163,7 @@ function OutingQuestion({
             }
           }}
         >
-          Move outing
+          Move
         </button>
       </footer>
     </div>
@@ -207,8 +207,8 @@ function questionTitle(question: EditQuestion) {
       return "Review confirmed bookings";
     case "bookings":
       return "Move a booked visit?";
-    case "outing":
-      return "Move outing?";
+    case "parent":
+      return "Move parent activity?";
     case "overlap":
       return commitmentName(question.visit) + " overlaps";
   }
@@ -229,7 +229,7 @@ export function EditQuestionDialog({
         <BookingQuestion question={question} answer={answer} />
       )}
       {question.kind === "attendance" && <AttendanceQuestion question={question} answer={answer} />}
-      {question.kind === "outing" && <OutingQuestion question={question} answer={answer} onError={onError} />}
+      {question.kind === "parent" && <ParentQuestion question={question} answer={answer} onError={onError} />}
       {question.kind === "overlap" && <OverlapQuestion question={question} answer={answer} />}
     </Dialog>
   );

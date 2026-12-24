@@ -1,13 +1,20 @@
 /** Reading a trip from the database, including trips saved before later additions. */
 import { z } from "zod";
 import { sharedClock } from "./clock";
+import { withoutOutings } from "./outings";
 import { pathFor } from "./people";
 import { id, range, type Trip, tripSchema } from "./schema";
 import { isTrip } from "./validate";
 
 export function decodeTrip(value: unknown): Trip {
   if (value && typeof value === "object" && "schemaVersion" in value && value.schemaVersion === 2) {
-    const normalized: unknown = { travelers: [], splits: [], journeys: [], nightOverrides: [], ...value };
+    const normalized: unknown = withoutOutings({
+      travelers: [],
+      splits: [],
+      journeys: [],
+      nightOverrides: [],
+      ...value,
+    });
     if (isTrip(normalized)) {
       // Earlier rosters could have unassigned people. Give them the original
       // plan, retaining unstaffed paths for review without inventing guests.
@@ -29,8 +36,8 @@ export function decodeTrip(value: unknown): Trip {
   throw Error("The saved trip could not be read.");
 }
 
-/** A trip as the database saves it. It still requires the list of custom categories, which trips no longer have. */
-export const encodeTrip = (trip: Trip) => ({ ...trip, categories: [] });
+/** A trip as the database saves it. It still requires the lists of custom categories and outings, which trips no longer have. */
+export const encodeTrip = (trip: Trip) => ({ ...trip, categories: [], blocks: [] });
 
 const sharedPlan = z.object({ time: range, groups: z.array(z.array(id)).min(2) });
 

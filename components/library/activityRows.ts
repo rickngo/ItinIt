@@ -64,7 +64,7 @@ export function placementLabel(visit: PlacedActivity, range = false) {
     " · " +
     (visit.time
       ? formatTime(visit.time) + (range ? "–" + formatTime(visit.endTime) : "")
-      : visit.blockId
+      : visit.parentId
         ? "Possible stop"
         : "Anytime")
   );

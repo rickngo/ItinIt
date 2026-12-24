@@ -26,7 +26,6 @@ function splitInterval(time: TimeRange) {
 export function ItemFormFooter({ form }: { form: ItemFormState }) {
   const {
     agendaZone,
-    block,
     booked,
     busy,
     changePlacement,
@@ -103,7 +102,7 @@ export function ItemFormFooter({ form }: { form: ItemFormState }) {
           <CalendarPlus size={16} aria-hidden="true" /> Add to itinerary
         </button>
       )}
-      {!initial.date && inPlan && !block && !choice && (
+      {!initial.date && inPlan && !choice && (
         <button type="button" className="outline-new" onClick={() => changePlacement("library")}>
           Back to saved item
         </button>

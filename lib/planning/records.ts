@@ -1,7 +1,7 @@
 /** Small helpers that several kinds of edit share. */
 import { type Collection, type TimedVisit, type Trip, newRow } from "../model";
 
-export const timedCollections = ["blocks", "visits", "splits"] as const;
+export const timedCollections = ["visits", "splits"] as const;
 
 export const clean = (s?: string) => s?.trim() || "";
 

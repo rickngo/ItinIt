@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { POST } from "../../app/api/trips/route";
-import { agendaItems, decodeTrip, newRow, type Trip } from "../../lib/model";
+import { agendaItems, decodeTrip, newId, newRow, type Trip } from "../../lib/model";
 import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, email, rpc, row, session, uid } from "../cloudFixture";
-import { copyTrip } from "../trips";
+import { copyTrip, withOutings } from "../trips";
 
 const [owner, editor, stranger] = [21, 22, 23];
 let db: Awaited<ReturnType<typeof database>>;
@@ -201,7 +201,7 @@ test("a trip saved before any database change still opens after it", async () =>
   try {
     const kept: Trip[] = [];
     for (const { file, apply } of old.steps) {
-      const trip = copyTrip(sampleTrip);
+      const trip = JSON.parse(JSON.stringify(withOutings(sampleTrip)).replaceAll(sampleTrip.id, newId()));
       await old.rpc(1, "save_trip", trip, null);
       kept.push((await old.rpc(1, "load_trips")).find((r) => r.trip.id === trip.id)!.trip);
       await apply();

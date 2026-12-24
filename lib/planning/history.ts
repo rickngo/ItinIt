@@ -21,10 +21,13 @@ export function personalEdit(before: Trip, after: Trip, label?: string): Persona
     else if (keys.includes("journeys")) label = "Transport";
     else if (keys.includes("nightOverrides")) label = "Stay";
     else if (keys.length) {
-      const priority: Collection[] = ["blocks", "visits", "dayIdeas", "stays", "activities", "travelers"];
+      const priority: Collection[] = ["visits", "dayIdeas", "stays", "activities", "travelers"];
       const k = priority.find((k) => keys.includes(k));
       if (k) {
-        const [id] = changedRecords<RecordRow>(before[k], after[k]);
+        const ids = [...changedRecords<RecordRow>(before[k], after[k])];
+        // A parent activity stands for the visits that moved with it.
+        const id =
+          ids.find((id) => [...after.visits, ...before.visits].some((v) => v.id === id && v.holds)) ?? ids[0];
         for (const trip of [after, before]) {
           label =
             trip.activities.find((a) => a.id === id)?.name ??

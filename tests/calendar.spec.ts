@@ -13,14 +13,14 @@ async function openSettings(page: Page) {
   if (!(await page.locator("#view-settings").isVisible())) await button(page, "View settings").click();
 }
 
-test("an outing and its visit keep to their time lines through edits, zoom and a canceled drag", async ({
+test("a parent activity and its visit keep to their time lines through edits, zoom and a canceled drag", async ({
   page,
 }) => {
   await open(page);
-  const outing = page.locator('[data-ag-entry="outing-gion"]');
-  const walk = outing.locator(".ag-region-visit");
-  const heading = outing.locator(".ag-outing-heading");
-  const reveal = outing.getByRole("button", { name: "Outing details for Explore Gion" });
+  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  const walk = parent.locator(".ag-region-visit");
+  const heading = parent.locator(".ag-outing-heading");
+  const reveal = parent.getByRole("button", { name: "Details for Explore Gion" });
   const tick = page.locator(".ag-tick").filter({ hasText: /^3 PM$/ });
   async function schedule(start: string, end: string) {
     await walk.locator(".ag-event-title").click();
@@ -44,14 +44,14 @@ test("an outing and its visit keep to their time lines through edits, zoom and a
   await expect(heading).toBeVisible();
   const lifted = (await heading.boundingBox())!;
   expect(Math.abs(lifted.y + lifted.height - (await walk.boundingBox())!.y)).toBeLessThan(1);
-  await outing.getByRole("button", { name: "Show suggestions for Explore Gion" }).click();
+  await parent.getByRole("button", { name: "Show suggestions for Explore Gion" }).click();
   await page.keyboard.press("Escape");
   await expect(heading).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(heading).toBeHidden();
   await expect(reveal).toBeFocused();
   // Resting the mouse on the card's edge shows it too.
-  await outing.locator(".ag-outing-edge").hover();
+  await parent.locator(".ag-outing-edge").hover();
   await expect(heading).toBeVisible();
   await page.mouse.move(5, 5);
   await expect(heading).toBeHidden();
@@ -88,19 +88,19 @@ test("an outing and its visit keep to their time lines through edits, zoom and a
   await checkTime(1);
 });
 
-test("an outing's title settles when its card is just wide enough", async ({ page }) => {
+test("a parent activity's title settles when its card is just wide enough", async ({ page }) => {
   const trip = structuredClone(sampleTrip);
-  const region = trip.blocks.find((block) => block.id === "outing-gion")!;
+  const region = trip.visits.find((visit) => visit.id === "explore-gion")!;
   region.title = "Explore Gion Gardens";
-  const visit = trip.visits.find((entry) => entry.regionBlockId === region.id)!;
+  const visit = trip.visits.find((entry) => entry.parentId === region.id)!;
   visit.time.start.instant = "2027-04-05T06:45:00Z";
   await open(page, trip);
   await page.evaluate(() => document.fonts.ready);
-  const outing = page.locator('[data-ag-entry="outing-gion"]');
-  const heading = outing.locator(".ag-outing-heading");
-  await outing.evaluate((node) => (node.style.width = "180px"));
+  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  const heading = parent.locator(".ag-outing-heading");
+  await parent.evaluate((node) => (node.style.width = "180px"));
   await expect(heading).toBeHidden();
-  await outing.evaluate((node) => (node.style.width = "210px"));
+  await parent.evaluate((node) => (node.style.width = "210px"));
   await expect(heading).toBeVisible();
   const states = await heading.evaluate(async (node) => {
     const results = [];
@@ -113,12 +113,14 @@ test("an outing's title settles when its card is just wide enough", async ({ pag
   expect(states).toEqual(Array(8).fill("false"));
 });
 
-test("an outing card grows upward to show its name while everything else stays put", async ({ page }) => {
+test("a parent activity card grows upward to show its name while everything else stays put", async ({
+  page,
+}) => {
   await open(page);
-  const outing = page.locator('[data-ag-entry="outing-gion"]');
-  const heading = outing.locator(".ag-outing-heading");
-  const frame = outing.locator(".ag-outing-frame");
-  await outing.scrollIntoViewIfNeeded();
+  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  const heading = parent.locator(".ag-outing-heading");
+  const frame = parent.locator(".ag-outing-frame");
+  await parent.scrollIntoViewIfNeeded();
   const others = () =>
     page
       .locator(".ag-event, .ag-region")
@@ -127,7 +129,7 @@ test("an outing card grows upward to show its name while everything else stays p
       );
   const before = await others();
   await expect(heading).toBeHidden();
-  const box = (await outing.boundingBox())!;
+  const box = (await parent.boundingBox())!;
   const y = Math.min(box.y + box.height, 890) - 8;
   await page.mouse.move(box.x + 60, y);
   await page.mouse.move(box.x + 62, y);
@@ -145,18 +147,18 @@ test("an outing card grows upward to show its name while everything else stays p
   expect(await others()).toEqual(before);
 });
 
-test("visits inside an outing use its width, and share it when they overlap", async ({ page }) => {
+test("visits inside a parent activity use its width, and share it when they overlap", async ({ page }) => {
   await page.setViewportSize({ width: 1001, height: 978 });
-  const inside = { blockId: "outing-gion", endTime: "17:30" };
+  const inside = { parentId: "explore-gion", endTime: "17:30" };
   const trip = structuredClone(sampleTrip);
-  trip.visits = trip.visits.filter((v) => v.regionBlockId !== "outing-gion");
+  trip.visits = trip.visits.filter((v) => v.parentId !== "explore-gion");
   const one = plan(trip, "Cooking class", "2027-04-05", "16:30", inside);
   await open(page, plan(one, "Market walk", "2027-04-05", "17:15", { ...inside, endTime: "17:55" }));
-  const outing = page.locator('[data-ag-entry="outing-gion"]');
+  const parent = page.locator('[data-ag-entry="explore-gion"]');
   const box = async (name: string) =>
-    (await outing.locator(".ag-region-visit").filter({ hasText: name }).boundingBox())!;
+    (await parent.locator(".ag-region-visit").filter({ hasText: name }).boundingBox())!;
   const [outer, first, second] = [
-    (await outing.boundingBox())!,
+    (await parent.boundingBox())!,
     await box("Cooking class"),
     await box("Market walk"),
   ];

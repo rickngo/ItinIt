@@ -73,10 +73,7 @@ export function panelOpeners({
     }
     if (
       m.kind === "picker" ||
-      (m.kind === "item" &&
-        m.initial.date &&
-        m.initial.kind !== "block" &&
-        ["activity", "food"].includes(m.initial.category))
+      (m.kind === "item" && m.initial.date && ["activity", "food"].includes(m.initial.category))
     ) {
       panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
       return;
@@ -107,10 +104,10 @@ export function panelOpeners({
     const item = activity ? libraryItem(trip, activity) : entries.find((i) => i.id === id);
     if (item) show({ kind: "item", initial: item, fresh: false, base: trip });
   };
-  const add = (date: string | null, time?: string, category: Category = "activity", blockId?: string) =>
+  const add = (date: string | null, time?: string, category: Category = "activity", parentId?: string) =>
     show({
-      kind: date && category === "activity" && !blockId ? "picker" : "item",
-      initial: { ...blankItem(date, time || null, category), blockId },
+      kind: date && category === "activity" && !parentId ? "picker" : "item",
+      initial: { ...blankItem(date, time || null, category), parentId },
       fresh: true,
       base: trip,
     });

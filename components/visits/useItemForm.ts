@@ -21,16 +21,18 @@ import {
   zoneAtInstant,
   zoneForClock,
 } from "@/lib/model";
+import { canUnplan } from "@/lib/planning";
 import type { FieldSource } from "../library/ActivityFields";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { defaultEnd, timeString } from "../ui/items";
 import { clearMarks, markField } from "../ui/markField";
 import { message } from "../ui/message";
 import { readTicket, ticketInput, ticketProblem } from "./TicketTimes";
+import { useParents } from "./useParents";
 import { useOptionChoices } from "./useOptionChoices";
 
 type Placement = "library" | "anytime" | "timed";
-export type PlanType = "activity" | "block" | "choice";
+export type PlanType = "activity" | "choice";
 
 /** A clock time as an input shows it, also for visits that start after midnight. */
 function clockTime(time: string | null): string {
@@ -64,16 +66,14 @@ export type ItemFormProps = {
   onDelete: () => Promise<void>;
 };
 
-/** The draft of one visit, idea, outing or saved activity, and what saving it does. */
+/** The draft of one visit, idea or saved activity, and what saving it does. */
 export function useItemForm(props: ItemFormProps) {
   const { initial, trip, isNew, busy, workingDay, panel, travelerId, onSave } = props;
   const labels = useItineraryNames();
   const [item, setItem] = useState(initial);
-  const [type, setType] = useState<PlanType>(
-    initial.kind === "block" ? "block" : initial.options ? "choice" : "activity",
-  );
+  const [type, setType] = useState<PlanType>(initial.options ? "choice" : "activity");
   const [placement, setPlacement] = useState<Placement>(
-    initial.time || initial.kind === "block" ? "timed" : initial.date ? "anytime" : "library",
+    initial.time ? "timed" : initial.date ? "anytime" : "library",
   );
   const [start, setStart] = useState(clockTime(initial.time));
   const [savedEnd, setEnd] = useState(
@@ -93,16 +93,15 @@ export function useItemForm(props: ItemFormProps) {
   const nameField = useRef<HTMLInputElement>(null);
 
   const inPlan = placement !== "library";
-  const block = type === "block";
   const choice = type === "choice";
+  const holds = !!item.holds;
   const savedActivity = !!(
     panel &&
     item.activityId &&
     !choice &&
-    !block &&
     (item.category === "activity" || item.category === "food")
   );
-  const timed = inPlan && (placement === "timed" || block || choice);
+  const timed = inPlan && (placement === "timed" || holds || choice);
   const ordinaryActivity = item.category === "activity" || item.category === "food";
   const canAddAlternatives = !choice && !isNew && initial.kind === "visit" && ordinaryActivity && timed;
   const booked = timed && (choice ? Boolean(item.bookedActivityId) : item.booked);
@@ -124,7 +123,7 @@ export function useItemForm(props: ItemFormProps) {
       ? ticketInput(initial.ticketTime.end)
       : initialTicketFields(initial.endTime || (initial.time ? defaultEnd(initial.time) : null), "10:00"),
   );
-  const enteringTicket = timed && !block && booked && editTicket;
+  const enteringTicket = timed && booked && editTicket;
   const [ticketZoneChosen, setTicketZoneChosen] = useState(!!initial.ticketZoneChosen);
   // Until someone chooses a zone, the booking is in the time of that day like any other plan.
   const localStart =
@@ -160,7 +159,6 @@ export function useItemForm(props: ItemFormProps) {
   const automaticRange =
     timed &&
     ordinaryActivity &&
-    !block &&
     !choice &&
     !endEdited &&
     (initial.kind !== "visit" || (isNew && !initial.endTime)) &&
@@ -170,19 +168,11 @@ export function useItemForm(props: ItemFormProps) {
       ? makeRange(date, startWithOffset, null, agendaZone, validDuration ? duration : undefined)
       : null;
   const end = automaticRange ? clockTime(clockFields(automaticRange).endTime) : savedEnd;
-  const outings = useMemo(
-    () =>
-      trip.blocks.map((entry) => ({
-        id: entry.id,
-        title: entry.title,
-        ...clockFields(entry.time),
-      })),
-    [trip.blocks],
-  );
-  const visibleBlocks =
-    inPlan && !block
-      ? outings.filter((entry) => entry.date === itineraryDay || entry.id === item.blockId)
-      : [];
+  const { parents, inside } = useParents(trip, initial.id);
+  const dayParents = inPlan
+    ? parents.filter((entry) => entry.date === itineraryDay || entry.id === item.parentId)
+    : [];
+  const [askInside, setAskInside] = useState<ItemDraft | null>(null);
   const occurrenceTime = trip.visits.find((v) => v.id === initial.id)?.time;
   const period = occurrenceTime && trip.splits.find((s) => timeOverlaps(s.time, occurrenceTime));
   const selectedPath = period && travelerId && pathFor(period, travelerId);
@@ -211,7 +201,7 @@ export function useItemForm(props: ItemFormProps) {
     setItem((current) => ({
       ...current,
       date: day,
-      blockId: day === current.date ? current.blockId : null,
+      parentId: day === current.date ? current.parentId : undefined,
     }));
   }
 
@@ -229,11 +219,18 @@ export function useItemForm(props: ItemFormProps) {
 
   function changeType(next: PlanType) {
     setType(next);
-    if (next !== "activity") {
-      if (automaticRange) setEnd(end);
-      setPlacement("timed");
-      startTimed();
-    }
+    if (next !== "activity") needTimes();
+  }
+
+  function needTimes() {
+    if (automaticRange) setEnd(end);
+    setPlacement("timed");
+    startTimed();
+  }
+
+  function changeHolds(next: boolean) {
+    change("holds", next || undefined);
+    if (next) needTimes();
   }
 
   function changeStart(next: string) {
@@ -298,7 +295,6 @@ export function useItemForm(props: ItemFormProps) {
     const region = item.region?.trim() ?? "";
     const url = item.url.trim();
     if (!title) return fail("title", "Enter a name.");
-    if (block && !region) return fail("region", "Enter a region for this block.");
     if (!validDuration)
       return fail("duration", `Enter a usual duration from 1 to ${MAX_SUGGESTED_DURATION} whole minutes.`);
     if (!savedActivity && url && !isWebUrl(url))
@@ -353,35 +349,41 @@ export function useItemForm(props: ItemFormProps) {
     if (options && !options.length) return fail("options", "Add an option.");
     const unnamed = options?.find((option) => !option.title);
     if (unnamed) return fail("option-" + unnamed.id, "Name each option.");
-    const selectedBlock = visibleBlocks.find((entry) => entry.id === item.blockId);
+    const parentId = holds ? undefined : dayParents.find((entry) => entry.id === item.parentId)?.id;
+    const kind = !inPlan ? "activity" : timed ? "visit" : "idea";
+    const draft: ItemDraft = {
+      ...item,
+      title,
+      kind,
+      route: undefined,
+      category: choice && item.category === "hotel" ? "activity" : item.category,
+      date: inPlan ? itineraryDay : null,
+      ticketTime: booked ? (ticket ?? item.ticketTime) : undefined,
+      useTicketTime: Boolean(ticket),
+      ticketZoneChosen: booked && ticketZoneChosen,
+      time,
+      endTime,
+      endDate: null,
+      location: item.location.trim(),
+      region,
+      url,
+      booked,
+      bookedActivityId: choice && booked ? item.bookedActivityId : undefined,
+      bookingReference: booked ? item.bookingReference?.trim() || undefined : undefined,
+      parentId,
+      options,
+      libraryOnlyOptions: choice ? item.libraryOnlyOptions : undefined,
+      optionBookings: choice ? item.optionBookings : undefined,
+      primaryOptionId: choice ? (item.primaryOptionId ?? null) : undefined,
+    };
+    if (initial.holds && !holds && inside.some(canUnplan)) return setAskInside(draft);
+    await save(draft);
+  }
 
-    const kind = block ? "block" : !inPlan ? "activity" : timed ? "visit" : "idea";
+  async function save(draft: ItemDraft) {
+    setAskInside(null);
     try {
-      await onSave({
-        ...item,
-        title,
-        kind,
-        route: undefined,
-        category: block ? "activity" : choice && item.category === "hotel" ? "activity" : item.category,
-        date: inPlan ? itineraryDay : null,
-        ticketTime: booked ? (ticket ?? item.ticketTime) : undefined,
-        useTicketTime: Boolean(ticket),
-        ticketZoneChosen: booked && ticketZoneChosen,
-        time,
-        endTime,
-        endDate: null,
-        location: item.location.trim(),
-        region,
-        url,
-        booked,
-        bookedActivityId: choice && booked ? item.bookedActivityId : undefined,
-        bookingReference: booked ? item.bookingReference?.trim() || undefined : undefined,
-        blockId: selectedBlock?.id ?? null,
-        options,
-        libraryOnlyOptions: choice ? item.libraryOnlyOptions : undefined,
-        optionBookings: choice ? item.optionBookings : undefined,
-        primaryOptionId: choice ? (item.primaryOptionId ?? null) : undefined,
-      });
+      await onSave(draft);
     } catch (failure) {
       setError(message(failure, "Couldn’t save this item. Try again."));
       setOutsideSplit(failure instanceof SplitWindowError);
@@ -426,12 +428,13 @@ export function useItemForm(props: ItemFormProps) {
     addAlternatives,
     agendaZone,
     askRemove,
+    askInside,
     audience,
-    block,
     booked,
     canAddAlternatives,
     change,
     changeDay,
+    changeHolds,
     changePlacement,
     changeStart,
     changeType,
@@ -439,6 +442,7 @@ export function useItemForm(props: ItemFormProps) {
     confirmDelete,
     date,
     dayField,
+    dayParents,
     draftActivity,
     draftFields,
     editTicket,
@@ -446,7 +450,9 @@ export function useItemForm(props: ItemFormProps) {
     enteringTicket,
     error,
     errorId,
+    holds,
     inPlan,
+    inside,
     item,
     itineraryDay,
     itineraryStart,
@@ -462,8 +468,10 @@ export function useItemForm(props: ItemFormProps) {
     period,
     placement,
     restoreVisitTime,
+    save,
     savedActivity,
     selectedPath,
+    setAskInside,
     setConfirmDelete,
     setEnd,
     setEndEdited,
@@ -480,7 +488,6 @@ export function useItemForm(props: ItemFormProps) {
     timed,
     toggleTicket,
     type,
-    visibleBlocks,
   };
 }
 export type ItemFormState = ReturnType<typeof useItemForm>;

@@ -8,6 +8,7 @@ import {
   daysBetween,
   fitsSplit,
   inZone,
+  isPlacedActivity,
   type ItemDraft,
   libraryItem,
   makeRange,
@@ -17,6 +18,7 @@ import {
   reusableActivities,
   shiftRange,
   stayOptions,
+  type PlacedActivity,
   type TimedVisit,
   type TimeRange,
   travelClock,
@@ -30,12 +32,12 @@ import { finishTravelEdit, moveRange } from "./clocks";
 import { clean, findOrAddRegion, rememberConfirmation, removePlacement } from "./records";
 import { preserveReservations, saveStay } from "./stays";
 
-function moveBlock(t: Trip, id: string, next: TimeRange) {
-  const b = t.blocks.find((r) => r.id === id)!;
-  const delta = Date.parse(next.start.instant) - Date.parse(b.time.start.instant);
+/** Moves the visits inside a parent activity as far as its start moved. */
+function moveInside(t: Trip, id: string, before: TimeRange, after: TimeRange) {
+  const delta = Date.parse(after.start.instant) - Date.parse(before.start.instant);
   const clock = travelClock(t);
   for (const v of t.visits) {
-    if (v.regionBlockId !== id || !delta) continue;
+    if (v.parentId !== id || !delta) continue;
     rememberConfirmation(v);
     const shifted = shiftRange(v.time, delta);
     const zone = zoneAtInstant(clock, shifted.start.instant);
@@ -44,35 +46,39 @@ function moveBlock(t: Trip, id: string, next: TimeRange) {
     if (!v.route) shifted.end.zone = zone;
     v.time = shifted;
   }
-  b.time = next;
+}
+
+/** Whether something inside a parent activity can go back to being unplanned. Bookings and options would be lost. */
+export const canUnplan = (item: PlacedActivity) => !item.booked && !(item.kind === "visit" && item.options);
+
+/** Takes everything out of a parent activity, onto the calendar or back to the unplanned activities. */
+function emptyParent(t: Trip, id: string, time: TimeRange, inside: ItemDraft["inside"] = "keep") {
+  const { date } = clockFields(time);
+  const unplanned = new Set(
+    inside === "keep"
+      ? []
+      : agendaItems(t)
+          .filter(isPlacedActivity)
+          .filter((item) => item.parentId === id && canUnplan(item))
+          .map((item) => item.id),
+  );
+  t.dayIdeas = t.dayIdeas.filter((i) => {
+    if (i.placement.kind !== "parent" || i.placement.parentId !== id) return true;
+    i.placement = { kind: "day", date };
+    return !unplanned.has(i.id);
+  });
+  t.visits = t.visits.filter((v) => {
+    if (v.parentId !== id) return true;
+    delete v.parentId;
+    return !unplanned.has(v.id);
+  });
 }
 
 export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Trip {
   const t = structuredClone(trip);
-  if (draft.kind === "block") {
-    if (!draft.date || !draft.time || !draft.endTime || !clean(draft.region))
-      throw Error("Enter the region, date, start and end.");
-    const time = makeRange(
-      draft.date,
-      draft.time,
-      draft.endTime,
-      zoneForClock(travelClock(t), draft.date, draft.time),
-    );
-    const regionId = findOrAddRegion(t, draft.region!);
-    const block = t.blocks.find((b) => b.id === draft.id);
-    if (block) {
-      moveBlock(t, block.id, time);
-      block.title = draft.title.trim();
-      block.regionId = regionId;
-    } else
-      t.blocks.push({
-        ...newRow(t, draft.id),
-        title: draft.title.trim(),
-        regionId,
-        time,
-      });
-    return finishTravelEdit(trip, t);
-  }
+  if (draft.holds && (!draft.date || !draft.time)) throw Error("Give a parent activity a start and an end.");
+  if (draft.holds && draft.pathId)
+    throw Error("Share this visit with everyone before making it a parent activity.");
   const planned = agendaItems(trip).find((i) => i.id === draft.id);
   const original: ItemDraft | undefined = planned;
   let a = t.activities.find((a) => a.id === (draft.activityId ?? draft.id));
@@ -105,6 +111,8 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
   }
   const source = a!;
   const entryId = original?.id ?? newId();
+  const parent = trip.visits.find((v) => v.id === original?.id && v.holds);
+  if (parent && !draft.holds) emptyParent(t, parent.id, parent.time, draft.inside);
   if (original) removePlacement(t, original.id);
   if (original?.pathId || draft.pathId) {
     const selectedPath = draft.pathId === undefined ? original?.pathId : draft.pathId;
@@ -132,8 +140,8 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
       activityId: source.id,
       order: t.dayIdeas.length,
       notes: draft.notes || undefined,
-      placement: draft.blockId
-        ? { kind: "region", blockId: draft.blockId }
+      placement: draft.parentId
+        ? { kind: "parent", parentId: draft.parentId }
         : { kind: "day", date: draft.date },
     });
     return finishTravelEdit(trip, t);
@@ -233,6 +241,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
     time.end.instant === existingVisit.time.end.instant &&
     time.start.localZone === (planned?.kind === "visit" ? planned.departure?.zone : undefined) &&
     time.end.zone === existingVisit.time.end.zone;
+  if (parent && draft.holds) moveInside(t, entryId, parent.time, time);
   t.visits.push({
     ...row,
     attendance:
@@ -244,7 +253,8 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
       : undefined,
     plan,
     ...(draft.category === "transport" && !choice && draft.route ? { route: draft.route } : {}),
-    regionBlockId: draft.blockId || null,
+    ...(draft.holds ? { holds: true } : {}),
+    ...(draft.parentId ? { parentId: draft.parentId } : {}),
     time,
     notes: draft.notes,
     bookings,
@@ -261,41 +271,40 @@ export function moveEntry(
   id: string,
   date: string,
   time?: string,
-  blockId?: string,
+  parentId?: string,
   pathId?: string,
   travelerId?: string,
 ): Trip {
   const t = structuredClone(trip);
-  const b = t.blocks.find((b) => b.id === id),
-    v = t.visits.find((v) => v.id === id),
+  const v = t.visits.find((v) => v.id === id),
     s = t.stays.find((s) => s.id === id);
-  if (pathId && (!time || blockId || b || s || t.activities.some((a) => a.id === id && a.kind === "hotel")))
+  if (
+    pathId &&
+    (!time || parentId || v?.holds || s || t.activities.some((a) => a.id === id && a.kind === "hotel"))
+  )
     throw Error("Only timed visits can be placed on a group path.");
-  if ((v || b) && time) {
-    const clock = travelClock(t, undefined, new Set(v ? [v.id] : []));
-    const shifted = moveRange(
-      (v || b)!.time,
-      date,
-      time,
-      v?.time.start.localZone ?? zoneForClock(clock, date, time),
-    );
-    if (v?.route && blockId) throw Error("Move transport to the main agenda.");
-    if (v?.flightTime) shifted.end.zone = v.time.end.zone;
-    if (b) moveBlock(t, id, shifted);
-    else if (v) {
-      rememberConfirmation(v);
-      v.time = shifted;
-      v.regionBlockId = blockId ?? null;
-      if (pathId || blockId) {
-        if (blockId && visitPath(t, id))
-          throw Error("Share this visit with everyone before adding it to an outing.");
+  if (v && time) {
+    const clock = travelClock(t, undefined, new Set([v.id]));
+    const shifted = moveRange(v.time, date, time, v.time.start.localZone ?? zoneForClock(clock, date, time));
+    if (v.route && parentId) throw Error("Move transport to the main agenda.");
+    if (v.holds && parentId) throw Error("Move a parent activity to the main agenda.");
+    if (v.flightTime) shifted.end.zone = v.time.end.zone;
+    rememberConfirmation(v);
+    if (v.holds) moveInside(t, id, v.time, shifted);
+    v.time = shifted;
+    if (!v.holds) {
+      if (parentId) v.parentId = parentId;
+      else delete v.parentId;
+      if (pathId || parentId) {
+        if (parentId && visitPath(t, id))
+          throw Error("Share this visit with everyone before adding it to a parent activity.");
         setVisitPath(t, id, pathId ?? null);
         delete v.attendance;
       }
     }
     return finishTravelEdit(trip, t);
   }
-  if (b) throw Error("Drop a region onto a time on the agenda.");
+  if (v?.holds) throw Error("Drop a parent activity onto a time on the agenda.");
   if (s) {
     const nights = daysBetween(s.checkIn, s.checkOut);
     preserveReservations(s, s);
@@ -325,38 +334,30 @@ export function moveEntry(
       time: time || null,
       endTime,
       notes: item.kind === "activity" ? "" : item.notes,
-      blockId: blockId || null,
+      parentId,
       pathId: pathId ?? item.pathId,
     },
     travelerId,
   );
 }
 
-/** Changes when a plan starts. Its end stays, and so do the visits inside an outing. */
+/** Changes when a plan starts. Its end stays, and so do the visits inside a parent activity. */
 export function startEntry(trip: Trip, id: string, time: string): Trip {
   const item = agendaItems(trip).find((i) => i.id === id);
-  if (item?.kind !== "visit" && item?.kind !== "block") throw Error("This plan is no longer available.");
-  if (item.kind === "visit") return applyItem(trip, { ...item, time });
+  if (item?.kind !== "visit") throw Error("This plan is no longer available.");
+  if (!item.holds) return applyItem(trip, { ...item, time });
   const t = structuredClone(trip);
-  t.blocks.find((b) => b.id === id)!.time = makeRange(
-    item.date,
-    time,
-    item.endTime,
-    zoneForClock(travelClock(t), item.date, time),
-  );
+  const visit = t.visits.find((v) => v.id === id)!;
+  rememberConfirmation(visit);
+  visit.time = makeRange(item.date, time, item.endTime, zoneForClock(travelClock(t), item.date, time));
   return finishTravelEdit(trip, t);
 }
 
 export function deleteEntry(trip: Trip, id: string) {
   const t = structuredClone(trip);
-  const b = t.blocks.find((b) => b.id === id);
-  if (b) {
-    for (const i of t.dayIdeas)
-      if (i.placement.kind === "region" && i.placement.blockId === id)
-        i.placement = { kind: "day", date: clockFields(b.time).date };
-    for (const v of t.visits) if (v.regionBlockId === id) v.regionBlockId = null;
-    t.blocks = t.blocks.filter((b) => b.id !== id);
-  } else if (t.activities.some((a) => a.id === id)) {
+  const parent = t.visits.find((v) => v.id === id && v.holds);
+  if (parent) emptyParent(t, id, parent.time);
+  if (t.activities.some((a) => a.id === id)) {
     if (
       t.dayIdeas.some((i) => i.activityId === id) ||
       t.journeys.some((j) => j.legs.some((l) => l.pending?.activityId === id)) ||

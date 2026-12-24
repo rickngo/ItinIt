@@ -11,11 +11,13 @@ const at = (day: string, time: string) => {
 test("what comes next follows the clock, until nothing is left of the day", () => {
   expect(at("2027-04-05", "10:30")).toEqual({
     current: "Kiyomizu-dera",
-    later: ["Lunch at Nishiki Market", "Walk through Gion"],
+    later: ["Lunch at Nishiki Market", "Explore Gion", "Walk through Gion"],
     tonight: "Hana House",
     wait: 120,
   });
-  expect(at("2027-04-05", "17:00")).toEqual({
+  expect(at("2027-04-05", "16:00").current).toBe("Walk through Gion");
+  expect(at("2027-04-05", "17:30").current).toBe("Explore Gion");
+  expect(at("2027-04-05", "18:00")).toEqual({
     current: undefined,
     later: [],
     tonight: "Hana House",

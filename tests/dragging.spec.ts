@@ -129,7 +129,7 @@ test("holding a drag near an edge scrolls, faster closer to it, and stops elsewh
   expect(Math.abs((await scrollLeft()) - beforeDrop)).toBeLessThanOrEqual(4);
 });
 
-test("a plan goes into closed Anytime, back out to a time and into an outing", async ({ page }) => {
+test("a plan goes into closed Anytime, back out to a time and into a parent activity", async ({ page }) => {
   await open(page);
   const cells = page.locator(".ag-anytime .ag-strip-cell");
   const coffee = visit(page, "Morning coffee");
@@ -155,9 +155,9 @@ test("a plan goes into closed Anytime, back out to a time and into an outing", a
   await expect(coffee).toHaveAttribute("data-ag-entry", id);
 
   await saved(page);
-  const outing = page.locator('[data-ag-entry="outing-gion"]');
-  await outing.scrollIntoViewIfNeeded();
-  const box = (await outing.boundingBox())!;
+  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  await parent.scrollIntoViewIfNeeded();
+  const box = (await parent.boundingBox())!;
   const museum = idea(page, "Kyoto Railway Museum");
   const from = (await museum.boundingBox())!;
   await page.mouse.move(from.x + 10, from.y + 6);
@@ -170,7 +170,7 @@ test("a plan goes into closed Anytime, back out to a time and into an outing", a
     .poll(async () => {
       const trip = await read(page);
       const museum = trip.activities.find((a) => a.name === "Kyoto Railway Museum")!.id;
-      const inside = trip.visits.filter((v) => v.regionBlockId === "outing-gion");
+      const inside = trip.visits.filter((v) => v.parentId === "explore-gion");
       return inside.some((v) => v.plan.kind === "activity" && v.plan.activityId === museum);
     })
     .toBe(true);

@@ -113,7 +113,6 @@ test("clocks follow only the passenger through the date line and each connecting
     ...newRow(t, "opening"),
     plan: { kind: "activity", activityId: "museum" },
     time: makeRange("2027-04-07", "09:00", "10:00", t.timeZone),
-    regionBlockId: null,
     bookings: [],
   });
   const ride = train(t, "cab", "09:00", "10:00", ["maya"]);

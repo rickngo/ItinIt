@@ -1,4 +1,4 @@
-import { emptyTrip, makeRange, newId, newRow, type SavedActivity } from "./model";
+import { emptyTrip, makeRange, newId, newRow, type SavedActivity, type TimedVisit } from "./model";
 
 /** Fictional plans for a sample trip. Fixed IDs keep them the same in every test and on every reload. */
 export const sampleTrip = emptyTrip({
@@ -43,10 +43,9 @@ function save([name, kind, subcategory, address, region]: Place) {
 
 function visit(day: string, start: string, end: string, place: Place, booked = false) {
   const { id, activityId } = save(place);
-  const entry = {
+  const entry: TimedVisit = {
     ...row(id),
     time: at(day, start, end),
-    regionBlockId: null as string | null,
     notes: "",
     bookings: booked ? [{ activityId }] : [],
     plan: { kind: "activity" as const, activityId },
@@ -141,17 +140,25 @@ save(["Evening on the Kamo River", "activity", "Outdoors", "Kamogawa", "Downtown
 const parfait = save(["Matcha parfait", "food", "Café", "Gion", "Gion"]);
 save(["Kyoto Railway Museum", "activity", "Museum", "Shimogyo", null]);
 
-sampleTrip.blocks.push({
-  ...row("outing-gion"),
+sampleTrip.activities.push({
+  ...row("activity-explore-gion"),
+  name: "Explore Gion",
+  kind: "activity",
+  subcategory: "Sightseeing",
   regionId: "region-Gion",
-  title: "Explore Gion",
-  time: at("2027-04-05", "15:00", "18:00"),
 });
-gion.regionBlockId = "outing-gion";
+sampleTrip.visits.push({
+  ...row("explore-gion"),
+  holds: true,
+  plan: { kind: "activity", activityId: "activity-explore-gion" },
+  time: at("2027-04-05", "15:00", "18:00"),
+  bookings: [],
+});
+gion.parentId = "explore-gion";
 sampleTrip.dayIdeas.push({
   ...row("idea-matcha"),
   activityId: parfait.activityId,
-  placement: { kind: "region", blockId: "outing-gion" },
+  placement: { kind: "parent", parentId: "explore-gion" },
   order: 0,
 });
 

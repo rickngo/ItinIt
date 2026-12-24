@@ -156,22 +156,34 @@ test("looking at another confirmation keeps both, and the calendar names what is
   expect(saved.bookings).toEqual(visit.bookings);
 });
 
-/** An outing with a booked workshop at 2 PM and a stop without a time. */
-function outing() {
+/** A parent activity with a booked workshop at 2 PM and a stop without a time. */
+function parent() {
   const trip = lisbon("Explore Alfama");
   trip.regions.push({ ...newRow(trip, "alfama"), name: "Alfama" });
   const time = makeRange(monday, "13:00", "16:00", trip.timeZone);
-  trip.blocks.push({ ...newRow(trip, "outing"), title: "Alfama outing", regionId: "alfama", time });
-  const workshop = { endTime: "14:45", blockId: "outing", booked: true };
+  trip.activities.push({
+    ...newRow(trip, "alfama-day"),
+    name: "Alfama day",
+    kind: "activity",
+    regionId: "alfama",
+  });
+  trip.visits.push({
+    ...newRow(trip, "parent"),
+    holds: true,
+    plan: { kind: "activity", activityId: "alfama-day" },
+    time,
+    bookings: [],
+  });
+  const workshop = { endTime: "14:45", parentId: "parent", booked: true };
   return plan(trip, "Tile workshop", monday, "14:00", workshop);
 }
 
-test("the question before moving an outing can be turned off, but never for its bookings", async () => {
-  let trip = outing();
+test("the question before moving a parent activity can be turned off, but never for its bookings", async () => {
+  let trip = parent();
   trip = plan(trip, "Gallery tour", tuesday, "10:00");
   await open(trip);
   const move = async (from: string, to: string, time: string) => {
-    await user.click(await card(from, "Alfama outing"));
+    await user.click(await card(from, "Alfama day"));
     const form = await dialog();
     await fill("Day", to, form);
     await fill("Start time", time, form);
@@ -179,21 +191,21 @@ test("the question before moving an outing can be turned off, but never for its 
     expect(await card(from, "Tile workshop,")).toBeTruthy();
   };
   await move(monday, tuesday, "14:00");
-  const question = () => dialog(/outing/i);
+  const question = () => dialog(/parent activity/i);
   await says(question, /1 (timed )?visit/i);
   await says(question, /book/i);
   await user.click(await screen.findByLabelText(/Don.t warn me again/i));
-  await click("Move outing");
+  await click("Move");
   expect(await label(tuesday, "Tile workshop,")).toMatch(/3:00–3:45 PM/);
 
   await reload();
   await move(tuesday, monday, "13:00");
   await screen.findByText(/Reserved for/);
-  await click("Move outing");
+  await click("Move");
   await card(monday, "Tile workshop,");
   await noPanel();
   const booked = agendaItems(await read()).find((item) => item.title === "Tile workshop")!;
-  expect(booked).toMatchObject({ date: monday, time: "14:00", blockId: "outing" });
+  expect(booked).toMatchObject({ date: monday, time: "14:00", parentId: "parent" });
 });
 
 test("possible stops close with Escape, a click elsewhere and their own button", async () => {

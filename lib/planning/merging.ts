@@ -73,9 +73,9 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
         }
       for (const split of trip.splits)
         if (ids.has(split.id)) splitVisits(trip, split).forEach((v) => dependencies.add(v.id));
-      for (const v of trip.visits) if (v.regionBlockId && ids.has(v.regionBlockId)) dependencies.add(v.id);
+      for (const v of trip.visits) if (v.parentId && ids.has(v.parentId)) dependencies.add(v.id);
       for (const i of trip.dayIdeas)
-        if (i.placement.kind === "region" && ids.has(i.placement.blockId)) dependencies.add(i.id);
+        if (i.placement.kind === "parent" && ids.has(i.placement.parentId)) dependencies.add(i.id);
       return collections.map((k) =>
         trip[k].filter((r) => dependencies.has(r.id)).sort((a, b) => a.id.localeCompare(b.id)),
       );
@@ -149,12 +149,12 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
     if (base[key] !== latest[key]) throw new EditConflict();
     result[key] = next[key];
   }
-  for (const block of base.blocks) {
-    const changed = next.blocks.find((b) => b.id === block.id);
-    if (changed && changed.time.start.instant === block.time.start.instant) continue;
+  for (const parent of base.visits.filter((v) => v.holds)) {
+    const changed = next.visits.find((v) => v.id === parent.id);
+    if (changed?.holds && changed.time.start.instant === parent.time.start.instant) continue;
     const children = (t: Trip) =>
       t.visits
-        .filter((v) => v.regionBlockId === block.id)
+        .filter((v) => v.parentId === parent.id)
         .map((v) => [v.id, v.revision])
         .sort();
     if (stable(children(base)) !== stable(children(latest))) throw new EditConflict();
@@ -192,10 +192,7 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
         .filter(isTimed)
         .map((item) => [item.id, item.conflictIds]),
     );
-    const moved = new Set([
-      ...changedRecords(base.visits, next.visits),
-      ...changedRecords(base.blocks, next.blocks),
-    ]);
+    const moved = changedRecords(base.visits, next.visits);
     for (const item of agendaItems(result).filter(isTimed))
       if (moved.has(item.id) && item.conflictIds.some((id) => !proposed.get(item.id)?.includes(id)))
         throw new EditConflict();

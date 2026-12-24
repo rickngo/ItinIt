@@ -16,7 +16,6 @@ const placementOptions = [
 export function ItemTimeFields({ form }: { form: ItemFormState }) {
   const {
     agendaZone,
-    block,
     booked,
     changeDay,
     changePlacement,
@@ -28,6 +27,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
     editTicket,
     end,
     enteringTicket,
+    holds,
     inPlan,
     initial,
     item,
@@ -51,13 +51,13 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
   } = form;
   return (
     <>
-      {inPlan && !block && !choice && !savedActivity && (
+      {inPlan && !choice && !savedActivity && (
         <div className="toggle" role="group" aria-label="Placement">
           {placementOptions.map(({ value, label, Icon }) => (
             <button
               key={value}
               type="button"
-              disabled={value === "anytime" && !!initial.booked}
+              disabled={value === "anytime" && (holds || !!initial.booked)}
               aria-pressed={placement === value}
               onClick={() => changePlacement(value)}
             >
@@ -67,7 +67,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
           ))}
         </div>
       )}
-      {timed && !block && (!choice || booked) && (
+      {timed && (!choice || booked) && (
         <>
           {booked && item.ticketTime && <TicketSummary ticket={item.ticketTime} flight={false} />}
           <label className="check">
@@ -126,16 +126,16 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
       {savedActivity && !enteringTicket && (
         <div className="fields">
           <label>
-            {initial.booked || booked ? <RequiredLabel>Start time</RequiredLabel> : "Start time"}
+            {initial.booked || booked || holds ? <RequiredLabel>Start time</RequiredLabel> : "Start time"}
             <input
               type="time"
               aria-label="Start time"
               data-field="time"
-              required={initial.booked || booked}
+              required={initial.booked || booked || holds}
               value={start}
               onChange={(e) => {
                 if (e.target.value) setPlacement("timed");
-                else if (!initial.booked && !booked) setPlacement("anytime");
+                else if (!initial.booked && !booked && !holds) setPlacement("anytime");
                 changeStart(e.target.value);
               }}
             />
@@ -157,7 +157,7 @@ export function ItemTimeFields({ form }: { form: ItemFormState }) {
         </div>
       )}
       {savedActivity && !enteringTicket && !booked && !initial.booked && (
-        <small>No start time = Anytime</small>
+        <small>{holds ? "A parent activity needs a time" : "No start time = Anytime"}</small>
       )}
       {timed && !enteringTicket && (
         <>

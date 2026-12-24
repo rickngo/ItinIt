@@ -43,7 +43,8 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
         if (
           !visit ||
           assignedVisits.has(id) ||
-          visit.regionBlockId ||
+          visit.holds ||
+          visit.parentId ||
           (!fitsSplit(split.time, visit.time) &&
             !(visit.attendance?.crossing && timeOverlaps(split.time, visit.time)))
         )
@@ -80,17 +81,14 @@ export function validateTrip(t: Trip) {
   const ids = (k: Collection) => new Set(t[k].map((r) => r.id));
   const activities = ids("activities"),
     regions = ids("regions"),
-    blocks = ids("blocks");
+    parents = new Set(t.visits.filter((v) => v.holds).map((v) => v.id));
   const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
   if (t.endDate < t.startDate) throw Error("Check the trip dates.");
   for (const a of t.activities) if (a.regionId && !regions.has(a.regionId)) throw Error("Unknown region.");
-  for (const b of t.blocks)
-    if (!regions.has(b.regionId) || !dayOk(clockFields(b.time).date))
-      throw Error("Check the outing’s day and region.");
   for (const i of t.dayIdeas)
     if (
       !activities.has(i.activityId) ||
-      (i.placement.kind === "day" ? !dayOk(i.placement.date) : !blocks.has(i.placement.blockId))
+      (i.placement.kind === "day" ? !dayOk(i.placement.date) : !parents.has(i.placement.parentId))
     )
       throw Error("Invalid day suggestion.");
   for (const v of t.visits) {
@@ -119,15 +117,17 @@ export function validateTrip(t: Trip) {
       v.bookings.some((b) => !candidates.includes(b.activityId))
     )
       throw Error("Check the activities and bookings for this visit.");
+    if (v.holds && (v.parentId || v.route || p.kind !== "activity"))
+      throw Error("Only one activity on the main agenda can be a parent activity.");
     if (
-      (v.regionBlockId && !blocks.has(v.regionBlockId)) ||
+      (v.parentId && !parents.has(v.parentId)) ||
       !dayOk(
         v.route && v.time.start.localZone
           ? localEndpoint({ ...v.time.start, zone: v.time.start.localZone }).date
           : clockFields(v.time).date,
       )
     )
-      throw Error("This visit falls outside its trip or has an unknown outing.");
+      throw Error("This visit falls outside its trip or has an unknown parent activity.");
   }
   const people = ids("travelers");
   const assigned = new Set<string>();
@@ -159,7 +159,7 @@ export function validateTrip(t: Trip) {
         continue;
       }
       const visit = t.visits.find((v) => v.id === leg.id);
-      if (!visit?.route || visit.regionBlockId || visitPath(t, leg.id))
+      if (!visit?.route || visit.parentId || visitPath(t, leg.id))
         throw Error("Choose scheduled transport for this route.");
       if (Date.parse(visit.time.start.instant) < earliest)
         throw Error(visit.route.from + " → " + visit.route.to + " leaves before the previous arrival.");

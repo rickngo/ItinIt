@@ -7,6 +7,7 @@ import {
   reusableActivities,
   type SavedActivity,
   type Trip,
+  validateTrip,
 } from "../../lib/model";
 import { applyItem, deleteEntry, moveEntry, startEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
@@ -101,25 +102,58 @@ test("a visit after midnight belongs to the evening before", () => {
   expect(only(moved)).toMatchObject({ date: second, time: "25:00", endTime: "26:00" });
 });
 
-test("an outing carries its visits, and deleting it keeps them", () => {
-  const walk = sampleTrip.visits.find((v) => v.regionBlockId)!;
+test("a parent activity carries its visits, and deleting it keeps them", () => {
+  const walk = sampleTrip.visits.find((v) => v.parentId)!;
   const inside = (trip: Trip): [AgendaItem, AgendaItem] => [
     agendaItems(trip).find((item) => item.id === walk.id)!,
     agendaItems(trip).find((item) => item.id === "idea-matcha")!,
   ];
-  const moved = moveEntry(sampleTrip, "outing-gion", "2027-04-06", "17:00");
-  expect(clockFields(moved.blocks[0].time)).toEqual({ date: "2027-04-06", time: "17:00", endTime: "20:00" });
+  const moved = moveEntry(sampleTrip, "explore-gion", "2027-04-06", "17:00");
+  expect(clockFields(moved.visits.find((v) => v.holds)!.time)).toEqual({
+    date: "2027-04-06",
+    time: "17:00",
+    endTime: "20:00",
+  });
   expect(inside(moved)).toMatchObject([
-    { date: "2027-04-06", time: "17:30", endTime: "19:00", blockId: "outing-gion" },
-    { date: "2027-04-06", time: null, blockId: "outing-gion" },
+    { date: "2027-04-06", time: "17:30", endTime: "19:00", parentId: "explore-gion" },
+    { date: "2027-04-06", time: null, parentId: "explore-gion" },
   ]);
-  const gone = deleteEntry(moved, "outing-gion");
-  expect(gone.blocks).toEqual([]);
+  const gone = deleteEntry(moved, "explore-gion");
+  expect(gone.visits.some((v) => v.holds || v.parentId)).toBe(false);
   expect(inside(gone)).toMatchObject([
     { date: "2027-04-06", time: "17:30", endTime: "19:00" },
     { date: "2027-04-06", time: null },
   ]);
   expect(gone.activities).toEqual(sampleTrip.activities);
+});
+
+test("an activity becomes a parent and back, with a choice for what is inside", () => {
+  const item = (trip: Trip, id: string) => agendaItems(trip).find((entry) => entry.id === id);
+  const temple = sampleTrip.visits[1];
+  const parent = applyItem(sampleTrip, { ...item(sampleTrip, temple.id)!, holds: true });
+  expect(item(parent, temple.id)).toMatchObject({ holds: true, title: "Kiyomizu-dera", time: "10:00" });
+  const walk = sampleTrip.visits.find((v) => v.parentId)!;
+  const back = (trip: Trip, inside: "keep" | "unplan") =>
+    applyItem(trip, { ...item(trip, "explore-gion")!, holds: undefined, inside });
+  const kept = back(sampleTrip, "keep");
+  expect(item(kept, "explore-gion")).toMatchObject({ holds: undefined, time: "15:00", endTime: "18:00" });
+  expect(item(kept, walk.id)).toMatchObject({ parentId: undefined, time: "15:30", endTime: "17:00" });
+  expect(item(kept, "idea-matcha")).toMatchObject({ parentId: undefined, date: "2027-04-05", time: null });
+  const unplanned = back(sampleTrip, "unplan");
+  expect([item(unplanned, walk.id), item(unplanned, "idea-matcha")]).toEqual([undefined, undefined]);
+  expect(unplanned.activities).toEqual(sampleTrip.activities);
+  const booked = structuredClone(sampleTrip);
+  const libraryId = sampleTrip.activities.find((a) => a.name === "Walk through Gion")!.id;
+  booked.visits.find((v) => v.id === walk.id)!.bookings = [{ activityId: libraryId }];
+  expect(item(back(booked, "unplan"), walk.id)).toMatchObject({ booked: true, time: "15:30" });
+  for (const trip of [parent, kept, unplanned]) validateTrip(trip);
+});
+
+test("a parent activity can't go inside another one or a separate plan", () => {
+  expect(() => moveEntry(sampleTrip, "explore-gion", "2027-04-05", "16:00", "explore-gion")).toThrow(
+    /main agenda/,
+  );
+  expect(() => moveEntry(sampleTrip, "explore-gion", "2027-04-05")).toThrow(/onto a time/);
 });
 
 test("planning a saved idea under another name leaves the idea alone", () => {
@@ -130,12 +164,12 @@ test("planning a saved idea under another name leaves the idea alone", () => {
   expect(only(renamed).notes).toBe("Bring cash");
 });
 
-test("a new start keeps the end of a visit and of an outing", () => {
+test("a new start keeps the end of a visit and of a parent activity", () => {
   const trip = sampleTrip;
   const coffee = agendaItems(trip).find((item) => item.title === "Morning coffee")!;
-  const outing = agendaItems(trip).find((item) => item.kind === "block")!;
-  const changed = startEntry(startEntry(trip, coffee.id, "07:15"), outing.id, "14:30");
+  const parent = agendaItems(trip).find((item) => item.kind === "visit" && item.holds)!;
+  const changed = startEntry(startEntry(trip, coffee.id, "07:15"), parent.id, "14:30");
   const items = agendaItems(changed);
   expect(items.find((item) => item.id === coffee.id)).toMatchObject({ time: "07:15", endTime: "09:00" });
-  expect(items.find((item) => item.id === outing.id)).toMatchObject({ time: "14:30", endTime: "18:00" });
+  expect(items.find((item) => item.id === parent.id)).toMatchObject({ time: "14:30", endTime: "18:00" });
 });

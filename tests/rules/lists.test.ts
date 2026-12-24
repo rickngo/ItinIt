@@ -17,8 +17,8 @@ test("groups, sorts and searches activities, with missing values last", () => {
   const all = activityRows(trip, [], new Map());
   const shape = (rows: typeof all, field: ActivityGroup) =>
     activityGroups(rows, field).map((g) => [g.label, g.items.length]);
-  expect(shape(all, "")).toEqual([["", 17]]);
-  expect(shape(all, "subRegion")).toEqual([["", 17]]);
+  expect(shape(all, "")).toEqual([["", 18]]);
+  expect(shape(all, "subRegion")).toEqual([["", 18]]);
   expect(shape(activityRows(trip, agendaItems(trip), new Map()), "status").map(([label]) => label)).toEqual([
     "Planned",
     "Unplanned",

@@ -47,7 +47,7 @@ function Details({
 }) {
   const record = trip.visits.find((v) => v.id === item.id) ?? trip.stays.find((s) => s.id === item.id);
   const leg = trip.journeys.flatMap((j) => j.legs).find((l) => l.id === item.id);
-  const activity = item.kind === "block" ? undefined : trip.activities.find((a) => a.id === item.activityId);
+  const activity = trip.activities.find((a) => a.id === item.activityId);
   const visit = item.kind === "visit" ? item : undefined;
   const travelers = item.kind === "visit" || item.kind === "stay" ? item.attendeeIds : undefined;
   const name = (id: string) => trip.activities.find((a) => a.id === id)?.name;

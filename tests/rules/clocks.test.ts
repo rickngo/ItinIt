@@ -173,7 +173,6 @@ test("an earlier trip shows its plans as before, and compares them on the new cl
     plan: { kind: "activity", activityId: "Taxi" },
     route: taxi.route,
     time: taxi.time!,
-    regionBlockId: null,
     bookings: [],
   });
   expect(find(saved, "Dinner")).toMatchObject({
@@ -192,7 +191,7 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
   const schedule = (trip: typeof sampleTrip) =>
     agendaItems(trip).map((item) => [item.date, item.time, item.endTime]);
   expect(schedule(saved)).toEqual(schedule(sampleTrip));
-  for (const record of [...saved.visits, ...saved.blocks, ...saved.splits]) {
+  for (const record of [...saved.visits, ...saved.splits]) {
     expect(record.time.start.zone).toBe(timeZone);
     expect(record.time.end.zone).toBe(timeZone);
   }

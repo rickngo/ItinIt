@@ -13,12 +13,10 @@ import type {
   AgendaItem,
   IdeaItem,
   Item,
-  OutingItem,
   PlacedActivity,
   SavedActivity,
   Split,
   StayItem,
-  TimedItem,
   TimedVisit,
   TimeRange,
   Trip,
@@ -30,7 +28,8 @@ import { differentStayDates, staysFor, stayStatus } from "./trip";
 export function activityVisit(trip: Trip, visit: TimedVisit) {
   const plan = visit.plan;
   return (
-    !visit.regionBlockId &&
+    !visit.holds &&
+    !visit.parentId &&
     !visit.route &&
     (plan.kind === "choice" || trip.activities.find((a) => a.id === plan.activityId)?.kind !== "transport")
   );
@@ -159,26 +158,6 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
-  const regionItems = t.blocks.map((b): OutingItem => {
-    const conflictIds = [
-      ...t.blocks.filter((o) => o.id !== b.id && overlaps(o.time, b.time)),
-      ...visibleVisits.filter((v) => v.regionBlockId !== b.id && overlaps(v.time, b.time)),
-    ].map((row) => row.id);
-    return {
-      id: b.id,
-      kind: "block",
-      conflict: conflictIds.length > 0,
-      conflictIds,
-      title: b.title,
-      category: "activity",
-      location: "",
-      region: t.regions.find((r) => r.id === b.regionId)?.name || "",
-      notes: "",
-      url: "",
-      booked: false,
-      ...clockFields(b.time),
-    };
-  });
   const dayIdeas = [...t.dayIdeas]
     .sort((a, b) => a.order - b.order)
     .map((i): IdeaItem => {
@@ -188,8 +167,8 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
         id: i.id,
         kind: "idea",
         notes: i.notes || "",
-        date: p.kind === "day" ? p.date : regionItems.find((b) => b.id === p.blockId)!.date,
-        blockId: p.kind === "region" ? p.blockId : null,
+        date: p.kind === "day" ? p.date : clockFields(t.visits.find((v) => v.id === p.parentId)!.time).date,
+        parentId: p.kind === "parent" ? p.parentId : undefined,
       };
     });
   const visits = visibleVisits.map((v): VisitItem => {
@@ -204,6 +183,8 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
       const otherPath = visitPaths.get(o.id);
       return (
         o.id !== v.id &&
+        o.id !== v.parentId &&
+        o.parentId !== v.id &&
         ((!path && !individual.has(v.id)) ||
           (!otherPath && !individual.has(o.id)) ||
           attendeeIds.some((id) => attendance.get(o.id)!.includes(id)) ||
@@ -211,8 +192,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
         visitsOverlap(o, v)
       );
     });
-    const overlappingBlocks = t.blocks.filter((b) => b.id !== v.regionBlockId && overlaps(b.time, v.time));
-    const conflictIds = [...overlappingVisits, ...overlappingBlocks].map((entry) => entry.id);
+    const conflictIds = overlappingVisits.map((entry) => entry.id);
     const saved = base(aid);
     const transport = p.kind === "activity" && saved.category === "transport";
     const agendaZone = transport ? v.time.start.zone : zoneOf(v, attendeeIds);
@@ -251,7 +231,8 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
       }),
       bookingReference: v.bookings[0]?.reference,
       bookedActivityId: v.bookings[0]?.activityId,
-      blockId: v.regionBlockId,
+      holds: v.holds,
+      parentId: v.parentId,
       conflict: conflictIds.length > 0,
       conflictIds,
       ...(p.kind === "choice"
@@ -268,7 +249,6 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     };
   });
   return [
-    ...regionItems,
     ...dayIdeas,
     ...visits,
     ...staysFor(t, travelerId).map((s): StayItem => ({
@@ -290,11 +270,11 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   ];
 }
 
-export function isTimed(item: AgendaItem): item is TimedItem {
-  return item.kind === "visit" || item.kind === "block";
+export function isTimed(item: AgendaItem): item is VisitItem {
+  return item.kind === "visit";
 }
 
-/** A visit, or anything for a day or an outing that has no time yet. */
+/** A visit, or anything for a day or a parent activity that has no time yet. */
 export function isPlacedActivity(item: AgendaItem): item is PlacedActivity {
   return item.kind === "visit" || item.kind === "idea";
 }

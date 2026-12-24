@@ -6,6 +6,7 @@ import { PanelHeader } from "../library/ActivityPanel";
 import { DeleteDialogAction, Dialog } from "../ui/Dialog";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { message } from "../ui/message";
+import { InsideQuestion } from "./InsideQuestion";
 import { AttendanceFields, BookingFields, IdentityFields } from "./ItemFields";
 import { ItemFormFooter } from "./ItemFormFooter";
 import { ItemTimeFields } from "./ItemTimeFields";
@@ -19,17 +20,19 @@ export function ItemForm(props: ItemFormProps) {
     applyOptionDecision,
     askRemove,
     audience,
-    block,
     busy,
     canAddAlternatives,
     change,
     choice,
     chooseOption,
     confirmDelete,
+    dayParents,
     dirty,
     draftActivity,
     draftFields,
-    inPlan,
+    askInside,
+    holds,
+    inside,
     initial,
     isNew,
     item,
@@ -39,7 +42,9 @@ export function ItemForm(props: ItemFormProps) {
     panel,
     removeOption,
     renderInterest,
+    save,
     savedActivity,
+    setAskInside,
     setConfirmDelete,
     setError,
     setItem,
@@ -47,7 +52,6 @@ export function ItemForm(props: ItemFormProps) {
     submit,
     timed,
     trip,
-    visibleBlocks,
   } = form;
   const deleteLabel = initial.date ? "Remove from itinerary" : "Delete from library";
   const dialogTitle = !isNew
@@ -63,15 +67,16 @@ export function ItemForm(props: ItemFormProps) {
         <IdentityFields form={form} />
         <ItemTimeFields form={form} />
         <AttendanceFields form={form} />
-        {!block && inPlan && (!timed || !item.pathId) && visibleBlocks.length > 0 && (
+        {(!timed || !item.pathId) && dayParents.length > 0 && (
           <label>
-            Outing
+            Part of
             <select
-              value={item.blockId ?? ""}
-              onChange={(event) => change("blockId", event.target.value || null)}
+              disabled={holds}
+              value={(!holds && item.parentId) || ""}
+              onChange={(event) => change("parentId", event.target.value || undefined)}
             >
               <option value="">None</option>
-              {visibleBlocks.map((entry) => (
+              {dayParents.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.title}
                 </option>
@@ -79,7 +84,7 @@ export function ItemForm(props: ItemFormProps) {
             </select>
           </label>
         )}
-        {!block && !choice && !savedActivity && (
+        {!choice && !savedActivity && (
           <ActivityFieldSet trip={trip} activity={draftActivity} edits={draftFields} />
         )}
         {choice && (
@@ -94,7 +99,7 @@ export function ItemForm(props: ItemFormProps) {
         )}
         {canAddAlternatives && item.activityId && (
           <div>
-            <button type="button" className="outline-new" onClick={addAlternatives}>
+            <button type="button" className="outline-new" disabled={holds} onClick={addAlternatives}>
               Add options
             </button>
           </div>
@@ -147,6 +152,13 @@ export function ItemForm(props: ItemFormProps) {
   const content = (
     <>
       {editor}
+      {askInside && (
+        <InsideQuestion
+          inside={inside}
+          close={() => setAskInside(null)}
+          answer={(choice) => save({ ...askInside, inside: choice })}
+        />
+      )}
       {confirmDelete && (
         <RemoveDialog
           verb={initial.date ? "Remove" : "Delete"}
@@ -156,6 +168,7 @@ export function ItemForm(props: ItemFormProps) {
           remove={panel ? removeFromPanel : onDelete}
         >
           {initial.unusualAttendance && <p>Removes the linked visit for {audience}.</p>}
+          {inside.length > 0 && <p>The activities inside stay on the calendar.</p>}
           {initial.booked && <p>Your booking won’t be canceled.</p>}
         </RemoveDialog>
       )}

@@ -49,17 +49,18 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.2 | A new visit lasts its usual duration, or one hour. Changing the usual duration leaves existing visits alone. | Rule |
 | 3.3 | Moving keeps the length. Later plans never move by themselves. | Rule |
 | 3.4 | A visit after midnight belongs to the evening before. | Rule |
-| 3.5 | Moving an outing carries its visits. Untimed stops stay untimed. Deleting it keeps the visits. | Rule |
-| 3.6 | Questions come in the right order: stays, attendance, bookings, outing, overlaps. Each overlap is asked once. | Rule |
+| 3.5 | Moving a parent activity carries the visits inside. Untimed stops stay untimed. Deleting it keeps the visits. | Rule |
+| 3.6 | Questions come in the right order: stays, attendance, bookings, parent activity, overlaps. Each overlap is asked once. | Rule |
 | 3.7 | A booked plan that moves keeps its original reservation, also after a second move, and is marked as different. | Rule |
 | 3.8 | Adding from a day’s plus, a gap, the Library or a full tab all end in the same visit, at the time clicked. | Page |
 | 3.9 | Wrong input puts the cursor in the field at fault and keeps what was typed. | Page |
-| 3.10 | The outing warning can be turned off, but never for bookings. | Page |
+| 3.10 | The parent activity warning can be turned off, but never for bookings. | Page |
 | 3.11 | Everything dragging can do, a form or the keyboard can do too. | Page |
 | 3.12 | Options can stay undecided. Choosing one keeps or removes the others, and warns about their bookings. | Page |
 | 3.13 | An overlap is named before saving. Adjust time returns to the same draft, and Keep overlap marks both. | Page |
 | 3.14 | Each option keeps its own confirmation while somebody looks at the others, and the calendar names the booked one. | Page |
 | 3.15 | Typing another name for a visit leaves the saved idea alone. A reusable activity makes a new visit every time. | Page |
+| 3.16 | Any timed activity can become a parent, and go back with what is inside kept on the calendar or unplanned. Bookings and options always stay. Trips saved with outings open with parent activities. | Rule, page |
 | 3.16 | Adding transport in a gap suggests the places before and after it, and they can be changed. | Page |
 
 ## 4. Drafts and panels
@@ -173,12 +174,12 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | | What must always work | Proved by |
 |---|---|---|
 | 12.1 | Drag a visit to another day and time. Its top edge lands where the line showed. | Browser |
-| 12.2 | Drag from the Library onto a time, onto Anytime (also closed), onto a Stay night and into an outing. A saved route lands once. | Browser |
+| 12.2 | Drag from the Library onto a time, onto Anytime (also closed), onto a Stay night and into a parent activity. A saved route lands once. | Browser |
 | 12.3 | Resize a visit, a period and both ends of a stay. | Browser |
 | 12.4 | Holding a drag at the edge scrolls, faster nearer the edge, and stops afterwards. Escape puts everything back, also while resizing. | Browser |
 | 12.5 | Overlapping cards get side-by-side lanes, and gaps are found correctly. | Rule |
 | 12.6 | Cards start and end on their time lines at every zoom, none covers another, and short gaps can be clicked. | Browser |
-| 12.7 | The outing title tucks away, grows upward and returns (the Gion check). | Browser |
+| 12.7 | A parent activity’s title tucks away, grows upward and returns (the Gion check). | Browser |
 | 12.8 | Dates, stays and the time axis stay in sight while scrolling. | Browser |
 | 12.9 | Opening a day, a stay or a visit scrolls only as far as needed, and closing goes back. | Browser |
 | 12.10 | Early trains and late visits show in both views, even outside the planning hours. | Page |

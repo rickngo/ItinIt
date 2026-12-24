@@ -53,9 +53,9 @@ A saved idea for something to do on a **Trip**, including a meal. Its name, loca
 **Visit**:
 One occurrence of an **Activity** in an **Itinerary**. Each visit has its own schedule, notes and booking details.
 
-**Outing**:
-A block of time in one area that can hold **Visits** and possible stops.
-_Avoid_: Region block
+**Parent activity**:
+A **Visit** that can hold other **Visits** and possible stops, such as exploring an area. What is inside is **part of** it.
+_Avoid_: Outing, region block
 
 **Confirmed booking**:
 A reservation made with a provider. Its confirmed date, time and time zone can differ from the current plan in the **Itinerary**.

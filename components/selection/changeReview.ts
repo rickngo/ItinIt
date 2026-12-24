@@ -19,14 +19,14 @@ function when(item: AgendaItem) {
     return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
   const day = formatDate(item.date);
   if (item.kind === "stay") return day + " – " + formatDate(item.endDate);
-  if (item.kind === "idea") return day + (item.blockId ? " · Possible stop" : " · Anytime");
+  if (item.kind === "idea") return day + (item.parentId ? " · Possible stop" : " · Anytime");
   const date = (time: string) => addDays(item.date, Math.floor(timeMinutes(time) / 1440));
   const endDay = date(item.endTime) === date(item.time) ? "" : formatDate(date(item.endTime)) + " · ";
   return (
     formatDate(date(item.time)) + " · " + formatTime(item.time) + " – " + endDay + formatTime(item.endTime)
   );
 }
-/** Who an entry is for. An idea or an outing is for everyone. */
+/** Who an entry is for. An idea is for everyone. */
 const people = (item: AgendaItem) =>
   item.kind === "visit" || item.kind === "stay" ? (item.attendeeIds ?? []) : [];
 const pathOf = (item: AgendaItem) => (item.kind === "visit" ? item.pathId : undefined);
@@ -38,7 +38,6 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
   const after = new Map(agendaItems(next).map((i) => [i.id, i]));
   const changed = new Set([
     ...changedRecords(base.visits, next.visits),
-    ...changedRecords(base.blocks, next.blocks),
     ...changedRecords(base.dayIdeas, next.dayIdeas),
     ...changedRecords(base.stays, next.stays),
   ]);

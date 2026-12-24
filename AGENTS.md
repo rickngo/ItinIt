@@ -54,7 +54,7 @@ git status --short --branch
 
 - A traveler can save an idea, assign it a day, give it a time and move it again without re-entering its details.
 - Every timed visit has a start and an end. A new visit dropped on the grid lasts one hour by default. Sidebar drops create visits and calendar moves preserve the existing visit.
-- Follow the [region move rules](docs/first-release.md#how-the-planner-should-feel) for nested visits, booking warnings and the traveler’s saved warning preference.
+- Follow the [rules for moving parent activities](docs/first-release.md#how-the-planner-should-feel) for nested visits, booking warnings and the traveler’s saved warning preference.
 - Make the agenda the first thing a traveler can use. Keep the date, time, activity and overnight stay easy to scan. Provide a move action for travelers using touch or a keyboard.
 - Each itinerary is a separate trip. A group weighing alternatives can leave its choice undecided until an editor marks an option **Chosen**.
 - Use destination-local dates and times. Account for late-night activities and hotel stays spanning several nights.

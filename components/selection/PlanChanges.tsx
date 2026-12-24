@@ -91,10 +91,10 @@ export function PlanChanges({
             <p>Copies have independent schedules. Bookings, references and seats stay on the originals.</p>
           )}
           {task === "remove" && <p>Activities stay in your library.</p>}
-          {!!scope.blocks.length && (
+          {!!scope.visits.some((v) => v.holds) && (
             <p>
-              Includes {scope.visits.filter((v) => v.regionBlockId && scope.ids.has(v.regionBlockId)).length}{" "}
-              timed visits inside outings. Possible stops follow their outing.
+              Includes {scope.visits.filter((v) => v.parentId && scope.ids.has(v.parentId)).length} timed
+              visits inside parent activities. Possible stops follow along.
             </p>
           )}
           {!!scope.splits.length &&

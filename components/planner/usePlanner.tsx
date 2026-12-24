@@ -65,10 +65,10 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   function showOnAgenda(item: AgendaItem) {
     panels.switchTo();
     setTab("agenda");
-    if (item.kind === "idea" && !item.blockId && !agenda.anytime) agenda.change({ anytime: true });
+    if (item.kind === "idea" && !item.parentId && !agenda.anytime) agenda.change({ anytime: true });
     if (item.kind === "visit" && item.pathId && !item.attendeeIds.includes(travelerId))
       switchProfile(item.attendeeIds[0] ?? item.pathId);
-    jump(item.date, item.id, item.kind === "idea" ? item.blockId || undefined : undefined);
+    jump(item.date, item.id, item.kind === "idea" ? item.parentId : undefined);
     open(null);
   }
   const view = useTripView(trip, cloudEntry, account.id);

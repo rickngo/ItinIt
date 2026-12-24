@@ -35,7 +35,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [agenda](../components/agenda/Agenda.tsx) | The calendar. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
 | [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full |
-| [visits](../components/visits/ItemForm.tsx) | The form for a visit, idea or outing |
+| [visits](../components/visits/ItemForm.tsx) | The form for a visit or idea |
 | [stays](../components/stays/StayEditor.tsx) | Hotels and nights |
 | [transport](../components/transport/JourneyEditor.tsx) | Journeys and their legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |

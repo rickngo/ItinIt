@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { Square, SquareSquare } from "lucide-react";
 import type { Category } from "@/lib/model";
 import { RequiredLabel } from "../ui/RequiredLabel";
 import { WebsiteLink } from "../ui/WebsiteLink";
@@ -10,11 +10,12 @@ import type { ItemFormState, PlanType } from "./useItemForm";
 /** What it is: a name, a type and a region, or the saved activity it belongs to. */
 export function IdentityFields({ form }: { form: ItemFormState }) {
   const {
-    block,
     change,
+    changeHolds,
     changeType,
     choice,
     date,
+    holds,
     inPlan,
     initial,
     isNew,
@@ -31,7 +32,20 @@ export function IdentityFields({ form }: { form: ItemFormState }) {
     trip,
     type,
   } = form;
-  const regionsId = useId();
+  // Something inside another activity, or in a separate plan, can't hold others.
+  const alone = !!item.parentId || !!item.pathId;
+  const holding = inPlan && ordinaryActivity && !choice && (
+    <div className="toggle" role="group" aria-label="Kind of activity">
+      <button type="button" aria-pressed={!holds} onClick={() => changeHolds(false)}>
+        <Square size={16} aria-hidden="true" />
+        Single activity
+      </button>
+      <button type="button" aria-pressed={holds} disabled={alone} onClick={() => changeHolds(true)}>
+        <SquareSquare size={16} aria-hidden="true" />
+        Parent activity
+      </button>
+    </div>
+  );
   return (
     <>
       {savedActivity && (
@@ -45,6 +59,7 @@ export function IdentityFields({ form }: { form: ItemFormState }) {
           {ordinaryActivity && <WebsiteLink url={item.url} />}
         </div>
       )}
+      {savedActivity && holding}
       {!savedActivity && (
         <label>
           <RequiredLabel>Name</RequiredLabel>
@@ -58,19 +73,12 @@ export function IdentityFields({ form }: { form: ItemFormState }) {
             value={item.title}
             onChange={(event) => change("title", event.target.value)}
             placeholder={
-              choice
-                ? "Group lunch"
-                : block
-                  ? "Explore Gion"
-                  : item.category === "hotel"
-                    ? "Hotel or place to stay"
-                    : "Activity name"
+              choice ? "Group lunch" : item.category === "hotel" ? "Hotel or place to stay" : "Activity name"
             }
           />
         </label>
       )}
       {!choice &&
-        !block &&
         ordinaryActivity &&
         item.activityId &&
         trip.activities.some((a) => a.id === item.activityId) &&
@@ -98,11 +106,11 @@ export function IdentityFields({ form }: { form: ItemFormState }) {
             <option value="activity">Activity</option>
             {onStay && <option value="hotel">Stay</option>}
             {onTransport && <option value="transport">Transport</option>}
-            <option value="block">Outing</option>
             <option value="choice">Options</option>
           </select>
         </label>
       )}
+      {!savedActivity && holding}
       {choice && (
         <label>
           Category
@@ -118,23 +126,6 @@ export function IdentityFields({ form }: { form: ItemFormState }) {
           </select>
         </label>
       )}
-      {block && (
-        <label>
-          <RequiredLabel>Region</RequiredLabel>
-          <input
-            required
-            data-field="region"
-            list={regionsId}
-            value={item.region ?? ""}
-            onChange={(event) => change("region", event.target.value)}
-          />
-          <datalist id={regionsId}>
-            {trip.regions.map((region) => (
-              <option key={region.id} value={region.name} />
-            ))}
-          </datalist>
-        </label>
-      )}
     </>
   );
 }
@@ -143,10 +134,10 @@ export function IdentityFields({ form }: { form: ItemFormState }) {
 export function AttendanceFields({ form }: { form: ItemFormState }) {
   const {
     audience,
-    block,
     busy,
     change,
     dirty,
+    holds,
     initial,
     item,
     occurrenceTime,
@@ -161,7 +152,7 @@ export function AttendanceFields({ form }: { form: ItemFormState }) {
     <button
       type="button"
       className="activity-link"
-      disabled={dirty || busy}
+      disabled={dirty || busy || holds}
       onClick={() => onSeparate?.(mode)}
     >
       {mode === "new" ? "Plan separately" : "Customize"}
@@ -170,12 +161,12 @@ export function AttendanceFields({ form }: { form: ItemFormState }) {
 
   return (
     <>
-      {onSeparate && timed && ordinaryActivity && !block && !item.blockId && occurrenceTime && (
+      {onSeparate && timed && ordinaryActivity && !item.parentId && occurrenceTime && (
         <div className="visit-attendance">
           {period && (
             <>
               <strong>Attending · {item.pathId === null ? "Everyone" : audience}</strong>
-              {outside && (
+              {outside && !holds && (
                 <small>
                   Crosses the split. Customize attendance for the entire visit or adjust the split.
                 </small>
@@ -203,7 +194,7 @@ export function AttendanceFields({ form }: { form: ItemFormState }) {
 
 /** The visit’s notes and its booking. */
 export function BookingFields({ form }: { form: ItemFormState }) {
-  const { block, booked, change, choice, chooseBooked, item, savedActivity, timed } = form;
+  const { booked, change, choice, chooseBooked, item, savedActivity, timed } = form;
   return (
     <>
       {savedActivity && (
@@ -217,7 +208,7 @@ export function BookingFields({ form }: { form: ItemFormState }) {
           />
         </label>
       )}
-      {!block && timed && (
+      {timed && (
         <details>
           <summary>{savedActivity ? "Booking details" : "Notes & booking"}</summary>
           <div className="extra">

@@ -8,7 +8,7 @@ import {
   TripAccessError,
 } from "@/lib/cloud";
 import { editQuestions } from "@/lib/editQuestions";
-import { type TimedItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
+import { type VisitItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
 import { foreseeEdit, keepMine, personalEdit, sameTrip } from "@/lib/planning";
 import { changeReview } from "../selection/changeReview";
 import type { TripsStore } from "../trips/useTrips";
@@ -36,7 +36,7 @@ type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "sho
 };
 type CommitOptions = EditOptions & {
   /** Opens the entry whose time overlaps, for the traveler to change. */
-  adjust?: (visit: TimedItem) => void;
+  adjust?: (visit: VisitItem) => void;
   /** The open form that shows its own booking question. */
   editorId?: string;
   /** The transport form already showed what happens to its bookings. */
@@ -173,7 +173,7 @@ export function useTripSaves({
   ) {
     validateTrip(next);
     for (const question of editQuestions(base, next, { labels, selfId: identity, reviewedJourney })) {
-      if (question.kind === "outing" && !question.changes.length && (await getWarningPreference())) continue;
+      if (question.kind === "parent" && !question.changes.length && (await getWarningPreference())) continue;
       const reply = await ask(question, editorId);
       if (reply === "adjust" && question.kind === "overlap") adjust?.(question.visit);
       if (reply !== "confirm") return false;

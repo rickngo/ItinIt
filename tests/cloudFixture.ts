@@ -29,9 +29,9 @@ export function session(n: number) {
     },
   };
 }
-/** The database requires a list of custom categories, which only earlier trips have. */
+/** The database requires lists of custom categories and outings, which only earlier trips have. */
 const stored = (arg: unknown) =>
-  arg && typeof arg === "object" && "activities" in arg ? { categories: [], ...arg } : arg;
+  arg && typeof arg === "object" && "activities" in arg ? { categories: [], blocks: [], ...arg } : arg;
 /** Call the running fixture as a user. 0 is anonymous. */
 export async function rpc<M extends Method>(n: number, method: M, ...args: unknown[]): Promise<Answers[M]> {
   const response = await fetch(fixtureUrl + "/rest/v1/rpc/itinit_" + method, {

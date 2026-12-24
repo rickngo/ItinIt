@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { newRow, ticketEndpoint, validateTrip } from "../../lib/model";
+import { agendaItems, newRow, ticketEndpoint, validateTrip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import {
   act,
@@ -338,22 +338,44 @@ test("focus mode leaves only the calendar, and Escape brings the Library back", 
   expect(library()).not.toBeNull();
 });
 
-test("a new outing appears on the calendar at its time, in its region", async () => {
+test("a new parent activity appears on the calendar at its time, without a region", async () => {
   await open();
   await newActivity(tuesday);
   await click("More options");
-  await select("Type", "block", await panel());
   await fill("Name", "Tea fields", await panel());
-  await fill("Region", "Uji", await panel());
+  await click("Parent activity", await panel());
   await fill("Start time", "18:00", await panel());
   await fill("End time", "20:00", await panel());
   await click(/^Add/, (await panel()).querySelector("footer")!);
   await noPanel();
-  const trip = await read();
-  const outing = trip.blocks.at(-1)!;
-  expect(trip.blocks).toHaveLength(sampleTrip.blocks.length + 1);
-  expect(trip.regions.find((r) => r.id === outing.regionId)!.name).toBe("Uji");
-  expect(column(tuesday).querySelector(`[data-ag-entry="${outing.id}"]`)).not.toBeNull();
+  const parent = (await read()).visits.find((v) => v.holds && v.id !== "explore-gion")!;
+  expect(column(tuesday).querySelector(`.ag-region[data-ag-entry="${parent.id}"]`)).not.toBeNull();
+});
+
+test("switching back to a single activity asks where the activities inside go", async () => {
+  await open();
+  const inside = async () =>
+    agendaItems(await read())
+      .filter((item) => ["Walk through Gion", "Matcha parfait"].includes(item.title))
+      .map((item) => [item.title, "parentId" in item && item.parentId]);
+  const single = async () => {
+    await user.click(await card(monday, "Explore Gion"));
+    await click("Single activity", await panel());
+    await click("Save changes", await panel());
+  };
+  await single();
+  await click("Close dialog", await dialog("What about the activities inside?"));
+  expect(await inside()).toHaveLength(2);
+  await click("Save changes", await panel());
+  await click("Keep on calendar");
+  await noPanel();
+  expect((await inside()).map(([, parent]) => parent)).toEqual([undefined, undefined]);
+  await click(/^Undo/);
+  await waitFor(async () => expect((await inside()).every(([, parent]) => parent)).toBe(true));
+  await single();
+  await click("Move to Unplanned");
+  await noPanel();
+  expect(await inside()).toEqual([]);
 });
 
 test("two flights in a row show each landing by its own local clock", async () => {
@@ -383,7 +405,6 @@ test("two flights in a row show each landing by its own local clock", async () =
       route: { from, to },
       plan: { kind: "activity", activityId: "air" },
       bookings: [],
-      regionBlockId: null,
     });
   }
   validateTrip(trip);

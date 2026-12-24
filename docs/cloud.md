@@ -32,6 +32,8 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 15 | `202612230002_invite_link` | One link per trip that lets people join as editors |
 | 16 | `202612230003_owner_clock` | Whose clock everyone's calendar and the view link show |
 | 17 | `202612230004_profile_photos` | One photo per account, shown to people on the same trips |
+| 18 | `202612240001_parent_activities` | Checks which visits are parents and what is inside them, and shows it on view links |
+| 19 | `202612240002_outings_to_parents` | Turns saved outings into parent activities. Apply it once the app that reads them is live |
 
 Existing cloud trips upgrade on their next edit.
 
@@ -60,7 +62,7 @@ Production is not connected as of December 22, 2026. Separate Supabase projects 
 
 ## Collaboration and database rules
 
-Updates to separate records can merge across editors. Concurrent changes to the same record are reported for review. A region move commits the outing and its timed visits together. The warning preference belongs to the signed-in account.
+Updates to separate records can merge across editors. Concurrent changes to the same record are reported for review. Moving a parent activity commits it and the visits inside together. The warning preference belongs to the signed-in account.
 
 Trip owners and invited editors can see each other's activity interest and change their own. The interest belongs to the saved activity and is removed when that activity is deleted. It stays private to the planning workspace when a public link is active.
 

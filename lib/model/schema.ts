@@ -48,11 +48,11 @@ export interface ActivityItem extends Entry, FromActivity, Untimed {
   booked: false;
 }
 
-/** Something for any time on a day, or a possible stop on an outing. */
+/** Something for any time on a day, or a possible stop in a parent activity. */
 export interface IdeaItem extends Entry, FromActivity, Untimed {
   kind: "idea";
   date: string;
-  blockId: string | null;
+  parentId?: string;
   booked: false;
 }
 
@@ -71,17 +71,14 @@ export interface StayItem extends Entry, FromActivity, Untimed {
   attendeeIds?: string[];
 }
 
-/** An outing, which can hold visits and possible stops. */
-export interface OutingItem extends Entry, OnTheClock {
-  kind: "block";
-  booked: false;
-}
-
 /** Anything with a start and an end that happens at a place, including a leg of a journey. */
 export interface VisitItem extends Entry, FromActivity, OnTheClock {
   kind: "visit";
   agendaZone: string;
-  blockId: string | null;
+  /** A parent activity, which can hold visits and possible stops. */
+  holds?: boolean;
+  /** The parent activity it is part of. */
+  parentId?: string;
   pathId?: string;
   attendeeIds: string[];
   unusualAttendance: boolean;
@@ -104,14 +101,11 @@ export interface VisitItem extends Entry, FromActivity, OnTheClock {
   route?: Route;
 }
 
-/** Anything with a start and an end. */
-export type TimedItem = VisitItem | OutingItem;
-
 /** An activity on the itinerary, at a time, at any time on a day, or as a possible stop. */
 export type PlacedActivity = VisitItem | IdeaItem;
 
 /** An entry on the itinerary. */
-export type AgendaItem = IdeaItem | VisitItem | StayItem | OutingItem;
+export type AgendaItem = IdeaItem | VisitItem | StayItem;
 
 export type Item = AgendaItem | ActivityItem;
 
@@ -130,7 +124,10 @@ export type ItemDraft = Omit<Entry, "region"> &
     time: string | null;
     endTime: string | null;
     endDate?: string | null;
-    blockId?: string | null;
+    holds?: boolean;
+    /** What happens to the visits inside, when it stops being a parent activity. */
+    inside?: "keep" | "unplan";
+    parentId?: string;
     pathId?: string | null;
     attendeeIds?: string[];
     unusualAttendance?: boolean;
@@ -256,7 +253,7 @@ const idea = row.extend({
   order: z.number().int(),
   placement: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("day"), date }),
-    z.object({ kind: z.literal("region"), blockId: id }),
+    z.object({ kind: z.literal("parent"), parentId: id }),
   ]),
 });
 
@@ -330,15 +327,11 @@ const visit = row.extend({
   route: route.optional(),
   plan,
   time: range,
-  regionBlockId: id.nullable(),
+  // A parent activity can hold other visits, which name it.
+  holds: z.literal(true).optional(),
+  parentId: id.optional(),
   notes: text.optional(),
   bookings: z.array(booking),
-});
-
-const block = row.extend({
-  title: text.trim().min(1),
-  regionId: id,
-  time: range,
 });
 
 export const dates = z.object({ checkIn: date, checkOut: date }).refine((d) => d.checkIn < d.checkOut);
@@ -416,7 +409,6 @@ export const tripSchema = z.object({
   activities: z.array(activity),
   dayIdeas: z.array(idea),
   visits: z.array(visit),
-  blocks: z.array(block),
   stays: z.array(stay),
   journeys: z.array(journey),
   nightOverrides: z.array(nightOverride),
@@ -439,7 +431,6 @@ export const collections = [
   "activities",
   "dayIdeas",
   "visits",
-  "blocks",
   "stays",
   "journeys",
   "nightOverrides",

@@ -5,7 +5,10 @@ export function upNext(items: AgendaItem[], now: { day: string; time: string }) 
   const minute = timeMinutes(now.time);
   const visits = items
     .filter((item): item is VisitItem => item.kind === "visit" && item.date === now.day)
-    .sort((a, b) => timeMinutes(a.time) - timeMinutes(b.time));
+    // A parent activity comes before what is inside it.
+    .sort(
+      (a, b) => timeMinutes(a.time) - timeMinutes(b.time) || timeMinutes(b.endTime) - timeMinutes(a.endTime),
+    );
   const later = visits.filter((visit) => timeMinutes(visit.time) > minute);
   // A plan that ends after midnight has an end past 24:00.
   const current = visits.findLast(

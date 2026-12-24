@@ -141,7 +141,6 @@ test("a night in transit can be overruled and restored, and gives way to a hotel
   t.visits.push({
     ...newRow(t),
     time: makeRange(day, "23:00", "06:00", t.timeZone),
-    regionBlockId: null,
     route: { from: "Kyoto", to: "Osaka" },
     plan: { kind: "activity", activityId: train.id },
     bookings: [],

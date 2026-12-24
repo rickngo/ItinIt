@@ -72,9 +72,9 @@ export function selectionScope(trip: Trip, selection: string[]) {
   const ids = new Set(selection);
   for (const split of trip.splits)
     if (ids.has(split.id)) for (const visit of splitVisits(trip, split)) ids.add(visit.id);
-  for (const v of trip.visits) if (v.regionBlockId && ids.has(v.regionBlockId)) ids.add(v.id);
+  for (const v of trip.visits) if (v.parentId && ids.has(v.parentId)) ids.add(v.id);
   for (const idea of trip.dayIdeas)
-    if (idea.placement.kind === "region" && ids.has(idea.placement.blockId)) ids.add(idea.id);
+    if (idea.placement.kind === "parent" && ids.has(idea.placement.parentId)) ids.add(idea.id);
   return scopeForIds(trip, ids);
 }
 
@@ -83,11 +83,10 @@ export function selectionScope(trip: Trip, selection: string[]) {
 function scopeForIds(trip: Trip, ids: Set<string>) {
   const selected = (row: { id: string }) => ids.has(row.id);
   const splits = trip.splits.filter(selected);
-  const blocks = trip.blocks.filter(selected);
   const visits = trip.visits.filter(selected);
   const ideas = trip.dayIdeas.filter(selected);
   const stays = trip.stays.filter(selected);
-  const timed = [...splits, ...blocks, ...visits].sort(
+  const timed = [...splits, ...visits].sort(
     (a, b) => Date.parse(a.time.start.instant) - Date.parse(b.time.start.instant),
   );
   if (!ids.size || timed.length + ideas.length + stays.length !== ids.size) throw new EditConflict();
@@ -101,10 +100,10 @@ function scopeForIds(trip: Trip, ids: Set<string>) {
     ...ideas.map(({ placement }) =>
       placement.kind === "day"
         ? placement.date
-        : clockFields(trip.blocks.find((b) => b.id === placement.blockId)!.time).date,
+        : clockFields(trip.visits.find((v) => v.id === placement.parentId)!.time).date,
     ),
   ];
-  return { ids, splits, blocks, visits, ideas, stays, timed, firstDay: dates.sort()[0]! };
+  return { ids, splits, visits, ideas, stays, timed, firstDay: dates.sort()[0]! };
 }
 
 function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unschedule = false) {
@@ -132,7 +131,6 @@ function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unsc
     for (const path of split.paths) path.visitIds = path.visitIds.filter((id) => !ids.has(id));
   for (const journey of t.journeys) journey.legs = journey.legs.filter((l) => !ids.has(l.id));
   t.journeys = t.journeys.filter((j) => j.legs.length);
-  t.blocks = t.blocks.filter((b) => !ids.has(b.id));
   t.visits = t.visits.filter((v) => !ids.has(v.id));
   t.dayIdeas = t.dayIdeas.filter((i) => !ids.has(i.id));
   t.stays = t.stays.filter((s) => !ids.has(s.id));
@@ -144,7 +142,6 @@ function duplicateSelection(t: Trip, scope: ReturnType<typeof selectionScope>) {
     ...structuredClone(record),
     ...newRow(t, copies.get(record.id)),
   });
-  for (const b of scope.blocks) t.blocks.push(copy(b));
   for (const s of scope.stays) {
     const row = copy(s);
     row.bookings = [];
@@ -154,7 +151,7 @@ function duplicateSelection(t: Trip, scope: ReturnType<typeof selectionScope>) {
   for (const idea of scope.ideas) {
     const row = copy(idea);
     const p = row.placement;
-    if (p.kind === "region") p.blockId = copies.get(p.blockId) ?? p.blockId;
+    if (p.kind === "parent") p.parentId = copies.get(p.parentId) ?? p.parentId;
     row.order = t.dayIdeas.length;
     t.dayIdeas.push(row);
   }
@@ -162,7 +159,7 @@ function duplicateSelection(t: Trip, scope: ReturnType<typeof selectionScope>) {
     const row = copy(v);
     row.bookings = [];
     delete row.flightTime;
-    if (row.regionBlockId) row.regionBlockId = copies.get(row.regionBlockId) ?? row.regionBlockId;
+    if (row.parentId) row.parentId = copies.get(row.parentId) ?? row.parentId;
     t.visits.push(row);
     const host = visitPath(t, v.id);
     if (host && !scope.splits.some((s) => s.paths.includes(host))) host.visitIds.push(row.id);
@@ -197,7 +194,7 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
   } else {
     const dateOnly =
       scope.stays.length ||
-      scope.ideas.some((i) => i.placement.kind === "day" || !scope.ids.has(i.placement.blockId));
+      scope.ideas.some((i) => i.placement.kind === "day" || !scope.ids.has(i.placement.parentId));
     if (action.kind === "shift" && dateOnly)
       throw Error("Choose Move to day for stays and untimed ideas, or select only timed plans.");
     if (action.kind === "shift" && (!Number.isSafeInteger(action.minutes) || !action.minutes))
@@ -232,8 +229,8 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
     }
     for (const i of moving.ideas) {
       if (i.placement.kind === "day") i.placement.date = addDays(i.placement.date, days);
-      else if (days && !moving.ids.has(i.placement.blockId))
-        throw Error("Select the outing to move its possible stops to another day.");
+      else if (days && !moving.ids.has(i.placement.parentId))
+        throw Error("Select the parent activity to move its possible stops to another day.");
     }
     for (const v of moving.visits) rememberConfirmation(v);
     for (const row of moving.timed) {
@@ -259,10 +256,10 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
       row.time.start.zone = row.time.end.zone = zone;
     }
     for (const v of moving.visits) {
-      if (!v.regionBlockId) continue;
-      const parent = next.blocks.find((b) => b.id === v.regionBlockId)!;
+      if (!v.parentId) continue;
+      const parent = next.visits.find((p) => p.id === v.parentId)!;
       if (!moving.ids.has(parent.id) && !fitsSplit(parent.time, v.time))
-        throw Error("Keep this visit inside its outing or select the whole outing.");
+        throw Error("Keep this visit inside its parent activity or select the whole parent activity.");
     }
   }
   finishTravelEdit(trip, next);
