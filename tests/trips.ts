@@ -1,6 +1,16 @@
 import { blankItem } from "../components/ui/items";
-import { emptyTrip, type ItemDraft, newId, newRow, type SavedActivity, type Trip } from "../lib/model";
-import { applyItem } from "../lib/planning";
+import {
+  emptyTrip,
+  type ItemDraft,
+  makeRange,
+  newId,
+  newRow,
+  type SavedActivity,
+  type Trip,
+} from "../lib/model";
+import { applyItem, planSeparately } from "../lib/planning";
+import { addTravelers } from "../lib/planning/travelers";
+import { sampleTrip } from "../lib/sampleTrip";
 
 /** A fictional trip without plans. Tests that aren't about creating a trip start from one. */
 export const lisbon = (title: string, days = 4) =>
@@ -27,3 +37,20 @@ export function save(trip: Trip, kind: SavedActivity["kind"], ...names: string[]
 /** The same plans under a new ID, so that tests can share a database. */
 export const copyTrip = (trip: Trip, id = newId()): Trip =>
   JSON.parse(JSON.stringify(trip).replaceAll(trip.id, id));
+
+/** The sample trip, where Maya skips the bamboo grove. */
+export const apart = planSeparately(
+  addTravelers(
+    sampleTrip,
+    ["local-traveler", "Maya"].map((id) => ({ ...newRow(sampleTrip, id), name: id })),
+  ),
+  {
+    time: makeRange("2027-04-06", "10:00", "11:30", sampleTrip.timeZone),
+    forId: "Maya",
+    joining: ["Maya"],
+    guests: [],
+    action: "fresh",
+    choices: {},
+    keepBookings: true,
+  },
+);

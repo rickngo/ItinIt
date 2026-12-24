@@ -371,7 +371,7 @@ button.ag-event-title {
   /* Neutral, because a color on the calendar says what kind of plan it is. */
   --split-tint: color-mix(in srgb, var(--ink) 5%, var(--paper));
   --split-line: color-mix(in srgb, var(--ink) 42%, var(--paper));
-  --split-ink: color-mix(in srgb, var(--ink) 78%, var(--paper));
+  --split-ink: color-mix(in srgb, var(--ink) 88%, var(--paper));
   color: var(--split-ink);
 }
 .ag-split {

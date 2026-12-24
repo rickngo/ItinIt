@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { chooseLook, newActivity, open, test } from "./app";
+import { apart } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -60,7 +61,7 @@ const faint = (page: Page, least: number) =>
   }, least);
 
 test("text is readable in every theme, light and dark", async ({ page }) => {
-  await open(page);
+  await open(page, apart);
   const problems: Record<string, string[]> = {};
   const look = async (screen: string) => {
     for (const design of ["daybreak", "explorer", "rosewood", "calm"])
@@ -79,6 +80,9 @@ test("text is readable in every theme, light and dark", async ({ page }) => {
     await button(page, tab).click();
     await look(tab);
   }
+  await page.getByRole("button", { name: /^Separate plans for/ }).click();
+  await look("Separate plans");
+  await page.keyboard.press("Escape");
   await page.locator(".ag-event").filter({ hasText: "Pottery studio" }).first().click();
   await expect(button(page, "Close panel")).toBeVisible();
   await look("Visit");
