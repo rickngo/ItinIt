@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import type { Account } from "@/lib/cloud";
 import { emptyTrip, isCalendarDate, newId, type Trip } from "@/lib/model";
 import { updateTripDetails } from "@/lib/planning";
 import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
@@ -14,7 +15,9 @@ export function TripForm({
   onSave,
   busy,
   extra,
+  account,
 }: {
+  account: Pick<Account, "id" | "first" | "preferred">;
   initial?: Trip;
   extra?: ReactNode;
   onSave: (trip: Trip) => Promise<void>;
@@ -145,7 +148,12 @@ export function TripForm({
             type="button"
             className="outline-new footer-leading"
             disabled={busy}
-            onClick={() => void save(async () => (await import("@/lib/sampleTrip")).newSampleTrip())}
+            onClick={() =>
+              void save(async () => {
+                const { newSampleTrip } = await import("@/lib/sampleTrip");
+                return newSampleTrip({ id: account.id, name: account.preferred || account.first });
+              })
+            }
           >
             Use sample trip
           </button>
