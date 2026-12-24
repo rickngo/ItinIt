@@ -68,23 +68,24 @@ export function withOutings(trip: Trip) {
   };
 }
 
-/** The sample trip, where three travelers go their own way on the last day, during the train they share. */
-export const threeApart = ["Maya", "Sam"].reduce(
-  (trip, id) =>
-    planSeparately(trip, {
-      time: makeRange("2027-04-10", "11:00", "13:00", trip.timeZone),
-      forId: id,
-      joining: [id],
-      guests: [],
-      action: "fresh",
-      choices: {},
-      keepBookings: true,
-    }),
-  addTravelers(
-    sampleTrip,
-    ["local-traveler", "Maya", "Sam"].map((id) => ({ ...newRow(sampleTrip, id), name: id })),
-  ),
-);
+/** The sample trip, where everyone goes their own way on the last day, during the train they share. */
+export const allApart = (...names: string[]) =>
+  names.reduce(
+    (trip, id) =>
+      planSeparately(trip, {
+        time: makeRange("2027-04-10", "11:00", "13:00", trip.timeZone),
+        forId: id,
+        joining: [id],
+        guests: [],
+        action: "fresh",
+        choices: {},
+        keepBookings: true,
+      }),
+    addTravelers(
+      sampleTrip,
+      ["local-traveler", ...names].map((id) => ({ ...newRow(sampleTrip, id), name: id })),
+    ),
+  );
 
 /** The sample trip, where Maya skips the bamboo grove. */
 export const apart = planSeparately(

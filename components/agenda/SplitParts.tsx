@@ -53,35 +53,6 @@ export function SplitMark({ agenda, span, room }: { agenda: AgendaState; span: S
   );
 }
 
-/** Chooses which of the plans to look at. */
-export function SplitSwitch({ agenda, span }: { agenda: AgendaState; span: SplitSpan }) {
-  const { shownPath, showPath } = agenda;
-  const { split, day } = span;
-  const current = shownPath(split);
-  return (
-    <div className="toggle" role="group" aria-label={"View plan on " + day}>
-      {split.paths.map((path) => {
-        const names = planNames(agenda, path);
-        const others = path.travelerIds.length - 1;
-        const first = others > 0 && planNames(agenda, { ...path, travelerIds: path.travelerIds.slice(0, 1) });
-        return (
-          <button
-            key={path.id}
-            type="button"
-            aria-pressed={path === current}
-            aria-label={names}
-            data-hint={names}
-            onClick={() => showPath(split, path)}
-          >
-            <span>{names}</span>
-            <span>{first ? `${first} +${others}` : names}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export function CloseSplit({ onClose }: { onClose: () => void }) {
   return (
     <button

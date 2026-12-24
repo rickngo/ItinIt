@@ -222,7 +222,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 16.1 | Create two trips, save an idea, schedule it, move it by drag and keyboard, edit a two-night stay, reload, and find it all there. | Browser |
 | 16.2 | Two people edit the same trip in two browsers, clash, and both keep their work. | Browser |
 | 16.3 | An owner shares, a friend joins by link and picks a traveler, a visitor reads the view link, and the owner turns it off. | Browser |
-| 16.4 | Plan separately, see each side, open the others’ plan beside your own without anything moving, end it. On the last day the others’ plans open to the left. | Browser |
+| 16.4 | Plan separately, see each side, open the others’ plan beside your own without anything moving, end it. On the last day the others’ plans open to the left. With more plans than fit, the names scroll inside the card. | Browser |
 | 16.5 | A flight abroad with a connection and an overnight leg. | Browser |
 | 16.6 | A large two-week trip for six people opens and stays usable. | Browser |
 | 16.7 | On a phone: move a visit with its fields and edit a stay. | Browser |
@@ -230,7 +230,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 16.9 | By touch: a swipe only scrolls. Holding a plan moves it to another time or day, its edges change when it starts and ends, and Undo puts it back. | Browser |
 | 16.10 | What comes next shows only during the trip, with the way there, the rest of today and tonight’s stay. | Browser and rule |
 | 16.11 | A phone on its side keeps the phone layout, the view and the day. A tablet and a short window on a computer get the desktop one. | Browser |
-| 16.12 | On a phone: separate plans switch between the groups in every view, and closing them brings your own plan back. | Browser |
+| 16.12 | On a phone: separate plans switch between the groups in every view, and closing them brings your own plan back. Names that don’t fit become a menu. | Browser |
 
 ## Not tested on purpose
 

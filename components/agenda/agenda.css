@@ -464,7 +464,6 @@ button.ag-split-edge:hover {
   height: var(--head);
   padding: 0 4px;
 }
-/* On a narrow day the switch reaches over the days beside it. */
 .ag-split[data-side="switch"] {
   --head: 42px;
 }
@@ -472,17 +471,12 @@ button.ag-split-edge:hover {
   inset: calc(-1 * var(--lift)) 0 0;
 }
 .ag-split[data-side="switch"] > .ag-split-header {
-  right: calc(-1 * var(--others));
   border-radius: var(--radius);
   outline: 1px dashed var(--split-line);
   outline-offset: -1px;
   background: var(--split-tint);
 }
-.ag-split[data-back="true"] > .ag-split-header {
-  right: 0;
-  left: calc(-1 * var(--others));
-}
-.ag-split-header > :is(button, div):not(.tool, .toggle) {
+.ag-split-header > :is(button, div):not(.tool, .toggle, .view-menu-button, .view-menu) {
   min-width: 0;
   padding: 4px 6px;
   border: 0;
@@ -495,8 +489,30 @@ button.ag-split-edge:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ag-split-header > button:not(.tool):hover {
+.ag-split-header > button:not(.tool, .view-menu-button):hover {
   background: color-mix(in srgb, var(--split-ink) 10%, transparent);
+}
+/* The names in a menu, on a phone without room for a row of them. */
+.ag-split-header > .view-menu-button {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  background: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.view-menu.ag-split-menu {
+  width: 220px;
+  padding: 6px;
+}
+.ag-split-initials {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+  width: 40px;
 }
 .ag-split-header .toggle {
   flex: 1;
@@ -522,13 +538,16 @@ button.ag-split-edge:hover {
   margin-left: auto;
 }
 /* Three plans or more keep their first names whole, and the switch scrolls when they don’t fit. */
-.ag-split-header .toggle:has(> :nth-child(3)) {
+.ag-split-header .toggle {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+}
+.ag-split-header .toggle:has(> :nth-child(3)) {
   & > button {
     flex-shrink: 0;
     flex-basis: auto;
-    padding-inline: 6px;
+    padding-inline: 8px;
   }
   & span:has(+ span) {
     display: none;
@@ -545,7 +564,9 @@ button.ag-split-edge:hover {
     display: inline;
   }
   .ag-split-header .toggle button {
-    padding-inline: 3px;
+    flex-shrink: 0;
+    flex-basis: auto;
+    padding-inline: 6px;
   }
 }
 .ag-split-others {

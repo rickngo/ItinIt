@@ -16,7 +16,7 @@ import {
 import { email, fixtureUrl, login, rpc } from "./cloudFixture";
 import { makeRange, newRow, validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
-import { lisbon, plan, threeApart } from "./trips";
+import { allApart, lisbon, plan } from "./trips";
 
 // The second person plans in a separate browser, as a friend would.
 const test = base.extend<{ friend: Page }>({
@@ -335,7 +335,7 @@ test("two groups plan separately, see each side, and come back together", async 
 });
 
 test("on the last day three separate plans open to the left, below their time", async ({ page }) => {
-  await open(page, threeApart);
+  await open(page, allApart("Maya", "Sam"));
   const header = page.getByRole("button", { name: /^Separate plans for/ });
   await header.scrollIntoViewIfNeeded();
   const train = visit(page, "Train to the airport");
@@ -355,6 +355,21 @@ test("on the last day three separate plans open to the left, below their time", 
   expect(y + height).toBeLessThanOrEqual((await train.boundingBox())!.y);
   await button(page, "Close separate plans").click();
   await expect(header).toHaveAttribute("aria-expanded", "false");
+});
+
+test("with more separate plans than fit, the names scroll inside the card", async ({ page }) => {
+  await open(page, allApart("Maya", "Sam", "Priya", "Leo", "Nora", "Kai", "Ivy"));
+  await page.getByRole("button", { name: /^Separate plans for/ }).click();
+  const names = page.getByRole("group", { name: "View plan on 2027-04-10" });
+  const card = (await page.locator(".ag-split-frame").boundingBox())!;
+  const close = (await button(page, "Close separate plans").boundingBox())!;
+  expect((await names.boundingBox())!.x).toBeGreaterThanOrEqual(card.x);
+  expect(close.x + close.width).toBeLessThanOrEqual(card.x + card.width);
+  const last = names.getByRole("button", { name: "Ivy" });
+  await expect(last).not.toBeInViewport();
+  await last.click();
+  await expect(last).toHaveAttribute("aria-pressed", "true");
+  await expect(last).toBeInViewport({ ratio: 1 });
 });
 
 test("a two-week trip for six opens, and shows each of them their own plans in both views", async ({
