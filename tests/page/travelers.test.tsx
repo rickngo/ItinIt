@@ -1,0 +1,337 @@
+import { expect, test } from "vitest";
+import { type Trip, makeRange, newRow } from "../../lib/model";
+import { addTravelers, planSeparately } from "../../lib/planning";
+import { sampleTrip } from "../../lib/sampleTrip";
+import { email, row as stored, rpc, uid } from "../cloudFixture";
+import { writeTrip } from "../person";
+import {
+  button,
+  click,
+  closed,
+  copyTrip,
+  dialog,
+  failNextSave,
+  field,
+  fill,
+  focused,
+  gone,
+  intercept,
+  load,
+  open,
+  person,
+  read,
+  saved,
+  says,
+  screen,
+  select,
+  signIn,
+  tick,
+  user,
+  viewAs,
+  visitLink,
+  waitFor,
+  within,
+} from "./app";
+
+// Everybody here signs in as Alex Morgan, so that is the name a free traveler is matched with.
+let owner: number;
+const kai = () => "member-" + uid(owner);
+
+/** A friend's trip that you were invited to, with these travelers beside its owner. */
+async function invited(names = ["Alexis", "Alex", "Amy"], change = (trip: Trip) => trip) {
+  await signIn();
+  owner = person.n + 500_000;
+  const trip = copyTrip(sampleTrip);
+  const add = (id: string, name: string) => ({ ...newRow(trip, id), name });
+  person.id = trip.id;
+  person.trip = change(addTravelers(trip, [add(kai(), "Kai"), ...names.map((name) => add(name, name))]));
+  await rpc(owner, "save_name", "Kai", "", "", 0);
+  await rpc(owner, "save_trip", person.trip, null);
+  await rpc(owner, "invite_editor", trip.id, email(person.n));
+}
+const arrive = async () => {
+  await load();
+  await screen.findByRole("heading", { name: person.trip!.title });
+};
+const mine = () => stored(person.n, person.id);
+const self = async () => (await mine()).access.selfId;
+const joining = () => screen.queryByRole("dialog", { name: "Which traveler are you?" });
+const viewing = (name: string) =>
+  waitFor(() => screen.getByRole("button", { name: `Viewing itinerary: ${name}` }));
+const manage = () => click("Manage travelers");
+const group = (name: string) => screen.findByRole("group", { name });
+const alert = async () => within(await dialog()).queryByRole("alert");
+
+test("joining suggests your own name and offers only free travelers, and Decide later is remembered", async () => {
+  await invited();
+  const before = await mine();
+  await arrive();
+  const ask = await dialog("Which traveler are you?");
+  const choices = [...ask.querySelectorAll(".traveler-choices button")].map((b) => b.textContent);
+  expect(choices[0]).toMatch(/^Alex\s*Suggested/);
+  expect(choices.join()).not.toContain("Kai");
+  await click("Decide later");
+  await gone(joining);
+  await saved();
+  await arrive();
+  await viewAs("Alexis");
+  expect(joining()).toBeNull();
+  expect(await self()).toBeNull();
+  await manage();
+  await click("This is me", await group("Alex"));
+  await viewing("Alex");
+  expect(await self()).toBe("Alex");
+  expect((await mine()).trip).toEqual(before.trip);
+});
+
+test("switching to another traveler asks first, moves no plan and can be undone by unlinking", async () => {
+  await invited();
+  await stored(person.n, person.id);
+  await rpc(person.n, "change_traveler", person.id, 1, "claim", "Alex");
+  const before = await mine();
+  await arrive();
+  await viewAs("Amy");
+  await manage();
+  // Only the owner manages other accounts, and nobody deletes a traveler who has one.
+  expect(within(await group("Kai")).queryByRole("button", { name: "Unlink account" })).toBeNull();
+  expect(within(await group("Alex")).queryByRole("button", { name: "Delete traveler" })).toBeNull();
+  await click("This is me", await group("Alexis"));
+  await click("Cancel");
+  expect(await self()).toBe("Alex");
+  await click("This is me", await group("Alexis"));
+  await click("Switch to Alexis");
+  // Your account's own name, told apart from the traveler Alex.
+  await viewing("Alex M.");
+  expect((await button("Undo")).hasAttribute("disabled")).toBe(true);
+  expect((await mine()).trip).toEqual(before.trip);
+  expect(await self()).toBe("Alexis");
+  await manage();
+  await click("Unlink account", await group("Alexis"));
+  await click("Unlink account", await dialog("Unlink account?"));
+  await closed();
+  expect(await self()).toBeNull();
+});
+
+test("a switch that a friend beat you to keeps your link and shows theirs", async () => {
+  await invited();
+  await stored(person.n, person.id);
+  await rpc(person.n, "change_traveler", person.id, 1, "claim", "Alex");
+  await arrive();
+  await manage();
+  await click("This is me", await group("Alexis"));
+  const friend = person.n + 600_000;
+  await rpc(owner, "invite_editor", person.id, email(friend));
+  await stored(friend, person.id);
+  await rpc(friend, "change_traveler", person.id, 2, "claim", "Alexis");
+  await click("Switch to Alexis");
+  await says(alert, "changed");
+  await says(() => group("Alexis"), "Account linked");
+  await says(() => group("Alex"), "Your account");
+  expect(await self()).toBe("Alex");
+});
+
+test("a new traveler joins once, and keeps their name through a failed save", async () => {
+  await invited();
+  await arrive();
+  await click("I’m a new traveler");
+  await fill("Your name", "River");
+  failNextSave("Save failed");
+  await click("Join trip");
+  await click("Confirm attendance");
+  await says(alert, "Save failed");
+  expect((await field("Your name")).value).toBe("River");
+  await click("Join trip");
+  await click("Confirm attendance");
+  await viewing("River");
+  await arrive();
+  await viewing("River");
+  const { trip, access } = await mine();
+  expect(trip.travelers.filter((t) => t.name === "River").map((t) => t.id)).toEqual([access.selfId]);
+});
+
+test("a name that has an account can't join as somebody new", async () => {
+  await invited();
+  const friend = person.n + 600_000;
+  await rpc(owner, "invite_editor", person.id, email(friend));
+  await stored(friend, person.id);
+  await rpc(friend, "change_traveler", person.id, 1, "claim", "Alexis");
+  await arrive();
+  await click("I’m a new traveler");
+  await fill("Your name", "Alexis");
+  await says(alert, "linked");
+  expect((await button("Join trip")).hasAttribute("disabled")).toBe(true);
+});
+
+test("a choice that fails to save can be tried again, and isn't asked twice", async () => {
+  await invited();
+  failNextSave("Save failed");
+  await arrive();
+  await dialog("Which traveler are you?");
+  await user.keyboard("{Escape}");
+  await gone(joining);
+  await arrive();
+  await click("Retry saving choice");
+  await gone(() => screen.queryByRole("button", { name: "Retry saving choice" }));
+  expect(joining()).toBeNull();
+  expect((await mine()).access).toMatchObject({ prompt: false, selfId: null });
+});
+
+test("without free travelers you join at once, and can choose to only help", async () => {
+  await invited([]);
+  await arrive();
+  const joined = () => document.querySelector(".joined-trip");
+  await says(joined, "Alex");
+  expect(joining()).toBeNull();
+  const before = await mine();
+  expect(before.trip.travelers).toHaveLength(2);
+  await click("I’m just helping plan");
+  await click("Cancel");
+  expect((await mine()).access).toEqual(before.access);
+  await click("I’m just helping plan");
+  await click("Help plan only");
+  await closed();
+  await arrive();
+  await saved();
+  expect(joined()).toBeNull();
+  expect(joining()).toBeNull();
+  const after = await mine();
+  expect(after.trip).toEqual(before.trip);
+  expect(after).toMatchObject({ role: "editor", access: { selfId: null, prompt: false } });
+  await manage();
+  expect(screen.queryByRole("button", { name: "Link an account" })).toBeNull();
+  await button("This is me", await group("Alex"));
+});
+
+test("the owner reviews both sides of a corrected link, and a stale review changes nothing", async () => {
+  await open(
+    addTravelers(sampleTrip, [
+      { ...newRow(sampleTrip, "local-traveler"), name: "Kai" },
+      ...["Alexis", "Alex", "Amy"].map((name) => ({ ...newRow(sampleTrip, name), name })),
+    ]),
+  );
+  const [first, second] = [person.n + 500_000, person.n + 600_000];
+  for (const n of [first, second]) {
+    await rpc(person.n, "invite_editor", person.id, email(n));
+    await stored(n, person.id);
+  }
+  const revision = async () => (await mine()).revision;
+  await rpc(first, "change_traveler", person.id, await revision(), "claim", "Alex");
+  await rpc(second, "change_traveler", person.id, await revision(), "claim", "Alexis");
+  const linked = async (n: number) => (await stored(n, person.id)).access.selfId;
+  const before = await read();
+  await manage();
+  await click("Link an account");
+  await select("Traveler", "Alexis");
+  await select("Trip member", uid(first));
+  for (const text of [email(first), email(second), "Alexis", "Alex"])
+    await says(() => document.querySelector(".link-review"), text);
+  intercept((path) => {
+    if (path !== "/api/trips") return;
+    intercept();
+    return Promise.resolve(Response.json({ error: "Not saved" }, { status: 500 }));
+  });
+  await click("Confirm changes");
+  await says(alert, "Not saved");
+  await focused(await button("Confirm changes"));
+  expect([await linked(first), await linked(second)]).toEqual(["Alex", "Alexis"]);
+  await click("Confirm changes");
+  await closed();
+  expect([await linked(first), await linked(second)]).toEqual(["Alexis", null]);
+  expect(await read()).toEqual(before);
+  expect((await button("Undo")).hasAttribute("disabled")).toBe(true);
+
+  await manage();
+  await click("Link an account");
+  await select("Traveler", "Amy");
+  await select("Trip member", uid(second));
+  await rpc(first, "change_traveler", person.id, await revision(), "unlink", "Alexis");
+  await click("Link account");
+  await says(alert, "changed");
+  expect([await linked(first), await linked(second)]).toEqual([null, null]);
+});
+
+test("the owner can unlink somebody, who stays an editor", async () => {
+  await open(
+    addTravelers(sampleTrip, [
+      { ...newRow(sampleTrip, "local-traveler"), name: "Kai" },
+      { ...newRow(sampleTrip, "Sam"), name: "Sam" },
+    ]),
+  );
+  const friend = person.n + 500_000;
+  await rpc(person.n, "invite_editor", person.id, email(friend));
+  await stored(friend, person.id);
+  await rpc(friend, "change_traveler", person.id, (await mine()).revision, "claim", "Sam");
+  await waitFor(() => screen.getByRole("button", { name: /^Viewing/ }));
+  await load();
+  await manage();
+  const row = await waitFor(() => {
+    const found = [...document.querySelectorAll<HTMLElement>(".traveler-row")].find((r) =>
+      r.textContent!.includes("Account linked"),
+    );
+    if (!found) throw Error("Nobody else has an account");
+    return found;
+  });
+  await click("Unlink account", row);
+  await click("Unlink account", await dialog("Unlink account?"));
+  await closed();
+  expect(await stored(friend, person.id)).toMatchObject({ role: "editor", access: { selfId: null } });
+});
+
+test("deleting a traveler names their bookings, and a stale review starts over", async () => {
+  const people = ["Amy", "Rin"].map((name) => ({ ...newRow(sampleTrip, name), name }));
+  const trip = structuredClone(
+    addTravelers(sampleTrip, [{ ...newRow(sampleTrip, "local-traveler"), name: "Kai" }, ...people]),
+  );
+  trip.stays[0]!.travelerIds = ["Amy"];
+  trip.stays[0]!.bookings[0]!.reference = "HOTEL";
+  await open(trip);
+  const review = async () => {
+    await manage();
+    await click("Delete traveler", await group("Amy"));
+    await says(() => dialog(), "HOTEL");
+    expect((await button("Delete permanently")).hasAttribute("disabled")).toBe(true);
+    await tick("Delete despite confirmed bookings");
+  };
+  await review();
+  await writeTrip(person, { ...(await read()), title: "Kyoto again" });
+  await click("Delete permanently");
+  await says(alert, "changed");
+  expect((await read()).travelers).toHaveLength(3);
+  await click("Delete traveler", await group("Amy"));
+  await tick("Delete despite confirmed bookings");
+  await click("Delete permanently");
+  await closed();
+  await gone(() => screen.queryByRole("button", { name: "Viewing itinerary: Amy" }));
+  expect((await read()).travelers.map((t) => t.name)).not.toContain("Amy");
+  // Nothing brings somebody back.
+  expect((await button("Undo")).hasAttribute("disabled")).toBe(true);
+});
+
+test("a view link calls separate groups A and B, and shows each its own day", async () => {
+  await open(
+    planSeparately(
+      addTravelers(sampleTrip, [
+        { ...newRow(sampleTrip, "local-traveler"), name: "Kai" },
+        { ...newRow(sampleTrip, "Amy"), name: "Amy" },
+      ]),
+      {
+        time: makeRange(sampleTrip.startDate, "10:00", "14:00", sampleTrip.timeZone),
+        joining: ["Amy"],
+        forId: "Amy",
+        guests: [],
+        choices: {},
+        action: "fresh",
+        keepBookings: true,
+      },
+    ),
+  );
+  await visitLink(await rpc(person.n, "enable_link", person.id));
+  const temple = () => screen.queryAllByText("Kiyomizu-dera").length;
+  await select("View plan on " + sampleTrip.startDate, "Group B");
+  await waitFor(() => expect(temple()).toBe(0));
+  expect(screen.getAllByText("Morning coffee")).toHaveLength(1);
+  await select("View plan on " + sampleTrip.startDate, "Group A");
+  await waitFor(() => expect(temple()).toBe(1));
+  expect(document.body.textContent).not.toMatch(/Kai|Amy/);
+  expect(screen.queryByRole("button", { name: "Manage travelers" })).toBeNull();
+});

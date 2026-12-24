@@ -142,7 +142,7 @@ The tests are being rebuilt from this list, one area at a time. Until that is do
 | 9.9 | Change signals reach current members only, and hold no plans. | Database |
 | 9.10 | Every database change applies in order, and a trip saved before each one still opens after the last. | Database |
 | 9.11 | Signed out, no trips, missing trip, expired link and failed loading each explain themselves and offer a way on. | Page |
-| 9.12 | The profile saves name, photo, home airport and look. A newer name from elsewhere is not overwritten, and the last of several quick choices is kept. | Page |
+| 9.12 | The profile saves name, home airport and look, also for the person’s other devices. A newer name from elsewhere is not overwritten, and the last of several quick choices is kept. | Page |
 | 9.13 | An ordinary save can’t add, remove or relink travelers around Manage travelers. | Database |
 | 9.14 | Deleting a trip first names everyone who loses access. | Page |
 | 9.15 | An invitation shows up by itself, on the empty page and during planning. | Page |
@@ -214,7 +214,7 @@ The tests are being rebuilt from this list, one area at a time. Until that is do
 | 15.1 | Refresh, Back, Forward, a copied address and signing in return to the same trip and section. Back never drops a form and passes over a deleted trip. | Browser |
 | 15.2 | Keyboard focus follows the visual order, goes into a panel or dialog and comes back after it closes. | Browser |
 | 15.3 | The view link opens without signing in, isn’t indexed, and other sites can’t show the app inside theirs. | Browser |
-| 15.4 | A photo is cropped to the part shown. The look follows a person to another device. | Browser |
+| 15.4 | A photo is cropped to the part shown, kept, and shown to friends. | Browser |
 
 ## 16. Whole journeys
 

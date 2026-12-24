@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { POST } from "../../app/api/trips/route";
 import { agendaItems, decodeTrip, newRow, type Trip } from "../../lib/model";
-import { applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
+import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, email, rpc, row, session, uid } from "../cloudFixture";
 import { copyTrip } from "../trips";
@@ -160,6 +160,40 @@ test("the server refuses a save without an account, access or a valid trip", asy
   const broken = { ...trip, visits: [...trip.visits, trip.visits[0]] };
   expect((await save(owner, trip, broken, revision)).status).toBe(400);
   expect((await row(owner, id)).trip).toEqual(trip);
+});
+
+test("the server refuses a traveler change without access, a confirmed booking or the latest trip", async () => {
+  const people = ["Sam", "Amy"];
+  const plain = copyTrip(sampleTrip);
+  const { id } = await shared(
+    addTravelers(
+      plain,
+      people.map((name) => ({ ...newRow(plain, name), name })),
+    ),
+  );
+  const { revision } = await row(owner, id);
+  const change = async (n: number, change: object, at = revision) => {
+    const response = await POST(
+      new Request("http://itinit.test/api/trips", {
+        method: "PATCH",
+        headers: n ? { Authorization: "Bearer " + session(n).access_token } : {},
+        body: JSON.stringify({ id, revision: at, change }),
+      }),
+    );
+    return response.status;
+  };
+  const remove = { action: "delete", id: "Sam", confirmBookings: false };
+  expect(await change(0, remove)).toBe(401);
+  expect(await change(stranger, remove)).toBe(403);
+  expect(await change(editor, { ...remove, confirmBookings: "true" })).toBe(400);
+  // The sample trip has bookings for everyone.
+  expect(await change(editor, remove)).toBe(400);
+  expect(await change(editor, { action: "assign", id: "Sam", account: uid(owner) })).toBe(403);
+  expect(await change(editor, { action: "claim", id: "Sam" })).toBe(200);
+  expect(await change(owner, { ...remove, confirmBookings: true })).toBe(409);
+  const latest = await row(owner, id);
+  expect(await change(owner, { ...remove, confirmBookings: true }, latest.revision)).toBe(403);
+  expect((await row(owner, id)).trip.travelers).toHaveLength(latest.trip.travelers.length);
 });
 
 test("a trip saved before any database change still opens after it", async () => {

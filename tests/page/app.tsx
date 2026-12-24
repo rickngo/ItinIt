@@ -109,7 +109,20 @@ const inside = (scope: Scope) => (scope instanceof HTMLElement ? within(scope) :
 
 export const button = (name: Name, scope: Scope = screen) => inside(scope).findByRole("button", { name });
 export const click = async (name: Name, scope?: Scope) => user.click(await button(name, scope));
-export const dialog = (name?: Name) => screen.findByRole<HTMLDialogElement>("dialog", { name });
+/** The dialog with this name, or else the one in front of the page. */
+export const dialog = (name?: Name) =>
+  name
+    ? screen.findByRole<HTMLDialogElement>("dialog", { name })
+    : waitFor(() => {
+        // Some panels beside the page are dialogs too.
+        const all = (kind: string) => [...document.querySelectorAll<HTMLDialogElement>(kind)];
+        const panel = all("[role=dialog]").filter((found) => !isInaccessible(found));
+        const open = all("dialog[open]").at(-1) ?? panel.at(-1);
+        if (!open) throw Error("No dialog is open");
+        return open;
+      });
+/** Every dialog has closed. */
+export const closed = () => gone(() => document.querySelector("dialog[open]"));
 
 /** The field with this label that a traveler can see. */
 export const field = (label: Name, scope: Scope = screen) =>
@@ -194,7 +207,7 @@ export async function choose(menu: "Group" | "Sort", choice: string) {
 }
 
 /** What this says, once it says it. */
-export const says = (find: () => Element | null | Promise<Element>, text: string | RegExp) =>
+export const says = (find: () => Element | null | Promise<Element | null>, text: string | RegExp) =>
   waitFor(async () => expect((await find())?.textContent).toMatch(text));
 
 /** The open details, visit or form beside the page. */

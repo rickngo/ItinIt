@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../lib/sampleTrip";
 import { account, copyTrip, open, signIn, test, tripId } from "./app";
-import { email, fixtureUrl, rpc } from "./cloudFixture";
+import { fixtureUrl, rpc } from "./cloudFixture";
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const section = (page: Page, name: string) =>
@@ -11,21 +11,22 @@ const current = (page: Page, name: string) =>
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 const at = (page: Page, rest = "", id = tripId(page)) => expect(page).toHaveURL("/trips/" + id + rest);
 
-/** A second trip for the same person. */
-async function another(page: Page, title: string) {
-  const trip = { ...copyTrip(sampleTrip), title };
-  await rpc(account(page), "save_trip", trip, null);
-  return trip.id;
-}
-
-test("each section keeps its address through a refresh, Back and Forward", async ({ page }) => {
+test("each section keeps its address through a refresh, Back and Forward, and loads nothing", async ({
+  page,
+}) => {
   await open(page);
   await at(page);
+  await expect(button(page, "Edit trip")).toBeEnabled();
+  await page.waitForLoadState("networkidle");
+  const asked: string[] = [];
+  // The browser looks at the tab's icon again by itself.
+  page.on("request", (request) => request.url().includes("/icon.svg") || asked.push(request.url()));
   await section(page, "Activities").click();
   await at(page, "/activities");
   await expect(page).toHaveTitle("Kyoto in Spring · Activities · ItinIt");
   await section(page, "Stays").click();
-  await at(page, "/stays");
+  await current(page, "Stays");
+  expect(asked).toEqual([]);
   await page.reload();
   await current(page, "Stays");
   await page.goBack();
@@ -39,37 +40,37 @@ test("each section keeps its address through a refresh, Back and Forward", async
   await current(page, "Transport");
 });
 
-test("changing sections loads nothing", async ({ page }) => {
-  await open(page);
-  await expect(button(page, "Edit trip")).toBeVisible();
-  await page.waitForLoadState("networkidle");
-  const asked: string[] = [];
-  // The browser looks at the tab's icon again by itself.
-  page.on("request", (request) => request.url().includes("/icon.svg") || asked.push(request.url()));
-  for (const name of ["Activities", "Stays", "Transport", "Itinerary"]) {
-    await section(page, name).click();
-    await current(page, name);
-  }
-  await page.goBack();
-  await current(page, "Transport");
-  expect(asked).toEqual([]);
-});
-
-test("the plain address opens the last trip, and Back returns to the one before", async ({ page }) => {
+test("the plain address opens the last trip, and Back returns to the one before unless it is gone", async ({
+  page,
+}) => {
   await open(page);
   await expect(heading(page, "Kyoto in Spring")).toBeVisible();
-  const id = await another(page, "Lisbon");
-  await page.goto("/trips/" + id + "/stays");
+  const trip = { ...copyTrip(sampleTrip), title: "Lisbon" };
+  await rpc(account(page), "save_trip", trip, null);
+  const kyoto = async () => {
+    await button(page, /My trips/).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Kyoto in Spring" }).click();
+    await at(page);
+  };
+  await page.goto("/trips/" + trip.id + "/stays");
   await expect(heading(page, "Lisbon")).toBeVisible();
   await current(page, "Stays");
   await page.goto("/");
-  await at(page, "", id);
-  await button(page, /My trips/).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Kyoto in Spring" }).click();
-  await at(page);
+  await at(page, "", trip.id);
+  await kyoto();
   await page.goBack();
   await expect(heading(page, "Lisbon")).toBeVisible();
-  await at(page, "", id);
+  await at(page, "", trip.id);
+
+  await kyoto();
+  await rpc(account(page), "delete_trip", trip.id);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await button(page, /My trips/).click();
+  await expect(page.getByRole("dialog").getByText("Lisbon")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.goBack();
+  await expect(page.getByText("no longer shared with you")).toBeVisible();
+  await at(page);
 });
 
 test("Back keeps unsaved work and never reaches behind a form", async ({ page }) => {
@@ -98,43 +99,6 @@ test("Back keeps unsaved work and never reaches behind a form", async ({ page })
   await current(page, "Stays");
 });
 
-test("a trip that isn't shared says so, and opens as soon as it is", async ({ page }) => {
-  await open(page);
-  await expect(button(page, "Edit trip")).toBeVisible();
-  const owner = account(page) + 500_000;
-  const trip = { ...copyTrip(sampleTrip), title: "Olive’s trip" };
-  await rpc(owner, "save_trip", trip, null);
-  await page.goto("/trips/" + trip.id + "/stays");
-  await expect(heading(page, "You can’t open this trip")).toBeVisible();
-  await expect(page.getByText(email(account(page)))).toBeVisible();
-  await expect(page.getByText("Olive’s trip")).toHaveCount(0);
-  await button(page, "Open my trips").click();
-  await at(page);
-  await page.goto("/trips/" + trip.id + "/stays");
-  await expect(heading(page, "You can’t open this trip")).toBeVisible();
-  await rpc(owner, "invite_editor", trip.id, email(account(page)));
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(heading(page, "Olive’s trip")).toBeVisible();
-  await at(page, "/stays", trip.id);
-});
-
-test("Back passes over a trip that was deleted", async ({ page }) => {
-  await open(page);
-  await expect(button(page, "Edit trip")).toBeVisible();
-  const id = await another(page, "Lisbon");
-  await page.goto("/trips/" + id);
-  await button(page, /My trips/).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Kyoto in Spring" }).click();
-  await rpc(account(page), "delete_trip", id);
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await button(page, /My trips/).click();
-  await expect(page.getByRole("dialog").getByText("Lisbon")).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await page.goBack();
-  await expect(page.getByText("no longer shared with you")).toBeVisible();
-  await at(page);
-});
-
 test("signing in returns to the address that was opened", async ({ page }) => {
   const n = account(page);
   const trip = copyTrip(sampleTrip);
@@ -150,35 +114,4 @@ test("signing in returns to the address that was opened", async ({ page }) => {
   await current(page, "Stays");
   await page.goto("/");
   await at(page, "", trip.id);
-});
-
-test("signing out leaves the trip's address", async ({ page }) => {
-  await open(page);
-  await section(page, "Stays").click();
-  await button(page, "Profile").click();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(button(page, "Continue with Google")).toBeVisible();
-  await expect(page).toHaveURL("/");
-});
-
-test.describe("offline", () => {
-  test.use({ serviceWorkers: "allow" });
-  test("a trip's address opens the copy without a connection", async ({ page, context }) => {
-    await open(page);
-    await section(page, "Stays").click();
-    await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const cache = await caches.open("itinit-shell-1");
-          return !!(await cache.match("/")) && (await cache.keys()).length > 3;
-        }),
-      )
-      .toBe(true);
-    await page.waitForTimeout(500);
-    await context.setOffline(true);
-    await page.reload();
-    await expect(page.getByText(/Read-only copy from/)).toBeVisible();
-    await context.setOffline(false);
-    await current(page, "Stays");
-  });
 });

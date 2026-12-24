@@ -21,8 +21,8 @@ export default defineConfig({
     exclude: configDefaults.exclude,
     env,
     testTimeout: 20_000,
-    // A page that loads again makes a new Supabase client, which it warns about.
-    onConsoleLog: (text) => !text.includes("Multiple GoTrueClient instances"),
+    // A page that loads again makes a new Supabase client, which it warns about. jsdom can't load another page.
+    onConsoleLog: (text) => !/Multiple GoTrueClient instances|Not implemented: navigation/.test(text),
     projects: [
       kind("rules"),
       kind("database", cloud(3166)),
