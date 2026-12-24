@@ -429,10 +429,6 @@ textarea::placeholder {
   font-weight: 600;
   display: block;
 }
-.planner .stay-impact strong.reservation-detail {
-  color: var(--muted);
-  font-weight: 500;
-}
 .activity-panel .paused-drafts {
   flex-wrap: wrap;
   padding-inline: 0;

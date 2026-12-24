@@ -14,6 +14,7 @@ export {
 } from "./splits";
 export { applyItem, canUnplan, moveEntry, startEntry, deleteEntry } from "./entries";
 export { saveStay, changeNight } from "./stays";
+export { type HotelChange, changeHotel, chooseHotel, compareWith, dropHotel } from "./stayOptions";
 export { saveMode, type LegPlan, saveJourney } from "./journeys";
 export {
   type ActivityChanges,

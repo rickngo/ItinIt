@@ -328,7 +328,7 @@ test("every tab puts its title, plus and search in the same place, and every pan
   await expect(panel.getByRole("heading", { name: "Kyoto Railway Museum" })).toBeVisible();
   expect(await width()).toBe(visit);
   await page.locator('[data-ag-overnight="2027-04-06"] .ag-chip-title').click();
-  await expect(panel.getByRole("heading", { name: "Edit stay" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Hana House" })).toBeVisible();
   expect(await width()).toBe(visit);
   await page
     .getByRole("button", { name: /^Train to Arashiyama/ })

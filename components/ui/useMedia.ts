@@ -21,3 +21,5 @@ function useMedia(query: string) {
 export const useTouchOnly = () => useMedia("(hover: none)");
 /** Whether the page has the phone layout. */
 export const usePhone = () => useMedia(phoneQuery);
+/** Whether a page still shows beside an open panel. */
+export const useWide = () => useMedia("(min-width: 851px)");

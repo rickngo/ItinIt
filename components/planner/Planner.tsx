@@ -29,6 +29,7 @@ import { ItineraryNames } from "../travelers/ItineraryNames";
 import { OfflineTrip } from "../trips/OfflineTrip";
 import { PausedDrafts } from "./PausedDrafts";
 import { PlacedPanel } from "./PlacedPanel";
+import { StayPanel } from "./StayPanel";
 import { PlannerDialogs } from "./PlannerDialogs";
 import { PlannerLibrary } from "./PlannerLibrary";
 import { ProfileSwitch } from "./ProfileSwitch";
@@ -41,6 +42,7 @@ import { TripMessages } from "./TripMessages";
 import { Invited } from "../trips/Invited";
 import { MissingTrip, NoTrips, Opening, SignIn, Unavailable } from "../trips/Welcome";
 import { useOfflineShell } from "../trips/useOfflineShell";
+import { saveStay } from "@/lib/planning";
 import { closeOpenPanel } from "./pageFocus";
 import { type PlannerProps, usePlanner } from "./usePlanner";
 import { useTrips } from "../trips/useTrips";
@@ -85,17 +87,19 @@ function Planning(props: PlannerProps) {
     actions,
     compact,
     disabled,
-    entries,
     jump,
     labels,
     layout,
     navigate,
-    openStay,
+    addStay,
+    changeStay,
     panel,
     panelFocus,
     panels,
     placed,
+    report,
     selected,
+    stay,
     setComparison,
     setTyping,
     sideOpen,
@@ -140,13 +144,16 @@ function Planning(props: PlannerProps) {
                           disabled={disabled}
                           person={travelerId}
                           profiles={<ProfileSwitch planner={planner} />}
-                          selected={panels.active?.initial.id}
+                          selected={stay?.id ?? panels.active?.initial.id}
                           comparisonRef={setComparison}
-                          onEdit={(id, dates) => {
-                            const existing = entries.find((i) => i.id === id)!;
-                            openStay(existing.date!, undefined, existing, dates);
+                          onEdit={(id) => panels.switchTo({ kind: "stay", id })}
+                          onDates={(id, dates) => {
+                            const moved = trip.stays.find((s) => s.id === id)!;
+                            changeStay(saveStay(trip, { ...moved, ...dates }), trip, id).catch((e: unknown) =>
+                              report("move this stay", e),
+                            );
                           }}
-                          onAdd={openStay}
+                          onAdd={addStay}
                         />
                       )}
                       <PlannerLibrary planner={planner} full section={tab} />
@@ -160,6 +167,9 @@ function Planning(props: PlannerProps) {
                   )}
                   {placed && panel?.kind === "placed" && (
                     <PlacedPanel key={panel.serial} planner={planner} target={panel} entry={placed} />
+                  )}
+                  {stay && panel?.kind === "stay" && (
+                    <StayPanel key={panel.serial} planner={planner} target={panel} entry={stay} />
                   )}
                   {panel?.kind === "general" && (
                     <aside className="activity-panel" aria-label="Reusable activities">

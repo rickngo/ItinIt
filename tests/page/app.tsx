@@ -262,7 +262,13 @@ type Line =
   | "Website"
   | "Kind of activity"
   | "Options"
-  | "Attending";
+  | "Attending"
+  | "Dates"
+  | "Price"
+  | "Arrival and departure"
+  | "Staying"
+  | "Hotel hours"
+  | "Kind of stay";
 /** One detail in the open panel, which opens its window. */
 export const line = async (name: Line) =>
   button(RegExp(`^(${name}: |Add ${name.toLowerCase()}$)`), await panel());

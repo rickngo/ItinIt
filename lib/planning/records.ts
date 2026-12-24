@@ -1,5 +1,5 @@
 /** Small helpers that several kinds of edit share. */
-import { type Collection, type TimedVisit, type Trip, newRow } from "../model";
+import { type Collection, type ItemDraft, type TimedVisit, type Trip, newRow } from "../model";
 
 export const timedCollections = ["visits", "splits"] as const;
 
@@ -63,4 +63,21 @@ export function changedRecords<T extends RecordRow>(before: T[], after: T[]) {
     prior.delete(r.id);
   }
   return new Set([...ids, ...prior.keys()]);
+}
+
+/** What an entry says about its activity itself, as the activity keeps it. Adds a new region to the trip. */
+export function activityFields(t: Trip, draft: ItemDraft) {
+  return {
+    name: draft.title.trim(),
+    kind: draft.category,
+    subcategory: draft.subcategory || undefined,
+    policyIn: draft.policyIn || undefined,
+    policyOut: draft.policyOut || undefined,
+    subRegion: clean(draft.subRegion) || undefined,
+    suggestedDuration: draft.suggestedDuration,
+    address: clean(draft.location),
+    website: clean(draft.url),
+    notes: clean(draft.activityNotes),
+    regionId: clean(draft.region) ? findOrAddRegion(t, draft.region!) : null,
+  };
 }

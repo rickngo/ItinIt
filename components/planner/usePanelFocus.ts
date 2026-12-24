@@ -86,14 +86,18 @@ export function usePanelFocus({
     if (tab === "transport" && initial.category === "transport") next.current = { journeyId: initial.id };
     else if (tab === "agenda" && initial.kind === "visit" && !fresh)
       requestAnimationFrame(() => focusCard(initial.id));
-    else if (tab === "hotel" && initial.category === "hotel") {
-      const trigger = openedStay.current;
-      requestAnimationFrame(() => focusStay(trigger));
-    } else if (activityId)
+    else if (tab === "hotel" && initial.category === "hotel") leaveStay();
+    else if (activityId)
       requestAnimationFrame(() => focusActivity(activityId, fresh ? undefined : initial.id));
+  }
+  /** Returns to the date or stay that opened a panel on the Stays page. */
+  function leaveStay() {
+    const trigger = openedStay.current;
+    requestAnimationFrame(() => focusStay(trigger));
   }
   return {
     leave,
+    leaveStay,
     /** Notes the date or stay that opens a form, to return to it. */
     rememberStay: (target: Element) => {
       openedStay.current = stayTrigger(target) ?? openedStay.current;

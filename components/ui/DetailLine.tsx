@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { type LucideIcon, Trash2 } from "lucide-react";
+import { ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react";
 
 /** Hears whether the open window or name holds something that isn't saved yet. */
 export const Typing = createContext<(typing: boolean) => void>(() => {});
@@ -115,6 +115,76 @@ export function DetailLine({
         {!value && <span className="detail-empty">Add {label.toLowerCase()}</span>}
       </button>
       {end && <span className="detail-end">{end}</span>}
+      {children}
+    </div>
+  );
+}
+
+/** Opens what this is part of, from the first line of the panel. */
+export function BackLine({
+  label,
+  icon,
+  title,
+  text,
+  open,
+}: {
+  label: string;
+  icon: ReactNode;
+  title: string;
+  text: string;
+  open: () => void;
+}) {
+  return (
+    <div className="detail-line" data-two="true">
+      <span className="detail-icon">{icon}</span>
+      <button type="button" className="detail-box" aria-label={label + ": " + title} onClick={open}>
+        <strong>{title}</strong>
+        <span>{text}</span>
+      </button>
+      <span className="detail-end detail-more">
+        <ChevronRight size={18} aria-hidden="true" />
+      </span>
+    </div>
+  );
+}
+
+/** A heading over a list inside the panel, with a plus that adds to it. */
+export function ListHeading({
+  words,
+  add,
+  children,
+}: {
+  words: string;
+  add?: {
+    label: string;
+    /** Left out when it opens no window. */
+    expanded?: boolean;
+    disabled: boolean;
+    onClick: () => void;
+  };
+  /** The window, while it is open. */
+  children?: ReactNode;
+}) {
+  const anchor = { "--detail": "--detail-" + useId().replace(/\W/g, "") } as CSSProperties;
+  return (
+    <div className="detail-line" style={anchor}>
+      <h3>{words}</h3>
+      {add && (
+        <span className="detail-end">
+          <button
+            type="button"
+            className="icon"
+            aria-label={add.label}
+            data-hint={add.label}
+            aria-haspopup={add.expanded === undefined ? undefined : "dialog"}
+            aria-expanded={add.expanded}
+            disabled={add.disabled}
+            onClick={pressed(add.onClick)}
+          >
+            <Plus size={18} aria-hidden="true" />
+          </button>
+        </span>
+      )}
       {children}
     </div>
   );

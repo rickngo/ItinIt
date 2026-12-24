@@ -37,6 +37,7 @@ export function Accommodation({
   disabled,
   selected,
   onEdit,
+  onDates,
   onAdd,
   comparisonRef,
   onDeparture,
@@ -47,7 +48,9 @@ export function Accommodation({
   workingDay: string;
   disabled: boolean;
   selected?: string;
-  onEdit: (id: string, dates?: Dates) => void;
+  onEdit: (id: string) => void;
+  /** Moves a stay, or its first or last night. */
+  onDates: (id: string, dates: Dates) => void;
   onAdd: (day: string, property?: string) => void;
   onDeparture: () => void;
   comparisonRef: (node: HTMLDivElement | null) => void;
@@ -183,6 +186,7 @@ export function Accommodation({
                           setTarget={setTarget}
                           onAdd={onAdd}
                           onEdit={onEdit}
+                          onDates={onDates}
                         />
                       ))}
                     </div>

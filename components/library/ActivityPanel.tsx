@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarPlus, CalendarSearch, StickyNote } from "lucide-react";
 import { formatDate, isPlacedActivity } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
-import type { Palette } from "../ui/CategoryColors";
 import { DetailLine, RemoveLine, useOpenWindow } from "../ui/DetailLine";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { savedDetails } from "./activityDetails";
@@ -37,7 +36,7 @@ export default function ActivityPanel({
   edit,
   view,
   interest,
-}: SavedPanelProps & { colors: Palette }) {
+}: SavedPanelProps) {
   const [deleting, setDeleting] = useState(false);
   const { edits } = actions;
   const { id } = activity;

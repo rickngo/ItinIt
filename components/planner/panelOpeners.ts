@@ -1,4 +1,3 @@
-import type { Dates } from "@/lib/accommodation";
 import {
   type Category,
   type ItemDraft,
@@ -43,20 +42,20 @@ export function panelOpeners({
   setError: (error: null) => void;
   setResult: (text: string) => void;
 }) {
-  function openStay(day: string, property?: string, existing?: ItemDraft, dates?: Dates, name = "") {
-    const initial = existing ?? {
-      ...blankItem(day, null, "hotel"),
-      activityId: property,
-      title: trip.activities.find((a) => a.id === property)?.name ?? name,
-    };
+  /** Starts a stay from this night on, at a saved hotel or one that is still to be named. */
+  function addStay(day: string, hotel?: string, candidates?: string[]) {
     panels.visit({
       kind: "item",
       base: trip,
-      fresh: !existing,
-      initial,
+      fresh: true,
+      initial: {
+        ...blankItem(day, null, "hotel"),
+        activityId: hotel,
+        title: trip.activities.find((a) => a.id === hotel)?.name ?? "",
+      },
       travelerId,
-      stayDates: dates,
-      dirty: !!dates,
+      stayCandidates: candidates,
+      dirty: !!candidates,
     });
   }
   const show = (m: Overlay | VisitEditor) => {
@@ -67,7 +66,7 @@ export function panelOpeners({
       return;
     }
     if (m.kind === "item" && m.initial.category === "hotel") {
-      if (m.initial.date) return openStay(m.initial.date, m.initial.activityId);
+      if (m.initial.date) return addStay(m.initial.date, m.initial.activityId);
       return open({ kind: "hotel" });
     }
     if (m.kind === "item") return panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
@@ -99,7 +98,7 @@ export function panelOpeners({
     if (group.active) group.cancel();
     setError(null);
     if (activity) panels.switchTo({ kind: "details", id, visits: false });
-    else if (item.kind === "stay") openStay(item.date, undefined, item);
+    else if (item.kind === "stay") panels.switchTo({ kind: "stay", id });
     else panels.switchTo({ kind: "placed", id });
   };
   /** Opens the time of an entry, with one that was tried and overlaps something. */
@@ -117,5 +116,5 @@ export function panelOpeners({
       base: trip,
     });
 
-  return { openStay, show, openJourney, edit, adjust, add };
+  return { addStay, show, openJourney, edit, adjust, add };
 }

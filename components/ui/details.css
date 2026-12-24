@@ -65,6 +65,7 @@
   grid-column: 2;
 }
 .activity-panel .detail-line > h3 {
+  anchor-name: var(--detail);
   align-self: center;
 }
 .detail-icon {
@@ -122,6 +123,11 @@
 }
 .detail-end .icon {
   width: 30px;
+}
+/* The arrow of a line that opens something else. The line itself is the button. */
+.detail-more {
+  padding-right: 6px;
+  color: var(--muted);
 }
 
 /* A list inside the panel, such as the visits to an activity. */

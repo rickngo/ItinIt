@@ -3,7 +3,7 @@ import { coverage } from "../lib/accommodation";
 import { addDays, emptyTrip, makeRange, newRow } from "../lib/model";
 import { addTravelers, planSeparately, saveJourney } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
-import { open, read, test } from "./app";
+import { change, line, open, read, test } from "./app";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -179,29 +179,23 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
 test("a hotel is dropped on its first night, and both of its ends can be dragged", async ({ page }) => {
   await open(page, { ...sampleTrip, stays: [] });
   await button(page, "Stays").click();
-  const edit = page.locator(".stay-panel:visible");
+  const edit = page.locator(".visit-panel:visible");
   const night = (n: number) => page.locator(`[data-night="${addDays(sampleTrip.startDate, n)}"]`);
   await idea(page, "Hana House")
     .or(page.locator(".full .idea-card").filter({ hasText: "Hana House" }))
     .filter({ visible: true })
     .dragTo(night(0));
-  await edit.getByLabel("Checkout").fill("2027-04-07");
+  await change(page, "Dates", { Checkout: "2027-04-07" });
   await edit.getByRole("button", { name: "Add stay" }).click();
   // A stay can't be dragged while an earlier change is still saving.
   await saved(page);
   await night(0).getByRole("button").dragTo(night(2));
-  await expect(edit.getByLabel("Checkout")).toHaveValue("2027-04-09");
-  await button(page, "Save changes").click();
-  await saved(page);
+  const planned = async () => (await read(page)).stays.map((stay) => [stay.checkIn, stay.checkOut]);
+  await expect.poll(planned).toEqual([["2027-04-07", "2027-04-09"]]);
   await night(2).locator(".start").dragTo(night(1));
-  await expect(edit.getByLabel("Check-in")).toHaveValue("2027-04-06");
-  await button(page, "Save changes").click();
-  await saved(page);
+  await expect.poll(planned).toEqual([["2027-04-06", "2027-04-09"]]);
   await night(3).locator(".end").dragTo(night(2));
-  await expect(edit.getByLabel("Checkout")).toHaveValue("2027-04-08");
-  await button(page, "Save changes").click();
-  await saved(page);
-  expect((await read(page)).stays).toMatchObject([{ checkIn: "2027-04-06", checkOut: "2027-04-08" }]);
+  await expect.poll(planned).toEqual([["2027-04-06", "2027-04-08"]]);
 });
 
 test("a booked stay dragged on the calendar asks first, and keeps its reservation", async ({ page }) => {
@@ -222,7 +216,7 @@ test("a booked stay dragged on the calendar asks first, and keeps its reservatio
     /Check booking · Booked for Apr 5 – Apr 10/,
   );
   await next.getByRole("button", { name: "Check in Hana House" }).click();
-  await expect(page.getByRole("dialog").getByLabel("Checkout")).toHaveValue("2027-04-11");
+  await expect(line(page, "Dates")).toContainText("Apr 11");
 });
 
 test("a route saved without times lands once when dropped, with its details", async ({ page }) => {

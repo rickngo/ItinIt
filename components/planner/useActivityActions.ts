@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { libraryItem, newId, type PlacedActivity, type SavedActivity, type Trip } from "@/lib/model";
+import { libraryItem, newId, type SavedActivity, type Trip } from "@/lib/model";
 import { applyItem } from "@/lib/planning";
 import type { Selection } from "../selection/selection";
 import type { ActivityActions } from "../library/activityActions";
@@ -21,7 +21,7 @@ export function useActivityActions({
   selected,
   placed,
   persist,
-  openStay,
+  addStay,
 }: {
   trip: Trip;
   tab: PlannerTab;
@@ -31,9 +31,10 @@ export function useActivityActions({
   panels: ReturnType<typeof useVisitPanels>;
   edits: ActivityEdits;
   selected?: SavedActivity;
-  placed?: PlacedActivity;
+  /** The visit or stay that is open. */
+  placed?: { activityId?: string };
   persist: TripSaves["persist"];
-  openStay: (day: string, property?: string) => void;
+  addStay: (day: string, property?: string) => void;
 }) {
   // A half-typed new activity stays with its trip.
   const [entriesInProgress, setEntriesInProgress] = useState<Record<string, ActivityActions["entry"]>>({});
@@ -68,7 +69,7 @@ export function useActivityActions({
       }
     },
     schedule: (a) => {
-      if (a.kind === "hotel") return openStay(workingDay, a.id);
+      if (a.kind === "hotel") return addStay(workingDay, a.id);
       const values = edits.values(a);
       if (edits.draft(a.id)?.error) return actions.details(a.id);
       panels.visit({

@@ -4,7 +4,6 @@ import { coverage } from "@/lib/accommodation";
 import { reusableActivities } from "@/lib/model";
 import Library, { type LibrarySection } from "../library/Library";
 import Transport from "../transport/Transport";
-import { blankItem } from "../ui/items";
 import { ProfileSwitch } from "./ProfileSwitch";
 import { focusLibraryType } from "./pageFocus";
 import type { Planner } from "./usePlanner";
@@ -30,7 +29,7 @@ export function PlannerLibrary({
     journeySearches,
     libraryMemory,
     openJourney,
-    openStay,
+    addStay,
     panels,
     toggleInterest,
     travelerId,
@@ -79,23 +78,14 @@ export function PlannerLibrary({
       section={section}
       entries={entries}
       travelerId={travelerId}
-      onAddStay={(id) => openStay(workingDay, id)}
+      onAddStay={(id) => addStay(workingDay, id)}
       onOpenStay={(id, activityId) => {
-        const existing = entries.find((item) => item.id === id);
-        if (existing) openStay(existing.date!, undefined, { ...existing, activityId });
+        panels.switchTo({ kind: "stay", id, hotel: activityId });
       }}
       onCompareHotels={(stayCandidates) => {
         const day =
           coverage(trip, travelerId).find((n) => n.status === "Needs accommodation")?.day ?? workingDay;
-        panels.visit({
-          kind: "item",
-          base: trip,
-          fresh: true,
-          travelerId,
-          dirty: true,
-          initial: blankItem(day, null, "hotel"),
-          stayCandidates,
-        });
+        addStay(day, undefined, stayCandidates);
       }}
       memory={libraryMemory}
       trip={trip}

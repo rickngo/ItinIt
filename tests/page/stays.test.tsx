@@ -5,9 +5,11 @@ import { sampleTrip } from "../../lib/sampleTrip";
 import { lisbon, manyRegions, save } from "../trips";
 import {
   button,
+  change,
   choose,
   click,
   dialog,
+  done,
   failNextSave,
   field,
   fill,
@@ -16,7 +18,9 @@ import {
   line,
   me,
   noPanel,
+  noWindow,
   open,
+  openLine,
   panel,
   press,
   read,
@@ -38,60 +42,74 @@ const nights = (n = 0) => [...document.querySelectorAll<HTMLElement>(`[data-nigh
 const night = (n = 0) => nights(n)[0]?.closest<HTMLElement>(".night-segment") ?? nights(n)[0];
 const openNight = async (n = 0) => user.click(within(nights(n)[0]).getAllByRole("button")[0]);
 const next = () => document.querySelector<HTMLButtonElement>(".gap-link");
-const value = async (label: string) => (await field(label, await panel())).value;
+/** What a line of the panel says. */
+const said = async (name: Parameters<typeof line>[0]) =>
+  (await line(name)).getAttribute("aria-label")!.replace(/^[^:]*: /, "");
+/** Name a new stay after a saved hotel. */
+const pickSaved = async (name: string) =>
+  user.click(await within(await panel()).findByRole("option", { name }));
+/** One of several hotels, from their list in the panel. */
+const openHotel = async (name: string) =>
+  user.click(
+    within(await screen.findByRole("list", { name: "Hotels" })).getByRole("button", { name: RegExp(name) }),
+  );
+const book = async (reference: string) => {
+  const window = await openLine("Booking");
+  await tick("Booked", window);
+  await fill("Confirmation number", reference, window);
+  await done();
+  await noWindow();
+};
 const options = () => [...document.querySelectorAll<HTMLElement>(".stay-options article")];
 async function start(trip?: Trip) {
   await open(trip);
   await click("Stays");
 }
 const add = async () => click("Add stay", await panel());
-async function saveStay() {
-  await click("Save changes", await panel());
-  await noPanel();
-}
 
 test("three hotels can be compared, and choosing one keeps the others and confirms nothing", async () => {
   await start(bare);
   await openNight();
-  const edit = await panel();
-  await fill("Name", "Kamo House", edit);
-  await fill("Checkout", "2027-04-07", edit);
-  await fill("Price", "40000", edit);
-  await fill("Currency", "JPY", edit);
-  await tick("Booked", edit);
-  await fill("Confirmation number", "KEEP-123", edit);
+  await fill("Name", "Kamo House", await panel());
+  await change("Dates", { Checkout: "2027-04-07" });
+  await change("Price", { Price: "40000", Currency: "JPY" });
+  await book("KEEP-123");
   for (const [i, name] of ["Garden Hotel", "Hilltop Inn"].entries()) {
-    await click(i ? "Add another hotel" : "Compare hotels");
-    await fill("Another hotel", name, edit);
-    await click("Add option");
-    await select("Rate", "nightly", edit);
-    await fill("Price", i ? "21000" : "18000", edit);
+    await click(i ? "Add a hotel to compare" : "Compare hotels", await panel());
+    await fill("Hotel", name);
+    await done();
+    await openHotel(name);
+    const price = await openLine("Price");
+    // It starts with the currency of the others.
+    expect((await field("Currency", price)).value).toBe("JPY");
+    await fill("Price", i ? "21000" : "18000", price);
+    await select("Rate", "nightly", price);
+    await done();
+    await click(/^Comparing/, await panel());
   }
   expect(options()).toHaveLength(3);
   // 18,000 a night, for two nights.
-  await says(() => screen.getByLabelText("Compare hotels", { selector: "section, div" }), /36,000/);
+  await says(() => screen.getByLabelText("Compare hotels", { selector: "section" }), /36,000/);
   await add();
   await says(() => night(), /Comparing · 3 options/);
   expect(night().textContent).not.toContain("Booked");
 
   await openNight();
   await click("Choose Garden Hotel");
-  await select("Move entire stay", "2027-04-07", await panel());
-  expect(await value("Checkout")).toBe("2027-04-09");
-  await fill("Checkout", "2027-04-08", await panel());
-  const impact = () => document.querySelector(".stay-impact");
-  await says(impact, /No stay yet · Alex · Apr 5, Apr 6/);
-  await says(impact, /Original quote/);
-  // The draft waits while somebody looks at the calendar.
-  await click("Itinerary");
-  await click("Resume");
-  expect(await value("Checkout")).toBe("2027-04-08");
+  await says(() => dialog("Change a booked stay?"), /Your booking won’t change/);
+  await click("Confirm move");
+  await says(() => night(), /Garden Hotel/);
+  // The dates and prices of the confirmation stay what they were.
+  const dates = await openLine("Dates");
+  await fill("Check-in", "2027-04-07", dates);
+  expect((await field("Checkout", dates)).value).toBe("2027-04-09");
+  await fill("Checkout", "2027-04-08", dates);
+  await says(() => dates, /No stay yet · Alex · Apr 5, Apr 6/);
   failNextSave("Device is full");
-  await click("Save changes");
+  await done();
   await says(() => dialog("Change a booked stay?"), /KEEP-123/);
   await click("Confirm move");
-  await says(async () => within(await panel()).findByRole("alert"), /Device is full/);
-  await click("Save changes");
+  await click("Retry");
   await click("Confirm move");
   await says(() => night(2), /Garden Hotel/);
   await reload();
@@ -103,8 +121,9 @@ test("three hotels can be compared, and choosing one keeps the others and confir
     expect.stringMatching(/18,000/),
     expect.stringMatching(/21,000/),
   ]);
-  await click("Edit option Kamo House");
-  expect(await value("Confirmation number")).toBe("KEEP-123");
+  await click("Open Kamo House");
+  expect(await said("Booking")).toMatch(/KEEP-123.*Reserved for Apr 5 – Apr 7/);
+  expect(await said("Price")).toMatch(/Price for Apr 5 – Apr 7/);
 });
 
 test("each traveler sees their own hotel and missing nights, and can say a night needs none", async () => {
@@ -113,8 +132,9 @@ test("each traveler sees their own hotel and missing nights, and can say a night
   for (const [i, name] of ["Kyoto Inn", "Nara Lodge"].entries()) {
     await openNight();
     await fill("Name", name, await panel());
-    if (!i) await fill("Checkout", "2027-04-07", await panel());
-    await user.click(within(await panel()).getByRole("checkbox", { name: i ? "Alex" : "Maya" }));
+    if (!i) await change("Dates", { Checkout: "2027-04-07" });
+    await tick(i ? "Alex" : "Maya", await openLine("Staying"));
+    await done();
     await add();
     await says(() => night(), RegExp(name));
     if (!i) await viewAs("Maya");
@@ -122,9 +142,10 @@ test("each traveler sees their own hotel and missing nights, and can say a night
   await says(() => night(1), /No stay yet/);
   await says(next, /Apr 6/);
   await openNight(1);
-  await click("No stay needed?");
-  await fill("Explanation", "With friends", await panel());
-  await saveStay();
+  await click("No stay needed this night");
+  await fill("Explanation", "With friends");
+  await done();
+  await noPanel();
   await says(() => night(1), /With friends/);
   await says(next, /Apr 7/);
   await click("Itinerary");
@@ -151,14 +172,15 @@ test("a night in transit can be overruled and restored, and gives way to a hotel
   await says(next, /Apr 6/);
   for (const status of ["Needs accommodation", ""]) {
     await openNight();
-    await click(/Change|No stay needed/, await panel());
-    await select("Night", status, await panel());
-    await saveStay();
+    await click(/Change$/, await panel());
+    await select(/^Mon, Apr 5/, status);
+    await done();
+    await noPanel();
     await says(() => night(), status ? /No stay yet/ : /In transit/);
     await says(next, status ? /Apr 5/ : /Apr 6/);
   }
   await openNight();
-  await select("Saved hotel", "Hana House", await panel());
+  await pickSaved("Hana House");
   await add();
   await says(() => night(), /Hana House/);
 });
@@ -166,47 +188,41 @@ test("a night in transit can be overruled and restored, and gives way to a hotel
 test("a stay's check-in goes on the calendar at the planned arrival", async () => {
   await start();
   await user.click(document.querySelector<HTMLElement>(".ideas.full .idea-card")!);
-  await fill("Hotel check-in", "14:00");
-  await fill("Hotel checkout", "10:00");
-  await screen.findByText(/saved$/);
+  await change("Hotel hours", { "Hotel check-in": "14:00", "Hotel checkout": "10:00" });
   await openNight();
-  await fill("Planned arrival", "21:30", await panel());
-  await saveStay();
-  await openNight();
-  await says(panel, /Hotel policy · In 2:00 PM · Out 10:00 AM/);
-  await click("Schedule check-in");
+  await change("Arrival and departure", { "You arrive": "21:30" });
+  await noWindow();
+  expect(await said("Arrival and departure")).toBe("Arrive 9:30 PM, Hotel: in from 2:00 PM, out by 10:00 AM");
+  await openLine("Arrival and departure");
+  await click("Add check-in to the itinerary");
   await says(() => line("Day and time"), /9:30–9:45 PM/);
   await click(/^Add to /, await panel());
   await screen.findByRole("button", { name: /^Check In,.*9:30–9:45 PM/ });
 });
 
-test("each hotel keeps its own confirmation, a fee keeps the quote's dates, and a wrong link is shown", async () => {
+test("a booking and price follow the hotel, a fee keeps the price's dates, and a wrong link is shown", async () => {
   await start(bare);
   await openNight();
-  const edit = await panel();
-  await fill("Name", "Lodge", edit);
-  await fill("Price", "82000", edit);
-  await fill("Currency", "JPY", edit);
-  await fill("Checkout", "2027-04-08", edit);
-  await select("Taxes and fees", "included", edit);
-  await says(() => edit.querySelector(".stay-impact"), /Original quote for Apr 5 – Apr 6/);
-  await tick("Booked", edit);
-  await fill("Confirmation number", "L1234", edit);
-  await select("Saved hotel", "Hana House", edit);
-  expect(await value("Price")).toBe("");
-  expect(await field("Booked", edit)).toHaveProperty("checked", false);
-  await select("Saved hotel", "", edit);
-  expect(await value("Confirmation number")).toBe("L1234");
-  await fill("Booking link", "ftp://example.test", edit);
-  await add();
-  await focused(await field("Booking link", edit));
-  await fill("Booking link", "https://example.test", edit);
+  await fill("Name", "Lodge", await panel());
+  await change("Price", { Price: "82000", Currency: "JPY" });
+  await change("Dates", { Checkout: "2027-04-08" });
+  await select("Taxes and fees", "included", await openLine("Price"));
+  await done();
+  await noWindow();
+  expect(await said("Price")).toMatch(/Taxes included, Price for Apr 5 – Apr 6$/);
+  await book("L1234");
+  await change("Booking", { "Booking link": "ftp://example.test" });
+  await focused(await field("Booking link"));
+  await fill("Booking link", "https://example.test");
+  await done();
+  await noWindow();
   await add();
   await noPanel();
   for (const n of [0, 1]) {
     const cell = within(nights(n)[0]).getAllByRole("button")[0];
     expect(cell.getAttribute("aria-description")).toMatch(/Booked/);
   }
+  expect((await read()).stays[0].options).toMatchObject([{ link: "https://example.test" }]);
 });
 
 test("a cancellation deadline is flagged from seven days ahead", async () => {
@@ -262,10 +278,9 @@ test("two reservations at one hotel stay separate, from every place that opens t
     [bookings[0], true],
   ] as const) {
     await press(trigger, "{Enter}");
-    expect(await value("Check-in")).toBe(addDays(day, early ? 1 : 5));
-    expect(await value("Checkout")).toBe(addDays(day, early ? 5 : 9));
-    expect(await value("Confirmation number")).toBe(early ? "EARLY" : "LATE");
-    await press(await button("Cancel", await panel()), "{Enter}");
+    expect(await said("Dates")).toMatch(early ? /Apr 6 – .*Apr 10/ : /Apr 10 – .*Apr 14/);
+    expect(await said("Booking")).toMatch(early ? /EARLY/ : /LATE/);
+    await press(await button("Close panel", await panel()), "{Enter}");
     await focused(trigger);
   }
 });
@@ -275,7 +290,7 @@ test("the next night without a stay moves on, wraps, skips what needs none and d
   await start(trip);
   const visit = async (n: number) => {
     await user.click(next()!);
-    expect(await value("Check-in")).toBe(addDays(trip.startDate, n));
+    expect(await said("Dates")).toContain("May " + (5 + n) + " –");
   };
   for (const n of [0, 1, 2, 0]) {
     await visit(n);
@@ -286,10 +301,11 @@ test("the next night without a stay moves on, wraps, skips what needs none and d
     await says(next, "May " + (5 + n));
     await visit(n);
     if (n === 1) {
-      await click("No stay needed?");
-      await saveStay();
+      await click("No stay needed this night");
+      await done();
+      await noPanel();
     } else {
-      await select("Saved hotel", "Hana House", await panel());
+      await pickSaved("Hana House");
       await add();
       await noPanel();
     }
@@ -338,9 +354,9 @@ test("saved hotels can be grouped, searched and compared together for one stay",
   await fill("Search saved hotels", "");
   await click("Compare hotels");
   expect(options()).toHaveLength(4);
-  expect(options()[0].textContent).toContain("No quote for these dates");
-  expect(await value("Check-in")).toBe(day);
-  await fill("Checkout", addDays(day, 3), await panel());
+  expect(options()[0].textContent).toContain("No price");
+  expect(await said("Dates")).toMatch(/Apr 5 –/);
+  await change("Dates", { Checkout: addDays(day, 3) });
   await add();
   await says(() => night(), /Comparing · 4 options/);
   await says(next, /Apr 8/);
@@ -369,25 +385,43 @@ test("two stays on the same nights are both shown, and the last night can be boo
     const cell = nights(3).find((each) => each.textContent!.includes(name))!;
     await user.click(within(cell).getByRole("button", { name: RegExp(name) }));
     await within(await panel()).findByRole("heading", { name });
-    await click("Cancel", await panel());
+    await click("Close panel");
   }
 });
 
-test("a comparison waits when its panel closes, and only Cancel discards it", async () => {
-  await start();
+test("a new comparison waits when its panel closes, and only Cancel discards it", async () => {
+  await start(bare);
   await openNight();
-  await fill("Checkout", "2027-04-08", await panel());
-  await click("Compare hotels");
-  await fill("Another hotel", "Bay House", await panel());
-  await click("Add option");
+  await pickSaved("Hana House");
+  await change("Dates", { Checkout: "2027-04-08" });
+  await click("Compare hotels", await panel());
+  await fill("Hotel", "Bay House");
+  await done();
   await click("Close panel");
   await focused(await button("Resume"));
   await user.keyboard("{Enter}");
-  expect(await value("Checkout")).toBe("2027-04-08");
+  expect(await said("Dates")).toMatch(/Apr 8/);
   await says(panel, /Bay House/);
   await click("Cancel", await panel());
   expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   await openNight();
-  expect(await value("Checkout")).toBe("2027-04-10");
+  expect(await said("Dates")).toMatch(/Apr 6/);
   expect((await panel()).textContent).not.toContain("Bay House");
+});
+
+test("a hotel leaves the comparison, and the one that is left is where the stay is planned", async () => {
+  await start();
+  await openNight();
+  await click("Compare hotels", await panel());
+  await fill("Hotel", "Bay House");
+  await done();
+  await noWindow();
+  // The planned hotel stays chosen, and its booking stays with it.
+  await says(() => night(), /Hana House/);
+  await openHotel("Bay House");
+  await click("Remove from comparison", await panel());
+  await button("Compare hotels", await panel());
+  expect((await read()).stays).toMatchObject([
+    { activityId: sampleTrip.stays[0].activityId, bookings: sampleTrip.stays[0].bookings },
+  ]);
 });

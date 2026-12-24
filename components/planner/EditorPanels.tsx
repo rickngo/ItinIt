@@ -1,18 +1,10 @@
 "use client";
 
-import {
-  formatDate,
-  journeysFor,
-  libraryItem,
-  newId,
-  reusableActivities,
-  transportLeg,
-  travelerNames,
-} from "@/lib/model";
+import { formatDate, journeysFor, transportLeg, travelerNames } from "@/lib/model";
 import { deleteEntry, saveMode } from "@/lib/planning";
 import JourneyEditor from "../transport/JourneyEditor";
-import StayEditor from "../stays/StayEditor";
 import { DraftNotice } from "./DraftNotice";
+import { NewStayPanel } from "./NewStayPanel";
 import { NewVisitPanel } from "./NewVisitPanel";
 import { PausedDrafts } from "./PausedDrafts";
 import type { Planner } from "./usePlanner";
@@ -120,65 +112,6 @@ function JourneyPanel({ planner, editor, close, cancel }: PanelProps) {
   );
 }
 
-function StayPanel({ planner, editor, close, cancel }: PanelProps) {
-  const { commitEdit, comparison, disabled, jump, panels, sentForm, setResult, travelerId, trip } = planner;
-  const { base } = editor;
-  return (
-    <section
-      role="dialog"
-      aria-modal="false"
-      aria-label={editor.fresh ? "Add stay" : "Edit stay"}
-      className="activity-panel stay-panel"
-      hidden={editor !== panels.active}
-    >
-      <StayEditor
-        editor={editor}
-        visible={editor === panels.active}
-        comparison={comparison}
-        cancel={cancel}
-        close={close}
-        busy={disabled || !!editor.saving}
-        dirty={() => {
-          if (!editor.dirty) panels.update(editor, {});
-        }}
-        save={async (next, day) => {
-          try {
-            if (
-              await commitEdit(next, base, {
-                editor,
-                shown: () => jump(day),
-                theirs: () => panels.discard(editor),
-              })
-            ) {
-              sentForm(editor);
-              setResult("Stay saved · " + formatDate(day));
-            }
-          } catch (e) {
-            panels.update(editor, { failed: true });
-            throw e;
-          }
-        }}
-        schedule={(day, time, kind, hotel) => {
-          const routine = reusableActivities(trip).find((a) => a.id === "reusable-activity-" + kind)!;
-          panels.visit({
-            kind: "item",
-            fresh: true,
-            base: trip,
-            travelerId,
-            initial: {
-              ...libraryItem(trip, routine),
-              id: newId(),
-              date: day,
-              time,
-              notes: hotel,
-            },
-          });
-        }}
-      />
-    </section>
-  );
-}
-
 /** The open form beside the section, and the unsaved ones that wait out of sight. */
 export function EditorPanels({ planner }: { planner: Planner }) {
   const { edits, panelFocus, panels, setResumeId } = planner;
@@ -198,7 +131,7 @@ export function EditorPanels({ planner }: { planner: Planner }) {
       initial.category === "transport"
         ? JourneyPanel
         : initial.category === "hotel"
-          ? StayPanel
+          ? NewStayPanel
           : NewVisitPanel;
     return (
       <PausedDrafts.Provider

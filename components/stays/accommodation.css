@@ -160,9 +160,6 @@
 .night-handle.end {
   right: 0;
 }
-.stay-inputs > strong {
-  color: var(--action);
-}
 
 .hotel-library.full {
   container-type: inline-size;
@@ -431,62 +428,7 @@
 .stay-options article > button:last-child {
   margin-top: auto;
 }
-.stay-form .stay-move {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--action);
-}
-.stay-form .stay-move label {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-.stay-panel .stay-form .stay-move select {
-  width: auto;
-  min-height: 32px;
-  padding-right: 28px;
-}
-.stay-form .fields.stay-price {
-  grid-template-columns: 1.2fr 1fr 0.9fr;
-}
-.stay-form .stay-guests .buttons {
-  margin-top: 7px;
-}
-.stay-form .activity-link {
-  justify-self: start;
-}
-.stay-impact strong {
-  color: var(--alert);
-}
-@media (max-width: 600px), (hover: none) and (max-height: 500px) {
-  .stay-form .stay-move label {
-    display: grid;
-  }
-  .stay-form .stay-comparison {
-    padding: 0;
-    border: 0;
-  }
-  .stay-options article {
-    flex-basis: 85%;
-  }
-  .stay-form .fields.stay-price {
-    gap: 5px;
-  }
-}
 
 .stay-area {
   min-height: 1.05rem;
-}
-
-.stay-inputs > :is(details, button) {
-  scroll-margin-block: 8px;
-}
-.stay-form .fields > label {
-  min-width: 0;
-}
-.stay-form .fields input {
-  min-width: 0;
 }

@@ -30,10 +30,10 @@ export function SavedPanel({
     showOnAgenda,
     trip,
   } = planner;
-  const hotel = activity.kind === "hotel";
   const props = {
     activity,
     actions,
+    colors,
     trip,
     entries,
     busy: disabled,
@@ -50,12 +50,8 @@ export function SavedPanel({
     },
   };
   return (
-    <aside
-      className="activity-panel"
-      role={hotel ? "dialog" : undefined}
-      aria-label={hotel ? "Hotel details" : activity.name}
-    >
-      {hotel ? <HotelPanel {...props} /> : <ActivityPanel {...props} colors={colors} />}
+    <aside className="activity-panel" aria-label={activity.name}>
+      {activity.kind === "hotel" ? <HotelPanel {...props} /> : <ActivityPanel {...props} />}
     </aside>
   );
 }

@@ -90,7 +90,7 @@ test("the whole trip opens first, and each view keeps the day", async ({ page })
   await expect(visit(page, "Bamboo grove walk")).toBeInViewport();
 });
 
-test("visits and stays change in a sheet with their fields", async ({ page }) => {
+test("visits and stays change in a sheet with their lines", async ({ page }) => {
   await open(page);
   await visit(page, "Morning coffee").tap();
   const time = { Day: "2027-04-08", "Start time": "07:00", "End time": "07:30" };
@@ -102,8 +102,7 @@ test("visits and stays change in a sheet with their fields", async ({ page }) =>
   const nights = page.getByRole("button", { name: /^(Check in )?Hana House$/ });
   await expect(nights).toHaveCount(5);
   await nights.first().tap();
-  await sheet(page).getByLabel("Checkout").fill("2027-04-09");
-  await button(page, "Save changes").tap();
+  await change(page, "Dates", { Checkout: "2027-04-09" });
   await page.getByRole("button", { name: /^(Confirm|Keep)/ }).tap();
   await expect(nights).toHaveCount(4);
 });

@@ -34,12 +34,13 @@ export function NameHeading({
   disabled: boolean;
   /** Opens with the name as a field, for something that was just named. */
   editing?: boolean;
-  rename: (name: string) => void;
+  /** Left out for a name that comes from something else. */
+  rename?: (name: string) => void;
 }) {
   const [draft, setDraft] = useState(startEditing ? name : undefined);
   useTyping(draft !== undefined && draft !== name);
   const keep = () => {
-    if (draft !== undefined && draft !== name) rename(draft);
+    if (draft !== undefined && draft !== name) rename?.(draft);
     setDraft(undefined);
   };
   return (
@@ -53,16 +54,18 @@ export function NameHeading({
       {draft === undefined ? (
         <>
           <h2>{name}</h2>
-          <button
-            type="button"
-            className="icon"
-            aria-label="Edit name"
-            data-hint="Edit name"
-            disabled={disabled}
-            onClick={() => setDraft(name)}
-          >
-            <Pencil size={16} aria-hidden="true" />
-          </button>
+          {rename && (
+            <button
+              type="button"
+              className="icon"
+              aria-label="Edit name"
+              data-hint="Edit name"
+              disabled={disabled}
+              onClick={() => setDraft(name)}
+            >
+              <Pencil size={16} aria-hidden="true" />
+            </button>
+          )}
         </>
       ) : (
         <input

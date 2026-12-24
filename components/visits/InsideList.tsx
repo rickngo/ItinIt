@@ -1,6 +1,6 @@
-import { Plus } from "lucide-react";
 import { type PlacedActivity, timeMinutes } from "@/lib/model";
 import { rangeLabel } from "../agenda/agendaLayout";
+import { ListHeading } from "../ui/DetailLine";
 import { ItemIcon } from "../ui/ItemIcon";
 
 /** What a parent activity holds. Each opens in the panel. */
@@ -17,23 +17,7 @@ export function InsideList({
 }) {
   return (
     <>
-      <div className="detail-line">
-        <h3>Inside</h3>
-        {add && (
-          <span className="detail-end">
-            <button
-              type="button"
-              className="icon"
-              aria-label="Add an activity inside"
-              data-hint="Add an activity inside"
-              disabled={disabled}
-              onClick={add}
-            >
-              <Plus size={18} aria-hidden="true" />
-            </button>
-          </span>
-        )}
-      </div>
+      <ListHeading words="Inside" add={add && { label: "Add an activity inside", disabled, onClick: add }} />
       {inside.length > 0 && (
         <ul className="detail-list">
           {inside.map((item) => (

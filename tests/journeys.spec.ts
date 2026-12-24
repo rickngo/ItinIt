@@ -130,17 +130,15 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
   // A stay of two nights becomes one.
   await button(page, "Stays").click();
   await button(page, "Add stay").click();
-  const stay = page.locator(".stay-panel:visible");
+  const stay = page.locator(".visit-panel:visible");
   await stay.getByLabel("Name", { exact: true }).fill("Alfama Guesthouse");
-  await stay.getByLabel("Check-in").fill(firstDay);
-  await stay.getByLabel("Checkout").fill(thirdDay);
+  await change(page, "Dates", { "Check-in": firstDay, Checkout: thirdDay });
   await stay.getByRole("button", { name: "Add stay" }).click();
   await button(page, "Itinerary").click();
   const nights = page.getByRole("button", { name: /^(Check in )?Alfama Guesthouse$/ });
   await expect(nights).toHaveCount(2);
   await nights.first().click();
-  await stay.getByLabel("Checkout").fill(secondDay);
-  await button(page, "Save changes").click();
+  await change(page, "Dates", { Checkout: secondDay });
   await expect(nights).toHaveCount(1);
 
   await createTrip(page, "Another Lisbon trip");

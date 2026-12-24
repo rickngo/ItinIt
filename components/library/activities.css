@@ -44,7 +44,6 @@
 .panel-heading,
 .activity-link,
 .recent-heading,
-.visit-line,
 .activity-name,
 .filter-chip,
 .draft-notice {
@@ -697,17 +696,6 @@ button.activity-link,
 }
 .panel-summary > :first-child {
   margin-top: 0;
-}
-.visit-line {
-  margin-top: 6px;
-  border: 1px solid var(--grid);
-  border-radius: var(--radius);
-  padding: 7px;
-  background: var(--paper);
-  font-size: 0.75rem;
-}
-.visit-line > span {
-  margin-right: auto;
 }
 @container (max-width: 699px) {
   .compact-columns-note {

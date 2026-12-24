@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
-import { agendaItems, type AgendaItem, isPlacedActivity } from "@/lib/model";
+import { agendaItems, type AgendaItem, isPlacedActivity, type StayItem } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { LibraryMemory } from "../library/Library";
@@ -201,6 +201,10 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const selected = panel?.kind === "details" ? edits.find(panel.id) : undefined;
   const placed =
     panel?.kind === "placed" ? entries.filter(isPlacedActivity).find((e) => e.id === panel.id) : undefined;
+  const stay =
+    panel?.kind === "stay"
+      ? entries.find((e): e is StayItem => e.kind === "stay" && e.id === panel.id)
+      : undefined;
   const { actions, entry, anyEntry } = useActivityActions({
     trip,
     tab,
@@ -210,12 +214,16 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panels,
     edits,
     selected,
-    placed,
+    placed: placed ?? stay,
     persist,
-    openStay: openers.openStay,
+    addStay: openers.addStay,
   });
   const sideOpen =
-    !!panels.active || !!placed || panel?.kind === "general" || (panel?.kind === "details" && !!selected);
+    !!panels.active ||
+    !!placed ||
+    !!stay ||
+    panel?.kind === "general" ||
+    (panel?.kind === "details" && !!selected);
   const unfinished =
     !!entry?.name &&
     !(
@@ -247,7 +255,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   // With no panel open, unsaved work is one icon in the header. Nothing on the page moves.
   const resumable = sideOpen ? undefined : drafts.otherDraft;
   const [typing, setTyping] = useState(false);
-  const entered = typing || visits.keeping || (panel?.kind === "placed" && !!panel.unsaved);
+  const entered = typing || visits.keeping || (!!panel && "unsaved" in panel && !!panel.unsaved);
   const unsaved = entered || !!(edits.drafts.length || panels.drafts.length || entry?.name);
   const unsavedAnywhere =
     entered ||
@@ -365,6 +373,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panels,
     selected,
     placed,
+    stay,
     sideOpen,
     panelFocus,
     resumable,

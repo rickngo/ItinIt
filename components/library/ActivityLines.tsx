@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ExternalLink, Globe, MapPin } from "lucide-react";
-import { areaLabel, type Category } from "@/lib/model";
+import { Clock3, ExternalLink, Globe, MapPin } from "lucide-react";
+import { areaLabel, type Category, formatTime } from "@/lib/model";
 import { DetailLine, DetailWindow, type OpenWindow } from "../ui/DetailLine";
 import { Directions } from "../ui/Directions";
 import { ItemIcon } from "../ui/ItemIcon";
@@ -23,6 +23,38 @@ export type LineProps<Name extends string> = {
   window: Omit<OpenWindow<Name>, "name"> & { name?: string };
   disabled: boolean;
 };
+
+/** The hours a hotel keeps, in a few words. */
+export const policyLabel = ({ policyIn, policyOut }: { policyIn?: string; policyOut?: string }) =>
+  [policyIn && "in from " + formatTime(policyIn), policyOut && "out by " + formatTime(policyOut)]
+    .filter(Boolean)
+    .join(", ");
+
+/** When a hotel lets people in and wants them out. */
+export function PolicyLine({ details, window, disabled }: LineProps<"times">) {
+  const hours = policyLabel(details.values);
+  return (
+    <DetailLine
+      label="Hotel hours"
+      icon={<Clock3 size={16} />}
+      text={hours && hours[0]!.toUpperCase() + hours.slice(1)}
+      expanded={window.name === "times"}
+      disabled={disabled}
+      onOpen={() => window.open("times")}
+    >
+      {window.name === "times" && (
+        <ActivityWindowForm details={details} label="Hotel hours" close={window.close}>
+          {(field) => (
+            <div className="fields">
+              {field("policyIn")}
+              {field("policyOut")}
+            </div>
+          )}
+        </ActivityWindowForm>
+      )}
+    </DetailLine>
+  );
+}
 
 /** A window that edits nothing but the activity itself. */
 function ActivityWindowForm({
@@ -127,27 +159,33 @@ export function WebsiteLine({ details, window, disabled }: LineProps<"website">)
 
 export function KindLine({ details, window, disabled }: LineProps<"kind">) {
   const { category, subcategory } = details.values;
+  const hotel = category === "hotel";
+  const label = hotel ? "Kind of stay" : "Kind of activity";
   return (
     <DetailLine
-      label="Kind of activity"
+      label={label}
       icon={<ItemIcon kind={category as Category} subcategory={subcategory} size={16} />}
       title={subcategory || "General"}
-      text={categoryNames[category as Category]}
+      text={hotel ? "Stay" : categoryNames[category as Category]}
       expanded={window.name === "kind"}
       disabled={disabled}
       onOpen={() => window.open("kind")}
     >
       {window.name === "kind" && (
-        <ActivityWindowForm details={details} label="Kind of activity" close={window.close}>
-          {(field) => (
-            <>
-              <div className="fields">
-                {field("category")}
-                {field("subcategory")}
-              </div>
-              {field("duration")}
-            </>
-          )}
+        <ActivityWindowForm details={details} label={label} close={window.close}>
+          {(field) =>
+            hotel ? (
+              field("subcategory")
+            ) : (
+              <>
+                <div className="fields">
+                  {field("category")}
+                  {field("subcategory")}
+                </div>
+                {field("duration")}
+              </>
+            )
+          }
         </ActivityWindowForm>
       )}
     </DetailLine>

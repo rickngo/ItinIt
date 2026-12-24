@@ -36,6 +36,7 @@ export function NightCell({
   setTarget,
   onAdd,
   onEdit,
+  onDates,
 }: {
   day: string;
   night: Night;
@@ -48,7 +49,8 @@ export function NightCell({
   target: string;
   setTarget: Dispatch<SetStateAction<string>>;
   onAdd: (day: string, property?: string) => void;
-  onEdit: (id: string, dates?: Dates) => void;
+  onEdit: (id: string) => void;
+  onDates: (id: string, dates: Dates) => void;
 }) {
   const { override, leg } = night;
   const status = stay ? stayStatus(stay) : night.status;
@@ -89,7 +91,7 @@ export function NightCell({
             : edge === "end"
               ? { checkIn: stay.checkIn, checkOut: addDays(day, 1) }
               : { checkIn, checkOut: addDays(checkIn, nightCount(stay)) };
-        onEdit(stay.id, dates);
+        if (dates.checkIn < dates.checkOut) onDates(stay.id, dates);
       }}
     >
       <button

@@ -274,7 +274,7 @@ test("hotels are saved by name, open their details and are deleted after a quest
     expect(listed()!.includes("City inn")).toBe(button !== "Cancel");
   }
   await user.click(await screen.findByText("City inn"));
-  const details = await dialog("Hotel details");
+  const details = await panel();
   await button("Add to itinerary", details);
   await click("Delete from library", details);
   await click("Delete", await dialog(/^Delete /));

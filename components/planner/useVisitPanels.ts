@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { ItemDraft, Trip } from "@/lib/model";
+import type { StayPlan, StayWindowName } from "../stays/stayPlan";
 import type { VisitWindowName } from "../visits/VisitLines";
 
 export type VisitEditor = {
@@ -13,7 +14,6 @@ export type VisitEditor = {
   journeyDrop?: { legId?: string; day: string; time: string };
   journeyError?: string;
   stayCandidates?: string[];
-  stayDates?: { checkIn: string; checkOut: string };
   dirty?: boolean;
   /** The window that a new visit opens with. */
   open?: VisitWindowName;
@@ -34,6 +34,19 @@ export type PlacedTarget = {
   base?: Trip;
   serial?: number;
 };
+/** A stay on the itinerary, which saves every change by itself. */
+export type StayTarget = {
+  kind: "stay";
+  id: string;
+  /** The one of several hotels to look at. */
+  hotel?: string;
+  /** Opens with this window, and with values in it that were never saved. */
+  open?: StayWindowName;
+  unsaved?: StayPlan;
+  /** The plan that those values were entered on. */
+  base?: Trip;
+  serial?: number;
+};
 /** Something saved, with or without plans for it. */
 export type DetailsTarget = {
   kind: "details";
@@ -41,7 +54,10 @@ export type DetailsTarget = {
   visits: boolean;
   focus?: "name" | "error";
 };
-type Panel = PlacedTarget | DetailsTarget | { kind: "general" } | { kind: "visit"; id: string };
+type Panel = PlacedTarget | StayTarget | DetailsTarget | { kind: "general" } | { kind: "visit"; id: string };
+
+/** Something on the itinerary. Opening it again starts it afresh. */
+const saving = (panel: Panel) => panel.kind === "placed" || panel.kind === "stay";
 
 // Keep a changed form mounted when another row or tab is selected. Each form
 // keeps the exact revision it opened against for conflict detection on save.
@@ -56,11 +72,11 @@ export function useVisitPanels(tripId: string) {
   const drafts = open.filter((s) => s.dirty);
   function switchTo(next?: Panel) {
     setSessions((all) => all.filter((s) => s.dirty || (next?.kind === "visit" && belongs(s, next.id))));
-    select(next?.kind === "placed" ? { ...next, serial: ++opened.current } : next);
+    select(next && saving(next) ? { ...next, serial: ++opened.current } : next);
   }
   /** The values that a panel opened with are saved or given up. */
   function settled() {
-    select((now) => (now?.kind === "placed" ? { ...now, unsaved: undefined, base: undefined } : now));
+    select((now) => (now && saving(now) ? { ...now, unsaved: undefined, base: undefined } : now));
   }
   function visit(editor: VisitEditor) {
     const id = editor.initial.id;
@@ -74,10 +90,7 @@ export function useVisitPanels(tripId: string) {
           editor.initial.activityId &&
           editor.initial.activityId === s.initial.activityId),
     );
-    if (existing) {
-      if (editor.stayDates) update(existing, { stayDates: editor.stayDates });
-      return switchTo({ kind: "visit", id: existing.initial.id });
-    }
+    if (existing) return switchTo({ kind: "visit", id: existing.initial.id });
     setSessions((all) => [...all.filter((s) => s.dirty), { ...editor, serial: ++opened.current }]);
     select({ kind: "visit", id });
   }

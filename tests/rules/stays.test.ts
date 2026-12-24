@@ -5,6 +5,7 @@ import {
   agendaItems,
   decodeTrip,
   instantAt,
+  libraryItem,
   makeRange,
   newRow,
   stayStatus,
@@ -104,7 +105,8 @@ test("legacy reservations retain their dates and quotes while alternatives move 
   delete doc.nightOverrides;
   const t = decodeTrip(doc);
   const s = t.stays[0];
-  const second = { ...t.activities.find((a) => a.id === s.activityId)!, ...newRow(t), name: "River Inn" };
+  const saved = t.activities.find((a) => a.id === s.activityId)!;
+  const second = { ...libraryItem(t, saved), id: newRow(t).id, title: "River Inn" };
   const quote = {
     currency: "EUR",
     basis: "nightly",

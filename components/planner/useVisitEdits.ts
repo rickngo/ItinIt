@@ -9,6 +9,7 @@ import {
   formatTime,
   type AgendaItem,
   type ItemDraft,
+  type StayItem,
   travelerNames,
   type Trip,
 } from "@/lib/model";
@@ -103,6 +104,61 @@ export function useVisitEdits({
    * Saves one change to something on the itinerary, like a drag: it shows at once, and a failure
    * is a message with a way to try again. An error before that is thrown, for the open window.
    */
+  const keepChange = async (
+    next: Trip,
+    base: Trip,
+    {
+      name,
+      shown,
+      reveal,
+      reopen,
+      saved: finish,
+      reviewedJourney,
+    }: {
+      name: string;
+      /** Closes the window that it was entered in. */
+      shown?: () => void;
+      /** Brings what changed into view. */
+      reveal?: () => void;
+      /** Brings back what was entered, when it can't be saved anymore or its save was called off. */
+      reopen?: () => void;
+      saved?: () => void;
+      reviewedJourney?: boolean;
+    },
+  ): Promise<void> => {
+    let seen = false;
+    let dropped = false;
+    setKeeping(true);
+    try {
+      const saved = await commitEdit(next, base, {
+        background: true,
+        reviewedJourney,
+        shown: () => {
+          seen = true;
+          shown?.();
+          reveal?.();
+        },
+        theirs: () => {
+          dropped = true;
+          shown?.();
+        },
+      });
+      if (!saved && seen && !dropped) reopen?.();
+      if (saved) finish?.();
+    } catch (e) {
+      if (!seen) throw e;
+      // It can't be saved anymore. What was entered comes back, to be copied.
+      if (e instanceof TripAccessError) reopen?.();
+      report("change " + name, e, () => {
+        void keepChange(next, base, { name, reveal, saved: finish, reviewedJourney }).catch((again) =>
+          report("change " + name, again),
+        );
+      });
+    } finally {
+      setKeeping(false);
+    }
+  };
+  /** Saves one change to a visit or idea. */
   const changeVisit = async (
     item: ItemDraft,
     base: Trip,
@@ -114,36 +170,50 @@ export function useVisitEdits({
     const moved =
       !!after &&
       (after.date !== before?.date || after.time !== before.time || after.endTime !== before.endTime);
-    let seen = false;
-    let dropped = false;
-    setKeeping(true);
-    try {
-      const saved = await commitEdit(next, base, {
-        background: true,
-        shown: () => {
-          seen = true;
-          shown?.();
-          if (!moved || tab !== "agenda") return;
-          if (after.kind === "idea" && !after.parentId && !agenda.anytime) agenda.change({ anytime: true });
-          jump(after.date, after.id, after.kind === "idea" ? after.parentId : undefined);
-        },
-        theirs: () => {
-          dropped = true;
-          shown?.();
-        },
-      });
-      if (!saved && seen && !dropped) reopen?.();
-      if (saved && after && (moved || attendanceNotice(after))) setResult(placement(after), moved);
-    } catch (e) {
-      if (!seen) throw e;
-      // It can't be saved anymore. What was entered comes back, to be copied.
-      if (e instanceof TripAccessError) reopen?.();
-      report("change " + (before ? commitmentName(before) : item.title), e, () => {
-        void changeVisit(item, base).catch((again) => report("change " + item.title, again));
-      });
-    } finally {
-      setKeeping(false);
-    }
+    await keepChange(next, base, {
+      name: before ? commitmentName(before) : item.title,
+      shown,
+      reveal: () => {
+        if (!moved || tab !== "agenda") return;
+        if (after.kind === "idea" && !after.parentId && !agenda.anytime) agenda.change({ anytime: true });
+        jump(after.date, after.id, after.kind === "idea" ? after.parentId : undefined);
+      },
+      reopen,
+      saved: () => {
+        if (after && (moved || attendanceNotice(after))) setResult(placement(after), moved);
+      },
+    });
+  };
+  /** Saves one change to a stay, which says so when its nights moved. */
+  const changeStay = async (
+    next: Trip,
+    base: Trip,
+    id: string,
+    { shown, reopen }: { shown?: () => void; reopen?: () => void } = {},
+  ): Promise<void> => {
+    const stayIn = (trip: Trip) =>
+      agendaItems(trip).find((row): row is StayItem => row.kind === "stay" && row.id === id)!;
+    const before = stayIn(base);
+    const after = stayIn(next);
+    const moved = before.date !== after.date || before.endDate !== after.endDate;
+    await keepChange(next, base, {
+      name: before.title,
+      shown,
+      reveal: () => {
+        if (moved && tab === "agenda") jump(after.date);
+      },
+      reopen,
+      saved: () => {
+        if (moved)
+          setResult(
+            after.title +
+              " · " +
+              dateRange({ checkIn: after.date, checkOut: after.endDate }) +
+              bookingNotice(after),
+            true,
+          );
+      },
+    });
   };
   /** Takes something off the itinerary. Its activity stays in the library. */
   const removeVisit = async (item: AgendaItem) => {
@@ -221,5 +291,16 @@ export function useVisitEdits({
     }
   };
 
-  return { keeping, saveItem, changeVisit, removeVisit, sentForm, move, resize, resizePlans };
+  return {
+    keeping,
+    saveItem,
+    keepChange,
+    changeStay,
+    changeVisit,
+    removeVisit,
+    sentForm,
+    move,
+    resize,
+    resizePlans,
+  };
 }

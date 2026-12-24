@@ -29,7 +29,7 @@ import {
 } from "../model";
 import { setVisitPath } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
-import { clean, findOrAddRegion, rememberConfirmation, removePlacement } from "./records";
+import { activityFields, rememberConfirmation, removePlacement } from "./records";
 import { preserveReservations, saveStay } from "./stays";
 
 /** Moves the visits inside a parent activity as far as its start moved. */
@@ -90,19 +90,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
   // Scheduling a saved idea must never write stale research back to its row.
   const savedVisit = a && draft.date && a.kind !== "transport";
   if ((!choice || !a) && !reuseMode && !savedVisit) {
-    const fields = {
-      name: draft.title.trim(),
-      kind: draft.category,
-      subcategory: draft.subcategory || undefined,
-      policyIn: draft.policyIn || undefined,
-      policyOut: draft.policyOut || undefined,
-      subRegion: clean(draft.subRegion) || undefined,
-      suggestedDuration: draft.suggestedDuration,
-      address: clean(draft.location),
-      website: clean(draft.url),
-      notes: clean(draft.activityNotes),
-      regionId: clean(draft.region) ? findOrAddRegion(t, draft.region!) : null,
-    };
+    const fields = activityFields(t, draft);
     if (a) Object.assign(a, fields);
     else {
       a = { ...newRow(t, reusable?.id), ...fields };
