@@ -12,7 +12,8 @@ export {
   moveSplit,
   resizeSplit,
 } from "./splits";
-export { applyItem, canUnplan, moveEntry, startEntry, deleteEntry } from "./entries";
+export { isQuickItem } from "./records";
+export { applyItem, canUnplan, moveEntry, startEntry, keepQuickItem, deleteEntry } from "./entries";
 export { saveStay, changeNight } from "./stays";
 export { type HotelChange, changeHotel, chooseHotel, compareWith, dropHotel } from "./stayOptions";
 export { saveMode, type LegPlan, saveJourney } from "./journeys";

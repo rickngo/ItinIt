@@ -2,7 +2,14 @@
 
 import { ChevronRight } from "lucide-react";
 import { attendees, fitsSplit, samePeople, type Split, type TimedVisit, timeOverlaps } from "@/lib/model";
-import { changeAttendance, changeMembers, moveSplit, removePlan, splitVisits } from "@/lib/planning";
+import {
+  changeAttendance,
+  changeMembers,
+  isQuickItem,
+  moveSplit,
+  removePlan,
+  splitVisits,
+} from "@/lib/planning";
 import { People, PeriodFields, periodLabel, PlanDialog } from "./SplitParts";
 import type { SplitFormState } from "./useSplitForm";
 
@@ -203,7 +210,8 @@ export function RemovePlan({
       !v.bookings.length &&
       !v.attendance?.include.length &&
       !v.route &&
-      v.plan.kind === "activity",
+      v.plan.kind === "activity" &&
+      !isQuickItem(trip, v),
   );
   return (
     <PlanDialog

@@ -34,6 +34,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 17 | `202612230004_profile_photos` | One photo per account, shown to people on the same trips |
 | 18 | `202612240001_parent_activities` | Checks which visits are parents and what is inside them, and shows it on view links |
 | 19 | `202612240002_outings_to_parents` | Turns saved outings into parent activities. Apply it once the app that reads them is live |
+| 20 | `202612240003_quick_items` | Marks quick items on a view link, so that they are gray there too |
 
 Existing cloud trips upgrade on their next edit.
 

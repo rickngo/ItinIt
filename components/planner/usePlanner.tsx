@@ -174,6 +174,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     open,
     adjust,
     edit,
+    show: openers.show,
     jump,
     showOnAgenda,
   });

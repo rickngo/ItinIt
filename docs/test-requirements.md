@@ -61,7 +61,9 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.14 | Each option keeps its own confirmation while somebody looks at the others, and the calendar names the booked one. | Page |
 | 3.15 | Typing another name for a visit leaves the saved idea alone. A reusable activity makes a new visit every time. | Page |
 | 3.16 | Any timed activity can become a parent, and go back with what is inside kept on the calendar or unplanned. Bookings and options always stay. Trips saved with outings open with parent activities. | Rule, page |
-| 3.16 | Adding transport in a gap suggests the places before and after it, and they can be changed. | Page |
+| 3.17 | Adding transport in a gap suggests the places before and after it, and they can be changed. | Page |
+| 3.18 | A quick item is in no list, and leaves nothing behind when it is deleted. Undo brings all of it back. Copies are separate, and Save as activity puts it in the lists. | Rule, page |
+| 3.19 | A view link marks quick items. | Database |
 
 ## 4. Drafts and panels
 

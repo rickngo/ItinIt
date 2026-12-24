@@ -78,6 +78,7 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
     subcategory: a.subcategory,
     subRegion: a.subRegion,
     suggestedDuration: a.suggestedDuration,
+    itineraryOnly: a.itineraryOnly,
     location: a.address || "",
     notes: a.notes || "",
     activityNotes: a.notes || "",

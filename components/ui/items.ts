@@ -14,8 +14,14 @@ export const categoryNames: Record<Category, string> = {
   transport: "Transport",
 };
 
+/** How an entry looks: like its category, or gray for a quick item. */
+export type Look = Category | "quick";
+export const lookOf = (item: { category: Category; itineraryOnly?: true }): Look =>
+  item.itineraryOnly ? "quick" : item.category;
+export const lookName = (look: Look) => (look === "quick" ? "Quick item" : categoryNames[look]);
+
 /** The words for an activity's icon. */
-export const iconLabel = (kind: Category, subcategory?: string) => subcategory || categoryNames[kind];
+export const iconLabel = (look: Look, subcategory?: string) => subcategory || lookName(look);
 
 export function timeString(minutes: number): string {
   return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");

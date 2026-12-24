@@ -2018,14 +2018,19 @@ button + .day-places .day-areas {
 .activity-choices button > svg {
   color: var(--action);
 }
-.activity-choices .activity-choice-new {
-  flex: none;
-  width: auto;
-  margin: 6px;
+.activity-choice-list > .shelf-caption {
+  padding: 0 8px;
 }
-.activity-choice-list + .activity-choice-new::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 44px;
+.activity-choice-new {
+  flex: none;
+  padding: 6px;
   border-top: 1px solid var(--line);
+}
+.activity-choice-new span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-choice-new small {
+  color: var(--muted);
 }

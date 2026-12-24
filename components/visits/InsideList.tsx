@@ -2,6 +2,7 @@ import { type PlacedActivity, timeMinutes } from "@/lib/model";
 import { rangeLabel } from "../agenda/agendaLayout";
 import { ListHeading } from "../ui/DetailLine";
 import { ItemIcon } from "../ui/ItemIcon";
+import { lookOf } from "../ui/items";
 
 /** What a parent activity holds. Each opens in the panel. */
 export function InsideList({
@@ -23,7 +24,7 @@ export function InsideList({
           {inside.map((item) => (
             <li key={item.id}>
               <button type="button" className="detail-entry" onClick={() => open(item.id)}>
-                <ItemIcon kind={item.category} subcategory={item.subcategory} size={16} />
+                <ItemIcon kind={lookOf(item)} subcategory={item.subcategory} size={16} />
                 <strong>{item.title}</strong>
                 <span>
                   {item.time

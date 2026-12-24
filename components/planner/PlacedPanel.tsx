@@ -8,6 +8,7 @@ import { EditProblem } from "../library/ActivityFields";
 import { NameHeading } from "../library/NameHeading";
 import { PanelHeader } from "../library/PanelHeader";
 import { useOpenWindow } from "../ui/DetailLine";
+import { lookOf } from "../ui/items";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { InsideQuestion } from "../visits/InsideQuestion";
 import { useParents } from "../visits/useParents";
@@ -32,6 +33,7 @@ export function PlacedPanel({
     disabled,
     edit,
     edits,
+    keepQuick,
     labels,
     panels,
     removeVisit,
@@ -46,6 +48,7 @@ export function PlacedPanel({
   const [removing, setRemoving] = useState(false);
   const [emptying, setEmptying] = useState(false);
   const { inside } = useParents(trip, id);
+  const quick = !!entry.itineraryOnly;
   const choice = entry.kind === "visit" && !!entry.options;
   const activity = choice ? undefined : edits.find(entry.activityId);
   const details = activity && savedDetails(trip, activity, edits);
@@ -77,7 +80,7 @@ export function PlacedPanel({
         title={
           <NameHeading
             name={details?.values.title.trim() || title}
-            kind={entry.category}
+            kind={lookOf(entry)}
             subcategory={entry.subcategory}
             colors={colors}
             disabled={disabled}
@@ -96,7 +99,7 @@ export function PlacedPanel({
             trip={trip}
             item={entry}
             placed={entry}
-            details={details}
+            details={quick ? undefined : details}
             travelerId={travelerId}
             window={window}
             unsaved={target.unsaved}
@@ -118,6 +121,7 @@ export function PlacedPanel({
               );
               show({ kind: "split", base: trip, fromVisit: id, mode, splitId: split?.id });
             }}
+            keepQuick={() => void keepQuick(entry)}
             remove={() => setRemoving(true)}
           />
         </div>
@@ -136,6 +140,7 @@ export function PlacedPanel({
       {removing && (
         <RemoveDialog
           name={title}
+          verb={quick ? "Delete" : "Remove"}
           busy={disabled}
           close={() => setRemoving(false)}
           remove={async () => {
@@ -148,6 +153,7 @@ export function PlacedPanel({
             <p>Removes the linked visit for {travelerNames(trip, entry.attendeeIds, undefined, labels)}.</p>
           )}
           {inside.length > 0 && <p>The activities inside stay on the calendar.</p>}
+          {quick && <p>It isn’t saved anywhere else.</p>}
           {entry.booked && <p>Your booking won’t be canceled.</p>}
         </RemoveDialog>
       )}

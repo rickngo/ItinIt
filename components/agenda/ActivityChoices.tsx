@@ -1,8 +1,15 @@
 "use client";
 
 import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { CalendarDays, MapPinPlus, Search } from "lucide-react";
-import { type AgendaItem, formatDate, reusableActivities, type SavedActivity, type Trip } from "@/lib/model";
+import { CalendarDays, CircleDot, MapPinPlus, Search } from "lucide-react";
+import {
+  type AgendaItem,
+  formatDate,
+  reusableActivities,
+  type SavedActivity,
+  savedActivities,
+  type Trip,
+} from "@/lib/model";
 import { categoryColor, colorStyle } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
 import { clockLabel, minuteTime } from "./agendaLayout";
@@ -20,7 +27,7 @@ export function choiceGroups(trip: Trip, query: string, nearby: string[], placed
   const matches = (a: SavedActivity) =>
     [a.name, region(a), a.subRegion].join(" ").toLowerCase().includes(text);
   const byRegion = new Map<string, SavedActivity[]>();
-  for (const a of trip.activities) {
+  for (const a of savedActivities(trip)) {
     if (!["activity", "food"].includes(a.kind) || isReusable.has(a.id) || !matches(a)) continue;
     byRegion.set(region(a), [...(byRegion.get(region(a)) ?? []), a]);
   }
@@ -39,7 +46,7 @@ export function choiceGroups(trip: Trip, query: string, nearby: string[], placed
 
 /** Saved activities to plan on a day, at a time or as Anytime, with a way to make a new one. */
 export function ActivityChoices({
-  agenda: { colors, items, onAdd, onMove, trip },
+  agenda: { colors, items, onAdd, onMove, onQuick, trip },
   day,
   minute,
   near = [],
@@ -69,6 +76,11 @@ export function ActivityChoices({
     ),
   ]);
   const groups = choiceGroups(trip, query, nearby, placed);
+  const name = query.trim();
+  function quick() {
+    onClose();
+    onQuick?.(day, time, name || undefined);
+  }
   function plan(id: string) {
     onClose();
     // The new card is already in view, so the calendar stays where it is.
@@ -105,7 +117,9 @@ export function ActivityChoices({
           onChange={(event) => search(event.target.value)}
           onKeyDown={(event) => {
             const first = groups[0]?.activities[0];
-            if (event.key === "Enter" && query.trim() && first) plan(first.id);
+            if (event.key !== "Enter" || !name) return;
+            if (first) plan(first.id);
+            else quick();
           }}
         />
       </label>
@@ -131,17 +145,23 @@ export function ActivityChoices({
         ))}
         {!groups.length && <p className="shelf-caption">No matching activities.</p>}
       </div>
-      <button
-        type="button"
-        className="activity-choice-new"
-        onClick={() => {
-          onClose();
-          onAdd?.(day, time);
-        }}
-      >
-        <MapPinPlus size={16} />
-        <span>New activity</span>
-      </button>
+      <div className="activity-choice-new">
+        <button type="button" aria-label={name ? undefined : "Quick item"} onClick={quick}>
+          <CircleDot size={16} />
+          <span>{name ? `Add “${name}”` : "Quick item"}</span>
+          <small>Itinerary only</small>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onAdd?.(day, time);
+          }}
+        >
+          <MapPinPlus size={16} />
+          <span>New activity</span>
+        </button>
+      </div>
     </div>
   );
 }

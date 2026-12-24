@@ -11,7 +11,7 @@ import {
   zoneForClock,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
-import { categoryNames } from "../ui/items";
+import { lookName, lookOf } from "../ui/items";
 import { visitBookingLabel } from "./AgendaCard";
 import { clockLabel, type Positioned, rangeLabel, type Span } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
@@ -59,7 +59,10 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
         : item.location;
   const mismatch = !!item.mismatchedBookings[0]?.ticketTime;
   const bookingLabel = visitBookingLabel(item);
-  const people = interest?.get(item.activityId)?.map((person) => person.name) ?? [];
+  // Nobody can be interested in a quick item.
+  const people = item.itineraryOnly
+    ? undefined
+    : (interest?.get(item.activityId)?.map((person) => person.name) ?? []);
   const leg =
     span.legSegment && item.departure && item.arrival
       ? {
@@ -81,7 +84,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
       : undefined;
   const label = [
     title,
-    categoryNames[item.category],
+    lookName(lookOf(item)),
     participants,
     time,
     location,
@@ -94,7 +97,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
     item.conflict && "Time conflict",
     item.unusualAttendance && item.attendeeIds.length && item.attendeeIds.length + " attending",
     item.crossing && "Crosses separate plans",
-    cards.style === "Custom" && cards.interest && people.length > 0 && "Interested: " + people.join(", "),
+    cards.style === "Custom" && cards.interest && !!people?.length && "Interested: " + people.join(", "),
   ]
     .filter(Boolean)
     .join(", ");

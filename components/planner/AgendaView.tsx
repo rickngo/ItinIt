@@ -15,6 +15,7 @@ import type { Planner } from "./usePlanner";
 export function AgendaView({ planner }: { planner: Planner }) {
   const {
     add,
+    addQuick,
     agenda,
     busy,
     colors,
@@ -168,6 +169,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
             }}
             onEdit={edit}
             onAdd={add}
+            onQuick={addQuick}
             onMove={move}
             onResize={(id, end) => void resize(id, { end })}
             onResizeStart={(id, start) => void resize(id, { start })}

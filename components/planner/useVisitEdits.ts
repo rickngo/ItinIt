@@ -10,6 +10,7 @@ import {
   type AgendaItem,
   type ItemDraft,
   type Journey,
+  type PlacedActivity,
   journeyWith,
   type SavedActivity,
   type StayItem,
@@ -20,6 +21,7 @@ import {
 import {
   applyItem,
   deleteEntry,
+  keepQuickItem,
   moveEntry,
   resizeSplit,
   saveJourney,
@@ -28,6 +30,7 @@ import {
 } from "@/lib/planning";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { Overlay } from "./overlay";
+import { blankItem } from "../ui/items";
 import { useNotices } from "./useNotices";
 import type { PlannerTab } from "./usePlanner";
 import type { TripSaves } from "./useTripSaves";
@@ -50,6 +53,7 @@ export function useVisitEdits({
   open,
   adjust,
   edit,
+  show,
   jump,
   showOnAgenda,
 }: {
@@ -69,6 +73,7 @@ export function useVisitEdits({
   /** Opens the time of a visit, with one that overlaps something. */
   adjust: (visit: ItemDraft) => void;
   edit: (id: string) => void;
+  show: (editor: VisitEditor) => void;
   jump: (day: string, entry?: string, region?: string) => void;
   showOnAgenda: (item: AgendaItem) => void;
 }) {
@@ -277,6 +282,38 @@ export function useVisitEdits({
       report("remove " + commitmentName(item), e, () => void removeVisit(item));
     }
   };
+  /** Adds a quick item under this name. Without one, its panel opens to be named. */
+  const addQuick = async (day: string, time?: string, name?: string) => {
+    const item: ItemDraft = { ...blankItem(day, time ?? null, "activity"), itineraryOnly: true };
+    if (!name) return show({ kind: "item", initial: item, fresh: true, base: trip });
+    item.title = name;
+    try {
+      const next = applyItem(trip, item, travelerId);
+      const placed = agendaItems(next).find((row) => !entries.some((old) => old.id === row.id))!;
+      const applied = await commitEdit(next, trip, {
+        adjust: () => adjust(item),
+        background: true,
+        // The new card is already in view, so the calendar stays where it is.
+        shown: () => {
+          if (!time && !agenda.anytime) agenda.change({ anytime: true });
+        },
+      });
+      if (applied) setResult(placement(placed), true);
+    } catch (e) {
+      report("add " + name, e, () => void addQuick(day, time, name));
+    }
+  };
+  /** Turns a quick item into an activity. Its panel stays open with the lines of one. */
+  const keepQuick = async (item: PlacedActivity) => {
+    try {
+      await keepChange(keepQuickItem(trip, item.activityId), trip, {
+        name: item.title,
+        saved: () => setResult(item.title + " · Saved as activity", true),
+      });
+    } catch (e) {
+      report("save " + item.title, e, () => void keepQuick(item));
+    }
+  };
   /** A saved form is no longer needed. Leave whatever was opened since alone. */
   const sentForm = (editor: VisitEditor) => panels.discard({ ...editor, saving: true });
   const move = async (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => {
@@ -347,6 +384,8 @@ export function useVisitEdits({
 
   return {
     keeping,
+    addQuick,
+    keepQuick,
     saveItem,
     keepChange,
     changeJourney,

@@ -22,7 +22,15 @@ import {
 import { shareVisit, splitVisits } from "./attendance";
 import { finishTravelEdit } from "./clocks";
 import { EditConflict } from "./merging";
-import { clean, findOrAddRegion, rememberConfirmation } from "./records";
+import {
+  activityForCopy,
+  clean,
+  dropQuickItems,
+  findOrAddRegion,
+  isQuickItem,
+  planForCopy,
+  rememberConfirmation,
+} from "./records";
 import { preserveReservations } from "./stays";
 
 // A missing property means leave that field alone. Empty text or null clears it.
@@ -40,7 +48,12 @@ export function editActivities(trip: Trip, ids: string[], changes: ActivityChang
   if (!selected.size) throw Error("Choose activities to edit.");
   for (const a of next.activities) {
     if (!selected.delete(a.id)) continue;
-    if (a.kind === "hotel" || a.kind === "transport" || a.id.startsWith("reusable-activity-"))
+    if (
+      a.kind === "hotel" ||
+      a.kind === "transport" ||
+      a.itineraryOnly ||
+      a.id.startsWith("reusable-activity-")
+    )
       throw Error("Choose saved activities or meals.");
     if (changes.category && changes.category !== a.kind) {
       a.kind = changes.category;
@@ -123,6 +136,7 @@ function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unsc
         v.bookings.length ||
         v.attendance?.include.length ||
         v.plan.kind !== "activity" ||
+        isQuickItem(t, v) ||
         !activityVisit(t, v)
       ) {
         ids.delete(v.id);
@@ -138,6 +152,7 @@ function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unsc
   t.visits = t.visits.filter((v) => !ids.has(v.id));
   t.dayIdeas = t.dayIdeas.filter((i) => !ids.has(i.id));
   t.stays = t.stays.filter((s) => !ids.has(s.id));
+  dropQuickItems(t);
 }
 
 function duplicateSelection(t: Trip, scope: ReturnType<typeof selectionScope>) {
@@ -154,6 +169,7 @@ function duplicateSelection(t: Trip, scope: ReturnType<typeof selectionScope>) {
   }
   for (const idea of scope.ideas) {
     const row = copy(idea);
+    row.activityId = activityForCopy(t, idea.activityId);
     const p = row.placement;
     if (p.kind === "parent") p.parentId = copies.get(p.parentId) ?? p.parentId;
     row.order = t.dayIdeas.length;
@@ -161,6 +177,7 @@ function duplicateSelection(t: Trip, scope: ReturnType<typeof selectionScope>) {
   }
   for (const v of scope.visits) {
     const row = copy(v);
+    row.plan = planForCopy(t, v.plan);
     row.bookings = [];
     delete row.flightTime;
     if (row.parentId) row.parentId = copies.get(row.parentId) ?? row.parentId;

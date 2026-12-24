@@ -36,7 +36,14 @@ export function NewVisitPanel({
   const window = useOpenWindow<VisitWindowName>(editor.open);
   const visit = useNewVisit(trip, draft, revise);
   const activity = draft.activityId && !draft.options ? edits.find(draft.activityId) : undefined;
-  const details = activity ? savedDetails(trip, activity, edits) : draft.options ? undefined : visit.details;
+  const quick = !!draft.itineraryOnly;
+  const details = quick
+    ? undefined
+    : activity
+      ? savedDetails(trip, activity, edits)
+      : draft.options
+        ? undefined
+        : visit.details;
   const busy = disabled || !!editor.saving;
 
   async function submit() {
@@ -64,7 +71,7 @@ export function NewVisitPanel({
     <section
       role="dialog"
       aria-modal="false"
-      aria-label={"Add " + (draft.title.trim() || "activity")}
+      aria-label={"Add " + (draft.title.trim() || (quick ? "quick item" : "activity"))}
       hidden={editor !== panels.active}
       className="activity-panel visit-panel"
     >
@@ -83,7 +90,7 @@ export function NewVisitPanel({
               }}
             />
           ) : (
-            <NewNameHeading>
+            <NewNameHeading quick={quick}>
               <form
                 noValidate
                 onSubmit={(event) => {
@@ -93,7 +100,7 @@ export function NewVisitPanel({
               >
                 <SuggestField
                   label="Name"
-                  placeholder={draft.options ? "Group lunch" : "Activity name"}
+                  placeholder={draft.options ? "Group lunch" : quick ? "Quick item name" : "Activity name"}
                   value={draft.title}
                   options={visit.matches}
                   autoFocus

@@ -3,7 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { areaLabel, formatTime, localEndpoint } from "@/lib/model";
 import { itemIcon } from "../ui/itemIcons";
-import { categoryNames, iconLabel } from "../ui/items";
+import { iconLabel, lookName, lookOf } from "../ui/items";
 import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
 import { ResizeHandle } from "./ResizeHandle";
 import type { Positioned, Span } from "./agendaLayout";
@@ -107,18 +107,18 @@ export function VisitCard({
   const cardStyle = container
     ? placement(shown, baseline, 0, 2, 0)
     : placement(shown, baseline, cardMinimum(span));
-  const icon = itemIcon(item.category, item.subcategory);
+  const icon = itemIcon(lookOf(item), item.subcategory);
   const content = leg ? (
     <LegContent list={list} span={span} end={end} details={details} icon={icon} />
   ) : (
     <CardContent
       settings={cards}
       icon={icon}
-      iconLabel={iconLabel(item.category, item.subcategory)}
+      iconLabel={iconLabel(lookOf(item), item.subcategory)}
       title={title}
       time={time}
       participants={participants}
-      category={categoryNames[item.category]}
+      category={lookName(lookOf(item))}
       duration={durationLabel(end - start)}
       location={item.category === "transport" ? location : areaLabel(item.region, item.subRegion)}
       attending={item.unusualAttendance ? item.attendeeIds.length : undefined}

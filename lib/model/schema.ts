@@ -20,6 +20,8 @@ interface FromActivity {
   subcategory?: string;
   subRegion?: string;
   suggestedDuration?: number;
+  /** A quick item, which is deleted once it leaves the itinerary. */
+  itineraryOnly?: true;
   policyIn?: string;
   policyOut?: string;
   activityNotes: string;
@@ -239,6 +241,8 @@ const activity = row.extend({
   subcategory: text.trim().min(1).optional(),
   subRegion: text.trim().min(1).optional(),
   suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
+  /** A quick item. It is in no list, and goes when it leaves the itinerary. */
+  itineraryOnly: z.literal(true).optional(),
   regionId: id.nullable(),
   address: text.optional(),
   website: text.optional(),

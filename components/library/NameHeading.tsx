@@ -1,11 +1,11 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { MapPinPlus, Pencil } from "lucide-react";
-import type { Category } from "@/lib/model";
+import { CircleDot, MapPinPlus, Pencil } from "lucide-react";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { useTyping } from "../ui/DetailLine";
 import { ItemIcon } from "../ui/ItemIcon";
+import type { Look } from "../ui/items";
 
 /** The icon and name at the top of an activity's panel. The name is the panel's title. */
 function Heading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -28,7 +28,7 @@ export function NameHeading({
   rename,
 }: {
   name: string;
-  kind: Category;
+  kind: Look;
   subcategory?: string;
   colors: Palette;
   disabled: boolean;
@@ -87,6 +87,7 @@ export function NameHeading({
 }
 
 /** The name of something new, which is a field from the start. */
-export function NewNameHeading({ children }: { children: ReactNode }) {
-  return <Heading icon={<MapPinPlus size={20} aria-hidden="true" />}>{children}</Heading>;
+export function NewNameHeading({ quick, children }: { quick?: boolean; children: ReactNode }) {
+  const Icon = quick ? CircleDot : MapPinPlus;
+  return <Heading icon={<Icon size={20} aria-hidden="true" />}>{children}</Heading>;
 }

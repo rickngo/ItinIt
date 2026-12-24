@@ -53,6 +53,10 @@ A saved idea for something to do on a **Trip**, including a meal. Its name, loca
 **Visit**:
 One occurrence of an **Activity** in an **Itinerary**. Each visit has its own schedule, notes and booking details.
 
+**Quick item**:
+Something on the **Itinerary** that isn’t a saved **Activity**, such as a walk or picking up a rental car. It exists only there.
+_Avoid_: Note, task, event
+
 **Parent activity**:
 A **Visit** that can hold other **Visits** and possible stops, such as exploring an area. What is inside is **part of** it.
 _Avoid_: Outing, region block

@@ -6,7 +6,7 @@ import { dateRange } from "@/lib/accommodation";
 import { formatDate, type IdeaItem, itemTitle, type StayItem } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
 import { itemIcon } from "../ui/itemIcons";
-import { iconLabel } from "../ui/items";
+import { iconLabel, lookOf } from "../ui/items";
 import { itemColor } from "./itemColor";
 import type { AgendaState } from "./useAgenda";
 
@@ -28,7 +28,7 @@ export function CompactItem({
       ? LogIn
       : stayAction === "Check out"
         ? LogOut
-        : itemIcon(item.category, item.subcategory);
+        : itemIcon(lookOf(item), item.subcategory);
   const title = itemTitle(item);
   const reserved = item.kind === "stay" ? item.reservedStay : undefined;
   const description = [
@@ -42,7 +42,7 @@ export function CompactItem({
       {createElement(icon, {
         size: 14,
         "aria-hidden": true,
-        "data-hint": stayAction ? undefined : iconLabel(item.category, item.subcategory),
+        "data-hint": stayAction ? undefined : iconLabel(lookOf(item), item.subcategory),
       } as LucideProps)}
       <span data-name>{title}</span>
       {(reserved || item.booked) && (

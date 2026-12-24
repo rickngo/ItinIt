@@ -346,8 +346,8 @@ test("a day's plus and free time both offer saved activities, and plan the chose
     await click(from);
     const choices = await popup();
     await fill("Search saved activities", name, choices);
-    // The match, then New activity.
-    expect(within(choices).getAllByRole("button")).toHaveLength(2);
+    // The match, then Quick item and New activity.
+    expect(within(choices).getAllByRole("button")).toHaveLength(3);
     await click(RegExp("^" + name), choices);
     await waitFor(() => expect(choices.isConnected).toBe(false));
   };

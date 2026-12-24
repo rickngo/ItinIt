@@ -46,6 +46,8 @@ export function PlanChanges({
     }
   }, [base, ids, task, minutes, direction, day, unschedule, labels]);
   const { next, review, problem } = proposal;
+  const losesQuickItems =
+    next && base.activities.some((a) => a.itineraryOnly && !next.activities.some((b) => b.id === a.id));
   const count = scope.ids.size;
   const label = verbs[task] + " · " + count + (count === 1 ? " item" : " items");
   return (
@@ -90,7 +92,12 @@ export function PlanChanges({
           {task === "duplicate" && (
             <p>Copies have independent schedules. Bookings, references and seats stay on the originals.</p>
           )}
-          {task === "remove" && <p>Activities stay in your library.</p>}
+          {task === "remove" && (
+            <p>
+              Activities stay in your library.
+              {losesQuickItems && " Quick items are deleted."}
+            </p>
+          )}
           {!!scope.visits.some((v) => v.holds) && (
             <p>
               Includes {scope.visits.filter((v) => v.parentId && scope.ids.has(v.parentId)).length} timed

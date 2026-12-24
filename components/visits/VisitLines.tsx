@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import {
   BadgeCheck,
+  BookmarkPlus,
   ChevronRight,
   Clock3,
   ClockFading,
@@ -59,6 +60,8 @@ export type VisitLinesProps = {
   openEntry: (id: string) => void;
   addInside?: () => void;
   separate?: (mode: "new" | "attendance") => void;
+  /** Turns a quick item into an activity. */
+  keepQuick?: () => void;
   remove?: () => void;
 };
 
@@ -68,6 +71,7 @@ export function VisitLines(props: VisitLinesProps) {
   const names = useItineraryNames();
   const { parents, inside } = useParents(trip, item.id);
   const { day, time } = whenLabel(trip, item, travelerId);
+  const quick = !!item.itineraryOnly;
   const holds = !!item.holds;
   const parent = parents.find((entry) => entry.id === item.parentId);
   const canJoin = !holds && !(item.time && item.pathId) && parents.some((entry) => entry.date === item.date);
@@ -121,7 +125,7 @@ export function VisitLines(props: VisitLinesProps) {
           {window.name === "parent" && <ParentWindow {...form} parents={parents} />}
         </DetailLine>
       )}
-      {!item.options && <HoldsToggle {...props} />}
+      {!item.options && !quick && <HoldsToggle {...props} />}
       <DetailLine
         label="Day and time"
         icon={item.time ? <Clock3 size={16} /> : <ClockFading size={16} />}
@@ -146,22 +150,24 @@ export function VisitLines(props: VisitLinesProps) {
       {holds && (
         <InsideList inside={inside} disabled={disabled} open={props.openEntry} add={props.addInside} />
       )}
-      <DetailLine
-        label="Booking"
-        icon={
-          item.booked || item.bookedActivityId ? (
-            <BookingMark mismatch={!!booking} />
-          ) : (
-            <BadgeCheck size={16} />
-          )
-        }
-        title={item.booked || item.bookedActivityId ? "Booked" : undefined}
-        text={[bookedOption, item.bookingReference].filter(Boolean).join(" · ")}
-        warning={booking?.ticketTime && "Reserved for " + endpointLabel(booking.ticketTime.start)}
-        {...line("booking")}
-      >
-        {window.name === "booking" && <BookingWindow {...form} />}
-      </DetailLine>
+      {!quick && (
+        <DetailLine
+          label="Booking"
+          icon={
+            item.booked || item.bookedActivityId ? (
+              <BookingMark mismatch={!!booking} />
+            ) : (
+              <BadgeCheck size={16} />
+            )
+          }
+          title={item.booked || item.bookedActivityId ? "Booked" : undefined}
+          text={[bookedOption, item.bookingReference].filter(Boolean).join(" · ")}
+          warning={booking?.ticketTime && "Reserved for " + endpointLabel(booking.ticketTime.start)}
+          {...line("booking")}
+        >
+          {window.name === "booking" && <BookingWindow {...form} />}
+        </DetailLine>
+      )}
       <DetailLine label="Notes" icon={<StickyNote size={16} />} text={notes.join("\n")} {...line("notes")}>
         {window.name === "notes" && <NotesWindow {...form} details={details} />}
       </DetailLine>
@@ -190,8 +196,8 @@ export function VisitLines(props: VisitLinesProps) {
         </DetailLine>
       )}
       <div className="detail-actions">
-        {saved && props.renderInterest(item.activityId!)}
-        {canSeparate && (!period || (path && path.travelerIds.length > 1)) && (
+        {saved && !quick && props.renderInterest(item.activityId!)}
+        {canSeparate && !quick && (!period || (path && path.travelerIds.length > 1)) && (
           <DetailAction
             icon={SplitDown}
             words="Plan separately"
@@ -199,7 +205,7 @@ export function VisitLines(props: VisitLinesProps) {
             onClick={() => separate("new")}
           />
         )}
-        {!holds && !item.options && (
+        {!holds && !item.options && !quick && (
           <DetailAction
             icon={Shuffle}
             words="Add options"
@@ -210,7 +216,7 @@ export function VisitLines(props: VisitLinesProps) {
             {window.name === "options" && <OptionsWindow {...form} renderInterest={props.renderInterest} />}
           </DetailAction>
         )}
-        {canJoin && !parent && (
+        {canJoin && !parent && !quick && (
           <DetailAction
             icon={SquareSquare}
             words="Part of a parent activity"
@@ -221,8 +227,22 @@ export function VisitLines(props: VisitLinesProps) {
             {window.name === "parent" && <ParentWindow {...form} parents={parents} />}
           </DetailAction>
         )}
+        {quick && props.keepQuick && (
+          <DetailAction
+            icon={BookmarkPlus}
+            words="Save as activity"
+            disabled={disabled}
+            onClick={props.keepQuick}
+          />
+        )}
       </div>
-      {props.remove && <RemoveLine words="Remove from itinerary" disabled={disabled} remove={props.remove} />}
+      {props.remove && (
+        <RemoveLine
+          words={quick ? "Delete" : "Remove from itinerary"}
+          disabled={disabled}
+          remove={props.remove}
+        />
+      )}
     </div>
   );
 }

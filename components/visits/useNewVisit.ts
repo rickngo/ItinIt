@@ -3,6 +3,7 @@ import {
   libraryItem,
   newRow,
   reusableActivities,
+  savedActivities,
   type SavedActivity,
   type Trip,
 } from "@/lib/model";
@@ -14,10 +15,13 @@ type Revise = (change: (draft: ItemDraft) => ItemDraft) => void;
 
 /** The saved activity that something new is a visit to, or a new one that its name will make. */
 export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
-  const saved = [
-    ...trip.activities.filter((a) => a.kind === "activity" || a.kind === "food"),
-    ...reusableActivities(trip).filter((a) => !trip.activities.some((b) => b.id === a.id)),
-  ];
+  // The name of a quick item is only its own.
+  const saved = draft.itineraryOnly
+    ? []
+    : [
+        ...savedActivities(trip).filter((a) => a.kind === "activity" || a.kind === "food"),
+        ...reusableActivities(trip).filter((a) => !trip.activities.some((b) => b.id === a.id)),
+      ];
   const query = draft.title.trim().toLowerCase();
   const called = saved.filter((a) => a.name.toLowerCase() === query);
   const placed = new Set([

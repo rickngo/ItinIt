@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { Category, ItemDraft } from "@/lib/model";
+import { type Category, type ItemDraft, savedActivities } from "@/lib/model";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
 import { DetailWindow } from "../ui/DetailLine";
@@ -102,7 +102,7 @@ export function OptionsWindow({
       </label>
       <Options
         item={item}
-        activities={form.trip.activities}
+        activities={savedActivities(form.trip)}
         onChange={setItem}
         renderInterest={renderInterest}
         onChoose={chooseOption}

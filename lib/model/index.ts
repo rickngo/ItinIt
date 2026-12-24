@@ -5,6 +5,7 @@ export {
   stayStatus,
   differentStayDates,
   staysFor,
+  savedActivities,
   savedTransportModes,
   emptyTrip,
   newRow,

@@ -23,7 +23,7 @@ import {
 } from "../model";
 import { affectedVisits, assignVisit, shareVisit, splitVisits } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
-import { copyVisit, removePlacement } from "./records";
+import { copyVisit, isQuickItem, removePlacement } from "./records";
 import { addTravelers } from "./travelers";
 
 export type VisitAction = "fresh" | "shared" | "copy" | "take";
@@ -157,7 +157,8 @@ export function removePlan(trip: Trip, splitId: string, pathId: string, unschedu
       !visit.bookings.length &&
       !visit.attendance?.include.length &&
       activityVisit(t, visit) &&
-      visit.plan.kind === "activity"
+      visit.plan.kind === "activity" &&
+      !isQuickItem(t, visit)
     ) {
       removePlacement(t, visit.id);
     } else if (own || last) shareVisit(t, visit);

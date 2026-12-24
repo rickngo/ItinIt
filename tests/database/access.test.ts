@@ -4,7 +4,7 @@ import { agendaItems, decodeTrip, newId, newRow, type Trip } from "../../lib/mod
 import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, email, rpc, row, session, uid } from "../cloudFixture";
-import { copyTrip, withOutings } from "../trips";
+import { copyTrip, plan, withOutings } from "../trips";
 
 const [owner, editor, stranger] = [21, 22, 23];
 let db: Awaited<ReturnType<typeof database>>;
@@ -220,6 +220,17 @@ test("only a parent activity can hold others, and a view link shows what belongs
   expect(visit(parent.id).holds).toBe(true);
   expect(visit(inside.id).parentId).toBe(parent.id);
   expect(visit(other.id)).not.toHaveProperty("holds");
+});
+
+test("a view link says which visits are quick items, and nothing else new", async () => {
+  const day = sampleTrip.startDate;
+  const { id } = await shared(
+    copyTrip(plan(sampleTrip, "Pick up rental", day, "20:00", { itineraryOnly: true })),
+  );
+  const seen = await rpc(0, "read_link", await rpc(owner, "enable_link", id));
+  const marked = decodeTrip(seen).activities.filter((a) => a.itineraryOnly);
+  expect(marked.map((a) => a.name)).toEqual(["Pick up rental"]);
+  expect(seen.activities.filter((a) => "itineraryOnly" in a)).toHaveLength(1);
 });
 
 test("a trip saved before any database change still opens after it", async () => {

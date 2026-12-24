@@ -9,6 +9,7 @@ import {
   type Journey,
   journeysFor,
   reusableActivities,
+  savedActivities,
   stayOptions,
   staysFor,
   type Trip,
@@ -133,7 +134,7 @@ export default function Library({
   );
   const reusable = section === "activity" ? reusableActivities(trip) : [];
   const reusableIds = new Set(reusable.map((a) => a.id));
-  const sectionItems = trip.activities.filter((a) =>
+  const sectionItems = savedActivities(trip).filter((a) =>
     mixed ? a.kind !== "transport" : (a.kind === "food" ? "activity" : a.kind) === section,
   );
   const journeys = mixed

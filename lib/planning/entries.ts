@@ -29,7 +29,7 @@ import {
 } from "../model";
 import { setVisitPath } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
-import { activityFields, rememberConfirmation, removePlacement } from "./records";
+import { activityFields, dropQuickItems, rememberConfirmation, removePlacement } from "./records";
 import { preserveReservations, saveStay } from "./stays";
 
 /** Moves the visits inside a parent activity as far as its start moved. */
@@ -48,8 +48,9 @@ function moveInside(t: Trip, id: string, before: TimeRange, after: TimeRange) {
   }
 }
 
-/** Whether something inside a parent activity can go back to being unplanned. Bookings and options would be lost. */
-export const canUnplan = (item: PlacedActivity) => !item.booked && !(item.kind === "visit" && item.options);
+/** Whether something inside a parent activity can go back to being unplanned. Bookings, options and quick items would be lost. */
+export const canUnplan = (item: PlacedActivity) =>
+  !item.booked && !item.itineraryOnly && !(item.kind === "visit" && item.options);
 
 /** Takes everything out of a parent activity, onto the calendar or back to the unplanned activities. */
 function emptyParent(t: Trip, id: string, time: TimeRange, inside: ItemDraft["inside"] = "keep") {
@@ -341,6 +342,13 @@ export function startEntry(trip: Trip, id: string, time: string): Trip {
   return finishTravelEdit(trip, t);
 }
 
+/** Turns a quick item into an activity in the lists. */
+export function keepQuickItem(trip: Trip, activityId: string): Trip {
+  const t = structuredClone(trip);
+  delete t.activities.find((a) => a.id === activityId)!.itineraryOnly;
+  return t;
+}
+
 export function deleteEntry(trip: Trip, id: string) {
   const t = structuredClone(trip);
   const parent = t.visits.find((v) => v.id === id && v.holds);
@@ -359,6 +367,7 @@ export function deleteEntry(trip: Trip, id: string) {
   } else {
     removePlacement(t, id);
     setVisitPath(t, id, null);
+    dropQuickItems(t);
   }
   return finishTravelEdit(trip, t);
 }

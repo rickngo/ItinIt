@@ -8,6 +8,7 @@ import {
   Camera,
   Car,
   CarTaxiFront,
+  CircleDot,
   Coffee,
   Compass,
   Footprints,
@@ -29,6 +30,7 @@ import {
   Wine,
 } from "lucide-react";
 import type { Category } from "@/lib/model";
+import type { Look } from "./items";
 
 const icons = {
   Museum: Landmark,
@@ -89,8 +91,9 @@ const generalIcons = {
   food: Utensils,
   hotel: BedDouble,
   transport: TrainFront,
+  quick: CircleDot,
 };
-export function itemIcon(kind: Category, subcategory?: string) {
+export function itemIcon(kind: Look, subcategory?: string) {
   return subcategory && Object.hasOwn(icons, subcategory)
     ? icons[subcategory as Subcategory]
     : generalIcons[kind];

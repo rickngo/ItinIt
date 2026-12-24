@@ -35,6 +35,8 @@ export type AgendaProps = {
   onPublicGroup?: (id: string, group: number) => void;
   onAddDraft?: (kind: DraftKind, day: string, time: string, journeyId?: string) => void;
   onAdd?: (day: string, time?: string, category?: Category, parentId?: string) => void;
+  /** Adds a quick item with this name, or opens one to be named. */
+  onQuick?: (day: string, time?: string, name?: string) => void;
   onMove?: (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => void;
   onResize?: (id: string, endTime: string) => void;
   onResizeStart?: (id: string, startTime: string) => void;

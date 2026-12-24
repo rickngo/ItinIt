@@ -2,7 +2,7 @@
 import { type CSSProperties, useState } from "react";
 import type { Category } from "@/lib/model";
 import { Dialog } from "./Dialog";
-import { categoryNames } from "./items";
+import { categoryNames, type Look } from "./items";
 
 export type Palette = Record<string, string>;
 export const defaults: Record<Category, string> = {
@@ -20,8 +20,8 @@ export const designColors = {
   calm: { activity: "#1f9c7c", food: "#f08a00", transport: "#1558c8", hotel: "#8a3a78" },
 };
 
-export function categoryColor(kind: Category, colors: Palette): string {
-  return colors[kind] || defaults[kind];
+export function categoryColor(kind: Look, colors: Palette): string {
+  return kind === "quick" ? "var(--muted)" : colors[kind] || defaults[kind];
 }
 
 export function colorStyle(color: string): CSSProperties {

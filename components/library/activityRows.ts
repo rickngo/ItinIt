@@ -6,6 +6,7 @@ import {
   isPlacedActivity,
   type PlacedActivity,
   reusableActivities,
+  savedActivities,
   type Trip,
 } from "@/lib/model";
 import type { ActivityInterest } from "@/lib/cloud";
@@ -100,7 +101,7 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
       placements.set(id, list);
     }
   }
-  return trip.activities
+  return savedActivities(trip)
     .filter((a) => !routines.has(a.id) && (a.kind === "activity" || a.kind === "food"))
     .map((a) => {
       const visits = (placements.get(a.id) ?? []).sort((x, y) =>

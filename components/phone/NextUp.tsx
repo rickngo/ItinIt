@@ -10,14 +10,15 @@ import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { Dialog } from "../ui/Dialog";
 import { Directions } from "../ui/Directions";
 import { ItemIcon } from "../ui/ItemIcon";
+import { lookOf } from "../ui/items";
 import { upNext } from "./upNext";
 
-type Shown = Pick<VisitItem, "category" | "subcategory">;
+type Shown = Pick<VisitItem, "category" | "subcategory" | "itineraryOnly">;
 
 function Swatch({ item, colors }: { item: Shown; colors: Palette }) {
   return (
-    <span className="category-icon library-swatch" style={colorStyle(categoryColor(item.category, colors))}>
-      <ItemIcon kind={item.category} subcategory={item.subcategory} size={16} />
+    <span className="category-icon library-swatch" style={colorStyle(categoryColor(lookOf(item), colors))}>
+      <ItemIcon kind={lookOf(item)} subcategory={item.subcategory} size={16} />
     </span>
   );
 }
@@ -60,7 +61,7 @@ export function NextUp({ planner }: { planner: Planner }) {
         >
           <div className="next-sheet">
             {lead && (
-              <section className="next-lead" style={colorStyle(categoryColor(lead.category, colors))}>
+              <section className="next-lead" style={colorStyle(categoryColor(lookOf(lead), colors))}>
                 <small>{lead === current ? "Now" : when}</small>
                 <h3>{itemTitle(lead)}</h3>
                 <p>
