@@ -2,12 +2,13 @@ import { expect, type Page } from "@playwright/test";
 import { addDays } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 import { open, test } from "./app";
+import { manyRegions } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 test("wider windows show more days, not wider ones, and only one width moves the menu", async ({ page }) => {
-  const trip = structuredClone(sampleTrip);
+  const trip = manyRegions(sampleTrip);
   trip.endDate = addDays(trip.startDate, 20);
   await open(page, trip);
   const nav = page.getByRole("navigation", { name: "Trip sections" });

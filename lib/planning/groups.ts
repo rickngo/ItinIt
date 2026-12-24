@@ -6,6 +6,7 @@ import {
   daysBetween,
   fitsSplit,
   instantAt,
+  leavesSubRegion,
   localEndpoint,
   MAX_SUGGESTED_DURATION,
   newId,
@@ -46,8 +47,11 @@ export function editActivities(trip: Trip, ids: string[], changes: ActivityChang
       delete a.subcategory;
     }
     if (changes.subcategory !== undefined) a.subcategory = clean(changes.subcategory) || undefined;
-    if (changes.region !== undefined)
+    if (changes.region !== undefined) {
+      const from = trip.regions.find((r) => r.id === a.regionId)?.name ?? "";
+      if (leavesSubRegion(trip, a.subRegion ?? "", from, changes.region)) delete a.subRegion;
       a.regionId = clean(changes.region) ? findOrAddRegion(next, changes.region) : null;
+    }
     if (changes.subRegion !== undefined) a.subRegion = clean(changes.subRegion) || undefined;
     if (changes.duration !== undefined) {
       const value = changes.duration;

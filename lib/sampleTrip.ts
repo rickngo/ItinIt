@@ -13,8 +13,7 @@ export const sampleTrip = emptyTrip({
 const row = (id: string) => newRow(sampleTrip, id);
 const at = (day: string, start: string, end: string) => makeRange(day, start, end, sampleTrip.timeZone);
 
-for (const name of ["Higashiyama", "Gion", "Arashiyama", "Downtown Kyoto", "Fushimi", "Sakyo"])
-  sampleTrip.regions.push({ ...row("region-" + name), name });
+for (const name of ["Kyoto", "Uji"]) sampleTrip.regions.push({ ...row("region-" + name), name });
 
 type Place = [
   name: string,
@@ -22,10 +21,11 @@ type Place = [
   subcategory: string,
   address: string,
   region: string | null,
+  subRegion?: string,
 ];
 
 let count = 0;
-function save([name, kind, subcategory, address, region]: Place) {
+function save([name, kind, subcategory, address, region, subRegion]: Place) {
   const id = "182be7a6-a07c-4891-a731-" + String(++count).padStart(12, "0");
   const activity: SavedActivity = {
     ...row("activity-" + id),
@@ -34,6 +34,7 @@ function save([name, kind, subcategory, address, region]: Place) {
     subcategory,
     address,
     regionId: region && "region-" + region,
+    ...(subRegion && { subRegion }),
     website: "",
     notes: "",
   };
@@ -54,12 +55,20 @@ function visit(day: string, start: string, end: string, place: Place, booked = f
   return entry;
 }
 
-visit("2027-04-05", "08:00", "09:00", ["Morning coffee", "food", "Café", "Higashiyama", "Higashiyama"]);
+visit("2027-04-05", "08:00", "09:00", [
+  "Morning coffee",
+  "food",
+  "Café",
+  "Higashiyama",
+  "Kyoto",
+  "Higashiyama",
+]);
 visit("2027-04-05", "10:00", "11:30", [
   "Kiyomizu-dera",
   "activity",
   "Sightseeing",
   "Higashiyama",
+  "Kyoto",
   "Higashiyama",
 ]);
 visit("2027-04-05", "12:30", "14:00", [
@@ -67,13 +76,15 @@ visit("2027-04-05", "12:30", "14:00", [
   "food",
   "Market",
   "Downtown Kyoto",
-  "Downtown Kyoto",
+  "Kyoto",
+  "Downtown",
 ]);
 const gion = visit("2027-04-05", "15:30", "17:00", [
   "Walk through Gion",
   "activity",
   "Sightseeing",
   "Hanamikoji Street",
+  "Kyoto",
   "Gion",
 ]);
 visit("2027-04-06", "08:30", "09:30", ["Train to Arashiyama", "transport", "Train", "Kyoto Station", null]);
@@ -82,6 +93,7 @@ visit("2027-04-06", "10:00", "11:30", [
   "activity",
   "Outdoors",
   "Arashiyama",
+  "Kyoto",
   "Arashiyama",
 ]);
 visit("2027-04-06", "12:00", "13:30", [
@@ -89,6 +101,7 @@ visit("2027-04-06", "12:00", "13:30", [
   "food",
   "Restaurant",
   "Katsura River",
+  "Kyoto",
   "Arashiyama",
 ]);
 visit("2027-04-06", "14:30", "16:00", [
@@ -96,23 +109,45 @@ visit("2027-04-06", "14:30", "16:00", [
   "activity",
   "Garden",
   "Arashiyama",
+  "Kyoto",
   "Arashiyama",
 ]);
-visit("2027-04-07", "08:00", "10:00", ["Fushimi Inari hike", "activity", "Outdoors", "Fushimi", "Fushimi"]);
-visit("2027-04-07", "11:00", "12:00", ["Tea and wagashi", "food", "Café", "Fushimi", "Fushimi"]);
+visit("2027-04-07", "08:00", "10:00", [
+  "Fushimi Inari hike",
+  "activity",
+  "Outdoors",
+  "Fushimi",
+  "Kyoto",
+  "Fushimi",
+]);
+visit("2027-04-07", "11:00", "12:00", ["Tea and wagashi", "food", "Café", "Fushimi", "Kyoto", "Fushimi"]);
 visit(
   "2027-04-07",
   "14:00",
   "15:30",
-  ["Pottery studio visit", "activity", "Workshop", "Gojozaka", "Higashiyama"],
+  ["Pottery studio visit", "activity", "Workshop", "Gojozaka", "Kyoto", "Higashiyama"],
   true,
 );
-visit("2027-04-08", "09:00", "10:30", ["Philosopher’s Path", "activity", "Outdoors", "Sakyo", "Sakyo"]);
-visit("2027-04-08", "12:00", "13:00", ["Picnic by the canal", "food", "Restaurant", "Okazaki", "Sakyo"]);
-visit("2027-04-09", "10:00", "12:00", ["Uji tea houses", "activity", "Café", "Uji", null]);
+visit("2027-04-08", "09:00", "10:30", [
+  "Philosopher’s Path",
+  "activity",
+  "Outdoors",
+  "Sakyo",
+  "Kyoto",
+  "Sakyo",
+]);
+visit("2027-04-08", "12:00", "13:00", [
+  "Picnic by the canal",
+  "food",
+  "Restaurant",
+  "Okazaki",
+  "Kyoto",
+  "Sakyo",
+]);
+visit("2027-04-09", "10:00", "12:00", ["Uji tea houses", "activity", "Café", "Uji", "Uji"]);
 visit("2027-04-10", "10:30", "12:00", ["Train to the airport", "transport", "Train", "Kyoto Station", null]);
 
-const hotel = save(["Hana House", "hotel", "Guesthouse", "Higashiyama", "Higashiyama"]);
+const hotel = save(["Hana House", "hotel", "Guesthouse", "Higashiyama", "Kyoto", "Higashiyama"]);
 sampleTrip.stays.push({
   ...row(hotel.id),
   activityId: hotel.activityId,
@@ -127,7 +162,8 @@ const bookshops = save([
   "activity",
   "Shopping",
   "Teramachi Street",
-  "Downtown Kyoto",
+  "Kyoto",
+  "Downtown",
 ]);
 sampleTrip.dayIdeas.push({
   ...row(bookshops.id),
@@ -136,16 +172,17 @@ sampleTrip.dayIdeas.push({
   placement: { kind: "day", date: "2027-04-08" },
 });
 
-save(["Evening on the Kamo River", "activity", "Outdoors", "Kamogawa", "Downtown Kyoto"]);
-const parfait = save(["Matcha parfait", "food", "Café", "Gion", "Gion"]);
-save(["Kyoto Railway Museum", "activity", "Museum", "Shimogyo", null]);
+save(["Evening on the Kamo River", "activity", "Outdoors", "Kamogawa", "Kyoto", "Downtown"]);
+const parfait = save(["Matcha parfait", "food", "Café", "Gion", "Kyoto", "Gion"]);
+save(["Kyoto Railway Museum", "activity", "Museum", "Shimogyo", "Kyoto", "Shimogyo"]);
 
 sampleTrip.activities.push({
   ...row("activity-explore-gion"),
   name: "Explore Gion",
   kind: "activity",
   subcategory: "Sightseeing",
-  regionId: "region-Gion",
+  regionId: "region-Kyoto",
+  subRegion: "Gion",
 });
 sampleTrip.visits.push({
   ...row("explore-gion"),

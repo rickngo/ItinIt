@@ -3,7 +3,7 @@ import { newRow } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { change, clickDay, open, test, viewAs, viewer, visitNotes } from "./app";
-import { plan } from "./trips";
+import { manyRegions, plan } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -358,10 +358,10 @@ async function drift(page: Page, day: string) {
 
 test("a day's areas show on hover and grow into its plans without moving", async ({ page }) => {
   const day = "2027-04-05";
-  await open(page);
+  await open(page, manyRegions(sampleTrip));
   const list = dayWindow(page);
   await dayLabel(page, day).hover();
-  await expect(list.locator("li > span")).toHaveText(["Higashiyama", "Downtown Kyoto", "Gion"]);
+  await expect(list.locator("li > span")).toHaveText(["Higashiyama", "Downtown", "Gion"]);
   expect(await drift(page, day)).toBeLessThan(1);
   await list.locator("li").last().click();
   await expect(dayAgenda(page)).toHaveCount(1);

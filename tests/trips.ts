@@ -38,6 +38,19 @@ export function save(trip: Trip, kind: SavedActivity["kind"], ...names: string[]
 export const copyTrip = (trip: Trip, id = newId()): Trip =>
   JSON.parse(JSON.stringify(trip).replaceAll(trip.id, id));
 
+/** The sample trip with a region for each part of the city, and a few activities without one. */
+export function manyRegions(trip: Trip): Trip {
+  const names = ["Higashiyama", "Gion", "Arashiyama", "Downtown", "Fushimi", "Sakyo"];
+  return {
+    ...structuredClone(trip),
+    regions: names.map((name) => ({ ...newRow(trip, "region-" + name), name })),
+    activities: trip.activities.map(({ subRegion, ...a }) => ({
+      ...a,
+      regionId: names.includes(subRegion ?? "") ? "region-" + subRegion : null,
+    })),
+  };
+}
+
 /** The trip as it was saved while an outing was a record of its own, before parent activities. */
 export function withOutings(trip: Trip) {
   const { visits, activities, dayIdeas, ...rest } = structuredClone(trip);

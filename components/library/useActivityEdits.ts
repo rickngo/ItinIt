@@ -115,7 +115,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
   const all = [...trip.activities, ...reusableActivities(trip)];
   const find = (id: string) => all.find((a) => a.id === id);
   const drafts = Object.values(pending).filter((d) => draft(d.id) === d);
-  const next = drafts.filter((d) => !d.error).sort((a, b) => a.due - b.due)[0];
+  const next = drafts.filter((d) => !d.error && d.due < Infinity).sort((a, b) => a.due - b.due)[0];
 
   function replace(id: string, update: (prev?: Draft) => Draft | undefined) {
     setPending((current) => {
@@ -127,9 +127,13 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     });
   }
 
-  /** Saves after a pause in typing, or right away when the value is complete. */
+  /**
+   * Saves after a pause in typing, or right away when the value is complete. Half a region's name
+   * would become a region of its own, so that waits until it is complete.
+   */
   function change(a: SavedActivity, field: Field, value: string, complete = false) {
-    const due = Date.now() + (complete ? 0 : 480);
+    const area = field === "region" || field === "subRegion";
+    const due = complete ? Date.now() : area ? Infinity : Date.now() + 480;
     replace(a.id, (previous) => ({
       id: a.id,
       revision: previous?.revision ?? a.revision,

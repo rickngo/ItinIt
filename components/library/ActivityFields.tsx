@@ -1,15 +1,15 @@
-import { useId } from "react";
 import { Check, Pencil } from "lucide-react";
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
 import { subcategories } from "../ui/itemIcons";
 import { WebsiteLink } from "../ui/WebsiteLink";
+import { AreaField } from "./AreaField";
 import { type ActivityEdits, type Field, labels, type Values } from "./useActivityEdits";
 
 /** Where the fields read and write: the saved activity itself, or a form's draft. */
 export type FieldSource = {
   values: (activity: SavedActivity) => Values;
-  change: (activity: SavedActivity, field: Field, value: string) => void;
+  change: (activity: SavedActivity, field: Field, value: string, complete?: boolean) => void;
   draft: (id: string) => { invalid?: Field } | undefined;
 };
 
@@ -29,7 +29,6 @@ export function ActivityField({
   field: Field;
   inline?: boolean;
 }) {
-  const id = useId();
   const values = edits.values(activity);
   const label = inline
     ? labels[field] + " for " + activity.name
@@ -41,21 +40,33 @@ export function ActivityField({
           ? "Hotel notes"
           : labels[field];
   const invalid = edits.draft(activity.id)?.invalid === field;
-  const props = {
-    "data-field": field,
+  const problem = {
     "aria-invalid": invalid || undefined,
     "aria-describedby": invalid ? "field-error-" + activity.id : undefined,
+  };
+  if (field === "region" || field === "subRegion")
+    return (
+      <AreaField
+        {...{ trip, field, label }}
+        region={values.region}
+        subRegion={values.subRegion}
+        placeholder={inline ? "—" : "Optional"}
+        hideLabel={inline}
+        input={problem}
+        onChange={(area, complete) => {
+          for (const [name, value] of Object.entries(area))
+            edits.change(activity, name as Field, value, complete);
+        }}
+      />
+    );
+  const props = {
+    ...problem,
+    "data-field": field,
     "aria-label": label,
     value: values[field],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       edits.change(activity, field, e.target.value),
   };
-  const region = field === "region";
-  const suggestions = region
-    ? trip.regions.map((r) => r.name)
-    : field === "subRegion"
-      ? [...new Set(trip.activities.flatMap((a) => (a.subRegion ? [a.subRegion] : [])))]
-      : [];
   const options =
     subcategories[values.category === "hotel" ? "hotel" : values.category === "food" ? "food" : "activity"];
   const control =
@@ -82,22 +93,12 @@ export function ActivityField({
         placeholder={inline ? "—" : "Optional"}
       />
     ) : (
-      <>
-        <input
-          {...props}
-          required={field === "title"}
-          type={field === "url" ? "url" : field.startsWith("policy") ? "time" : "text"}
-          list={suggestions.length ? id : undefined}
-          placeholder={field === "title" ? "Name" : inline ? "—" : "Optional"}
-        />
-        {suggestions.length > 0 && (
-          <datalist id={id}>
-            {suggestions.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        )}
-      </>
+      <input
+        {...props}
+        required={field === "title"}
+        type={field === "url" ? "url" : field.startsWith("policy") ? "time" : "text"}
+        placeholder={field === "title" ? "Name" : inline ? "—" : "Optional"}
+      />
     );
   if (inline) return control;
   return (

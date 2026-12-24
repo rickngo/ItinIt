@@ -1,6 +1,16 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { ChevronDown } from "lucide-react";
 import { RequiredLabel } from "./RequiredLabel";
 
 export type Suggestion = { id: string; text: ReactNode };
@@ -14,7 +24,10 @@ export function SuggestField({
   placeholder,
   empty,
   autoFocus,
-  below,
+  dropdown,
+  above,
+  hideLabel,
+  input: inputProps,
   whole,
   onOpen,
   onLeave,
@@ -30,8 +43,13 @@ export function SuggestField({
   /** What the list says without suggestions. Left out, there is no list then. */
   empty?: string;
   autoFocus?: boolean;
-  /** Opens the list under the field instead of over it. */
-  below?: boolean;
+  /** An optional field that lists what is there already, with an arrow like a menu's. */
+  dropdown?: boolean;
+  /** Opens the list upward, where it would cover a form's button below. */
+  above?: boolean;
+  /** Keeps the label for screen readers alone, as in a table. */
+  hideLabel?: boolean;
+  input?: Pick<ComponentProps<"input">, "disabled" | "aria-invalid" | "aria-describedby">;
   /** Only a suggestion will do: opening selects the text, and Enter takes the best match. */
   whole?: { best?: Suggestion };
   onOpen?: () => void;
@@ -45,9 +63,15 @@ export function SuggestField({
   const [active, setActive] = useState(-1);
   const shown = open && (options.length > 0 || !!empty);
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const anchor = { "--suggest": "--suggest-" + id.replace(/\W/g, "") } as CSSProperties;
   const typed = useRef(false);
   const activeId = shown && options[active] ? `${listId}-${active}` : undefined;
 
+  // Over everything, so that no panel, window or table cuts it off.
+  useLayoutEffect(() => {
+    if (shown) list.current?.showPopover();
+  }, [shown]);
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
   }, [activeId]);
@@ -71,15 +95,17 @@ export function SuggestField({
   }
 
   return (
-    <div className="search-field">
+    <div className="search-field" data-dropdown={dropdown} data-above={above} style={anchor}>
       <label htmlFor={id}>
-        <RequiredLabel>{label}</RequiredLabel>
+        {hideLabel ? null : dropdown ? <span>{label}</span> : <RequiredLabel>{label}</RequiredLabel>}
         <input
+          {...inputProps}
+          aria-label={hideLabel ? label : undefined}
           ref={input}
           id={id}
           role="combobox"
           data-field={field}
-          required
+          required={!dropdown}
           autoFocus={autoFocus}
           placeholder={placeholder}
           aria-autocomplete="list"
@@ -128,9 +154,12 @@ export function SuggestField({
           }}
         />
       </label>
+      {dropdown && <ChevronDown size={16} aria-hidden="true" />}
       {shown && (
         <ul
-          className={"search-field-list" + (below ? " below" : "")}
+          ref={list}
+          popover="manual"
+          className="search-field-list"
           id={listId}
           role="listbox"
           aria-label={label}

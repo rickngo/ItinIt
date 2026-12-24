@@ -97,7 +97,6 @@ export function NewVisitPanel({
                   value={draft.title}
                   options={visit.matches}
                   autoFocus
-                  below
                   onType={(name) => {
                     setError("");
                     visit.rename(name);

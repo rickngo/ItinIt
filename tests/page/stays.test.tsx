@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { addDays, makeRange, newRow, type Trip, validateTrip } from "../../lib/model";
 import { addTravelers } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { lisbon, save } from "../trips";
+import { lisbon, manyRegions, save } from "../trips";
 import {
   button,
   choose,
@@ -305,7 +305,7 @@ test("Departure goes to the calendar", async () => {
 });
 
 test("saved hotels can be grouped, searched and compared together for one stay", async () => {
-  const t = structuredClone(bare);
+  const t = manyRegions(bare);
   const hotel = t.activities.find((a) => a.kind === "hotel")!;
   for (const [name, regionId] of [
     ["Garden", "region-Gion"],

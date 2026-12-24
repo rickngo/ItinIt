@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { MAX_SUGGESTED_DURATION, type Trip } from "@/lib/model";
 import { type ActivityChanges, editActivities, personalEdit } from "@/lib/planning";
+import { AreaField } from "../library/AreaField";
 import { Dialog } from "../ui/Dialog";
 import { subcategories } from "../ui/itemIcons";
 import { categoryNames } from "../ui/items";
@@ -18,8 +19,16 @@ export type EditProps = {
 };
 
 export function ActivityChangesForm({ base, ids, busy, close, save, error }: EditProps) {
-  const [fields, set] = useState<ActivityChanges>({});
+  const [entered, set] = useState<ActivityChanges>({});
   const activities = base.activities.filter((a) => ids.includes(a.id));
+  const regions = new Set(activities.map((a) => a.regionId));
+  const shared = regions.size === 1 && base.regions.find((r) => regions.has(r.id))?.name;
+  const region = entered.region ?? (shared || "");
+  // Without a region that they all share, a subregion can only be cleared.
+  const fields = useMemo(
+    () => (region || !entered.subRegion ? entered : { ...entered, subRegion: undefined }),
+    [entered, region],
+  );
   const kinds = new Set(activities.map((a) => a.kind));
   const kind = fields.category ?? (kinds.size === 1 ? activities[0]!.kind : undefined);
   const general = activities.some((a) => fields.category && a.kind !== fields.category && a.subcategory);
@@ -31,23 +40,24 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
     }
   }, [base, ids, fields]);
   const valid = next && personalEdit(base, next, "Activities");
-  const text = (key: "region" | "subRegion", label: string, choices: string[]) => (
+  const text = (key: "region" | "subRegion", label: string) => (
     <div>
-      <label>
-        {label}
-        <input
-          list={"group-" + key}
-          placeholder={fields[key] === undefined ? "Keep current" : "Clear value"}
-          value={fields[key] ?? ""}
-          onChange={(e) => set({ ...fields, [key]: e.target.value || undefined })}
-          disabled={fields[key] === ""}
-        />
-      </label>
-      <datalist id={"group-" + key}>
-        {choices.map((c) => (
-          <option key={c}>{c}</option>
-        ))}
-      </datalist>
+      <AreaField
+        trip={base}
+        field={key}
+        label={label}
+        region={region}
+        subRegion={fields.subRegion ?? ""}
+        placeholder={fields[key] === undefined ? "Keep current" : "Clear value"}
+        onChange={(area) =>
+          set({
+            ...fields,
+            ...("region" in area ? { region: area.region || undefined } : {}),
+            ...("subRegion" in area ? { subRegion: area.subRegion || undefined } : {}),
+          })
+        }
+        input={{ disabled: fields[key] === "" }}
+      />
       <label className="check clear-choice">
         <input
           type="checkbox"
@@ -107,14 +117,8 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
             <p>Changing category resets that activity’s subcategory to General.</p>
           )}
           <div className="fields">
-            {text(
-              "region",
-              "Region",
-              base.regions.map((r) => r.name),
-            )}
-            {text("subRegion", "Subregion", [
-              ...new Set(base.activities.flatMap((a) => (a.subRegion ? [a.subRegion] : []))),
-            ])}
+            {text("region", "Region")}
+            {text("subRegion", "Subregion")}
           </div>
           <details>
             <summary>More</summary>

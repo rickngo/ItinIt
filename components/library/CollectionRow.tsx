@@ -90,7 +90,7 @@ export function CollectionRow({
           if (e.key === "Enter" || e.key === "Escape") {
             e.preventDefault();
             if (e.key === "Escape" && editing && edits.values(a)[field] !== editing.original)
-              edits.change(a, field, editing.original);
+              edits.change(a, field, editing.original, true);
             requestFocus({ row: a.id });
             setEditing(undefined);
           }
@@ -102,6 +102,7 @@ export function CollectionRow({
       <button
         tabIndex={selection.active ? -1 : undefined}
         className="inline-value"
+        disabled={field === "subRegion" && !edits.values(a).region}
         aria-label={"Edit " + labels[field].toLowerCase() + " for " + a.name}
         onClick={() => start(field)}
       >

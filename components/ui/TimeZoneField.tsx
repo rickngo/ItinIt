@@ -54,6 +54,7 @@ export function TimeZoneField({
   const exact = suggested.find(({ id }) => id.toLowerCase() === value.toLowerCase());
   return (
     <SuggestField
+      above
       label={label}
       field={field}
       value={value}

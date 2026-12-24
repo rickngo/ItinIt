@@ -176,3 +176,20 @@ test("bulk activity changes clear only explicit fields", () => {
     /saved activities/,
   );
 });
+
+test("activities that change region together keep only the subregions that the new one has", () => {
+  const t = structuredClone(sampleTrip);
+  const [first, second, third] = t.activities;
+  t.activities.find((a) => a.name === "Uji tea houses")!.subRegion = "higashiyama";
+  third!.regionId = null;
+  const next = editActivities(t, [first!.id, second!.id, third!.id], { region: "uji" }).activities;
+  expect(next.slice(0, 3).map((a) => [a.regionId, a.subRegion])).toEqual([
+    ["region-Uji", first!.subRegion],
+    ["region-Uji", second!.subRegion],
+    ["region-Uji", third!.subRegion],
+  ]);
+  const cleared = editActivities(t, [first!.id], { region: "" }).activities[0]!;
+  expect(cleared.subRegion).toBeUndefined();
+  const moved = editActivities(sampleTrip, [first!.id], { region: "Uji" }).activities[0]!;
+  expect(moved.subRegion).toBeUndefined();
+});

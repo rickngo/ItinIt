@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { lisbon, save } from "../trips";
+import { lisbon, manyRegions, save } from "../trips";
 import {
   button,
   change,
@@ -10,12 +10,14 @@ import {
   done,
   field,
   fill,
+  fireEvent,
   focused,
   gone,
   intercept,
   line,
   noPanel,
   open,
+  openLine,
   openRow,
   panel,
   popup,
@@ -56,7 +58,7 @@ async function filter(facet: string, ...choices: string[]) {
 }
 
 test("groups, folds and search show the matching activities, and the grouping is remembered", async () => {
-  await start();
+  await start(manyRegions(sampleTrip));
   await choose("Group", "Region");
   expect(groups()[0].textContent).toBe("Arashiyama 3");
   expect(groups().at(-1)!.textContent).toMatch(/Unassigned/);
@@ -93,7 +95,7 @@ test("one region offers no grouping by region, and leaves the saved choice for o
 });
 
 test("Select all takes only the rows that are shown", async () => {
-  await start();
+  await start(manyRegions(sampleTrip));
   await choose("Group", "Region");
   await foldAll("Collapse all");
   await user.click(groups()[0]);
@@ -110,7 +112,7 @@ test("Select all takes only the rows that are shown", async () => {
   await gone(() => screen.queryByRole("dialog"));
   await waitFor(async () => {
     const changed = (await read()).activities.filter((a) => a.suggestedDuration === 47);
-    expect(changed.map((a) => a.regionId)).toEqual(Array(3).fill("region-Downtown Kyoto"));
+    expect(changed.map((a) => a.regionId)).toEqual(Array(3).fill("region-Downtown"));
   });
   expect((await read()).visits).toEqual(sampleTrip.visits);
 });
@@ -241,7 +243,7 @@ test("a name changes in its row, and Undo brings it back", async () => {
 });
 
 test("a choice that can't be stored stays for the visit and can be retried, without touching the trip", async () => {
-  await start();
+  await start(manyRegions(sampleTrip));
   const before = await read();
   const write = Storage.prototype.setItem;
   Storage.prototype.setItem = function (key, value) {
@@ -263,7 +265,7 @@ test("a choice that can't be stored stays for the visit and can be retried, with
 });
 
 test("the plus names its area, and schedules the right one of two with the same name", async () => {
-  const trip = structuredClone(sampleTrip);
+  const trip = manyRegions(sampleTrip);
   const [first, second] = ["Kyoto Railway Museum", "Evening on the Kamo River"].map((name) =>
     trip.activities.find((a) => a.name === name)!,
   );
@@ -275,7 +277,7 @@ test("the plus names its area, and schedules the right one of two with the same 
     "Schedule Print studio",
     document.querySelector<HTMLElement>(`.activity-row[data-activity="${second.id}"]`)!,
   );
-  expect(schedule.getAttribute("aria-description")).toMatch(/Downtown Kyoto/);
+  expect(schedule.getAttribute("aria-description")).toMatch(/Downtown/);
   await user.click(schedule);
   await done();
   await click(/^Add to /, await panel());
@@ -286,14 +288,16 @@ test("the plus names its area, and schedules the right one of two with the same 
 
 test("the line under a name says region and subregion, and nothing without them", async () => {
   const trip = structuredClone(sampleTrip);
-  trip.activities.find((a) => a.name === "Matcha parfait")!.subRegion = "Hanamikoji";
+  const at = (name: string) => trip.activities.find((a) => a.name === name)!;
+  delete at("Matcha parfait").subRegion;
+  Object.assign(at("Kyoto Railway Museum"), { regionId: null, subRegion: undefined });
   await open(trip);
   const line = (name: string) =>
     [...document.querySelectorAll("#planning-sidebar .idea-card")]
       .find((entry) => entry.textContent!.includes(name))!
       .querySelector("small")?.textContent;
-  expect(line("Matcha parfait")).toBe("Gion · Hanamikoji");
-  expect(line("Evening on the Kamo River")).toBe("Downtown Kyoto");
+  expect(line("Matcha parfait")).toBe("Kyoto");
+  expect(line("Evening on the Kamo River")).toBe("Kyoto · Downtown");
   expect(line("Kyoto Railway Museum")).toBeUndefined();
 });
 
@@ -376,4 +380,92 @@ test("Escape in the filter window gives the cursor back to its button", async ()
   await user.keyboard("{Escape}");
   await focused(menu);
   expect(document.querySelector(".view-menu:popover-open")).toBeNull();
+});
+
+const suggestions = () => screen.queryAllByRole("option").map((o) => o.textContent);
+
+test("Region lists every region, and Subregion only those of the chosen one", async () => {
+  await start();
+  await openRow("Evening on the Kamo River");
+  await openLine("Address");
+  const region = await field("Region");
+  // The one that is chosen already doesn't narrow the list. Typing does.
+  await user.click(region);
+  expect(suggestions()).toEqual(["Kyoto", "Uji"]);
+  await user.clear(region);
+  await user.type(region, "uj");
+  expect(suggestions()).toEqual(["Uji"]);
+  await user.click(screen.getByRole("option", { name: "Uji" }));
+  // Downtown is in Kyoto, and nothing in Uji has a subregion.
+  const subRegion = await field("Subregion");
+  expect(subRegion.value).toBe("");
+  await user.click(subRegion);
+  expect(suggestions()).toEqual([]);
+  await fill("Region", "");
+  expect(await field("Subregion")).toHaveProperty("disabled", true);
+  await user.click(await field("Region"));
+  await user.click(screen.getByRole("option", { name: "Kyoto" }));
+  await user.click(await field("Subregion"));
+  expect(suggestions()).toEqual([
+    "Arashiyama",
+    "Downtown",
+    "Fushimi",
+    "Gion",
+    "Higashiyama",
+    "Sakyo",
+    "Shimogyo",
+  ]);
+  await user.click(screen.getByRole("option", { name: "Sakyo" }));
+  await done();
+  await says(() => line("Address"), /Kyoto · Sakyo/);
+});
+
+test("another region clears the subregion in the same step, and half a name is never saved", async () => {
+  await start();
+  const kamo = async () => {
+    const trip = await read();
+    const a = trip.activities.find((a) => a.name === "Evening on the Kamo River")!;
+    return [trip.regions.find((r) => r.id === a.regionId)?.name, a.subRegion];
+  };
+  await click("Edit region for Evening on the Kamo River");
+  const region = await field("Region for Evening on the Kamo River");
+  await user.clear(region);
+  await user.type(region, "Osa");
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  expect(await kamo()).toEqual(["Kyoto", "Downtown"]);
+  await user.type(region, "ka{Enter}");
+  await waitFor(async () => expect(await kamo()).toEqual(["Osaka", undefined]));
+  expect((await read()).regions.map((r) => r.name)).toEqual(["Kyoto", "Uji", "Osaka"]);
+  await click("Undo");
+  await waitFor(async () => expect(await kamo()).toEqual(["Kyoto", "Downtown"]));
+  expect(await button("Edit subregion for Evening on the Kamo River")).toHaveProperty("disabled", false);
+});
+
+test("a subregion saved without a region stays, and moves along to the first region it gets", async () => {
+  const trip = structuredClone(sampleTrip);
+  const kamo = trip.activities.find((a) => a.name === "Evening on the Kamo River")!;
+  Object.assign(kamo, { regionId: null, subRegion: "Riverside" });
+  await start(trip);
+  expect(await button("Edit subregion for " + kamo.name)).toHaveProperty("disabled", true);
+  await openRow(kamo.name);
+  await change("Address", { Region: "Kyoto" });
+  await says(() => line("Address"), /Kyoto · Riverside/);
+});
+
+test("several activities get a subregion only within one region", async () => {
+  await start();
+  for (const name of ["Uji tea houses", "Kiyomizu-dera"])
+    fireEvent.click((await row(name)).querySelector(".activity-title")!, { metaKey: true });
+  await click("Edit activities");
+  const subRegion = async () => field("Subregion", await dialog());
+  expect(await subRegion()).toHaveProperty("disabled", true);
+  await fill("Region", "Kyoto", await dialog());
+  expect(await subRegion()).toHaveProperty("disabled", false);
+  await fill("Subregion", "Gion", await dialog());
+  await click("Apply changes");
+  await gone(() => screen.queryByRole("dialog"));
+  await waitFor(async () => {
+    const changed = (await read()).activities.filter((a) => /^(Uji tea|Kiyomizu)/.test(a.name));
+    expect(changed.map((a) => [a.regionId, a.subRegion])).toEqual(Array(2).fill(["region-Kyoto", "Gion"]));
+  });
 });

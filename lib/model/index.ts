@@ -88,6 +88,9 @@ export { journeysFor, transportLeg, pendingArrival } from "./journeys";
 export {
   activityVisit,
   areaLabel,
+  regionNames,
+  subRegionNames,
+  leavesSubRegion,
   libraryItem,
   agendaItems,
   isPlacedActivity,

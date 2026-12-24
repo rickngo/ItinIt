@@ -10,10 +10,11 @@ import {
 } from "../../components/library/activityRows";
 import { agendaItems } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { manyRegions } from "../trips";
 
 test("groups, sorts and searches activities, with missing values last", () => {
   const names = (list: { name: string }[]) => list.map((r) => r.name);
-  const trip = structuredClone(sampleTrip);
+  const trip = manyRegions(sampleTrip);
   const all = activityRows(trip, [], new Map());
   const shape = (rows: typeof all, field: ActivityGroup) =>
     activityGroups(rows, field).map((g) => [g.label, g.items.length]);

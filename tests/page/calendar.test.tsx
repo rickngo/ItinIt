@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { agendaItems, newRow, ticketEndpoint, validateTrip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { manyRegions } from "../trips";
 import {
   act,
   button,
@@ -222,13 +223,13 @@ test("closed Anytime names one plan a day, counts the rest and stays closed", as
 });
 
 test("a day's window lists its areas, grows into its plans and works by keyboard", async () => {
-  await open();
+  await open(manyRegions(sampleTrip));
   const top = await areas(monday);
   await user.hover(top);
   await waitFor(() => expect(dayWindow()).not.toBeNull());
   expect([...dayWindow()!.querySelectorAll("li > span")].map((e) => e.textContent)).toEqual([
     "Higashiyama",
-    "Downtown Kyoto",
+    "Downtown",
     "Gion",
   ]);
   await user.unhover(top);

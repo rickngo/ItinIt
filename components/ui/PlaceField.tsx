@@ -67,7 +67,6 @@ export function PlaceField({
       field={field}
       value={value}
       placeholder={placeholder}
-      below
       options={places.map((place, i) => ({
         id: String(i),
         text: (

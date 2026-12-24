@@ -188,7 +188,7 @@ test("an outing saved before parent activities opens as one, with everything ins
     kind: "visit",
     holds: true,
     title: "Explore Gion",
-    region: "Gion",
+    region: "Kyoto",
     category: "activity",
     subcategory: "Sightseeing",
     date: "2027-04-05",

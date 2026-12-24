@@ -1,26 +1,56 @@
+.area-field {
+  display: contents;
+}
 .search-field {
   position: relative;
+  min-width: 0;
+}
+.search-field:not([data-above="true"]) input,
+.search-field[data-above="true"] {
+  anchor-name: var(--suggest);
+}
+.search-field[data-dropdown="true"] input[role="combobox"] {
+  padding-right: 28px;
+  text-overflow: ellipsis;
+}
+.search-field:has(input:disabled) {
+  opacity: 0.58;
+}
+.search-field[data-dropdown="true"] > svg {
+  position: absolute;
+  right: 8px;
+  bottom: 10px;
+  color: var(--muted);
+  pointer-events: none;
 }
 
 .search-field-list {
-  position: absolute;
-  z-index: 5;
-  inset: auto 0 calc(100% + 0.25rem);
-  max-height: min(17rem, 44dvh);
+  position: fixed;
+  position-anchor: var(--suggest);
+  inset: auto;
+  top: calc(anchor(bottom) + 4px);
+  left: anchor(left);
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  box-sizing: border-box;
+  width: max(anchor-size(width), 180px);
+  max-height: 12.5rem;
   overflow: auto;
   margin: 0;
   padding: 0.25rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-popup);
   background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
   list-style: none;
   box-shadow: 0 6px 18px #142a221f;
 }
-
-.search-field-list.below {
-  inset: calc(100% + 0.25rem) 0 auto;
-  /* Short enough for the form around it. */
-  max-height: 12.5rem;
+[data-above="true"] > .search-field-list {
+  top: auto;
+  bottom: calc(anchor(top) + 4px);
 }
 
 .search-field-list li {

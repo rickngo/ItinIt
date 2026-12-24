@@ -168,6 +168,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 11.5 | Columns, grouping and view choices are remembered. | Page |
 | 11.6 | Two activities with the same name stay separate, and the plus schedules the one clicked. | Page |
 | 11.7 | The line under a name shows its region and subregion, and nothing when both are empty. | Page |
+| 11.8 | Region lists every region, and Subregion only those of the chosen region. Another region clears a subregion that it doesn’t have. | Page |
 
 ## 12. The calendar on screen
 

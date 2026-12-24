@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { manyRegions } from "../trips";
 import {
   button,
   card,
@@ -362,7 +363,7 @@ test("a day's plus and free time both offer saved activities, and plan the chose
 });
 
 test("free time opens by keyboard, nearby areas first, and Escape gives the cursor back", async () => {
-  await open();
+  await open(manyRegions(sampleTrip));
   const gap = await button("Choose activity on 2027-04-05 at 11:30 AM · 1h gap");
   await press(gap, "{Enter}");
   const search = await field("Search saved activities");

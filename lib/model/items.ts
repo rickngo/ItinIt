@@ -40,6 +40,32 @@ export function areaLabel(region?: string, subRegion?: string) {
   return [region, subRegion].filter(Boolean).join(" · ");
 }
 
+const sameName = (a = "", b = "") => a.trim().toLowerCase() === b.trim().toLowerCase();
+const byName = (names: string[]) =>
+  names
+    .filter((name, i) => names.findIndex((other) => sameName(other, name)) === i)
+    .toSorted((a, b) => a.localeCompare(b));
+
+/** The regions that something in the trip is in, by name. */
+export function regionNames(trip: Trip) {
+  const used = new Set(trip.activities.map((a) => a.regionId));
+  return byName(trip.regions.filter((r) => used.has(r.id)).map((r) => r.name));
+}
+
+/** The subregions in use under a region, by name. */
+export function subRegionNames(trip: Trip, region: string) {
+  const ids = new Set(trip.regions.filter((r) => sameName(r.name, region)).map((r) => r.id));
+  return byName(
+    trip.activities.flatMap((a) => (a.subRegion && ids.has(a.regionId ?? "") ? a.subRegion : [])),
+  );
+}
+
+/** Whether a subregion belongs to the region it had, but not to the one it gets. */
+export function leavesSubRegion(trip: Trip, subRegion: string, from: string, to: string) {
+  if (!subRegion.trim() || !from.trim() || sameName(from, to)) return false;
+  return !subRegionNames(trip, to).some((name) => sameName(name, subRegion));
+}
+
 export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
   return {
     id: a.id,
