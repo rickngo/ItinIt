@@ -115,3 +115,11 @@ test("signing in returns to the address that was opened", async ({ page }) => {
   await page.goto("/");
   await at(page, "", trip.id);
 });
+
+test("browsers are told not to show the app inside another site", async ({ request }) => {
+  for (const path of ["/", "/share/" + "0".repeat(64)]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+  }
+});

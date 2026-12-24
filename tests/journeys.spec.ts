@@ -1,6 +1,8 @@
-import { type Browser, expect, type Page } from "@playwright/test";
-import { account, open, read, signIn, test as base, tripId, viewAs } from "./app";
+import { type Browser, expect, type Locator, type Page } from "@playwright/test";
+import { account, open, read, signIn, test as base, tripId, viewAs, viewer } from "./app";
 import { email, fixtureUrl, login, rpc } from "./cloudFixture";
+import { makeRange, newRow, validateTrip } from "../lib/model";
+import { sampleTrip } from "../lib/sampleTrip";
 import { lisbon, plan } from "./trips";
 
 // The second person plans in a separate browser, as a friend would.
@@ -11,10 +13,141 @@ const test = base.extend<{ friend: Page }>({
     await context.close();
   },
 });
+const day = (page: Page, date: string) => page.locator(`[data-ag-day="${date}"]`);
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const visit = (page: Page, name: string) =>
   page.locator(".ag-scroll").getByRole("button", { name: new RegExp("^" + name + ",") });
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+
+async function openTrips(page: Page) {
+  await page.getByRole("banner").getByRole("button", { name: "My trips" }).click();
+}
+
+async function createTrip(page: Page, name: string) {
+  await openTrips(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Create trip" }).click();
+  await page.getByRole("dialog").getByLabel("Trip name").fill(name);
+  await page.getByRole("dialog").getByLabel("Destination", { exact: true }).fill("Lisbon, Portugal");
+  await page.getByRole("dialog").getByLabel("Start date").fill("2027-05-05");
+  await page.getByRole("dialog").getByLabel("End date").fill("2027-05-08");
+  await page.getByRole("dialog").getByLabel("Destination time zone").fill("Europe/Lisbon");
+  await page.getByRole("dialog").getByRole("button", { name: "Create trip" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+}
+
+async function dragToTime(page: Page, source: Locator, date: string, hourLabel: string, halfHour = false) {
+  const target = day(page, date);
+  const tick = page.getByText(hourLabel, { exact: true }).and(page.locator(".ag-tick"));
+  await expect(source).toBeVisible();
+  await tick.scrollIntoViewIfNeeded();
+  await source.hover();
+  const sourceBox = (await source.boundingBox())!;
+  const draggedBox = (await source.locator("xpath=ancestor-or-self::*[@draggable='true'][1]").boundingBox())!;
+  const grabOffset = sourceBox.y + sourceBox.height / 2 - draggedBox.y;
+  const targetBox = (await target.boundingBox())!;
+  const tickBox = (await tick.boundingBox())!;
+  const x = targetBox.x + targetBox.width / 2;
+  const y = tickBox.y + (halfHour ? tickBox.height / 2 : 0) + 4 + grabOffset;
+  await page.mouse.down();
+  await page.mouse.move(sourceBox.x + sourceBox.width / 2 + 8, sourceBox.y + sourceBox.height / 2, {
+    steps: 4,
+  });
+  await page.mouse.move(x, y, { steps: 12 });
+  await page.mouse.move(x + 1, y);
+  // Only the new time range is shown, with no separate start time on the line.
+  await expect(target.locator(".ag-drop-line")).toHaveText("");
+  await expect(target.locator(".ag-feedback b")).toHaveText(
+    new RegExp("^" + hourLabel.split(" ")[0] + (halfHour ? ":30" : ":00")),
+  );
+  await page.mouse.up();
+}
+
+test("an idea becomes a plan in one of two trips, moves by drag and keyboard, and stays after a reload", async ({
+  page,
+}) => {
+  const [firstDay, secondDay, thirdDay] = ["2027-05-05", "2027-05-06", "2027-05-07"];
+  await open(page);
+  await createTrip(page, "Lisbon museums");
+  await page.getByRole("button", { name: "New activity", exact: true }).click();
+  await page.getByLabel("Activity name").fill("Tile museum");
+  await page.getByLabel("Activity name").press("Enter");
+  const panel = page.getByLabel("Activity details", { exact: true });
+  await panel.getByLabel("Address").fill("Rua da Madre de Deus");
+  await panel.getByText("More", { exact: true }).click();
+  await panel.getByLabel("Usual duration (min)").fill("75");
+  await expect(panel.getByText(/saved/)).toBeVisible();
+  await panel.getByRole("button", { name: "Close panel" }).click();
+
+  const idea = page.locator("aside .idea-card").filter({ hasText: "Tile museum" });
+  await dragToTime(page, idea, firstDay, "1 PM", true);
+  const firstVisit = day(page, firstDay).getByRole("button", {
+    name: /Tile museum.*1:30–2:45 PM/,
+  });
+  await expect(firstVisit).toBeVisible();
+  await expect(idea).toBeHidden();
+  await page
+    .locator("aside summary")
+    .filter({ hasText: /^Scheduled/ })
+    .click();
+  await expect(idea).toBeVisible();
+
+  await dragToTime(page, idea, secondDay, "10 AM");
+  const morningVisit = day(page, secondDay).getByRole("button", {
+    name: /Tile museum.*10:00–11:15 AM/,
+  });
+  await expect(morningVisit).toBeVisible();
+
+  await dragToTime(page, firstVisit, secondDay, "2 PM");
+  await expect(firstVisit).toHaveCount(0);
+  const afternoonVisit = day(page, secondDay).getByRole("button", {
+    name: /Tile museum.*2:00–3:15 PM/,
+  });
+  await expect(afternoonVisit).toBeVisible();
+
+  await afternoonVisit.focus();
+  await afternoonVisit.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("dialog").getByLabel("Day", { exact: true }).fill(thirdDay);
+  await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).press("Enter");
+  await expect(
+    day(page, thirdDay).getByRole("button", {
+      name: /Tile museum.*2:00–3:15 PM.*Rua da Madre de Deus/,
+    }),
+  ).toBeVisible();
+  await expect(morningVisit).toBeVisible();
+
+  // A stay of two nights becomes one.
+  await button(page, "Stays").click();
+  await button(page, "Add stay").click();
+  const stay = page.locator(".stay-panel:visible");
+  await stay.getByLabel("Name", { exact: true }).fill("Alfama Guesthouse");
+  await stay.getByLabel("Check-in").fill(firstDay);
+  await stay.getByLabel("Checkout").fill(thirdDay);
+  await stay.getByRole("button", { name: "Add stay" }).click();
+  await button(page, "Itinerary").click();
+  const nights = page.getByRole("button", { name: /^(Check in )?Alfama Guesthouse$/ });
+  await expect(nights).toHaveCount(2);
+  await nights.first().click();
+  await stay.getByLabel("Checkout").fill(secondDay);
+  await button(page, "Save changes").click();
+  await expect(nights).toHaveCount(1);
+
+  await createTrip(page, "Another Lisbon trip");
+  await expect(page.getByText("Tile museum", { exact: true })).toHaveCount(0);
+  await openTrips(page);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Lisbon museums/ })
+    .click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Lisbon museums" })).toBeVisible();
+  await expect(
+    day(page, thirdDay).getByRole("button", {
+      name: /Tile museum.*2:00–3:15 PM/,
+    }),
+  ).toBeVisible();
+  await expect(nights).toHaveCount(1);
+});
 
 test("a flight abroad with a connection and an overnight leg", async ({ page }) => {
   await open(page);
@@ -182,4 +315,121 @@ test("two groups plan separately, see each side, and come back together", async 
   for (const name of ["Tile museum", "Riverside walk", "Lunch together"])
     await expect(visit(page, name)).toBeVisible();
   await expect(header).toHaveCount(0);
+});
+
+test("a two-week trip for six opens, and shows each of them their own plans in both views", async ({
+  page,
+}) => {
+  const trip = structuredClone(sampleTrip);
+  trip.endDate = "2027-04-18";
+  const row = (id: string) => newRow(trip, id);
+  const range = (a: string, b: string) => makeRange("2027-04-08", a, b, trip.timeZone);
+  trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map((name) => ({ ...row(name), name }));
+  trip.activities.push(
+    { ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "hotel" },
+    { ...trip.activities[0], ...row("air"), name: "Flight", kind: "transport", subcategory: "Flight" },
+  );
+  trip.stays.push({
+    ...row("bay"),
+    activityId: "inn",
+    checkIn: "2027-04-10",
+    checkOut: "2027-04-15",
+    bookings: [],
+  });
+  const activity = (name: string) => trip.activities.find((a) => a.name === name)!.id;
+  const first = activity("Kyoto Railway Museum");
+  const second = activity("Matcha parfait");
+  for (const [id, activityId, start, end] of [
+    ["art", first, "14:00", "14:15"],
+    ["snack", second, "14:00", "14:15"],
+    ["coffee", activity("Morning coffee"), "14:15", "14:30"],
+  ]) {
+    trip.visits.push({
+      ...row(id),
+      time: range(start, end),
+      plan: { kind: "activity", activityId },
+      bookings: id === "art" ? [{ activityId, reference: "Fictional" }] : [],
+      regionBlockId: null,
+    });
+  }
+  trip.splits.push({
+    ...row("paths"),
+    title: "Free time",
+    time: range("14:00", "16:00"),
+    paths: [
+      { id: "museum", name: "Museum", travelerIds: ["Bea", "Mai"], visitIds: ["art", "coffee"] },
+      { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"], visitIds: ["snack"] },
+    ],
+  });
+  trip.visits.push({
+    ...row("choice"),
+    time: range("17:00", "18:00"),
+    plan: {
+      kind: "choice",
+      label: "Afternoon options",
+      candidateActivityIds: [first, second],
+      primaryActivityId: null,
+    },
+    regionBlockId: null,
+    bookings: [{ activityId: second }],
+  });
+  validateTrip(trip);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, trip);
+  await button(page, "View settings").click();
+  await page.getByLabel("Visible days").selectOption("7");
+  await page.keyboard.press("Escape");
+  const group = day(page, "2027-04-08");
+  const museum = group.getByRole("button", { name: /^Kyoto Railway Museum,/ });
+  await expect(museum).toHaveAccessibleName(/2:00–2:15 PM.*Booked/);
+  await expect(museum.locator(".lucide-badge-check")).toBeVisible();
+  const a = (await museum.boundingBox())!;
+  const b = (await group.getByRole("button", { name: /^Morning coffee,/ }).boundingBox())!;
+  expect(a.x + a.width <= b.x || a.y + a.height <= b.y).toBe(true);
+  await viewAs(page, "Jo");
+  await expect(museum).toHaveCount(0);
+  await button(page, "List").click();
+  await expect(viewer(page)).toHaveText("Jo");
+  await expect(group.getByRole("button", { name: /^Matcha parfait,/ })).not.toHaveAccessibleName(
+    /Time conflict/,
+  );
+  await viewAs(page, "Bea");
+  await expect(museum).toBeVisible();
+  await expect(group).toContainText("Picnic by the canal");
+  await expect(group.getByRole("button", { name: /^Afternoon options,/ })).toHaveAccessibleName(
+    /Undecided.*Booked: Matcha parfait/,
+  );
+  await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(/Hana House.*Bay Inn/);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("the agenda comes first, and visits and stays change with their fields", async ({ page }) => {
+    await open(page);
+    await expect(page.getByRole("region", { name: "Kyoto in Spring daily agenda" })).toBeVisible();
+    await expect(page.locator('[data-ag-header="2027-04-05"]')).toBeInViewport({ ratio: 0.9 });
+    await button(page, "Next day").tap();
+    await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.9 });
+    await button(page, "List").tap();
+    await visit(page, "Morning coffee").tap();
+    const form = page.getByRole("dialog");
+    await form.getByLabel("Day", { exact: true }).fill("2027-04-08");
+    await form.getByLabel("Start time").fill("07:00");
+    await form.getByLabel("End time").fill("07:30");
+    await button(page, "Save changes").tap();
+    const moved = day(page, "2027-04-08").getByRole("button", { name: /Morning coffee.*7:00–7:30 AM/ });
+    await expect(moved).toBeInViewport();
+    // Load the page again, because the message about the save covers the next form's button on a phone.
+    await expect(page.locator(".save-state")).toHaveText("Saved");
+    await page.reload();
+    await expect(moved).toHaveCount(1);
+    const nights = page.getByRole("button", { name: /^(Check in )?Hana House$/ });
+    await expect(nights).toHaveCount(5);
+    await nights.first().tap();
+    await form.getByLabel("Checkout").fill("2027-04-09");
+    await button(page, "Save changes").tap();
+    await page.getByRole("button", { name: /^(Confirm|Keep)/ }).tap();
+    await expect(nights).toHaveCount(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
 });

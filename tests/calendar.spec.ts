@@ -1,0 +1,412 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import { newRow } from "../lib/model";
+import { addTravelers } from "../lib/planning";
+import { sampleTrip } from "../lib/sampleTrip";
+import { clickDay, open, test, viewAs, viewer } from "./app";
+import { plan } from "./trips";
+
+test.use({ reducedMotion: "reduce" });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const day = (page: Page, date = "2027-04-05") => page.locator(`[data-ag-day="${date}"]`);
+const grid = (page: Page) => page.getByLabel("Scroll through trip days and hours");
+async function openSettings(page: Page) {
+  if (!(await page.locator("#view-settings").isVisible())) await button(page, "View settings").click();
+}
+
+test("an outing and its visit keep to their time lines through edits, zoom and a canceled drag", async ({
+  page,
+}) => {
+  await open(page);
+  const outing = page.locator('[data-ag-entry="outing-gion"]');
+  const walk = outing.locator(".ag-region-visit");
+  const heading = outing.locator(".ag-outing-heading");
+  const reveal = outing.getByRole("button", { name: "Outing details for Explore Gion" });
+  const tick = page.locator(".ag-tick").filter({ hasText: /^3 PM$/ });
+  async function schedule(start: string, end: string) {
+    await walk.locator(".ag-event-title").click();
+    const editor = page.getByRole("dialog");
+    await editor.getByLabel("Start time").fill(start);
+    await editor.getByLabel("End time").fill(end);
+    await editor.getByRole("button", { name: "Save changes" }).click();
+    await expect(editor).toHaveCount(0);
+  }
+  async function checkTime(offset: number) {
+    const line = (await tick.boundingBox())!;
+    const card = (await walk.boundingBox())!;
+    expect(Math.abs(card.y - line.y - offset * line.height)).toBeLessThan(1);
+    expect(Math.abs(card.height - line.height / 4)).toBeLessThan(1);
+  }
+
+  await schedule("15:00", "15:15");
+  await checkTime(0);
+  await expect(heading).toBeHidden();
+  await reveal.press("Enter");
+  await expect(heading).toBeVisible();
+  const lifted = (await heading.boundingBox())!;
+  expect(Math.abs(lifted.y + lifted.height - (await walk.boundingBox())!.y)).toBeLessThan(1);
+  await outing.getByRole("button", { name: "Show suggestions for Explore Gion" }).click();
+  await page.keyboard.press("Escape");
+  await expect(heading).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(heading).toBeHidden();
+  await expect(reveal).toBeFocused();
+
+  await page.getByRole("button", { name: "View settings", exact: true }).click();
+  await page.getByLabel("Grid zoom").selectOption("Fit day");
+  await page.keyboard.press("Escape");
+  await expect(walk.locator(".ag-card-copy")).toBeHidden();
+  await walk.hover();
+  await expect(walk.locator(".ag-visit-focus")).toBeVisible();
+  await checkTime(0);
+  await page.getByRole("button", { name: "View settings", exact: true }).click();
+  await page.getByLabel("Grid zoom").selectOption("Comfortable");
+  await page.keyboard.press("Escape");
+  await schedule("15:15", "15:30");
+  await checkTime(0.25);
+  await schedule("16:00", "16:15");
+  await checkTime(1);
+  await expect(heading).toBeVisible();
+
+  await walk.scrollIntoViewIfNeeded();
+  const card = (await walk.boundingBox())!;
+  const target = (await tick.boundingBox())!;
+  const x = card.x + 12;
+  await page.mouse.move(x, card.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(x + 8, card.y + 3, { steps: 3 });
+  await page.mouse.move(x, target.y + 5, { steps: 6 });
+  await page.mouse.move(x + 1, target.y + 5);
+  await expect(heading).toBeHidden();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(heading).toBeVisible();
+  await checkTime(1);
+});
+
+test("an outing's title settles when its card is just wide enough", async ({ page }) => {
+  const trip = structuredClone(sampleTrip);
+  const region = trip.blocks.find((block) => block.id === "outing-gion")!;
+  region.title = "Explore Gion Gardens";
+  const visit = trip.visits.find((entry) => entry.regionBlockId === region.id)!;
+  visit.time.start.instant = "2027-04-05T06:45:00Z";
+  await open(page, trip);
+  await page.evaluate(() => document.fonts.ready);
+  const outing = page.locator('[data-ag-entry="outing-gion"]');
+  const heading = outing.locator(".ag-outing-heading");
+  await outing.evaluate((node) => (node.style.width = "180px"));
+  await expect(heading).toBeHidden();
+  await outing.evaluate((node) => (node.style.width = "210px"));
+  await expect(heading).toBeVisible();
+  const states = await heading.evaluate(async (node) => {
+    const results = [];
+    for (let frame = 0; frame < 8; frame++) {
+      await new Promise(requestAnimationFrame);
+      results.push(node.getAttribute("data-collapsed"));
+    }
+    return results;
+  });
+  expect(states).toEqual(Array(8).fill("false"));
+});
+
+test("an outing card grows upward to show its name while everything else stays put", async ({ page }) => {
+  await open(page);
+  const outing = page.locator('[data-ag-entry="outing-gion"]');
+  const heading = outing.locator(".ag-outing-heading");
+  const frame = outing.locator(".ag-outing-frame");
+  await outing.scrollIntoViewIfNeeded();
+  const others = () =>
+    page
+      .locator(".ag-event, .ag-region")
+      .evaluateAll((cards) =>
+        cards.map((card) => [card.getBoundingClientRect().top, card.getBoundingClientRect().height]),
+      );
+  const before = await others();
+  await expect(heading).toBeHidden();
+  const box = (await outing.boundingBox())!;
+  const y = Math.min(box.y + box.height, 890) - 8;
+  await page.mouse.move(box.x + 60, y);
+  await page.mouse.move(box.x + 62, y);
+  await expect(heading).toBeVisible();
+  await expect(heading).toContainText("Explore Gion");
+  expect(await others()).toEqual(before);
+  // One frame holds the title and the stops, and ends where the card ends.
+  await expect
+    .poll(async () => (await frame.boundingBox())!.y)
+    .toBeCloseTo((await heading.boundingBox())!.y, 0);
+  const grown = (await frame.boundingBox())!;
+  expect(grown.y + grown.height).toBeCloseTo(box.y + box.height, 0);
+  await page.mouse.move(box.x + box.width + 100, 20);
+  await expect(heading).toBeHidden();
+  expect(await others()).toEqual(before);
+});
+
+test("visits inside an outing use its width, and share it when they overlap", async ({ page }) => {
+  await page.setViewportSize({ width: 1001, height: 978 });
+  const inside = { blockId: "outing-gion", endTime: "17:30" };
+  const trip = structuredClone(sampleTrip);
+  trip.visits = trip.visits.filter((v) => v.regionBlockId !== "outing-gion");
+  const one = plan(trip, "Cooking class", "2027-04-05", "16:30", inside);
+  await open(page, plan(one, "Market walk", "2027-04-05", "17:15", { ...inside, endTime: "17:55" }));
+  const outing = page.locator('[data-ag-entry="outing-gion"]');
+  const box = async (name: string) =>
+    (await outing.locator(".ag-region-visit").filter({ hasText: name }).boundingBox())!;
+  const [outer, first, second] = [
+    (await outing.boundingBox())!,
+    await box("Cooking class"),
+    await box("Market walk"),
+  ];
+  expect(first.x + first.width).toBeLessThanOrEqual(second.x);
+  expect(second.x + second.width).toBeLessThanOrEqual(outer.x + outer.width);
+  expect(second.x + second.width - first.x).toBeGreaterThanOrEqual(outer.width - 30);
+});
+
+test("a click on free time plans at that time, also in the smallest gap", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  // The empty grid offers the slot that was clicked.
+  const four = page.locator(".ag-tick").getByText("4 PM", { exact: true });
+  await four.scrollIntoViewIfNeeded();
+  const [line, column] = [(await four.boundingBox())!, (await day(page, "2027-04-07").boundingBox())!];
+  await page.mouse.click(column.x + 14, line.y + 4);
+  await expect(page.getByRole("group", { name: /^Choose activity for .* at 4:00 PM$/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await openSettings(page);
+  await page.getByLabel("Visible days").selectOption("7");
+  await page.keyboard.press("Escape");
+  await openSettings(page);
+  await page.getByLabel("Grid zoom").selectOption("Fit day");
+  await page.keyboard.press("Escape");
+  const opening = button(page, "Choose activity on 2027-04-06 at 9:30 AM · 30m gap");
+  const box = (await opening.boundingBox())!;
+  expect(box.height).toBeLessThan(24);
+  await opening.hover();
+  expect((await opening.boundingBox())!.height).toBe(box.height);
+  const train = page
+    .locator(".ag-event")
+    .filter({ hasText: "Train to the airport" })
+    .locator(".ag-leg-times");
+  expect(
+    await train.evaluate(
+      (e) =>
+        e.scrollWidth <= e.clientWidth &&
+        e.getBoundingClientRect().bottom <= e.closest("article")!.getBoundingClientRect().bottom,
+    ),
+  ).toBe(true);
+  await opening.click({ position: { x: 32, y: box.height - 1 } });
+  await expect(page.getByRole("group", { name: /^Choose activity for .* at 9:30 AM$/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test("dates, stays and hours stay in sight, and each view returns to its place", async ({ page }) => {
+  await open(page);
+  const days = page.getByLabel("Visible days");
+  const zoom = page.getByLabel("Grid zoom");
+  await expect(days).toHaveValue("Auto");
+  await openSettings(page);
+  await expect(zoom).toHaveValue("Comfortable");
+  const first = day(page);
+  const initial = (await first.boundingBox())!;
+  await days.selectOption("3");
+  expect((await first.boundingBox())!.width).toBeGreaterThan(initial.width);
+  expect((await first.boundingBox())!.height).toEqual(initial.height);
+  await button(page, "Next day").click();
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toHaveAttribute("data-working", "true");
+  const date = page.locator('[data-ag-header="2027-04-06"]');
+  const stay = page.locator('[data-ag-overnight="2027-04-06"]');
+  const [a, b] = await Promise.all([date.boundingBox(), stay.boundingBox()]);
+  await openSettings(page);
+  await zoom.selectOption("Detailed");
+  await grid(page).evaluate((el) => (el.scrollTop = 390));
+  await expect(page.locator(".ag-tick").getByText("2 PM", { exact: true })).toBeInViewport();
+  expect((await date.boundingBox())!.y).toEqual(a!.y);
+  expect((await stay.boundingBox())!.y).toEqual(b!.y);
+  expect((await day(page, "2027-04-06").boundingBox())!.width).toBeCloseTo(a!.width, 0);
+  await button(page, "List").press("Enter");
+  await openSettings(page);
+  await expect(zoom).toHaveCount(0);
+  await expect(date).toBeInViewport();
+  await button(page, "Grid").press("Enter");
+  await expect.poll(() => grid(page).evaluate((el) => el.scrollTop)).toBe(390);
+  await openSettings(page);
+  await zoom.selectOption("Fit day");
+  await expect.poll(() => grid(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThan(2);
+  await button(page, "Anytime").click();
+  await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "false");
+  await button(page, "Focus mode").click();
+  await expect(page.locator("#planning-sidebar")).toBeHidden();
+  await expect(page.locator(".ag-resize,.ag-add,.ag-add-gap")).toHaveCount(0);
+  await expect(page.locator(".ag-event[draggable=true]")).toHaveCount(0);
+  await expect(stay).toContainText("Hana House");
+  await button(page, "Exit focus mode").click();
+  await expect(page.locator("#planning-sidebar")).toBeVisible();
+  await page.reload();
+  await expect(days).toHaveValue("3");
+  await openSettings(page);
+  await expect(zoom).toHaveValue("Fit day");
+  await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "false");
+  await expect(date).toBeInViewport();
+});
+
+test("a visit under its panel comes into view, then the calendar returns", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const grid = page.locator(".ag-scroll");
+  const left = () => grid.evaluate((el) => el.scrollLeft);
+  const start = await left();
+  const covered = page.locator(".ag-event-title").filter({ hasText: "Philosopher" });
+  const place = (await covered.boundingBox())!;
+  await covered.click();
+  const panel = page.locator(".activity-panel:not([hidden])");
+  await expect(panel).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = (await covered.boundingBox())!;
+      return box.x + box.width <= (await panel.boundingBox())!.x;
+    })
+    .toBe(true);
+  await button(page, "Close panel").click();
+  await expect.poll(left).toBe(start);
+  expect(await covered.boundingBox()).toEqual(place);
+
+  // Saving leaves the calendar where it is.
+  await covered.click();
+  await expect.poll(left).toBeGreaterThan(start);
+  await panel.getByLabel("Visit notes").fill("Bring water");
+  await button(page, "Save changes").click();
+  await expect(panel).toBeHidden();
+  await expect.poll(left).toBe(start);
+});
+
+test("the day and hour in view stay for another traveler, section or visit", async ({ page, context }) => {
+  const people = ["local-traveler", "Maya"].map((id) => ({ ...newRow(sampleTrip, id), name: id }));
+  await open(page, addTravelers(sampleTrip, people));
+  const tuesday = page.locator('[data-ag-header="2027-04-06"]');
+  await button(page, "View settings").click();
+  await page.getByLabel("Visible days").selectOption("3");
+  await page.keyboard.press("Escape");
+  await button(page, "Next day").click();
+  await expect(tuesday).toHaveAttribute("data-working", "true");
+  const { top, left } = await grid(page).evaluate((el) => {
+    el.scrollTop = 200;
+    return { top: el.scrollTop, left: el.scrollLeft };
+  });
+  await viewAs(page, "Maya");
+  await expect(tuesday).toHaveAttribute("data-working", "true");
+  await button(page, "Activities").click();
+  await button(page, "Itinerary").click();
+  await expect.poll(() => grid(page).evaluate((el) => [el.scrollTop, el.scrollLeft])).toEqual([top, left]);
+  await page.reload();
+  await expect(viewer(page)).toHaveText("Maya");
+  await expect(tuesday).toHaveAttribute("data-working", "true");
+  // Another window starts with yourself.
+  const other = await context.newPage();
+  await open(other);
+  await expect(viewer(other)).toHaveText("Alex");
+});
+
+test("quick clicks on Next day all count", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await open(page);
+  await expect(button(page, "Next day")).toBeEnabled();
+  const left = () => page.locator(".ag-scroll").evaluate((el) => el.scrollLeft);
+  const days = await page
+    .locator("[data-ag-header]")
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetLeft));
+  const next = (await button(page, "Next day").boundingBox())!;
+  for (let i = 0; i < 2; i++) await page.mouse.click(next.x + 8, next.y + 8);
+  await expect.poll(left).toBe(days[2] - days[0]);
+  await page.waitForTimeout(400);
+  expect(await left()).toBe(days[2] - days[0]);
+});
+
+test("reopening the sidebar returns to the same first day", async ({ page }) => {
+  await open(page);
+  const start = page.locator('[data-ag-header="2027-04-06"]');
+  await button(page, "Next day").click();
+  await expect(start).toHaveAttribute("data-working", "true");
+  const place = await start.boundingBox();
+  // Without the sidebar the whole trip fits, so the calendar can't scroll.
+  await button(page, "Collapse sidebar").click();
+  await expect(button(page, "Next day")).toBeDisabled();
+  await button(page, "Show sidebar").click();
+  await expect.poll(() => start.boundingBox()).toEqual(place);
+});
+
+const dayLabel = (page: Page, day: string) => page.locator(`[data-ag-header="${day}"] button.ag-place`);
+const dayWindow = (page: Page) => page.locator(".day-places:popover-open");
+const dayAgenda = (page: Page) => page.locator('.day-places[data-view="agenda"]:popover-open');
+
+/** How far the window's first name and arrow are from the label's own. */
+async function drift(page: Page, day: string) {
+  const at = async (target: Locator) => {
+    const box = (await target.boundingBox())!;
+    return [box.x, box.y + box.height / 2];
+  };
+  const [label, open] = [dayLabel(page, day), dayWindow(page)];
+  const name = label.locator("span").first();
+  const pairs = [[await at(name), await at(open.locator("li > span").first())]];
+  // A name cut short on the label shows in full in the window, which moves its arrow along.
+  if (await name.evaluate((el) => el.scrollWidth <= el.clientWidth))
+    pairs.push([await at(label.locator("svg")), await at(open.locator(".day-areas svg"))]);
+  return Math.max(...pairs.flatMap(([from, to]) => from!.map((n, i) => Math.abs(n - to![i]!))));
+}
+
+test("a day's areas show on hover and grow into its plans without moving", async ({ page }) => {
+  const day = "2027-04-05";
+  await open(page);
+  const list = dayWindow(page);
+  await dayLabel(page, day).hover();
+  await expect(list.locator("li > span")).toHaveText(["Higashiyama", "Downtown Kyoto", "Gion"]);
+  expect(await drift(page, day)).toBeLessThan(1);
+  await list.locator("li").last().click();
+  await expect(dayAgenda(page)).toHaveCount(1);
+  await expect(list).toHaveCount(1);
+  await expect(list.getByRole("button", { name: /Kiyomizu-dera/ })).toBeVisible();
+  await expect.poll(async () => (await list.boundingBox())!.width).toBe(340);
+  expect(await drift(page, day)).toBeLessThan(1);
+  // Another day's areas wait until this agenda closes.
+  await dayLabel(page, "2027-04-08").hover();
+  await expect(list).toHaveCount(1);
+  await expect(dayAgenda(page)).toHaveCount(1);
+  // A second click on the names goes back to them.
+  await list.locator("li > span").first().click();
+  await expect(dayAgenda(page)).toHaveCount(0);
+  await expect(list).toHaveCount(1);
+  await page.mouse.move(700, 600);
+  await expect(list).toHaveCount(0);
+  await clickDay(page, day);
+  await expect(dayAgenda(page)).toHaveCount(1);
+  await page.mouse.click(700, 90);
+  await expect(list).toHaveCount(0);
+  await clickDay(page, day);
+  await list.getByRole("button", { name: /Kiyomizu-dera/ }).click();
+  await expect(list).toHaveCount(0);
+  await expect(page.locator(".activity-panel:not([hidden])")).toContainText("Kiyomizu-dera");
+});
+
+test("a day's window follows its day and stays inside the screen", async ({ page }) => {
+  await open(page);
+  const list = dayWindow(page);
+  const label = dayLabel(page, "2027-04-06");
+  await clickDay(page, "2027-04-06");
+  const before = (await label.boundingBox())!.x;
+  await page.locator(".ag-scroll").evaluate((box) => (box.scrollLeft += 120));
+  await expect.poll(async () => (await label.boundingBox())!.x).toBeLessThan(before - 50);
+  await expect.poll(() => drift(page, "2027-04-06")).toBeLessThan(1);
+  await page.keyboard.press("Escape");
+  // The last day at the right edge, on a screen too short for the whole list.
+  await page.setViewportSize({ width: 1200, height: 340 });
+  await page.locator(".ag-scroll").evaluate((box) => (box.scrollLeft = box.scrollWidth));
+  for (const day of ["2027-04-10", "2027-04-09", "2027-04-08"]) {
+    await clickDay(page, day);
+    await expect.poll(async () => (await list.boundingBox())!.width).toBe(340);
+    expect(await drift(page, day)).toBeLessThan(1);
+    const box = (await list.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(1200);
+    expect(box.y + box.height).toBeLessThanOrEqual(340);
+    const last = list.getByRole("button").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+  }
+});
