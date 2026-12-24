@@ -1,105 +1,27 @@
 "use client";
 
-import {
-  BedDouble,
-  CalendarDays,
-  ChevronDown,
-  FilePen,
-  MapPin,
-  Palette as PaletteIcon,
-  Pencil,
-  Share2,
-  TrainFront,
-  Users,
-} from "lucide-react";
+import { ChevronDown, Palette as PaletteIcon, Pencil, Share2, Users } from "lucide-react";
 import { formatDate, tripDays } from "@/lib/model";
 import { Swallow, TripArtwork } from "../trips/TripArtwork";
 import { Avatar } from "../ui/Avatar";
 import { CategoryKey } from "./Legend";
-import { Recovery } from "./Recovery";
+import { RecoveryButtons, type RecoveryState } from "./Recovery";
+import { ResumeDraft } from "./ResumeDraft";
 import { SaveState } from "./SaveState";
+import { TripSections } from "./TripSections";
 import type { Planner } from "./usePlanner";
 
+type Props = { planner: Planner; recovery: RecoveryState };
+
 /** The save state, unsaved work, Undo and the legend. */
-function ViewTools({ planner }: { planner: Planner }) {
-  const {
-    agenda,
-    asking,
-    colors,
-    compact,
-    disabled,
-    draftLabel,
-    editingColors,
-    edits,
-    group,
-    history,
-    historyKey,
-    navigate,
-    overlay,
-    panels,
-    paused,
-    persist,
-    resumable,
-    resume,
-    selected,
-    setRecoveryFailed,
-    setResult,
-    show,
-    sideOpen,
-    trip,
-    unfinished,
-  } = planner;
-  const canResume = Boolean(resumable || (unfinished && !sideOpen));
-  const resumeLabel = !resumable
-    ? "Unfinished activity"
-    : paused.length > 1
-      ? paused.length + " unsaved drafts"
-      : "Unsaved " + draftLabel(resumable);
+function ViewTools({ planner, recovery }: Props) {
+  const { colors, overlay, show } = planner;
   return (
     <div className="trip-view-tools">
-      {/* These come and go. On desktop each keeps its place, so nothing beside them moves. */}
+      {/* These come and go. Each keeps its place, so nothing beside them moves. */}
       <SaveState planner={planner} />
-      {(canResume || !compact) && (
-        <button
-          type="button"
-          className="icon resume-draft"
-          style={canResume ? undefined : { visibility: "hidden" }}
-          aria-label="Resume"
-          aria-description={resumeLabel}
-          data-hint={resumeLabel}
-          onClick={() => (resumable ? resume(resumable) : navigate("activity"))}
-        >
-          <FilePen size={16} aria-hidden="true" />
-        </button>
-      )}
-      <Recovery
-        key={historyKey}
-        trip={trip}
-        {...history}
-        onFailure={setRecoveryFailed}
-        disabled={
-          disabled ||
-          !!edits.drafts.length ||
-          !!panels.active?.dirty ||
-          group.active ||
-          !!overlay ||
-          !!asking ||
-          editingColors ||
-          agenda.review
-        }
-        save={async (next, notice, base, shown) => {
-          await persist(next, false, base, {
-            recovery: true,
-            background: true,
-            shown: () => {
-              shown();
-              if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
-                panels.switchTo();
-            },
-          });
-          setResult(notice);
-        }}
-      />
+      <ResumeDraft planner={planner} />
+      <RecoveryButtons recovery={recovery} />
       <div className="legend-trigger">
         <button
           className="legend-settings"
@@ -120,22 +42,9 @@ function ViewTools({ planner }: { planner: Planner }) {
 }
 
 /** The trip's name and dates, the sections and everything that belongs to the whole trip. */
-export function TripHeader({ planner }: { planner: Planner }) {
-  const {
-    account,
-    agenda,
-    appearance,
-    cloudEntry,
-    compact,
-    disabled,
-    group,
-    layout,
-    navigate,
-    show,
-    store,
-    tab,
-    trip,
-  } = planner;
+export function TripHeader({ planner, recovery }: Props) {
+  const { account, agenda, appearance, cloudEntry, disabled, group, layout, show, store, tab, trip } =
+    planner;
   const days = tripDays(trip).length;
   const dateLabel =
     formatDate(trip.startDate, { month: "short", day: "numeric" }) +
@@ -154,37 +63,10 @@ export function TripHeader({ planner }: { planner: Planner }) {
       <Swallow />
     </a>
   );
-  const sections = (
-    <nav className="tabs" aria-label="Trip sections">
-      {!compact && brand}
-      {(
-        [
-          ["agenda", "Itinerary", CalendarDays],
-          ["activity", "Activities", MapPin],
-          ["hotel", "Stays", BedDouble],
-          ["transport", "Transport", TrainFront],
-        ] as const
-      ).map(([key, label, Icon]) => (
-        <button
-          key={key}
-          id={"tab-" + key}
-          aria-label={label}
-          aria-current={tab === key ? "page" : undefined}
-          onClick={() => navigate(key)}
-        >
-          {!compact && <Icon size={18} aria-hidden="true" />}
-          <span>{label}</span>
-        </button>
-      ))}
-    </nav>
-  );
-
-  const viewTools = <ViewTools planner={planner} />;
   return (
     <>
-      {!compact && sections}
+      <TripSections planner={planner}>{brand}</TripSections>
       <header className="topbar">
-        {compact && brand}
         {layout.navigation === "rail" && (
           <span className="wordmark" aria-hidden="true">
             ItinIt
@@ -192,30 +74,21 @@ export function TripHeader({ planner }: { planner: Planner }) {
         )}
         <div className="trip-identity">
           <h1 aria-label={trip.title}>
-            {compact ? (
-              trip.title
-            ) : (
-              <button aria-label={`${trip.title} · My trips`} aria-haspopup="dialog" onClick={openTrips}>
-                <span>{trip.title}</span>
-                <ChevronDown size={14} aria-hidden="true" />
-              </button>
-            )}
+            <button aria-label={`${trip.title} · My trips`} aria-haspopup="dialog" onClick={openTrips}>
+              <span>{trip.title}</span>
+              <ChevronDown size={14} aria-hidden="true" />
+            </button>
           </h1>
           <p>
             {dates}
             <span> · {trip.destination}</span>
           </p>
         </div>
-        {!compact && appearance.design !== "explorer" && appearance.illustration && (
+        {appearance.design !== "explorer" && appearance.illustration && (
           <TripArtwork design={appearance.design} destination={trip.destination} />
         )}
-        {!compact && viewTools}
+        <ViewTools planner={planner} recovery={recovery} />
         <div className="trip-actions">
-          {compact && (
-            <button onClick={openTrips}>
-              My trips <ChevronDown size={14} />
-            </button>
-          )}
           <button
             className="edit-trip"
             aria-label="Edit trip"
@@ -223,7 +96,7 @@ export function TripHeader({ planner }: { planner: Planner }) {
             disabled={disabled}
             onClick={() => show({ kind: "trip-settings", base: trip })}
           >
-            {compact ? "Edit trip" : <Pencil size={16} />}
+            <Pencil size={16} />
           </button>
           <button
             className="manage-travelers"
@@ -253,8 +126,6 @@ export function TripHeader({ planner }: { planner: Planner }) {
             <Avatar name={account.name} photo={store.photos.own} />
           </button>
         </div>
-        {compact && sections}
-        {compact && viewTools}
       </header>
     </>
   );

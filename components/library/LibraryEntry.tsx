@@ -33,7 +33,6 @@ export function LibraryEntry({
   actions,
   section,
   full,
-  desktop,
   view,
   colors,
   disabled,
@@ -53,7 +52,6 @@ export function LibraryEntry({
   actions: ActivityActions;
   section: Exclude<LibrarySection, "transport">;
   full?: boolean;
-  desktop: boolean;
   view: "list" | "cards";
   colors: Palette;
   disabled: boolean;
@@ -77,7 +75,7 @@ export function LibraryEntry({
         " · " +
         (stay.comparing ? "Option" : stay.activityId === a.id ? stayStatus(stay) : "Backup")
       : areaLabel(regionName, a.subRegion);
-  const line = desktop ? detail : areaLabel(regionName, a.subRegion);
+  const line = !full ? detail : areaLabel(regionName, a.subRegion);
   const repeat = a.kind !== "hotel" && (occurrence || scheduled);
   const scheduleLabel =
     (a.kind === "hotel" ? "Add stay at " : repeat ? "Add another visit to " : "Schedule ") + a.name;
@@ -87,7 +85,7 @@ export function LibraryEntry({
       aria-label={occurrence ? "Edit " + a.name + " · " + detail : undefined}
       onClick={() => {
         if (occurrence) onEdit(occurrence.id);
-        else if (desktop) actions.details(a.id);
+        else if (!full) actions.details(a.id);
         else if (reusable) onUseReusable(a.id);
         else if (groupActivities) actions.schedule(a);
         else if (!full && section === "hotel") onAddStay(a.id);
@@ -98,7 +96,7 @@ export function LibraryEntry({
       onDragStart={(e) => startActivityDrag(e, a.id)}
       onDragEnd={endActivityDrag}
     >
-      {desktop && !occurrence && (
+      {!full && !occurrence && (
         <GripVertical
           className="library-grip"
           size={14}
@@ -128,12 +126,12 @@ export function LibraryEntry({
       )}
     </button>
   );
-  if (!desktop && !showInterest) return editButton;
+  if (full && !showInterest) return editButton;
   return (
     <div className="library-entry" data-activity={a.id} data-occurrence={occurrence?.id}>
       <div className="interest-row">
         {editButton}
-        {desktop && (
+        {!full && (
           <button
             className="icon library-schedule"
             aria-label={scheduleLabel}

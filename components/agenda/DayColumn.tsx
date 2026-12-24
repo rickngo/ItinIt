@@ -63,7 +63,11 @@ export function DayColumn({
     preview &&
     (timed.find((span) => span.item.id === preview.id)?.item.date === day ||
       periods.some((span) => span.last && span.split.id === preview.id));
-  const proposed = resizing ? preview.end : dropTarget?.day === day ? dropTarget.minute : undefined;
+  const proposed = resizing
+    ? (preview.start ?? preview.end)
+    : dropTarget?.day === day
+      ? dropTarget.minute
+      : undefined;
   return (
     <div
       data-ag-day={day}

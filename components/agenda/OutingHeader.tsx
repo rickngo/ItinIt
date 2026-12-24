@@ -18,32 +18,17 @@ type Props = {
   height: number;
   expanded: boolean;
   dragging: boolean;
-  canMove: boolean;
   drag: HTMLAttributes<HTMLElement>;
-  onTouchMove: (x: number, y: number, offset: number, commit: boolean) => void;
-  onCancelDrag: () => void;
   children: ReactNode;
 };
 
-export function OutingHeader({
-  title,
-  space,
-  height,
-  expanded,
-  dragging,
-  canMove,
-  drag,
-  onTouchMove,
-  onCancelDrag,
-  children,
-}: Props) {
+export function OutingHeader({ title, space, height, expanded, dragging, drag, children }: Props) {
   const id = useId();
   const header = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [measured, setMeasured] = useState(0);
   const [mode, setMode] = useState<"closed" | "preview" | "pinned">("closed");
-  const held = useOutingHold(edge, canMove, onTouchMove, onCancelDrag);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const suppressFocus = useRef(false);
   const dismissedOnEdge = useRef(false);
@@ -163,10 +148,6 @@ export function OutingHeader({
       <div
         className="ag-outing-edge"
         ref={edge}
-        data-held={held}
-        onContextMenu={(event) => {
-          if (held) event.preventDefault();
-        }}
         onClick={toggle}
         onPointerMove={(event) => {
           // Layout changes under a stationary pointer must not reopen a dismissed peek.
@@ -267,75 +248,4 @@ function usePeekScroll(header: ElementRef, edge: ElementRef, pinned: boolean) {
       if (restore) box.scrollTop = original;
     };
   }, [pinned, header, edge]);
-}
-
-function useOutingHold(
-  edge: ElementRef,
-  canMove: boolean,
-  onTouchMove: Props["onTouchMove"],
-  onCancelDrag: Props["onCancelDrag"],
-) {
-  const [held, setHeld] = useState(false);
-  const moveOuting = useEffectEvent(onTouchMove);
-  const cancelDrag = useEffectEvent(onCancelDrag);
-  // A swipe scrolls natively. Only consume touch movement after the hold.
-  useEffect(() => {
-    const rail = edge.current!;
-    if (!canMove) return;
-    let hold: ReturnType<typeof setTimeout>;
-    let armed = false;
-    let moved = false;
-    let x = 0,
-      y = 0,
-      offset = 0;
-    function cancel() {
-      clearTimeout(hold);
-      if (moved) cancelDrag();
-      armed = moved = false;
-      setHeld(false);
-    }
-    function start(e: TouchEvent) {
-      if (e.touches.length !== 1) return cancel();
-      if ((e.target as Element).closest("button")) return;
-      const touch = e.touches[0]!;
-      x = touch.clientX;
-      y = touch.clientY;
-      offset = y - rail.getBoundingClientRect().top;
-      hold = setTimeout(() => {
-        armed = true;
-        setHeld(true);
-      }, 400);
-    }
-    function move(e: TouchEvent) {
-      const t = e.touches[0]!;
-      if (!armed) {
-        if (Math.hypot(t.clientX - x, t.clientY - y) > 5) clearTimeout(hold);
-        return;
-      }
-      e.preventDefault();
-      moved = true;
-      moveOuting(t.clientX, t.clientY, offset, false);
-    }
-    function end(e: TouchEvent) {
-      if (moved) {
-        e.preventDefault();
-        const t = e.changedTouches[0]!;
-        moveOuting(t.clientX, t.clientY, offset, true);
-        moved = false;
-      }
-      cancel();
-    }
-    rail.addEventListener("touchstart", start);
-    rail.addEventListener("touchmove", move, { passive: false });
-    rail.addEventListener("touchend", end, { passive: false });
-    rail.addEventListener("touchcancel", cancel);
-    return () => {
-      clearTimeout(hold);
-      rail.removeEventListener("touchstart", start);
-      rail.removeEventListener("touchmove", move);
-      rail.removeEventListener("touchend", end);
-      rail.removeEventListener("touchcancel", cancel);
-    };
-  }, [edge, canMove]);
-  return held;
 }

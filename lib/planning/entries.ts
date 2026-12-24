@@ -332,6 +332,21 @@ export function moveEntry(
   );
 }
 
+/** Changes when a plan starts. Its end stays, and so do the visits inside an outing. */
+export function startEntry(trip: Trip, id: string, time: string): Trip {
+  const item = agendaItems(trip).find((i) => i.id === id);
+  if (item?.kind !== "visit" && item?.kind !== "block") throw Error("This plan is no longer available.");
+  if (item.kind === "visit") return applyItem(trip, { ...item, time });
+  const t = structuredClone(trip);
+  t.blocks.find((b) => b.id === id)!.time = makeRange(
+    item.date,
+    time,
+    item.endTime,
+    zoneForClock(travelClock(t), item.date, time),
+  );
+  return finishTravelEdit(trip, t);
+}
+
 export function deleteEntry(trip: Trip, id: string) {
   const t = structuredClone(trip);
   const b = t.blocks.find((b) => b.id === id);

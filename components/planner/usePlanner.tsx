@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
 import { agendaItems, type AgendaItem } from "@/lib/model";
@@ -59,7 +59,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { panel } = panels;
   const [libraryMemory] = useState(() => new Map<string, LibraryMemory>());
   function jump(day: string, entry?: string, region?: string) {
-    workspace.closeDrawer();
     workspace.focus(day);
     setReveal({ day, entry, region });
   }
@@ -74,22 +73,32 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   }
   const view = useTripView(trip, cloudEntry, account.id);
   const { identity, labels, profiles, planningFor, travelerId } = view;
+  const layout = useWorkspaceLayout();
+  const compact = layout.navigation === "compact";
   const agenda = useAgendaSettings(trip, account.id, {
+    phone: compact,
     person: travelerId,
     owner: cloudEntry.clockTraveler ?? (cloudEntry.role === "owner" ? cloudEntry.access.selfId : undefined),
   });
-  const layout = useWorkspaceLayout();
-  const compact = layout.navigation === "compact";
-  const workspace = useWorkspace("itinit.workspace." + account.id + "." + trip.id, compact);
+  const workspace = useWorkspace("itinit.workspace." + account.id + "." + trip.id);
   const group = useSelection(trip, () => {
     panels.switchTo();
-    workspace.closeDrawer();
     agenda.setPanel(undefined);
     setResult("");
   });
   const [journeySearches] = useState(() => new Map<string, string>());
   const focusDay = workspace.day;
   const workingDay = focusDay >= trip.startDate && focusDay <= trip.endDate ? focusDay : trip.startDate;
+
+  // During the trip, a phone opens on today.
+  const today = compact ? agenda.now?.day : undefined;
+  const opened = useRef("");
+  const openToday = useEffectEvent((day: string) => jump(day));
+  useEffect(() => {
+    if (!today || opened.current === trip.id) return;
+    opened.current = trip.id;
+    openToday(today);
+  }, [today, trip.id]);
 
   function switchProfile(id: string) {
     group.cancel();
@@ -131,7 +140,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     group.cancel();
     setResult("");
     panels.switchTo();
-    workspace.closeDrawer();
     setReveal(undefined);
     go({ trip: id, section }, instead);
   };
@@ -145,7 +153,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     workingDay,
     group,
     panels,
-    workspace,
     open,
     setError,
     setResult,
@@ -159,6 +166,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     identity,
     labels,
     overlay,
+    compact,
     agenda,
     panels,
     saves,
@@ -189,7 +197,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     agenda.setPanel(undefined);
     agenda.setReview(false);
     setTab(next);
-    workspace.closeDrawer();
     if (tab === "agenda") setReveal(undefined);
   }
   const selected = panel?.kind === "details" ? edits.find(panel.id) : undefined;
@@ -211,6 +218,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     !(
       tab === "activity" ||
       (tab === "agenda" &&
+        !compact &&
         workspace.open &&
         (workspace.section === "activity" || workspace.section === "all"))
     );
@@ -301,7 +309,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const overview = agenda.everyone && profiles.length > 1 && tab === "agenda";
   function review(mode: boolean | "everyone") {
     panels.switchTo();
-    workspace.closeDrawer();
     group.cancel();
     agenda.setPanel(undefined);
     agenda.setReview(mode);

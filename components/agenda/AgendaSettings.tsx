@@ -7,6 +7,14 @@ import { cardSettings } from "./AgendaCard";
 
 export const densities = ["Auto", "1", "3", "5", "7"] as const;
 export const zooms = ["Compact", "Comfortable", "Detailed", "Fit day"] as const;
+/** What the itinerary looks like on a phone: the whole trip as one list, or a grid of one or three days. */
+export const phoneViews = ["Whole trip", "One day", "Three days"] as const;
+export type PhoneView = (typeof phoneViews)[number];
+const phoneLayouts = {
+  "Whole trip": { list: true, days: "1" },
+  "One day": { list: false, days: "1" },
+  "Three days": { list: false, days: "3" },
+} as const satisfies Record<PhoneView, Partial<AgendaSettings>>;
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const settings = z.object({
   days: z.enum(densities),
@@ -16,9 +24,14 @@ const settings = z.object({
   list: z.boolean(),
   anytime: z.boolean(),
   follows: z.string().optional(),
+  phoneView: z.enum(phoneViews).optional(),
 });
-export type AgendaSettings = z.infer<typeof settings>;
-export const initialSettings: AgendaSettings = {
+type SavedSettings = z.infer<typeof settings>;
+export type AgendaSettings = SavedSettings & {
+  /** The page is as narrow as a phone. Then `days` and `list` follow the phone's own view. */
+  phone?: boolean;
+};
+export const initialSettings: SavedSettings = {
   days: "Auto",
   zoom: "Comfortable",
   start: "07:00",
@@ -34,13 +47,21 @@ type Watch = {
   /** Whose clock everyone's calendar shows until somebody chooses. */
   owner?: string | null;
   ownClock?: TravelClock;
+  phone?: boolean;
 };
 
-export function useAgendaSettings(trip: Trip, traveler: string, { person, owner, ownClock }: Watch) {
+export function useAgendaSettings(
+  trip: Trip,
+  traveler: string,
+  { person, owner, ownClock, phone = false }: Watch,
+) {
   const key = traveler + "." + trip.id;
   const agenda = usePreference("itinit.agenda." + key, settings, initialSettings);
   const cards = usePreference("itinit.cards." + traveler, cardSettings, defaultCards);
-  const [mode, setReview] = useScoped<boolean | "everyone">(key, false);
+  const [chosenMode, setReview] = useScoped<boolean | "everyone">(key, false);
+  // A phone has no focus mode, so a window that became this narrow leaves it.
+  const mode = phone && chosenMode === true ? false : chosenMode;
+  const phoneView = agenda.value.phoneView ?? "Whole trip";
   const everyone = mode === "everyone";
   const on = (id?: string | null) => trip.travelers.find((t) => t.id === id)?.id;
   const follows = on(agenda.value.follows) ?? on(owner) ?? trip.travelers[0]?.id;
@@ -68,6 +89,9 @@ export function useAgendaSettings(trip: Trip, traveler: string, { person, owner,
   }, [trip, watch, ownClock]);
   return {
     ...agenda.value,
+    ...(phone ? phoneLayouts[phoneView] : {}),
+    phone,
+    phoneView,
     follows,
     travelers: trip.travelers,
     cards: cards.value,
@@ -85,7 +109,7 @@ export function useAgendaSettings(trip: Trip, traveler: string, { person, owner,
       if (agenda.error) agenda.save(agenda.value);
       if (cards.error) cards.save(cards.value);
     },
-    change: (patch: Partial<AgendaSettings>) => agenda.save({ ...agenda.value, ...patch }),
+    change: (patch: Partial<SavedSettings>) => agenda.save({ ...agenda.value, ...patch }),
   };
 }
 

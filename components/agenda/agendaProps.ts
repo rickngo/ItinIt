@@ -37,6 +37,9 @@ export type AgendaProps = {
   onAdd?: (day: string, time?: string, category?: Category, blockId?: string) => void;
   onMove?: (id: string, day: string, time?: string, blockId?: string, origin?: "drag") => void;
   onResize?: (id: string, endTime: string) => void;
+  onResizeStart?: (id: string, startTime: string) => void;
+  /** Opens one day from its heading, where several are too narrow to read. */
+  onOpenDay?: (day: string) => void;
   onResizeSplit?: (id: string, endTime: string) => void;
 };
 

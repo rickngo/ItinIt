@@ -147,7 +147,12 @@
 }
 .pill-choices button > svg {
   flex: none;
+}
+.pill-choices .menu-tick {
   margin-inline-start: auto;
+}
+.pill-choices button:disabled {
+  opacity: 0.55;
 }
 .pill-choices hr {
   margin: 4px 8px;

@@ -88,20 +88,25 @@ export function VisitCard({
     cards,
     dragProps,
     dropTarget,
+    held,
+    lifted,
     list,
     onEdit,
     placement,
     preview,
     pick,
   } = agenda;
-  const { item, start } = span;
-  const end = preview?.id === item.id ? preview.end : span.end;
-  const details = visitDetails(agenda, span, end);
+  const { item } = span;
+  const resizing = preview?.id === item.id ? preview : undefined;
+  const start = resizing?.start ?? span.start;
+  const end = resizing?.end ?? span.end;
+  const shown = { ...span, start, end };
+  const details = visitDetails(agenda, shown);
   const { title, time, location, decision, bookingLabel, mismatch, people, participants, leg, label } =
     details;
   const cardStyle = container
-    ? placement({ ...span, end }, baseline, 0, 2, 0)
-    : placement({ ...span, end }, baseline, cardMinimum(span));
+    ? placement(shown, baseline, 0, 2, 0)
+    : placement(shown, baseline, cardMinimum(span));
   const icon = itemIcon(item.category, item.subcategory);
   const content = leg ? (
     <LegContent list={list} span={span} end={end} details={details} icon={icon} />
@@ -132,6 +137,8 @@ export function VisitCard({
       data-leg-segment={span.legSegment}
       data-style={cards.style}
       style={{ ...(list ? {} : cardStyle), ...itemColor(agenda, item) }}
+      data-held={held === item.id}
+      data-lifted={lifted === item.id}
       data-moving={!!container && !list && dropTarget?.sourceId === item.id}
       {...(!leg || span.legSegment === "first" || span.legSegment === "only" ? dragProps(item) : {})}
     >
@@ -161,6 +168,7 @@ export function VisitCard({
           {title} · {time}
         </span>
       )}
+      {canResize && held === item.id && <ResizeHandle agenda={agenda} span={span} edge="start" />}
       {canResize && !leg && <ResizeHandle agenda={agenda} span={span} />}
     </article>
   );

@@ -3,16 +3,18 @@
 import { Check, X } from "lucide-react";
 import { JoinedTrip } from "../trips/Account";
 import { message } from "../ui/message";
+import type { RecoveryState } from "./Recovery";
 import type { Planner } from "./usePlanner";
 
 /** News about saving and sharing, above the open section. */
-export function TripMessages({ planner }: { planner: Planner }) {
+export function TripMessages({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
   const {
     agenda,
     busy,
     changeTraveler,
     choiceDeferred,
     cloudEntry,
+    compact,
     disabled,
     edits,
     error,
@@ -29,6 +31,7 @@ export function TripMessages({ planner }: { planner: Planner }) {
     show,
     tab,
     trip,
+    undoable,
     unsaved,
   } = planner;
   const failed = edits.drafts.find((d) => d.error);
@@ -67,6 +70,15 @@ export function TripMessages({ planner }: { planner: Planner }) {
         {result && (
           <p className="saved-feedback">
             <Check size={16} aria-hidden="true" /> <span>{result}</span>
+            {compact && undoable && (
+              <button
+                className="activity-link"
+                disabled={recovery.disabled || !recovery.label("Undo")}
+                onClick={() => recovery.perform("Undo")}
+              >
+                Undo
+              </button>
+            )}
           </p>
         )}
       </div>

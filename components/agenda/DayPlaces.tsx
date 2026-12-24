@@ -35,15 +35,8 @@ export function dayPlaces(items: AgendaItem[]) {
   return byDay;
 }
 
-export function DayPlaces({
-  day,
-  plans,
-  edit,
-}: {
-  day: string;
-  plans: PlacedActivity[];
-  edit?: (id: string) => void;
-}) {
+/** The areas a day visits, in order, or what stands for a day without any. */
+export function dayAreas(plans: PlacedActivity[]) {
   const areas = Array.from(
     new Set(
       plans
@@ -53,9 +46,21 @@ export function DayPlaces({
     ),
   );
   const first = plans[0]!;
-  const label = areas[0] || (!undecided(first) && first.location) || "Day plan";
-  const names = areas.length ? areas : [label];
-  const others = areas.length - 1;
+  return areas.length ? areas : [(!undecided(first) && first.location) || "Day plan"];
+}
+
+export function DayPlaces({
+  day,
+  plans,
+  edit,
+}: {
+  day: string;
+  plans: PlacedActivity[];
+  edit?: (id: string) => void;
+}) {
+  const names = dayAreas(plans);
+  const label = names[0];
+  const others = names.length - 1;
 
   const { id, view, close, toggle, wrapper, trigger, panel } = useDayWindow(names);
   const agenda = view === "agenda";

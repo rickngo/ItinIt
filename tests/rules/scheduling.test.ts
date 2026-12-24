@@ -8,7 +8,7 @@ import {
   type SavedActivity,
   type Trip,
 } from "../../lib/model";
-import { applyItem, deleteEntry, moveEntry } from "../../lib/planning";
+import { applyItem, deleteEntry, moveEntry, startEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { lisbon, plan } from "../trips";
 
@@ -128,4 +128,14 @@ test("planning a saved idea under another name leaves the idea alone", () => {
   const renamed = applyItem(visit, { ...only(visit), title: "Something else", notes: "Bring cash" });
   expect(renamed.activities).toEqual([idea]);
   expect(only(renamed).notes).toBe("Bring cash");
+});
+
+test("a new start keeps the end of a visit and of an outing", () => {
+  const trip = sampleTrip;
+  const coffee = agendaItems(trip).find((item) => item.title === "Morning coffee")!;
+  const outing = agendaItems(trip).find((item) => item.kind === "block")!;
+  const changed = startEntry(startEntry(trip, coffee.id, "07:15"), outing.id, "14:30");
+  const items = agendaItems(changed);
+  expect(items.find((item) => item.id === coffee.id)).toMatchObject({ time: "07:15", endTime: "09:00" });
+  expect(items.find((item) => item.id === outing.id)).toMatchObject({ time: "14:30", endTime: "18:00" });
 });

@@ -641,12 +641,6 @@ button:disabled {
   }
 }
 
-.library-tools {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
 .library-swatch,
 .leg-icon {
   background: var(--ag-tint);

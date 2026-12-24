@@ -401,35 +401,3 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
   );
   await expect(page.locator('[data-ag-overnight="2027-04-10"]')).toContainText(/Hana House.*Bay Inn/);
 });
-
-test.describe("on a phone", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("the agenda comes first, and visits and stays change with their fields", async ({ page }) => {
-    await open(page);
-    await expect(page.getByRole("region", { name: "Kyoto in Spring daily agenda" })).toBeVisible();
-    await expect(page.locator('[data-ag-header="2027-04-05"]')).toBeInViewport({ ratio: 0.9 });
-    await button(page, "Next day").tap();
-    await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.9 });
-    await button(page, "List").tap();
-    await visit(page, "Morning coffee").tap();
-    const form = page.getByRole("dialog");
-    await form.getByLabel("Day", { exact: true }).fill("2027-04-08");
-    await form.getByLabel("Start time").fill("07:00");
-    await form.getByLabel("End time").fill("07:30");
-    await button(page, "Save changes").tap();
-    const moved = day(page, "2027-04-08").getByRole("button", { name: /Morning coffee.*7:00–7:30 AM/ });
-    await expect(moved).toBeInViewport();
-    // Load the page again, because the message about the save covers the next form's button on a phone.
-    await expect(page.locator(".save-state")).toHaveText("Saved");
-    await page.reload();
-    await expect(moved).toHaveCount(1);
-    const nights = page.getByRole("button", { name: /^(Check in )?Hana House$/ });
-    await expect(nights).toHaveCount(5);
-    await nights.first().tap();
-    await form.getByLabel("Checkout").fill("2027-04-09");
-    await button(page, "Save changes").tap();
-    await page.getByRole("button", { name: /^(Confirm|Keep)/ }).tap();
-    await expect(nights).toHaveCount(4);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  });
-});

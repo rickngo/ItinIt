@@ -103,7 +103,7 @@
   }
 }
 @media (pointer: coarse) {
-  .traveler-form :is(button, .outline-new, .activity-link) {
+  .traveler-form :is(button, .outline-new, .activity-link):not(.toggle *) {
     min-height: 44px;
   }
 }

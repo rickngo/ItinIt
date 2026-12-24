@@ -224,7 +224,10 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 16.4 | Plan separately, see each side, end it. | Browser |
 | 16.5 | A flight abroad with a connection and an overnight leg. | Browser |
 | 16.6 | A large two-week trip for six people opens and stays usable. | Browser |
-| 16.7 | On a phone: open the agenda, move a visit with its fields and edit a stay. | Browser |
+| 16.7 | On a phone: move a visit with its fields and edit a stay. | Browser |
+| 16.8 | On a phone: the whole trip opens first, each view keeps the day, and the device remembers the view. | Browser |
+| 16.9 | By touch: a swipe only scrolls. Holding a plan moves it to another time or day, its edges change when it starts and ends, and Undo puts it back. | Browser |
+| 16.10 | What comes next shows only during the trip, with the way there, the rest of today and tonight’s stay. | Browser and rule |
 
 ## Not tested on purpose
 
@@ -234,5 +237,5 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | The same look on many separate screens, themes and widths | One sweep over all themes and one over four widths cover them. |
 | The same rule twice, once directly and once through a browser | The direct check is enough. One journey shows that the screen uses the rule. |
 | Hover hints and icon names one button at a time | One sweep checks every icon. |
-| Phone details, such as selecting by touch | Phone design is on hold. One phone journey (16.7) is enough. |
+| Selecting several plans by touch | It uses the same rules as on desktop. |
 | Exact wording of messages | Tests look for the fact a message must give, such as the name of the overlapping visit. |

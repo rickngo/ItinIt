@@ -9,7 +9,6 @@ const openVisit = ".visit-panel:not([hidden]) form";
 export const focusSave = () => find(openVisit + " > footer .primary")?.focus();
 export const focusVisitField = () => find(openVisit + " :is(input,textarea,select):enabled")?.focus();
 export const focusResume = () => find(".resume-draft")?.focus();
-export const focusTab = (section: string) => find("#tab-" + section)?.focus();
 export const focusLibraryType = () => find("#planning-sidebar .library-type")?.focus();
 
 /** The journey's row in the Transport section, or the button that adds one. */

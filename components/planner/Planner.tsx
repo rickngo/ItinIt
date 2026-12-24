@@ -19,6 +19,8 @@ import { cloudConfigured } from "@/lib/cloud";
 import { deleteEntry } from "@/lib/planning";
 import ActivityPanel, { ManageGeneral } from "../library/ActivityPanel";
 import { AgendaView } from "./AgendaView";
+import { NextUp } from "../phone/NextUp";
+import { PhoneHeader } from "../phone/PhoneHeader";
 import { useAppearance } from "./Appearance";
 import { DraftNotice } from "./DraftNotice";
 import { EditorPanels } from "./EditorPanels";
@@ -28,12 +30,15 @@ import { PausedDrafts } from "./PausedDrafts";
 import { PlannerDialogs } from "./PlannerDialogs";
 import { PlannerLibrary } from "./PlannerLibrary";
 import { ProfileSwitch } from "./ProfileSwitch";
+import { RecoveryDialogs, useRecovery } from "./Recovery";
 import { TripHeader } from "./TripHeader";
+import { TripSections } from "./TripSections";
 import { Accommodation } from "../stays/Accommodation";
 import { TripMessages } from "./TripMessages";
 import { Invited } from "../trips/Invited";
 import { MissingTrip, NoTrips, Opening, SignIn, Unavailable } from "../trips/Welcome";
 import { useOfflineShell } from "../trips/useOfflineShell";
+import { closeOpenPanel } from "./pageFocus";
 import { type PlannerProps, usePlanner } from "./usePlanner";
 import { useTrips } from "../trips/useTrips";
 import { TravelerPhotos } from "../ui/Avatar";
@@ -72,8 +77,10 @@ function OpenTrip(props: PlannerProps) {
 
 function Planning(props: PlannerProps) {
   const planner = usePlanner(props);
+  const recovery = useRecovery(planner);
   const {
     actions,
+    compact,
     disabled,
     edit,
     edits,
@@ -91,6 +98,7 @@ function Planning(props: PlannerProps) {
     selected,
     setComparison,
     showOnAgenda,
+    sideOpen,
     tab,
     travelerId,
     trip,
@@ -102,9 +110,13 @@ function Planning(props: PlannerProps) {
     <ItineraryNames.Provider value={labels}>
       <TravelerPhotos.Provider value={photos}>
         <div className="planner" data-navigation={layout.navigation} style={layout.style}>
-          <TripHeader planner={planner} />
+          {compact ? (
+            <PhoneHeader planner={planner} recovery={recovery} />
+          ) : (
+            <TripHeader planner={planner} recovery={recovery} />
+          )}
           <main className="workspace">
-            <TripMessages planner={planner} />
+            <TripMessages planner={planner} recovery={recovery} />
             <PausedDrafts.Provider value={<DraftNotice planner={planner} />}>
               <div className="activity-stage">
                 {tab !== "agenda" && (
@@ -140,6 +152,8 @@ function Planning(props: PlannerProps) {
                   </div>
                 )}
                 <AgendaView planner={planner} />
+                {/* On a phone the panel is a sheet. A tap beside it closes it like its own button. */}
+                {compact && sideOpen && <div className="panel-scrim" onClick={closeOpenPanel} />}
                 {selected && panel?.kind === "details" && (
                   <aside
                     className="activity-panel"
@@ -181,7 +195,14 @@ function Planning(props: PlannerProps) {
               </div>
             </PausedDrafts.Provider>
           </main>
+          {compact && (
+            <>
+              <NextUp planner={planner} />
+              <TripSections planner={planner} />
+            </>
+          )}
         </div>
+        <RecoveryDialogs recovery={recovery} />
         <PlannerDialogs planner={planner} />
       </TravelerPhotos.Provider>
     </ItineraryNames.Provider>

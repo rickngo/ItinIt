@@ -1,0 +1,120 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronUp } from "lucide-react";
+import { agendaItems, areaLabel, formatDate, formatTime, itemTitle, type VisitItem } from "@/lib/model";
+import { durationLabel } from "../agenda/AgendaCard";
+import type { Planner } from "../planner/usePlanner";
+import { BookingMark } from "../ui/BookingMark";
+import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
+import { Dialog } from "../ui/Dialog";
+import { Directions } from "../ui/Directions";
+import { ItemIcon } from "../ui/ItemIcon";
+import { upNext } from "./upNext";
+
+type Shown = Pick<VisitItem, "category" | "subcategory">;
+
+function Swatch({ item, colors }: { item: Shown; colors: Palette }) {
+  return (
+    <span className="category-icon library-swatch" style={colorStyle(categoryColor(item.category, colors))}>
+      <ItemIcon kind={item.category} subcategory={item.subcategory} size={16} />
+    </span>
+  );
+}
+
+/** During the trip, what comes next. It opens the way there and the rest of the day. */
+export function NextUp({ planner }: { planner: Planner }) {
+  const { agenda, colors, edit, overview, travelerId, trip } = planner;
+  const [open, setOpen] = useState(false);
+  const { now, follows } = agenda;
+  if (!now || overview) return null;
+  const { current, later, tonight, wait } = upNext(agendaItems(trip, travelerId, follows), now);
+  const first = later[0] ?? current ?? tonight;
+  if (!first) return null;
+  const when = later[0]
+    ? "Next · in " + durationLabel(wait!)
+    : current
+      ? "Now · until " + formatTime(current.endTime)
+      : "Tonight";
+  // The sheet leads with the plan under way, whose place someone may still be looking for.
+  const lead = current ?? later[0];
+  const rest = later.filter((visit) => visit !== lead);
+  function details(id: string) {
+    setOpen(false);
+    edit(id);
+  }
+  return (
+    <>
+      <button type="button" className="next-up" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Swatch item={first} colors={colors} />
+        <span>
+          <small>{when}</small>
+          <strong>{itemTitle(first)}</strong>
+        </span>
+        <ChevronUp size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <Dialog
+          title={formatDate(now.day, { weekday: "long", month: "long", day: "numeric" })}
+          onClose={() => setOpen(false)}
+        >
+          <div className="next-sheet">
+            {lead && (
+              <section className="next-lead" style={colorStyle(categoryColor(lead.category, colors))}>
+                <small>{lead === current ? "Now" : when}</small>
+                <h3>{itemTitle(lead)}</h3>
+                <p>
+                  {formatTime(lead.time)} – {formatTime(lead.endTime)}
+                  {lead.booked && <BookingMark label="Booked" />}
+                </p>
+                <p>{lead.route ? lead.location : areaLabel(lead.region, lead.subRegion)}</p>
+                <div>
+                  <Directions
+                    className="primary"
+                    name={lead.route ? lead.route.from : itemTitle(lead)}
+                    address={lead.route ? undefined : lead.location || lead.region}
+                  />
+                  <button type="button" className="outline-new" onClick={() => details(lead.id)}>
+                    Details
+                  </button>
+                </div>
+              </section>
+            )}
+            {rest.length > 0 && <h3>Later today</h3>}
+            {rest.map((visit) => (
+              <button key={visit.id} type="button" className="next-row" onClick={() => details(visit.id)}>
+                <time>{formatTime(visit.time)}</time>
+                <Swatch item={visit} colors={colors} />
+                <span>
+                  <strong>{itemTitle(visit)}</strong>
+                  <small>{visit.route ? visit.location : areaLabel(visit.region, visit.subRegion)}</small>
+                </span>
+                {visit.booked && <BookingMark label="Booked" />}
+              </button>
+            ))}
+            {tonight && (
+              <>
+                <h3>Tonight</h3>
+                <div className="next-stay">
+                  <button type="button" className="next-row" onClick={() => details(tonight.id)}>
+                    <Swatch item={tonight} colors={colors} />
+                    <span>
+                      <strong>{itemTitle(tonight)}</strong>
+                      <small>{areaLabel(tonight.region, tonight.subRegion)}</small>
+                    </span>
+                    {tonight.booked && <BookingMark label="Booked" />}
+                  </button>
+                  <Directions
+                    className="outline-new"
+                    name={itemTitle(tonight)}
+                    address={tonight.location || tonight.region}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}

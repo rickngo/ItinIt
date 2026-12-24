@@ -22,7 +22,7 @@ export function CompactItem({
   night?: string;
   stayAction?: "Check in" | "Check out";
 }) {
-  const { canEdit, closeStops, dragProps, onEdit, openRegion, pick } = agenda;
+  const { canEdit, closeStops, dragProps, lifted, onEdit, openRegion, pick } = agenda;
   const icon =
     stayAction === "Check in"
       ? LogIn
@@ -58,6 +58,7 @@ export function CompactItem({
       className={`ag-chip ag-${item.category}`}
       style={itemColor(agenda, item)}
       data-ag-entry={item.id}
+      data-lifted={lifted === item.id}
       {...(stayAction !== "Check out" ? dragProps(item, night) : {})}
     >
       {canEdit ? (

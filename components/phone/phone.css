@@ -1,0 +1,374 @@
+/* The phone's header, sections, "next" bar and sheets. The itinerary's own phone styles are in components/agenda. */
+.phone-header {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--frame);
+  color: var(--frame-ink);
+}
+.phone-header:not(:has(.trip-art)) {
+  border-bottom: 1px solid var(--frame-line);
+}
+/* Only the hills, low behind the row, so that the title stays easy to read. */
+.phone-header > .trip-art {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 54px;
+  clip-path: inset(48% 0 0);
+  pointer-events: none;
+}
+.phone-header .mountains :is(circle, circle + path, g[color="var(--slate)"]) {
+  display: none;
+}
+.phone-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 54px;
+  padding: 0 6px 0 10px;
+}
+.phone-bar .trip-identity {
+  flex: 1;
+}
+.phone-bar .trip-identity h1 {
+  font: 580 1.25rem/1.2 var(--serif);
+  letter-spacing: -0.02em;
+}
+.phone-bar .trip-identity button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.phone-bar .trip-identity button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-bar svg {
+  flex: none;
+}
+.planner .phone-bar .tool,
+.phone-bar .resume-draft {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: var(--frame-ink);
+}
+.planner .phone-bar .tool:is(:enabled:hover, :has(+ :popover-open)) {
+  background: var(--frame-selected);
+  color: var(--frame-action);
+}
+.phone-bar .save-state {
+  color: var(--frame-muted);
+}
+.phone-bar .save-state[data-problem="true"] {
+  color: var(--frame-alert);
+}
+.phone-bar .plan-switch {
+  max-width: 34%;
+}
+.phone-bar .traveler-pill {
+  max-width: 100%;
+  padding-inline: 12px;
+  border-color: transparent;
+  background: var(--frame-selected);
+  color: var(--frame-ink);
+  font-size: 0.8125rem;
+}
+.phone-header :is(button):focus-visible:not([popover] *) {
+  outline-color: var(--frame-action);
+  outline-offset: -2px;
+}
+.view-menu.phone-menu {
+  width: 208px;
+  max-height: calc(100dvh - 80px);
+  padding: 6px;
+}
+.phone-menu .recovery {
+  display: contents;
+}
+.phone-menu .recovery .activity-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 9px;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: inherit;
+}
+.phone-menu .recovery .activity-link span {
+  display: inline;
+}
+
+.date-strip {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 0 8px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.date-strip button {
+  flex: 1 0 46px;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 5px 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--frame-muted);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+.date-strip b {
+  color: var(--frame-ink);
+  font: 600 1.25rem/1.1 var(--serif);
+}
+.date-strip [data-today="true"] b {
+  color: var(--frame-today);
+}
+.date-strip button[aria-current] {
+  background: var(--frame-selected);
+  color: var(--frame-ink);
+}
+
+@media (max-width: 600px) {
+  .planner {
+    margin: 0;
+    height: 100dvh;
+    border: 0;
+  }
+  .planner > .tabs {
+    flex: none;
+    gap: 0;
+    padding: 4px 6px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .planner > .tabs button {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 48px;
+    padding: 6px 0;
+    border: 0;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+  .planner > .tabs button[aria-current] {
+    background: var(--selected);
+    color: var(--action);
+  }
+  .pill-choices button {
+    min-height: 44px;
+    font-size: 0.875rem;
+  }
+
+  /* Details, forms and questions all slide up from the bottom, over the page. */
+  .activity-panel:not([hidden]),
+  .itinerary:not([hidden]) ~ .activity-panel:not([hidden]),
+  .dialog[open],
+  #view-settings {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: var(--radius-popup) var(--radius-popup) 0 0;
+    background: var(--paper);
+    box-shadow: 0 -8px 30px rgb(10 25 35 / 18%);
+  }
+  .activity-panel:not([hidden]) {
+    z-index: 21;
+    height: 86dvh;
+    padding-inline: 16px;
+  }
+  .dialog[open],
+  #view-settings {
+    max-height: 86dvh;
+  }
+  .panel-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgb(15 25 35 / 50%);
+  }
+  /* Every section starts at the same place, with its search on a line of its own. */
+  .activity-controls,
+  .activity-collection .activity-controls,
+  .ideas.full,
+  .collection-view .logistics {
+    padding: 12px 16px;
+  }
+  .collection-view .collection-title h2,
+  .activity-collection .collection-title h2 {
+    font-size: 1.25rem;
+  }
+  .activity-controls .activity-toolbar > .search-input,
+  .activity-controls .activity-toolbar > .quick-activity,
+  .collection-view .list-tools > .search-input {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .activity-controls,
+  .activity-collection .activity-controls {
+    max-height: none;
+  }
+  .collection-view :is(.activity-toolbar, .list-tools) > .view-menu-button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .collection-view .view-menu-text {
+    display: none;
+  }
+  .panel-heading .icon,
+  .dialog-header-actions .icon {
+    width: 44px;
+    height: 44px;
+  }
+  .activity-panel .form :is(input, select, textarea):not([type="checkbox"]) {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .activity-panel:not([hidden]),
+  .dialog[open],
+  #view-settings:popover-open {
+    animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .panel-scrim {
+    animation: scrim-in 0.2s;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.next-up {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 14px 4px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.next-up > svg {
+  flex: none;
+  color: var(--muted);
+}
+:is(.next-up, .next-row) > span:not(.category-icon, .booking-mark) {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+:is(.next-up, .next-row, .next-lead) small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+:is(.next-up, .next-row) strong {
+  display: block;
+  overflow: hidden;
+  font: var(--place);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.next-sheet {
+  padding: 16px;
+}
+.next-sheet > h3 {
+  margin: 16px 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.next-lead {
+  padding: 14px 16px 16px;
+  border-radius: var(--radius);
+  background: var(--ag-tint);
+}
+.next-lead h3 {
+  margin: 6px 0 4px;
+  font: 600 1.5rem/1.15 var(--serif);
+  letter-spacing: -0.02em;
+}
+.next-lead p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.next-lead .booking-mark {
+  margin-left: 6px;
+}
+.next-lead div {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.next-lead div > *,
+.next-stay a {
+  text-decoration: none;
+}
+.next-lead div > *,
+.next-stay .outline-new {
+  min-height: 44px;
+}
+.next-lead div > * {
+  flex: 1;
+}
+.next-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.next-row time {
+  width: 60px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.next-stay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

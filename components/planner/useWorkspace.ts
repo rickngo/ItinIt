@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from "react";
 import { isCalendarDate } from "@/lib/model";
 import type { LibrarySection } from "../library/Library";
-import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
 import { libraryWidth, navigation, railWidth, timeGutter } from "./workspaceLayout";
 
@@ -49,8 +48,7 @@ function read(value: string | null): Preferences {
   };
 }
 
-export function useWorkspace(key: string, compact: boolean) {
-  const [drawer, setDrawer] = useScoped(key, false);
+export function useWorkspace(key: string) {
   const stored = useStored(key);
   const current = useMemo(() => read(stored.value), [stored.value]);
   const change = (update: (current: Preferences) => Partial<Preferences>) =>
@@ -61,12 +59,10 @@ export function useWorkspace(key: string, compact: boolean) {
 
   return {
     day: current.day,
-    section: compact && current.section === "all" ? "activity" : current.section,
-    open: compact ? drawer : !current.collapsed,
+    section: current.section,
+    open: !current.collapsed,
     focus: (day: string) => void change(() => ({ day })),
     select: (section: LibraryType) => void change(() => ({ section })),
-    toggle: () =>
-      compact ? setDrawer(!drawer) : void change(({ collapsed }) => ({ collapsed: !collapsed })),
-    closeDrawer: () => setDrawer(false),
+    toggle: () => void change(({ collapsed }) => ({ collapsed: !collapsed })),
   };
 }

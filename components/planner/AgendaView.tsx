@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { journeysFor, tripDays } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
@@ -26,6 +25,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
     group,
     identity,
     interest,
+    jump,
     move,
     openJourney,
     overview,
@@ -43,115 +43,89 @@ export function AgendaView({ planner }: { planner: Planner }) {
     workingDay,
     workspace,
   } = planner;
-  const sidebarToggle = useRef<HTMLButtonElement>(null);
   const days = tripDays(trip);
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
-      <div className="agenda-tools">
-        <div className="board-heading">
-          {!agenda.review && (
-            <div className="tools">
-              <button
-                className="tool"
-                ref={sidebarToggle}
-                aria-label={workspace.open ? "Collapse sidebar" : "Show sidebar"}
-                data-hint={workspace.open ? "Collapse sidebar" : "Show sidebar"}
-                aria-expanded={workspace.open}
-                aria-controls="planning-sidebar"
-                onClick={() => {
-                  group.cancel();
-                  workspace.toggle();
-                }}
-              >
-                {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
-              </button>
-              <SelectButton selection={group} disabled={disabled} />
-              <button
-                type="button"
-                className="tool"
-                aria-label="Add transport"
-                data-hint="Add transport"
-                disabled={disabled || group.active}
-                draggable={!disabled && !group.active && !agenda.list}
-                onDragStart={(event) => startDraftDrag(event, "transport")}
-                onClick={() => openJourney()}
-              >
-                <TrainPlus size={16} />
-              </button>
-              <button
-                type="button"
-                className="tool"
-                aria-label="Plan separately"
-                data-hint="Plan separately"
-                disabled={disabled || group.active}
-                draggable={!disabled && !group.active && !agenda.list}
-                onDragStart={(event) => startDraftDrag(event, "split")}
-                onClick={() => show({ kind: "split", base: trip })}
-              >
-                <SplitDown size={16} />
-              </button>
+      {/* A phone keeps these in its header, apart from what to do with a selection. */}
+      {compact ? (
+        <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
+      ) : (
+        <div className="agenda-tools">
+          <div className="board-heading">
+            {!agenda.review && (
+              <div className="tools">
+                <button
+                  className="tool"
+                  aria-label={workspace.open ? "Collapse sidebar" : "Show sidebar"}
+                  data-hint={workspace.open ? "Collapse sidebar" : "Show sidebar"}
+                  aria-expanded={workspace.open}
+                  aria-controls="planning-sidebar"
+                  onClick={() => {
+                    group.cancel();
+                    workspace.toggle();
+                  }}
+                >
+                  {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+                </button>
+                <SelectButton selection={group} disabled={disabled} />
+                <button
+                  type="button"
+                  className="tool"
+                  aria-label="Add transport"
+                  data-hint="Add transport"
+                  disabled={disabled || group.active}
+                  draggable={!disabled && !group.active && !agenda.list}
+                  onDragStart={(event) => startDraftDrag(event, "transport")}
+                  onClick={() => openJourney()}
+                >
+                  <TrainPlus size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="tool"
+                  aria-label="Plan separately"
+                  data-hint="Plan separately"
+                  disabled={disabled || group.active}
+                  draggable={!disabled && !group.active && !agenda.list}
+                  onDragStart={(event) => startDraftDrag(event, "split")}
+                  onClick={() => show({ kind: "split", base: trip })}
+                >
+                  <SplitDown size={16} />
+                </button>
+              </div>
+            )}
+            {tab === "agenda" && (
+              <div className="toolbar-middle">
+                {group.active ? (
+                  <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
+                ) : (
+                  <ProfileSwitch planner={planner} />
+                )}
+              </div>
+            )}
+            <div className="tools view-tools">
+              {overview && <span className="overview-label">Read only</span>}
+              <AgendaControls settings={agenda} colors={colors} onReview={() => review(!agenda.review)} />
             </div>
-          )}
-          {tab === "agenda" && (
-            <div className="toolbar-middle">
-              {group.active ? (
-                <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
-              ) : (
-                <ProfileSwitch planner={planner} />
-              )}
-            </div>
-          )}
-          <div className="tools view-tools">
-            {overview && <span className="overview-label">Read only</span>}
-            <AgendaControls settings={agenda} colors={colors} onReview={() => review(!agenda.review)} />
           </div>
         </div>
-      </div>
+      )}
       <div className="board-layout">
-        <aside
-          inert={group.active && tab === "agenda"}
-          id="planning-sidebar"
-          aria-label="Planning sidebar"
-          hidden={!workspace.open || agenda.review}
-          onKeyDown={(event) => {
-            if (
-              compact &&
-              event.key === "Escape" &&
-              !event.defaultPrevented &&
-              !event.currentTarget.querySelector(":popover-open")
-            ) {
-              workspace.toggle();
-              sidebarToggle.current?.focus();
-            }
-          }}
-        >
-          {compact && (
-            <div className="toggle" role="group" aria-label="Sidebar collection">
-              {(
-                [
-                  ["activity", "Activities"],
-                  ["hotel", "Stays"],
-                  ["transport", "Transport"],
-                ] as const
-              ).map(([section, label]) => (
-                <button
-                  key={section}
-                  aria-label={label + " in sidebar"}
-                  aria-pressed={workspace.section === section}
-                  onClick={() => workspace.select(section)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-          {tab === "agenda" && workspace.open && (
-            <PlannerLibrary
-              planner={planner}
-              section={workspace.section === "all" ? "activity" : workspace.section}
-            />
-          )}
-        </aside>
+        {!compact && (
+          <aside
+            inert={group.active && tab === "agenda"}
+            id="planning-sidebar"
+            aria-label="Planning sidebar"
+            hidden={!workspace.open || agenda.review}
+          >
+            {tab === "agenda" && workspace.open && (
+              <PlannerLibrary
+                planner={planner}
+                section={workspace.section === "all" ? "activity" : workspace.section}
+              />
+            )}
+          </aside>
+        )}
         <div className="calendar-wrap">
           <Agenda
             key={trip.id}
@@ -193,7 +167,12 @@ export function AgendaView({ planner }: { planner: Planner }) {
             onEdit={edit}
             onAdd={add}
             onMove={move}
-            onResize={resize}
+            onResize={(id, end) => void resize(id, { end })}
+            onResizeStart={(id, start) => void resize(id, { start })}
+            onOpenDay={(day) => {
+              agenda.change({ phoneView: "One day" });
+              jump(day);
+            }}
           />
         </div>
       </div>

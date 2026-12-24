@@ -1,0 +1,248 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import { copyTrip, open, read, test } from "./app";
+import { sampleTrip } from "../lib/sampleTrip";
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
+const day = (page: Page, date: string) => page.locator(`[data-ag-day="${date}"]`);
+const visit = (page: Page, name: string) =>
+  page.locator(".ag-scroll").getByRole("button", { name: new RegExp("^" + name + ",") });
+const card = (page: Page, name: string) =>
+  page
+    .locator(".ag-scroll [data-ag-entry]")
+    .filter({ has: page.getByRole("button", { name: new RegExp("^" + name + ",") }) })
+    .last();
+const strip = (page: Page) => page.getByRole("navigation", { name: "Days" });
+const sheet = (page: Page) => page.getByRole("dialog");
+
+async function choose(page: Page, view: "Whole trip" | "One day" | "Three days") {
+  await page.getByRole("button", { name: /^View:/ }).tap();
+  await button(page, view).tap();
+  await expect(button(page, "View: " + view)).toBeVisible();
+}
+
+type Point = { x: number; y: number };
+
+/** One finger on the screen. */
+async function finger(page: Page) {
+  const client = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: Point[]) =>
+    client.send("Input.dispatchTouchEvent", { type, touchPoints });
+  let at: Point;
+  return {
+    press: (point: Point) => send("touchStart", [(at = point)]),
+    async slide(to: Point) {
+      const from = at;
+      for (let step = 1; step <= 8; step++) {
+        at = { x: from.x + ((to.x - from.x) * step) / 8, y: from.y + ((to.y - from.y) * step) / 8 };
+        await send("touchMove", [at]);
+      }
+    },
+    lift: () => send("touchEnd", []),
+  };
+}
+
+async function middle(target: Locator): Promise<Point> {
+  const box = (await target.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Hold a plan until it lifts, then take it to another place and let go. */
+async function carry(page: Page, name: string, to: (from: Point) => Point | Promise<Point>) {
+  await card(page, name).scrollIntoViewIfNeeded();
+  const from = await middle(card(page, name));
+  const touch = await finger(page);
+  await touch.press(from);
+  await expect(page.locator(".ag-ghost-card > *")).toBeVisible();
+  await touch.slide(await to(from));
+  return touch;
+}
+
+const hour = async (page: Page) => {
+  const tops = await page
+    .locator(".ag-tick")
+    .evaluateAll((ticks) => ticks.slice(1, 3).map((tick) => tick.getBoundingClientRect().top));
+  return tops[1]! - tops[0]!;
+};
+
+test("the whole trip opens first, and each view keeps the day", async ({ page }) => {
+  await open(page);
+  await expect(button(page, "View: Whole trip")).toBeVisible();
+  await expect(visit(page, "Morning coffee")).toBeInViewport();
+  await strip(page)
+    .getByRole("button", { name: /Apr(il)? 8/ })
+    .tap();
+  await expect(visit(page, "Philosopher’s Path")).toBeInViewport();
+  await choose(page, "One day");
+  await expect(visit(page, "Philosopher’s Path")).toBeInViewport();
+  await expect(visit(page, "Uji tea houses")).not.toBeInViewport();
+  await choose(page, "Three days");
+  await expect(visit(page, "Philosopher’s Path")).toBeInViewport();
+  await expect(visit(page, "Uji tea houses")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  // The choice stays on this device.
+  await page.reload();
+  await expect(button(page, "View: Three days")).toBeVisible();
+  await page.locator('[data-ag-header="2027-04-06"]').getByRole("button").first().tap();
+  await expect(button(page, "View: One day")).toBeVisible();
+  await expect(visit(page, "Bamboo grove walk")).toBeInViewport();
+});
+
+test("visits and stays change in a sheet with their fields", async ({ page }) => {
+  await open(page);
+  await visit(page, "Morning coffee").tap();
+  await sheet(page).getByLabel("Day", { exact: true }).fill("2027-04-08");
+  await sheet(page).getByLabel("Start time").fill("07:00");
+  await sheet(page).getByLabel("End time").fill("07:30");
+  await button(page, "Save changes").tap();
+  await expect(
+    day(page, "2027-04-08").getByRole("button", { name: /Morning coffee.*7:00–7:30 AM/ }),
+  ).toBeInViewport();
+  const nights = page.getByRole("button", { name: /^(Check in )?Hana House$/ });
+  await expect(nights).toHaveCount(5);
+  await nights.first().tap();
+  await sheet(page).getByLabel("Checkout").fill("2027-04-09");
+  await button(page, "Save changes").tap();
+  await page.getByRole("button", { name: /^(Confirm|Keep)/ }).tap();
+  await expect(nights).toHaveCount(4);
+});
+
+test("a swipe scrolls the plan and moves nothing", async ({ page }) => {
+  await open(page);
+  await choose(page, "One day");
+  const from = await middle(card(page, "Lunch at Nishiki Market"));
+  const before = from.y;
+  const touch = await finger(page);
+  await touch.press(from);
+  await touch.slide({ x: from.x, y: from.y - 200 });
+  await touch.lift();
+  await expect
+    .poll(async () => (await middle(card(page, "Lunch at Nishiki Market"))).y)
+    .toBeLessThan(before - 100);
+  expect((await read(page)).visits).toEqual(
+    sampleTrip.visits.map((v) => expect.objectContaining({ time: v.time })),
+  );
+});
+
+test("holding a plan lifts it to another time, and Undo puts it back", async ({ page }) => {
+  await open(page);
+  await choose(page, "One day");
+  const height = await hour(page);
+  const touch = await carry(page, "Morning coffee", ({ x, y }) => ({ x, y: y + height }));
+  await touch.lift();
+  await expect(visit(page, "Morning coffee")).toHaveAccessibleName(/9:00–10:00 AM/);
+  await button(page, "Undo").tap();
+  await expect(visit(page, "Morning coffee")).toHaveAccessibleName(/8:00–9:00 AM/);
+});
+
+test("a lifted plan reaches the next day at the side of the screen", async ({ page }) => {
+  await open(page);
+  await choose(page, "One day");
+  const touch = await carry(page, "Morning coffee", ({ y }) => ({ x: 385, y }));
+  await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.9 });
+  // That day is free before eight.
+  await touch.slide({ x: 220, y: 300 });
+  await touch.lift();
+  await expect(day(page, "2027-04-06").getByRole("button", { name: /^Morning coffee,/ })).toBeVisible();
+});
+
+test("three days show side by side, and a plan moves between them", async ({ page }) => {
+  await open(page);
+  await choose(page, "Three days");
+  const touch = await carry(page, "Kiyomizu-dera", async ({ x }) => ({
+    x: x + 228,
+    y: (await middle(page.locator(".ag-tick", { hasText: "5 PM" }))).y,
+  }));
+  await touch.lift();
+  await expect(day(page, "2027-04-07").getByRole("button", { name: /^Kiyomizu-dera,/ })).toBeVisible();
+});
+
+test("the edges of a held plan change when it starts and ends", async ({ page }) => {
+  await open(page);
+  await choose(page, "One day");
+  const coffee = visit(page, "Kiyomizu-dera");
+  const edge = (name: string) => button(page, name + " Kiyomizu-dera");
+  await expect(edge("Resize")).toBeHidden();
+  const touch = await carry(page, "Kiyomizu-dera", (from) => from);
+  await touch.lift();
+  const height = await hour(page);
+  for (const [name, by] of [
+    ["Resize", 0.5],
+    ["Change start of", -1],
+  ] as const) {
+    const from = await middle(edge(name));
+    await touch.press(from);
+    await touch.slide({ x: from.x, y: from.y + height * by });
+    await touch.lift();
+    await expect(coffee).toHaveAccessibleName(by > 0 ? /10:00 AM–12:00 PM/ : /9:00 AM–12:00 PM/);
+  }
+  // A tap elsewhere puts the edges away and does nothing else.
+  await page.touchscreen.tap(300, 700);
+  await expect(edge("Resize")).toBeHidden();
+  await expect(sheet(page)).toBeHidden();
+});
+
+test("in the whole trip, a plan moves into free time or onto a day", async ({ page }) => {
+  await open(page);
+  let touch = await carry(page, "Morning coffee", ({ x, y }) => ({ x, y: y + 200 }));
+  const gap = page.locator('[data-ag-day="2027-04-05"] .ag-gap').nth(2);
+  await touch.slide(await middle(gap));
+  await touch.lift();
+  await expect(visit(page, "Morning coffee")).toHaveAccessibleName(/11:30 AM–12:30 PM/);
+  await strip(page)
+    .getByRole("button", { name: /Apr(il)? 6/ })
+    .tap();
+  touch = await carry(page, "Train to Arashiyama", (from) => from);
+  await touch.slide(await middle(page.locator('[data-ag-header="2027-04-06"]')));
+  await touch.lift();
+  await expect.poll(async () => (await read(page)).dayIdeas.length).toBe(2);
+});
+
+test("what comes next shows only during the trip, with the way there", async ({ page }) => {
+  await open(page);
+  await expect(visit(page, "Morning coffee")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Next/ })).toHaveCount(0);
+  // 11:50 in the morning in Kyoto, on the first day.
+  await page.clock.setFixedTime(new Date("2027-04-05T02:50:00Z"));
+  await page.reload();
+  await page.getByRole("button", { name: /^Next.*Lunch at Nishiki Market/ }).tap();
+  await expect(sheet(page).getByRole("link", { name: "Directions" }).first()).toHaveAttribute(
+    "href",
+    /google\.com\/maps.*Nishiki/,
+  );
+  await expect(sheet(page)).toContainText(/Later today.*Walk through Gion.*Tonight.*Hana House/s);
+  await sheet(page).getByRole("button", { name: "Details" }).tap();
+  await expect(sheet(page).getByLabel("Start time")).toHaveValue("12:30");
+  await expect(sheet(page).getByRole("link", { name: "Directions" })).toBeVisible();
+});
+
+test("during the trip it opens on today", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-04-08T00:30:00Z"));
+  await open(page);
+  await expect(visit(page, "Philosopher’s Path")).toBeInViewport();
+  await expect(visit(page, "Morning coffee")).not.toBeInViewport();
+});
+
+test("selecting plans moves nothing", async ({ page }) => {
+  await open(page);
+  const before = await middle(visit(page, "Kiyomizu-dera"));
+  await button(page, "More").tap();
+  await button(page, "Select").tap();
+  await visit(page, "Kiyomizu-dera").tap();
+  const actions = page.getByRole("group", { name: "Selection actions" });
+  await expect(actions).toContainText("1 selected");
+  expect(await middle(visit(page, "Kiyomizu-dera"))).toEqual(before);
+  await actions.getByRole("button", { name: "Cancel" }).tap();
+  await expect(actions).toBeHidden();
+});
+
+test("a trip with several travelers fits in the header", async ({ page }) => {
+  const trip = copyTrip(sampleTrip);
+  trip.title = "Kyoto in Spring with everyone from home";
+  await open(page, trip);
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expect(button(page, "More")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

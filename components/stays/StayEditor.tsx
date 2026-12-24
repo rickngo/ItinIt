@@ -79,6 +79,7 @@ export default function StayEditor(props: StayFormProps) {
         close={close}
         dirty={editor.dirty}
         remove={original && (() => setDeleting(true))}
+        place={trip.activities.find((hotel) => hotel.id === original?.activityId)}
         disabled={busy}
       />
       <form

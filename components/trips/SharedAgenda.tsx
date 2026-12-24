@@ -5,6 +5,7 @@ import type { SharedPlan, TravelClock, Trip } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import { designColors } from "../ui/CategoryColors";
+import { usePhone } from "../ui/useMedia";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
 // Choices apply only to their own period. The server sends anonymous schedules,
@@ -39,7 +40,7 @@ export default function SharedAgenda({
     };
   });
   const shown = { ...trip, splits, visits: trip.visits.filter((v) => !hidden.has(v.id)) };
-  const settings = useAgendaSettings(trip, "share", { ownClock: clock });
+  const settings = useAgendaSettings(trip, "share", { ownClock: clock, phone: usePhone() });
   return (
     <ReadOnlyTrip
       trip={trip}

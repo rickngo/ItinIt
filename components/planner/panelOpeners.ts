@@ -15,7 +15,6 @@ import { blankItem } from "../ui/items";
 import type { Overlay } from "./overlay";
 import type { PlannerTab } from "./usePlanner";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
-import { useWorkspace } from "./useWorkspace";
 
 /** Opens the form, panel or dialog for something on the trip. */
 export function panelOpeners({
@@ -27,7 +26,6 @@ export function panelOpeners({
   workingDay,
   group,
   panels,
-  workspace,
   open,
   setError,
   setResult,
@@ -41,13 +39,11 @@ export function panelOpeners({
   workingDay: string;
   group: Selection;
   panels: ReturnType<typeof useVisitPanels>;
-  workspace: ReturnType<typeof useWorkspace>;
   open: (overlay: Overlay) => void;
   setError: (error: null) => void;
   setResult: (text: string) => void;
 }) {
   function openStay(day: string, property?: string, existing?: ItemDraft, dates?: Dates, name = "") {
-    workspace.closeDrawer();
     const initial = existing ?? {
       ...blankItem(day, null, "hotel"),
       activityId: property,
@@ -88,7 +84,6 @@ export function panelOpeners({
     open(m);
   };
   function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Route) {
-    workspace.closeDrawer();
     setError(null);
     setResult("");
     const first = journey && transportLeg(trip, journey.legs[0]!);

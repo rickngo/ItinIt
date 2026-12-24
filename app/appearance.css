@@ -34,25 +34,25 @@
   --frame-selected: var(--selected);
   --frame-line: var(--line);
   --frame-alert: var(--alert);
+  --frame-today: var(--action);
 }
-/* Daybreak frames the desktop workspace in the swallow's deep blue. */
-@media (min-width: 601px) {
-  :root:not([data-design="rosewood"], [data-design="explorer"]):has(.planner) {
-    --frame: light-dark(#173a52, #0f2b3f);
-    --frame-ink: #fff;
-    --frame-muted: #b9cbd8;
-    --frame-action: #fff;
-    --frame-selected: rgb(255 255 255 / 14%);
-    --frame-line: rgb(255 255 255 / 18%);
-    --frame-alert: #ffb8ac;
-    --art-paper: var(--frame);
-    --sun: #ee8a5b;
-    --haze: light-dark(#214a64, #183a52);
-    --ridge: light-dark(#28536e, #1f4560);
-    --mist: light-dark(#1f4761, #17384e);
-    --slate: light-dark(#5b88a3, #4c7690);
-    --forest: light-dark(#0f2b3f, #081d2c);
-  }
+/* Daybreak frames the workspace in the swallow's deep blue. */
+:root:not([data-design="rosewood"], [data-design="explorer"]):has(.planner) {
+  --frame: light-dark(#173a52, #0f2b3f);
+  --frame-ink: #fff;
+  --frame-muted: #b9cbd8;
+  --frame-action: #fff;
+  --frame-selected: rgb(255 255 255 / 14%);
+  --frame-line: rgb(255 255 255 / 18%);
+  --frame-alert: #ffb8ac;
+  --frame-today: #ffb48f;
+  --art-paper: var(--frame);
+  --sun: #ee8a5b;
+  --haze: light-dark(#214a64, #183a52);
+  --ridge: light-dark(#28536e, #1f4560);
+  --mist: light-dark(#1f4761, #17384e);
+  --slate: light-dark(#5b88a3, #4c7690);
+  --forest: light-dark(#0f2b3f, #081d2c);
 }
 :root[data-design="rosewood"] {
   --paper: light-dark(#fffdf9, #251d28);
@@ -350,19 +350,6 @@ button.settings-row:hover .settings-value {
     padding: 7px 15px;
   }
 }
-@media (max-width: 600px) {
-  .wordmark {
-    font-size: 1.5rem;
-  }
-  .wordmark svg {
-    width: 26px;
-  }
-  #view-settings {
-    right: 12px;
-    --menu-top: 148px;
-  }
-}
-
 @media (min-width: 601px) {
   .planner #planning-sidebar {
     background: var(--sidebar);

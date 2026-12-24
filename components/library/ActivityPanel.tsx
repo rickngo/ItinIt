@@ -13,7 +13,9 @@ import {
 } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
 import { DeleteDialogAction } from "../ui/Dialog";
+import { Directions } from "../ui/Directions";
 import { RemoveDialog } from "../ui/RemoveDialog";
+import { usePhone } from "../ui/useMedia";
 import { PausedDraftsRow } from "../planner/PausedDrafts";
 import { ActivityField, ActivityFieldSet, SaveFeedback } from "./ActivityFields";
 import { bookedActivity, mismatchedActivity, placedActivityIds, placementLabel } from "./activityRows";
@@ -26,6 +28,7 @@ export function PanelHeader({
   removeLabel = "Remove from itinerary",
   dirty,
   disabled,
+  place,
 }: {
   title: string;
   close: () => void;
@@ -33,11 +36,15 @@ export function PanelHeader({
   removeLabel?: string;
   dirty?: boolean;
   disabled: boolean;
+  /** Where the visit is. A phone offers the way there. */
+  place?: { name: string; address?: string };
 }) {
+  const phone = usePhone();
   return (
     <>
       <header className="panel-heading">
         <h2>{title}</h2>
+        {phone && place && <Directions icon className="icon" name={place.name} address={place.address} />}
         {remove && <DeleteDialogAction label={removeLabel} disabled={disabled} onClick={remove} />}
         <button
           type="button"
@@ -110,6 +117,7 @@ export default function ActivityPanel({
         close={close}
         remove={() => setDeleting(true)}
         removeLabel="Delete from library"
+        place={activity}
         disabled={busy}
       />
       <SaveFeedback activity={activity} edits={edits} busy={busy} />

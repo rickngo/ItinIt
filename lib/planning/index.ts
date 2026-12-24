@@ -12,7 +12,7 @@ export {
   moveSplit,
   resizeSplit,
 } from "./splits";
-export { applyItem, moveEntry, deleteEntry } from "./entries";
+export { applyItem, moveEntry, startEntry, deleteEntry } from "./entries";
 export { saveStay, changeNight } from "./stays";
 export { saveMode, type LegPlan, saveJourney } from "./journeys";
 export {

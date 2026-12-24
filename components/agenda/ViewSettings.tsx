@@ -9,8 +9,28 @@ import { type AgendaSettings, type Controls, densities, zooms } from "./AgendaSe
 
 type Page = { title: string; content: ReactNode; back: () => void };
 
+type Props = { settings: Controls; colors: Palette };
+
+/** The button for the agenda's settings, and their window. */
+export function ViewSettings(props: Props) {
+  return (
+    <>
+      <button
+        type="button"
+        className="tool view-settings-toggle"
+        aria-label="View settings"
+        data-hint="View settings"
+        popoverTarget="view-settings"
+      >
+        <Settings size={16} />
+      </button>
+      <ViewSettingsWindow {...props} />
+    </>
+  );
+}
+
 /** The agenda's settings. A page replaces the list until the traveler applies it or goes back. */
-export function ViewSettings({ settings, colors }: { settings: Controls; colors: Palette }) {
+export function ViewSettingsWindow({ settings, colors }: Props) {
   const page = openPage(settings, colors);
   const menu = useRef<HTMLElement>(null);
   const opened = useRef<string>(undefined);
@@ -23,15 +43,6 @@ export function ViewSettings({ settings, colors }: { settings: Controls; colors:
   }, [title]);
   return (
     <>
-      <button
-        type="button"
-        className="tool view-settings-toggle"
-        aria-label="View settings"
-        data-hint="View settings"
-        popoverTarget="view-settings"
-      >
-        <Settings size={16} />
-      </button>
       <section
         ref={menu}
         onToggle={(event) => {
@@ -87,20 +98,23 @@ function Rows({ settings: s }: { settings: Controls }) {
   const names = useItineraryNames();
   return (
     <div className="settings-group">
-      <label className="settings-row">
-        <span>Visible days</span>
-        <select
-          aria-label="Visible days"
-          value={s.days}
-          onChange={(e) => s.change({ days: e.target.value as AgendaSettings["days"] })}
-        >
-          {densities.map((n) => (
-            <option key={n} value={n}>
-              {n === "Auto" ? n : n + (n === "1" ? " day" : " days")}
-            </option>
-          ))}
-        </select>
-      </label>
+      {/* A phone chooses its days in the View menu. */}
+      {!s.phone && (
+        <label className="settings-row">
+          <span>Visible days</span>
+          <select
+            aria-label="Visible days"
+            value={s.days}
+            onChange={(e) => s.change({ days: e.target.value as AgendaSettings["days"] })}
+          >
+            {densities.map((n) => (
+              <option key={n} value={n}>
+                {n === "Auto" ? n : n + (n === "1" ? " day" : " days")}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {!s.list && (
         <label className="settings-row">
           <span>Grid zoom</span>

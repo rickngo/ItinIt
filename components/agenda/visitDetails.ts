@@ -14,17 +14,19 @@ import {
 import { zoneName } from "@/lib/timeZones";
 import { categoryNames } from "../ui/items";
 import { visitBookingLabel } from "./AgendaCard";
-import { type Positioned, rangeLabel, type Span } from "./agendaLayout";
+import { clockLabel, type Positioned, rangeLabel, type Span } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
 /** Everything a visit's card says, also as the one label that screen readers get. */
-export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitItem>>, end: number) {
+export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitItem>>) {
   const { cards, interest, labels, onEdit, selfId, trip } = agenda;
   const { clock, clockChanges } = agenda;
   const { item } = span;
   const landing = span.endpoint === "arrival";
   const shownTime =
-    landing && item.arrival ? formatTime(localEndpoint(item.arrival).time) : rangeLabel(span.start, end);
+    landing && item.arrival ? formatTime(localEndpoint(item.arrival).time) : rangeLabel(span.start, span.end);
+  // Three days on a phone leave room for the start alone. The label still says the whole time.
+  const narrow = agenda.settings.phone && !agenda.list && agenda.settings.days !== "1";
   const cardZone = landing ? item.arrival?.zone : item.agendaZone;
   // Someone is elsewhere, so the calendar around this plan shows another time.
   const elsewhere =
@@ -65,7 +67,9 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitIte
           route: item.route ? location : title,
           departure: endpointLabel(item.departure),
           arrival: endpointLabel(item.arrival),
-          clocks: `${formatTime(localEndpoint(item.departure).time)} → ${formatTime(localEndpoint(item.arrival).time)}`,
+          clocks: narrow
+            ? formatTime(localEndpoint(item.departure).time)
+            : `${formatTime(localEndpoint(item.departure).time)} → ${formatTime(localEndpoint(item.arrival).time)}`,
           duration: elapsedTime(item.departure, item.arrival),
           differentClocks:
             item.departure.zone !== item.arrival.zone ||
@@ -97,7 +101,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span<VisitIte
     .join(", ");
   return {
     title,
-    time,
+    time: narrow && !landing ? clockLabel(span.start) : time,
     location,
     decision,
     bookingLabel,

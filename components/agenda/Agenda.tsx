@@ -1,19 +1,21 @@
 "use client";
 
-import { type CSSProperties, useRef } from "react";
+import type { CSSProperties } from "react";
 import { formatTime } from "@/lib/model";
-import { useExpandingCardNames } from "../ui/ExpandingNames";
+import { AgendaBoard } from "./AgendaBoard";
 import { cardSettings } from "./AgendaCard";
 import { AgendaHeader } from "./AgendaHeader";
 import { initialSettings } from "./AgendaSettings";
 import { AnytimeRow, ClockRow } from "./AgendaStrips";
 import { DayColumn } from "./DayColumn";
+import { TripList } from "./TripList";
 import { minuteTime } from "./agendaLayout";
-import type { AgendaProps } from "./agendaProps";
-import { useAgenda } from "./useAgenda";
+import type { AgendaOptions, AgendaProps } from "./agendaProps";
+import { useCalendar } from "./useAgenda";
 import "./agenda.css";
+import "./phone-agenda.css";
 
-/** The trip as a calendar, or as a list of each day. */
+/** The itinerary: a calendar or a list of each day, and on a phone also the whole trip as one list. */
 export default function Agenda({
   colors = {},
   readOnly = false,
@@ -23,92 +25,44 @@ export default function Agenda({
   cards = cardSettings.parse({}),
   ...props
 }: AgendaProps) {
-  const board = useRef<HTMLElement>(null);
-  const cardName = useExpandingCardNames(board);
-  const agenda = useAgenda({ ...props, colors, readOnly, saving, overview, settings, cards });
-  const {
-    dayAgenda,
-    hasFlexible,
-    hourHeight,
-    hours,
-    clockChanges,
-    list,
-    rememberClickedDay,
-    scrollRef,
-    scrollWhileDragging,
-    setDropTarget,
-    stopEdgeScroll,
-    stopPaging,
-    followScroll,
-    trip,
-    widths,
-  } = agenda;
+  const options = { ...props, colors, readOnly, saving, overview, settings, cards };
+  return settings.phone && settings.list ? <TripList {...options} /> : <Calendar {...options} />;
+}
 
+/** The days beside each other, as a grid of hours or as a list each. */
+function Calendar(props: AgendaOptions) {
+  const agenda = useCalendar(props);
+  const { clockChanges, dayAgenda, hasFlexible, hourHeight, hours, list, settings, widths } = agenda;
   return (
-    <section
-      ref={board}
-      className={`ag-board${list ? " ag-list" : ""}`}
-      data-density={settings.days}
-      data-overview={overview}
-      aria-label={`${trip.title} daily agenda`}
-      aria-busy={saving || undefined}
+    <AgendaBoard
+      agenda={agenda}
+      label="Scroll through trip days and hours"
+      style={
+        {
+          "--ag-hour": hourHeight + "px",
+          "--ag-days": settings.days === "Auto" ? 5 : Number(settings.days),
+          "--ag-columns": widths.map((width) => `minmax(${width}, 1fr)`).join(" "),
+          "--ag-grid-min": `calc(var(--ag-gutter) + ${widths.join(" + ")})`,
+        } as CSSProperties
+      }
     >
-      <div
-        className="ag-scroll"
-        ref={scrollRef}
-        inert={saving}
-        onScroll={(event) => followScroll(event.currentTarget)}
-        onScrollEnd={stopPaging}
-        onWheel={stopPaging}
-        onPointerDown={(event) => {
-          if (!(event.target as Element).closest(".ag-pager")) stopPaging();
-        }}
-        onClickCapture={rememberClickedDay}
-        tabIndex={0}
-        aria-label="Scroll through trip days and hours"
-        onDragEnterCapture={scrollWhileDragging}
-        onDragOverCapture={scrollWhileDragging}
-        onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-            stopEdgeScroll();
-            setDropTarget(null);
-          }
-        }}
-      >
-        <div
-          className="ag-surface"
-          style={
-            {
-              "--ag-hour": hourHeight + "px",
-              "--ag-days": settings.days === "Auto" ? 5 : Number(settings.days),
-              "--ag-columns": widths.map((width) => `minmax(${width}, 1fr)`).join(" "),
-              "--ag-grid-min": `calc(var(--ag-gutter) + ${widths.join(" + ")})`,
-            } as CSSProperties
-          }
-        >
-          <AgendaHeader agenda={agenda} />
-          {clockChanges.length > 0 && <ClockRow agenda={agenda} />}
-          {hasFlexible && <AnytimeRow agenda={agenda} />}
-          <div
-            className="ag-row ag-timeline"
-            style={list ? undefined : { height: hours.length * hourHeight }}
-          >
-            <div className="ag-gutter ag-axis">
-              {!list &&
-                hours.map((hour) => (
-                  <div className="ag-tick" key={hour} data-skip={hourHeight < 15 && hour % 2 === 1}>
-                    {formatTime(minuteTime(hour * 60)).replace(":00", "")}
-                    {hour === 24 && <small> +1 day</small>}
-                  </div>
-                ))}
-            </div>
-            {dayAgenda.map((layout) => (
-              <DayColumn key={layout.day} agenda={agenda} layout={layout} />
+      <AgendaHeader agenda={agenda} />
+      {clockChanges.length > 0 && <ClockRow agenda={agenda} />}
+      {hasFlexible && <AnytimeRow agenda={agenda} />}
+      <div className="ag-row ag-timeline" style={list ? undefined : { height: hours.length * hourHeight }}>
+        <div className="ag-gutter ag-axis">
+          {!list &&
+            hours.map((hour) => (
+              <div className="ag-tick" key={hour} data-skip={hourHeight < 15 && hour % 2 === 1}>
+                {formatTime(minuteTime(hour * 60)).replace(":00", "")}
+                {hour === 24 && <small> +1 day</small>}
+              </div>
             ))}
-          </div>
         </div>
+        {dayAgenda.map((layout) => (
+          <DayColumn key={layout.day} agenda={agenda} layout={layout} />
+        ))}
       </div>
-      {cardName}
-    </section>
+    </AgendaBoard>
   );
 }

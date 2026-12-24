@@ -1,15 +1,13 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { formatDate, formatTime } from "@/lib/model";
-import { DayAdd } from "./DayAdd";
-import { DayPlaces } from "./DayPlaces";
+import { DayHead } from "./DayHead";
 import { PlanHeader } from "./PlanHeader";
 import { StayRow } from "./StayRow";
-import type { AgendaState } from "./useAgenda";
+import type { CalendarState } from "./useAgenda";
 
 /** Moves the calendar by a day. */
-function DayButtons({ agenda }: { agenda: AgendaState }) {
+function DayButtons({ agenda }: { agenda: CalendarState }) {
   const { page, scrollLimits } = agenda;
   return (
     <>
@@ -36,52 +34,17 @@ function DayButtons({ agenda }: { agenda: AgendaState }) {
 }
 
 /** The part that stays in view while the hours scroll: dates, separate plans and stays. */
-export function AgendaHeader({ agenda }: { agenda: AgendaState }) {
-  const {
-    canEdit,
-    dayAgenda,
-    days,
-    focusDay,
-    list,
-    now,
-    onEdit,
-    pinned,
-    places,
-    selecting,
-    severalMonths,
-    showAdd,
-    trip,
-  } = agenda;
+export function AgendaHeader({ agenda }: { agenda: CalendarState }) {
+  const { dayAgenda, days, list, pinned } = agenda;
   return (
     <div className="ag-pinned" ref={pinned}>
       <div className="ag-row ag-head">
         <div className="ag-gutter ag-pager">
-          <DayButtons agenda={agenda} />
+          {/* A phone swipes instead. */}
+          {!agenda.settings.phone && <DayButtons agenda={agenda} />}
         </div>
         {days.map((day) => (
-          <div className="ag-day-head" data-ag-header={day} data-working={focusDay === day} key={day}>
-            <div className="ag-day-label" aria-current={now?.day === day ? "date" : undefined}>
-              <span className="ag-date">{Number(day.slice(-2))}</span>
-              <div className="ag-weekday">
-                {formatDate(day, { weekday: "short" })}
-                {severalMonths && " · " + formatDate(day, { month: "short" })}
-                {onEdit && now?.day !== day && places.has(day) && (
-                  <DayPlaces
-                    day={day}
-                    plans={places.get(day)!}
-                    edit={canEdit && !selecting ? onEdit : undefined}
-                  />
-                )}
-                {now?.day === day && (
-                  <strong className="ag-today-clock">
-                    <span>Today · </span>
-                    {formatTime(now.time)}
-                  </strong>
-                )}
-              </div>
-            </div>
-            {showAdd && day >= trip.startDate && day <= trip.endDate && <DayAdd agenda={agenda} day={day} />}
-          </div>
+          <DayHead key={day} agenda={agenda} day={day} />
         ))}
       </div>
 

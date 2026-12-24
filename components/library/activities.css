@@ -339,15 +339,6 @@ button.activity-link,
 .filter-chip:hover {
   border-color: var(--action);
 }
-.sidebar-filters {
-  margin-block: 7px;
-}
-.sidebar-filters .outline-new {
-  width: 100%;
-  min-height: 32px;
-  font-size: 0.75rem;
-  border-color: var(--line);
-}
 
 .activity-scroll {
   flex: 1;
@@ -810,16 +801,6 @@ button.activity-link,
   .workspace {
     --panel-width: 0px;
   }
-  .activity-stage:has(.activity-panel:not([hidden])) > :is(.itinerary, .collection-view) {
-    display: none;
-  }
-  .activity-stage .activity-panel {
-    position: static;
-    width: 100%;
-    border: 0;
-    box-shadow: none;
-  }
-  .activity-panel .form :is(input, select, textarea):not([type="checkbox"]),
   .quick-activity .search-input input {
     font-size: 1rem;
   }

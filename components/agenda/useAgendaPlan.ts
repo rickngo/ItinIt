@@ -83,6 +83,8 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     [days, layoutDay, timed, trip.splits, from, until],
   );
   const widths = dayAgenda.map(({ columns, regions }) => {
+    // On a phone a day is always a whole share of the screen, so a swipe ends on a day.
+    if (settings.phone) return "var(--ag-day-min)";
     const lane = regions.size ? "--ag-region-lane-min" : "--ag-lane-min";
     return !list && columns > 1 ? `max(var(--ag-day-min), ${columns} * var(${lane}))` : "var(--ag-day-min)";
   });

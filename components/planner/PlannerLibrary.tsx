@@ -6,7 +6,7 @@ import Library, { type LibrarySection } from "../library/Library";
 import Transport from "../transport/Transport";
 import { blankItem } from "../ui/items";
 import { ProfileSwitch } from "./ProfileSwitch";
-import { focusLibraryType, focusTab } from "./pageFocus";
+import { focusLibraryType } from "./pageFocus";
 import type { Planner } from "./usePlanner";
 
 /** Saved activities, stays or transport: beside the itinerary, or as a full section. */
@@ -23,14 +23,12 @@ export function PlannerLibrary({
     actions,
     add,
     colors,
-    compact,
     disabled,
     edit,
     entries,
     interest,
     journeySearches,
     libraryMemory,
-    navigate,
     openJourney,
     openStay,
     panels,
@@ -40,7 +38,7 @@ export function PlannerLibrary({
     workingDay,
     workspace,
   } = planner;
-  const typePicker = !compact && (
+  const typePicker = (
     <select
       className="library-type"
       aria-label="Library type"
@@ -67,14 +65,9 @@ export function PlannerLibrary({
       colors={colors}
       disabled={disabled}
       full={full}
-      drawer={compact}
       profiles={<ProfileSwitch planner={planner} />}
       selected={panels.active?.initial.id}
       onOpen={openJourney}
-      onExpand={() => {
-        navigate("transport");
-        focusTab("transport");
-      }}
     />
   ) : (
     <Library
@@ -84,10 +77,6 @@ export function PlannerLibrary({
       mixed={!full && workspace.section === "all"}
       onJourney={openJourney}
       section={section}
-      onExpand={() => {
-        navigate(section);
-        focusTab(section);
-      }}
       entries={entries}
       travelerId={travelerId}
       onAddStay={(id) => openStay(workingDay, id)}
@@ -111,7 +100,6 @@ export function PlannerLibrary({
       memory={libraryMemory}
       trip={trip}
       full={full}
-      drawer={compact}
       disabled={disabled}
       colors={colors}
       interestByActivity={interest.byActivity}

@@ -1,5 +1,3 @@
-import { timeGutter } from "../planner/workspaceLayout";
-
 /** The heading of each day, which shows where its column starts. */
 export const dayHeaders = (box: Element) => Array.from(box.querySelectorAll<HTMLElement>("[data-ag-header]"));
 
@@ -21,5 +19,6 @@ export function panelCover(box: HTMLElement) {
 export function dayVisible(box: HTMLElement, header: HTMLElement) {
   const day = header.getBoundingClientRect();
   const { left } = box.getBoundingClientRect();
-  return day.left >= left + timeGutter - 1 && day.right <= left + box.clientWidth - panelCover(box) + 1;
+  const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
+  return day.left >= left + gutter - 1 && day.right <= left + box.clientWidth - panelCover(box) + 1;
 }

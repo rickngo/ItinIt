@@ -87,7 +87,7 @@ Use local Fraunces for the wordmark, trip title, dates and headings in Daybreak.
 
 Design for full windows and for half a laptop screen. Use a rail with a short name under each icon from 1200 CSS pixels, and labeled top tabs in narrower windows. Decide from the window width alone, so navigation stays in place when panels open. In **Auto**, days keep close to one width and their number changes with the space. Use the same navigation, save status, Legend and traveler menu on every tab. Start on Itinerary. Keep the sidebar on the left, the working surface in the center and contextual details on the right. In the agenda toolbar, put what changes the plan on the left (Select, Add transport, Plan separately), whose plan it is in the middle, and what changes the view on the right (Focus, Grid / List). Controls that come and go sit at the free end of their group, so the others stay in place. **View settings**, just before the Grid / List switch, holds visible days, grid zoom, planning hours and card style. On short screens, let the previews and fields scroll above the actions. Underline the working date in the grid. The days make room for the Library. The details panel slides over the calendar, below the toolbar. A day it would cover moves into view, and the calendar returns when the panel closes. Preserve the working day, selection, scroll position and filter state. Show the first place and a count of additional areas under the date when space allows. The place opens a chronological day overview. Give today’s clock priority.
 
-Let the user complete a common task without configuring the workspace. Use one-step creation for a saved name. Show optional details progressively. Keep the surrounding list or schedule available when editing. On narrow screens, keep actions reachable and give the current task room. Phone design is on hold.
+Let the user complete a common task without configuring the workspace. Use one-step creation for a saved name. Show optional details progressively. Keep the surrounding list or schedule available when editing. On narrow screens, keep actions reachable and give the current task room.
 
 ## Elevation & Depth
 
@@ -119,7 +119,16 @@ For [separate plans](components/travelers/SplitEditor.tsx), keep the ordinary vi
 
 For [group edits](components/selection/GroupEdits.tsx), keep Select quiet until requested. Show the count and relevant actions together in the free space of the toolbar, where other controls stay in place and dim. Outline selected agenda cards with the theme’s action color, following each card’s corners. Keep activity colors and booking marks visible, and give keyboard focus a separate outer ring. Use the same pressed state on all segments of one itinerary item. The review holds the original booking, proposed schedule and conflicts above reachable actions. Keep [personal Undo and Redo](components/planner/Recovery.tsx) beside save status across tabs. Provide the affected edit and shortcut on focus and hover.
 
-At 600 CSS pixels and below, the phone layout applies and the sidebar opens in the space occupied by the calendar. Closing it returns to the working day. On desktop, the agenda takes the width beside the sidebar. Every side panel has the same width, whatever it edits or shows. Closing a changed visit, stay or journey pauses it. Reserve Cancel in the editor for discarding that draft.
+At 600 CSS pixels and below, the [phone layout](#phones) applies. On desktop, the agenda takes the width beside the sidebar. Every side panel has the same width, whatever it edits or shows. Closing a changed visit, stay or journey pauses it. Reserve Cancel in the editor for discarding that draft.
+
+### Phones
+
+- **Header.** One row holds the trip’s name, which opens **My trips**, whose plan is shown, the **View** button and a **More** menu with every other action. In Whole trip and One day, the trip’s dates sit under it.
+- **Sections.** Itinerary, Activities, Stays and Transport are tabs at the bottom. There is no sidebar.
+- **Views.** Whole trip is a list, One day and Three days are the calendar. Three days show only the start of each visit.
+- **Sheets.** Details, forms, settings and questions slide up from the bottom over a dimmed page, with the larger corners at the top. They cover at most 86% of the screen.
+- **Touch.** Holding a plan lifts it. After it is let go, a handle shows at its top and bottom. A swipe always scrolls. Buttons are 44px high where there is room, and never under 36px.
+- **Next bar.** During the trip, one row above the tabs shows what comes next. It is the only bar that desktop doesn’t have.
 
 ## Do's and Don'ts
 

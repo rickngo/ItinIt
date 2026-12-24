@@ -138,10 +138,8 @@ export default function Transport({
   profiles,
   typePicker,
   full,
-  drawer,
   disabled,
   selected,
-  onExpand,
   onOpen,
   searches,
   colors,
@@ -152,10 +150,8 @@ export default function Transport({
   profiles: ReactNode;
   typePicker?: ReactNode;
   full: boolean;
-  drawer: boolean;
   disabled: boolean;
   selected?: string;
-  onExpand: () => void;
   onOpen: (journey?: Journey) => void;
   searches: Map<string, string>;
 }) {
@@ -209,8 +205,6 @@ export default function Transport({
         <>
           <SidebarHeading
             {...heading}
-            drawer={drawer}
-            onExpand={onExpand}
             search={field}
             typePicker={typePicker}
             onDragStart={(event) => startDraftDrag(event, "transport")}

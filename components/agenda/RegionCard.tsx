@@ -7,7 +7,7 @@ import { OutingHeader } from "./OutingHeader";
 import { PossibleStops } from "./PossibleStops";
 import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
-import { minuteTime, type Positioned, rangeLabel, type RegionLayout, type Span } from "./agendaLayout";
+import { type Positioned, rangeLabel, type RegionLayout, type Span } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
 /** An outing with the visits inside it. */
@@ -28,26 +28,26 @@ export function RegionCard({
     dragProps,
     drop,
     dropTarget,
+    held,
+    lifted,
     from,
     hourHeight,
     items,
     list,
     onEdit,
-    onMove,
     openRegion,
     placement,
     preview,
-    setDropTarget,
     setOpenRegion,
     showAdd,
     timeAtDrag,
-    timeAtY,
     trigger,
-    trip,
     pick,
   } = agenda;
-  const { item, start } = span;
-  const end = preview?.id === item.id ? preview.end : span.end;
+  const { item } = span;
+  const resizing = preview?.id === item.id ? preview : undefined;
+  const start = resizing?.start ?? span.start;
+  const end = resizing?.end ?? span.end;
   const day = item.date;
   const { title } = item;
   const suggestions = items.filter(
@@ -64,7 +64,7 @@ export function RegionCard({
     const minute = column ? timeAtDrag(event, column) : start;
     return { day, minute, blockId: item.id };
   };
-  const style = placement({ ...span, end }, from * 60, layout.height, 4, 0);
+  const style = placement({ ...span, start, end }, from * 60, layout.height, 4, 0);
   const childStarts = layout.visits
     .filter((visit) => !dropTarget || visit.item.id !== dropTarget.sourceId)
     .map((visit) => visit.start);
@@ -133,6 +133,8 @@ export function RegionCard({
       data-ag-entry={item.id}
       data-minute={start}
       className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.blockId === item.id ? " ag-over" : ""}`}
+      data-held={held === item.id}
+      data-lifted={lifted === item.id}
       style={list ? undefined : style}
       {...(list ? dragProps(item) : {})}
       onDragOver={(event) => allowDrop(event, dropInRegion(event))}
@@ -147,25 +149,13 @@ export function RegionCard({
           dragging={!!dropTarget}
           space={((Math.min(...childStarts) - start) / 60) * hourHeight}
           height={Number(style.height)}
-          canMove={canMove}
           drag={dragProps(item)}
-          onTouchMove={(x, y, offset, commit) => {
-            const column = document.elementFromPoint(x, y)?.closest<HTMLElement>(".ag-column");
-            const day = column?.dataset.agDay;
-            if (!column || !day || day < trip.startDate || day > trip.endDate) {
-              setDropTarget(null);
-              return;
-            }
-            const minute = timeAtY(column, y - offset);
-            setDropTarget(commit ? null : { day, minute, sourceId: item.id });
-            if (commit) onMove?.(item.id, day, minuteTime(minute));
-          }}
-          onCancelDrag={() => setDropTarget(null)}
         >
           {header}
         </OutingHeader>
       )}
       {list ? visits : <div className="ag-outing-visits">{visits}</div>}
+      {canResize && held === item.id && <ResizeHandle agenda={agenda} span={span} edge="start" />}
       {canResize && <ResizeHandle agenda={agenda} span={span} />}
       {expanded && <PossibleStops agenda={agenda} item={item} id={summaryId} suggestions={suggestions} />}
     </article>

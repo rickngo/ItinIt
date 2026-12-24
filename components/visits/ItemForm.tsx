@@ -1,5 +1,6 @@
 "use client";
 
+import { reusableActivities } from "@/lib/model";
 import { ActivityFieldSet } from "../library/ActivityFields";
 import { PanelHeader } from "../library/ActivityPanel";
 import { DeleteDialogAction, Dialog } from "../ui/Dialog";
@@ -123,6 +124,12 @@ export function ItemForm(props: ItemFormProps) {
     </form>
   );
 
+  const placed =
+    !isNew &&
+    savedActivity &&
+    !reusableActivities(trip).some((activity) => activity.id === initial.activityId)
+      ? { name: initial.title, address: initial.location || initial.region }
+      : undefined;
   const close = () => {
     if (!busy) onCancel();
   };
@@ -162,6 +169,7 @@ export function ItemForm(props: ItemFormProps) {
           close={panel.close}
           dirty={dirty}
           remove={isNew ? undefined : askRemove}
+          place={placed}
           disabled={busy}
         />
         {content}

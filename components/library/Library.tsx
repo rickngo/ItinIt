@@ -53,7 +53,6 @@ export default function Library({
   trip,
   entries,
   actions,
-  onExpand,
   typePicker,
   mixed,
   onJourney,
@@ -67,7 +66,6 @@ export default function Library({
   onAdd,
   disabled,
   full,
-  drawer,
   colors,
   section = "activity",
   interestByActivity,
@@ -81,7 +79,6 @@ export default function Library({
   onJourney: (journey?: Journey) => void;
   section?: Exclude<LibrarySection, "transport">;
   entries: AgendaItem[];
-  onExpand: () => void;
   onOpenStay: (id: string, activityId: string) => void;
   onCompareHotels: (ids: string[]) => void;
   onAddStay: (id?: string) => void;
@@ -98,9 +95,7 @@ export default function Library({
   colors: Palette;
   disabled: boolean;
   full?: boolean;
-  drawer: boolean;
 }) {
-  const desktop = !full && !drawer;
   const memoryKey = trip.id + "/" + (mixed ? "all" : section);
   const previous = memory.get(memoryKey);
   const [query, search] = useState(previous?.query || ""),
@@ -155,7 +150,7 @@ export default function Library({
         stayOptions(s).some((o) => o.activityId === a.id),
       );
       const ideas = trip.dayIdeas.filter((i) => i.activityId === a.id);
-      const flexible = desktop ? ideas.filter((i) => i.placement.kind === "day") : [];
+      const flexible = full ? [] : ideas.filter((i) => i.placement.kind === "day");
       return {
         a,
         stays,
@@ -198,7 +193,6 @@ export default function Library({
     actions,
     section,
     full,
-    desktop,
     view,
     colors,
     disabled,
@@ -237,13 +231,7 @@ export default function Library({
           search("");
         }}
         placeholder={
-          full
-            ? groupActivities
-              ? "Search activities"
-              : "Search hotel or area"
-            : desktop
-              ? "Search library"
-              : searchLabel
+          full ? (groupActivities ? "Search activities" : "Search hotel or area") : "Search library"
         }
       />
     </label>
@@ -368,7 +356,7 @@ export default function Library({
       />
     );
   // The Library's filters and order stay inside its search.
-  const viewOptions = desktop && !mixed && (
+  const viewOptions = !mixed && (
     <div className="library-options">
       <FilterMenu {...filterProps} compact />
       <SortMenu {...sortProps} compact />
@@ -377,7 +365,6 @@ export default function Library({
   return (
     <section className={"ideas " + section + "-library"}>
       <SidebarHeading
-        title={sidebarTitle}
         action={mixed ? "New" : groupActivities ? "New activity" : "Add stay"}
         search={searchField}
         options={viewOptions}
@@ -405,32 +392,17 @@ export default function Library({
           )
         }
         buttonRef={createButton}
-        drawer={drawer}
         creating={creating}
         disabled={disabled}
         onCreate={() => (groupActivities ? actions.setEntry({ name: "" }) : onAddStay())}
-        onExpand={onExpand}
       />
-      {!desktop && (
-        <>
-          {!mixed && <div className="sidebar-filters">{filterMenu}</div>}
-          <div className="library-tools">
-            <SortMenu {...sortProps} />
-          </div>
-        </>
-      )}
       <div className="idea-list view-list">
-        {grouped && (!desktop || available.length > 0) && (
+        {grouped && available.length > 0 && (
           <details className="activity-submenu" open>
             <summary>
               Unplanned <span className="count">{available.length}</span>
             </summary>
-            <div className="activity-submenu-items">
-              {available.map((row) => renderEntry(row))}
-              {!available.length && library.length > 0 && (
-                <p className="shelf-caption">No unplanned {section === "hotel" ? "hotels" : "activities"}.</p>
-              )}
-            </div>
+            <div className="activity-submenu-items">{available.map((row) => renderEntry(row))}</div>
           </details>
         )}
         {anytime.length > 0 && (
@@ -442,9 +414,9 @@ export default function Library({
           </details>
         )}
         {planned.length > 0 && (
-          <details className="activity-submenu" open={hasFilters || (desktop && section === "hotel")}>
+          <details className="activity-submenu" open={hasFilters || section === "hotel"}>
             <summary>
-              {desktop ? "Scheduled" : "Planned"} <span className="count">{planned.length}</span>
+              Scheduled <span className="count">{planned.length}</span>
             </summary>
             <div className="activity-submenu-items">{planned.map((row) => renderEntry(row))}</div>
           </details>

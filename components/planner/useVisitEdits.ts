@@ -10,7 +10,7 @@ import {
   travelerNames,
   type Trip,
 } from "@/lib/model";
-import { applyItem, moveEntry, resizeSplit } from "@/lib/planning";
+import { applyItem, moveEntry, resizeSplit, startEntry } from "@/lib/planning";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { Overlay } from "./overlay";
 import { useNotices } from "./useNotices";
@@ -27,6 +27,7 @@ export function useVisitEdits({
   identity,
   labels,
   overlay,
+  compact,
   agenda,
   panels,
   saves: { commitEdit },
@@ -45,10 +46,11 @@ export function useVisitEdits({
   identity?: string;
   labels: Map<string, string>;
   overlay: Overlay | null;
+  compact: boolean;
   agenda: ReturnType<typeof useAgendaSettings>;
   panels: ReturnType<typeof useVisitPanels>;
   saves: TripSaves;
-  setResult: (text: string) => void;
+  setResult: (text: string, undoable?: boolean) => void;
   report: ReturnType<typeof useNotices>["report"];
   open: (overlay: Overlay | null) => void;
   show: (overlay: Overlay) => void;
@@ -147,24 +149,33 @@ export function useVisitEdits({
             (placed.time ? " · " + formatTime(placed.time) : placed.kind === "idea" ? " · Anytime" : "") +
             bookingNotice(placed) +
             attendanceNotice(placed),
+          true,
         );
     } catch (e) {
       report((planned ? "move " : "schedule ") + name, e, retry);
     }
   };
-  const resize = async (id: string, endTime: string) => {
+  const resize = async (id: string, edge: { start: string } | { end: string }) => {
     const item = entries.find((i) => i.id === id);
     if (!item) return;
     let retry: (() => void) | undefined;
     try {
-      const next = applyItem(trip, { ...item, endTime });
-      retry = () => void resize(id, endTime);
+      const next =
+        "start" in edge ? startEntry(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
+      retry = () => void resize(id, edge);
       const saved = await commitEdit(next, trip, {
         adjust: (visit) => show({ kind: "item", initial: visit, fresh: false, base: trip }),
         background: true,
       });
-      if (saved && item.kind === "visit" && item.unusualAttendance)
-        setResult(item.title + attendanceNotice(item));
+      const placed = agendaItems(next).find((i) => i.id === id);
+      const notice = attendanceNotice(item);
+      // Undo is always in view on desktop. A phone offers it with the news.
+      if (saved && compact && placed?.time && "endTime" in placed)
+        setResult(
+          placed.title + " · " + formatTime(placed.time) + " – " + formatTime(placed.endTime!) + notice,
+          true,
+        );
+      else if (saved && notice) setResult(item.title + notice);
     } catch (e) {
       report("change " + commitmentName(item), e, retry);
     }

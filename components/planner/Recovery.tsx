@@ -7,7 +7,8 @@ import { Dialog } from "../ui/Dialog";
 import { ConfirmChange, Impact, type Review } from "../selection/ConfirmChange";
 import { saveError } from "../ui/saveError";
 import { changeReview } from "../selection/changeReview";
-import { useItineraryNames } from "../travelers/ItineraryNames";
+import { useScoped } from "../ui/useScoped";
+import type { Planner } from "./usePlanner";
 import { EarlierEditError } from "./useSaveQueue";
 
 type Direction = "Undo" | "Redo";
@@ -49,25 +50,52 @@ export function usePersonalHistory(key: string) {
 }
 
 type Decision = { base: Trip; direction: Direction; next: Trip; review: Review; error?: string };
-export function Recovery({
-  trip,
-  history,
-  finish,
-  disabled,
-  save,
-  onFailure,
-}: {
-  onFailure: (failed: boolean) => void;
-  trip: Trip;
-  disabled: boolean;
-  save: (next: Trip, notice: string, base: Trip, shown: () => void) => Promise<void>;
-} & Pick<ReturnType<typeof usePersonalHistory>, "history" | "finish">) {
-  const labels = useItineraryNames();
-  const [decision, show] = useState<Decision>();
-  const [conflict, block] = useState<Direction>();
+/** Undo and redo of my own edits, with the shortcuts and the questions an older edit can raise. */
+export function useRecovery(planner: Planner) {
+  const {
+    agenda,
+    asking,
+    disabled: busy,
+    editingColors,
+    edits,
+    group,
+    history: { history, finish },
+    historyKey,
+    labels,
+    overlay,
+    panels,
+    persist,
+    selected,
+    setRecoveryFailed,
+    setResult,
+    trip,
+  } = planner;
+  const disabled =
+    busy ||
+    !!edits.drafts.length ||
+    !!panels.active?.dirty ||
+    group.active ||
+    !!overlay ||
+    !!asking ||
+    editingColors ||
+    agenda.review;
+  const [decision, show] = useScoped<Decision | undefined>(historyKey, undefined);
+  const [conflict, block] = useScoped<Direction | undefined>(historyKey, undefined);
   useEffect(() => {
-    onFailure(!!decision?.error);
-  }, [onFailure, decision?.error]);
+    setRecoveryFailed(!!decision?.error);
+  }, [setRecoveryFailed, decision?.error]);
+  async function save(next: Trip, notice: string, base: Trip, shown: () => void) {
+    await persist(next, false, base, {
+      recovery: true,
+      background: true,
+      shown: () => {
+        shown();
+        if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
+          panels.switchTo();
+      },
+    });
+    setResult(notice);
+  }
   const label = (direction: Direction) => history[direction].at(-1)?.label;
   async function commit(proposal: Decision) {
     if (disabled) return;
@@ -128,35 +156,50 @@ export function Recovery({
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
   });
+  return { label, perform, commit, disabled, decision, show, conflict, block, finish };
+}
+export type RecoveryState = ReturnType<typeof useRecovery>;
+
+/** Undo and Redo, as icons in the header or as rows in the phone's menu. */
+export function RecoveryButtons({ recovery, words = false }: { recovery: RecoveryState; words?: boolean }) {
+  const { label, perform, disabled } = recovery;
+  return (
+    <div className="recovery" role="group" aria-label="My edits this session">
+      {(["Undo", "Redo"] as const).map((direction) => {
+        const Icon = direction === "Undo" ? Undo2 : Redo2;
+        const keys = direction === "Undo" ? "⌘/Ctrl+Z" : "⌘/Ctrl+Shift+Z";
+        const step = label(direction);
+        return (
+          <button
+            key={direction}
+            className="activity-link"
+            aria-label={direction}
+            aria-keyshortcuts={
+              direction === "Undo" ? "Meta+z Control+z" : "Meta+Shift+z Control+Shift+z Control+y"
+            }
+            aria-description={step}
+            data-hint={
+              step
+                ? direction + " " + step + " · " + keys
+                : "No changes to " + direction.toLowerCase() + " this session"
+            }
+            disabled={!step || disabled}
+            onClick={() => perform(direction)}
+          >
+            <Icon size={16} />
+            {words && <span>{direction}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What stops an undo: a booking or overlap to confirm, or somebody's newer edit. */
+export function RecoveryDialogs({ recovery }: { recovery: RecoveryState }) {
+  const { label, commit, disabled, decision, show, conflict, block, finish } = recovery;
   return (
     <>
-      <div className="recovery" role="group" aria-label="My edits this session">
-        {(["Undo", "Redo"] as const).map((direction) => {
-          const Icon = direction === "Undo" ? Undo2 : Redo2;
-          const keys = direction === "Undo" ? "⌘/Ctrl+Z" : "⌘/Ctrl+Shift+Z";
-          const step = label(direction);
-          return (
-            <button
-              key={direction}
-              className="activity-link"
-              aria-label={direction}
-              aria-keyshortcuts={
-                direction === "Undo" ? "Meta+z Control+z" : "Meta+Shift+z Control+Shift+z Control+y"
-              }
-              aria-description={step}
-              data-hint={
-                step
-                  ? direction + " " + step + " · " + keys
-                  : "No changes to " + direction.toLowerCase() + " this session"
-              }
-              disabled={!step || disabled}
-              onClick={() => perform(direction)}
-            >
-              <Icon size={16} />
-            </button>
-          );
-        })}
-      </div>
       {decision && (
         <Dialog
           title={decision.direction + " · " + label(decision.direction)}

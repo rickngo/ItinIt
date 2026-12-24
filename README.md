@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local app](http://localhost:3000). Planning needs a Google sign-in, so complete the [cloud setup](docs/cloud.md) first. A new account starts with no trips. Choose **Create trip**. Later, select the trip title on desktop or **My trips** on a phone, then **Create trip** for a separate itinerary.
+Open [the local app](http://localhost:3000). Planning needs a Google sign-in, so complete the [cloud setup](docs/cloud.md) first. A new account starts with no trips. Choose **Create trip**. Later, select the trip title, then **Create trip** for a separate itinerary.
 
 The [guide to the planner](docs/using-itinit.md) covers what a traveler can do and where. Friends’ changes appear without a reload. The last trip opened stays readable without a connection. See [how sign-in and sharing work](docs/sharing.md) for who can see and change what.
 

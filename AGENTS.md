@@ -10,7 +10,7 @@ For interface work, follow the [implementation guide](docs/implementation.md). R
 - **Ask before a special case.** Reuse what exists. Ask before adding a one-off component, a size or color outside [DESIGN.md](DESIGN.md), or behavior that differs from the same control elsewhere. Fixes that bring a screen back in line with DESIGN.md need no approval.
 - **Nothing jumps.** Controls and content stay where they are when the user clicks, drags, or opens and closes panels. Only the thing being dragged moves.
 - **Less text.** Prefer the shorter wording, or none when the meaning is already clear. Toolbar actions can be icon buttons with an accessible name and a hint on hover and focus.
-- **Desktop first.** Design and judge the UI on desktop. Phone design is on hold. Keep the phone version usable, without letting it hold back desktop decisions.
+- **Two layouts.** Planning is designed for desktop first. The phone has its own layout, described in [DESIGN.md](DESIGN.md#phones). Check a change on both, and don’t let one hold back the other.
 
 ## Code rules
 

@@ -688,45 +688,6 @@ button.ag-event-title {
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  .ag-board {
-    --ag-gutter: 55px;
-    --ag-day-min: clamp(206px, calc(100vw - 105px), 535px);
-  }
-
-  .ag-scroll {
-    max-height: min(70dvh, 700px);
-  }
-  .ag-day-head {
-    min-height: 60px;
-    padding: 8px 10px;
-  }
-  .ag-date {
-    font-size: 1.25rem;
-  }
-  .ag-pager {
-    gap: 0;
-  }
-  .ag-pager button {
-    width: 27px;
-    height: 42px;
-  }
-  .ag-add {
-    width: 36px;
-    height: 36px;
-  }
-  .ag-tick {
-    padding-right: 6px;
-  }
-  .ag-event-name {
-    font-size: 0.875rem;
-  }
-  .ag-suggestions-toggle {
-    height: 28px;
-    min-width: 35px;
-  }
-}
-
 .ag-clock-changes {
   display: grid;
   align-content: center;
@@ -1137,9 +1098,6 @@ button.ag-count:hover {
 }
 @media (hover: none) {
   .ag-gap .ag-gap-tool {
-    opacity: 1;
-  }
-  .ag-resize span {
     opacity: 1;
   }
 }
@@ -1615,7 +1573,6 @@ button + .day-places .day-areas {
   }
 }
 @media (max-width: 600px) {
-  .planner .ag-pager > span,
   .planner .ag-participants {
     display: none;
   }
@@ -1651,10 +1608,6 @@ button + .day-places .day-areas {
 .ag-outing-grip {
   position: absolute;
   inset: 0;
-}
-.ag-outing-edge[data-held="true"] {
-  background: var(--ag-outline);
-  cursor: grabbing;
 }
 .ag-outing-edge button {
   display: grid;

@@ -1,21 +1,17 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
-type Resize = {
-  id: string;
-  pointerId: number;
-  minimumEnd: number;
-  end: number;
-  origin: number;
-  moved: boolean;
-};
+/** The edge of a plan that is being dragged, and how far it may go. */
+type Grip = { id: string; edge: "start" | "end"; start: number; end: number; min: number; max: number };
+type Resize = Grip & { pointerId: number; origin: number; moved: boolean };
 
-/** Dragging the lower edge of a plan to change when it ends. */
+/** Dragging the lower edge of a plan to change when it ends, or its upper edge to change when it starts. */
 export function useAgendaResize(hourHeight: number) {
   const resizeRef = useRef<Resize | null>(null);
   const resizedRef = useRef(false);
-  const [preview, setPreview] = useState<{ id: string; end: number } | null>(null);
+  /** The plan as it would become. `start` is there only while its upper edge moves. */
+  const [preview, setPreview] = useState<{ id: string; start?: number; end: number } | null>(null);
 
-  // Escape puts the end back, as it does for a plan being moved. Nothing else may use that key press.
+  // Escape puts the edge back, as it does for a plan being moved. Nothing else may use that key press.
   const resizing = !!preview;
   useEffect(() => {
     if (!resizing) return;
@@ -32,35 +28,30 @@ export function useAgendaResize(hourHeight: number) {
     return () => window.removeEventListener("keydown", cancel, true);
   }, [resizing]);
 
-  function resizeTo(minimumEnd: number, end: number) {
-    return Math.min(47 * 60 + 59, Math.max(minimumEnd, end));
+  const resizeTo = ({ min, max }: Pick<Grip, "min" | "max">, minute: number) =>
+    Math.min(max, Math.max(min, minute));
+
+  function showResize({ id, edge, end }: Grip, minute: number) {
+    setPreview(edge === "start" ? { id, start: minute, end } : { id, end: minute });
   }
 
-  function beginResize(event: PointerEvent<HTMLButtonElement>, id: string, end: number, minimumEnd: number) {
+  function beginResize(event: PointerEvent<HTMLButtonElement>, grip: Grip) {
     if (event.button !== 0) return;
     event.stopPropagation();
     resizedRef.current = false;
-    resizeRef.current = {
-      id,
-      pointerId: event.pointerId,
-      minimumEnd,
-      end,
-      origin: event.clientY,
-      moved: false,
-    };
-    setPreview({ id, end });
+    resizeRef.current = { ...grip, pointerId: event.pointerId, origin: event.clientY, moved: false };
+    showResize(grip, grip[grip.edge]);
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function resizeEnd(event: PointerEvent<HTMLButtonElement>) {
+  /** Where the edge is now, in minutes. */
+  function resizedMinute(event: PointerEvent<HTMLButtonElement>) {
     const current = resizeRef.current;
     if (!current || current.pointerId !== event.pointerId) return null;
-    return resizeTo(
-      current.minimumEnd,
-      current.end + Math.round(((event.clientY - current.origin) / hourHeight) * 4) * 15,
-    );
+    const moved = Math.round(((event.clientY - current.origin) / hourHeight) * 4) * 15;
+    return resizeTo(current, current[current.edge] + moved);
   }
 
-  return { preview, setPreview, resizeRef, resizedRef, resizeTo, beginResize, resizeEnd };
+  return { preview, setPreview, resizeRef, resizedRef, resizeTo, showResize, beginResize, resizedMinute };
 }
 export type AgendaResize = ReturnType<typeof useAgendaResize>;

@@ -12,12 +12,14 @@ import {
   travelClock,
   zoneForClock,
 } from "@/lib/model";
-import { applyItem, moveEntry, resizeSplit } from "@/lib/planning";
+import { applyItem, moveEntry, resizeSplit, startEntry } from "@/lib/planning";
 import { message } from "../ui/message";
 import { minuteTime, rangeLabel } from "./agendaLayout";
 import { durationLabel } from "./AgendaCard";
 
-type Change = { id: string; end: number } | { id?: string; day: string; minute: number; blockId?: string };
+type Change =
+  | { id: string; start?: number; end: number }
+  | { id?: string; day: string; minute: number; blockId?: string };
 
 // Project the same edit that will be committed, once per snapped position.
 // This keeps path membership, shifted children and flight clocks in sync.
@@ -28,9 +30,12 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     let next = trip;
     let target = id;
     if ("end" in change) {
-      next = source
-        ? applyItem(trip, { ...source, endTime: minuteTime(change.end) })
-        : resizeSplit(trip, change.id, minuteTime(change.end));
+      next =
+        change.start !== undefined
+          ? startEntry(trip, change.id, minuteTime(change.start))
+          : source
+            ? applyItem(trip, { ...source, endTime: minuteTime(change.end) })
+            : resizeSplit(trip, change.id, minuteTime(change.end));
     } else if (id) {
       next = moveEntry(
         trip,

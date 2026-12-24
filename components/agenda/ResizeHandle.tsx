@@ -4,18 +4,32 @@ import { clockFields, itemTitle, timeMinutes } from "@/lib/model";
 import { minuteTime, type Span, type SplitSpan } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
-/** The lower edge of a plan, for changing when it ends. */
-export function ResizeHandle({ agenda, span }: { agenda: AgendaState; span: Span | SplitSpan }) {
+const lastEnd = 47 * 60 + 59;
+
+/** An edge of a plan, for changing when it ends or, at the top, when it starts. */
+export function ResizeHandle({
+  agenda,
+  span,
+  edge = "end",
+}: {
+  agenda: AgendaState;
+  span: Span | SplitSpan;
+  edge?: "start" | "end";
+}) {
   const {
     beginResize,
+    from,
     onEdit,
     onEditSplit,
     onResize,
     onResizeSplit,
-    resizeEnd,
+    onResizeStart,
+    timed,
+    resizedMinute,
     resizeRef,
     resizedRef,
     setPreview,
+    showResize,
     trip,
     resizeTo,
   } = agenda;
@@ -32,33 +46,42 @@ export function ResizeHandle({ agenda, span }: { agenda: AgendaState; span: Span
           ),
       )
     : span.start + 1;
-  const offset = split ? span.offset : 0;
-  const save = (id: string, end: string) =>
-    split ? onResizeSplit?.(id, minuteTime(timeMinutes(end) + offset)) : onResize?.(id, end);
+  // An outing starts no later than its first visit.
+  const visits = timed.filter(({ item }) => item.kind === "visit" && item.blockId === id);
+  const latestStart = Math.min(span.end - 1, ...visits.map((visit) => visit.start));
+  const limits = edge === "start" ? { min: from * 60, max: latestStart } : { min: minimumEnd, max: lastEnd };
+  const grip = { id, edge, start: span.start, end: span.end, ...limits };
+  function save(minute: number) {
+    if (minute === span[edge]) return;
+    if (split) onResizeSplit?.(id, minuteTime(minute + span.offset));
+    else if (edge === "start") onResizeStart?.(id, minuteTime(minute));
+    else onResize?.(id, minuteTime(minute));
+  }
   const edit = split ? onEditSplit : onEdit;
   return (
     <button
       className="ag-resize"
       type="button"
-      aria-label={`Resize ${title}`}
+      data-edge={edge}
+      aria-label={edge === "start" ? `Change start of ${title}` : `Resize ${title}`}
       onDragStart={(event) => event.preventDefault()}
-      onPointerDown={(event) => beginResize(event, id, span.end, minimumEnd)}
+      onPointerDown={(event) => beginResize(event, grip)}
       onPointerMove={(event) => {
-        const end = resizeEnd(event);
+        const minute = resizedMinute(event);
         const current = resizeRef.current;
-        if (end == null || !current || (!current.moved && Math.abs(event.clientY - current.origin) < 3))
+        if (minute == null || !current || (!current.moved && Math.abs(event.clientY - current.origin) < 3))
           return;
         current.moved = true;
-        setPreview({ id: current.id, end });
+        showResize(current, minute);
       }}
       onPointerUp={(event) => {
         const current = resizeRef.current;
-        const end = resizeEnd(event);
+        const minute = resizedMinute(event);
         resizeRef.current = null;
         setPreview(null);
-        if (current?.moved && end != null) {
+        if (current?.moved && minute != null) {
           resizedRef.current = true;
-          if (end !== current.end) save?.(id, minuteTime(end));
+          save(minute);
         }
       }}
       onPointerCancel={() => {
@@ -78,8 +101,7 @@ export function ResizeHandle({ agenda, span }: { agenda: AgendaState; span: Span
       onKeyDown={(event) => {
         if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
         event.preventDefault();
-        const end = resizeTo(minimumEnd, span.end + (event.key === "ArrowDown" ? 15 : -15));
-        if (end !== span.end) save?.(id, minuteTime(end));
+        save(resizeTo(limits, span[edge] + (event.key === "ArrowDown" ? 15 : -15)));
       }}
     >
       <span aria-hidden="true" />

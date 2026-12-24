@@ -21,6 +21,7 @@ import { designColors } from "../ui/CategoryColors";
 import type { Design } from "@/lib/accountSettings";
 import { Dialog } from "../ui/Dialog";
 import { ItineraryNames } from "../travelers/ItineraryNames";
+import { usePhone } from "../ui/useMedia";
 import { WebsiteLink } from "../ui/WebsiteLink";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
@@ -103,7 +104,7 @@ export function OfflineTrip({ copy, design }: { copy: OfflineCopy; design: Desig
   const labels = useMemo(() => itineraryNames(trip, names), [trip, names]);
   const [person, choose] = useState(access.selfId ?? trip.travelers[0]?.id);
   const [selected, select] = useState<string>();
-  const settings = useAgendaSettings(trip, copy.account.id, { person });
+  const settings = useAgendaSettings(trip, copy.account.id, { person, phone: usePhone() });
   const items = useMemo(() => agendaItems(trip, person), [trip, person]);
   const item = items.find((i) => i.id === selected);
   const saved = localEndpoint({

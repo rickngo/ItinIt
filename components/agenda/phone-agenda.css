@@ -1,0 +1,215 @@
+/* The itinerary on a phone: the whole trip as one list, or a grid of one or three days. */
+.ag-board[data-phone="true"] {
+  --ag-gutter: 48px;
+}
+.ag-board[data-phone="true"]:not(.ag-list) .ag-gutter {
+  overflow: hidden;
+  font-size: 0.6875rem;
+}
+.ag-board[data-phone="true"]:not(.ag-list) .ag-gutter button > svg,
+.ag-board[data-phone="true"]:not(.ag-list) .ag-stays .ag-label > svg {
+  display: none;
+}
+/* A tap in free time offers the same choices. */
+.ag-board[data-phone="true"]:not(.ag-list) .ag-gap .ag-gap-tool {
+  display: none;
+}
+/* A swipe ends on a day, and in the one-day view on the very next one. */
+.ag-board[data-phone="true"]:not(.ag-list, [data-lifting="true"]) .ag-scroll {
+  scroll-snap-type: x mandatory;
+}
+.ag-board[data-phone="true"] .ag-scroll {
+  scrollbar-width: none;
+}
+.ag-board[data-phone="true"]:not(.ag-list) .ag-day-head {
+  scroll-snap-align: start;
+}
+.ag-board[data-phone="true"][data-density="1"]:not(.ag-list) .ag-day-head {
+  scroll-snap-stop: always;
+}
+.ag-board[data-phone="true"] .ag-place {
+  display: flex;
+}
+.ag-board[data-phone="true"] .ag-add {
+  width: 44px;
+  height: 44px;
+}
+.ag-open-day {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+/* Three narrow days: the name wraps, and only the start stays beside it. */
+.ag-board[data-phone="true"][data-density="3"]:not(.ag-list) .ag-event-name span {
+  display: -webkit-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+/* An hour has room for two lines of the name and its time. */
+.planner .ag-board[data-phone="true"][data-density="3"]:not(.ag-list) .ag-event .ag-event-title {
+  padding-block: 2px 0;
+}
+.ag-board[data-phone="true"][data-density="3"]:not(.ag-list) .ag-card-copy {
+  row-gap: 0;
+}
+.planner .ag-board[data-phone="true"][data-density="3"]:not(.ag-list) .ag-event .ag-event-name {
+  align-items: start;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.ag-list .ag-scroll:has(.ag-day) {
+  overflow-anchor: auto;
+}
+.ag-day {
+  border-bottom: 8px solid var(--canvas);
+}
+.ag-day:last-child {
+  min-height: var(--ag-list-height, 0);
+  border: 0;
+}
+.planner .ag-day > .ag-day-head,
+.ag-day > .ag-day-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  min-height: 48px;
+  padding: 2px 6px 2px 14px;
+  border: 0;
+  background: var(--paper);
+}
+.planner .ag-day > .ag-day-head[data-working="true"] {
+  box-shadow: none;
+}
+.planner .ag-day > .ag-day-head[data-drop="true"] {
+  background: var(--selected);
+}
+.calendar-wrap .ag-day .ag-strip {
+  display: flex;
+  align-items: stretch;
+  border: 0;
+  padding-inline: 12px;
+}
+.ag-day .ag-strip-cell {
+  flex: 1;
+  border: 0;
+  padding-inline: 0;
+}
+.ag-day .ag-stay-cell {
+  grid-template-rows: auto auto;
+}
+.ag-day .ag-anytime .ag-strip-cell {
+  flex-flow: row wrap;
+  justify-content: start;
+}
+.ag-day .ag-label {
+  width: 60px;
+  align-items: start;
+}
+.ag-day :is(.ag-chip, .ag-empty) {
+  min-height: 36px;
+}
+.ag-day .ag-chip-title,
+.ag-day .ag-empty {
+  font-size: 0.8125rem;
+}
+.ag-day .ag-column {
+  padding: 6px 12px 14px;
+  border: 0;
+}
+.ag-day .ag-event-title {
+  min-height: 44px;
+  padding: 9px 11px;
+}
+.ag-day .ag-gap {
+  min-height: 40px;
+  border-radius: var(--radius);
+}
+.ag-day .ag-gap[data-drop="true"] {
+  background: var(--selected);
+}
+.ag-day .ag-proposal {
+  display: none;
+}
+
+/* Holding a plan lifts it. A copy follows the finger, and the plan itself fades until it lands. */
+.ag-board {
+  position: relative;
+}
+@media (hover: none) {
+  .ag-board [data-ag-entry] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+.ag-board [data-lifted="true"] {
+  opacity: 0.35;
+}
+.ag-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.ag-ghost-card > * {
+  position: relative !important;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgb(10 25 35 / 30%);
+}
+.ag-ghost .ag-feedback {
+  inset: auto auto calc(100% + 6px) 0;
+  width: max-content;
+  max-width: min(280px, 80vw);
+  font-size: 0.75rem;
+}
+.ag-ghost .ag-feedback:empty {
+  display: none;
+}
+.ag-ghost .ag-feedback[data-conflict="true"] {
+  background: var(--alert);
+}
+.ag-board[data-lifting="true"] .ag-proposal .ag-feedback {
+  display: none;
+}
+
+/* The edges of a plan that was just held. They reach past it, so a finger can take them. */
+.ag-board :is(.ag-event, .ag-region)[data-held="true"] {
+  z-index: 7;
+  overflow: visible;
+  box-shadow: 0 0 0 2px var(--action);
+}
+@media (hover: none) {
+  .ag-board :is(.ag-event, .ag-region):not([data-held="true"]) > .ag-resize {
+    display: none;
+  }
+}
+[data-held="true"] > .ag-resize {
+  bottom: -22px;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 32px;
+  max-width: 100%;
+  background: transparent;
+}
+[data-held="true"] > .ag-resize[data-edge="start"] {
+  top: -22px;
+  bottom: auto;
+}
+[data-held="true"] > .ag-resize span {
+  width: 30px;
+  height: 10px;
+  margin: 0;
+  border: 2px solid var(--paper);
+  background: var(--action);
+  opacity: 1;
+}

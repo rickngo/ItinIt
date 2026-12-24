@@ -18,7 +18,7 @@ Use spacing and typography to make the day, time, activity and overnight stay ea
 
 ### Desktop workspace
 
-Design the desktop planner first. Phone design is on hold, so keep the phone version usable without letting it hold back desktop decisions.
+Design planning for desktop first. The phone is for checking what comes next, finding the way, saving an idea and making small changes, and has [its own layout](#on-a-phone).
 
 Prioritize building the trip before departure. Travelers should be able to compare openings, place ideas and revise the schedule quickly. Give dates, times and activities visual priority over destination imagery. Keep photography out of the planner.
 
@@ -197,6 +197,14 @@ Show the outing title, time range and **Possible stops** button above its stops 
 
 **Gion acceptance check.** Schedule *Explore Gion* from 3–6 PM and *Walk Through Gion* from 3:00–3:15 PM. The walk starts level with 3 PM and ends one quarter of the way to 4 PM. The outing header tucks away. Move the walk to 3:15 PM and verify its top sits on its former end line. Move it to 4 PM at a zoom and width where the header fits and verify the title returns. Drag the walk back toward 3 PM and cancel. The walk and visible title return to their 4 PM layout.
 
+### On a phone
+
+- **Whole trip** opens first, as one list of every day. During the trip it opens on today, otherwise on the first day or the last one looked at. **One day** and **Three days** show the calendar. Changing the view keeps the day, and the device remembers the view. In Three days, a tap on a day opens it in One day.
+- Hold a plan to lift it, then drag it to another time or day. It snaps to 15 minutes. Waiting at the side of the screen brings in the next day. After that, drag its top or bottom edge to change when it starts or ends. A tap elsewhere puts the edges away. The message about a move offers **Undo**.
+- In Whole trip, a plan moves into free time or onto a day’s heading, which makes it Anytime. Its length changes in its details.
+- During the trip, a bar above the tabs shows the next plan. It opens the way there, the rest of today and tonight’s stay.
+- Directions open Google Maps, also from the details of a visit, an activity and a stay.
+
 ## Accounts and sharing
 
 Support online planning with Google sign-in. Trips start private. Owners can invite editors with one link or by email, or enable a read-only link anyone can open. Every invited friend can edit the whole trip. There is no signed-in, view-only role. Trips live only in the cloud, and each trip keeps one view link that can be copied again. Friends' changes appear live, and the last trip opened can be read without a connection. Owners can delete a trip and editors can leave one. See the [sharing decisions and plan](sharing.md#decisions). Enforce editing permissions at the data boundary. Disabling a link ends future reads through it. Keep unplaced ideas, booking details and private planning notes in the workspace.
@@ -287,7 +295,7 @@ Only what is still open. Take an item out when it is built. Building the live si
 
 **Later**
 
-- Phone design. On phones, open to a chronological list of today’s plans during the trip and to the first day before it. Day navigation and the default day after the trip ends are open.
+- An iPhone held sideways is wider than the phone layout and gets the desktop one.
 - Imports with AI from pasted text, email files, PDFs and screenshots. Review data handling and verification first.
 - Adding many activities at once. How it works is open.
 - Notifications outside the app, such as for cancellation deadlines.

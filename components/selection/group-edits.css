@@ -168,20 +168,42 @@
   }
 }
 @media (max-width: 600px) {
+  /* The actions take the place of the tabs, so the plans stay where they are. */
   .selection-bar {
-    flex: 1 0 100%;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 14;
     flex-wrap: wrap;
+    gap: 0 4px;
+    margin: 0;
+    padding: 4px 6px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .selection-bar strong {
+    flex: 1;
+    padding-left: 10px;
+    text-align: left;
+  }
+  .selection-bar::before {
+    content: "";
     order: 1;
-    gap: 4px;
+    flex-basis: 100%;
   }
   .selection-bar button {
-    font-size: 0.75rem;
-    padding-inline: 5px;
-    gap: 4px;
-    min-height: 36px;
+    min-height: 44px;
+    padding-inline: 10px;
   }
-  .selection-bar button svg {
-    display: none;
+  .selection-bar button:has(svg) {
+    order: 2;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    padding-inline: 0;
+    font-size: 0.6875rem;
+    text-align: center;
   }
   .group-body,
   .group-edit footer {

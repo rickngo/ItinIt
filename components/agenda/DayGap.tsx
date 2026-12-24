@@ -20,8 +20,19 @@ export function DayGap({
   gap: Gap;
   separate?: boolean;
 }) {
-  const { canAdd, pressClosesStops, from, hourHeight, list, onAdd, onTransport, showAdd, timeAtY, trip } =
-    agenda;
+  const {
+    canAdd,
+    dropTarget,
+    pressClosesStops,
+    from,
+    hourHeight,
+    list,
+    onAdd,
+    onTransport,
+    showAdd,
+    timeAtY,
+    trip,
+  } = agenda;
   const anchor = "--gap-" + useId().replace(/\W/g, "");
   const [choosing, choose] = useState<number>();
   const open = choosing !== undefined;
@@ -48,6 +59,7 @@ export function DayGap({
         data-minute={start}
         data-short={short}
         data-open={open}
+        data-drop={list && dropTarget?.day === day && dropTarget.minute === start}
         data-tools={before && after && onTransport ? 2 : 1}
         onPointerMove={
           list || open
