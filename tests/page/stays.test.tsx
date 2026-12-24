@@ -299,6 +299,12 @@ test("the next night without a stay moves on, wraps, skips what needs none and d
   expect((await read()).stays).toHaveLength(2);
 });
 
+test("Departure goes to the calendar", async () => {
+  await start();
+  await click(/Departure/);
+  await screen.findByRole("region", { name: /daily agenda/ });
+});
+
 test("saved hotels can be grouped, searched and compared together for one stay", async () => {
   const t = structuredClone(bare);
   const hotel = t.activities.find((a) => a.kind === "hotel")!;

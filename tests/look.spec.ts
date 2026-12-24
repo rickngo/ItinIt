@@ -24,10 +24,14 @@ const faint = (page: Page) =>
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
     const found = new Set<string>();
+    const texts: [Element, string][] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const element = walker.currentNode.parentElement!;
-      const text = walker.currentNode.textContent!.trim();
+    while (walker.nextNode())
+      texts.push([walker.currentNode.parentElement!, walker.currentNode.textContent!]);
+    for (const field of document.querySelectorAll<HTMLInputElement>("input, select, textarea"))
+      if (!["checkbox", "radio", "range", "color"].includes(field.type)) texts.push([field, field.value]);
+    for (const [element, content] of texts) {
+      const text = content.trim();
       if (!text || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       // What can't be used may be faint. A picture behind the text has no single color.
       if (element.closest(":disabled, option, .ag-sr, .trip-art, [aria-disabled=true]")) continue;

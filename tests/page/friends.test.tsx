@@ -149,6 +149,28 @@ test("losing access closes the trip and erases its copy, once a draft has been r
   expect(localStorage.getItem("itinit.offline.v1")).toBeNull();
 });
 
+test("a save that comes after losing access says so, and keeps what was typed to copy", async () => {
+  await signIn();
+  const owner = person.n + 500_000;
+  person.trip = copyTrip(sampleTrip);
+  person.id = person.trip.id;
+  await rpc(owner, "save_trip", person.trip, null);
+  await rpc(owner, "invite_editor", person.id, email(person.n));
+  await load();
+  await heading(sampleTrip.title);
+  await openCoffee();
+  await fill("Visit notes", "Copy me first");
+  // The owner removes this account just before the save arrives.
+  intercept((path, ask) => {
+    if (path !== "/api/trips") return;
+    intercept();
+    return rpc(owner, "remove_editor", person.id, email(person.n)).then(ask);
+  });
+  await click("Save changes");
+  await screen.findByText(/Copy anything you need/);
+  expect((await notes()).value).toBe("Copy me first");
+});
+
 test("without the server, the last trip opens to read and nothing can be changed", async () => {
   await open();
   await saved();

@@ -13,8 +13,6 @@ What must always work, and the cheapest kind of test that can prove it. Rick app
 
 Choose the first kind in this table that can prove the requirement. A simulated page has no layout, no scrolling and no real dragging, and its pop-up windows are stand-ins.
 
-The tests are being rebuilt from this list, one area at a time. Until that is done, many browser tests still check what a page test should.
-
 ## 1. Trips and their data
 
 | | What must always work | Proved by |
@@ -166,7 +164,7 @@ The tests are being rebuilt from this list, one area at a time. Until that is do
 | 11.2 | Search and filters stay when switching tabs. A new activity stays visible even if it doesn’t match. | Page |
 | 11.3 | Select all takes only what is shown. Closed groups and hidden rows are left out. | Page |
 | 11.4 | Interest shows the right hearts and names, the same in the row and the panel. | Page |
-| 11.5 | Columns, grouping and view choices are remembered. | Page |
+| 11.5 | Columns, grouping and view choices are remembered. Today, chosen columns and their widths last only until the page is loaded again. | Page |
 | 11.6 | Two activities with the same name stay separate, and the plus schedules the one clicked. | Page |
 | 11.7 | The line under a name shows its region and subregion, and nothing when both are empty. | Page |
 
@@ -200,7 +198,7 @@ The tests are being rebuilt from this list, one area at a time. Until that is do
 
 | | What must always work | Proved by |
 |---|---|---|
-| 14.1 | Every theme, light and dark, keeps text and fields readable. | Browser |
+| 14.1 | Every theme, light and dark, keeps text and what is in fields readable. | Browser |
 | 14.2 | Themes differ only in colors, fonts and artwork: the same sizes, corners and positions. | Browser |
 | 14.3 | Only the allowed text sizes and corner sizes appear in the styles. | Rule |
 | 14.4 | Every icon has a name, and shows it on hover and keyboard focus without moving anything. | Browser |

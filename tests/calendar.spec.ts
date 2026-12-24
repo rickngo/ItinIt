@@ -50,6 +50,11 @@ test("an outing and its visit keep to their time lines through edits, zoom and a
   await page.keyboard.press("Escape");
   await expect(heading).toBeHidden();
   await expect(reveal).toBeFocused();
+  // Resting the mouse on the card's edge shows it too.
+  await outing.locator(".ag-outing-edge").hover();
+  await expect(heading).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(heading).toBeHidden();
 
   await page.getByRole("button", { name: "View settings", exact: true }).click();
   await page.getByLabel("Grid zoom").selectOption("Fit day");

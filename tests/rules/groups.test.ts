@@ -13,6 +13,7 @@ import {
   selectionScope,
 } from "../../lib/planning";
 import { changeReview } from "../../components/selection/changeReview";
+import { lisbon, plan } from "../trips";
 const monday = sampleTrip.startDate;
 const [coffee, temple, lunch] = sampleTrip.visits;
 const visit = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id)!;
@@ -52,6 +53,16 @@ test("an outing and its selected child travel once, including untimed stops and 
   expect(removed.dayIdeas.some((i) => i.id === "idea-matcha")).toBe(false);
   expect(removed.activities).toEqual(t.activities);
   expect(changeReview(t, removed).bookings.join()).toContain("TEST");
+});
+
+test("a move to a day without that hour is refused", () => {
+  // Lisbon skips the hour from 1 to 2 on March 28, 2027.
+  const dates = { startDate: "2027-03-26", endDate: "2027-03-29", timeZone: "Europe/Lisbon" };
+  const trip = plan({ ...lisbon("Clock change"), ...dates }, "Night market", dates.startDate, "01:30");
+  const { id } = trip.visits[0]!;
+  const move = (date: string) => changeSelection(trip, [id], { kind: "move", date });
+  expect(() => move("2027-03-28")).toThrow(/doesn’t exist/);
+  expect(visit(move("2027-03-29"), id).time).toBe("01:30");
 });
 
 test("split move and copy cover all paths once, reject escaping visits, and keep shared plans when dissolved", () => {

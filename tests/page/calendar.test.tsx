@@ -17,6 +17,7 @@ import {
   open,
   panel,
   press,
+  read,
   reload,
   saved,
   says,
@@ -308,6 +309,51 @@ test("the way the calendar is shown belongs to one trip, and the card style to a
   await button("Show sidebar");
   await click("View settings");
   expect((await field("Visible days")).value).toBe("1");
+});
+
+test("a custom card can say who is interested, and that nobody is yet", async () => {
+  await open();
+  await click("View settings");
+  await click("Card style");
+  await click("Custom");
+  await tick("Traveler interest");
+  await click("Apply");
+  await user.keyboard("{Escape}");
+  const coffee = () => card(monday, "Morning coffee");
+  await says(coffee, "No interest yet");
+  await user.click(await coffee());
+  await click("Interested", await panel());
+  await waitFor(async () => expect((await coffee()).textContent).not.toContain("No interest yet"));
+  await says(coffee, "Alex");
+});
+
+test("focus mode leaves only the calendar, and Escape brings the Library back", async () => {
+  await open();
+  const library = () => screen.queryByRole("complementary", { name: "Planning sidebar" });
+  expect(library()).not.toBeNull();
+  await click("Focus mode");
+  await gone(library);
+  await user.keyboard("{Escape}");
+  await button("Focus mode");
+  expect(library()).not.toBeNull();
+});
+
+test("a new outing appears on the calendar at its time, in its region", async () => {
+  await open();
+  await newActivity(tuesday);
+  await click("More options");
+  await select("Type", "block", await panel());
+  await fill("Name", "Tea fields", await panel());
+  await fill("Region", "Uji", await panel());
+  await fill("Start time", "18:00", await panel());
+  await fill("End time", "20:00", await panel());
+  await click(/^Add/, (await panel()).querySelector("footer")!);
+  await noPanel();
+  const trip = await read();
+  const outing = trip.blocks.at(-1)!;
+  expect(trip.blocks).toHaveLength(sampleTrip.blocks.length + 1);
+  expect(trip.regions.find((r) => r.id === outing.regionId)!.name).toBe("Uji");
+  expect(column(tuesday).querySelector(`[data-ag-entry="${outing.id}"]`)).not.toBeNull();
 });
 
 test("two flights in a row show each landing by its own local clock", async () => {

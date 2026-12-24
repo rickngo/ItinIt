@@ -298,6 +298,20 @@ test("dragging an edge resizes a visit and a separate plan, and names what it ov
   const second = (await visit(page, "Kiyomizu-dera").boundingBox())!;
   expect(first.x + first.width).toBeLessThanOrEqual(second.x);
 
+  // A booking is named before the drop, and asks first.
+  const booked = button(page, "Resize Pottery studio visit");
+  await booked.scrollIntoViewIfNeeded();
+  const end = (await booked.boundingBox())!;
+  await page.mouse.move(end.x + 10, end.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(end.x + 10, end.y + 3 + hour, { steps: 8 });
+  await expect(page.locator(".ag-feedback")).toContainText("Booked");
+  await page.mouse.up();
+  await page
+    .getByRole("dialog", { name: "Move a booked visit?" })
+    .getByRole("button", { name: "Cancel" })
+    .click();
+
   const period = button(page, "Resize separate plans");
   await period.scrollIntoViewIfNeeded();
   const edge = (await period.boundingBox())!;

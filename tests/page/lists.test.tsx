@@ -146,6 +146,35 @@ test("filters by interest and status, and columns can be shown and hidden", asyn
   expect(duration()).toBeNull();
 });
 
+test("a column's width changes by keyboard, and stays while switching tabs", async () => {
+  await start();
+  // The narrowest that names can get. A simulated page has no widths of its own to start from.
+  const wide = () => !!document.querySelector('[style*="160px"]');
+  expect(wide()).toBe(false);
+  (await button("Resize Activity")).focus();
+  await user.keyboard("{ArrowRight}");
+  await waitFor(() => expect(wide()).toBe(true));
+  await click("Stays");
+  await click("Activities");
+  expect(wide()).toBe(true);
+});
+
+test("rows are picked by keyboard, and a click beside the name opens the details", async () => {
+  await start();
+  const title = async (name: string) => (await row(name)).querySelector<HTMLElement>(".activity-title")!;
+  const all = names();
+  (await title(all[0]!)).focus();
+  await user.keyboard("{Control>} {/Control}");
+  await waitFor(() => expect(selected()).toBe(1));
+  (await title(all[2]!)).focus();
+  await user.keyboard("{Shift>}{Enter}{/Shift}");
+  await waitFor(() => expect(selected()).toBe(3));
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(selected()).toBe(0));
+  await user.click(await row(all[1]!));
+  expect((await field("Name", await panel())).value).toBe(all[1]);
+});
+
 test("a new activity stays on top until dismissed, even when it matches nothing", async () => {
   await start();
   await search("Kamo");
