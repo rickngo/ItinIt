@@ -176,6 +176,7 @@ export function NoTrips({
           }}
         >
           <TripForm
+            account={account}
             busy={busy}
             onSave={async (trip) => {
               setBusy(true);

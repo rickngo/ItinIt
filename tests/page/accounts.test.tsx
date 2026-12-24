@@ -80,7 +80,14 @@ test("beta offers a separate sample trip each time", async () => {
     await closed();
     await card(sampleTrip.startDate, "Morning coffee");
   }
-  expect(await rpc(person.n, "load_trips")).toHaveLength(2);
+  const made = await rpc(person.n, "load_trips");
+  expect(made).toHaveLength(2);
+  // A friend comes along with a morning of their own, and the first traveler is you.
+  for (const { trip, access } of made) {
+    expect(trip.travelers).toHaveLength(2);
+    expect(access.selfId).toBe(trip.travelers[0]!.id);
+    expect(trip.splits[0]!.paths.map((path) => path.travelerIds)).toEqual(trip.travelers.map((t) => [t.id]));
+  }
   await click("Edit trip");
   expect(screen.queryByRole("button", { name: "Use sample trip" })).toBeNull();
   vi.unstubAllEnvs();

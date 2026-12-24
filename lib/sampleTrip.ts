@@ -1,4 +1,14 @@
-import { emptyTrip, makeRange, newId, newRow, type SavedActivity, type TimedVisit } from "./model";
+import {
+  emptyTrip,
+  makeRange,
+  newId,
+  newRow,
+  type SavedActivity,
+  type TimedVisit,
+  type Trip,
+  validateTrip,
+} from "./model";
+import { addTravelers, planSeparately } from "./planning";
 
 /** Fictional plans for a sample trip. Fixed IDs keep them the same in every test and on every reload. */
 export const sampleTrip = emptyTrip({
@@ -199,6 +209,56 @@ sampleTrip.dayIdeas.push({
   order: 0,
 });
 
-/** The same plans as a separate trip. Every record names its trip, so replace the ID throughout. */
-export const newSampleTrip = (): typeof sampleTrip =>
-  JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId()));
+/** A friend comes along, and the two go separate ways for one morning. */
+function withCompany(trip: Trip, you: { id: string; name: string }) {
+  const added = (name: string) => ({ ...newRow(trip), name });
+  // The `member-` ID links this traveler to the account on the trip's first save.
+  const self = { ...added(you.name), id: "member-" + you.id };
+  const friend = added(you.name.toLowerCase() === "maya" ? "Alex" : "Maya");
+  const time = (start: string, end: string) => makeRange("2027-04-08", start, end, trip.timeZone);
+  const next = planSeparately(addTravelers(trip, [self, friend]), {
+    time: time("09:00", "13:00"),
+    forId: friend.id,
+    joining: [friend.id],
+    guests: [],
+    action: "fresh",
+    keepBookings: true,
+    choices: {},
+  });
+  const path = next.splits[0]!.paths[1]!;
+  const museum = next.activities.find((a) => a.name === "Kyoto Railway Museum")!;
+  const ramen: SavedActivity = {
+    ...newRow(next),
+    name: "Ramen by the station",
+    kind: "food",
+    subcategory: "Restaurant",
+    address: "Kyoto Station",
+    regionId: "region-Kyoto",
+    subRegion: "Shimogyo",
+    website: "",
+    notes: "",
+  };
+  next.activities.push(ramen);
+  for (const [activityId, start, end] of [
+    [museum.id, "09:30", "11:30"],
+    [ramen.id, "11:45", "12:45"],
+  ] as const) {
+    const visit: TimedVisit = {
+      ...newRow(next),
+      time: time(start, end),
+      notes: "",
+      bookings: [],
+      plan: { kind: "activity", activityId },
+    };
+    next.visits.push(visit);
+    path.visitIds.push(visit.id);
+  }
+  validateTrip(next);
+  return next;
+}
+
+/** The sample as a new trip of your own. Every record names its trip, so replace the ID throughout. */
+export function newSampleTrip(you: { id: string; name: string }): Trip {
+  const copy: Trip = JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId()));
+  return withCompany(copy, you);
+}
