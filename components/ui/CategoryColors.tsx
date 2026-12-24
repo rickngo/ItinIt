@@ -16,6 +16,8 @@ export const designColors = {
   daybreak: { activity: "#51a985", food: "#dc995c", transport: "#6193cf", hotel: "#a58abe" },
   explorer: { activity: "#36ad89", food: "#f6a447", transport: "#629bf0", hotel: "#a383da" },
   rosewood: { activity: "#ab8da8", food: "#dc926d", transport: "#729fbb", hotel: "#889379" },
+  // Told apart in lightness as well as hue, for people who are color-blind.
+  calm: { activity: "#1f9c7c", food: "#f08a00", transport: "#1558c8", hotel: "#8a3a78" },
 };
 
 export function categoryColor(kind: Category, colors: Palette): string {
@@ -26,8 +28,8 @@ export function colorStyle(color: string): CSSProperties {
   return {
     "--ag-accent": color,
     "--ag-tint": `color-mix(in srgb, ${color} var(--tint-strength, 12%), var(--paper))`,
-    "--ag-outline": `color-mix(in srgb, ${color} 42%, var(--paper))`,
-    "--ag-detail": `color-mix(in srgb, ${color} 30%, var(--ink))`,
+    "--ag-outline": `color-mix(in srgb, ${color} var(--outline-strength, 42%), var(--paper))`,
+    "--ag-detail": `color-mix(in srgb, ${color} var(--detail-strength, 30%), var(--ink))`,
   } as CSSProperties;
 }
 

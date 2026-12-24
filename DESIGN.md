@@ -20,6 +20,14 @@ colors:
   rosewood-paper-dark: "#251d28"
   rosewood-canvas: "#fcf3f1"
   rosewood-canvas-dark: "#332633"
+  calm-action: "#17426d"
+  calm-action-dark: "#bfdcf8"
+  calm-ink: "#24211c"
+  calm-ink-dark: "#f9f3e7"
+  calm-paper: "#fdf8ec"
+  calm-paper-dark: "#1c1b1a"
+  calm-canvas: "#f4ecd9"
+  calm-canvas-dark: "#292724"
 typography:
   trip-title:
     fontFamily: 'Fraunces, Georgia, serif'
@@ -71,17 +79,17 @@ components:
 
 ## Overview
 
-Three desktop themes give the same itinerary distinct readings. Daybreak frames a white calendar in the swallow’s deep blue, with a sunrise print in the header and soft pastel blocks that show how long each stop takes. Rosewood pairs an engraved branch with open space and italic place names. Explorer uses teal accents, a compact plain header and DM Sans for headings and place names. All three keep the swallow mark, italic wordmark, controls and time axis. Themes differ only in colors, fonts and artwork. Sizes, corners, spacing, controls and hover behavior are the same in all three. The artwork is optional. Reserve the pagoda for Kyoto.
+Four themes give the same itinerary distinct readings. Daybreak frames a white calendar in the swallow’s deep blue, with a sunrise print in the header and soft pastel blocks that show how long each stop takes. Rosewood pairs an engraved branch with open space and italic place names. Explorer uses teal accents, a compact plain header and DM Sans for headings and place names. Calm is the accessible theme, with a cream page, a plain header, blue accents and Lexend. All four keep the swallow mark, italic wordmark, controls and time axis. Themes differ only in colors, fonts and artwork. Sizes, corners, spacing, controls and hover behavior are the same in all four. The artwork is optional. Reserve the pagoda for Kyoto.
 
 Make the schedule easy to read across days. A traveler comparing gaps should see the relative size and position of visits before noticing the controls. Keep the chrome quiet and use warmth in the trip title and navigation. Group related fields and show the impact of edits close to the action that applies them.
 
 ## Colors
 
-Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint category icons from the traveler’s category colors, in one shade on every screen (`globals.css`). Stay icons on the calendar are neutral. Toolbar icons are dark, and take the action color when pressed. Icons that add or plan something use the action color. Close buttons, drag handles and arrows that open something are gray, and trash in a header is red. Fill visits with a light tint in every theme. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Keep stay cards neutral and mark their status with an icon and a word. Check contrast in both light and dark modes with custom colors.
+Use a deep blue header and navigation around a white calendar and pale gray Library in Daybreak, plum and warm white in Rosewood, cream in Calm. Color the header and navigation with the frame tokens, and leave menus opened from them in the page’s own colors. Keep visit cards in light pastels and give every visit the same card treatment. Tint category icons from the traveler’s category colors, in one shade on every screen (`globals.css`). Stay icons on the calendar are neutral. Toolbar icons are dark, and take the action color when pressed. Icons that add or plan something use the action color. Close buttons, drag handles and arrows that open something are gray, and trash in a header is red. Fill visits with a light tint in every theme. Respect the Outline style. Omit decorative side borders. Pair status colors with words or accessible marks, especially for bookings, unfilled nights and errors. Keep stay cards neutral and mark their status with an icon and a word. Check contrast in both light and dark modes with custom colors. In Calm, text has at least 7:1 contrast, or 4.5:1 when large, and the category colors differ in lightness as well as hue, so that color-blind people can tell them apart.
 
 ## Typography
 
-Use local Fraunces for the wordmark, trip title, dates and headings in Daybreak. Use Newsreader for Rosewood headings. Set place and experience names in DM Sans in Daybreak and in the theme serif in Rosewood. Use DM Sans for controls, labels, times and compact entries. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Use eight text sizes in every theme: .6875, .75, .8125, .875, 1, 1.25, 1.5 and 2rem. Never write another size. Verify long names, localized dates and zoom.
+Use local Fraunces for the wordmark, trip title, dates and headings in Daybreak. Use Newsreader for Rosewood headings. Set place and experience names in DM Sans in Daybreak and in the theme serif in Rosewood. Use DM Sans for controls, labels, times and compact entries. Calm uses Lexend for everything but the wordmark. Keep times and numbers aligned. Lead with the activity name, then the exact time range. Use eight text sizes in every theme: .6875, .75, .8125, .875, 1, 1.25, 1.5 and 2rem. Never write another size. Verify long names, localized dates and zoom.
 
 ## Layout
 
@@ -91,7 +99,7 @@ Let the user complete a common task without configuring the workspace. Use one-s
 
 ## Elevation & Depth
 
-Use thin dividers and changes of surface color. Keep the grid flat. Reserve raised surfaces for menus, pickers and the details panel. Use a visible focus ring and distinct selected state in all three themes. Limit motion to showing an interaction’s result and respect reduced motion.
+Use thin dividers and changes of surface color. Keep the grid flat. Reserve raised surfaces for menus, pickers and the details panel. Use a visible focus ring and distinct selected state in every theme. Limit motion to showing an interaction’s result and respect reduced motion.
 
 ## Shapes
 

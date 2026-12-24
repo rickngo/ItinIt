@@ -31,6 +31,12 @@ const newsreader = localFont({
   variable: "--newsreader",
   preload: false,
 });
+const lexend = localFont({
+  src: "./fonts/lexend.woff2",
+  weight: "100 900",
+  variable: "--lexend",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: "ItinIt · Trip planner",
@@ -38,7 +44,10 @@ export const metadata: Metadata = {
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${fraunces.variable} ${newsreader.variable}`}>
+    <html
+      lang="en"
+      className={`${sans.variable} ${fraunces.variable} ${newsreader.variable} ${lexend.variable}`}
+    >
       <body>
         {children}
         <Hints />
