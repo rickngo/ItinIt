@@ -23,6 +23,7 @@ import {
   screen,
   select,
   tick,
+  travelBy,
   user,
   viewAs,
   visitLink,
@@ -127,12 +128,14 @@ test("airports entered before their list arrives get their time zones afterwards
   await open();
   await click("Transport");
   await click("Add transport");
-  const form = await dialog("Add transport");
-  await select("Transport mode", "Flight", form);
-  await fill("From airport", "HND", form);
-  await fill("To airport", "LAX", form);
-  await value("Departure time zone", /^$/);
+  await travelBy("Flight");
+  await openLine("From and to");
+  await fill("From airport", "HND");
+  await fill("To airport", "LAX");
   arrive();
+  await done();
+  await noWindow();
+  await openLine("Day and time");
   await value("Departure time zone", "Asia/Tokyo");
   await value("Arrival time zone", "America/Los_Angeles");
   vi.doUnmock("../../lib/data/airport-zones.json");
@@ -273,17 +276,21 @@ test("picked places set the time zones of a train", async () => {
   t = plan(t, "Louvre", "2027-06-13", "10:00");
   await open(t);
   await click("Add transport");
-  const form = await dialog("Add transport");
-  const zones = () => form.querySelector(".leg-zones summary")!.textContent;
+  const form = await openLine("From and to");
   await fill("From", "london", form);
   await user.click(await within(form).findByRole("option", { name: "London United Kingdom" }));
-  await waitFor(() => expect(zones()).toBe("London time"));
   await fill("To", "paris", form);
   await user.click(await within(form).findByRole("option", { name: "Paris France" }));
   await value("To", /^Paris$/);
-  expect(zones()).toBe("London time → Paris time");
-  await fill("Departure date", "2027-06-12", form);
-  await click("Add transport", form);
+  await done();
+  await noWindow();
+  await openLine("Day and time");
+  await value("Departure time zone", "Europe/London");
+  await value("Arrival time zone", "Europe/Paris");
+  await fill("Day", "2027-06-12");
+  await done();
+  await noWindow();
+  await click("Add to Saturday");
   await gone(() => screen.queryByRole("dialog"));
   const clocks = await screen.findByLabelText("Itinerary clock changes");
   expect(clocks.textContent).toMatch(/Arrival.*London → Paris time/);

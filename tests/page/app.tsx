@@ -226,7 +226,7 @@ export const says = (find: () => Element | null | Promise<Element | null>, text:
   waitFor(async () => expect((await find())?.textContent).toMatch(text));
 
 /** The open details, visit or form beside the page. */
-const panels = ".activity-panel, .visit-panel, .journey-panel";
+const panels = ".activity-panel, .visit-panel";
 export const panel = () =>
   waitFor(() => {
     const found = [...document.querySelectorAll<HTMLElement>(panels)].find((panel) => !isInaccessible(panel));
@@ -268,7 +268,10 @@ type Line =
   | "Arrival and departure"
   | "Staying"
   | "Hotel hours"
-  | "Kind of stay";
+  | "Kind of stay"
+  | "From and to"
+  | "Kind of transport"
+  | "Traveling";
 /** One detail in the open panel, which opens its window. */
 export const line = async (name: Line) =>
   button(RegExp(`^(${name}: |Add ${name.toLowerCase()}$)`), await panel());
@@ -285,6 +288,11 @@ export const noWindow = () => gone(detail);
 export async function change(name: Line, values: Record<string, string>) {
   const window = await openLine(name);
   for (const [label, value] of Object.entries(values)) await fill(label, value, window);
+  await done();
+}
+/** Say how something travels, before its places: a flight goes by airport codes. */
+export async function travelBy(mode: string) {
+  await select("Mode", mode, await openLine("Kind of transport"));
   await done();
 }
 /** Notes of one visit, next to those of its activity. */

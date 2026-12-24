@@ -28,6 +28,8 @@ export function PlannerLibrary({
     interest,
     journeySearches,
     libraryMemory,
+    addJourney,
+    journey,
     openJourney,
     addStay,
     panels,
@@ -65,8 +67,9 @@ export function PlannerLibrary({
       disabled={disabled}
       full={full}
       profiles={<ProfileSwitch planner={planner} />}
-      selected={panels.active?.initial.id}
-      onOpen={openJourney}
+      selected={journey?.id}
+      onAdd={() => addJourney()}
+      onOpen={(row) => openJourney(row)}
     />
   ) : (
     <Library
@@ -74,7 +77,8 @@ export function PlannerLibrary({
       key={trip.id + (full ? section : workspace.section)}
       typePicker={!full && typePicker}
       mixed={!full && workspace.section === "all"}
-      onJourney={openJourney}
+      onAddJourney={() => addJourney()}
+      onJourney={(row) => openJourney(row)}
       section={section}
       entries={entries}
       travelerId={travelerId}

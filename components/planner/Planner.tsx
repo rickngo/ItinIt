@@ -26,6 +26,7 @@ import { DraftNotice } from "./DraftNotice";
 import { EditorPanels } from "./EditorPanels";
 import { Typing } from "../ui/DetailLine";
 import { ItineraryNames } from "../travelers/ItineraryNames";
+import { JourneyPanel } from "./JourneyPanel";
 import { OfflineTrip } from "../trips/OfflineTrip";
 import { PausedDrafts } from "./PausedDrafts";
 import { PlacedPanel } from "./PlacedPanel";
@@ -99,6 +100,7 @@ function Planning(props: PlannerProps) {
     placed,
     report,
     selected,
+    journey,
     stay,
     setComparison,
     setTyping,
@@ -170,6 +172,9 @@ function Planning(props: PlannerProps) {
                   )}
                   {stay && panel?.kind === "stay" && (
                     <StayPanel key={panel.serial} planner={planner} target={panel} entry={stay} />
+                  )}
+                  {journey && panel?.kind === "journey" && (
+                    <JourneyPanel key={panel.serial} planner={planner} target={panel} journey={journey} />
                   )}
                   {panel?.kind === "general" && (
                     <aside className="activity-panel" aria-label="Reusable activities">

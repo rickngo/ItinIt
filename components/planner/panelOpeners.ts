@@ -6,10 +6,10 @@ import {
   type Journey,
   journeysFor,
   libraryItem,
-  transportLeg,
   type Trip,
 } from "@/lib/model";
 import type { Selection } from "../selection/selection";
+import { placeLeg, savedLegs } from "../transport/journeyDraft";
 import { blankItem } from "../ui/items";
 import type { Overlay } from "./overlay";
 import type { PlannerTab } from "./usePlanner";
@@ -72,26 +72,33 @@ export function panelOpeners({
     if (m.kind === "item") return panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
     open(m);
   };
-  function openJourney(journey?: Journey, day = workingDay, time?: string, route?: Route) {
+  /** Opens transport on the itinerary, at one of its parts. A drop on the calendar says when it leaves. */
+  function openJourney(journey: Journey, part?: string, drop?: { day: string; time: string }) {
+    if (group.active) group.cancel();
+    setError(null);
+    const target = { kind: "journey" as const, id: journey.id, part };
+    if (!drop) return panels.switchTo(target);
+    const legs = savedLegs(trip, journey, travelerId).map((leg) =>
+      leg.id === part ? placeLeg(leg, drop.day, drop.time) : leg,
+    );
+    panels.switchTo({ ...target, open: "when", unsaved: legs, base: trip });
+  }
+  function addJourney(day = workingDay, time?: string, route?: Route) {
+    if (group.active) group.cancel();
     setError(null);
     setResult("");
-    const first = journey && transportLeg(trip, journey.legs[0]!);
-    const initial = blankItem(first?.date ?? day, time ?? null, "transport");
     panels.visit({
       kind: "item",
       base: trip,
-      fresh: !journey,
+      fresh: true,
       travelerId: planningFor.id,
-      initial: { ...initial, id: journey?.id ?? initial.id, title: first?.label ?? "", route },
-      journeyTimeLeg: !time ? journey?.legs.find((leg) => leg.pending)?.id : undefined,
-      journeyDrop:
-        journey && time ? { day, time, legId: journey.legs.find((l) => l.pending)?.id } : undefined,
+      initial: { ...blankItem(day, time ?? null, "transport"), route },
       dirty: !!time || !!route,
     });
   }
   const edit = (id: string) => {
     const journey = journeysFor(trip).find((j) => j.legs.some((l) => l.id === id));
-    if (journey) return openJourney(journey);
+    if (journey) return openJourney(journey, id);
     const activity = trip.activities.find((a) => a.id === id);
     const item = activity ? libraryItem(trip, activity) : entries.find((i) => i.id === id);
     if (!item) return;
@@ -116,5 +123,5 @@ export function panelOpeners({
       base: trip,
     });
 
-  return { addStay, show, openJourney, edit, adjust, add };
+  return { addStay, show, openJourney, addJourney, edit, adjust, add };
 }

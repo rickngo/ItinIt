@@ -18,7 +18,7 @@ Choose **Select**, above the list's icons, then **Edit activities** for shared c
 
 ## Editing visits
 
-Press an activity to see its details, and press a line to change it. **Done** or a click elsewhere saves it, and Escape puts it back. The pencil changes the name. Close something new, or an edited stay or journey, with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save drafts before reloading the page. If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
+Press an activity, stay or journey to see its details, and press a line to change it. **Done** or a click elsewhere saves it, and Escape puts it back. The pencil changes the name. Close something new with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save drafts before reloading the page. If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
 
 Use **Select** on Itinerary to move plans to another day, shift their times, duplicate them or remove them together. Cmd/Ctrl-click toggles individual items and Shift-click includes a range. Review the affected plans before applying. Confirmed bookings stay with their originals. A change in ItinIt never updates a reservation with a provider.
 
@@ -50,6 +50,6 @@ Use **Staying** to select guests independently of separate plans. **Compare hote
 
 ## Transport
 
-Open **Transport → Add transport** to save a route on the working day. Leave both times blank for an undecided schedule. Reopen the journey or drag it from the sidebar to set a time. Choose a mode to see its fields. Use **Add connection** to continue from the last stop. Review the transfer time and any booking or overnight changes before saving.
+Open **Transport → Add transport** to save a route on the working day. Leave both times blank for an undecided schedule. Reopen the journey or drag it from the sidebar to set a time. Press the line with the mode to change it. Use **Add connection** to continue from the last stop. The journey then lists its parts with the time between them, and each part opens to its own details.
 
-On group trips, use **Passengers** on each leg to change who goes. Switch travelers to see their journeys, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.
+On group trips, use **Traveling** on the journey or on one of its parts to change who goes. Switch travelers to see their journeys, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.

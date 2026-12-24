@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import type { ItemDraft, Trip } from "@/lib/model";
 import type { StayPlan, StayWindowName } from "../stays/stayPlan";
+import type { LegDraft } from "../transport/journeyDraft";
+import type { JourneyWindowName } from "../transport/useLegDraft";
 import type { VisitWindowName } from "../visits/VisitLines";
 
 export type VisitEditor = {
@@ -10,9 +12,6 @@ export type VisitEditor = {
   base: Trip;
   travelerId?: string;
   fromAgenda?: boolean;
-  journeyTimeLeg?: string;
-  journeyDrop?: { legId?: string; day: string; time: string };
-  journeyError?: string;
   stayCandidates?: string[];
   dirty?: boolean;
   /** The window that a new visit opens with. */
@@ -47,6 +46,19 @@ export type StayTarget = {
   base?: Trip;
   serial?: number;
 };
+/** Transport on the itinerary, which saves every change by itself. */
+export type JourneyTarget = {
+  kind: "journey";
+  id: string;
+  /** The one of several parts to look at. */
+  part?: string;
+  /** Opens with this window, and with values in it that were never saved. */
+  open?: JourneyWindowName;
+  unsaved?: LegDraft[];
+  /** The plan that those values were entered on. */
+  base?: Trip;
+  serial?: number;
+};
 /** Something saved, with or without plans for it. */
 export type DetailsTarget = {
   kind: "details";
@@ -54,10 +66,17 @@ export type DetailsTarget = {
   visits: boolean;
   focus?: "name" | "error";
 };
-type Panel = PlacedTarget | StayTarget | DetailsTarget | { kind: "general" } | { kind: "visit"; id: string };
+type Panel =
+  | PlacedTarget
+  | StayTarget
+  | JourneyTarget
+  | DetailsTarget
+  | { kind: "general" }
+  | { kind: "visit"; id: string };
 
 /** Something on the itinerary. Opening it again starts it afresh. */
-const saving = (panel: Panel) => panel.kind === "placed" || panel.kind === "stay";
+const saving = (panel: Panel): panel is PlacedTarget | StayTarget | JourneyTarget =>
+  ["placed", "stay", "journey"].includes(panel.kind);
 
 // Keep a changed form mounted when another row or tab is selected. Each form
 // keeps the exact revision it opened against for conflict detection on save.

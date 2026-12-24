@@ -30,8 +30,6 @@ type Context = {
   labels?: Map<string, string>;
   /** The signed-in traveler, who is called "You". */
   selfId?: string;
-  /** The transport form already showed what happens to its bookings. */
-  reviewedJourney?: boolean;
 };
 
 type Timed = { id: string; time: TimeRange };
@@ -112,10 +110,10 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
   ];
 }
 
-function bookingChanges({ base, planned, movedVisits, reviewedJourney }: Edit): BookingChange[] {
+function bookingChanges({ base, planned, movedVisits }: Edit): BookingChange[] {
   return movedVisits.flatMap((visit) => {
     const original = byId(base.visits, visit.id);
-    if (!original || (reviewedJourney && visit.route)) return [];
+    if (!original) return [];
     const plan = byId(visitsIn(planned), visit.id)!;
     return original.bookings.map((booking) => ({
       name: visit.route
@@ -167,16 +165,9 @@ function stayQuestions({ base, next, before, planned, labels }: Edit): EditQuest
   });
 }
 
-function attendanceQuestions({
-  base,
-  next,
-  regrouped,
-  labels,
-  selfId,
-  reviewedJourney,
-}: Edit): EditQuestion[] {
+function attendanceQuestions({ base, next, regrouped, labels, selfId }: Edit): EditQuestion[] {
   const bookings = regrouped
-    .filter((item) => item.booked && !(reviewedJourney && item.route))
+    .filter((item) => item.booked)
     .map((item) => item.title + " · " + travelerNames(next, item.attendeeIds, selfId, labels));
   // A new traveler joins every stay and journey that is planned for everyone.
   if (base.travelers.length && next.travelers.length > base.travelers.length) {

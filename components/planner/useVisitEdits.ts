@@ -9,11 +9,23 @@ import {
   formatTime,
   type AgendaItem,
   type ItemDraft,
+  type Journey,
+  journeyWith,
+  type SavedActivity,
   type StayItem,
+  transportLeg,
   travelerNames,
   type Trip,
 } from "@/lib/model";
-import { applyItem, deleteEntry, moveEntry, resizeSplit, startEntry } from "@/lib/planning";
+import {
+  applyItem,
+  deleteEntry,
+  moveEntry,
+  resizeSplit,
+  saveJourney,
+  saveMode,
+  startEntry,
+} from "@/lib/planning";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { Overlay } from "./overlay";
 import { useNotices } from "./useNotices";
@@ -32,7 +44,7 @@ export function useVisitEdits({
   compact,
   agenda,
   panels,
-  saves: { commitEdit, settle },
+  saves: { commitEdit, persist, settle },
   setResult,
   report,
   open,
@@ -94,7 +106,7 @@ export function useVisitEdits({
   };
   /** Where an entry is now, and what is no longer the same for its booking or for others. */
   const placement = (item: AgendaItem) =>
-    item.title +
+    commitmentName(item) +
     " · " +
     formatDate(item.date) +
     (item.time ? " · " + formatTime(item.time) : item.kind === "idea" ? " · Anytime" : "") +
@@ -113,7 +125,6 @@ export function useVisitEdits({
       reveal,
       reopen,
       saved: finish,
-      reviewedJourney,
     }: {
       name: string;
       /** Closes the window that it was entered in. */
@@ -123,7 +134,6 @@ export function useVisitEdits({
       /** Brings back what was entered, when it can't be saved anymore or its save was called off. */
       reopen?: () => void;
       saved?: () => void;
-      reviewedJourney?: boolean;
     },
   ): Promise<void> => {
     let seen = false;
@@ -132,7 +142,6 @@ export function useVisitEdits({
     try {
       const saved = await commitEdit(next, base, {
         background: true,
-        reviewedJourney,
         shown: () => {
           seen = true;
           shown?.();
@@ -150,7 +159,7 @@ export function useVisitEdits({
       // It can't be saved anymore. What was entered comes back, to be copied.
       if (e instanceof TripAccessError) reopen?.();
       report("change " + name, e, () => {
-        void keepChange(next, base, { name, reveal, saved: finish, reviewedJourney }).catch((again) =>
+        void keepChange(next, base, { name, reveal, saved: finish }).catch((again) =>
           report("change " + name, again),
         );
       });
@@ -214,6 +223,51 @@ export function useVisitEdits({
           );
       },
     });
+  };
+  /** Saves one change to transport, which says so when one of its parts moved. */
+  const changeJourney = async (
+    next: Trip,
+    base: Trip,
+    id: string,
+    { shown, reopen }: { shown?: () => void; reopen?: () => void } = {},
+  ): Promise<void> => {
+    const partsIn = (trip: Trip) => journeyWith(trip, id)?.legs.map((leg) => transportLeg(trip, leg)) ?? [];
+    const before = partsIn(base);
+    const when = (part?: (typeof before)[number]) =>
+      part && [part.date, part.departure?.instant, part.arrival?.instant].join();
+    const moved = partsIn(next).find((part) => when(part) !== when(before.find((old) => old.id === part.id)));
+    await keepChange(next, base, {
+      name: before[0]!.label,
+      shown,
+      reveal: () => {
+        if (moved && tab === "agenda") jump(moved.date, moved.departure && moved.id);
+      },
+      reopen,
+      saved: () => {
+        const placed = moved && agendaItems(next).find((row) => row.id === moved.id);
+        if (moved) setResult(placed ? placement(placed) : moved.label + " · " + formatDate(moved.date), true);
+      },
+    });
+  };
+  /** Takes transport off the itinerary, with all of its parts. */
+  const removeJourney = async (journey: Journey) => {
+    try {
+      const next = saveJourney(trip, journey, []);
+      await settle(next, trip, { background: true, shown: () => panels.switchTo() });
+    } catch (e) {
+      report("remove " + transportLeg(trip, journey.legs[0]!).label, e, () => void removeJourney(journey));
+    }
+  };
+  /** Saves or deletes a way of traveling. The rest of the plan stays the one that is being edited. */
+  const keepMode = async (mode: SavedActivity, remove: boolean, base: Trip): Promise<Trip> => {
+    const saved = await persist(remove ? deleteEntry(base, mode.id) : saveMode(base, mode), false, base);
+    return {
+      ...base,
+      activities: [
+        ...base.activities.filter((a) => a.id !== mode.id),
+        ...saved.activities.filter((a) => a.id === mode.id),
+      ],
+    };
   };
   /** Takes something off the itinerary. Its activity stays in the library. */
   const removeVisit = async (item: AgendaItem) => {
@@ -295,8 +349,11 @@ export function useVisitEdits({
     keeping,
     saveItem,
     keepChange,
+    changeJourney,
     changeStay,
     changeVisit,
+    keepMode,
+    removeJourney,
     removeVisit,
     sentForm,
     move,

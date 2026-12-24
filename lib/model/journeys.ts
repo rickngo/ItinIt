@@ -62,6 +62,12 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
   };
 }
 
+/** The journey with this ID, also after a change gave an older transport visit a journey of its own. */
+export const journeyWith = (t: Trip, id: string) => {
+  const journeys = journeysFor(t);
+  return journeys.find((j) => j.id === id) ?? journeys.find((j) => j.legs.some((l) => l.id === id));
+};
+
 // A pending leg has a window, never an agenda instant. Propagate the
 // earliest feasible arrival only to reject impossible date sequences.
 // Use local midnights, since travel days do not all last 24 hours.

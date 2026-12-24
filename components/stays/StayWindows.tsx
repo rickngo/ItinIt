@@ -4,8 +4,9 @@ import { useId, useState } from "react";
 import { dateRange, datesOf, nightCount, nightsLabel, sameDates } from "@/lib/accommodation";
 import { addDays, formatDate, stayOptions } from "@/lib/model";
 import { changeHotel } from "@/lib/planning";
-import { useItineraryNames } from "../travelers/ItineraryNames";
+import { BookingWarning } from "../ui/BookingWarning";
 import { EntryWindow, FieldProblem } from "../ui/EntryWindow";
+import { PeopleField } from "../ui/PeopleField";
 import { missingNights } from "./missingNights";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
@@ -86,31 +87,19 @@ export function DatesWindow({ placed, ...props }: StayWindowProps & { placed: bo
 
 export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: boolean }) {
   const draft = useStayDraft(props);
-  const labels = useItineraryNames();
   const { trip, stay } = draft;
-  const everyone = trip.travelers.map((person) => person.id);
-  const guests = stay.travelerIds ?? everyone;
-  function toggle(id: string, staying: boolean) {
-    const next = everyone.filter((each) => (each === id ? staying : guests.includes(each)));
-    draft.change((now) => ({ ...now, travelerIds: next.length === everyone.length ? undefined : next }));
-  }
   function keep() {
-    if (!guests.length) throw new FieldProblem("guests", "Select at least one traveler.");
+    if (stay.travelerIds?.length === 0) throw new FieldProblem("guests", "Select at least one traveler.");
     return draft.keep();
   }
   return (
     <EntryWindow label="Staying" dirty={draft.dirty} close={props.close} keep={keep}>
-      {trip.travelers.map((person, index) => (
-        <label key={person.id} className="check">
-          <input
-            type="checkbox"
-            data-field={index ? undefined : "guests"}
-            checked={guests.includes(person.id)}
-            onChange={(event) => toggle(person.id, event.target.checked)}
-          />
-          {labels.get(person.id) ?? person.name}
-        </label>
-      ))}
+      <PeopleField
+        trip={trip}
+        ids={stay.travelerIds}
+        field="guests"
+        onChange={(travelerIds) => draft.change((now) => ({ ...now, travelerIds }))}
+      />
       <OpenNights draft={draft} placed={placed} />
     </EntryWindow>
   );
@@ -170,11 +159,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
           onChange={(event) => update({ link: event.target.value.trim() || undefined })}
         />
       </label>
-      {before && !booking && (
-        <small className="booking-warning">
-          Removes the confirmation{before.reference ? " " + before.reference : ""} from this trip only.
-        </small>
-      )}
+      {before && !booking && <BookingWarning reference={before.reference} />}
     </EntryWindow>
   );
 }

@@ -27,6 +27,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
     interest,
     jump,
     move,
+    addJourney,
     openJourney,
     overview,
     panels,
@@ -76,7 +77,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
                   disabled={disabled || group.active}
                   draggable={!disabled && !group.active && !agenda.list}
                   onDragStart={(event) => startDraftDrag(event, "transport")}
-                  onClick={() => openJourney()}
+                  onClick={() => addJourney()}
                 >
                   <TrainPlus size={16} />
                 </button>
@@ -140,7 +141,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
             cards={agenda.cards}
             interest={interest.byActivity}
             onAnytime={() => agenda.change({ anytime: !agenda.anytime })}
-            onTransport={(day, time, from, to) => openJourney(undefined, day, time, { from, to })}
+            onTransport={(day, time, from, to) => addJourney(day, time, { from, to })}
             colors={colors}
             travelerId={overview ? undefined : travelerId}
             selfId={identity}
@@ -150,8 +151,9 @@ export function AgendaView({ planner }: { planner: Planner }) {
                 const journey = journeysFor(trip, travelerId).find(
                   (j) => j.id === journeyId && j.legs.some((l) => l.pending),
                 );
-                if (journey) openJourney(journey, day, time);
-              } else openJourney(undefined, day, time);
+                const part = journey?.legs.find((leg) => leg.pending)?.id;
+                if (journey) openJourney(journey, part, time ? { day, time } : undefined);
+              } else addJourney(day, time);
             }}
             onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "preview", base: trip })}
             onResizeSplit={resizePlans}

@@ -141,6 +141,7 @@ export default function Transport({
   full,
   disabled,
   selected,
+  onAdd,
   onOpen,
   searches,
   colors,
@@ -153,7 +154,8 @@ export default function Transport({
   full: boolean;
   disabled: boolean;
   selected?: string;
-  onOpen: (journey?: Journey) => void;
+  onAdd: () => void;
+  onOpen: (journey: Journey) => void;
   searches: Map<string, string>;
 }) {
   const [query, search] = useState(searches.get(trip.id) ?? "");
@@ -169,7 +171,7 @@ export default function Transport({
     title: "Transport",
     action: "Add transport",
     disabled,
-    onCreate: () => onOpen(),
+    onCreate: onAdd,
   };
   const field = (
     <label className="search-input">

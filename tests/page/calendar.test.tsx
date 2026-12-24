@@ -15,6 +15,7 @@ import {
   field,
   fill,
   gone,
+  line,
   newActivity,
   noPanel,
   noWindow,
@@ -29,6 +30,7 @@ import {
   screen,
   select,
   tick,
+  travelBy,
   user,
   waitFor,
   within,
@@ -59,15 +61,15 @@ test("a tool dropped on the calendar starts its form at that time, and saves onl
   await open();
   await drag(await button("Add transport"), tuesday, "07:15");
   const form = panel;
-  expect((await field("Departure date", await form())).value).toBe(tuesday);
-  expect((await field("Departure time", await form())).value).toBe("07:15");
-  expect((await field("Arrival time", await form())).value).toBe("08:15");
-  await select("Transport mode", "Walk", await form());
-  await fill("From", "North gate", await form());
-  await click("Add transport", await form());
+  await says(() => line("Day and time"), /Apr 6.*7:15–8:15 AM/);
+  await travelBy("Walk");
+  await change("From and to", { From: "North gate" });
+  await click("Add to Tuesday");
   await says(form, "Enter both the departure and arrival locations.");
-  await fill("To", "South gate", await form());
-  await click("Add transport", await form());
+  await fill("To", "South gate");
+  await done();
+  await noWindow();
+  await click("Add to Tuesday");
   await noPanel();
   expect(await label(tuesday, ".*North gate → South gate")).toContain("7:15");
 
@@ -107,12 +109,9 @@ test("early trains and late visits show in both views, whatever the planning hou
   });
   await waitFor(() => expect([hours().at(0), hours().at(-1)]).toEqual(["8 AM", "7 PM"]));
   await click("Add transport");
-  await select("Transport mode", "Train");
-  await fill("From", "Kyoto");
-  await fill("To", "Nara");
-  await fill("Departure time", "05:00");
-  await fill("Arrival time", "06:00");
-  await click("Add transport", await panel());
+  await change("From and to", { From: "Kyoto", To: "Nara" });
+  await change("Day and time", { Depart: "05:00", Arrive: "06:00" });
+  await click("Add to Monday");
   await noPanel();
   await newActivity(monday);
   await fill("Name", "Midnight lantern walk", await panel());
@@ -139,13 +138,10 @@ test("early trains and late visits show in both views, whatever the planning hou
 test("an overnight journey shows on both days, and opens from either", async () => {
   await open();
   await click("Add transport");
-  await select("Transport mode", "Walk");
-  await fill("Departure date", friday);
-  await fill("From", "North station");
-  await fill("To", "South station");
-  await fill("Departure time", "23:00");
-  await fill("Duration (min)", "180");
-  await click("Add transport", await panel());
+  await travelBy("Walk");
+  await change("From and to", { From: "North station", To: "South station" });
+  await change("Day and time", { Day: friday, Depart: "23:00", "Duration (min)": "180" });
+  await click("Add to Friday");
   await noPanel();
   await reload();
   const part = (day: string, which: string) =>
@@ -154,7 +150,7 @@ test("an overnight journey shows on both days, and opens from either", async () 
     /North station → South station.*11:00 PM.*2:00 AM.*3h/,
   );
   await user.click(part(saturday, "last"));
-  expect((await field("From", await panel())).value).toBe("North station");
+  await says(() => line("From and to"), "North station");
 });
 
 test("Now shows the destination's time, and never scrolls the calendar while planning", async () => {

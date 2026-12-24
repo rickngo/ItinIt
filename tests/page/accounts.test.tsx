@@ -3,19 +3,23 @@ import { sampleTrip } from "../../lib/sampleTrip";
 import { email, row, rpc, uid } from "../cloudFixture";
 import {
   act,
-  button,
   card,
+  button,
+  change,
   click,
   closed,
   copyTrip,
   dialog,
+  done,
   field,
   fill,
   gone,
   hear,
   intercept,
   load,
+  noWindow,
   open,
+  openLine,
   person,
   reload,
   saved,
@@ -187,13 +191,17 @@ test("the home airport starts new flights, but never replaces something typed", 
   await closed();
   await reload();
   await click("Add transport");
-  await select("Transport mode", "Flight");
+  await openLine("Kind of transport");
+  await select("Mode", "Flight");
   expect((await field("From airport")).value).toBe("YVR");
-  await waitFor(async () => expect((await field("Departure time zone")).value).toBe("America/Vancouver"));
-  await select("Transport mode", "Train");
-  expect((await field("From")).value).toBe("");
-  await fill("From", "Kyoto");
-  await select("Transport mode", "Flight");
+  await select("Mode", "Train");
+  await done();
+  await noWindow();
+  await button("Add from and to");
+  await change("From and to", { From: "Kyoto" });
+  await noWindow();
+  await openLine("Kind of transport");
+  await select("Mode", "Flight");
   expect((await field("From airport")).value).toBe("Kyoto");
 });
 

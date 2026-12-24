@@ -37,7 +37,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |
 | [visits](../components/visits/VisitLines.tsx) | The details of a visit or idea, a line each, and the small windows that change them |
 | [stays](../components/stays/StayEditor.tsx) | Hotels and nights |
-| [transport](../components/transport/JourneyEditor.tsx) | Journeys and their legs |
+| [transport](../components/transport/JourneyLines.tsx) | Journeys and their legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link and the offline page |

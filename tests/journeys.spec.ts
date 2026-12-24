@@ -162,23 +162,35 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
   await open(page);
   await page.getByRole("button", { name: "Transport", exact: true }).click();
   await page.getByRole("button", { name: "Add transport", exact: true }).click();
-  const form = page.getByRole("dialog");
+  const form = page.locator(".visit-panel:visible");
+  const window = page.locator(".detail-window");
+  const done = async () => {
+    await window.getByRole("button", { name: "Done" }).click();
+    await expect(window).toHaveCount(0);
+  };
   for (const [i, [from, to, day, departure, arrivalDay, arrival]] of [
     ["HND", "LAX", "2027-04-07", "00:30", "2027-04-06", "18:30"],
     ["LAX", "JFK", "2027-04-06", "22:30", "2027-04-07", "06:45"],
   ].entries()) {
     if (i) await form.getByRole("button", { name: "Add connection" }).click();
-    const leg = form.getByRole("group", { name: "Part " + (i + 1) });
-    await leg.getByLabel("Transport mode").selectOption({ label: "Flight" });
-    await leg.getByLabel("From airport").fill(from);
-    await leg.getByLabel("To airport").fill(to);
-    await leg.getByLabel("Departure date").fill(day);
-    await leg.getByLabel("Departure time", { exact: true }).fill(departure);
-    await leg.getByLabel("Arrival date").fill(arrivalDay);
-    await leg.getByLabel("Arrival time", { exact: true }).fill(arrival);
+    else {
+      await line(page, "Kind of transport").click();
+      await window.getByLabel("Mode").selectOption({ label: "Flight" });
+      await window.getByLabel("From airport").fill(from);
+    }
+    await window.getByLabel("To airport").fill(to);
+    await done();
+    await line(page, "Day and time").click();
+    await window.getByLabel("Day", { exact: true }).fill(day);
+    await window.getByLabel("Arrives on another day").check();
+    await window.getByLabel("Arrival day").fill(arrivalDay);
+    await window.getByLabel("Depart", { exact: true }).fill(departure);
+    await window.getByLabel("Arrive", { exact: true }).fill(arrival);
+    await done();
   }
-  await expect(form.locator("footer")).toContainText("LAX · 4h connection");
-  await form.getByRole("button", { name: "Add transport" }).click();
+  await line(page, "Part of").click();
+  await expect(form).toContainText("4h between flights in LAX");
+  await form.getByRole("button", { name: "Add to Wednesday" }).click();
   await expect(form).toHaveCount(0);
 
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
@@ -196,8 +208,9 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
     /8:00–10:00 AM.*New York time/,
   );
   await tuesday.getByText("Lands at LAX").click();
-  await expect(form.getByText("Departs · Apr 7 · 12:30 AM · Tokyo time")).toBeVisible();
-  await expect(form.getByText("Arrives · Apr 6 · 6:30 PM · Los Angeles time")).toBeVisible();
+  // The card of one part opens that part.
+  await expect(line(page, "Day and time")).toContainText("Wed, Apr 7 – Tue, Apr 6");
+  await expect(line(page, "Day and time")).toContainText("12:30 AM Tokyo time – 6:30 PM Los Angeles time");
 });
 
 test("two people edit one trip at once, clash, and both keep their work", async ({ page, friend }) => {

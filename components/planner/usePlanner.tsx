@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
-import { agendaItems, type AgendaItem, isPlacedActivity, type StayItem } from "@/lib/model";
+import { agendaItems, type AgendaItem, isPlacedActivity, journeyWith, type StayItem } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { LibraryMemory } from "../library/Library";
@@ -205,6 +205,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panel?.kind === "stay"
       ? entries.find((e): e is StayItem => e.kind === "stay" && e.id === panel.id)
       : undefined;
+  const journey = panel?.kind === "journey" ? journeyWith(trip, panel.id) : undefined;
   const { actions, entry, anyEntry } = useActivityActions({
     trip,
     tab,
@@ -222,6 +223,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     !!panels.active ||
     !!placed ||
     !!stay ||
+    !!journey ||
     panel?.kind === "general" ||
     (panel?.kind === "details" && !!selected);
   const unfinished =
@@ -374,6 +376,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     selected,
     placed,
     stay,
+    journey,
     sideOpen,
     panelFocus,
     resumable,

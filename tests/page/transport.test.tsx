@@ -5,21 +5,30 @@ import { type LegPlan, saveJourney } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import {
   button,
+  change,
   click,
   dialog,
+  done,
   failNextSave,
   field,
   fill,
   focused,
   gone,
+  line,
   me,
+  noPanel,
+  noWindow,
   open,
+  openLine,
+  panel,
+  popup,
   read,
   reload,
   says,
   screen,
   select,
   tick,
+  travelBy,
   user,
   viewAs,
   waitFor,
@@ -46,155 +55,199 @@ function train(t: Trip, id: string, start: string, end: string): LegPlan {
   };
 }
 
-const form = () => dialog(/(Add|Edit) transport/);
-const part = async (n = 1) => within(await form()).findByRole("group", { name: "Part " + n });
-const review = async () => (await form()).querySelector("footer")!;
 const list = () => screen.findByRole("list", { name: "Transport" });
 const journey = (name: RegExp) => button(name);
+const openJourney = async (name: RegExp) => user.click(await journey(name));
 async function start(trip = connections()) {
   await open(trip);
   await click("Transport");
 }
 const add = () => click("Add transport");
-async function save(name = "Add transport") {
-  await click(name, await form());
+/** Add the new journey to its day. */
+async function save() {
+  await click(/^Add to /, await panel());
 }
-const closed = () => gone(() => screen.queryByRole("dialog", { name: /transport/ }));
-async function route(n: number, from: string, to: string, departure?: string, arrival?: string) {
-  const leg = await part(n);
-  await fill("From", from, leg);
-  await fill("To", to, leg);
-  if (departure) await fill("Departure time", departure, leg);
-  if (arrival) await fill("Arrival time", arrival, leg);
+async function route(from: string, to: string, departure?: string, arrival?: string) {
+  await change("From and to", { From: from, To: to });
+  await noWindow();
+  if (!departure) return;
+  await change("Day and time", { Depart: departure, ...(arrival && { Arrive: arrival }) });
 }
+/** Go on to another place. Its own panel opens. */
+async function connect(to: string, departure?: string, arrival?: string) {
+  await click("Add connection", await panel());
+  await fill("To", to);
+  await done();
+  await noWindow();
+  if (departure) await change("Day and time", { Depart: departure, Arrive: arrival! });
+}
+async function book(reference: string) {
+  const window = await openLine("Booking");
+  await tick("Booked", window);
+  await fill("Confirmation number", reference, window);
+  await done();
+  await noWindow();
+}
+const whole = async () => user.click(await line("Part of"));
+const openPart = async (name: RegExp) =>
+  user.click(await button(name, await within(await panel()).findByRole("list", { name: "Parts" })));
+const problem = async () => within(await panel()).findByRole("alert");
+
 test("a train without times keeps its details and its day, and leaves the night open", async () => {
   await start();
   await add();
-  await route(1, "Tokyo", "Kyoto");
-  await fill("Train number", "Test 21", await part());
-  await fill("Notes", "Meet at north gate", await part());
+  await route("Tokyo", "Kyoto");
+  await change("Kind of transport", { "Train number": "Test 21" });
+  await change("Notes", { Notes: "Meet at north gate" });
   await save();
+  await noPanel();
   await says(() => journey(/Tokyo → Kyoto/), /Anytime/);
   const saved = await read();
   expect(saved.visits).toHaveLength(0);
   expect(coverage(saved)[0].status).toBe("Needs accommodation");
   await reload();
   await click("Transport");
-  await user.click(await journey(/Tokyo → Kyoto/));
-  expect(await field("Train number")).toHaveProperty("value", "Test 21");
-  expect(await field("Notes", await part())).toHaveProperty("value", "Meet at north gate");
+  await openJourney(/Tokyo → Kyoto/);
+  await says(() => line("Kind of transport"), "Test 21");
+  await says(() => line("Notes"), "Meet at north gate");
+  // It is on the itinerary, so a change saves by itself.
+  await change("Notes", { Notes: "Meet at south gate" });
+  await noWindow();
+  expect((await read()).journeys[0].legs[0].pending?.notes).toBe("Meet at south gate");
 });
 
-test("an error names the leg and puts the cursor in the field at fault", async () => {
+test("an error opens the window at fault and puts the cursor in the field", async () => {
   await start();
   await add();
-  const wrong = async (name: string, error: RegExp, n = 1) => {
-    await save();
-    await says(async () => within(await form()).findByRole("alert"), error);
-    const input = (await part(n)).querySelector(`[data-field="${name}"]`);
-    await focused(input);
+  const wrong = async (name: string, error: RegExp) => {
+    await says(problem, error);
+    await focused((await panel()).querySelector(`[data-field="${name}"]`));
   };
+  await save();
   await wrong("from", /departure and arrival locations/);
-  // The places are still empty, but the error is about the times.
-  await fill("Departure time", "09:00");
+  await fill("From", "Tokyo");
+  await fill("To", "Odawara");
+  await done();
+  await noWindow();
+  await change("Day and time", { Depart: "09:00" });
   await wrong("arrivalTime", /Enter both times/);
-  await fill("Departure date", "2026-01-01");
+  await fill("Arrive", "09:40");
+  await fill("Day", "2026-01-01");
+  await done();
   await wrong("date", /departure date within the trip/);
-  await fill("Departure date", date);
-  await route(1, "Tokyo", "Odawara", "09:00", "09:40");
-  await click("Add connection");
+  await fill("Day", date);
+  await done();
+  await noWindow();
   // The next part starts where the last one ended.
-  expect(await field("From", await part(2))).toHaveProperty("value", "Odawara");
-  await route(2, "Odawara", "Hakone", "09:30", "10:00");
-  await wrong("time", /Odawara → Hakone · .*before the previous arrival/, 2);
+  await click("Add connection", await panel());
+  expect(await field("From")).toHaveProperty("value", "Odawara");
+  await fill("To", "Hakone");
+  await done();
+  await noWindow();
+  await change("Day and time", { Depart: "09:30", Arrive: "10:00" });
+  await wrong("time", /before the previous arrival/);
+  await fill("Depart", "10:00");
+  await fill("Arrive", "10:30");
+  await done();
+  await whole();
+  // Another part can be at fault as well, once this one is added.
+  await openPart(/Tokyo → Odawara/);
+  await change("Day and time", { Arrive: "10:10" });
+  await noWindow();
+  await save();
+  await wrong("time", /before the previous arrival/);
+  expect((await panel()).querySelector("h2")!.textContent).toBe("Odawara → Hakone");
 });
 
-test("changing a booked journey names what changes and keeps the original ticket", async () => {
+test("moving a booked part asks first and keeps the original ticket", async () => {
   await start();
   await add();
-  await route(1, "Tokyo", "Odawara", "09:00", "09:40");
-  await tick("Booked", await part());
-  await fill("Booking reference", "DEMO-33", await part());
-  await click("Add connection");
-  await select("Transport mode", "Bus", await part(2));
-  await route(2, "Odawara", "Hakone", "10:00", "10:30");
+  await route("Tokyo", "Odawara", "09:00", "09:40");
+  await noWindow();
+  await book("DEMO-33");
+  await connect("Hakone", "10:00", "10:30");
+  await noWindow();
+  await travelBy("Bus");
+  await noWindow();
   await save();
-  await closed();
-  await add();
-  await route(1, "Kyoto", "Osaka");
-  await save();
-  await closed();
+  await noPanel();
 
-  await user.click(await journey(/Tokyo → Hakone/));
-  await fill("Arrival time", "10:10", await part(1));
-  await fill("Arrival time", "10:45", await part(2));
-  await save("Save changes");
-  await says(review, /Tokyo → Odawara.*Odawara → Hakone.*before the previous arrival/s);
-  // Another row opens, and the unfinished change waits.
-  await user.click(await journey(/Kyoto → Osaka/));
-  await click("Resume");
-  expect(await field("Arrival time", await part(1))).toHaveProperty("value", "10:10");
-  expect(await field("Arrival time", await part(2))).toHaveProperty("value", "10:45");
-  await fill("Arrival time", "09:50", await part(1));
-  await fill("Arrival time", "10:30", await part(2));
-  await says(review, /Odawara · 10m connection.*Total · 1h 30m/s);
-  await save("Save changes");
-  await says(review, /DEMO-33/);
-  await save("Save anyway");
-  await closed();
-
+  await openJourney(/Tokyo → Hakone/);
+  await says(panel, /20m between parts in Odawara/);
+  await openPart(/Tokyo → Odawara/);
+  await change("Day and time", { Arrive: "10:10" });
+  await says(problem, /Odawara → Hakone · .*before the previous arrival/);
+  await fill("Arrive", "09:50");
+  await done();
+  const question = await dialog(/booked/);
+  await click("Cancel", question);
+  // What was entered is still there.
+  expect(await field("Arrive")).toHaveProperty("value", "09:50");
+  await done();
+  await click(/Confirm|Move/, await dialog(/booked/));
+  await noWindow();
+  await says(() => line("Booking"), /Booked for .*9:40 AM/);
+  await whole();
+  await says(panel, /10m between parts in Odawara/);
   await reload();
   await click("Transport");
-  const row = () => journey(/Tokyo → Hakone/);
-  await says(
-    row,
-    /10m connection.*Check booking times.*9:40 AM|Check booking times.*9:40 AM.*10m connection/s,
-  );
-  await user.click(await row());
-  await says(review, /Booked for .*9:40 AM/);
+  await says(() => journey(/Tokyo → Hakone/), /Check booking times.*9:40 AM/);
+
+  await openJourney(/Tokyo → Hakone/);
   await click("Remove from itinerary");
+  await says(() => dialog(/Remove/), /DEMO-33.*won’t be canceled/);
   await click("Cancel", await dialog(/Remove/));
-  expect(await field("Arrival time", await part(1))).toHaveProperty("value", "09:50");
   await click("Remove from itinerary");
   await click("Remove", await dialog(/Remove/));
   await gone(() => screen.queryByRole("button", { name: /Tokyo → Hakone/ }));
   expect((await read()).visits).toHaveLength(0);
 });
 
-test("after its questions, the cursor returns to the journey", async () => {
+test("a new journey waits as a draft while another one is open, and its question can be answered later", async () => {
   await start();
   await add();
-  await route(1, "Tokyo", "Odawara", "09:00", "09:45");
-  await tick("Booked", await part());
+  await route("Kyoto", "Osaka", "09:00", "09:45");
+  await noWindow();
   await save();
-  await closed();
+  await noPanel();
   await add();
-  await route(1, "Odawara", "Hakone", "10:00", "10:30");
+  await route("Osaka", "Nara", "09:30", "10:30");
+  await noWindow();
+  await openJourney(/Kyoto → Osaka/);
+  await click("Close panel", await panel());
+  await click("Resume");
+  await says(() => line("Day and time"), /9:30–10:30 AM/);
   await save();
-  await closed();
-  await user.click(await journey(/Tokyo → Odawara/));
-  await fill("Arrival time", "10:05", await part());
-  await save("Save changes");
-  await save("Save anyway");
   await click("Keep overlap");
-  await closed();
-  const row = await journey(/Tokyo → Odawara/);
+  await noPanel();
+  const row = await journey(/Osaka → Nara/);
   await focused(row);
-  expect(row.textContent).toContain("10:05 AM");
+  expect(row.textContent).toContain("10:30 AM");
 });
 
-test("each leg has its own passengers, and only they are in transit that night", async () => {
+test("each part has its own travelers, and only they are in transit that night", async () => {
   await start(connections("Alex", "Maya"));
   await add();
-  await route(1, "Tokyo", "Nagoya", "22:00", "06:00");
-  await fill("Arrival date", "2027-04-06", await part());
-  await click("Maya", await part());
-  await says(review, /Alex · Apr 5 · No stay yet → In transit/);
-  await click("Add connection");
-  await route(2, "Nagoya", "Kyoto", "07:00", "08:30");
-  await within(await part(2)).findByText("Passengers · Alex");
-  await click("Everyone", await part(2));
+  await route("Tokyo", "Nagoya");
+  await openLine("Day and time");
+  await fill("Depart", "22:00");
+  await fill("Arrive", "06:00");
+  // It arrives before it leaves, so the day after shows by itself.
+  await fill("Arrival day", "2027-04-06");
+  await done();
+  await noWindow();
+  await tick("Maya", await openLine("Traveling"));
+  await says(popup, /Alex · Apr 5 · No stay yet → In transit/);
+  await done();
+  await says(() => line("Traveling"), "Alex");
+  await connect("Kyoto", "07:00", "08:30");
+  await says(() => line("Traveling"), "Alex");
+  await tick("Maya", await openLine("Traveling"));
+  await done();
+  await whole();
+  await says(() => line("Traveling"), "Varies by part");
   await save();
+  await noPanel();
   await journey(/Tokyo → Kyoto/);
   await viewAs("Maya");
   await says(list, /Nagoya → Kyoto/);
@@ -208,7 +261,7 @@ test("each leg has its own passengers, and only they are in transit that night",
   await waitFor(() => expect(night()).toContain("In transit"));
 });
 
-test("passengers default to the group the traveler is in when it leaves", async () => {
+test("travelers default to the group that somebody is in when it leaves", async () => {
   const t = connections("Alex", "Maya");
   t.splits.push({
     ...newRow(t),
@@ -221,14 +274,15 @@ test("passengers default to the group the traveler is in when it leaves", async 
   });
   await start(t);
   await add();
-  await route(1, "Tokyo", "Nara", "13:30", "15:00");
-  await says(part, /Passengers · Alex/);
+  await says(() => line("Traveling"), "Everyone");
+  await route("Tokyo", "Nara", "13:30", "15:00");
+  await says(() => line("Traveling"), "Alex");
   await save();
-  await closed();
+  await noPanel();
   expect((await read()).journeys[0].legs[0].travelerIds).toEqual([me]);
 });
 
-test("the second pass of a repeated hour can be chosen, and a failed save keeps the form", async () => {
+test("the second pass of a repeated hour can be chosen, and a failed save keeps the draft", async () => {
   await start({
     ...connections(),
     startDate: "2027-11-07",
@@ -236,74 +290,92 @@ test("the second pass of a repeated hour can be chosen, and a failed save keeps 
     timeZone: "America/New_York",
   });
   await add();
-  await route(1, "A", "B", "01:15", "01:45");
+  await route("A", "B");
+  await openLine("Day and time");
+  await fill("Depart", "01:15");
+  await fill("Arrive", "01:45");
   await select("Arrival · repeated hour", "later");
-  await says(part, /1h 30m/);
+  await says(popup, /1h 30m/);
+  await done();
+  await noWindow();
   failNextSave("Full device");
   await save();
-  await says(async () => within(await form()).findByRole("alert"), /Full device/);
+  await says(problem, /Full device/);
   await save();
-  await closed();
+  await noPanel();
   await reload();
   await click("Transport");
-  await user.click(await journey(/A → B/));
+  await openJourney(/A → B/);
+  await openLine("Day and time");
   expect(await field("Arrival · repeated hour")).toHaveProperty("value", "later");
 });
 
-test("a removed leg can be restored, and a leg without times invents no connection", async () => {
-  await start();
-  await add();
-  await route(1, "Tokyo", "North", "09:00", "09:30");
-  await click("Add connection");
-  await route(2, "North", "Central");
-  await fill("Departure date", "2027-04-08", await part(2));
-  await click("Add connection");
-  await route(3, "Central", "South", "10:00", "11:00");
-  await fill("Departure date", "2027-04-06", await part(3));
-  await save();
-  await says(async () => within(await form()).findByRole("alert"), /previous arrival/);
-  await fill("Departure date", "2027-04-06", await part(2));
-  await waitFor(async () => expect((await form()).textContent).not.toMatch(/\dm connection/));
-  await click("Remove", await part(2));
-  await says(form, /24h 30m connection/);
-  await click("Restore leg · North → Central");
-  expect(await field("To", await part(2))).toHaveProperty("value", "Central");
-  await waitFor(async () => expect((await form()).textContent).not.toMatch(/\dm connection/));
-  await save();
-  await closed();
+test("a removed part comes back with Undo, and a part without times invents no connection", async () => {
+  const t = connections();
+  const plan = (id: string, day: string, from: string, to: string, hours?: [string, string]) => ({
+    ...train(t, id, "09:00", "10:00"),
+    route: { from, to },
+    date: day,
+    arrivalDate: day,
+    time: hours && makeRange(day, ...hours, t.timeZone),
+  });
+  await start(
+    saveJourney(t, undefined, [
+      plan("one", date, "Tokyo", "North", ["09:00", "09:30"]),
+      plan("two", "2027-04-06", "North", "Central"),
+      plan("three", "2027-04-06", "Central", "South", ["10:00", "11:00"]),
+    ]),
+  );
+  await openJourney(/Tokyo → South/);
+  await says(panel, /Times pending/);
+  expect((await panel()).textContent).not.toMatch(/between/);
+  await openPart(/North → Central/);
+  await click("Remove this part");
+  await click("Remove", await dialog(/Remove North → Central/));
+  await says(panel, /24h 30m between parts in Central/);
+  await click("Undo");
+  await openPart(/North → Central/);
+  await says(() => line("Day and time"), /Apr 6.*Anytime/);
   expect((await read()).visits).toHaveLength(2);
 });
 
 test("flights over the date line show the real connection, and one changed ticket leaves the other alone", async () => {
   await start();
   await add();
-  for (const [n, from, to, day, time, endDay, end] of [
-    [1, "HND", "LAX", "2027-04-07", "00:30", "2027-04-06", "18:30"],
-    [2, "LAX", "JFK", "2027-04-06", "22:30", "2027-04-07", "06:45"],
-  ] as const) {
-    if (n > 1) await click("Add connection");
-    const leg = await part(n);
-    await select("Transport mode", "Flight", leg);
-    await fill("From airport", from, leg);
-    await fill("To airport", to, leg);
-    await fill("Departure date", day, leg);
-    await fill("Arrival date", endDay, leg);
-    await fill("Departure time", time, leg);
-    await fill("Arrival time", end, leg);
-    await tick("Booked", leg);
-    await fill("Booking reference", "Test-" + n, leg);
-  }
-  await says(review, /LAX · 4h connection.*19h 15m/s);
+  await travelBy("Flight");
+  await noWindow();
+  await change("From and to", { "From airport": "HND", "To airport": "LAX" });
+  await noWindow();
+  const times = async (day: string, time: string, endDay: string, end: string) => {
+    await openLine("Day and time");
+    await fill("Day", day);
+    await tick("Arrives on another day");
+    await fill("Arrival day", endDay);
+    await fill("Depart", time);
+    await fill("Arrive", end);
+    await done();
+    await noWindow();
+  };
+  await times("2027-04-07", "00:30", "2027-04-06", "18:30");
+  await book("Test-1");
+  await click("Add connection", await panel());
+  await fill("To airport", "JFK");
+  await done();
+  await noWindow();
+  await times("2027-04-06", "22:30", "2027-04-07", "06:45");
+  await book("Test-2");
+  await whole();
+  await says(panel, /19h 15m in total.*4h between flights in LAX/s);
   await save();
-  await closed();
+  await noPanel();
   const before = await read();
-  await user.click(await journey(/HND → JFK/));
-  await fill("Arrival time", "20:30", await part(1));
-  await says(review, /LAX · 2h connection/);
-  await save("Save changes");
-  await says(review, /Your booking won’t change/);
-  await save("Save anyway");
-  await closed();
+  await openJourney(/HND → JFK/);
+  await openPart(/HND → LAX/);
+  await change("Day and time", { Arrive: "20:30" });
+  await click(/Confirm|Move/, await dialog(/booked/));
+  await noWindow();
+  await whole();
+  await says(panel, /2h between flights in LAX/);
   const after = await read();
   const ticket = (t: Trip, n: number) => t.visits.find((v) => v.bookings[0].reference === "Test-" + n)!;
   expect(ticket(after, 2)).toEqual(ticket(before, 2));
@@ -314,27 +386,50 @@ test("flights over the date line show the real connection, and one changed ticke
 test("a walk takes a duration instead of an arrival, and a new mode can be made", async () => {
   await start();
   await add();
-  await select("Transport mode", "Walk", await part());
-  await fill("From", "Bridge", await part());
-  await fill("To", "Museum entrance", await part());
-  await fill("Departure time", "08:50", await part());
-  await fill("Duration (min)", "15", await part());
-  await says(part, /Arrive 9:05 AM/);
-  expect(within(await part()).queryByLabelText("Arrival time")).toBeNull();
-  await select("Transport mode", "New custom mode…", await part());
+  await travelBy("Walk");
+  await noWindow();
+  await change("From and to", { From: "Bridge", To: "Museum entrance" });
+  await noWindow();
+  await openLine("Day and time");
+  await fill("Depart", "08:50");
+  await fill("Duration (min)", "15");
+  await says(popup, /Arrive 9:05 AM/);
+  expect(screen.queryByLabelText("Arrive")).toBeNull();
+  await done();
+  await noWindow();
+  await openLine("Kind of transport");
+  await select("Mode", "New custom mode…");
   const mode = await dialog(/mode/i);
   await fill("Name", "Rickshaw", mode);
   await click(/^(Add|Save|Create)/, mode);
-  await gone(() => screen.queryByRole("dialog", { name: /mode/i }));
+  await gone(() => screen.queryByRole("dialog", { name: /transport mode/i }));
   const chosen = async () => {
-    const input = (await field("Transport mode", await part())) as unknown as HTMLSelectElement;
+    const input = (await field("Mode")) as unknown as HTMLSelectElement;
     return input.selectedOptions[0].text;
   };
   await waitFor(async () => expect(await chosen()).toBe("Rickshaw"));
-  await fill("Arrival time", "09:10", await part());
+  await done();
+  await noWindow();
+  await change("Day and time", { Arrive: "09:10" });
+  await noWindow();
   await save();
-  await closed();
+  await noPanel();
   await says(() => journey(/Bridge → Museum entrance/), /Rickshaw/);
+});
+
+test("transport from before it had places gets them with its first change", async () => {
+  await open();
+  await click("Transport");
+  await openJourney(/Train to Arashiyama/);
+  await says(() => line("From and to"), /Kyoto Station.*Arashiyama/);
+  await change("Notes", { Notes: "Sit on the right" });
+  await noWindow();
+  await says(panel, /^Kyoto Station → Arashiyama/);
+  await says(() => line("Notes"), "Sit on the right");
+  const { journeys, visits } = await read();
+  const visit = visits.find((v) => v.notes === "Sit on the right")!;
+  expect(visit.route).toEqual({ from: "Kyoto Station", to: "Arashiyama" });
+  expect(journeys.map((j) => j.legs[0].id)).toEqual([visit.id]);
 });
 
 test("the list goes by departure, counts bookings and follows the search", async () => {
@@ -393,12 +488,9 @@ test("a connection waiting for its time is found in the Library, and keeps its l
   const row = () => journey(/Tokyo → Hakone/);
   await says(row, /Set time/);
   await user.click(await row());
-  const pending = await field("Departure time", await part(2));
-  await focused(pending);
-  await fill("Departure time", "10:00", await part(2));
-  await fill("Arrival time", "10:30", await part(2));
-  await save("Save changes");
-  await closed();
+  await openPart(/Odawara → Hakone.*Set time/);
+  await change("Day and time", { Depart: "10:00", Arrive: "10:30" });
+  await noWindow();
   const saved = await read();
   expect(saved.journeys.map((j) => j.id)).toEqual([plan.journeys[0].id]);
   expect(saved.visits.map((v) => v.id)).toEqual(["first", "second"]);
@@ -433,10 +525,11 @@ test("a changed route is marked on the Transport page and in the Library", async
 test("a custom mode is used again by other routes, and can be canceled and deleted", async () => {
   await start();
   await add();
-  const modes = async () => (await field("Transport mode")) as unknown as HTMLSelectElement;
+  await openLine("Kind of transport");
+  const modes = async () => (await field("Mode")) as unknown as HTMLSelectElement;
   const listed = async () => [...(await modes()).options].map((option) => option.text);
   const make = async (then: string) => {
-    await select("Transport mode", "new");
+    await select("Mode", "new");
     const mode = await dialog("New transport mode");
     await fill("Name", "Regional train", mode);
     await click(then, mode);
@@ -447,20 +540,26 @@ test("a custom mode is used again by other routes, and can be canceled and delet
   await make("Save transport mode");
   expect((await modes()).selectedOptions[0].text).toBe("Regional train");
   // Made-up places, because the time zone of a real one would arrive while the form is filled in.
-  await route(1, "North gate", "South gate", "08:30", "09:15");
+  await done();
+  await noWindow();
+  await route("North gate", "South gate", "08:30", "09:15");
+  await noWindow();
   await save();
-  await closed();
+  await noPanel();
   await add();
-  await select("Transport mode", "Regional train");
-  await route(1, "South gate", "North gate", "11:00", "11:45");
+  await travelBy("Regional train");
+  await noWindow();
+  await route("South gate", "North gate", "11:00", "11:45");
+  await noWindow();
   await save();
-  await closed();
+  await noPanel();
   const { visits, activities } = await read();
   expect(new Set(visits.map((v) => "activityId" in v.plan && v.plan.activityId)).size).toBe(1);
   expect(activities.filter((a) => a.name === "Regional train")).toHaveLength(1);
 
   await add();
-  await select("Transport mode", "new");
+  await openLine("Kind of transport");
+  await select("Mode", "new");
   await fill("Name", "City shuttle", await dialog("New transport mode"));
   await click("Save transport mode");
   await click("Edit mode");

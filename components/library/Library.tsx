@@ -55,6 +55,7 @@ export default function Library({
   actions,
   typePicker,
   mixed,
+  onAddJourney,
   onJourney,
   onAddStay,
   onOpenStay,
@@ -76,7 +77,8 @@ export default function Library({
   actions: ActivityActions;
   typePicker?: ReactNode;
   mixed?: boolean;
-  onJourney: (journey?: Journey) => void;
+  onAddJourney: () => void;
+  onJourney: (journey: Journey) => void;
   section?: Exclude<LibrarySection, "transport">;
   entries: AgendaItem[];
   onOpenStay: (id: string, activityId: string) => void;
@@ -374,7 +376,7 @@ export default function Library({
             <div popover="auto" id="library-create" onClick={(e) => e.currentTarget.hidePopover()}>
               <button onClick={() => actions.setEntry({ name: "" })}>New activity</button>
               <button onClick={() => onAdd("hotel")}>New hotel</button>
-              <button onClick={() => onJourney()}>Add transport</button>
+              <button onClick={onAddJourney}>Add transport</button>
             </div>
           )
         }

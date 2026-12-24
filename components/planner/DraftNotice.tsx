@@ -23,7 +23,6 @@ export function DraftNotice({ planner }: { planner: Planner }) {
             ))}
           </select>
         )}
-        {otherDraft.journeyError && <span role="alert">{otherDraft.journeyError}</span>}
         <button type="button" className="activity-link" onClick={() => resume(otherDraft)}>
           Resume
         </button>

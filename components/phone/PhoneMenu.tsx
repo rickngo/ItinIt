@@ -17,7 +17,7 @@ import { ViewMenu } from "../ui/ViewMenu";
 
 /** What the desktop keeps in its header and toolbar, behind one button. */
 export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
-  const { agenda, cloudEntry, colors, disabled, group, openJourney, show, tab, trip } = planner;
+  const { agenda, cloudEntry, colors, disabled, group, addJourney, show, tab, trip } = planner;
   const planning = disabled || group.active || agenda.review;
   const icon = { size: 16, "aria-hidden": true } as const;
   return (
@@ -35,7 +35,7 @@ export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: R
               >
                 Select
               </MenuChoice>
-              <MenuChoice mark={<TrainPlus {...icon} />} disabled={planning} choose={() => openJourney()}>
+              <MenuChoice mark={<TrainPlus {...icon} />} disabled={planning} choose={() => addJourney()}>
                 Add transport
               </MenuChoice>
               <MenuChoice

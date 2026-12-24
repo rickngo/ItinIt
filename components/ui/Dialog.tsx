@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
-import { Trash2, X } from "lucide-react";
+import { X } from "lucide-react";
 
 export function Dialog({
   title,
@@ -72,28 +72,5 @@ export function Dialog({
       </header>
       {children}
     </dialog>
-  );
-}
-
-export function DeleteDialogAction({
-  label,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="icon dialog-delete"
-      aria-label={label}
-      data-hint={label}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Trash2 size={16} aria-hidden="true" />
-    </button>
   );
 }

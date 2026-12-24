@@ -15,13 +15,8 @@ import {
 } from "../../lib/model";
 import { changeNight, mergeEdit, moveEntry, saveJourney, type LegPlan } from "../../lib/planning";
 import { coverage } from "../../lib/accommodation";
-import {
-  blankLeg,
-  type Clock,
-  homeRoute,
-  inspectLegs,
-  type LegDraft,
-} from "../../components/transport/journeyDraft";
+import { blankLeg, type Clock, homeRoute, type LegDraft } from "../../components/transport/journeyDraft";
+import { inspectLegs } from "../../components/transport/inspectLegs";
 import { sampleTrip } from "../../lib/sampleTrip";
 
 const date = "2027-04-05";

@@ -97,7 +97,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 6.5 | Transport without times keeps its day and can’t count as a night. Connections that can’t work are refused. | Rule |
 | 6.6 | Editing one leg leaves the other legs, their confirmations and passengers alone. | Rule |
 | 6.7 | Overnight and backwards-clock transport is drawn on the right days. | Rule |
-| 6.8 | The form shows the fields of its mode, suggests the next connection and home airport, and says which leg and field is wrong. | Page |
+| 6.8 | Transport shows the fields of its mode, suggests the next connection and home airport, and opens the part and field that is wrong. | Page |
 | 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
 

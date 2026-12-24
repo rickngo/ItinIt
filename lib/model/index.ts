@@ -84,7 +84,7 @@ export {
   bookingZoneKept,
   fixedByBooking,
 } from "./clock";
-export { journeysFor, transportLeg, pendingArrival } from "./journeys";
+export { journeysFor, journeyWith, transportLeg, pendingArrival } from "./journeys";
 export {
   activityVisit,
   areaLabel,

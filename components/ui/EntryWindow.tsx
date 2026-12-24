@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { useDetailsDraft } from "../library/activityDetails";
 import { DetailWindow } from "./DetailLine";
 import { clearMarks, markField } from "./markField";
@@ -21,6 +21,7 @@ export function EntryWindow({
   label,
   dirty,
   shared,
+  wrong,
   close,
   keep,
   children,
@@ -29,13 +30,20 @@ export function EntryWindow({
   dirty: boolean;
   /** What the window also changes about the saved place itself. */
   shared?: ReturnType<typeof useDetailsDraft>;
+  /** Something to correct that is known as it opens. */
+  wrong?: { field?: string; error: string };
   close: () => void;
   /** Saves what was entered and closes the window, or throws what is wrong. */
   keep: () => Promise<void> | void;
   children: ReactNode;
 }) {
-  const [error, setError] = useState("");
+  const [error, setError] = useState(wrong?.error ?? "");
   const errorId = useId();
+  const [opened] = useState(wrong);
+  const start = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (opened) markField(start.current?.closest("form"), opened.field, errorId);
+  }, [opened, errorId]);
   return (
     <DetailWindow
       label={label}
@@ -56,6 +64,7 @@ export function EntryWindow({
         }
       }}
     >
+      {opened && <div ref={start} hidden />}
       {children}
     </DetailWindow>
   );

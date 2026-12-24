@@ -32,6 +32,7 @@ import {
   screen,
   select,
   tick,
+  travelBy,
   user,
   visitNotes,
   waitFor,
@@ -380,14 +381,12 @@ test("transport in free time suggests the places before and after it, and they c
   await open();
   await click("List");
   await click("Add transport on 2027-04-05 at 11:30 AM");
-  const form = await dialog("Add transport");
-  expect((await field("Departure time", form)).value).toBe("11:30");
-  expect((await field("From", form)).value).toBe("Higashiyama");
-  expect((await field("To", form)).value).toBe("Downtown Kyoto");
-  await select("Transport mode", "Walk", form);
-  await fill("To", "Market entrance", form);
-  await fill("Duration (min)", "50", form);
-  await click("Add transport", form);
+  await says(() => line("Day and time"), /11:30 AM/);
+  await says(() => line("From and to"), /Higashiyama.*Downtown Kyoto/);
+  await travelBy("Walk");
+  await change("From and to", { To: "Market entrance" });
+  await change("Day and time", { "Duration (min)": "50" });
+  await click("Add to Monday");
   // Ten minutes are left, which still can be planned.
   await button("Choose activity on 2027-04-05 at 12:20 PM · 10m gap");
   await card("2027-04-05", "Walk, .*Higashiyama → Market entrance");

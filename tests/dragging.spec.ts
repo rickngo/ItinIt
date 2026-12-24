@@ -251,10 +251,10 @@ test("a route saved without times lands once when dropped, with its details", as
   const route = page.getByRole("button", { name: /Tokyo → Kyoto/ });
   const tuesday = day(page, "2027-04-06");
   await route.dragTo(tuesday, { targetPosition: { x: 40, y: 20 } });
-  const form = page.locator(".journey-panel:visible");
-  await expect(form.getByLabel("Departure date")).toHaveValue("2027-04-06");
-  await expect(form.getByLabel("Departure time", { exact: true })).toHaveValue("07:15");
-  await button(page, "Save changes").click();
+  const window = page.locator(".detail-window");
+  await expect(window.getByLabel("Day", { exact: true })).toHaveValue("2027-04-06");
+  await expect(window.getByLabel("Depart", { exact: true })).toHaveValue("07:15");
+  await window.getByRole("button", { name: "Done" }).click();
   await expect(tuesday.getByRole("button", { name: /Tokyo → Kyoto/ })).toHaveCount(1);
   const after = await read(page);
   expect(after.visits.map((v) => v.id)).toEqual(before.journeys[0].legs.map((l) => l.id));

@@ -334,7 +334,7 @@ test("every tab puts its title, plus and search in the same place, and every pan
     .getByRole("button", { name: /^Train to Arashiyama/ })
     .first()
     .press("Enter");
-  await expect(panel.getByRole("heading", { name: "Edit transport" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Train to Arashiyama" })).toBeVisible();
   expect(await width()).toBe(visit);
 });
 

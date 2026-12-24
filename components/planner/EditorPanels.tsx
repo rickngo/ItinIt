@@ -1,116 +1,11 @@
 "use client";
 
-import { formatDate, journeysFor, transportLeg, travelerNames } from "@/lib/model";
-import { deleteEntry, saveMode } from "@/lib/planning";
-import JourneyEditor from "../transport/JourneyEditor";
 import { DraftNotice } from "./DraftNotice";
+import { NewJourneyPanel } from "./NewJourneyPanel";
 import { NewStayPanel } from "./NewStayPanel";
 import { NewVisitPanel } from "./NewVisitPanel";
 import { PausedDrafts } from "./PausedDrafts";
 import type { Planner } from "./usePlanner";
-import type { VisitEditor } from "./useVisitPanels";
-
-type PanelProps = {
-  planner: Planner;
-  editor: VisitEditor;
-  /** Puts the panel away, and keeps a draft. */
-  close: () => void;
-  /** Drops the panel with its changes. */
-  cancel: () => void;
-};
-
-function JourneyPanel({ planner, editor, close, cancel }: PanelProps) {
-  const {
-    account,
-    commitEdit,
-    disabled,
-    identity,
-    jump,
-    labels,
-    panelFocus,
-    panels,
-    persist,
-    sentForm,
-    setResult,
-    tab,
-    travelerId,
-  } = planner;
-  const { initial, base } = editor;
-  return (
-    <section
-      role="dialog"
-      aria-modal="false"
-      aria-label={editor.fresh ? "Add transport" : "Edit transport"}
-      className="activity-panel journey-panel"
-      hidden={editor !== panels.active}
-    >
-      <JourneyEditor
-        editor={editor}
-        homeAirport={account.settings.homeAirport}
-        visible={editor === panels.active}
-        busy={disabled || !!editor.saving}
-        cancel={cancel}
-        close={close}
-        dirty={(journeyError) => {
-          if (!editor.dirty || editor.journeyError !== journeyError) panels.update(editor, { journeyError });
-        }}
-        saveMode={async (mode, remove) => {
-          const changed = remove ? deleteEntry(base, mode.id) : saveMode(base, mode);
-          const saved = await persist(changed, false, base);
-          panels.update(editor, {
-            base: {
-              ...base,
-              activities: [
-                ...base.activities.filter((a) => a.id !== mode.id),
-                ...saved.activities.filter((a) => a.id === mode.id),
-              ],
-            },
-          });
-        }}
-        save={async (next, day, id) => {
-          try {
-            const journey = next.journeys.find(
-              (j) => j.id === initial.id || !base.journeys.some((b) => b.id === j.id),
-            );
-            const reveal = () => {
-              if (tab === "transport") panelFocus.focusNext({ journeyId: journey?.id });
-              if (tab !== "agenda") return;
-              const visible = journey && journeysFor(next, travelerId).find((j) => j.id === journey.id);
-              const timed = visible?.legs.find((l) => !l.pending);
-              jump(timed ? transportLeg(next, timed).date : day, timed?.id ?? id);
-            };
-            if (
-              await commitEdit(next, base, {
-                reviewedJourney: true,
-                editor,
-                shown: reveal,
-                theirs: () => panels.discard(editor),
-              })
-            ) {
-              sentForm(editor);
-              const first = journey && transportLeg(next, journey.legs[0]!);
-              const last = journey && transportLeg(next, journey.legs.at(-1)!);
-              const route =
-                first?.route && last?.route ? first.route.from + " → " + last.route.to : first?.label;
-              const who =
-                journey?.legs.length === 1 &&
-                first?.travelerIds &&
-                travelerNames(next, first.travelerIds, identity, labels);
-              setResult(
-                [first ? "Saved " + route : "Transport removed", formatDate(day), who]
-                  .filter(Boolean)
-                  .join(" · "),
-              );
-            }
-          } catch (e) {
-            panels.update(editor, { failed: true });
-            throw e;
-          }
-        }}
-      />
-    </section>
-  );
-}
 
 /** The open form beside the section, and the unsaved ones that wait out of sight. */
 export function EditorPanels({ planner }: { planner: Planner }) {
@@ -129,7 +24,7 @@ export function EditorPanels({ planner }: { planner: Planner }) {
     };
     const Panel =
       initial.category === "transport"
-        ? JourneyPanel
+        ? NewJourneyPanel
         : initial.category === "hotel"
           ? NewStayPanel
           : NewVisitPanel;

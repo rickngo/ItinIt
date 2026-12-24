@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { addDays } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
-import { open, test } from "./app";
+import { change, line, open, test } from "./app";
 import { manyRegions } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
@@ -172,22 +172,28 @@ test("a long form keeps Save in reach, and long names inside it", async ({ page 
   await open(page);
   await button(page, "Transport").click();
   await button(page, "Add transport").click();
-  const form = page.locator(".journey-panel:visible");
-  await form.getByLabel("Transport mode").selectOption({ label: "Train" });
-  await form.getByLabel("From", { exact: true }).fill("North terminal " + "Concourse".repeat(12));
-  await form.getByLabel("To", { exact: true }).fill("Riverside pedestrian bridge");
-  await form.getByLabel("Departure time", { exact: true }).fill("05:00");
-  await form.getByLabel("Arrival time", { exact: true }).fill("05:40");
+  const form = page.locator(".visit-panel:visible");
+  await change(page, "From and to", {
+    From: "North terminal " + "Concourse".repeat(12),
+    To: "Riverside pedestrian bridge",
+  });
+  await change(page, "Day and time", { Depart: "05:00", Arrive: "05:40" });
   await button(page, "Add connection").click();
-  const second = form.getByRole("group", { name: "Part 2" });
-  await second.getByLabel("Transport mode").selectOption({ label: "Walk" });
-  await second.getByLabel("To", { exact: true }).fill("Museum entrance");
-  await second.getByLabel("Departure time", { exact: true }).fill("05:50");
-  await second.getByLabel("Duration (min)").fill("15");
-  const save = form.getByRole("button", { name: "Add transport", exact: true });
-  await expect(save).toBeInViewport({ ratio: 1 });
-  for (const part of ["footer", ".journey-review"])
-    expect(await form.locator(part).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const window = page.locator(".detail-window");
+  await window.getByLabel("Mode").selectOption({ label: "Walk" });
+  await window.getByLabel("To", { exact: true }).fill("Museum entrance");
+  await window.getByRole("button", { name: "Done" }).click();
+  await change(page, "Day and time", { Depart: "05:50", "Duration (min)": "15" });
+  const save = form.getByRole("button", { name: "Add to Monday" });
+  const fits = async () => {
+    await expect(save).toBeInViewport({ ratio: 1 });
+    for (const part of [".panel-inputs", ".panel-heading", "footer"])
+      expect(await form.locator(part).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  };
+  await fits();
+  await line(page, "Part of").click();
+  await expect(form).toContainText("10m between parts");
+  await fits();
   await save.press("Enter");
   await expect(form).toHaveCount(0);
   await expect(page.locator(".leg-list")).toContainText("1h 5m");
