@@ -1,6 +1,7 @@
-import { type FocusEvent, type PointerEvent, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { type FocusEvent, type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { matchType } from "../ui/ExpandingNames";
 import { useAnchor } from "../ui/useAnchor";
+import { useEscapeFirst, useOutsidePress } from "../ui/useListener";
 
 const edge = 12;
 const nameInset = 13;
@@ -23,32 +24,19 @@ export function useDayWindow(names: string[]) {
     setView(preview());
   }
 
-  const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    event.stopPropagation();
+  const open = !!view;
+  useEscapeFirst(() => {
     if (panel.current?.contains(document.activeElement)) trigger.current?.focus();
     close();
-  });
-
-  const open = !!view;
+  }, open);
+  useOutsidePress((target) => !!wrapper.current?.contains(target), close, { active: open, capture: true });
   useLayoutEffect(() => {
     const box = panel.current;
     const label = trigger.current;
     if (!open || !box || !label) return;
     matchType(label, box.querySelector<HTMLElement>(".day-areas")!);
     box.showPopover();
-    const outside = (event: Event) => {
-      if (!(event.target instanceof Node && wrapper.current?.contains(event.target))) setView(undefined);
-    };
-    const escape = (event: KeyboardEvent) => onEscape(event);
-    window.addEventListener("pointerdown", outside, true);
-    window.addEventListener("keydown", escape, true);
-    return () => {
-      box.hidePopover();
-      window.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("keydown", escape, true);
-    };
+    return () => box.hidePopover();
   }, [open]);
 
   useLayoutEffect(() => {

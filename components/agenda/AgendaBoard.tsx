@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type MouseEvent, type ReactNode, useRef } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useExpandingCardNames } from "../ui/ExpandingNames";
 import type { AgendaState } from "./useAgenda";
 
@@ -21,8 +21,7 @@ export function AgendaBoard({
   style?: CSSProperties;
   children: ReactNode;
 }) {
-  const board = useRef<HTMLElement>(null);
-  const cardName = useExpandingCardNames(board);
+  const cardNames = useExpandingCardNames();
   const {
     aim,
     dropTarget,
@@ -45,7 +44,7 @@ export function AgendaBoard({
   } = agenda;
   return (
     <section
-      ref={board}
+      {...cardNames.board}
       className={`ag-board${list ? " ag-list" : ""}`}
       data-density={settings.days}
       data-phone={settings.phone}
@@ -98,7 +97,7 @@ export function AgendaBoard({
         )}
         <div className="ag-ghost-card" />
       </div>
-      {cardName}
+      {cardNames.window}
     </section>
   );
 }

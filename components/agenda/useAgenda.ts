@@ -15,7 +15,7 @@ function useAgendaActions(plan: AgendaPlan, scrollRef: ScrollRef) {
   const resize = useAgendaResize(plan.hourHeight);
   const drag = useAgendaDrag(plan, resize);
   const placing = usePlacementFeedback(plan, drag.dropTarget, resize.preview, scrollRef);
-  const stops = usePossibleStops();
+  const stops = usePossibleStops(plan);
   return { ...plan, ...resize, ...drag, ...placing, ...stops, scrollRef };
 }
 
@@ -25,7 +25,7 @@ export function useCalendar(options: AgendaOptions) {
   const [available, setAvailable] = useState(500);
   const plan = useAgendaPlan(options, available);
   const actions = useAgendaActions(plan, scrollRef);
-  const scroll = useAgendaScroll(plan, scrollRef, pinned, setAvailable, actions.setOpenRegion);
+  const scroll = useAgendaScroll(plan, scrollRef, pinned, setAvailable);
   const touch = useTouchDrag(plan, actions, actions, scrollRef, scroll.page);
   return { ...actions, ...scroll, ...touch, pinned };
 }
@@ -35,7 +35,7 @@ export function useTripList(options: AgendaOptions) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const plan = useAgendaPlan(options, 0);
   const actions = useAgendaActions(plan, scrollRef);
-  const scroll = useTripListScroll(plan, scrollRef, actions.setOpenRegion);
+  const scroll = useTripListScroll(plan, scrollRef);
   const touch = useTouchDrag(plan, actions, actions, scrollRef);
   return { ...actions, ...scroll, ...touch };
 }

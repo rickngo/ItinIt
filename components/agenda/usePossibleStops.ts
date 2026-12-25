@@ -1,7 +1,15 @@
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useRef, useState } from "react";
+import { useEscape, useOutsidePress } from "../ui/useListener";
+import type { AgendaPlan } from "./useAgendaPlan";
 
-export function usePossibleStops() {
+export function usePossibleStops({ reveal, settings }: AgendaPlan) {
   const [openRegion, setOpenRegion] = useState<string | null>(null);
+  // The trip list opens on a day, with its stops closed.
+  const [revealed, setRevealed] = useState(settings.phone && settings.list ? reveal : undefined);
+  if (reveal !== revealed) {
+    setRevealed(reveal);
+    if (reveal?.region) setOpenRegion(reveal.region);
+  }
   // A click on free time that closes the stops shouldn't also add an activity there.
   const closing = useRef(false);
   function notePress(event: PointerEvent<HTMLElement>) {
@@ -21,30 +29,11 @@ export function usePossibleStops() {
     setOpenRegion(null);
     trigger.current?.focus();
   }
-  useEffect(() => {
-    if (!openRegion) return;
-    function outside(event: Event) {
-      if (
-        event.target instanceof Node &&
-        !panel.current?.contains(event.target) &&
-        !trigger.current?.contains(event.target)
-      )
-        setOpenRegion(null);
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeStops();
-      }
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [openRegion]);
+  useEscape(closeStops, !!openRegion);
+  useOutsidePress(
+    (target) => !!panel.current?.contains(target) || !!trigger.current?.contains(target),
+    () => setOpenRegion(null),
+    { active: !!openRegion, focus: true },
+  );
   return { openRegion, setOpenRegion, closeStops, notePress, pressClosesStops, endPress, panel, trigger };
 }

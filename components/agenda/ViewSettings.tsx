@@ -1,8 +1,10 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
+import { flushSync } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, CircleQuestionMark, Settings, X } from "lucide-react";
 import { formatTime, timeMinutes } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import type { Palette } from "../ui/CategoryColors";
+import { scrollIntoView } from "../ui/scrollIntoView";
 import { timeString } from "../ui/items";
 import { CardSample, cardSettings, type CardSettings } from "./AgendaCard";
 import { type AgendaSettings, type Controls, densities, zooms } from "./AgendaSettings";
@@ -30,19 +32,10 @@ export function ViewSettings(props: Props) {
 
 export function ViewSettingsWindow({ settings, colors }: Props) {
   const page = openPage(settings, colors);
-  const menu = useRef<HTMLElement>(null);
-  const opened = useRef<string>(undefined);
   const title = page?.title;
-  useLayoutEffect(() => {
-    // Going back removes the focused control, so return to the row that opened the page.
-    if (!title && opened.current && menu.current?.matches(":popover-open"))
-      menu.current.querySelector<HTMLElement>(`[aria-label="${opened.current}"]`)?.focus();
-    opened.current = title;
-  }, [title]);
   return (
     <>
       <section
-        ref={menu}
         onToggle={(event) => {
           if (event.newState === "closed") settings.setPanel(undefined);
         }}
@@ -169,7 +162,10 @@ function Rows({ settings: s }: { settings: Controls }) {
 }
 
 function openPage(s: Controls, colors: Palette): Page | undefined {
-  const back = () => s.setPanel(undefined);
+  const back = () => {
+    flushSync(() => s.setPanel(undefined));
+    document.querySelector<HTMLElement>('#view-settings [aria-label="Card style"]')?.focus();
+  };
   if (s.panel === "style")
     return {
       title: "Card style",
@@ -181,7 +177,7 @@ function openPage(s: Controls, colors: Palette): Page | undefined {
           close={back}
           apply={(value) => {
             s.saveCards(value);
-            back();
+            s.setPanel(undefined);
             document.getElementById("view-settings")?.hidePopover();
           }}
         />
@@ -221,10 +217,6 @@ function Styles({
   apply: (value: CardSettings) => void;
 }) {
   const [draft, setDraft] = useState(initial);
-  const options = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    options.current?.scrollIntoView({ block: "nearest" });
-  }, [draft.style]);
   return (
     <form
       className="ag-options ag-styles"
@@ -254,7 +246,7 @@ function Styles({
           ))}
         </div>
         {draft.style === "Custom" && (
-          <div className="ag-fields" ref={options}>
+          <div className="ag-fields" ref={scrollIntoView}>
             {(Object.keys(fields) as (keyof typeof fields)[]).map((key) => (
               <label key={key}>
                 <input

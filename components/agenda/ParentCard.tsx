@@ -12,6 +12,7 @@ import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
 import { type Positioned, rangeLabel, type RegionLayout, type Span } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
+import { usePeek } from "./usePeek";
 
 function ParentName({ title, icon: Icon, hint }: { title: string; icon: LucideIcon; hint: string }) {
   return (
@@ -88,6 +89,11 @@ export function ParentCard({
     .map((visit) => visit.start);
   if (dropTarget?.parentId === item.id && dropTarget.minute !== undefined)
     childStarts.push(dropTarget.minute);
+  const peek = usePeek({
+    expanded,
+    dragging: !!dropTarget,
+    space: ((Math.min(...childStarts) - start) / 60) * hourHeight,
+  });
   const content = (
     <>
       <CardMarks
@@ -155,7 +161,7 @@ export function ParentCard({
       data-opens={canEdit && !list}
       style={list ? undefined : style}
       onClick={canEdit && !list ? (event) => event.target === event.currentTarget && press(event) : undefined}
-      {...(list ? dragProps(item) : {})}
+      {...(list ? dragProps(item) : peek.card)}
       onDragOver={(event) => allowDrop(event, dropInRegion(event))}
       onDrop={(event) => drop(event, dropInRegion(event))}
     >
@@ -166,9 +172,7 @@ export function ParentCard({
           title={title}
           icon={icon}
           iconLabel={hint}
-          expanded={expanded}
-          dragging={!!dropTarget}
-          space={((Math.min(...childStarts) - start) / 60) * hourHeight}
+          peek={peek}
           height={Number(style.height)}
           drag={dragProps(item)}
           press={canEdit ? press : undefined}

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { z } from "zod";
 import { localEndpoint, type TravelClock, travelClock, type Trip, zoneAtInstant } from "@/lib/model";
 import { useScoped } from "../ui/useScoped";
+import { useMinute } from "../ui/useMinute";
 import { usePreference } from "../ui/usePreference";
 import { cardSettings } from "./AgendaCard";
 
@@ -62,26 +63,13 @@ export function useAgendaSettings(
   const follows = on(agenda.value.follows) ?? on(owner) ?? trip.travelers[0]?.id;
   const watch = everyone ? follows : person;
   const [panel, setPanel] = useScoped<"style" | undefined>(key, undefined);
-  const [now, setNow] = useState<{ day: string; time: string }>();
-  useEffect(() => {
-    const clock = ownClock ?? travelClock(trip, watch);
-    function update() {
-      const instant = new Date().toISOString();
-      const zone = zoneAtInstant(clock, instant);
-      const { date, time } = localEndpoint({ zone, instant });
-      setNow((previous) => {
-        if (date < trip.startDate || date > trip.endDate) return undefined;
-        return previous?.day === date && previous.time === time ? previous : { day: date, time };
-      });
-    }
-    update();
-    const timer = window.setInterval(update, 15000);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", update);
-    };
-  }, [trip, watch, ownClock]);
+  const minute = useMinute();
+  const now = useMemo(() => {
+    const instant = new Date(minute * 60_000).toISOString();
+    const zone = zoneAtInstant(ownClock ?? travelClock(trip, watch), instant);
+    const { date: day, time } = localEndpoint({ zone, instant });
+    return day < trip.startDate || day > trip.endDate ? undefined : { day, time };
+  }, [minute, trip, watch, ownClock]);
   return {
     ...agenda.value,
     ...(phone ? phoneLayouts[phoneView] : {}),

@@ -1,4 +1,4 @@
-import { type DragEvent, useEffect, useRef, useState } from "react";
+import { type DragEvent, useRef, useState } from "react";
 import { addDays, daysBetween, type AgendaItem, timeMinutes } from "@/lib/model";
 import {
   ACTIVITY_DRAG_TYPE,
@@ -10,6 +10,7 @@ import {
   QUICK_ITEM,
   type DraftKind,
 } from "./agendaDrag";
+import { useListener } from "../ui/useListener";
 import { useTouchOnly } from "../ui/useMedia";
 import { minuteTime } from "./agendaLayout";
 import type { AgendaPlan } from "./useAgendaPlan";
@@ -50,19 +51,12 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
   const aimed = useRef<DropTarget | null>(null);
 
-  useEffect(() => {
-    function clearDropTarget() {
-      stopEdgeScroll();
-      setDropTarget(null);
-    }
-    window.addEventListener("dragend", clearDropTarget);
-    window.addEventListener("drop", clearDropTarget, true);
-    return () => {
-      stopEdgeScroll();
-      window.removeEventListener("dragend", clearDropTarget);
-      window.removeEventListener("drop", clearDropTarget, true);
-    };
-  }, [stopEdgeScroll]);
+  function clearDropTarget() {
+    stopEdgeScroll();
+    setDropTarget(null);
+  }
+  useListener("window", "dragend", clearDropTarget);
+  useListener("window", "drop", clearDropTarget, { capture: true });
 
   function dragProps(item: AgendaItem, night?: string) {
     return {

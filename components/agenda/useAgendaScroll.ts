@@ -8,7 +8,6 @@ export function useAgendaScroll(
   scrollRef: RefObject<HTMLDivElement | null>,
   pinned: RefObject<HTMLDivElement | null>,
   setAvailable: (height: number) => void,
-  setOpenRegion: (id: string) => void,
 ) {
   const {
     days,
@@ -198,7 +197,6 @@ export function useAgendaScroll(
     if (!header) return;
     const inset = parseFloat(box.style.scrollPaddingTop) || header.offsetHeight;
     if (reveal.entry) {
-      if (reveal.region) setOpenRegion(reveal.region);
       const selector = `[data-ag-entry="${CSS.escape(reveal.region || reveal.entry)}"]`;
       const match =
         box.querySelector<HTMLElement>(`[data-ag-day="${reveal.day}"] ${selector}`) ??
@@ -211,7 +209,7 @@ export function useAgendaScroll(
         match.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
       }
     }
-  }, [reveal, scrollRef, pinned, setOpenRegion]);
+  }, [reveal, scrollRef, pinned]);
 
   const paging = useRef<number>(undefined);
   function page(direction: number) {

@@ -1,9 +1,8 @@
-import { useEffect } from "react";
 import { CalendarDays, List, Maximize2, Minimize2 } from "lucide-react";
 import type { Palette } from "../ui/CategoryColors";
 import type { Controls } from "./AgendaSettings";
 import { ViewSettings } from "./ViewSettings";
-import { windowInFront } from "../ui/openWindows";
+import { useEscape } from "../ui/useListener";
 
 export function AgendaControls({
   settings: s,
@@ -14,15 +13,7 @@ export function AgendaControls({
   colors: Palette;
   onReview: () => void;
 }) {
-  const { review, setReview } = s;
-  useEffect(() => {
-    if (!review) return;
-    function escape(event: KeyboardEvent) {
-      if (event.key === "Escape" && !event.defaultPrevented && !windowInFront()) setReview(false);
-    }
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
-  }, [review, setReview]);
+  useEscape(() => s.setReview(false), s.review);
   const focus = s.everyone ? "Exit overview" : s.review ? "Exit focus mode" : "Focus mode";
   return (
     <>

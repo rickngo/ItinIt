@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useEffect, useEffectEvent, useRef } from "react";
+import { type CSSProperties, useRef } from "react";
 import { OtherPlans } from "./OtherPlans";
 import { ResizeHandle } from "./ResizeHandle";
 import { CloseSplit, periodLabel, planNames, SplitMark } from "./SplitParts";
@@ -10,7 +10,7 @@ import { panelCover } from "./agendaViewport";
 import type { AgendaState } from "./useAgenda";
 import { useLiftScroll } from "./useLiftScroll";
 import type { OpenSplit } from "./useSeparatePlans";
-import { windowInFront } from "../ui/openWindows";
+import { useEscape, useListener } from "../ui/useListener";
 
 const narrowestPlan = 130 + splitEdge;
 
@@ -60,34 +60,21 @@ export function SplitCard({
     if (!onPublicGroup) showPath(split);
     if (focus) edge.current?.focus({ preventScroll: true });
   }
-  const onClose = useEffectEvent(close);
-  useEffect(() => {
-    if (!open) return;
-    function outside(event: MouseEvent) {
+  useEscape(() => close(true), open);
+  useListener("document", "dragstart", () => close(false), { active: open });
+  useListener("window", "resize", () => close(false), { active: open });
+  useListener(
+    "document",
+    "click",
+    ({ target, clientX: x, clientY: y }) => {
+      if (card.current!.contains(target as Node)) return;
       const { left, right, top, bottom } = card.current!.getBoundingClientRect();
-      const { clientX: x, clientY: y } = event;
-      if (card.current!.contains(event.target as Node)) return;
       const onCard =
-        (event.target as Element).closest(".ag-scroll") && x >= left && x <= right && y >= top && y <= bottom;
-      if (!onCard) onClose(false);
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented || windowInFront()) return;
-      event.preventDefault();
-      onClose(true);
-    }
-    const resized = () => onClose(false);
-    document.addEventListener("click", outside, true);
-    document.addEventListener("dragstart", resized);
-    document.addEventListener("keydown", escape);
-    window.addEventListener("resize", resized);
-    return () => {
-      document.removeEventListener("click", outside, true);
-      document.removeEventListener("dragstart", resized);
-      document.removeEventListener("keydown", escape);
-      window.removeEventListener("resize", resized);
-    };
-  }, [open]);
+        (target as Element).closest(".ag-scroll") && x >= left && x <= right && y >= top && y <= bottom;
+      if (!onCard) close(false);
+    },
+    { active: open, capture: true },
+  );
 
   function toggle() {
     if (open) return close(true);

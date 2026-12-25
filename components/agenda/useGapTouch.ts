@@ -1,4 +1,5 @@
-import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type PointerEvent, useRef, useState } from "react";
+import { useOutsidePress } from "../ui/useListener";
 
 const controlReach = 22;
 
@@ -18,14 +19,11 @@ export function useGapTouch({
   const [touch, setTouch] = useState(false);
   const [shown, show] = useState<number>();
   const gap = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (shown === undefined) return;
-    function outside(event: Event) {
-      if (!gap.current?.contains(event.target as Node)) show(undefined);
-    }
-    document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
-  }, [shown]);
+  useOutsidePress(
+    (target) => !!gap.current?.contains(target),
+    () => show(undefined),
+    { active: shown !== undefined, capture: true },
+  );
 
   return {
     gap,

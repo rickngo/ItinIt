@@ -1,17 +1,17 @@
-import { type DragEvent, useCallback, useRef } from "react";
+import { type DragEvent, useRef } from "react";
 import { ACTIVITY_DRAG_TYPE, ENTRY_DRAG_TYPE } from "./agendaDrag";
 import { panelCover } from "./agendaViewport";
 
 export function useEdgeScroll(canMove: boolean) {
   const edgeScroll = useRef({ frame: 0, speed: 0, lastTime: 0, remainder: 0 });
 
-  const stopEdgeScroll = useCallback(() => {
+  function stopEdgeScroll() {
     const state = edgeScroll.current;
     cancelAnimationFrame(state.frame);
     state.frame = 0;
     state.speed = 0;
     state.remainder = 0;
-  }, []);
+  }
 
   function scrollWhileDragging(event: DragEvent<HTMLDivElement>) {
     const types = event.dataTransfer.types;
@@ -36,6 +36,7 @@ export function useEdgeScroll(canMove: boolean) {
     if (state.frame) return;
 
     function pan(now: number) {
+      if (!box.isConnected) return stopEdgeScroll();
       // A frame can carry a time from just before the pan began. Never step backward for it.
       const elapsed = Math.max(0, Math.min(now - state.lastTime, 32));
       state.lastTime = now;

@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CalendarDays, CircleDot, MapPinPlus, Search } from "lucide-react";
 import { type AgendaItem, formatDate, type SavedActivity, savedActivities, type Trip } from "@/lib/model";
 import { categoryColor, colorStyle } from "../ui/CategoryColors";
@@ -32,6 +32,11 @@ function choiceGroups(trip: Trip, query: string, nearby: string[], placed: Set<s
     }));
 }
 
+function openMenu(menu: HTMLElement | null) {
+  menu?.showPopover();
+  menu?.querySelector("input")?.focus({ preventScroll: true });
+}
+
 export function ActivityChoices({
   agenda: { colors, items, onAdd, onMove, onQuick, trip },
   day,
@@ -48,7 +53,6 @@ export function ActivityChoices({
   onClose: () => void;
 }) {
   const [query, search] = useState("");
-  const panel = useRef<HTMLDivElement>(null);
   const time = minute === undefined ? undefined : minuteTime(minute);
   const nearby = [...near, ...items.filter((item) => item.date === day)].flatMap((item) =>
     item && "region" in item && item.region ? [item.region] : [],
@@ -70,10 +74,6 @@ export function ActivityChoices({
     // The new card is already in view, so the calendar stays where it is.
     void onMove?.(id, day, time, undefined, "drag");
   }
-  useLayoutEffect(() => {
-    panel.current?.showPopover();
-    panel.current?.querySelector("input")?.focus({ preventScroll: true });
-  }, []);
   function move(event: KeyboardEvent<HTMLDivElement>) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;
@@ -83,7 +83,7 @@ export function ActivityChoices({
   }
   return (
     <div
-      ref={panel}
+      ref={openMenu}
       popover="auto"
       className="view-menu activity-choices"
       style={{ "--menu-anchor": anchor } as CSSProperties}

@@ -1,4 +1,5 @@
 import { type MouseEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useOutsidePress } from "../ui/useListener";
 import { type Lifted, touchTarget } from "./touchTarget";
 import type { AgendaDrag } from "./useAgendaDrag";
 import type { AgendaPlan } from "./useAgendaPlan";
@@ -207,17 +208,14 @@ export function useTouchDrag(
     };
   }, [scrollRef]);
 
-  useEffect(() => {
-    if (!held) return;
-    function outside(event: PointerEvent) {
-      const target = event.target as Element;
-      if (target.closest(`[data-ag-entry="${CSS.escape(held!)}"]`)) return;
+  useOutsidePress(
+    (target) => !!target.closest(`[data-ag-entry="${CSS.escape(held ?? "")}"]`),
+    (target) => {
       swallow.current = !!target.closest(".ag-scroll");
       hold(undefined);
-    }
-    document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
-  }, [held]);
+    },
+    { active: !!held, capture: true },
+  );
 
   return {
     lifted,

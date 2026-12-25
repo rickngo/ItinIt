@@ -1,4 +1,5 @@
-import { useEffectEvent, useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
+import { useEscapeFirst, useListener } from "./useListener";
 
 export function useTooltip(
   anchorRef: RefObject<HTMLElement | null>,
@@ -8,7 +9,16 @@ export function useTooltip(
   placement: "below" | "over",
   content: unknown,
 ) {
-  const onClose = useEffectEvent(close);
+  useEscapeFirst(close, open);
+  useListener("window", "resize", close, { active: open });
+  useListener(
+    "window",
+    "scroll",
+    ({ target }) => {
+      if (!(target instanceof Node) || !panelRef.current?.contains(target)) close();
+    },
+    { active: open, capture: true },
+  );
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
     const panel = panelRef.current;
@@ -38,25 +48,9 @@ export function useTooltip(
     panel.style.left =
       Math.max(edge, Math.min(x, document.documentElement.clientWidth - panel.offsetWidth - edge)) + "px";
 
-    function dismissOnEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    }
-    function dismissOnScroll(event: Event) {
-      if (!(event.target instanceof Node) || !panel?.contains(event.target)) onClose();
-    }
-    const resized = () => onClose();
-    window.addEventListener("keydown", dismissOnEscape, true);
-    window.addEventListener("scroll", dismissOnScroll, true);
-    window.addEventListener("resize", resized);
     return () => {
       panel.hidePopover();
       panel.style.maxHeight = "";
-      window.removeEventListener("keydown", dismissOnEscape, true);
-      window.removeEventListener("scroll", dismissOnScroll, true);
-      window.removeEventListener("resize", resized);
     };
   }, [anchorRef, panelRef, open, placement, content]);
 }

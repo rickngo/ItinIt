@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import type { Path } from "@/lib/model";
 import { MenuChoice } from "../ui/MenuChoice";
+import { useListener } from "../ui/useListener";
 import { ViewMenu } from "../ui/ViewMenu";
 import { CloseSplit, planNames, SplitPeople } from "./SplitParts";
 import type { SplitSpan } from "./agendaLayout";
@@ -44,11 +45,7 @@ function useRoom(agenda: AgendaState, current: Path) {
     if (before > 0) names.scrollLeft -= before;
     else if (after > 0) names.scrollLeft += after;
   }, [current, room]);
-  useEffect(() => {
-    const again = () => setRoom("row");
-    window.addEventListener("resize", again);
-    return () => window.removeEventListener("resize", again);
-  }, []);
+  useListener("window", "resize", () => setRoom("row"));
   return { row, room };
 }
 

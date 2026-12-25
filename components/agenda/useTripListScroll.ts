@@ -3,11 +3,7 @@ import type { AgendaPlan } from "./useAgendaPlan";
 
 const sections = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>("[data-ag-section]")];
 
-export function useTripListScroll(
-  plan: AgendaPlan,
-  scrollRef: RefObject<HTMLDivElement | null>,
-  setOpenRegion: (id: string) => void,
-) {
+export function useTripListScroll(plan: AgendaPlan, scrollRef: RefObject<HTMLDivElement | null>) {
   const { focusDay, onVisibleDay, reveal } = plan;
   // While the list glides to a chosen day, the days it passes are not chosen.
   const gliding = useRef<number>(undefined);
@@ -49,7 +45,6 @@ export function useTripListScroll(
     if (!box || !reveal || shown.current === reveal) return;
     shown.current = reveal;
     const { day, entry, region } = reveal;
-    if (region) setOpenRegion(region);
     const card = entry && box.querySelector<HTMLElement>(`[data-ag-entry="${CSS.escape(region || entry)}"]`);
     const top = dayTop(box, day);
     if (!card) {
@@ -61,7 +56,7 @@ export function useTripListScroll(
     if (from < head || from + card.offsetHeight > box.clientHeight)
       glide(box, box.scrollTop + from - head - 12, true);
     card.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
-  }, [reveal, scrollRef, setOpenRegion]);
+  }, [reveal, scrollRef]);
 
   function followScroll(box: HTMLElement) {
     if (gliding.current !== undefined) {
