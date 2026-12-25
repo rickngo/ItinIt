@@ -24,7 +24,7 @@ export function panelOpeners({
   group,
   panels,
   open,
-  setError,
+  setNotice,
   setResult,
 }: {
   trip: Trip;
@@ -36,7 +36,7 @@ export function panelOpeners({
   group: Selection;
   panels: ReturnType<typeof useVisitPanels>;
   open: (overlay: Overlay) => void;
-  setError: (error: null) => void;
+  setNotice: (text: string) => void;
   setResult: (text: string) => void;
 }) {
   function addStay(day: string, hotel?: string, candidates?: string[]) {
@@ -56,7 +56,7 @@ export function panelOpeners({
   }
   const show = (m: Overlay | VisitEditor) => {
     if (group.active) group.cancel();
-    setError(null);
+    setNotice("");
     if (m.kind === "split" && !trip.travelers.length && (!m.mode || m.mode === "new")) {
       open({ kind: "travelers" });
       return;
@@ -68,7 +68,7 @@ export function panelOpeners({
   };
   function openJourney(journey: Journey, part?: string, drop?: { day: string; time: string }, day?: string) {
     if (group.active) group.cancel();
-    setError(null);
+    setNotice("");
     const target = { kind: "journey" as const, id: journey.id, part, clicked: day ? { day } : undefined };
     if (!drop) return panels.switchTo(target);
     const legs = savedLegs(trip, journey, travelerId).map((leg) =>
@@ -78,7 +78,7 @@ export function panelOpeners({
   }
   function addJourney(day = workingDay, time?: string, route?: Route) {
     if (group.active) group.cancel();
-    setError(null);
+    setNotice("");
     setResult("");
     panels.visit({
       kind: "item",
@@ -96,7 +96,7 @@ export function panelOpeners({
     const item = activity ? libraryItem(trip, activity) : entries.find((i) => i.id === id);
     if (!item) return;
     if (group.active) group.cancel();
-    setError(null);
+    setNotice("");
     if (activity) return panels.switchTo({ kind: "details", id, visits: false });
     const clicked = day ? { day, itemDate: item.date } : undefined;
     panels.switchTo({ kind: item.kind === "stay" ? "stay" : "placed", id, clicked });

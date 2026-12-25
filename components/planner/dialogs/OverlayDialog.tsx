@@ -154,6 +154,7 @@ function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: Overla
     open,
     panels,
     planningFor,
+    repeated,
     setResult,
     setTab,
     switchProfile,
@@ -173,7 +174,8 @@ function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: Overla
       fromVisit={overlay.fromVisit}
       onSwitch={switchProfile}
       mode={overlay.mode}
-      onSave={async (next, notice) => {
+      onSave={async (changed, notice) => {
+        const { next } = repeated({ base: overlay.base, next: changed });
         if (
           !(await commitEdit(next, overlay.base, {
             theirs: () => open(null),

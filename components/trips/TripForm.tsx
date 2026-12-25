@@ -31,6 +31,7 @@ export function TripForm({
   const [choices, setChoices] = useState<string[]>([]);
   const [error, setError] = useState("");
   const tripId = useRef<string | null>(null);
+  const sample = useRef<Trip | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -150,7 +151,10 @@ export function TripForm({
             onClick={() =>
               void save(async () => {
                 const { newSampleTrip } = await import("@/lib/sampleTrip");
-                return newSampleTrip({ id: account.id, name: account.preferred || account.first });
+                return (sample.current ??= newSampleTrip({
+                  id: account.id,
+                  name: account.preferred || account.first,
+                }));
               })
             }
           >

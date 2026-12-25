@@ -43,27 +43,23 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
   const start = useEffectEvent(load);
   useEffect(() => drop, [scope, drop]);
   useEffect(() => void start(), [scope, signal]);
-  useListener("window", "focus", () => void load());
+  useListener("window", ["focus", "online"], () => void load());
 
   const rows = useMemo(() => (state?.scope === scope ? state.rows : []), [state, scope]);
-  async function toggle(activityId: string) {
+  const shown = (activityId: string) => rows.some((r) => r.activityId === activityId && r.userId === viewer);
+  async function show(activityId: string, interested: boolean) {
     if (writeLock.current || state?.scope !== scope) return;
     writeLock.current = true;
     setWriting(true);
     const request = ++generation.current;
     try {
       const others = rows.filter((r) => r.activityId !== activityId || r.userId !== viewer);
-      const interested = others.length === rows.length;
       setState({ scope, rows: interested ? [...rows, { activityId, userId: viewer, name: "" }] : others });
       const next = await setActivityInterest(tripId, activityId, interested);
       if (request === generation.current) setState({ scope, rows: next });
     } catch (err) {
-      if (request === generation.current)
-        setState({
-          scope,
-          rows,
-          error: message(err, "Couldn’t save activity interest."),
-        });
+      if (request === generation.current) setState({ scope, rows });
+      throw err;
     } finally {
       if (request === generation.current) {
         writeLock.current = false;
@@ -83,7 +79,8 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
   return {
     byActivity,
     viewer,
-    toggle,
+    show,
+    shown,
     writing,
     refresh: () => {
       drop();

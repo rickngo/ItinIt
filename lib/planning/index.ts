@@ -28,3 +28,4 @@ export {
 } from "./groups";
 export { EditConflict, keepMine, foreseeEdit, sameTrip, mergeEdit } from "./merging";
 export { type PersonalEdit, personalEdit, reverseEdit } from "./history";
+export { afterOwnEdits, type Edit, editName, sentVersions } from "./ownEdits";

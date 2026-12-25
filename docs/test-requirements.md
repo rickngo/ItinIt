@@ -42,6 +42,9 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 2.9 | A save reads one trip, only for its members, and neither a save nor switching sections loads everything again. | Database |
 | 2.10 | A view preference that can’t be saved stays for the visit and can be retried. It never touches the trip. | Page |
 | 2.11 | A crash offers a way back to the saved plan. | Page |
+| 2.12 | Every failed change waits for Retry, whatever is changed after it, and closing the page warns until then. | Page |
+| 2.13 | A save that arrived without its answer can be sent again. Nothing is added twice, and nobody is asked about their own change. | Rule, page |
+| 2.14 | Opening, saving and a view link give up on a server that never answers, and offer to try again. | Page |
 
 ## 3. Scheduling
 

@@ -22,7 +22,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
     persist,
     personalColors,
     saveColors,
-    setError,
+    setNotice,
     setResult,
     skipParentWarning,
   } = planner;
@@ -57,7 +57,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
           question={asking.question}
           answer={answer}
           skipWarning={skipParentWarning}
-          onError={(e) => setError({ text: message(e) })}
+          onError={(e) => setNotice(message(e))}
         />
       )}
     </>
