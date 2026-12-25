@@ -291,6 +291,7 @@ test("separate plans switch between the groups in every view", async ({ page }) 
   for (const view of ["One day", "Three days"] as const) {
     await choose(page, view);
     await page.getByRole("button", { name: /^Separate plans for You/ }).tap();
+    await visit(page, "Bamboo grove walk").tap({ trial: true });
     const menu = page.getByRole("button", { name: /^View plan on/ });
     if (view === "Three days") {
       const card = (await page.locator(".ag-split-frame").boundingBox())!;

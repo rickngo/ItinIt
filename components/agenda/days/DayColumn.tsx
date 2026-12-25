@@ -73,8 +73,8 @@ export function DayColumn({
   function draw(row: (typeof rows)[number]) {
     const key = "item" in row ? row.item.id + (row.legSegment ?? "") : "gap" + row.start;
     const period = periods.find((w) => during(row, w));
-    const raised = opened?.side === "over" && period ? 1 / period.split.paths.length : 1;
-    const span = !list && period && isOpen(period) ? { ...row, raised } : row;
+    const raisedShare = opened?.side === "over" && period ? 1 / period.split.paths.length : 1;
+    const span: typeof row = !list && period && isOpen(period) ? { ...row, raisedShare } : row;
     return (
       <Fragment key={key}>
         {active === row && nowLine}

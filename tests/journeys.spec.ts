@@ -328,6 +328,7 @@ test("two groups plan separately, see each side, and come back together", async 
   await expect(others.locator("button, [draggable=true]")).toHaveCount(0);
   const theirs = (await others.locator(".ag-event").boundingBox())!;
   expect(await visit(page, "Riverside walk").boundingBox()).toEqual(own);
+  await visit(page, "Riverside walk").click({ trial: true });
   expect(theirs.y).toBeCloseTo(own.y, 0);
   expect(theirs.x >= own.x + own.width || theirs.x + theirs.width <= own.x).toBe(true);
   await button(page, "Edit separate plans").click();
@@ -350,6 +351,7 @@ test("on the last day three separate plans open to the left, below their time", 
   const train = visit(page, "Train,.*Kansai Airport");
   const own = (await train.boundingBox())!;
   await header.click();
+  await train.click({ trial: true });
   for (const name of ["Maya", "Sam"]) {
     const plan = page.getByRole("region", { name, exact: true });
     await expect(plan).toBeInViewport({ ratio: 1 });
