@@ -92,6 +92,14 @@ test("each group sees its own day, and Everyone shows all of it without changing
   const everyone = await screen.findByRole("region", { name: /daily agenda/ });
   for (const name of ["Tile museum", "Riverside walk", "Lunch together"])
     expect(within(everyone).getAllByRole("group", { name: RegExp(`^${name},`) })).toHaveLength(1);
+  const initials = (name: string) =>
+    Array.from(
+      within(everyone)
+        .getByRole("group", { name: RegExp(`^${name},`) })
+        .querySelectorAll(".avatar"),
+      (avatar) => avatar.textContent,
+    ).join("");
+  expect(["Tile museum", "Riverside walk", "Lunch together"].map(initials)).toEqual(["AM", "J", ""]);
   expect(everyone.querySelectorAll(".ag-add, .ag-resize, [draggable=true]")).toHaveLength(0);
   await user.keyboard("{Escape}");
   await visit("Tile museum");

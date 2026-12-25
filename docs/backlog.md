@@ -18,7 +18,6 @@ Only what is still open. Take an item out when it is built.
 - Separate plans, from using the whole flow:
   - Dragging an activity out of them is refused. It could ask whether to share it with everyone.
   - Changing or ending them takes two or three windows, and the first repeats the open card. One window could hold the times and the people of every plan.
-  - With **Everyone** chosen, the cards don’t show whose activity it is. They could carry initials.
   - Some buttons and messages say **split**, others **separate plans**.
 - Bring back a **Now** button in the agenda toolbar. It was removed for now.
 - Add a welcome page for people who are signed out.

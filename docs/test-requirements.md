@@ -134,7 +134,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 8.4 | Attendance exceptions survive changes of members. No visit is left without anybody. | Rule |
 | 8.5 | Deleting a traveler removes only their own plans and asks about bookings. The deleted person can’t return through an old save or Undo. | Rule |
 | 8.6 | Same names are told apart with an initial, then a number. | Rule |
-| 8.7 | Switching travelers shows their plans and clock, keeps the day and zoom, and never changes who is signed in. Everyone is read-only. | Page |
+| 8.7 | Switching travelers shows their plans and clock, keeps the day and zoom, and never changes who is signed in. Everyone is read-only, and its cards show who goes. | Page, browser |
 | 8.8 | Joining offers only free travelers. Decide later is remembered, and later visits don’t ask again. | Page |
 | 8.9 | A trip with fewer than two travelers offers nobody to switch to. | Page |
 

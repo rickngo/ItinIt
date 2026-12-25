@@ -1,10 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { areaLabel, formatTime, localEndpoint } from "@/lib/model";
 import { itemIcon } from "../../ui/marks/itemIcons";
 import { iconLabel, lookName, lookOf } from "../../ui/items";
 import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
+import { visitInitials } from "./Initials";
 import { ResizeHandle } from "./ResizeHandle";
 import type { Positioned, Span } from "../agendaLayout";
 import { itemColor } from "./itemColor";
@@ -17,12 +19,14 @@ function LegContent({
   end,
   details,
   icon: Icon,
+  initials,
 }: {
   list: boolean;
   span: Positioned<Span>;
   end: number;
   details: VisitDetails;
   icon: LucideIcon;
+  initials?: ReactNode;
 }) {
   const { item, start } = span;
   const { bookingLabel, landing, leg, mismatch } = details;
@@ -33,7 +37,8 @@ function LegContent({
         booking={bookingLabel}
         mismatch={mismatch}
         conflict={item.conflict}
-        attending={item.unusualAttendance ? item.attendeeIds.length : undefined}
+        attending={details.attending}
+        initials={initials}
       />
       {(span.endpoint || span.legSegment === "middle") && (
         <span className="ag-event-meta">
@@ -106,8 +111,9 @@ export function VisitCard({
     ? placement(shown, baseline, 0, 2, 0)
     : placement(shown, baseline, cardMinimum(span));
   const icon = itemIcon(lookOf(item), item.subcategory);
+  const initials = visitInitials(agenda, item);
   const content = leg ? (
-    <LegContent list={list} span={span} end={end} details={details} icon={icon} />
+    <LegContent initials={initials} list={list} span={span} end={end} details={details} icon={icon} />
   ) : (
     <CardContent
       settings={cards}
@@ -119,7 +125,8 @@ export function VisitCard({
       category={lookName(lookOf(item))}
       duration={durationLabel(end - start)}
       location={item.category === "transport" ? location : areaLabel(item.region, item.subRegion)}
-      attending={item.unusualAttendance ? item.attendeeIds.length : undefined}
+      attending={details.attending}
+      initials={initials}
       conflict={item.conflict || item.crossing}
       decision={decision}
       booking={bookingLabel}

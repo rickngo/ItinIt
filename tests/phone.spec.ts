@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { finger, type Point } from "./finger";
-import { menuButton, change, copyTrip, line, open, read, test } from "./app";
-import { allApart, apart } from "./trips";
+import { menuButton, change, copyTrip, line, open, read, test, viewAs } from "./app";
+import { allApart, apart, plan } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -400,5 +400,29 @@ test("list buttons hold their icons at every width, also with a filter on", asyn
     await expect(menuButton(page, "Filter")).toHaveAccessibleName("Filter · 1");
     expect(await sticksOut()).toEqual([]);
     expect(await places()).toEqual(before);
+  }
+});
+
+test("with Everyone chosen, initials show whose plan it is without covering its name", async ({ page }) => {
+  let trip = apart;
+  for (const name of ["Pottery class", "Tofu tasting", "Silk workshop"]) {
+    trip = plan(trip, name, "2027-04-06", "10:00", { endTime: "11:30" });
+    trip.splits[0].paths[1]!.visitIds.push(trip.visits.at(-1)!.id);
+  }
+  await open(page, trip);
+  await viewAs(page, "Everyone");
+  for (const view of ["Whole trip", "One day"] as const) {
+    if (view === "One day") await choose(page, view);
+    for (const [name, initials] of [
+      ["Bamboo grove walk", "A"],
+      ["Pottery class", "M"],
+    ] as const) {
+      const shown = page.locator(".ag-event").filter({ hasText: name });
+      const people = shown.locator(".avatar");
+      await expect(people).toHaveText(initials);
+      const title = (await shown.locator("[data-name]").boundingBox())!;
+      const box = (await people.boundingBox())!;
+      expect(box.y >= title.y + title.height || box.x >= title.x + title.width).toBe(true);
+    }
   }
 });

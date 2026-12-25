@@ -6,6 +6,7 @@ import type { IdeaItem } from "@/lib/model";
 import { itemIcon } from "../../ui/marks/itemIcons";
 import { iconLabel } from "../../ui/items";
 import { CardMarks, visitBookingLabel } from "./AgendaCard";
+import { visitInitials } from "./Initials";
 import { ParentHeader } from "./ParentHeader";
 import { PossibleStops } from "../days/PossibleStops";
 import { ResizeHandle } from "./ResizeHandle";
@@ -100,6 +101,7 @@ export function ParentCard({
         booking={booking}
         mismatch={!!item.mismatchedBookings[0]?.ticketTime}
         conflict={item.conflict}
+        initials={visitInitials(agenda, item)}
       />
       <ParentName title={title} icon={icon} hint={hint} />
       <span className="ag-event-time">{rangeLabel(start, end)}</span>
