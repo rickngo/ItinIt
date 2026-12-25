@@ -145,7 +145,7 @@ export function PlanDialog({
             <button
               type="button"
               disabled={disabled || busy || Boolean(pending.trim())}
-              className={mode === "remove" ? "danger" : "primary"}
+              className={mode === "remove" ? "danger confirm-delete" : "primary"}
               onClick={submit}
             >
               {busy ? "Saving…" : confirm}

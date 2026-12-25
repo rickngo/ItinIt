@@ -130,7 +130,7 @@ export function NewPlan({ form }: { form: SplitFormState }) {
       {visit && (
         <div>
           <strong>{label(visit.id)}</strong>
-          <small>This visit goes with {names(chosen)}.</small>
+          <small>Goes with · {names(chosen)}</small>
         </div>
       )}
       {!!inside.length && (

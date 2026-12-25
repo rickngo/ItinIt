@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { lisbon, plan } from "../trips";
+import { apart, lisbon, plan } from "../trips";
 import {
   button,
   change,
@@ -334,4 +334,22 @@ test("switching travelers and sections keeps the zoom, and each window starts wi
   sessionStorage.clear();
   await reload();
   await button("Viewing itinerary: Alex");
+});
+
+test("the other plan chosen in the list doesn't stay behind in the grid", async () => {
+  await open(apart);
+  await click("List");
+  await visit("Bamboo grove walk");
+  await click("Maya", await screen.findByRole("group", { name: "View plan on 2027-04-06" }));
+  await absent("Bamboo grove walk");
+  await click("Grid");
+  await visit("Bamboo grove walk");
+});
+
+test("a visit can't leave its separate plan by dragging, and the message offers no useless Retry", async () => {
+  await open(apart);
+  await drag(await visit("Bamboo grove walk"), wednesday, "18:00");
+  await screen.findByText(/^Couldn’t move Bamboo grove walk/);
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  expect(await named("Bamboo grove walk")).toMatch(/10:00–11:30 AM/);
 });
