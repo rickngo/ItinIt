@@ -34,11 +34,11 @@ npm run test:browser
 - `npm run test:browser` builds the app and runs the tests that need a real browser, with Playwright.
 - `npm test` runs both.
 
-Start tests from a prepared trip ([tests/trips.ts](tests/trips.ts)) unless filling in the form is what you test. Tests run side by side, so each one needs its own account and trip. GitHub runs the type check, the linter and all tests on every push to `codex/beta` and `main`, with the browser tests in Chrome and in Safari’s engine, WebKit, each split over three machines ([workflow](.github/workflows/checks.yml)).
+Start tests from a prepared trip ([tests/trips.ts](tests/trips.ts)) unless filling in the form is what you test. Tests run side by side, so each one needs its own account and trip. GitHub runs the type check, the linter and all tests on every push to `codex/beta` and `main`, with the browser tests in Chrome, split over three machines ([workflow](.github/workflows/checks.yml)).
 
 Every Monday Dependabot opens one pull request into `codex/beta` with the small package updates, and one for each major version ([settings](.github/dependabot.yml)). The same checks run on it. GitHub reads those settings from `main`.
 
-For Safari’s engine, run `npx playwright install webkit` and `npm run test:browser -- --browser=webkit`. It isn’t a real iPhone or iPad, and it can’t imitate a swipe.
+Safari’s engine, WebKit, is only for a check now and then. Start **Checks** by hand on GitHub, under Actions, or run `npx playwright install webkit` and `npm run test:browser -- --browser=webkit`. It isn’t a real iPhone or iPad, and it can’t imitate a swipe.
 
 For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100, 3165, 3166 and 3167 free for the app and a [local cloud fixture](tests/cloudFixture.ts), one for each kind of runner. The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 

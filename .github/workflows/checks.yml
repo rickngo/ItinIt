@@ -4,12 +4,13 @@ on:
   push:
     branches: [codex/beta, main]
   pull_request:
+  workflow_dispatch: # Started by hand, the browser tests run in Safari’s engine.
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        browser: ["${{ github.event_name == 'workflow_dispatch' && 'webkit' || 'chromium' }}"]
         part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
