@@ -153,6 +153,27 @@ function CarryQuestion({
   );
 }
 
+function ShareQuestion({
+  question,
+  answer,
+}: {
+  question: Question<"share">;
+  answer: (reply: Reply) => void;
+}) {
+  return (
+    <div className="form">
+      <p>Outside separate plans, activities are for everyone.</p>
+      {question.booked && <p>Your booking won’t change. Check the group size with the venue.</p>}
+      <footer>
+        <button onClick={() => answer("cancel")}>Cancel</button>
+        <button className="primary" onClick={() => answer("confirm")}>
+          Share
+        </button>
+      </footer>
+    </div>
+  );
+}
+
 function OverlapQuestion({
   question,
   answer,
@@ -194,6 +215,8 @@ function questionTitle(question: EditQuestion) {
       return "Move parent activity?";
     case "split":
       return "Move separate plans?";
+    case "share":
+      return "Share " + question.name + " with everyone?";
     case "overlap":
       return commitmentName(question.visit) + " overlaps";
   }
@@ -218,6 +241,8 @@ function QuestionBody({ question, answer, skipWarning, onError }: QuestionProps)
       return (
         <CarryQuestion question={question} answer={answer} skipWarning={skipWarning} onError={onError} />
       );
+    case "share":
+      return <ShareQuestion question={question} answer={answer} />;
     case "overlap":
       return <OverlapQuestion question={question} answer={answer} />;
   }

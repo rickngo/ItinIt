@@ -355,7 +355,7 @@ const split = row.extend({
         visitIds: z.array(id),
       }),
     )
-    .min(2, "A split needs at least two paths."),
+    .min(2, "Separate plans need at least two groups."),
 });
 
 export type Split = z.infer<typeof split>;

@@ -100,7 +100,7 @@ test("a visit stays in its separate plan through edits", () => {
   validateTrip(repeat);
   expect(repeat.splits[0].paths[0].visitIds).toHaveLength(2);
   expect(() => validateTrip(moveEntry(next, "tea", { date: endDate, time: "14:00" }))).toThrow(
-    /split window/,
+    /within its separate plans/,
   );
   const tea = agendaItems(next).find((i) => i.id === "tea")!;
   const shared = applyItem(next, { ...tea, pathId: null });

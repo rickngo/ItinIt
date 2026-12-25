@@ -1,6 +1,6 @@
 export { updateTripDetails } from "./clocks";
 export { changedRecords } from "./records";
-export { splitVisits, affectedVisits, changeAttendance } from "./attendance";
+export { splitVisits, affectedVisits, changeAttendance, shareOutside } from "./attendance";
 export { addTravelers, travelerPlans, deleteTraveler } from "./travelers";
 export {
   type VisitAction,

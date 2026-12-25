@@ -9,6 +9,7 @@ import {
   moveSplit,
   planSeparately,
   resizeSplit,
+  shareOutside,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { apart } from "../trips";
@@ -138,4 +139,39 @@ test("a visit outside its separate plans has its own error", () => {
   const own = agendaItems(base).find((item) => item.kind === "visit" && item.pathId)!;
   const next = applyItem(base, { ...own, time: "18:00", endTime: "19:00" }, "Alex");
   expect(() => validateTrip(next)).toThrow(SplitWindowError);
+});
+
+test("an activity dragged out of separate plans asks before everyone gets it", () => {
+  const inside = apart.visits.find((v) => apart.splits[0]!.paths.some((p) => p.visitIds.includes(v.id)))!;
+  const { title, date, time } = entry(apart, "Bamboo grove walk") as {
+    title: string;
+    date: string;
+    time: string;
+  };
+  expect(inside.id).toBe(entry(apart, title).id);
+  const drag = (to: { date: string; time?: string; parentId?: string }) =>
+    moveEntry(apart, inside.id, { ...to, share: true });
+  const out = drag({ date: wednesday, time: "18:00" });
+  validateTrip(out);
+  expect(editQuestions(apart, out)[0]).toEqual({ kind: "share", name: title, booked: false });
+  expect(entry(out, title)).toMatchObject({ pathId: undefined, attendeeIds: ["local-traveler", "Maya"] });
+  expect(kinds(apart, drag({ date: wednesday }))).toContain("share");
+  expect(kinds(apart, drag({ date, time }))).toEqual([]);
+
+  const longer = applyItem(apart, {
+    ...agendaItems(apart).find((i) => i.id === inside.id)!,
+    endTime: "12:30",
+  });
+  expect(() => validateTrip(longer)).toThrow(SplitWindowError);
+  shareOutside(longer, inside.id);
+  validateTrip(longer);
+  expect(kinds(apart, longer)).toContain("share");
+
+  const booked = structuredClone(apart);
+  const visit = booked.visits.find((v) => v.id === inside.id)!;
+  visit.bookings = [
+    { activityId: (visit.plan as { activityId: string }).activityId, ticketTime: visit.time },
+  ];
+  const moved = moveEntry(booked, inside.id, { date: wednesday, time: "18:00", share: true });
+  expect(kinds(booked, moved)).toEqual(["share", "bookings"]);
 });

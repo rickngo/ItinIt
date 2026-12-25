@@ -17,6 +17,7 @@ import {
   type TimedVisit,
   type TimeRange,
   type Trip,
+  visitPath,
 } from "./model";
 import { splitVisits } from "./planning";
 
@@ -28,6 +29,7 @@ export type EditQuestion =
   | { kind: "bookings"; changes: BookingChange[] }
   | { kind: "parent"; count: number; booked: number; changes: BookingChange[] }
   | { kind: "split"; count: number }
+  | { kind: "share"; name: string; booked: boolean }
   | { kind: "overlap"; visit: VisitItem; commitments: VisitItem[] };
 
 type Context = {
@@ -44,6 +46,7 @@ type Edit = Context & {
   planned: AgendaItem[];
   movedVisits: TimedVisit[];
   regrouped: VisitItem[];
+  shared: AgendaItem[];
 };
 
 export const commitmentName = (item: AgendaItem) =>
@@ -90,6 +93,15 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       const attended = base.travelers.length ? old.attendeeIds : next.travelers.map((p) => p.id);
       return !samePeople(attended, item.attendeeIds);
     }),
+    shared: planned.filter((item) => {
+      const path = visitPath(base, item.id);
+      return (
+        path &&
+        next.splits.some((split) => byId(split.paths, path.id)) &&
+        !visitPath(next, item.id) &&
+        (item.kind === "idea" || byId(movedVisits, item.id))
+      );
+    }),
   };
   const parent = base.visits.find((visit) => {
     const after = byId(next.visits, visit.id);
@@ -106,6 +118,11 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
   });
   const changes = bookingChanges(edit);
   return [
+    ...edit.shared.map((item) => ({
+      kind: "share" as const,
+      name: commitmentName(item),
+      booked: item.kind === "visit" && item.booked,
+    })),
     ...stayQuestions(edit),
     ...attendanceQuestions(edit),
     ...(parent ? [parentQuestion(edit, parent.id, changes)] : []),
@@ -169,9 +186,9 @@ function stayQuestions({ base, next, before, planned, labels }: Edit): EditQuest
   });
 }
 
-function attendanceQuestions({ base, next, regrouped, labels, selfId }: Edit): EditQuestion[] {
+function attendanceQuestions({ base, next, regrouped, shared, labels, selfId }: Edit): EditQuestion[] {
   const bookings = regrouped
-    .filter((item) => item.booked)
+    .filter((item) => item.booked && !byId(shared, item.id))
     .map((item) => item.title + " · " + travelerNames(next, item.attendeeIds, selfId, labels));
   if (base.travelers.length && next.travelers.length > base.travelers.length) {
     for (const stay of next.stays.filter((s) => !s.travelerIds))

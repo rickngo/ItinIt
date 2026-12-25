@@ -451,3 +451,30 @@ test("a press on free time in separate plans adds an activity there, for that si
   const sides = splits[0].paths.filter(({ visitIds }) => visitIds.includes(added.id));
   expect(sides.map(({ travelerIds }) => travelerIds)).toEqual([["local-traveler"]]);
 });
+
+test("an activity dragged out of separate plans asks before it is shared with everyone", async ({ page }) => {
+  await open(page, apart);
+  const walk = visit(page, "Bamboo grove walk");
+  await walk.scrollIntoViewIfNeeded();
+  const before = await walk.locator(".ag-event-title").getAttribute("aria-label");
+  const ask = page.getByRole("dialog", { name: "Share Bamboo grove walk with everyone?" });
+  const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
+  async function drag() {
+    const box = (await walk.boundingBox())!;
+    const from = { x: box.x + box.width / 2, y: box.y + 14 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x, from.y + 8, { steps: 3 });
+    await page.mouse.move(from.x, from.y + hour * 6, { steps: 8 });
+    await page.mouse.up();
+  }
+  await drag();
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  expect(await walk.locator(".ag-event-title").getAttribute("aria-label")).toBe(before);
+  await drag();
+  await ask.getByRole("button", { name: "Share", exact: true }).click();
+  await saved(page);
+  const trip = await read(page);
+  expect(trip.splits[0].paths.flatMap((p) => p.visitIds)).toEqual([]);
+  await expect(page.getByRole("button", { name: "Undo", exact: true }).first()).toBeEnabled();
+});

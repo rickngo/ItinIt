@@ -71,7 +71,9 @@ test("split move and copy cover all paths once, reject escaping visits, and keep
   const split = t.splits[0];
   const ids = [split.id, temple.id, lunch.id];
   expect(selectionScope(t, ids).visits).toHaveLength(3);
-  expect(() => changeSelection(t, [temple.id], { kind: "shift", minutes: -60 })).toThrow(/split window/);
+  expect(() => changeSelection(t, [temple.id], { kind: "shift", minutes: -60 })).toThrow(
+    /within its separate plans/,
+  );
   const moved = changeSelection(t, ids, { kind: "shift", minutes: 30 });
   for (const person of t.travelers) {
     const view = agendaItems(moved, person.id);
@@ -87,7 +89,7 @@ test("split move and copy cover all paths once, reject escaping visits, and keep
   expect(copy.visits).toHaveLength(t.visits.length + 3);
   expect(copy.splits[1].paths.flatMap((p) => p.visitIds)).not.toContain(temple.id);
   expect(() => changeSelection(t, [split.id], { kind: "duplicate", date: monday })).toThrow(
-    /overlap another split/,
+    /overlap other separate plans/,
   );
   const dissolved = changeSelection(t, ids, { kind: "remove" });
   expect(dissolved.splits).toHaveLength(0);

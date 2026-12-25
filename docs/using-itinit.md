@@ -42,7 +42,7 @@ Owners and editors can **Delete traveler** only for an unlinked person. Review w
 
 ## Separate plans
 
-Start a split with **Plan separately**. The card around that time shows the initials of everyone in the plan. Open it at the initials to see what the others do meanwhile, or switch between the plans on a phone or in the list. Drag the edge with the initials, or free time inside, to move the card with everyone's plans in it. Drag its bottom line to change when it ends. On a phone, hold the card first. Select the time or the pencil to change the times and who goes together: press a cell in the grid to move someone, the plus to add a plan, or a heading to see what that plan holds. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
+Start with **Plan separately**. The card around that time shows the initials of everyone in the plan. Open it at the initials to see what the others do meanwhile, or switch between the plans on a phone or in the list. Drag the edge with the initials, or free time inside, to move the card with everyone's plans in it. Drag its bottom line to change when it ends. On a phone, hold the card first. Select the time or the pencil to change the times and who goes together: press a cell in the grid to move someone, the plus to add a plan, or a heading to see what that plan holds. Use **Customize** on a visit to change attendance, or **Make independent** to separate a copy without duplicating its reservation.
 
 ## Stays
 

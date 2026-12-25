@@ -77,7 +77,7 @@ Travel from an origin to a destination across one or more **Legs**. A journey ca
 One segment of a **Journey** with its own departure, arrival, mode of transport, passengers and optional booking. The app says **part**.
 
 **Split**:
-A period of a **Trip** when travelers follow two or more parallel **Paths**. It can last part of a day or span several days.
+A period of a **Trip** when travelers follow two or more parallel **Paths**. It can last part of a day or span several days. The app says **separate plans**.
 
 **Path**:
 The plan followed by one traveler or several travelers together during a **Split**. It can include **Visits**, **Journeys** and **Stays**. Several paths can share a single **Visit**.

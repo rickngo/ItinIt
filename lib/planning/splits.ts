@@ -54,7 +54,7 @@ export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
     split &&
     (split.time.start.instant !== time.start.instant || split.time.end.instant !== time.end.instant)
   )
-    throw Error("Use the existing period to split again, or choose times that don’t overlap.");
+    throw Error("Use the existing period to plan separately again, or choose times that don’t overlap.");
   if (!split) {
     split = {
       ...newRow(t),

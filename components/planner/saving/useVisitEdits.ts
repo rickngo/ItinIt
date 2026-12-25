@@ -27,6 +27,7 @@ import {
   resizeSplit,
   saveJourney,
   saveMode,
+  shareOutside,
   startEntry,
 } from "@/lib/planning";
 import { useAgendaSettings } from "../../agenda/controls/AgendaSettings";
@@ -323,7 +324,7 @@ export function useVisitEdits({
     try {
       const { next } = repeated({
         base: trip,
-        next: moveEntry(trip, id, { date: day, time, parentId, travelerId }),
+        next: moveEntry(trip, id, { date: day, time, parentId, travelerId, share: true }),
       });
       validateTrip(next);
       retry = () => move(id, day, time, parentId, origin);
@@ -357,6 +358,7 @@ export function useVisitEdits({
     try {
       const next =
         "start" in edge ? startEntry(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
+      shareOutside(next, id);
       validateTrip(next);
       retry = () => resize(id, edge);
       const saved = await commitEdit(next, trip, {

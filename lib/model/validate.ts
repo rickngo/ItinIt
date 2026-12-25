@@ -2,12 +2,14 @@ import { addDays, formatDate } from "./dates";
 import { pendingArrival } from "./journeys";
 import { attendees, visitPath } from "./people";
 import { type Collection, collections, type Trip, tripSchema } from "./schema";
-import { clockFields, fitsSplit, localEndpoint, timeOverlaps } from "./time";
+import { clockFields, localEndpoint, staysInSplit, timeOverlaps } from "./time";
 import { stayOptions, transportModes } from "./trip";
 
 export class SplitWindowError extends Error {
   constructor() {
-    super("Keep this visit in the split window, adjust the split or share the visit with everyone first.");
+    super(
+      "Keep this visit within its separate plans, change their time or share the visit with everyone first.",
+    );
     this.name = "SplitWindowError";
   }
 }
@@ -20,9 +22,11 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
     const { date } = clockFields(split.time);
     const end = localEndpoint(split.time.end);
     if (date < t.startDate || date > t.endDate || end.date > addDays(t.endDate, 1))
-      throw Error("Choose a split window within the trip.");
+      throw Error("Choose a time for separate plans within the trip.");
     if (t.splits.slice(0, index).some((other) => timeOverlaps(other.time, split.time)))
-      throw Error("These times overlap another split. Use the same period or choose a different time.");
+      throw Error(
+        "These times overlap other separate plans. Use the same period or choose a different time.",
+      );
     const people = new Set<string>();
     const names = new Set<string>();
     for (const path of split.paths) {
@@ -33,19 +37,12 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
       recordIds.add(path.id);
       for (const id of path.travelerIds) {
         if (!travelerIds.has(id) || people.has(id))
-          throw Error("Each traveler can follow one path per split.");
+          throw Error("Each traveler can follow only one of the separate plans.");
         people.add(id);
       }
       for (const id of path.visitIds) {
         const visit = visits.get(id);
-        if (
-          !visit ||
-          assignedVisits.has(id) ||
-          visit.holds ||
-          visit.parentId ||
-          (!fitsSplit(split.time, visit.time) &&
-            !(visit.attendance?.crossing && timeOverlaps(split.time, visit.time)))
-        )
+        if (!visit || assignedVisits.has(id) || visit.holds || visit.parentId || !staysInSplit(split, visit))
           throw new SplitWindowError();
         if (visit.attendance) {
           const { include, exclude } = visit.attendance;
@@ -60,7 +57,8 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
         assignedVisits.add(id);
       }
     }
-    if (people.size < travelerIds.size) throw Error("Each traveler needs a path in every split.");
+    if (people.size < travelerIds.size)
+      throw Error("Each traveler needs a place in every set of separate plans.");
   }
   if (t.visits.some((v) => v.attendance && !assignedVisits.has(v.id)))
     throw Error("Only visits in a separate plan can have attendance exceptions.");

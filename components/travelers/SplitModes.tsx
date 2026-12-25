@@ -73,7 +73,7 @@ export function AttendanceDialog({
       )}
       {booked && <small>Your booking won’t change.</small>}
       {!fitsSplit(initial.time, visit.time) && (
-        <small>This visit crosses the split. Your choice applies to the entire visit.</small>
+        <small>This visit crosses separate plans. Your choice applies to the entire visit.</small>
       )}
       {!copy && attending.length > 1 && !samePeople(attending, selected) && (
         <small>Save your attendance changes before making a separate copy.</small>

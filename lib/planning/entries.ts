@@ -13,7 +13,7 @@ import {
   visitPath,
   zoneForClock,
 } from "../model";
-import { setVisitPath } from "./attendance";
+import { setVisitPath, shareOutside, shareVisit } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
 import { applyItem } from "./items";
 import { emptyParent, moveInside } from "./parents";
@@ -26,9 +26,16 @@ export type Placement = {
   parentId?: string;
   pathId?: string;
   travelerId?: string;
+  share?: boolean;
 };
 
-function moveVisit(t: Trip, v: TimedVisit, date: string, time: string, { parentId, pathId }: Placement) {
+function moveVisit(
+  t: Trip,
+  v: TimedVisit,
+  date: string,
+  time: string,
+  { parentId, pathId, share }: Placement,
+) {
   if (v.route && parentId) throw Error("Move transport to the main agenda.");
   if (v.holds && parentId) throw Error("Move a parent activity to the main agenda.");
   const clock = travelClock(t, undefined, new Set([v.id]));
@@ -40,6 +47,8 @@ function moveVisit(t: Trip, v: TimedVisit, date: string, time: string, { parentI
   if (v.holds) return;
   if (parentId) v.parentId = parentId;
   else delete v.parentId;
+  if (share && parentId) shareVisit(t, v);
+  else if (share) shareOutside(t, v.id);
   if (!pathId && !parentId) return;
   if (parentId && visitPath(t, v.id))
     throw Error("Share this visit with everyone before adding it to a parent activity.");
