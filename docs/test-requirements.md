@@ -2,7 +2,7 @@
 
 What must always work, and the cheapest kind of test that can prove it. Rick approved this list on December 23, 2026. When the app gains something that must keep working, add a line here with its test. When a test fails, its requirement says whether the test or the app is wrong.
 
-## The four kinds of test
+## The kinds of test
 
 | Kind | What it does | Folder |
 |---|---|---|
@@ -10,6 +10,7 @@ What must always work, and the cheapest kind of test that can prove it. Rick app
 | Database | Checks who may read and change what, with the real migrations in PGlite | `tests/database/` |
 | Page | Uses the real app in a simulated page (jsdom): forms, search, Undo, messages | `tests/page/` |
 | Browser | Uses a real browser. Only for dragging, scrolling, size, position, the look, and what browsers do themselves | `tests/*.spec.ts` |
+| Lint | Reads the code and the styles without running them | `eslint.config.mjs`, `stylelint.config.mjs` |
 
 Choose the first kind in this table that can prove the requirement. A simulated page has no layout, no scrolling and no real dragging, and its pop-up windows are stand-ins.
 
@@ -205,7 +206,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 |---|---|---|
 | 14.1 | Every theme, light and dark, keeps text and what is in fields readable. | Browser |
 | 14.2 | Themes differ only in colors, fonts and artwork: the same sizes, corners and positions. | Browser |
-| 14.3 | Only the allowed text sizes and corner sizes appear in the styles. | Rule |
+| 14.3 | Only the allowed text sizes and corner sizes appear in the styles. | Lint |
 | 14.4 | Every icon has a name, and shows it on hover and keyboard focus without moving anything. | Browser |
 | 14.5 | Shortened names expand where they are. | Browser |
 | 14.6 | The same thing looks the same everywhere: the Booked mark, toggles, category colors, written times, toolbar icons and panel width. | Browser |
