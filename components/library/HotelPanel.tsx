@@ -1,7 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
-import { CalendarPlus } from "lucide-react";
+import type { ReactNode } from "react";
 import { dateRange } from "@/lib/accommodation";
 import {
   type AgendaItem,
@@ -13,15 +12,12 @@ import {
 } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 import type { Palette } from "../ui/marks/CategoryColors";
-import { RemoveLine, useOpenWindow } from "../ui/windows/DetailLine";
-import { RemoveDialog } from "../ui/windows/RemoveDialog";
+import { useOpenWindow } from "../ui/windows/DetailLine";
 import type { ActivityActions } from "./activityActions";
 import { savedDetails } from "./activityDetails";
-import { EditProblem } from "./ActivityFields";
 import { type ActivityWindow, HotelLines, windowOf } from "./ActivityLines";
-import { NameHeading } from "./NameHeading";
 import { useSavedFocus } from "./useSavedFocus";
-import { PanelHeader } from "./PanelHeader";
+import { SavedPanelFrame } from "./SavedPanelFrame";
 
 export type SavedPanelProps = {
   actions: ActivityActions;
@@ -51,11 +47,9 @@ export function HotelPanel({
   remove,
   edit,
 }: SavedPanelProps) {
-  const [deleting, setDeleting] = useState(false);
   const { edits } = actions;
   const { id } = activity;
   const details = savedDetails(trip, activity, edits);
-  const { values } = details;
   const invalid = focusField === "error" ? edits.draft(id)?.invalid : undefined;
   const window = useOpenWindow<ActivityWindow | "notes" | "times">(windowOf(invalid));
   const stays = trip.stays
@@ -63,78 +57,38 @@ export function HotelPanel({
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
   const body = useSavedFocus({ focusField }, !!invalid);
   return (
-    <>
-      <PanelHeader
-        title={
-          <NameHeading
-            name={values.title.trim() || activity.name}
-            kind="hotel"
-            subcategory={activity.subcategory}
-            colors={colors}
-            disabled={busy}
-            editing={focusField === "name" || invalid === "title"}
-            rename={(name) => details.change({ title: name })}
-          />
-        }
-        close={close}
-        disabled={busy}
-      />
-      <div className="form" ref={body}>
-        <div className="panel-inputs">
-          <div className="detail-lines">
-            {stays.length > 0 && (
-              <ul className="detail-list" aria-label="Stays">
-                {stays.map((stay) => {
-                  const booked = stay.bookings.some((b) => b.activityId === id);
-                  const mismatch = !!differentStayDates(stay, id);
-                  const status = stay.comparing || stay.activityId === id ? stayStatus(stay) : "Backup";
-                  return (
-                    <li key={stay.id}>
-                      <button
-                        type="button"
-                        className="detail-entry"
-                        aria-label={"Open stay · " + dateRange(stay) + " · " + status}
-                        onClick={() => edit(entries.find((e) => e.id === stay.id)!)}
-                      >
-                        {booked && <BookingMark mismatch={mismatch} />}
-                        <strong>{dateRange(stay)}</strong>
-                        <span>
-                          {status}
-                          {mismatch && <small className="booking-warning">Check booking dates</small>}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <HotelLines details={details} window={window} disabled={busy} />
-            <RemoveLine words="Delete from library" disabled={busy} remove={() => setDeleting(true)} />
-          </div>
-        </div>
-        <footer>
-          <EditProblem activity={activity} edits={edits} busy={busy} />
-          <button
-            className="primary"
-            disabled={busy || !!edits.draft(id)?.error}
-            onClick={() => actions.schedule(activity)}
-          >
-            <CalendarPlus size={16} /> Add to itinerary
-          </button>
-        </footer>
-      </div>
-      {deleting && (
-        <RemoveDialog
-          verb="Delete"
-          name={activity.name}
-          busy={busy}
-          blocked={!!stays.length}
-          close={() => setDeleting(false)}
-          remove={remove}
-        >
-          {stays.length > 0 && <p>Remove its stays first.</p>}
-        </RemoveDialog>
+    <SavedPanelFrame
+      {...{ actions, activity, details, colors, busy, body, close, remove }}
+      naming={focusField === "name" || invalid === "title"}
+      inUse={stays.length ? "stays" : undefined}
+    >
+      {stays.length > 0 && (
+        <ul className="detail-list" aria-label="Stays">
+          {stays.map((stay) => {
+            const booked = stay.bookings.some((b) => b.activityId === id);
+            const mismatch = !!differentStayDates(stay, id);
+            const status = stay.comparing || stay.activityId === id ? stayStatus(stay) : "Backup";
+            return (
+              <li key={stay.id}>
+                <button
+                  type="button"
+                  className="detail-entry"
+                  aria-label={"Open stay · " + dateRange(stay) + " · " + status}
+                  onClick={() => edit(entries.find((e) => e.id === stay.id)!)}
+                >
+                  {booked && <BookingMark mismatch={mismatch} />}
+                  <strong>{dateRange(stay)}</strong>
+                  <span>
+                    {status}
+                    {mismatch && <small className="booking-warning">Check booking dates</small>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </>
+      <HotelLines details={details} window={window} disabled={busy} />
+    </SavedPanelFrame>
   );
 }

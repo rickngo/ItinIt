@@ -7,7 +7,7 @@ import {
   validTravelerAccess,
   workspaceIdentity,
 } from "../model";
-import { browserClient, failure, rpc } from "./client";
+import { answerLimit, browserClient, failure, rpc } from "./client";
 import { CloudConflictError, ConnectionError, TripAccessError } from "./errors";
 
 const cloudTrip = workspaceIdentity.extend({
@@ -73,6 +73,8 @@ export function changeCloudTraveler(entry: CloudTrip, change: TravelerAction) {
   return writeCloud("PATCH", { id: entry.trip.id, revision: entry.revision, change });
 }
 
+const refusal = z.object({ error: z.string() });
+
 async function writeCloud(method: "POST" | "PATCH", body: unknown): Promise<CloudTrip> {
   const {
     data: { session },
@@ -87,14 +89,16 @@ async function writeCloud(method: "POST" | "PATCH", body: unknown): Promise<Clou
       Authorization: "Bearer " + session.access_token,
     },
     body: JSON.stringify(body),
-  }).catch((cause) => {
+    signal: AbortSignal.timeout(answerLimit),
+  }).catch((cause: unknown) => {
     throw new ConnectionError({ cause });
   });
   // A server that is down answers with a page instead.
-  const result = await response.json().catch(() => ({}));
+  const result: unknown = await response.json().catch(() => ({}));
+  const problem = refusal.safeParse(result).data?.error;
   if (response.status === 403 && method === "POST") throw new TripAccessError();
-  if (response.status === 409) throw new CloudConflictError(method === "PATCH" ? result.error : undefined);
-  if (!response.ok) throw new Error(result.error || "The trip could not be saved.");
+  if (response.status === 409) throw new CloudConflictError(method === "PATCH" ? problem : undefined);
+  if (!response.ok) throw new Error(problem || "The trip could not be saved.");
   return decodeCloudTrip(result);
 }
 

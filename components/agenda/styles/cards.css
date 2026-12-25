@@ -170,7 +170,6 @@
   height: 26px;
   border: 1px solid color-mix(in srgb, var(--action) 35%, var(--paper));
   background: var(--selected);
-  color: var(--action);
 }
 .ag-suggestions-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
   border-color: var(--action);

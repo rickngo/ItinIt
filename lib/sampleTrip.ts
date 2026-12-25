@@ -1,4 +1,5 @@
 import {
+  decodeTrip,
   emptyTrip,
   makeRange,
   newId,
@@ -280,7 +281,7 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
 }
 
 export function newSampleTrip(you: { id: string; name: string }): Trip {
-  const copy: Trip = JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId()));
+  const copy = decodeTrip(JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId())));
   return withCompany(copy, you);
 }
 

@@ -26,6 +26,7 @@ const config = {
   rules: {
     [name]: true,
     "color-named": "never",
+    "no-duplicate-selectors": true,
     "declaration-no-important": true,
     "declaration-property-value-no-unknown": [
       true,

@@ -8,7 +8,7 @@ const signal = z.discriminatedUnion("event", [
 ]);
 export type TripSignal = z.infer<typeof signal>;
 
-export function watchTrips(accountId: string, receive: (signal: TripSignal) => void, connected: () => void) {
+export function watchTrips(accountId: string, receive: (signal: TripSignal) => void, missed: () => void) {
   const db = browserClient();
   let stopped = false;
   let channel: ReturnType<typeof db.channel> | undefined;
@@ -16,9 +16,13 @@ export function watchTrips(accountId: string, receive: (signal: TripSignal) => v
     if (stopped) return;
     channel = db.channel("itinit:" + accountId, { config: { private: true } });
     for (const event of ["trip", "interest", "photo"] as const)
-      channel.on("broadcast", { event }, ({ payload }) => receive(signal.parse({ ...payload, event })));
+      channel.on("broadcast", { event }, ({ payload }) => {
+        const read = signal.safeParse({ ...payload, event });
+        if (read.success) receive(read.data);
+        else missed();
+      });
     channel.subscribe((status) => {
-      if (status === "SUBSCRIBED") connected();
+      if (status === "SUBSCRIBED") missed();
     });
   });
   return () => {

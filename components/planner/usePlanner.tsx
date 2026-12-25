@@ -46,7 +46,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { trip: selection, section: tab, go } = usePlace(cloud);
   const setTab = (section: PlannerTab) => go({ section });
   const queue = useSaveQueue(store);
-  const { busy, writing } = queue;
+  const { busy, pending } = queue;
   const online = useOnline();
   const notices = useNotices(store.unreadable);
   const { setError, setResult } = notices;
@@ -136,7 +136,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setReveal(undefined);
     go({ trip: id, section }, instead);
   };
-  const edits = useActivityEdits(trip, writing, (next) => persist(next, false, trip, { background: true }));
+  const edits = useActivityEdits(trip, pending, (next) => persist(next, false, trip, { background: true }));
   const openers = panelOpeners({
     trip,
     entries,
@@ -171,14 +171,13 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     jump,
     showOnAgenda,
   });
-  const disabled = busy;
   const toggleInterest = (id: string) => void interest.toggle(id);
   const renderInterest = (activityId: string, name?: string) => (
     <InterestGroup
       interest={interest}
       activityId={activityId}
       name={name}
-      disabled={disabled}
+      disabled={busy}
       onToggle={() => toggleInterest(activityId)}
     />
   );
@@ -248,14 +247,14 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const unsaved = entered || !!(edits.drafts.length || panels.drafts.length || entry?.name);
   const unsavedAnywhere =
     entered ||
-    writing ||
+    pending ||
     !!group.review ||
     edits.hasPending ||
     panels.sessions.some((s) => s.dirty) ||
     anyEntry;
   useListener("window", "beforeunload", (event) => event.preventDefault(), { active: unsavedAnywhere });
   const inUse =
-    writing ||
+    pending ||
     entered ||
     group.active ||
     editingColors ||
@@ -378,9 +377,8 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     recoveryDecision,
     online,
     busy,
-    disabled,
-    writing,
-    saving: writing || interest.writing,
+    pending,
+    saving: pending || interest.writing,
   };
 }
 export type Planner = ReturnType<typeof usePlanner>;

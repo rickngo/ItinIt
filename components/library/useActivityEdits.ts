@@ -181,7 +181,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     discard: (id: string) => replace(id, () => undefined),
     forget: (tripId: string) =>
       setPending((all) =>
-        Object.fromEntries(Object.entries(all).filter(([k]) => JSON.parse(k)[0] !== tripId)),
+        Object.fromEntries(Object.entries(all).filter(([k]) => (JSON.parse(k) as string[])[0] !== tripId)),
       ),
     retry: (a: SavedActivity) =>
       replace(

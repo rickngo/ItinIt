@@ -19,6 +19,17 @@ export function readStored(key: string, area: StorageArea = "local"): string | n
   }
 }
 
+export function parseStored(text: string | null): unknown {
+  try {
+    return JSON.parse(text ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+export const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" ? { ...value } : {};
+
 export const keepStored = (key: string, value: string, area: StorageArea = "local") =>
   attempt(() => open(area).setItem(key, value));
 

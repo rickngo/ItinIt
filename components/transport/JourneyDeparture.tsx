@@ -39,7 +39,7 @@ function Endpoint({
   return (
     <span className="journey-endpoint">
       <span className="journey-clock">
-        {local && point ? (
+        {local ? (
           <>
             <time dateTime={point.instant}>{formatTime(local.time)}</time>
             {zones && <span data-hint={zoneName(local.zone)}>{offset(point)}</span>}

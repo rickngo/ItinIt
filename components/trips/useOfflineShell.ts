@@ -10,7 +10,7 @@ export function useOfflineShell() {
         .getEntriesByType("resource")
         .map((entry) => entry.name)
         .filter((url) => url.startsWith(location.origin + "/_next/static/"));
-      active?.postMessage({ keep: assets });
+      active?.postMessage({ keep: assets, release: process.env.RELEASE ?? "" });
     }
     const start = () => void keep().catch(() => {});
     if (document.readyState === "complete") return start();

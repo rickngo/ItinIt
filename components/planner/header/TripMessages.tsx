@@ -14,7 +14,6 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
     choiceDeferred,
     cloudEntry,
     compact,
-    disabled,
     edits,
     error,
     gone,
@@ -39,10 +38,10 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
       {cloudEntry.automatic && (
         <JoinedTrip
           entry={cloudEntry}
-          busy={disabled}
+          busy={busy}
           help={() => show({ kind: "travelers", helping: true })}
           dismiss={() =>
-            void persist(trip, false, trip, { traveler: { action: "dismiss" } }).catch((e) =>
+            void persist(trip, false, trip, { traveler: { action: "dismiss" } }).catch((e: unknown) =>
               setError({ text: message(e) }),
             )
           }
@@ -53,7 +52,7 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
           You can keep planning. Your choice to decide later hasn’t synced.
           <button
             className="outline-new"
-            disabled={disabled}
+            disabled={busy}
             onClick={() => void changeTraveler({ action: "dismiss" })}
           >
             Retry saving choice

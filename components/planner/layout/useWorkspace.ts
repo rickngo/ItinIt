@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { isCalendarDate } from "@/lib/model";
+import { parseStored, record } from "@/lib/storage";
 import type { LibrarySection } from "../../library/Library";
 import { usePhone } from "../../ui/hooks/useMedia";
 import { useScoped } from "../../ui/hooks/useScoped";
@@ -39,13 +40,7 @@ type Preferences = {
 };
 
 function read(value: string | null): Preferences {
-  let stored: Record<string, unknown> = {};
-  try {
-    stored = JSON.parse(value ?? "{}") ?? {};
-  } catch {
-    /* Start over. */
-  }
-  const { day, collapsed, section } = stored;
+  const { day, collapsed, section } = record(parseStored(value));
   return {
     day: typeof day === "string" && isCalendarDate(day) ? day : "",
     collapsed: collapsed === true,

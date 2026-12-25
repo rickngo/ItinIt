@@ -20,7 +20,7 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
   const start = visit?.time.start;
   const departure = start && {
     ...start,
-    zone: start.localZone ?? visit?.flightTime?.start.zone ?? start.zone,
+    zone: start.localZone ?? visit.flightTime?.start.zone ?? start.zone,
   };
   const arrival = visit?.time.end;
   const route = (pending ?? visit)!.route!;

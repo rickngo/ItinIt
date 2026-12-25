@@ -2,17 +2,14 @@ import { useMemo } from "react";
 import { designColors, type Palette } from "../ui/marks/CategoryColors";
 import { useStored } from "../ui/hooks/useStored";
 import type { Design } from "@/lib/accountSettings";
+import { parseStored, record } from "@/lib/storage";
 
 function readColors(value: string | null): Palette {
-  try {
-    return Object.fromEntries(
-      Object.entries(JSON.parse(value ?? "{}")).filter(
-        ([, color]) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
-      ),
-    ) as Palette;
-  } catch {
-    return {};
-  }
+  return Object.fromEntries(
+    Object.entries(record(parseStored(value))).filter(
+      ([, color]) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
+    ),
+  ) as Palette;
 }
 
 export function useTripColors(colorKey: string, design: Design) {

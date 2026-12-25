@@ -20,7 +20,6 @@ export function AgendaView({ planner }: { planner: Planner }) {
     busy,
     colors,
     compact,
-    disabled,
     edit,
     edits,
     group,
@@ -50,7 +49,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
       {compact ? (
-        <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
+        <SelectionBar selection={group} disabled={busy || !!edits.drafts.length} />
       ) : (
         <div className="agenda-tools">
           <div className="board-heading">
@@ -69,14 +68,14 @@ export function AgendaView({ planner }: { planner: Planner }) {
                 >
                   {workspace.open ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
                 </button>
-                <SelectButton selection={group} disabled={disabled} />
+                <SelectButton selection={group} disabled={busy} />
                 <button
                   type="button"
                   className="tool"
                   aria-label="Add transport"
                   data-hint="Add transport"
-                  disabled={disabled || group.active}
-                  draggable={!disabled && !group.active && !agenda.list}
+                  disabled={busy || group.active}
+                  draggable={!busy && !group.active && !agenda.list}
                   onDragStart={(event) => startDraftDrag(event, "transport")}
                   onClick={() => addJourney()}
                 >
@@ -87,8 +86,8 @@ export function AgendaView({ planner }: { planner: Planner }) {
                   className="tool"
                   aria-label="Plan separately"
                   data-hint="Plan separately"
-                  disabled={disabled || group.active}
-                  draggable={!disabled && !group.active && !agenda.list}
+                  disabled={busy || group.active}
+                  draggable={!busy && !group.active && !agenda.list}
                   onDragStart={(event) => startDraftDrag(event, "split")}
                   onClick={() => show({ kind: "split", base: trip })}
                 >
@@ -99,7 +98,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
             {tab === "agenda" && (
               <div className="toolbar-middle">
                 {group.active ? (
-                  <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
+                  <SelectionBar selection={group} disabled={busy || !!edits.drafts.length} />
                 ) : (
                   <ProfileSwitch planner={planner} />
                 )}

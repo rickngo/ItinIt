@@ -85,3 +85,17 @@ export function useSelection(trip: Trip, start: () => void) {
     },
   };
 }
+
+export function selectionWithin(selection: Selection, shown: string[]): Selection {
+  const visible = new Set(shown);
+  const ids = selection.ids.filter((id) => visible.has(id));
+  if (ids.length === selection.ids.length) return selection;
+  return {
+    ...selection,
+    ids,
+    open: (task) => {
+      selection.selectAll(ids);
+      selection.open(task);
+    },
+  };
+}

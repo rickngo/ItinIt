@@ -1,13 +1,18 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { call } from "./call";
 import { cloudConfigured, supabaseKey, supabaseUrl } from "./config";
 import { ConnectionError, databaseMessage, TripAccessError } from "./errors";
+
+/** Milliseconds that the server may take before the traveler can try again. */
+export const answerLimit = 30_000;
 
 let client: SupabaseClient | undefined;
 export function browserClient() {
   if (!cloudConfigured) throw new Error("Connect Supabase to enable Google sign-in and sharing.");
   return (client ??= createClient(supabaseUrl, supabaseKey, {
     auth: { flowType: "pkce" },
+    db: { timeout: answerLimit },
   }));
 }
 
@@ -22,7 +27,7 @@ export function failure(error: Failure, status?: number) {
 }
 
 export async function rpc<T>(name: string, answer: z.ZodType<T>, args?: Record<string, unknown>): Promise<T> {
-  const { data, error, status } = await browserClient().rpc(name, args);
+  const { data, error, status } = await call(browserClient(), name, args);
   if (error) throw error.code === "42501" && args ? new TripAccessError() : failure(error, status);
   const read = answer.safeParse(data);
   if (!read.success) throw new Error("The answer from the server could not be read.", { cause: read.error });

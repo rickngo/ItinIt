@@ -40,8 +40,7 @@ function ViewTools({ planner, recovery }: Props) {
 }
 
 export function TripHeader({ planner, recovery }: Props) {
-  const { account, agenda, appearance, cloudEntry, disabled, group, layout, show, store, tab, trip } =
-    planner;
+  const { account, agenda, appearance, cloudEntry, busy, group, layout, show, store, tab, trip } = planner;
   const days = tripDays(trip).length;
   const dateLabel =
     formatDate(trip.startDate, { month: "short", day: "numeric" }) +
@@ -89,7 +88,7 @@ export function TripHeader({ planner, recovery }: Props) {
             className="edit-trip"
             aria-label="Edit trip"
             data-hint="Edit trip"
-            disabled={disabled}
+            disabled={busy}
             onClick={() => show({ kind: "trip-settings", base: trip })}
           >
             <Pencil size={16} />
@@ -98,7 +97,7 @@ export function TripHeader({ planner, recovery }: Props) {
             className="manage-travelers"
             aria-label="Manage travelers"
             data-hint="Manage travelers"
-            disabled={disabled || group.active || (tab === "agenda" && !!agenda.review)}
+            disabled={busy || group.active || (tab === "agenda" && !!agenda.review)}
             onClick={() => show({ kind: "travelers" })}
           >
             <Users size={16} aria-hidden="true" />

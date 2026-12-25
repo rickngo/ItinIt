@@ -24,11 +24,17 @@ async function read() {
 
 let list: ReturnType<typeof read> | undefined;
 
+function places() {
+  return (list ??= read().catch((e: unknown) => {
+    list = undefined;
+    throw e;
+  }));
+}
+
 export async function findPlaces(query: string): Promise<Place[]> {
   const wanted = fold(query);
   if (!wanted) return [];
-  list ??= read();
-  const { zones, rows, keys, texts } = await list;
+  const { zones, rows, keys, texts } = await places();
   const found: [rank: number, index: number][] = [];
   for (let i = 0; i < texts.length; i++) {
     if (keys[i] === wanted || texts[i] === wanted) found.push([i / 10, i]);

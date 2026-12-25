@@ -17,26 +17,15 @@ export function SavedPanel({
   activity: SavedActivity;
   target: DetailsTarget;
 }) {
-  const {
-    actions,
-    colors,
-    disabled,
-    edit,
-    edits,
-    entries,
-    panels,
-    persist,
-    renderInterest,
-    showOnAgenda,
-    trip,
-  } = planner;
+  const { actions, colors, busy, edit, edits, entries, panels, persist, renderInterest, showOnAgenda, trip } =
+    planner;
   const props = {
     activity,
     actions,
     colors,
     trip,
     entries,
-    busy: disabled,
+    busy,
     focusVisits: target.visits,
     focusField: target.focus,
     close: () => closePanel(planner),

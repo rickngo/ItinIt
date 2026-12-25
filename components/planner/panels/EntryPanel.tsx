@@ -28,7 +28,7 @@ export function EntryPanel({
       data-entry={id}
       className="activity-panel visit-panel"
     >
-      <PanelHeader title={title} close={() => closePanel(planner)} disabled={planner.disabled} />
+      <PanelHeader title={title} close={() => closePanel(planner)} disabled={planner.busy} />
       <div className="form">
         <div className="panel-inputs">{children}</div>
         {problem}

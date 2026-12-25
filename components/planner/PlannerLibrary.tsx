@@ -22,7 +22,7 @@ export function PlannerLibrary({
     add,
     addQuick,
     colors,
-    disabled,
+    busy,
     edit,
     entries,
     interest,
@@ -63,7 +63,7 @@ export function PlannerLibrary({
       person={travelerId}
       searches={journeySearches}
       colors={colors}
-      disabled={disabled}
+      disabled={busy}
       full={full}
       profiles={<ProfileSwitch planner={planner} />}
       selected={journey?.id}
@@ -93,12 +93,12 @@ export function PlannerLibrary({
       memory={libraryMemory}
       trip={trip}
       full={full}
-      disabled={disabled}
+      disabled={busy}
       colors={colors}
       interestByActivity={interest.byActivity}
       viewer={interest.viewer}
       onToggleInterest={toggleInterest}
-      interestDisabled={disabled || interest.disabled}
+      interestDisabled={busy || interest.disabled}
       onAdd={(kind) => add(null, undefined, kind)}
       onEdit={edit}
       onQuick={() => void addQuick(workingDay)}

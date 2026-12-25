@@ -14,13 +14,13 @@ export type DraftPanelProps = {
 };
 
 export function useDraftSave(
-  { disabled, panelFocus, panels }: Planner,
+  { busy: planning, panelFocus, panels }: Planner,
   editor: VisitEditor,
   noun: string,
   openWindow?: string,
 ) {
   const [error, setError] = useState("");
-  const busy = disabled || !!editor.saving;
+  const busy = planning || !!editor.saving;
   async function submit(check: () => string, send: () => Promise<void>) {
     if (busy || openWindow) return;
     const wrong = check();

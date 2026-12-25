@@ -4,6 +4,7 @@ import { accountSettings, type AccountSettings } from "../accountSettings";
 import { rememberAddress, returnToAddress } from "../address";
 import { accountName, type AccountName } from "../model";
 import { browserClient, failure, rpc } from "./client";
+import { call } from "./call";
 import { cloudConfigured } from "./config";
 import { loadTripList, type TripList } from "./trips";
 
@@ -51,7 +52,7 @@ export async function openAccount(): Promise<{ account: Account | null } & TripL
 }
 
 export async function saveAccountName(account: Account, first: string, last: string, preferred: string) {
-  const { data, error, status } = await browserClient().rpc("itinit_save_name", {
+  const { data, error, status } = await call(browserClient(), "itinit_save_name", {
     p_first: first.trim(),
     p_last: last.trim(),
     p_preferred: preferred.trim(),

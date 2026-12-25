@@ -107,7 +107,7 @@ export function saveJourney(trip: Trip, original: Journey | undefined, plans: Le
       existing &&
       unchangedTime &&
       previous.mode.id === activityId &&
-      previous.route?.from === route.from &&
+      previous.route.from === route.from &&
       previous.route.to === route.to &&
       clean(previous.notes) === clean(notes) &&
       !!previous.booking === !!booking &&

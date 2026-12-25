@@ -124,6 +124,7 @@ export function Profile({
                   type="button"
                   className="activity-link"
                   disabled={busy}
+                  // eslint-disable-next-line no-restricted-syntax -- Only a click on the field opens the file picker.
                   onClick={() => file.current?.click()}
                 >
                   {photo ? "Change photo" : "Add photo"}

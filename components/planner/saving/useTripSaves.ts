@@ -67,7 +67,9 @@ export function useTripSaves({
     if (background)
       try {
         plan = foreseeEdit(base, next, saves.current(cloudEntry.trip), options.reviewed);
-      } catch {}
+      } catch {
+        // The server decides, and the edit shows once it has.
+      }
     const step = !create && !options.recovery && !traveler && personalEdit(base, next, options.label);
     const restoreHistory = history.snapshot();
     const sent = saves.run(trip.id, write, background, plan);

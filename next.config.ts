@@ -31,8 +31,9 @@ const config: NextConfig = {
     { source: "/trips/:trip/:section(activities|stays|transport)", destination: "/" },
     { source: "/invite/:token", destination: "/" },
   ],
-  // Offers a sample trip on beta and in local development, never in production.
+  // SAMPLE_TRIP offers a sample trip on beta and in local development, never in production.
   env: {
+    RELEASE: process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "",
     SAMPLE_TRIP: process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development" ? "1" : "",
   },
   // Read from disk by the search itself, so the build can't see that it needs the file.

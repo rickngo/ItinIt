@@ -21,10 +21,23 @@ export default defineConfig([
       "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: false }],
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "react-hooks/exhaustive-deps": "error",
+      "no-empty": ["error", { allowEmptyCatch: false }],
       "@typescript-eslint/switch-exhaustiveness-check": [
         "error",
         { considerDefaultExhaustiveForUnions: false, requireDefaultForNonUnion: true },
       ],
+    },
+  },
+  {
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-argument": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unnecessary-condition": "error",
+      "@typescript-eslint/use-unknown-in-catch-callback-variable": "error",
     },
   },
   {
@@ -72,6 +85,15 @@ export default defineConfig([
         {
           selector: `${effect} > :matches(Identifier, ArrowFunctionExpression[body.type=/^(Chain|Call)Expression$/]).arguments`,
           message: "Give the effect a body. React would take what the call returns for its cleanup.",
+        },
+        {
+          selector: "CallExpression[callee.property.name='click'][arguments.length=0]",
+          message: "Call what the click does.",
+        },
+        {
+          selector:
+            ":matches(JSXIdentifier[name=/^on(Transition|Animation)End$/], Literal[value=/^(transition|animation)end$/], MemberExpression[property.name='finished'])",
+          message: timer,
         },
         {
           selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
