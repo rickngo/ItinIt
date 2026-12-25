@@ -2,6 +2,7 @@ import { type MouseEvent, type RefObject, useEffect, useEffectEvent, useRef, use
 import { useOutsidePress } from "../../ui/hooks/useListener";
 import { useTimer } from "../../ui/hooks/useTimer";
 import { copyCard, splitCard } from "./cardCopy";
+import { nextStep, type ScrollPace, startPace } from "./scrollPace";
 import { type Lifted, touchTarget } from "./touchTarget";
 import { type AgendaDrag, isSplit } from "./useAgendaDrag";
 import type { AgendaPlan } from "../useAgendaPlan";
@@ -10,6 +11,7 @@ import type { AgendaResize } from "./useAgendaResize";
 const holdTime = 380;
 const scrollSlop = 8;
 const scrollZone = 64;
+const topSpeed = 720;
 const sideZone = 32;
 const headed = 20;
 const dayTurnDelay = 850;
@@ -24,6 +26,7 @@ type Grab = {
   lifted: boolean;
   moved: boolean;
   furthestRight: number;
+  pace?: ScrollPace;
   side?: { direction: number; since: number };
 };
 
@@ -77,8 +80,10 @@ export function useTouchDrag(
       const dy = y - state.from.y;
       const top = bounds.top + (parseFloat(box.style.scrollPaddingTop) || 0) + scrollZone;
       const bottom = bounds.bottom - scrollZone;
-      if (y < top && dy < -headed) box.scrollTop -= Math.min(12, (top - y) / 6);
-      if (y > bottom && dy > headed) box.scrollTop += Math.min(12, (y - bottom) / 6);
+      const past = y < top && dy < -headed ? y - top : y > bottom && dy > headed ? y - bottom : 0;
+      state.pace ??= startPace(now);
+      const step = nextStep(state.pace, Math.max(-topSpeed, Math.min(topSpeed, past * 10)), now);
+      if (step) box.scrollTop += step;
       const direction =
         x > bounds.right - sideZone && x - state.from.x > headed
           ? 1

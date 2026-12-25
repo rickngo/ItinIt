@@ -1,16 +1,16 @@
 import { type DragEvent, useRef } from "react";
 import { ACTIVITY_DRAG_TYPE, ENTRY_DRAG_TYPE } from "../agendaDrag";
 import { panelCover } from "../scrolling/agendaViewport";
+import { nextStep, startPace } from "./scrollPace";
 
 export function useEdgeScroll(canMove: boolean) {
-  const edgeScroll = useRef({ frame: 0, speed: 0, lastTime: 0, remainder: 0 });
+  const edgeScroll = useRef({ frame: 0, speed: 0, pace: startPace(0) });
 
   function stopEdgeScroll() {
     const state = edgeScroll.current;
     cancelAnimationFrame(state.frame);
     state.frame = 0;
     state.speed = 0;
-    state.remainder = 0;
   }
 
   function scrollWhileDragging(event: DragEvent<HTMLDivElement>) {
@@ -30,18 +30,12 @@ export function useEdgeScroll(canMove: boolean) {
       stopEdgeScroll();
       return;
     }
-    if (Math.sign(speed) !== Math.sign(state.speed)) state.remainder = 0;
     state.speed = speed;
     if (state.frame) return;
 
     function pan(now: number) {
       if (!box.isConnected) return stopEdgeScroll();
-      // A frame can carry a time from just before the pan began. Never step backward for it.
-      const elapsed = Math.max(0, Math.min(now - state.lastTime, 32));
-      state.lastTime = now;
-      const distance = state.remainder + (state.speed * elapsed) / 1000;
-      const step = Math.trunc(distance);
-      state.remainder = distance - step;
+      const step = nextStep(state.pace, state.speed, now);
       if (step) box.scrollLeft += step;
       if (state.speed < 0 ? box.scrollLeft <= 0 : box.scrollLeft + box.clientWidth >= box.scrollWidth - 1) {
         stopEdgeScroll();
@@ -50,7 +44,7 @@ export function useEdgeScroll(canMove: boolean) {
       // eslint-disable-next-line no-restricted-globals -- The calendar scrolls a little in each frame.
       state.frame = requestAnimationFrame(pan);
     }
-    state.lastTime = performance.now();
+    state.pace = startPace(performance.now());
     // eslint-disable-next-line no-restricted-globals -- The calendar scrolls a little in each frame.
     state.frame = requestAnimationFrame(pan);
   }

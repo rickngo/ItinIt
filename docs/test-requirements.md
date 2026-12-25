@@ -191,7 +191,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 12.2 | Drag from the Library onto a time, onto Anytime (also closed), onto a Stay night and into a parent activity. A saved route lands once. | Browser |
 | 12.3 | Resize a visit, a period and both ends of a stay. | Browser |
 | 12.3a | Separate plans move by their edge or free time, open or closed, with what is inside. Own plans stay in sight, and a press on free time still adds for that side only. | Browser |
-| 12.4 | Holding a drag at the edge scrolls, faster nearer the edge, and stops afterwards. Escape puts everything back, also while resizing. | Browser |
+| 12.4 | Holding a drag at the edge scrolls, faster nearer the edge, at the same speed on a slow device, and stops afterwards. Escape puts everything back, also while resizing. | Rule, browser |
 | 12.5 | Overlapping cards get side-by-side lanes, and gaps are found correctly. | Rule |
 | 12.6 | Cards start and end on their time lines at every zoom, none covers another, and short gaps can be clicked. | Browser |
 | 12.7 | A parent activity’s title tucks away, grows upward and returns (the Gion check). | Browser |

@@ -129,6 +129,35 @@ test("holding a drag near an edge scrolls, faster closer to it, and stops elsewh
   expect(Math.abs((await scrollLeft()) - beforeDrop)).toBeLessThanOrEqual(4);
 });
 
+test("a drag near an edge scrolls just as fast when the page draws slowly", async ({ page }) => {
+  await open(page, { ...sampleTrip, endDate: "2027-04-14" });
+  const board = grid(page);
+  const right = await board.evaluate((el) => el.getBoundingClientRect().left + el.clientWidth);
+  const y = (await day(page).boundingBox())!.y + 25;
+  await page.evaluate(() => {
+    const drawSlowly = () => {
+      const start = performance.now();
+      while (performance.now() - start < 70);
+      requestAnimationFrame(drawSlowly);
+    };
+    requestAnimationFrame(drawSlowly);
+  });
+  await page.locator("aside .idea-card").filter({ hasText: "Kyoto Railway Museum" }).hover();
+  await page.mouse.down();
+  await page.mouse.move(right - 40, y, { steps: 4 });
+  await expect.poll(() => board.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  const speed = await board.evaluate(async (el) => {
+    const frame = () => new Promise<number>((next) => requestAnimationFrame(next));
+    const [began, from] = [await frame(), el.scrollLeft];
+    let now = began;
+    while (now - began < 500) now = await frame();
+    return ((el.scrollLeft - from) / (now - began)) * 1000;
+  });
+  await page.mouse.up();
+  expect(speed).toBeGreaterThan(300);
+  expect(speed).toBeLessThan(400);
+});
+
 test("a plan goes into closed Anytime, back out to a time and into a parent activity", async ({ page }) => {
   await open(page);
   const cells = page.locator(".ag-anytime .ag-strip-cell");
