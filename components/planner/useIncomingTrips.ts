@@ -86,7 +86,9 @@ export function useIncomingTrips({
     if (document.activeElement?.closest(".activity-panel :is(input,textarea,select)")) return;
     reopen(id);
   });
-  useEffect(() => keepOffline(account, cloudEntry), [account, cloudEntry, loadedAt]);
+  useEffect(() => {
+    keepOffline(account, cloudEntry);
+  }, [account, cloudEntry, loadedAt]);
 
   return gone;
 }

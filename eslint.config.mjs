@@ -70,6 +70,10 @@ export default defineConfig([
           message: "Put it in a small named hook that connects to the browser or the server.",
         },
         {
+          selector: `${effect} > :matches(Identifier, ArrowFunctionExpression[body.type=/^(Chain|Call)Expression$/])`,
+          message: "Give the effect a body. React would take what the call returns for its cleanup.",
+        },
+        {
           selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
           message: "Use data-hint, which shows on hover and focus.",
         },

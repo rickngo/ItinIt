@@ -1,7 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 function watchGestures() {
-  const listeners = new Set<() => void>();
+  let changed = () => {};
   let pressed = false;
   let dragging = false;
   let timer: number | undefined;
@@ -10,7 +10,7 @@ function watchGestures() {
     // The click that ends the gesture comes first.
     timer = window.setTimeout(() => {
       timer = undefined;
-      for (const changed of listeners) changed();
+      changed();
     }, 100);
   };
   const events = {
@@ -39,11 +39,8 @@ function watchGestures() {
   };
   return {
     quiet: () => !pressed && !dragging && timer === undefined,
-    subscribe: (changed: () => void) => {
-      listeners.add(changed);
-      return () => void listeners.delete(changed);
-    },
-    listen: () => {
+    listen: (tell: () => void) => {
+      changed = tell;
       for (const [name, run] of Object.entries(events)) window.addEventListener(name, run, true);
       return () => {
         window.clearTimeout(timer);
@@ -59,9 +56,8 @@ function watchGestures() {
  */
 export function useQuiet(waiting: boolean) {
   const [gestures] = useState(watchGestures);
-  useEffect(() => gestures.listen(), [gestures]);
   return useSyncExternalStore(
-    gestures.subscribe,
+    gestures.listen,
     () => !waiting || gestures.quiet(),
     () => true,
   );

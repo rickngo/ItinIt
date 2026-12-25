@@ -39,7 +39,9 @@ export function useDraftSave(
 }
 
 export function useFirstField() {
-  useEffect(focusVisitField, []);
+  useEffect(() => {
+    focusVisitField();
+  }, []);
 }
 
 export function NameForm({ submit, children }: { submit: () => void; children: ReactNode }) {

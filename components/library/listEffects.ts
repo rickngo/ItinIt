@@ -7,7 +7,9 @@ type Scroller = RefObject<HTMLElement | null>;
 type Filter = { query: string; filters: ActivityView["filters"] };
 
 export function useTopAfter(scroller: Scroller, query: string, filters: Filter["filters"]) {
-  useLayoutEffect(() => scroller.current?.scrollTo(0, 0), [scroller, query, filters]);
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo(0, 0);
+  }, [scroller, query, filters]);
 }
 
 /** Plans that a filter hides, or that a friend deletes, leave the selection. */
