@@ -158,7 +158,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
                 if (journey) openJourney(journey, part, time ? { day, time } : undefined);
               } else addJourney(day, time);
             }}
-            onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "preview", base: trip })}
+            onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "edit", base: trip })}
             onResizeSplit={resizePlans}
             onMoveSplit={movePlans}
             focusDay={workingDay}

@@ -426,3 +426,28 @@ test("with Everyone chosen, initials show whose plan it is without covering its 
     }
   }
 });
+
+test("the grid for separate plans fits four of them, and changing it moves nothing", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, allApart("Maya", "Samantha", "Leonardo"));
+  await choose(page, "One day");
+  await page.getByRole("navigation", { name: "Days" }).getByRole("button", { name: /10/ }).tap();
+  await page.getByRole("button", { name: /^Separate plans for/ }).tap();
+  await button(page, "Edit separate plans").tap();
+  for (const name of ["Plan A", "Plan B", "Plan C", "Plan D"]) {
+    const heading = sheet(page).locator(".view-menu-text", { hasText: name });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  const before = await sheet(page).boundingBox();
+  await sheet(page).getByRole("radio", { name: "Maya, Plan A" }).tap();
+  await expect(page.getByText(/^Plan B will go away/)).toBeVisible();
+  expect(await sheet(page).boundingBox()).toEqual(before);
+  await button(page, "Save changes").tap();
+  await expect(sheet(page)).toHaveCount(0);
+  expect((await read(page)).splits[0].paths.map((p) => p.travelerIds)).toEqual([
+    ["local-traveler", "Maya"],
+    ["Samantha"],
+    ["Leonardo"],
+  ]);
+});

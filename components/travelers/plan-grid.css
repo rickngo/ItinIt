@@ -1,0 +1,171 @@
+.plan-grid {
+  --plan-name: 150px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.plan-grid table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.plan-grid :is(th, td) {
+  width: 64px;
+  height: 44px;
+  padding: 3px;
+  border-left: 1px solid var(--grid);
+  font-weight: 500;
+}
+.plan-grid tr > :first-child {
+  width: var(--plan-name);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-left: 0;
+  background: var(--paper);
+}
+.plan-grid tr > :last-child {
+  width: 40px;
+  border-left: 0;
+}
+.plan-grid thead > tr > :is(th, td) {
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+}
+.plan-grid tbody > tr > * {
+  border-top: 1px solid var(--grid);
+}
+.plan-grid th[scope="row"] > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 5px;
+  font-size: 0.8125rem;
+  text-align: left;
+}
+.plan-grid th[scope="row"] > span > :last-child {
+  min-width: 0;
+}
+.plan-grid thead .view-menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.plan-grid thead .view-menu-button:is(:hover, :has(+ :popover-open)) {
+  background: var(--selected);
+}
+.plan-grid .tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--action);
+}
+.plan-grid .tool:hover {
+  background: var(--selected);
+}
+.plan-grid .tool:disabled {
+  opacity: 0.4;
+}
+.plan-grid tbody label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 36px;
+  color: var(--action);
+  cursor: pointer;
+}
+.plan-grid tbody input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
+}
+.plan-grid tbody input[type="radio"]:is(:hover, :checked) {
+  background: var(--selected);
+}
+.plan-grid tbody svg {
+  position: relative;
+  visibility: hidden;
+  pointer-events: none;
+}
+.plan-grid tbody input[type="radio"]:checked + svg {
+  visibility: visible;
+}
+.plan-form .plan-grid-note {
+  min-height: 1.45em;
+}
+.plan-grid .view-menu-arrow {
+  margin-left: 0;
+}
+.view-menu.plan-activities {
+  gap: 10px;
+  width: 216px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 12px;
+  text-align: left;
+}
+.view-menu.plan-activities:popover-open {
+  display: grid;
+}
+.plan-activities > div {
+  display: flex;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.plan-activities > div > svg {
+  flex: none;
+  margin-top: 1px;
+}
+@media (max-width: 600px) {
+  .plan-grid {
+    --plan-name: 88px;
+  }
+  .plan-grid thead th {
+    padding-inline: 0;
+  }
+  .plan-grid thead .view-menu-button {
+    gap: 0;
+    font-size: 0.75rem;
+  }
+  .plan-grid :is(th, td) {
+    width: 56px;
+  }
+  .plan-grid .avatar {
+    display: none;
+  }
+  .plan-grid tr > :last-child {
+    width: 36px;
+  }
+  .plan-grid th[scope="row"] > span {
+    padding-inline: 2px;
+  }
+  .plan-form .plan-grid-note {
+    min-height: 2.9em;
+  }
+}

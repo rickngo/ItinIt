@@ -335,7 +335,6 @@ test("two groups plan separately, see each side, and come back together", async 
   expect(theirs.y).toBeCloseTo(own.y, 0);
   expect(theirs.x >= own.x + own.width || theirs.x + theirs.width <= own.x).toBe(true);
   await button(page, "Edit separate plans").click();
-  await button(page, "Edit plans").click();
   await button(page, "End separate plans").click();
   const end = page.getByRole("dialog", { name: "End separate plans?" });
   await end.getByRole("button", { name: "End separate plans" }).click();

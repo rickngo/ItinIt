@@ -1,17 +1,16 @@
 "use client";
 
 import { NewPlan } from "./NewPlan";
-import { AttendanceDialog, EditPlans, MovePlans, PlansPreview, RemovePlan } from "./SplitModes";
+import { EditPlans } from "./EditPlans";
+import { AttendanceDialog, EndPlans } from "./SplitModes";
 import { type SplitFormProps, useSplitForm } from "./useSplitForm";
 
 export default function SplitEditor(props: SplitFormProps) {
   const form = useSplitForm(props);
-  const { initial, mode, path, visit } = form;
+  const { initial, mode, visit } = form;
   if (visit && initial && (mode === "attendance" || mode === "independent"))
     return <AttendanceDialog form={form} initial={initial} visit={visit} />;
-  if (initial && mode === "preview") return <PlansPreview form={form} initial={initial} />;
-  if (initial && mode === "move") return <MovePlans form={form} initial={initial} />;
-  if (initial && path && mode === "remove") return <RemovePlan form={form} initial={initial} path={path} />;
-  if (initial && path && mode === "edit") return <EditPlans form={form} initial={initial} path={path} />;
+  if (initial && mode === "edit") return <EditPlans form={form} initial={initial} />;
+  if (initial && mode === "end") return <EndPlans form={form} initial={initial} />;
   return <NewPlan form={form} />;
 }

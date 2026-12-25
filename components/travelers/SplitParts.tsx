@@ -145,7 +145,7 @@ export function PlanDialog({
             <button
               type="button"
               disabled={disabled || busy || Boolean(pending.trim())}
-              className={mode === "remove" ? "danger confirm-delete" : "primary"}
+              className={mode === "end" ? "danger confirm-delete" : "primary"}
               onClick={submit}
             >
               {busy ? "Saving…" : confirm}
@@ -157,8 +157,13 @@ export function PlanDialog({
   );
 }
 
-export function PeriodFields({ form }: { form: SplitFormState }) {
-  const { end, mode, setEnd, setStart, start, time, trip } = form;
+type Period = Pick<SplitFormState, "start" | "end" | "time" | "trip"> & {
+  setStart: (start: SplitFormState["start"]) => void;
+  setEnd: (end: SplitFormState["end"]) => void;
+};
+
+export function PeriodFields({ form }: { form: Period }) {
+  const { end, setEnd, setStart, start, time, trip } = form;
   return (
     <div className="plan-period">
       <label>
@@ -168,11 +173,7 @@ export function PeriodFields({ form }: { form: SplitFormState }) {
           min={trip.startDate}
           max={trip.endDate}
           value={start.date}
-          onChange={(e) => {
-            const date = e.target.value;
-            if (start.date === end.date || end.date < date) setEnd({ ...end, date });
-            setStart({ ...start, date });
-          }}
+          onChange={(e) => setStart({ ...start, date: e.target.value })}
         />
       </label>
       <label>
@@ -183,25 +184,21 @@ export function PeriodFields({ form }: { form: SplitFormState }) {
           onChange={(e) => setStart({ ...start, time: e.target.value })}
         />
       </label>
-      {mode !== "move" && (
-        <>
-          <label>
-            End date
-            <input
-              type="date"
-              min={start.date}
-              max={addDays(trip.endDate, 1)}
-              value={end.date}
-              onChange={(e) => setEnd({ ...end, date: e.target.value })}
-            />
-          </label>
-          <label>
-            End time
-            <input type="time" value={end.time} onChange={(e) => setEnd({ ...end, time: e.target.value })} />
-          </label>
-          {!time && <small role="alert">Choose valid local times with the end after the start.</small>}
-        </>
-      )}
+      <label>
+        End date
+        <input
+          type="date"
+          min={start.date}
+          max={addDays(trip.endDate, 1)}
+          value={end.date}
+          onChange={(e) => setEnd({ ...end, date: e.target.value })}
+        />
+      </label>
+      <label>
+        End time
+        <input type="time" value={end.time} onChange={(e) => setEnd({ ...end, time: e.target.value })} />
+      </label>
+      {!time && <small role="alert">Choose valid local times with the end after the start.</small>}
     </div>
   );
 }

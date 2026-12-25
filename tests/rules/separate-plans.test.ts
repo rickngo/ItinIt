@@ -13,7 +13,7 @@ import {
   addTravelers,
   applyItem,
   changeAttendance,
-  changeMembers,
+  arrangePlans,
   mergeEdit,
   moveSplit,
   planSeparately,
@@ -47,8 +47,8 @@ test("linked edits affect every attendee once and preserve explicit guests throu
   const linked = changeAttendance(first, split.id, temple.id, ["Sam", "Lee", "Amy"]);
   const item = view(linked, "Amy", temple.id)[0];
   const edited = applyItem(linked, { ...item, time: "10:15", notes: "North door" });
-  const joined = changeMembers(edited, split.id, split.paths[1].id, [ids[0]], split.time);
-  const left = changeMembers(joined, split.id, split.paths[1].id, ids.slice(0, 2), split.time);
+  const joined = arrangePlans(edited, split.id, [["Sam", "Lee", "Amy"], [ids[0]]], split.time);
+  const left = arrangePlans(joined, split.id, [["Sam", "Lee"], ids.slice(0, 2)], split.time);
   for (const person of ["Sam", "Lee", "Amy"]) {
     expect(view(left, person, temple.id)).toMatchObject([{ time: "10:15", notes: "North door" }]);
     expect(view(left, person, coffee.id)).toHaveLength(1);
@@ -102,6 +102,23 @@ test("crossing visits stay shared unless explicitly reassigned, nested outings r
   const dissolved = removePlan(taken, taken.splits[0].id, taken.splits[0].paths[1].id);
   expect(dissolved.visits).toEqual(trip.visits);
   expect(dissolved.travelers).toEqual(trip.travelers);
+});
+
+test("a new plan takes only its people and their booking, and an emptied one gives its visits to everyone", () => {
+  const base = structuredClone(trip);
+  base.visits[1].bookings = [{ activityId: trip.activities[1].id, reference: "", ticketTime: temple.time }];
+  const { splits, ...rest } = planSeparately(base, { ...plan, action: "take" });
+  const first = { ...rest, splits };
+  const [split] = first.splits;
+  const third = arrangePlans(first, split.id, [["Sam", "Lee"], [ids[0]], ["Amy"]], split.time);
+  expect(third.splits[0].paths.map((p) => p.travelerIds)).toEqual([["Sam", "Lee"], [ids[0]], ["Amy"]]);
+  expect(view(third, "Amy", temple.id)).toHaveLength(1);
+  expect(view(third, "Amy", lunch.id)).toHaveLength(0);
+  const merged = arrangePlans(third, split.id, [["Sam", "Lee", ids[0]], [], ["Amy"]], split.time);
+  expect(merged.splits[0].paths).toHaveLength(2);
+  for (const id of ids) expect(view(merged, id, lunch.id)).toHaveLength(1);
+  const swapped = arrangePlans(third, split.id, [[], ids.slice(0, 3), ["Lee"]], split.time);
+  expect(swapped.splits[0].paths.map((p) => p.travelerIds)).toEqual([ids.slice(0, 3), ["Lee"]]);
 });
 
 test("one multi-day split moves its linked visit once and preserves each local day", () => {

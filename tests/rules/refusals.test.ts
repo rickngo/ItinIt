@@ -13,7 +13,7 @@ import {
   addOption,
   applyItem,
   changeAttendance,
-  changeMembers,
+  arrangePlans,
   deleteTraveler,
   editActivities,
   moveEntry,
@@ -149,12 +149,17 @@ test("a separate plan started from a visit keeps that visit inside", () => {
   expect(start(shorter, inside.id)).toThrow(/starting visit/);
 });
 
-test("the original plan and an empty plan can't have their people replaced", () => {
-  const change = (pathId: string, ids: string[]) => () =>
-    changeMembers(apart, split!.id, pathId, ids, split!.time);
-  expect(change(original!.id, ["local-traveler"])).toThrow(/original plan/);
-  expect(change(separate!.id, [])).toThrow(/original plan/);
-  expect(change(separate!.id, ["Maya"])).not.toThrow();
+test("separate plans need two groups with people in them", () => {
+  const arrange =
+    (...groups: string[][]) =>
+    () =>
+      arrangePlans(apart, split!.id, groups, split!.time);
+  expect(arrange(["local-traveler", "Maya"], [])).toThrow(/Leave someone/);
+  expect(arrange([], ["local-traveler", "Maya"])).toThrow(/Leave someone/);
+  expect(arrange(["Maya"], ["local-traveler"])).not.toThrow();
+  expect(() => arrangePlans(apart, "missing", [["Maya"], ["local-traveler"]], split!.time)).toThrow(
+    /no longer available/,
+  );
 });
 
 test("attendance can only change for visits during the split, and not to nobody", () => {

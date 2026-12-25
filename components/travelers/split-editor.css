@@ -41,8 +41,7 @@
 .plan-add {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.plan-people,
-.plan-tools {
+.plan-people {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
@@ -74,12 +73,6 @@
 }
 .plan-form footer .error {
   width: 100%;
-}
-.plan-preview {
-  display: grid;
-  gap: 9px;
-  padding-top: 12px;
-  border-top: 1px solid var(--grid);
 }
 .plan-switch {
   display: flex;

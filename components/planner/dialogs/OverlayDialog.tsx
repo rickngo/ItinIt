@@ -157,7 +157,6 @@ function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: Overla
     repeated,
     setResult,
     setTab,
-    switchProfile,
     viewer,
     workingDay,
   } = planner;
@@ -172,7 +171,6 @@ function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: Overla
       viewer={!overlay.mode || overlay.mode === "new" ? planningFor : viewer}
       selfId={identity}
       fromVisit={overlay.fromVisit}
-      onSwitch={switchProfile}
       mode={overlay.mode}
       onSave={async (changed, notice) => {
         const { next } = repeated({ base: overlay.base, next: changed });

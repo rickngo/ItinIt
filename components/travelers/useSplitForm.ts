@@ -18,7 +18,7 @@ import type { VisitAction } from "@/lib/planning";
 import { message } from "../ui/message";
 import { useItineraryNames } from "./ItineraryNames";
 
-export type PlanMode = "new" | "preview" | "edit" | "move" | "remove" | "attendance" | "independent";
+export type PlanMode = "new" | "edit" | "end" | "attendance" | "independent";
 export type SplitFormProps = {
   trip: Trip;
   viewer: Traveler;
@@ -30,7 +30,6 @@ export type SplitFormProps = {
   busy: boolean;
   mode?: PlanMode;
   onSave: (next: Trip, notice: string) => Promise<void>;
-  onSwitch: (id: string) => void;
   onCancel: () => void;
 };
 
@@ -55,8 +54,13 @@ export function useSplitForm(props: SplitFormProps) {
     initial?.time ??
     visit?.time ??
     makeRange(day, startTime ?? "10:00", null, zoneForClock(travelClock(trip), day, startTime ?? "10:00"));
-  const [start, setStart] = useState(() => localEndpoint(seed.start));
+  const [start, changeStart] = useState(() => localEndpoint(seed.start));
   const [end, setEnd] = useState(() => localEndpoint(seed.end));
+  const setStart = (next: typeof start) => {
+    if (next.date !== start.date && (start.date === end.date || end.date < next.date))
+      setEnd({ ...end, date: next.date });
+    changeStart(next);
+  };
   const time = period(trip, start.date, start.time, end.date, end.time);
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
@@ -71,18 +75,11 @@ export function useSplitForm(props: SplitFormProps) {
   const [choices, setChoices] = useState<Record<string, VisitAction>>({});
   const [unschedule, setUnschedule] = useState(false);
   const current = initial && pathFor(initial, viewer.id);
-  const separate = initial?.paths.slice(1) ?? [];
-  const [pathId, setPathId] = useState(
-    current && current !== initial.paths[0] ? current.id : separate[0]?.id,
-  );
-  const path = separate.find((p) => p.id === pathId);
-  const [members, setMembers] = useState(path?.travelerIds ?? []);
   const attending = visit ? attendees(trip, visit) : [];
   const [selected, setSelected] = useState(attending);
   const entries = useMemo(() => new Map(agendaItems(trip).map((i) => [i.id, i])), [trip]);
   const label = (id: string) => itemTitle(entries.get(id)!);
   const names = (ids: string[]) => travelerNames({ ...trip, travelers: people }, ids, selfId);
-  const planName = (p: Split["paths"][number]) => names(p.travelerIds) || p.name;
   const mine = viewer.id === selfId;
   const saving = (next: () => Trip, notice: string) => async () => {
     if (busy) return;
@@ -108,18 +105,13 @@ export function useSplitForm(props: SplitFormProps) {
     keep,
     label,
     labels,
-    members,
     mine,
     mode,
     names,
-    path,
-    pathId,
     pending,
     people,
-    planName,
     saving,
     selected,
-    separate,
     setAction,
     setAddOpen,
     setChoices,
@@ -128,9 +120,7 @@ export function useSplitForm(props: SplitFormProps) {
     setGuests,
     setJoining,
     setKeep,
-    setMembers,
     setMode,
-    setPathId,
     setPending,
     setSelected,
     setStart,

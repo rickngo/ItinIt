@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { apart, lisbon, plan } from "../trips";
+import { allApart, apart, lisbon, plan } from "../trips";
 import {
   button,
   change,
@@ -64,10 +64,8 @@ async function period(day: string, from: string, to: string) {
   await fill("Start time", from, await dialog());
   await fill("End time", to, await dialog());
 }
-async function plans(action: string) {
-  await openPlans();
-  await click(action, await dialog("Separate plans"));
-}
+const place = async (name: string, plan: string) =>
+  user.click(await screen.findByRole("radio", { name: `${name}, ${plan}` }));
 
 test("each group sees its own day, and Everyone shows all of it without changing anything", async () => {
   const day = "2027-05-05";
@@ -124,8 +122,12 @@ test("each group sees its own day, and Everyone shows all of it without changing
   await click("Grid");
 
   await openPlans();
-  await says(() => dialog("Separate plans"), "Riverside walk");
-  await click("View Jonah’s itinerary");
+  await click("Activities in Plan A");
+  const inside = await screen.findByRole("group", { name: "Activities in Plan A" });
+  expect(inside.textContent).toMatch(/Riverside walk.*10:00 AM – 11:00 AM/);
+  expect(inside.textContent).not.toContain("Tile museum");
+  await click("Cancel", await dialog());
+  await viewAs("Jonah");
   await visit("Riverside walk");
   await absent("Tile museum");
   await visit("Lunch together");
@@ -147,7 +149,7 @@ test("ending separate plans brings everyone and every visit back together", asyn
   await button(/^Separate plans for.*11:15 AM/);
   await press(await button("Resize separate plans"), "{ArrowUp}");
   await button(/^Separate plans for.*11:00 AM/);
-  await plans("Edit plans");
+  await openPlans();
   await click("End separate plans", await dialog());
   expect((await field("What happens to the visits?")).value).toBe("keep");
   await click("End separate plans", await dialog("End separate plans?"));
@@ -227,12 +229,17 @@ test("a failed save keeps every choice, and unfinished groups can't be saved", a
   await create();
   await absent("Pottery studio visit");
 
-  await plans("Edit plans");
-  await click("Amy", await dialog());
-  await click("Lee", await dialog());
+  await openPlans();
+  for (const name of ["Amy", "Lee"]) await place(name, "Plan B");
   expect(await off("Save changes")).toBe(true);
-  await click("Amy", await dialog());
+  await screen.findByText(/^Leave someone in another plan/);
+  await place("Amy", "Plan A");
   expect(await off("Save changes")).toBe(false);
+  failNextSave("Storage full");
+  await click("Save changes", await dialog());
+  await click("Confirm attendance");
+  await says(async () => within(await dialog()).queryByRole("alert"), "Storage full");
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Lee, Plan B" }).checked).toBe(true);
 });
 
 test("moving separate plans asks about bookings, and carries each visit along", async () => {
@@ -240,11 +247,13 @@ test("moving separate plans asks about bookings, and carries each visit along", 
   await start(["Maya"]);
   await period(wednesday, "13:00", "16:00");
   await create();
-  await plans("Move split");
-  await says(() => dialog("Move split"), "1 visit moves");
+  await openPlans();
+  expect((await field("Move what’s inside along")).checked).toBe(true);
   await fill("Start date", "2027-04-09");
   await fill("Start time", "14:00");
-  await click("Move split", await dialog("Move split"));
+  expect((await field("End date")).value).toBe("2027-04-09");
+  expect((await field("End time")).value).toBe("17:00");
+  await click("Save changes", await dialog());
   await says(() => dialog("Move a booked visit?"), /Apr 7.*Apr 9/);
   await click("Confirm move");
   await closed();
@@ -262,10 +271,11 @@ test("another group can split off for days without disturbing the first", async 
   await absent("Bamboo grove walk");
   await visit("Train,.*→ Arashiyama");
   await viewAs("Jonah");
-  await plans("Plan separately");
+  await openPlans();
   expect((await field("End date")).value).toBe(wednesday);
-  expect(within(await dialog()).queryByRole("button", { name: "Maya" })).toBeNull();
-  await click("Create Jonah’s plan");
+  await click("Add a plan", await dialog());
+  await place("Jonah", "Plan C");
+  await click("Save changes", await dialog());
   await closed();
   await absent("Bamboo grove walk");
   await viewAs("Alice");
@@ -360,4 +370,29 @@ test("a visit can't leave its separate plan by dragging, and the message offers 
   await screen.findByText(/^Couldn’t move Bamboo grove walk/);
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   expect(await named("Bamboo grove walk")).toMatch(/10:00–11:30 AM/);
+});
+
+test("without moving what is inside, a new start only changes when separate plans begin", async () => {
+  await open(apart);
+  await openPlans();
+  await user.click(await field("Move what’s inside along"));
+  await fill("Start time", "09:00");
+  expect((await field("End time")).value).toBe("11:30");
+  await click("Save changes", await dialog());
+  await closed();
+  await button(/^Separate plans for.*9:00–11:30 AM/);
+  expect(await named("Bamboo grove walk")).toMatch(/10:00–11:30 AM/);
+});
+
+test("a plan left without people goes away and gives everyone what it held", async () => {
+  await open(allApart("Maya", "Kai"));
+  await openPlans();
+  await place("Maya", "Plan A");
+  await screen.findByText(/^Plan B will go away/);
+  await click("Save changes", await dialog());
+  await closed();
+  expect((await read()).splits[0]!.paths.map((p) => p.travelerIds)).toEqual([
+    ["local-traveler", "Maya"],
+    ["Kai"],
+  ]);
 });

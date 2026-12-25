@@ -66,10 +66,11 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## Separate plans
 
-- **Start from one traveler's itinerary.** Use people's names, not names for groups. Everyone is an overview for reading only.
+- **Start from one traveler's itinerary.** Use people's names, not names for groups, except in the window that changes them. Everyone is an overview for reading only.
 - **The card around separate plans is gray,** because a color on the calendar says what kind of plan it is. It shows everyone's initials and opens to the others' plans beside your own.
 - **With Everyone chosen, cards in separate plans show initials,** because names don’t fit on short cards or on a phone.
 - **The card moves by its edge or any free time inside it,** so that people who grab the empty part of the card move it. A press there still adds an activity.
+- **One window changes separate plans,** a grid with a row for each person and a column for each plan, because two or three windows in a row were confusing. Its columns are Plan A, Plan B and so on, short enough for four on a phone, and each heading opens the list of what the plan holds.
 - **Nobody is left over.** Whoever doesn't join stays together in the original plan, and a new traveler joins that one.
 - **Whoever leaves starts with an empty plan** unless they choose to share or copy the visits.
 - **Bookings stay shared by default** when plans separate, and are never copied.

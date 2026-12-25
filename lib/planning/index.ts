@@ -6,7 +6,7 @@ export {
   type VisitAction,
   type SeparatePlan,
   planSeparately,
-  changeMembers,
+  arrangePlans,
   removePlan,
   moveSplit,
   resizeSplit,
