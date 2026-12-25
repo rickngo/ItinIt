@@ -37,7 +37,7 @@ export function AttendingWindow({ customize, close, ...props }: Props & { custom
   return (
     <VisitWindow form={form} label="Attending" close={close}>
       {outside && !item.holds && (
-        <small>Crosses the split. Customize attendance for the entire visit or adjust the split.</small>
+        <small>Crosses separate plans. Customize attendance for the entire visit or change their time.</small>
       )}
       {initial.unusualAttendance && <small>Edits update this visit for all attendees.</small>}
       {initial.pathId && (

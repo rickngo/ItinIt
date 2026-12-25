@@ -65,6 +65,7 @@ export {
   shiftRange,
   timeOverlaps,
   fitsSplit,
+  staysInSplit,
 } from "./time";
 export {
   travelClock,

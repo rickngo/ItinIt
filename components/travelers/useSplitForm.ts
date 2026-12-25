@@ -14,7 +14,7 @@ import {
   travelClock,
   zoneForClock,
 } from "@/lib/model";
-import type { VisitAction } from "@/lib/planning";
+import { splitVisits, type VisitAction } from "@/lib/planning";
 import { message } from "../ui/message";
 import { useItineraryNames } from "./ItineraryNames";
 
@@ -61,6 +61,8 @@ export function useSplitForm(props: SplitFormProps) {
       setEnd({ ...end, date: next.date });
     changeStart(next);
   };
+  const [groups, setGroups] = useState(() => initial?.paths.map((p) => p.travelerIds) ?? []);
+  const [carry, setCarry] = useState(() => !!initial && splitVisits(trip, initial).length > 0);
   const time = period(trip, start.date, start.time, end.date, end.time);
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
@@ -96,10 +98,12 @@ export function useSplitForm(props: SplitFormProps) {
     action,
     addOpen,
     attending,
+    carry,
     choices,
     current,
     end,
     error,
+    groups,
     guests,
     joining,
     keep,
@@ -114,9 +118,11 @@ export function useSplitForm(props: SplitFormProps) {
     selected,
     setAction,
     setAddOpen,
+    setCarry,
     setChoices,
     setEnd,
     setError,
+    setGroups,
     setGuests,
     setJoining,
     setKeep,

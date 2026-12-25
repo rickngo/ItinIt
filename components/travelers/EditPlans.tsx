@@ -11,16 +11,14 @@ type Clock = SplitFormState["start"];
 const instant = ({ date, time }: Clock) => Date.parse(`${date}T${time}Z`);
 const same = (a: Clock, b: Clock) => a.date === b.date && a.time === b.time;
 
-function useCarriedPeriod(form: SplitFormState, initial: Split) {
-  const { end, setEnd, setStart, start } = form;
-  const [carry, setCarry] = useState(splitVisits(form.trip, initial).length > 0);
+function useCarriedPeriod(form: SplitFormState) {
+  const { carry, end, setCarry, setEnd, setStart, start } = form;
   const [length, setLength] = useState(instant(end) - instant(start));
   const measure = (from: Clock, to: Clock) => {
     const next = instant(to) - instant(from);
     if (next > 0) setLength(next);
   };
   return {
-    carry,
     toggle: () => {
       setCarry(!carry);
       measure(start, end);
@@ -42,9 +40,8 @@ function useCarriedPeriod(form: SplitFormState, initial: Split) {
 }
 
 export function EditPlans({ form, initial }: { form: SplitFormState; initial: Split }) {
-  const { end, saving, setError, setMode, start, time, trip } = form;
-  const [groups, setGroups] = useState(() => initial.paths.map((p) => p.travelerIds));
-  const { carry, fields, toggle } = useCarriedPeriod(form, initial);
+  const { carry, end, groups, saving, setError, setGroups, setMode, start, time, trip } = form;
+  const { fields, toggle } = useCarriedPeriod(form);
   const inside = splitVisits(trip, initial).length;
   const alone = groups.filter((ids) => ids.length).length < 2;
   const moved = !same(start, localEndpoint(initial.time.start));

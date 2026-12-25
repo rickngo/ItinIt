@@ -177,7 +177,7 @@ export function NewPlan({ form }: { form: SplitFormState }) {
       )}
       {!!boundaries.length && (
         <p>
-          Crosses the split · {boundaries.map((v) => label(v.id)).join(", ")}. These visits stay shared.
+          Crosses separate plans · {boundaries.map((v) => label(v.id)).join(", ")}. These visits stay shared.
           Adjust the period or reassign a whole visit under Customize.
         </p>
       )}
@@ -187,7 +187,7 @@ export function NewPlan({ form }: { form: SplitFormState }) {
             <small key={v.id}>
               {label(v.id)}
               {v.bookings.length > 0 && " · Booked"}
-              {crossing.includes(v) && " · Crosses the split"} · {actions[choices[v.id]!]}
+              {crossing.includes(v) && " · Crosses separate plans"} · {actions[choices[v.id]!]}
             </small>
           ))}
           <button className="activity-link" onClick={() => setChoices({})}>

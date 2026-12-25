@@ -45,14 +45,14 @@ test("separate plans that contradict themselves are refused", () => {
   const path = (t: Trip) => t.splits[0]!.paths[1]!;
   expect(spoiled(apart, (t) => (path(t).name = original!.name.toUpperCase()))).toThrow(/distinct name/);
   expect(spoiled(apart, (t) => (path(t).id = t.visits[0]!.id))).toThrow(/distinct name/);
-  expect(spoiled(apart, (t) => path(t).visitIds.push("missing"))).toThrow(/split window/);
+  expect(spoiled(apart, (t) => path(t).visitIds.push("missing"))).toThrow(/within its separate plans/);
   expect(
     spoiled(apart, (t) => {
       const visit = t.visits.find((v) => v.id === inside.id)!;
       visit.holds = true;
       for (const p of t.splits[0]!.paths) p.visitIds = [visit.id].filter(() => p === path(t));
     }),
-  ).toThrow(/split window/);
+  ).toThrow(/within its separate plans/);
 });
 
 test("a choice can't have chosen something that isn't an option", () => {

@@ -125,6 +125,12 @@ export function timeOverlaps(a: TimeRange, b: TimeRange) {
   );
 }
 
+export const staysInSplit = (
+  split: { time: TimeRange },
+  visit: { time: TimeRange; attendance?: { crossing?: boolean } },
+) =>
+  fitsSplit(split.time, visit.time) || (!!visit.attendance?.crossing && timeOverlaps(split.time, visit.time));
+
 export function fitsSplit(window: TimeRange, time: TimeRange) {
   return (
     Date.parse(window.start.instant) <= Date.parse(time.start.instant) &&

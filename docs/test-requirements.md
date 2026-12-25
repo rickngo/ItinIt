@@ -130,7 +130,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 |---|---|---|
 | 8.1 | Everyone is in exactly one plan per period. Ending the last separate plan keeps its visits. | Rule |
 | 8.2 | Start fresh, Keep shared and Make a copy each do what they say. Bookings are never copied. | Rule |
-| 8.3 | Moving or resizing a period carries its visits once, and leaves other groups alone. | Rule |
+| 8.3 | Moving or resizing a period carries its visits once, and leaves other groups alone. An activity dragged out of it is shared with everyone only after asking. | Rule, browser |
 | 8.4 | Attendance exceptions survive changes of members. No visit is left without anybody. A plan left without people goes away, and everyone gets what it held. | Rule, page |
 | 8.5 | Deleting a traveler removes only their own plans and asks about bookings. The deleted person can’t return through an old save or Undo. | Rule |
 | 8.6 | Same names are told apart with an initial, then a number. | Rule |
