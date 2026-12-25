@@ -9,6 +9,7 @@ import {
   click,
   closed,
   dialog,
+  done,
   drag,
   failNextSave,
   field,
@@ -378,6 +379,22 @@ test("a visit leaves its separate plan by dragging only after agreeing to share 
   await closed();
   await viewAs("Maya");
   expect(await named("Bamboo grove walk")).toMatch(/6:00–7:30 PM/);
+});
+
+test("a time typed outside separate plans asks to share, and Cancel keeps what was typed", async () => {
+  await open(apart);
+  await user.click(await visit("Bamboo grove walk"));
+  await openLine("Day and time");
+  await fill("Start time", "18:00");
+  await done();
+  const ask = () => dialog("Share Bamboo grove walk with everyone?");
+  await click("Cancel", await ask());
+  expect((await field("Start time")).value).toBe("18:00");
+  await done();
+  await click("Share", await ask());
+  await waitFor(async () => expect((await read()).splits[0]!.paths.flatMap((p) => p.visitIds)).toEqual([]));
+  await viewAs("Maya");
+  expect(await named("Bamboo grove walk")).toMatch(/6:00/);
 });
 
 test("separate plans dragged onto others stay put, and the message offers no useless Retry", async () => {

@@ -174,6 +174,7 @@ export function useVisitEdits({
     { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
     const next = applyItem(base, item, travelerId);
+    shareOutside(next, item.id);
     const before = agendaItems(base).find((row) => row.id === item.id);
     const after = agendaItems(next).find((row) => row.id === item.id);
     const moved =

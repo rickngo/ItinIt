@@ -8,7 +8,6 @@ import {
   type ItemDraft,
   localEndpoint,
   makeRange,
-  SplitWindowError,
   timeMinutes,
   timeOverlaps,
   type TimeRange,
@@ -74,7 +73,6 @@ export function useVisitForm(props: VisitFormProps) {
   const [late, setLate] = useState(Boolean(initial.time && timeMinutes(initial.time) >= 1440));
   const [error, setError] = useState("");
   const errorId = useId();
-  const [outsideSplit, setOutsideSplit] = useState(false);
 
   const holds = !!item.holds;
   const timed = placement === "timed" || holds || choice;
@@ -142,15 +140,6 @@ export function useVisitForm(props: VisitFormProps) {
   const occurrenceTime = trip.visits.find((v) => v.id === initial.id)?.time;
   const period = occurrenceTime && trip.splits.find((s) => timeOverlaps(s.time, occurrenceTime));
   const outside = period && !fitsSplit(period.time, occurrenceTime);
-  function restoreVisitTime() {
-    change("date", initial.date);
-    setPlacement("timed");
-    setStart(clockTime(initial.time));
-    setEnd(clockTime(initial.endTime));
-    setLate(Boolean(initial.time && timeMinutes(initial.time) >= 1440));
-    setEditTicket(false);
-    setError("");
-  }
   function change<K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) {
     setItem((current) => ({ ...current, [key]: value }));
   }
@@ -250,7 +239,6 @@ export function useVisitForm(props: VisitFormProps) {
     };
     clearMarks(fields, errorId);
     setError("");
-    setOutsideSplit(false);
 
     if (timed && !enteringTicket && !start) return fail("time", "Enter a start time for this visit.");
     if (enteringTicket && !ticket) return fail(ticketProblem(localStart, localEnd), ticketError);
@@ -289,7 +277,6 @@ export function useVisitForm(props: VisitFormProps) {
       await save(draft, trip);
     } catch (failure) {
       setError(message(failure, "Couldn’t save this visit. Try again."));
-      setOutsideSplit(failure instanceof SplitWindowError);
     }
   }
 
@@ -321,10 +308,8 @@ export function useVisitForm(props: VisitFormProps) {
     localEnd,
     localStart,
     outside,
-    outsideSplit,
     period,
     placement,
-    restoreVisitTime,
     setItem,
     setLate: (next: boolean) => {
       setDirty(true);
