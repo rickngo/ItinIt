@@ -246,6 +246,17 @@ test("a trip with several travelers fits in the header", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test("a tap opens a parent activity whose name is covered", async ({ page }) => {
+  await open(page);
+  await choose(page, "Three days");
+  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  await parent.getByRole("button", { name: "Details for Explore Gion" }).tap();
+  await expect(sheet(page).getByRole("heading", { name: "Explore Gion" })).toBeVisible();
+  // Its possible stops are in the sheet, so the card behind it doesn't grow.
+  await expect(sheet(page).getByText("Possible stop")).toBeVisible();
+  await expect(parent.locator(".ag-parent-heading")).toBeHidden();
+});
+
 test("turning the phone keeps its layout, the view and the day", async ({ page }) => {
   await open(page);
   await choose(page, "Three days");

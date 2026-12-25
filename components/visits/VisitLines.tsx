@@ -125,7 +125,7 @@ export function VisitLines(props: VisitLinesProps) {
           {window.name === "parent" && <ParentWindow {...form} parents={parents} />}
         </DetailLine>
       )}
-      {!item.options && !quick && <HoldsToggle {...props} />}
+      {!parent && !item.options && !quick && <HoldsToggle {...props} />}
       <DetailLine
         label="Day and time"
         icon={item.time ? <Clock3 size={16} /> : <ClockFading size={16} />}
@@ -250,8 +250,8 @@ export function VisitLines(props: VisitLinesProps) {
 function HoldsToggle({ item, disabled, changeHolds }: VisitLinesProps) {
   const holds = !!item.holds;
   const Icon = holds ? SquareSquare : Square;
-  // Something inside another activity, or in a separate plan, can't hold others.
-  const alone = !!item.parentId || !!item.pathId;
+  // Something in a separate plan can't hold others.
+  const alone = !!item.pathId;
   return (
     <div className="detail-line">
       <span className="detail-icon">

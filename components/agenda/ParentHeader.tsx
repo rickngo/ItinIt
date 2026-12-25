@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   type HTMLAttributes,
+  type MouseEvent,
   type ReactNode,
   useEffect,
   useEffectEvent,
@@ -21,6 +22,8 @@ type Props = {
   expanded: boolean;
   dragging: boolean;
   drag: HTMLAttributes<HTMLElement>;
+  /** Opens the activity. Without it, as on a view link, a press keeps the title in view. */
+  press?: (event: MouseEvent) => void;
   children: ReactNode;
 };
 
@@ -33,6 +36,7 @@ export function ParentHeader({
   expanded,
   dragging,
   drag,
+  press,
   children,
 }: Props) {
   const id = useId();
@@ -160,7 +164,7 @@ export function ParentHeader({
       <div
         className="ag-parent-edge"
         ref={edge}
-        onClick={toggle}
+        onClick={press ?? toggle}
         onPointerMove={(event) => {
           // Layout changes under a stationary pointer must not reopen a dismissed peek.
           if (
@@ -189,7 +193,10 @@ export function ParentHeader({
             data-hint={iconLabel}
             aria-expanded={lifted}
             aria-controls={id}
-            onFocus={preview}
+            onFocus={(event) => {
+              // A press opens the activity, so the card only grows for the keyboard and the mouse.
+              if (event.target.matches(":focus-visible")) preview();
+            }}
           >
             <Icon size={14} aria-hidden="true" />
           </button>

@@ -38,7 +38,7 @@ test("a parent activity and its visit keep to their time lines through edits, zo
   await schedule("15:00", "15:15");
   await checkTime(0);
   await expect(heading).toBeHidden();
-  await reveal.press("Enter");
+  await parent.locator(".ag-parent-edge").hover();
   await expect(heading).toBeVisible();
   const lifted = (await heading.boundingBox())!;
   expect(Math.abs(lifted.y + lifted.height - (await walk.boundingBox())!.y)).toBeLessThan(1);
@@ -48,11 +48,7 @@ test("a parent activity and its visit keep to their time lines through edits, zo
   await page.keyboard.press("Escape");
   await expect(heading).toBeHidden();
   await expect(reveal).toBeFocused();
-  // Resting the mouse on the card's edge shows it too.
-  await parent.locator(".ag-parent-edge").hover();
-  await expect(heading).toBeVisible();
   await page.mouse.move(5, 5);
-  await expect(heading).toBeHidden();
 
   await page.getByRole("button", { name: "View settings", exact: true }).click();
   await page.getByLabel("Grid zoom").selectOption("Fit day");
@@ -145,6 +141,35 @@ test("a parent activity card grows upward to show its name while everything else
   await page.mouse.move(box.x + box.width + 100, 20);
   await expect(heading).toBeHidden();
   expect(await others()).toEqual(before);
+});
+
+test("one press anywhere on a parent activity opens it", async ({ page }) => {
+  await open(page);
+  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  const reveal = parent.getByRole("button", { name: "Details for Explore Gion" });
+  const name = page.getByRole("dialog").getByRole("heading", { name: "Explore Gion" });
+  await parent.scrollIntoViewIfNeeded();
+  const box = (await parent.boundingBox())!;
+  const free = { x: box.width / 2, y: Math.min(box.height, 890 - box.y) - 12 };
+  const presses = [
+    () => reveal.click(),
+    () => reveal.press("Enter"),
+    () => parent.locator(".ag-parent-edge").click({ position: { x: 10, y: 60 } }),
+    () => parent.click({ position: free }),
+  ];
+  for (const press of presses) {
+    await press();
+    await expect(name).toBeVisible();
+    await button(page, "Close panel").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  // With Ctrl it is selected, like any other card.
+  await parent.click({ position: free, modifiers: ["ControlOrMeta"] });
+  await expect(parent.getByRole("button", { name: /^Explore Gion,/, includeHidden: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("visits inside a parent activity use its width, and share it when they overlap", async ({ page }) => {

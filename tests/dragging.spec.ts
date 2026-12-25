@@ -176,6 +176,32 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
     .toBe(true);
 });
 
+test("a parent activity never goes inside another, and none lights up for it", async ({ page }) => {
+  const trip = structuredClone(sampleTrip);
+  const temple = trip.activities.find((activity) => activity.name === "Kiyomizu-dera")!.id;
+  const second = trip.visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === temple)!;
+  second.holds = true;
+  await open(page, trip);
+  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  const other = page.locator(`[data-ag-entry="${second.id}"]`);
+  await parent.scrollIntoViewIfNeeded();
+  const from = (await other.boundingBox())!;
+  const to = (await parent.boundingBox())!;
+  await page.mouse.move(from.x + 60, from.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 75, from.y + 14, { steps: 3 });
+  await page.mouse.move(to.x + 60, to.y + to.height - 15, { steps: 8 });
+  await page.mouse.move(to.x + 61, to.y + to.height - 15);
+  await expect(day(page, "2027-04-05")).toHaveClass(/ag-over/);
+  await expect(parent).not.toHaveClass(/ag-over/);
+  await page.mouse.up();
+  await button(page, "Keep overlap").click();
+  await saved(page);
+  const moved = (await read(page)).visits.find((visit) => visit.id === second.id)!;
+  expect(moved.time.start.instant).not.toBe(second.time.start.instant);
+  expect(moved.parentId).toBeUndefined();
+});
+
 test("a hotel is dropped on its first night, and both of its ends can be dragged", async ({ page }) => {
   await open(page, { ...sampleTrip, stays: [] });
   await button(page, "Stays").click();

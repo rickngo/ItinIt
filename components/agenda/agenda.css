@@ -1758,6 +1758,9 @@ button + .day-places .day-areas {
   outline: 1px dashed var(--ag-outline);
   outline-offset: -1px;
 }
+.ag-region[data-opens="true"] {
+  cursor: pointer;
+}
 .ag-parent-visits {
   position: absolute;
   inset: 0 0 0 var(--parent-edge);

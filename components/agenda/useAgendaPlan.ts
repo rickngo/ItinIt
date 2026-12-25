@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type HTMLAttributes, useMemo } from "react";
 import { nightInfo } from "@/lib/accommodation";
 import {
   agendaItems,
@@ -92,7 +92,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
   const hasFlexible = items.some((item) => item.kind === "idea" && !item.parentId);
   const selecting = selection?.active;
   const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
-  function pick(id: string) {
+  function pick(id: string): HTMLAttributes<HTMLElement> {
     if (!selection || readOnly) return {};
     return {
       "aria-pressed": selecting ? selection.ids.includes(id) : undefined,

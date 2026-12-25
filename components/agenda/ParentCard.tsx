@@ -1,6 +1,6 @@
 "use client";
 
-import type { DragEvent } from "react";
+import type { DragEvent, MouseEvent } from "react";
 import { type LucideIcon, Sparkles } from "lucide-react";
 import type { IdeaItem } from "@/lib/model";
 import { itemIcon } from "../ui/itemIcons";
@@ -79,6 +79,11 @@ export function ParentCard({
     const minute = column ? timeAtDrag(event, column) : start;
     return { day, minute, parentId: item.id };
   };
+  /** A press on the card beside its title and stops does what one on the title does. */
+  const press = (event: MouseEvent) => {
+    pick(item.id).onClickCapture?.(event as MouseEvent<HTMLElement>);
+    if (!event.isDefaultPrevented()) onEdit?.(item.id);
+  };
   const style = placement({ ...span, start, end }, from * 60, layout.height, 4, 0);
   const childStarts = layout.visits
     .filter((visit) => !dropTarget || visit.item.id !== dropTarget.sourceId)
@@ -148,7 +153,9 @@ export function ParentCard({
       className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.parentId === item.id ? " ag-over" : ""}`}
       data-held={held === item.id}
       data-lifted={lifted === item.id}
+      data-opens={canEdit && !list}
       style={list ? undefined : style}
+      onClick={canEdit && !list ? (event) => event.target === event.currentTarget && press(event) : undefined}
       {...(list ? dragProps(item) : {})}
       onDragOver={(event) => allowDrop(event, dropInRegion(event))}
       onDrop={(event) => drop(event, dropInRegion(event))}
@@ -165,6 +172,7 @@ export function ParentCard({
           space={((Math.min(...childStarts) - start) / 60) * hourHeight}
           height={Number(style.height)}
           drag={dragProps(item)}
+          press={canEdit ? press : undefined}
         >
           {header}
         </ParentHeader>

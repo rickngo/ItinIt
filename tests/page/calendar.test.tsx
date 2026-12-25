@@ -351,6 +351,15 @@ test("a new parent activity appears on the calendar at its time, without a regio
   expect(column(tuesday).querySelector(`.ag-region[data-ag-entry="${parent.id}"]`)).not.toBeNull();
 });
 
+test("something inside a parent activity isn't offered to be a parent itself", async () => {
+  await open();
+  await user.click(await card(monday, "Walk through Gion"));
+  await line("Part of");
+  expect(within(await panel()).queryByRole("group", { name: "Single or parent" })).toBeNull();
+  await change("Part of", { "Part of": "" });
+  await within(await panel()).findByRole("group", { name: "Single or parent" });
+});
+
 test("switching back to a single activity asks where the activities inside go", async () => {
   await open();
   const inside = async () =>
