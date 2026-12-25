@@ -10,7 +10,6 @@ type Scroll = {
   rememberClickedDay?: (event: MouseEvent<HTMLElement>) => void;
 };
 
-/** The scrolling frame around the calendar or the list, and the plan that a finger holds. */
 export function AgendaBoard({
   agenda,
   label,

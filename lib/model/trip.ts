@@ -1,4 +1,3 @@
-/** Starting a trip, and simple lookups in one. */
 import type { HotelStay, SavedActivity, StayOption, Trip } from "./schema";
 
 export function newId(): string {
@@ -23,7 +22,6 @@ export function staysFor(trip: Trip, person?: string) {
   return trip.stays.filter((s) => !person || !s.travelerIds || s.travelerIds.includes(person));
 }
 
-/** What the lists show: every activity but the quick items, which are only on the itinerary. */
 export const savedActivities = (trip: Trip) => trip.activities.filter((a) => !a.itineraryOnly);
 
 export function savedTransportModes(trip: Trip): SavedActivity[] {

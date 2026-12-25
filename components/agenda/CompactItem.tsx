@@ -10,7 +10,6 @@ import { iconLabel, lookOf } from "../ui/items";
 import { itemColor } from "./itemColor";
 import type { AgendaState } from "./useAgenda";
 
-/** A stay, an anytime idea or a possible stop, in one line. */
 export function CompactItem({
   agenda,
   item,

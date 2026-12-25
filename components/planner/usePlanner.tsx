@@ -38,7 +38,6 @@ export type PlannerProps = {
   cloud: CloudTrip[];
   appearance: ReturnType<typeof useAppearance>;
 };
-/** Everything the planner's parts share: the open trip, what is on screen, and how to change it. */
 export function usePlanner({ store, account, cloud, appearance }: PlannerProps) {
   const { trip: selection, section: tab, go } = usePlace(cloud);
   const setTab = (section: PlannerTab) => go({ section });
@@ -90,7 +89,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const focusDay = workspace.day;
   const workingDay = focusDay >= trip.startDate && focusDay <= trip.endDate ? focusDay : trip.startDate;
 
-  // During the trip, a phone opens on today.
   const today = compact ? agenda.now?.day : undefined;
   const opened = useRef("");
   const openToday = useEffectEvent((day: string) => jump(day));
@@ -135,7 +133,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     switchProfile,
     setResult,
   });
-  /** `instead` takes the place of a trip that is gone, so that Back doesn't return to it. */
   const setActive = (id: string, instead = false, section: PlannerTab = "agenda") => {
     group.cancel();
     setResult("");
@@ -250,7 +247,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     switchProfile,
     resumed: () => panelFocus.focusNext("visit"),
   });
-  // With no panel open, unsaved work is one icon in the header. Nothing on the page moves.
   const resumable = sideOpen ? undefined : drafts.otherDraft;
   const [typing, setTyping] = useState(false);
   const entered = typing || visits.keeping || (!!panel && "unsaved" in panel && !!panel.unsaved);

@@ -6,10 +6,6 @@ import { SuggestField } from "../ui/SuggestField";
 
 export type Area = { region?: string; subRegion?: string };
 
-/**
- * A region or subregion. It opens on every existing one, and typing narrows them or adds another.
- * A subregion belongs to a region, so it waits until there is one.
- */
 export function AreaField({
   trip,
   field,
@@ -23,7 +19,6 @@ export function AreaField({
   field: "region" | "subRegion";
   region: string;
   subRegion: string;
-  /** Gets each keystroke, and the complete value once the field is left. */
   onChange: (area: Area, complete: boolean) => void;
 } & Pick<ComponentProps<typeof SuggestField>, "label" | "placeholder" | "hideLabel" | "input">) {
   const [typing, setTyping] = useState(false);

@@ -5,7 +5,6 @@ import { DayAdd } from "./DayAdd";
 import { dayAreas, DayPlaces } from "./DayPlaces";
 import type { AgendaState } from "./useAgenda";
 
-/** A day's date, where it goes, and a way to add to it. */
 export function DayHead({ agenda, day }: { agenda: AgendaState; day: string }) {
   const {
     canEdit,
@@ -55,7 +54,6 @@ export function DayHead({ agenda, day }: { agenda: AgendaState; day: string }) {
       className="ag-day-head"
       data-ag-header={day}
       data-working={focusDay === day}
-      // In a list the heading takes plans for any time of its day.
       {...(list && {
         "data-ag-strip": "idea",
         "data-ag-strip-day": day,

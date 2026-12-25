@@ -1,4 +1,3 @@
-/** Changing several activities or plans at once. */
 import {
   activityVisit,
   addDays,

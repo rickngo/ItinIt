@@ -3,7 +3,6 @@ import type { AgendaPlan } from "./useAgendaPlan";
 
 const sections = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>("[data-ag-section]")];
 
-/** Which day the list is at, and what brings another day or plan into view. */
 export function useTripListScroll(
   plan: AgendaPlan,
   scrollRef: RefObject<HTMLDivElement | null>,
@@ -64,7 +63,6 @@ export function useTripListScroll(
     card.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, [reveal, scrollRef, setOpenRegion]);
 
-  /** Tells the planner which day the list is at. */
   function followScroll(box: HTMLElement) {
     if (gliding.current !== undefined) {
       if (Math.abs(box.scrollTop - gliding.current) < 2) gliding.current = undefined;
@@ -73,7 +71,6 @@ export function useTripListScroll(
     const day = sections(box).findLast((section) => section.offsetTop <= box.scrollTop + 40);
     if (day) onVisibleDay?.(day.dataset.agSection!);
   }
-  /** The finger takes over from a glide. */
   function stopPaging() {
     gliding.current = undefined;
   }

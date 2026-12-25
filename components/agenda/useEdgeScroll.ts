@@ -2,7 +2,6 @@ import { type DragEvent, useCallback, useRef } from "react";
 import { ACTIVITY_DRAG_TYPE, ENTRY_DRAG_TYPE } from "./agendaDrag";
 import { panelCover } from "./agendaViewport";
 
-/** Scrolls sideways while something is dragged near either edge of the days. */
 export function useEdgeScroll(canMove: boolean) {
   const edgeScroll = useRef({ frame: 0, speed: 0, lastTime: 0, remainder: 0 });
 

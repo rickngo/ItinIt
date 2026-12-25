@@ -8,7 +8,6 @@ import type { AgendaState } from "./useAgenda";
 
 type CellProps = { agenda: AgendaState; day: string };
 
-/** Where transport arrives on a day and the itinerary changes to another time zone. */
 export function ClockCell({ agenda, day }: CellProps) {
   const { clock, clockChanges } = agenda;
   const changes = clockChanges.filter((change) => localEndpoint(change).date === day);
@@ -32,7 +31,6 @@ export function ClockCell({ agenda, day }: CellProps) {
   );
 }
 
-/** Every day's changes to another time zone. */
 export function ClockRow({ agenda }: { agenda: AgendaState }) {
   return (
     <div className="ag-row ag-strip ag-clocks" aria-label="Itinerary clock changes">
@@ -46,11 +44,9 @@ export function ClockRow({ agenda }: { agenda: AgendaState }) {
   );
 }
 
-/** A day's ideas without a time. */
 export const anytimeIdeas = ({ items }: Pick<AgendaState, "items">, day: string) =>
   items.filter((item): item is IdeaItem => item.kind === "idea" && item.date === day && !item.parentId);
 
-/** A day's ideas without a time. Closed, it names the first and counts the rest. */
 export function AnytimeCell({ agenda, day, open }: CellProps & { open: boolean }) {
   const { allowDrop, drop, dropTarget, onAnytime } = agenda;
   const ideas = anytimeIdeas(agenda, day);
@@ -81,7 +77,6 @@ export function AnytimeCell({ agenda, day, open }: CellProps & { open: boolean }
   );
 }
 
-/** Every day's ideas without a time. */
 export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
   const { days, onAnytime, settings } = agenda;
   return (

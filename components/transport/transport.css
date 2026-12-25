@@ -24,7 +24,6 @@
 .journeys .leg-list small {
   margin-top: 3px;
 }
-/* Departure dates and journeys share one scroll area with the search controls. */
 .journeys.full {
   container-type: inline-size;
 }

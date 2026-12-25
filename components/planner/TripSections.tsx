@@ -9,7 +9,6 @@ const sections = [
   ["transport", "Transport", TrainFront],
 ] as const;
 
-/** The trip's four sections: beside the page, above it, or along the bottom of a phone. */
 export function TripSections({ planner, children }: { planner: Planner; children?: ReactNode }) {
   const { navigate, tab } = planner;
   return (

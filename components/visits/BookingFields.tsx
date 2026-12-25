@@ -5,7 +5,6 @@ import { ClockTimes } from "./TimeFields";
 import { TicketFields, TicketSummary } from "./TicketTimes";
 import type { VisitFormState } from "./useVisitForm";
 
-/** Whether it is booked, the reference and the times on the confirmation. */
 export function BookingFields({ form }: { form: VisitFormState }) {
   const { booked, change, changeBooked, initial, item } = form;
   return (
@@ -37,7 +36,6 @@ export function BookingFields({ form }: { form: VisitFormState }) {
   );
 }
 
-/** The dates and times on the confirmation, when the plan should follow them. */
 function TicketTimes({ form }: { form: VisitFormState }) {
   const {
     agendaZone,

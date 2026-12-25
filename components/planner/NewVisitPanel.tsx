@@ -16,7 +16,6 @@ import { focusNewName } from "./pageFocus";
 import type { Planner } from "./usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
-/** Something new for the itinerary. The same lines as later, kept as a draft until it is added. */
 export function NewVisitPanel({
   planner,
   editor,

@@ -1,4 +1,3 @@
-/** Reading trips saved while an outing was a record of its own, before parent activities. */
 import { z } from "zod";
 
 const text = z.string();

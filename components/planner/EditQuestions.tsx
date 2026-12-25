@@ -19,7 +19,6 @@ type Reply = "confirm" | "cancel" | "adjust";
 type Question<K extends EditQuestion["kind"]> = Extract<EditQuestion, { kind: K }>;
 type Asking = { question: EditQuestion; resolve: (reply: Reply) => void };
 
-/** The question on screen about an edit that waits for its answer. */
 export function useEditQuestions() {
   const [asking, setAsking] = useState<Asking>();
   return {
@@ -65,7 +64,6 @@ function BookingComparison({ change }: { change: BookingChange }) {
   );
 }
 
-/** A change to something booked. */
 function BookingQuestion({
   question,
   answer,

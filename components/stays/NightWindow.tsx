@@ -8,7 +8,6 @@ import { message } from "../ui/message";
 
 export type NightStatus = NightOverride["status"] | "";
 
-/** Says what a night without a stay is. */
 export function NightWindow({
   day,
   info,
@@ -18,7 +17,6 @@ export function NightWindow({
 }: {
   day: string;
   info: ReturnType<typeof nightInfo>;
-  /** Whose night this is, when there are several travelers. */
   whose?: string;
   save: (status: NightStatus, reason: string) => Promise<void>;
   close: () => void;

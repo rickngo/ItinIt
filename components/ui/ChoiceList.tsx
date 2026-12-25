@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { Circle, CircleCheck } from "lucide-react";
 
-/** Alternatives in a side panel: the circle chooses one, and the name opens it. */
 export function ChoiceList({
   label,
   rows,
@@ -16,15 +15,11 @@ export function ChoiceList({
   rows: {
     id: string;
     name: string;
-    /** On the right in the row, such as a price. */
     note?: ReactNode;
-    /** Beside the row. */
     end?: ReactNode;
   }[];
-  /** Missing while nothing is chosen. */
   chosen?: string;
   disabled: boolean;
-  /** Without one, the choice is open again. */
   choose: (id?: string) => void;
   open: (id: string) => void;
 }) {

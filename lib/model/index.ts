@@ -1,4 +1,3 @@
-// A trip and everything read from it. Changes to a trip are in lib/planning.
 export {
   newId,
   stayOptions,

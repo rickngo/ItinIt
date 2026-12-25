@@ -16,7 +16,6 @@ import { focusVisitField } from "./pageFocus";
 import type { Planner } from "./usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
-/** New transport. The same lines as later, kept as a draft until it is added. */
 export function NewJourneyPanel({
   planner,
   editor,
@@ -62,7 +61,7 @@ export function NewJourneyPanel({
         openPart(id);
         window.open("when");
       },
-      shown: reveal,
+      afterShown: reveal,
       theirs: () => panels.discard(editor),
     });
     if (!saved) return;

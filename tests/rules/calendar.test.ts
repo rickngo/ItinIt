@@ -36,7 +36,6 @@ test("overlapping plans stand side by side, and the next one has the full width 
   ])
     trip = plan(trip, title, day, time, { endTime });
   const { visible, columns } = scale.layoutDay(day, spans(trip), []);
-  // The market takes the coffee's place, since the coffee is over.
   expect(lanes(visible)).toEqual({ Castle: [0, 2], Coffee: [1, 2], Market: [1, 2], Lunch: [0, 1] });
   expect(columns).toBe(2);
 });
@@ -60,7 +59,6 @@ test("free time is found around plans, with overlaps counted once", () => {
   const gaps = (periods: { start: number; end: number }[] = []) =>
     dayGaps(visible, minutes("08:00"), minutes("18:00"), periods).map((g) => rangeLabel(g.start, g.end));
   expect(gaps()).toEqual(["8:00–9:00 AM", "12:00–1:00 PM", "2:00–6:00 PM"]);
-  // Separate plans begin and end with an opening of their own.
   expect(gaps([{ start: minutes("15:00"), end: minutes("16:00") }]).slice(2)).toEqual([
     "2:00–3:00 PM",
     "3:00–4:00 PM",
@@ -83,7 +81,6 @@ test("separate plans over two days fill both", () => {
   expect(on("2027-05-07")).toEqual([]);
 });
 
-/** One flight, as the pieces the calendar draws: day, start, end and kind. */
 function drawn([date, time, from]: string[], [arrivalDate, until, to]: string[]) {
   const trip = { ...lisbon("Flight"), timeZone: from };
   const flown = saveJourney(trip, undefined, [
@@ -112,7 +109,6 @@ test("overnight transport is drawn on every day it touches", () => {
 });
 
 test("a flight whose clock goes backward shows its real length and marks the landing", () => {
-  // Nine hours in the air, landing "before" it left.
   const pieces = drawn(["2027-05-06", "00:30", "Asia/Tokyo"], [day, "17:30", "America/Los_Angeles"]);
   expect(pieces).toEqual([
     ["2027-05-06", 30, 570, "only"],

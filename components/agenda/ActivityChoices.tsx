@@ -10,7 +10,6 @@ import type { AgendaState } from "./useAgenda";
 
 type Group = { name: string; activities: SavedActivity[] };
 
-/** Saved activities by region. Regions near the free time come first. */
 export function choiceGroups(trip: Trip, query: string, nearby: string[], placed: Set<string>): Group[] {
   const text = query.trim().toLowerCase();
   const regions = new Map(trip.regions.map((r) => [r.id, r.name]));
@@ -33,7 +32,6 @@ export function choiceGroups(trip: Trip, query: string, nearby: string[], placed
     }));
 }
 
-/** Saved activities to plan on a day, at a time or as Anytime, with a way to make a new one. */
 export function ActivityChoices({
   agenda: { colors, items, onAdd, onMove, onQuick, trip },
   day,
@@ -44,11 +42,8 @@ export function ActivityChoices({
 }: {
   agenda: AgendaState;
   day: string;
-  /** Without one, the activity goes to Anytime. */
   minute?: number;
-  /** The plans on either side. Their regions come before the day's other regions. */
   near?: (AgendaItem | undefined)[];
-  /** The CSS anchor name of what was pressed. */
   anchor: string;
   onClose: () => void;
 }) {

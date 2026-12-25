@@ -1,10 +1,8 @@
 import { createContext, type ReactNode, useContext } from "react";
 
-/** Photos of the open trip's travelers, by traveler ID. */
 export const TravelerPhotos = createContext(new Map<string, string>());
 export const useTravelerPhotos = () => useContext(TravelerPhotos);
 
-/** A person's photo, or their initial. Their name always stands beside it or labels it. */
 export function Avatar({
   name = "",
   photo,
@@ -15,9 +13,7 @@ export function Avatar({
   name?: string;
   photo?: string;
   large?: boolean;
-  /** Fits the narrow edge of a calendar card. */
   small?: boolean;
-  /** Shown instead of a person, such as the icon for everyone. */
   children?: ReactNode;
 }) {
   return (

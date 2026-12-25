@@ -42,7 +42,6 @@ test("wider windows show more days, not wider ones, and only one width moves the
     await button(page, "Show sidebar").click();
     await expect.poll(shown).toBe(open);
   }
-  // Even in narrow columns a day shows where it goes.
   await page.setViewportSize({ width: 1024, height: 800 });
   await button(page, "View settings").click();
   await page.getByLabel("Visible days").selectOption("7");
@@ -148,7 +147,6 @@ test("View settings stay on a short screen, and every choice can be reached", as
     await toggle.click();
     await expect(menu).toBeHidden();
   }
-  // With a panel open beside it, Apply never covers a choice.
   await page.setViewportSize({ width: 1024, height: 640 });
   await page.locator(".ag-event").filter({ hasText: "Morning coffee" }).click();
   await toggle.press("Enter");

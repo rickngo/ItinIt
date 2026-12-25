@@ -10,7 +10,6 @@ import { DayHead } from "./DayHead";
 import { StayCell } from "./StayRow";
 import { useTripList } from "./useAgenda";
 
-/** The whole trip as one list, day after day. Each date stays in view while its day scrolls. */
 export function TripList(props: AgendaOptions) {
   const agenda = useTripList(props);
   return (

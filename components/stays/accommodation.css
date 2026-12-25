@@ -50,7 +50,6 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-/* The icon and word say what a night is. Colors stay free for the Legend's types. */
 .night-segment .night-copy > span {
   color: var(--muted);
 }
@@ -149,7 +148,6 @@
 .hotel-results svg {
   flex: none;
 }
-/* One row for each stay, on a phone. What it is stands at the left, and how it stands at the right. */
 .stay-rows {
   display: grid;
   gap: 8px;
@@ -264,7 +262,6 @@
   flex: none;
   color: var(--muted);
 }
-/* A checkbox takes the handle’s place, so names stay where they are. */
 .hotel-name .compare-check {
   color: var(--action);
 }

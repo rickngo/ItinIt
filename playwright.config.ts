@@ -5,7 +5,6 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || localUrl;
 
 export default defineConfig({
   testDir: "./tests",
-  // The other kinds of test run in Vitest.
   testMatch: "*.spec.ts",
   globalSetup: "./tests/globalSetup.ts",
   forbidOnly: Boolean(process.env.CI),
@@ -13,7 +12,6 @@ export default defineConfig({
   fullyParallel: true,
   // GitHub's machines are slower with one worker per core, so they keep the default of half.
   workers: process.env.CI ? undefined : "100%",
-  // A test that passes on a retry is reported as flaky.
   retries: process.env.CI ? 2 : 0,
   use: {
     baseURL,

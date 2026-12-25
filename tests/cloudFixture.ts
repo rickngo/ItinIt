@@ -32,7 +32,6 @@ export function session(n: number) {
 /** The database requires lists of custom categories and outings, which only earlier trips have. */
 const stored = (arg: unknown) =>
   arg && typeof arg === "object" && "activities" in arg ? { categories: [], blocks: [], ...arg } : arg;
-/** Call the running fixture as a user. 0 is anonymous. */
 export async function rpc<M extends Method>(n: number, method: M, ...args: unknown[]): Promise<Answers[M]> {
   const response = await fetch(fixtureUrl + "/rest/v1/rpc/itinit_" + method, {
     method: "POST",
@@ -43,13 +42,11 @@ export async function rpc<M extends Method>(n: number, method: M, ...args: unkno
   if (!response.ok) throw Error(result.message);
   return result;
 }
-/** Somebody follows the invite link and presses Join. The next time they load, they are on the trip. */
 export async function invite(owner: number, id: string, friend: number, ask: typeof rpc = rpc) {
   const token = await ask(owner, "change_invite_link", id, "create");
   await ask(friend, "join_trip", token);
   await ask(owner, "change_invite_link", id, "off");
 }
-/** One trip as this person loads it. */
 export async function row(n: number, id: string) {
   return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;
 }
@@ -169,7 +166,6 @@ async function startDatabase() {
   return db;
 }
 
-/** A database of its own, as it was before travelers could be linked to accounts. */
 export async function database() {
   template ??= startDatabase();
   const db = (await (await template).clone()) as PGlite;
@@ -185,7 +181,6 @@ export async function database() {
       return result.rows[0].value;
     });
   }
-  // Every test signs in as somebody new, so tests can share one database.
   async function register(n: number) {
     if (n > 5)
       await db.query("insert into auth.users values($1,$2,now(),$3) on conflict do nothing", [
@@ -194,7 +189,6 @@ export async function database() {
         JSON.stringify({ full_name: fullName(n) }),
       ]);
   }
-  /** What Realtime does on a private join: ask the policy whether this user can read the topic. */
   async function canListen(n: number, topic: string) {
     let allowed = false;
     await db.transaction(async (tx) => {
@@ -209,7 +203,6 @@ export async function database() {
     });
     return allowed;
   }
-  /** Signals committed since the last call. */
   async function signals() {
     return (
       await db.query<{ topic: string; event: string; payload: { trip: string; revision: number | null } }>(
@@ -217,14 +210,12 @@ export async function database() {
       )
     ).rows;
   }
-  /** The app's functions in the database, and whether they work without signing in. */
   const functions = async () =>
     (
       await db.query<{ name: string; anonymous: boolean }>(
         "select proname as name, has_function_privilege('anon',oid,'execute') as anonymous from pg_proc where pronamespace='public'::regnamespace",
       )
     ).rows;
-  /** Tables that somebody could read or write without going through those functions. */
   const openTables = async () =>
     (
       await db.query<{ name: string }>(
@@ -280,7 +271,6 @@ export async function database() {
       res.end(JSON.stringify({ message: (e as Error).message, code: (e as { code: string }).code }));
     }
   });
-  // Enough of the Realtime protocol for one private broadcast channel.
   new WebSocketServer({ server }).on("connection", (socket) => {
     const topics = new Set<string>();
     listeners.set(socket, topics);
@@ -303,7 +293,6 @@ export async function database() {
     canListen,
     functions,
     openTables,
-    /** The changes that come after linking travelers to accounts, one by one. */
     steps: migrations.slice(linksMigration).map((file) => ({ file, apply: () => migrate(db, [file]) })),
     upgrade: () => migrate(db, migrations.slice(linksMigration)),
     linksOnly: () => migrate(db, migrations.slice(linksMigration, linksMigration + 1)),

@@ -1,10 +1,5 @@
 import { useEffectEvent, useLayoutEffect, type RefObject } from "react";
 
-/**
- * Places a manual popover by its anchor and closes it on Escape, scroll or resize.
- * "below" lines up the right edges. "over" covers the anchor, with the first list
- * item exactly on top of it, so the anchor appears to expand.
- */
 export function useTooltip(
   anchorRef: RefObject<HTMLElement | null>,
   panelRef: RefObject<HTMLElement | null>,

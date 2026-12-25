@@ -40,7 +40,6 @@ const visit = (name: string) =>
 const absent = (name: string) => gone(() => visits(name)[0] ?? null);
 const named = async (name: string) => (await visit(name)).getAttribute("aria-label");
 const header = async () => (await screen.findAllByRole("button", { name: /^Separate plans for/ }))[0]!;
-/** Open the card around separate plans, and their dialog from there. */
 async function openPlans() {
   await user.click(await header());
   await click("Edit separate plans");
@@ -51,12 +50,10 @@ async function add(name: string) {
   await fill("Traveler name", name, await dialog());
   await click("Add traveler", await dialog());
 }
-/** Start planning separately, with these travelers new to the trip. */
 async function start(names: string[]) {
   await click("Plan separately");
   for (const name of names) await add(name);
 }
-/** The sample trip has booked stays, so new travelers are checked against them. */
 async function create(confirm: string | RegExp = "Plan separately") {
   await click(confirm, await dialog("Plan separately"));
   await click("Confirm attendance");
@@ -87,7 +84,6 @@ test("each group sees its own day, and Everyone shows all of it without changing
   await click("Maya", await dialog());
   await click("Plan separately", await dialog());
   await closed();
-  // The visit goes with its group, and no longer clashes with the other group's.
   await absent("Riverside walk");
   expect(await named("Tile museum")).not.toContain("Time conflict");
   await visit("Lunch together");
@@ -101,7 +97,6 @@ test("each group sees its own day, and Everyone shows all of it without changing
   await visit("Tile museum");
   await absent("Riverside walk");
 
-  // Without room beside it, the card opens to a switch. What the others do can only be read.
   const switchTo = async (name: string) =>
     user.click(await button(name, await screen.findByRole("group", { name: "View plan on " + day })));
   await user.click(await header());
@@ -111,7 +106,6 @@ test("each group sees its own day, and Everyone shows all of it without changing
   await user.keyboard("{Escape}");
   await visit("Tile museum");
 
-  // A list switches between the plans in place. Everything outside them stays.
   await click("List");
   await switchTo("Jonah");
   await screen.findByRole("group", { name: /^Riverside walk,/ });
@@ -195,7 +189,6 @@ test("a booking stays one shared visit, until somebody gets a copy without it", 
   const copies = (await read()).visits.filter((v) => v.notes === "Bring a bag");
   expect(copies.map((v) => v.bookings.length).sort()).toEqual([0, 1]);
 
-  // Somebody who comes later joins the original group, and their bookings are checked too.
   await click("Manage travelers");
   await add("Priya");
   await click("Save travelers");
@@ -263,7 +256,6 @@ test("another group can split off for days without disturbing the first", async 
   await viewAs("Jonah");
   await plans("Plan separately");
   expect((await field("End date")).value).toBe(wednesday);
-  // Only people from Jonah's own group can come along.
   expect(within(await dialog()).queryByRole("button", { name: "Maya" })).toBeNull();
   await click("Create Jonah’s plan");
   await closed();

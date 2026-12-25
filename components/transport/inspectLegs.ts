@@ -1,4 +1,3 @@
-/** Whether the parts of a journey can be saved, and how each one is saved. */
 import {
   addDays,
   elapsedTime,
@@ -15,7 +14,6 @@ import { isTimeZone } from "@/lib/timeZones";
 import { readTicket } from "../visits/TicketTimes";
 import { airportCode, type LegDraft } from "./journeyDraft";
 
-/** The input that has to change before a part can be saved. */
 export type LegField =
   | "from"
   | "to"
@@ -36,7 +34,6 @@ class LegError extends Error {
   }
 }
 
-// The shared clock checks say what is wrong. Only the caller knows which input it was.
 function blame<T>(field: LegField, read: () => T): T {
   try {
     return read();

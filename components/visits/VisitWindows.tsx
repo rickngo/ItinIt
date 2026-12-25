@@ -26,27 +26,23 @@ export function BookingWindow({
   option,
   ...props
 }: WindowProps & {
-  /** Which of several options the booking is for. */
   option?: string;
 }) {
   const initial = option ? bookingFor(props.initial, option) : props.initial;
-  // Whoever adds a booking has one, so it starts ticked.
   const [adding] = useState(!props.unsaved && !initial.booked);
   const form = useVisitForm({ ...props, initial, option, adding });
   return (
-    <VisitWindow form={form} label="Booking" ready={adding} close={close}>
+    <VisitWindow form={form} label="Booking" prefilled={adding} close={close}>
       <BookingFields form={form} />
     </VisitWindow>
   );
 }
 
-/** The activity's own notes, which every visit shares, and those of this visit. */
 export function NotesWindow({
   details,
   close,
   ...props
 }: WindowProps & {
-  /** Missing while a group is choosing between activities. */
   details?: ActivityDetails;
 }) {
   const form = useVisitForm(props);

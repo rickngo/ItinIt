@@ -53,7 +53,6 @@ function overnightLeg(trip: Trip, day: string, person?: string) {
   });
 }
 
-/** How a night's status reads. Trips keep the longer stored values. */
 export function stayWord(status: string) {
   return status === "Needs accommodation"
     ? "No stay yet"

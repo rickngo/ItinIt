@@ -48,7 +48,6 @@ const setting = async (change: () => Promise<void>) => {
   await change();
   await user.keyboard("{Escape}");
 };
-/** The small window that opens from the areas at the top of a day. */
 const dayWindow = () => document.querySelector<HTMLElement>(".day-places:popover-open");
 const areas = (day: string) =>
   waitFor(() => {
@@ -77,7 +76,6 @@ test("a tool dropped on the calendar starts its form at that time, and saves onl
   expect((await field("Start date", await dialog())).value).toBe(wednesday);
   expect((await field("Start time", await dialog())).value).toBe("18:00");
   expect((await field("End time", await dialog())).value).toBe("19:00");
-  // Somebody has to stay behind.
   expect((await button("Plan separately", await dialog())).hasAttribute("disabled")).toBe(true);
 });
 
@@ -122,7 +120,6 @@ test("early trains and late visits show in both views, whatever the planning hou
   await done();
   await click("Add to Monday");
   await noPanel();
-  // It belongs to the night before, and the clock says so.
   expect(await label(monday, "Midnight lantern walk")).toMatch(/12:30 AM \+1.*12:45 AM \+1/);
   expect(hours().at(0)).toBe("5 AM");
   expect(hours().at(-1)).toContain("+1 day");
@@ -241,7 +238,6 @@ test("a day's window lists its areas, grows into its plans and works by keyboard
   await click(/Kiyomizu-dera/, dayWindow()!);
   await gone(dayWindow);
   await says(panel, "Kiyomizu-dera");
-  // While selecting, nothing can be opened from here.
   await click("Close panel");
   await click("Select");
   expect(document.querySelector(`[data-ag-header="${monday}"] button.ag-place`)).toBeNull();
@@ -282,7 +278,6 @@ test("the way the calendar is shown belongs to one trip, and the card style to a
   await style("Custom", "Apply", "Activity icon", "Time range", "Duration", "Category name", "Region");
   await waitFor(async () => expect((await shown()).dataset.style).toBe("Custom"));
   expect((await shown()).textContent).toMatch(/1h 30m.*Activity.*Higashiyama/);
-  // Whatever a card leaves out, it still says that it is booked, and when.
   within(await shown()).getByLabelText("Booked");
   expect(await label(wednesday, "Pottery studio visit,")).toMatch(/2:00–3:30 PM.*Booked/);
   await setting(() => select("Visible days", "1 day"));
@@ -436,10 +431,8 @@ test("a finger’s first tap in free time only shows the controls, and the next 
   await tap(add, 10);
   expect(gap.dataset.shown).toBe("true");
   await noPanel();
-  // Away from the controls, a tap only brings them there.
   await tap(choose, 60);
   expect(choices()).toBe("false");
-  // Somewhere else, a tap hides them again.
   await tap(document.body, 0);
   expect(gap.dataset.shown).toBe("false");
   await tap(choose, 60);

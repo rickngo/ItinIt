@@ -1,6 +1,3 @@
-/* Side panels slide over the tab, so opening one never resizes or moves it.
-   --panel-cover is the width an open panel hides. */
-/* Every side panel shares one width. */
 .workspace {
   --panel-width: clamp(21rem, 27vw, 26rem);
 }
@@ -78,7 +75,6 @@
 .activity-panel .form select:not([type="checkbox"]) {
   padding-right: 25px;
 }
-/* The new name takes the search field's place, so the list stays where it is. */
 .quick-activity {
   position: relative;
 }
@@ -152,7 +148,6 @@
   background: var(--selected);
   color: var(--action);
 }
-/* An icon alone keeps its place and carries the number on its corner. */
 .view-menu-button.icon {
   position: relative;
 }
@@ -213,7 +208,6 @@
   margin: 0;
   accent-color: var(--action);
 }
-/* Filters keep one size: fields on the left, the choices of one field on the right. */
 .view-menu.filter-window {
   width: min(440px, calc(100vw - 24px));
   left: max(12px, min(anchor(left), calc(100vw - 452px)));
@@ -396,7 +390,6 @@ button.activity-link,
 .column-grip:hover::after {
   border-color: var(--action);
 }
-/* Select sits over the icons, where the checkboxes appear. */
 .activity-head > .head-name {
   display: flex;
   align-items: center;
@@ -576,7 +569,6 @@ button.activity-link,
   display: flex;
   flex-direction: column;
 }
-/* The agenda toolbar stays in reach. */
 .itinerary:not([hidden]) ~ .activity-panel {
   inset-block-start: var(--agenda-toolbar);
 }
@@ -619,7 +611,6 @@ button.activity-link,
   background: var(--canvas);
   overflow-wrap: anywhere;
 }
-/* Every panel is a scrolling form over one footer that stays at the bottom. */
 .activity-panel > .form {
   flex: 1;
   min-height: 0;
@@ -780,7 +771,6 @@ button.activity-link,
   font-size: 0.75rem;
 }
 
-/* Explorer Activities. Group headings span the same tracks as the results. */
 .activity-table > h3.activity-group {
   padding: 0;
   margin: 0;

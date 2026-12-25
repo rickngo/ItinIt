@@ -7,7 +7,6 @@ test.use({ serviceWorkers: "allow" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const copy = (page: Page) => page.getByText(/Read-only copy from/);
 
-/** Open a trip's Stays and wait until the page and its scripts are kept in the background. */
 async function ready(page: Page) {
   await open(page);
   await button(page, "Stays").click();
@@ -43,14 +42,12 @@ test("the last trip opens without a connection, and none of it is in the page ca
   await expect(button(page, "Edit trip")).toHaveCount(0);
   await context.setOffline(false);
   await expect(button(page, "Edit trip")).toBeVisible();
-  // The trip's address opened the copy, and still counts afterwards.
   await expect(button(page, "Stays")).toHaveAttribute("aria-current", "page");
 });
 
 test("signing out leaves nothing to read, with or without a connection", async ({ page, context }) => {
   await ready(page);
   await button(page, "Profile").click();
-  // Signing out loads the page again.
   const reloaded = page.waitForEvent("load");
   await button(page, "Sign out").click();
   await reloaded;

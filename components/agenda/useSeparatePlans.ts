@@ -15,13 +15,10 @@ import type { AgendaOptions } from "./agendaProps";
 export type OpenSplit = {
   id: string;
   day: string;
-  /** Where the other plans open: beside the day, over its own right half, or in place of the plan itself. */
   side: "left" | "right" | "over" | "switch";
-  /** How far it reaches over the days beside it. */
   width: number;
 };
 
-/** One plan's visits in the period, with the parent activities around them. */
 export function pathItems(trip: Trip, split: Split, path: Path, follows?: string, own?: TravelClock) {
   const during = new Set(trip.visits.filter((v) => timeOverlaps(split.time, v.time)).map((v) => v.id));
   const items = agendaItems(trip, path.travelerIds[0] ?? path.id, follows, own);
@@ -30,11 +27,9 @@ export function pathItems(trip: Trip, split: Split, path: Path, follows?: string
   return [...items.filter((item) => item.kind === "visit" && item.holds && parents.has(item.id)), ...visits];
 }
 
-/** Whose plan each period of separate plans shows, and which period is open. */
 export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], selecting = false) {
   const { onPublicGroup, overview, ownClock, publicGroups, travelerId, trip } = options;
   const { follows } = options.settings;
-  // The choice belongs to the itinerary it was made on.
   const [viewed, setViewed] = useState<Record<string, string>>({});
   const [opened, openSplit] = useState<OpenSplit>();
   const key = (split: Split) => (travelerId ?? "") + "/" + split.id;
@@ -72,7 +67,6 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
 
   return {
     items,
-    /** Visits of another plan, which can only be read here. */
     guests,
     shownPath,
     showPath,

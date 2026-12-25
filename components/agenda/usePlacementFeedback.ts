@@ -4,7 +4,6 @@ import type { DropTarget } from "./useAgendaDrag";
 import type { AgendaPlan } from "./useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
 
-/** What the plan being dragged or resized would do there, and the line that shows it. */
 export function usePlacementFeedback(
   plan: AgendaPlan,
   dropTarget: DropTarget | null,

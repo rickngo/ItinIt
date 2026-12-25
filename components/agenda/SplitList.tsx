@@ -7,7 +7,6 @@ import { SplitSwitch } from "./SplitSwitch";
 import type { SplitSpan } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
-/** Separate plans in a list: a card around one plan, with a switch to the others. */
 export function SplitList({
   agenda,
   span,
@@ -23,7 +22,7 @@ export function SplitList({
   return (
     <div className="ag-split-list" data-ag-entry={split.id} data-minute={start}>
       <div className="ag-split-edge" data-hint={overview ? "Separate plans" : names}>
-        <SplitMark agenda={agenda} span={span} room={4} />
+        <SplitMark agenda={agenda} span={span} initialsThatFit={4} />
       </div>
       <div className="ag-split-rows">
         <div className="ag-split-header">

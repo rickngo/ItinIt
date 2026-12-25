@@ -22,7 +22,6 @@ function ParentName({ title, icon: Icon, hint }: { title: string; icon: LucideIc
   );
 }
 
-/** A parent activity with the visits inside it. */
 export function ParentCard({
   agenda,
   span,
@@ -79,7 +78,6 @@ export function ParentCard({
     const minute = column ? timeAtDrag(event, column) : start;
     return { day, minute, parentId: item.id };
   };
-  /** A press on the card beside its title and stops does what one on the title does. */
   const press = (event: MouseEvent) => {
     pick(item.id).onClickCapture?.(event as MouseEvent<HTMLElement>);
     if (!event.isDefaultPrevented()) onEdit?.(item.id);

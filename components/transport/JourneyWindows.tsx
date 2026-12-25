@@ -25,11 +25,9 @@ const timeFields: LegField[] = [
   "arrivalZone",
 ];
 const routeFields: LegField[] = ["from", "to", "zone", "arrivalZone"];
-/** The window that can put a field right. */
 export const windowFor = (field?: LegField) =>
   field === "from" || field === "to" ? "route" : field === "passengers" ? "travelers" : "when";
 
-/** What a change does to the nights around it. */
 function Nights({ draft }: { draft: LegDraftState }) {
   const { trip, legs, checks, dirty } = draft;
   const plans = checks.map((c) => c.plan);
@@ -84,7 +82,6 @@ const serviceLabels: Record<string, string> = {
 };
 export const hasSeat = (type?: string) => ["Train", "Bus", "Flight", "Ferry"].includes(type ?? "");
 
-/** Which way of traveling, with those made for this trip. */
 function ModeField({
   draft,
   home,
@@ -144,7 +141,6 @@ function ModeField({
   );
 }
 
-/** Makes or changes a way of traveling, over the window that it was asked from. */
 function useModeDialog(draft: LegDraftState) {
   const [managing, manage] = useState<{ mode?: SavedActivity }>();
   const [busy, setBusy] = useState(false);
@@ -218,7 +214,6 @@ export function KindWindow({ leg: id, home, ...props }: PartWindowProps & { home
 
 export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
   const [before] = useState(() => props.legs.find((l) => l.id === id)!);
-  // Whoever adds a booking has one, so it starts ticked.
   const adding = !before.booked && !props.unsaved;
   const legs = adding ? props.legs.map((l) => (l.id === id ? { ...l, booked: true } : l)) : props.legs;
   const draft = useLegDraft({ ...props, legs }, id);
@@ -227,7 +222,7 @@ export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
     <EntryWindow
       label="Booking"
       dirty={draft.dirty}
-      ready={adding}
+      prefilled={adding}
       close={props.close}
       keep={() => draft.keep()}
     >
@@ -252,7 +247,6 @@ export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
   );
 }
 
-/** Who is on one part, or on every part. */
 export function TravelersWindow({ leg: id, all, ...props }: PartWindowProps & { all: boolean }) {
   const draft = useLegDraft(props, id);
   return (
@@ -298,9 +292,7 @@ export function NotesWindow({ leg: id, ...props }: PartWindowProps) {
   );
 }
 
-/** Goes on from the last part. The rest is filled in on its own page. */
 export function ConnectionWindow(props: JourneyWindowProps) {
-  // One that was never saved comes back as the last part.
   const [added] = useState<LegDraft>(() => {
     const last = props.legs.at(-1)!;
     return props.unsaved ? last : nextLeg(last);

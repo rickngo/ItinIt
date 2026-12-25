@@ -6,7 +6,6 @@ import { addDays, formatDate, formatTime, localEndpoint, type TimeRange, type Tr
 import { Dialog } from "../ui/Dialog";
 import type { SplitFormState } from "./useSplitForm";
 
-/** Who takes part, as buttons to switch on and off. */
 export function People({
   people,
   selected,
@@ -101,7 +100,6 @@ export function periodLabel(time: TimeRange) {
   );
 }
 
-/** The frame that every question about separate plans shares. */
 export function PlanDialog({
   form,
   title,
@@ -159,7 +157,6 @@ export function PlanDialog({
   );
 }
 
-/** When the plans are separate. */
 export function PeriodFields({ form }: { form: SplitFormState }) {
   const { end, mode, setEnd, setStart, start, time, trip } = form;
   return (

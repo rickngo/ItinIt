@@ -15,10 +15,8 @@ import {
 import type { PlannerTab } from "./usePlanner";
 import type { useVisitPanels, VisitEditor } from "./useVisitPanels";
 
-/** Where the keyboard goes once React has drawn it. */
 type FocusTarget = "resume" | "visit" | "retry" | { journeyId?: string };
 
-/** Keeps the keyboard where the traveler left it as panels open, close, save and fail. */
 export function usePanelFocus({
   tab,
   busy,
@@ -29,16 +27,13 @@ export function usePanelFocus({
 }: {
   tab: PlannerTab;
   busy: boolean;
-  /** A question about an edit is open. */
   asking: boolean;
   panels: ReturnType<typeof useVisitPanels>;
   sideOpen: boolean;
-  /** Escape ends a group selection first. */
   selecting: boolean;
 }) {
   const next = useRef<FocusTarget | null>(null);
   const openedStay = useRef<StayTrigger>(undefined);
-  // Escape closes the details panel, keeping a draft like its close button does.
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key === "Escape" && !event.defaultPrevented && !selecting) closeOpenPanel();
@@ -59,7 +54,6 @@ export function usePanelFocus({
     else if (target === "visit") focusVisitField();
     else if (document.activeElement === document.body) focusSave();
   }, [panels.active, busy, asking]);
-  // Closing a panel returns keyboard focus to whatever opened it, unless the panel already chose a place.
   const beforePanel = useRef<HTMLElement | null>(null);
   const panelWasOpen = useRef(false);
   useEffect(() => {
@@ -81,7 +75,6 @@ export function usePanelFocus({
     requestAnimationFrame(() => requestAnimationFrame(() => focusBefore(beforePanel.current)));
   }, [sideOpen, busy]);
 
-  /** Returns to what a closed form was about. */
   function leave({ initial, fresh }: VisitEditor, activityId?: string) {
     if (tab === "transport" && initial.category === "transport") next.current = { journeyId: initial.id };
     else if (tab === "agenda" && initial.kind === "visit" && !fresh)
@@ -90,7 +83,6 @@ export function usePanelFocus({
     else if (activityId)
       requestAnimationFrame(() => focusActivity(activityId, fresh ? undefined : initial.id));
   }
-  /** Returns to the date or stay that opened a panel on the Stays page. */
   function leaveStay() {
     const trigger = openedStay.current;
     requestAnimationFrame(() => focusStay(trigger));
@@ -98,7 +90,6 @@ export function usePanelFocus({
   return {
     leave,
     leaveStay,
-    /** Notes the date or stay that opens a form, to return to it. */
     rememberStay: (target: Element) => {
       openedStay.current = stayTrigger(target) ?? openedStay.current;
     },

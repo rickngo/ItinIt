@@ -1,4 +1,3 @@
-/** How many are in the list, or how many of them match the search and filters. */
 export function ListCount({
   shown,
   total,

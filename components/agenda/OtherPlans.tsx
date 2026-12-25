@@ -10,20 +10,17 @@ import { readOnlyPlan } from "./readOnlyPlan";
 import type { AgendaState } from "./useAgenda";
 import { pathItems } from "./useSeparatePlans";
 
-/** What the others do meanwhile, at the same hours. */
 export function OtherPlans({
   agenda,
   span,
-  top,
-  room,
+  topMinute,
+  initialsThatFit,
   children,
 }: {
   agenda: AgendaState;
   span: SplitSpan;
-  /** Where the card starts, in minutes. */
-  top: number;
-  /** How many initials fit at the edge of a plan. */
-  room: number;
+  topMinute: number;
+  initialsThatFit: number;
   children: ReactNode;
 }) {
   const { from, hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
@@ -48,11 +45,10 @@ export function OtherPlans({
       {plans.map(({ path, regions, rows }) => (
         <section key={path.id} aria-label={planNames(agenda, path)}>
           <div className="ag-split-edge" data-hint={planNames(agenda, path)}>
-            <SplitPeople agenda={agenda} path={path} room={room} />
+            <SplitPeople agenda={agenda} path={path} initialsThatFit={initialsThatFit} />
           </div>
           <div className="ag-split-plan">
-            {/* The same hours as the calendar behind it. */}
-            <div style={{ top: -(top / 60 - from) * hourHeight - 2 }}>
+            <div style={{ top: -(topMinute / 60 - from) * hourHeight - 2 }}>
               {rows.map((row) => {
                 const key = row.item.id + (row.legSegment ?? "");
                 if (isParent(row))

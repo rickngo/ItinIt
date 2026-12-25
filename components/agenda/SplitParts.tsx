@@ -7,19 +7,24 @@ import { SplitDown } from "../ui/toolIcons";
 import { rangeLabel, type SplitSpan } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
-/** Who follows a plan. A view link has groups instead of names. */
 export function planNames({ labels, selfId, trip }: AgendaState, path: Path) {
   return travelerNames(trip, path.travelerIds, selfId, labels) || path.name;
 }
 
-/** When the plans are separate, also while the end is being dragged. */
 export function periodLabel({ preview }: AgendaState, { split, start, end, last }: SplitSpan) {
   if (last) return rangeLabel(start, preview?.id === split.id ? preview.end : end);
   return `until ${formatDate(localEndpoint(split.time.end).date)} · ${formatTime(clockFields(split.time).endTime)}`;
 }
 
-/** The initials of everyone in a plan, as many as fit. */
-export function SplitPeople({ agenda, path, room }: { agenda: AgendaState; path: Path; room: number }) {
+export function SplitPeople({
+  agenda,
+  path,
+  initialsThatFit,
+}: {
+  agenda: AgendaState;
+  path: Path;
+  initialsThatFit: number;
+}) {
   const { labels, trip } = agenda;
   const photos = useTravelerPhotos();
   const people = path.travelerIds.length
@@ -28,13 +33,13 @@ export function SplitPeople({ agenda, path, room }: { agenda: AgendaState; path:
         name: labels.get(id) ?? trip.travelers.find((t) => t.id === id)?.name ?? "",
       }))
     : [{ id: path.id, name: path.name.split(" ").at(-1) ?? "" }];
-  const shown = people.length > room ? Math.max(0, room - 1) : people.length;
+  const shown = people.length > initialsThatFit ? Math.max(0, initialsThatFit - 1) : people.length;
   return (
     <>
       {people.slice(0, shown).map((p) => (
         <Avatar key={p.id} small name={p.name} photo={photos.get(p.id)} />
       ))}
-      {room > 0 && shown < people.length && (
+      {initialsThatFit > 0 && shown < people.length && (
         <span className="ag-split-more" aria-hidden="true">
           +{people.length - shown}
         </span>
@@ -43,12 +48,21 @@ export function SplitPeople({ agenda, path, room }: { agenda: AgendaState; path:
   );
 }
 
-/** The split icon with the initials of everyone in the plan on screen. */
-export function SplitMark({ agenda, span, room }: { agenda: AgendaState; span: SplitSpan; room: number }) {
+export function SplitMark({
+  agenda,
+  span,
+  initialsThatFit,
+}: {
+  agenda: AgendaState;
+  span: SplitSpan;
+  initialsThatFit: number;
+}) {
   return (
     <>
       <SplitDown size={14} aria-hidden="true" />
-      {!agenda.overview && <SplitPeople agenda={agenda} path={agenda.shownPath(span.split)} room={room} />}
+      {!agenda.overview && (
+        <SplitPeople agenda={agenda} path={agenda.shownPath(span.split)} initialsThatFit={initialsThatFit} />
+      )}
     </>
   );
 }

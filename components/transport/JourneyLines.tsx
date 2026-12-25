@@ -57,36 +57,28 @@ import { journeyOf, type JourneyWindowName, type JourneyWindowProps } from "./us
 export type JourneyLinesProps = {
   trip: Trip;
   legs: LegDraft[];
-  /** The one of several parts that is looked at. */
   part?: string;
   person?: string;
-  /** Whether it is on the itinerary already. */
   placed: boolean;
-  /** Where a new flight starts or ends. */
   home?: Route;
   window: OpenWindow<JourneyWindowName>;
-  /** Values for the open window that were never saved, and the plan they were entered on. */
   unsaved?: { legs: LegDraft[]; base: Trip };
-  /** What the open window has to correct. */
   wrong?: LegCheck;
   disabled: boolean;
   save: JourneyWindowProps["save"];
   saveMode: JourneyWindowProps["saveMode"];
   openPart: (id?: string) => void;
-  /** Takes away one part, or all of it. */
   remove?: () => void;
   removePart: (id: string) => void;
 };
 
 const longDate = (day: string) => formatDate(day, { weekday: "short", month: "short", day: "numeric" });
 
-/** The hours between two clocks, each in its own time zone. */
 function hours(start: LegDraft["start"], end: LegDraft["end"]) {
   return start.date === end.date && start.zone === end.zone && start.time < end.time
     ? rangeLabel(timeMinutes(start.time), timeMinutes(end.time))
     : formatTime(start.time) + "–" + formatTime(end.time);
 }
-/** The same, naming the time zones when they differ. */
 function localHours(start: LegDraft["start"], end: LegDraft["end"]) {
   if (start.zone === end.zone || !isTimeZone(start.zone) || !isTimeZone(end.zone)) return hours(start, end);
   const at = ({ time, zone }: LegDraft["start"]) => formatTime(time) + " " + zoneName(zone);
@@ -95,12 +87,10 @@ function localHours(start: LegDraft["start"], end: LegDraft["end"]) {
 const days = (start: string, end: string) => longDate(start) + (end === start ? "" : " – " + longDate(end));
 const isWalk = (l: LegDraft) => l.mode.subcategory === "Walking";
 
-/** The part with the arrival of a walk, which follows from how long it takes. */
 function clocks(l: LegDraft, { time }: LegCheck) {
   return { start: l.start, end: isWalk(l) && time ? localEndpoint(time.end) : l.end };
 }
 
-/** Every detail of a journey, a line each. Several parts are a list, and each opens in the same panel. */
 export function JourneyLines(props: JourneyLinesProps) {
   const { trip, legs, person, placed, window, unsaved, disabled, openPart } = props;
   const checks = inspectLegs(trip, legs, person);
@@ -202,7 +192,6 @@ export function JourneyLines(props: JourneyLinesProps) {
   );
 }
 
-/** When the whole journey starts and ends. Its parts decide that, so it isn't a field. */
 function Total({ legs, checks }: { legs: LegDraft[]; checks: LegCheck[] }) {
   const { start } = legs[0]!;
   const last = checks.at(-1)!;
@@ -269,7 +258,6 @@ function PartList({
 
 type LineProps = JourneyLinesProps & { form: JourneyWindowProps; one: LegDraft; check: LegCheck };
 
-/** How a line opens its window. */
 const opens = ({ window, disabled }: JourneyLinesProps, name: JourneyWindowName) => ({
   expanded: window.name === name,
   disabled,
@@ -343,7 +331,6 @@ function KindLine({ form, one, ...props }: LineProps) {
   );
 }
 
-/** What the ticket says when the plan has moved on from it. */
 function reservation(trip: Trip, one: LegDraft, { time }: LegCheck) {
   const link = journeyOf(trip, [one])?.legs.find((l) => l.id === one.id);
   if (!link || !one.booked) return "";
@@ -377,7 +364,6 @@ function BookingLine({ form, one, check, ...props }: LineProps) {
   );
 }
 
-/** Who is on this part, or on all of them. */
 function TravelersLine({
   form,
   checks,

@@ -6,7 +6,6 @@ import { DetailWindow } from "./DetailLine";
 import { clearMarks, markField } from "./markField";
 import { message } from "./message";
 
-/** Something wrong in one field, which the window then points at. */
 export class FieldProblem extends Error {
   constructor(
     readonly field: string | undefined,
@@ -16,11 +15,10 @@ export class FieldProblem extends Error {
   }
 }
 
-/** A window that edits one stay or journey. Its error stays until the values are right or put back. */
 export function EntryWindow({
   label,
   dirty,
-  ready,
+  prefilled,
   shared,
   wrong,
   close,
@@ -29,14 +27,10 @@ export function EntryWindow({
 }: {
   label: string;
   dirty: boolean;
-  /** Opened filled in: Done keeps that as it is, and a click elsewhere doesn’t. */
-  ready?: boolean;
-  /** What the window also changes about the saved place itself. */
+  prefilled?: boolean;
   shared?: ReturnType<typeof useDetailsDraft>;
-  /** Something to correct that is known as it opens. */
   wrong?: { field?: string; error: string };
   close: () => void;
-  /** Saves what was entered and closes the window, or throws what is wrong. */
   keep: () => Promise<void> | void;
   children: ReactNode;
 }) {
@@ -58,7 +52,7 @@ export function EntryWindow({
         clearMarks(form, errorId);
         setError("");
         try {
-          if (dirty || (ready && !leaving)) await keep();
+          if (dirty || (prefilled && !leaving)) await keep();
           else close();
           shared?.commit(leaving);
         } catch (e) {

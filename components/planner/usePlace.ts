@@ -16,7 +16,6 @@ function openingPlace(cloud: CloudTrip[]): Place {
   return { trip: trip.id, section: "agenda" };
 }
 
-/** The open trip and section, which the address always matches. */
 export function usePlace(cloud: CloudTrip[]) {
   const [place, setPlace] = useState(() => openingPlace(cloud));
   useEffect(() => {
@@ -36,7 +35,6 @@ export function usePlace(cloud: CloudTrip[]) {
   return { ...place, go };
 }
 
-/** Back and Forward. `arrive` says whether the page may move there. If not, the address returns. */
 export function useBackButton(place: Place, arrive: (next: Place) => boolean) {
   const moved = useEffectEvent(() => {
     const next = askedPlace();

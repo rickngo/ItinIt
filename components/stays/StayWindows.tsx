@@ -12,7 +12,6 @@ import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
 type HotelWindowProps = StayWindowProps & { hotel: string };
 
-/** The nights that a change to a stay on the itinerary leaves open. */
 function OpenNights({ draft, placed }: { draft: ReturnType<typeof useStayDraft>; placed: boolean }) {
   const { trip, original, stay } = draft;
   const missing =
@@ -106,7 +105,6 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
 }
 
 export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
-  // Whoever adds a booking has one, so it starts ticked.
   const [adding] = useState(() => {
     const { stay } = props.plan;
     const { deadline, link } = stayOptions(stay).find((o) => o.activityId === hotel)!;
@@ -131,7 +129,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
     return draft.keep();
   }
   return (
-    <EntryWindow label="Booking" dirty={draft.dirty} ready={adding} close={props.close} keep={keep}>
+    <EntryWindow label="Booking" dirty={draft.dirty} prefilled={adding} close={props.close} keep={keep}>
       <label className="check">
         <input
           type="checkbox"
@@ -189,7 +187,6 @@ export function PriceWindow({ hotel, ...props }: HotelWindowProps) {
   const quotes = stayOptions(stay);
   const quote = quotes.find((o) => o.activityId === hotel)!.quote;
   const [amount, setAmount] = useState(quote?.amount.toString() ?? "");
-  // Hotels that are compared are usually priced alike.
   const [currency, setCurrency] = useState(
     quote?.currency ?? quotes.find((o) => o.quote)?.quote!.currency ?? "",
   );

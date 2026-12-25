@@ -1,9 +1,7 @@
-/** The shape of a trip and its records, as saved. */
 import { z } from "zod";
 
 export type Category = "activity" | "food" | "transport" | "hotel";
 
-/** What every entry shows, whichever record it comes from. */
 interface Entry {
   id: string;
   title: string;
@@ -14,13 +12,11 @@ interface Entry {
   url: string;
 }
 
-/** What an entry takes from its saved activity. */
 interface FromActivity {
   activityId: string;
   subcategory?: string;
   subRegion?: string;
   suggestedDuration?: number;
-  /** A quick item, which is deleted once it leaves the itinerary. */
   itineraryOnly?: true;
   policyIn?: string;
   policyOut?: string;
@@ -43,14 +39,12 @@ interface OnTheClock {
 
 export type Option = { id: string; title: string };
 
-/** An activity in the Library, without a day. */
 export interface ActivityItem extends Entry, FromActivity, Untimed {
   kind: "activity";
   date: null;
   booked: false;
 }
 
-/** Something for any time on a day, or a possible stop in a parent activity. */
 export interface IdeaItem extends Entry, FromActivity, Untimed {
   kind: "idea";
   date: string;
@@ -60,32 +54,26 @@ export interface IdeaItem extends Entry, FromActivity, Untimed {
 
 export interface StayItem extends Entry, FromActivity, Untimed {
   kind: "stay";
-  /** Check-in. */
   date: string;
   /** Checkout, which isn't a night. */
   endDate: string;
   comparing: boolean;
   booked: boolean;
   bookingReference?: string;
-  /** The dates on the reservation, when the plan has moved away from them. */
   reservedStay?: Pick<HotelStay, "checkIn" | "checkOut">;
   /** Missing when everyone stays. */
   attendeeIds?: string[];
 }
 
-/** Anything with a start and an end that happens at a place, including a leg of a journey. */
 export interface VisitItem extends Entry, FromActivity, OnTheClock {
   kind: "visit";
   agendaZone: string;
-  /** A parent activity, which can hold visits and possible stops. */
   holds?: boolean;
-  /** The parent activity it is part of. */
   parentId?: string;
   pathId?: string;
   attendeeIds: string[];
   unusualAttendance: boolean;
   crossing: boolean;
-  /** Only while a group is weighing alternatives, or after it chose one. */
   options?: Option[];
   primaryOptionId?: string | null;
   optionBookings?: TimedVisit["bookings"];
@@ -96,38 +84,28 @@ export interface VisitItem extends Entry, FromActivity, OnTheClock {
   ticketZoneChosen?: boolean;
   /** Reservations that outlived a change of plan. Private editors only. */
   mismatchedBookings: TimedVisit["bookings"];
-  /** Only transport departs and arrives, and only a flight lands. */
   departure?: TimeRange["start"];
   arrival?: TimeRange["end"];
   landing?: TimeRange["end"];
   route?: Route;
 }
 
-/** An activity on the itinerary, at a time, at any time on a day, or as a possible stop. */
 export type PlacedActivity = VisitItem | IdeaItem;
 
-/** An entry on the itinerary. */
 export type AgendaItem = IdeaItem | VisitItem | StayItem;
 
 export type Item = AgendaItem | ActivityItem;
 
-/**
- * One entry while a form edits it. It can still turn into another kind, so it
- * holds what each kind may need. Any item can be edited as a draft.
- */
 export type ItemDraft = Omit<Entry, "region"> &
   Partial<Omit<FromActivity, "activityId">> & {
-    /** Missing on something new. */
     kind?: Item["kind"];
     activityId?: string;
     region?: string;
-    /** Null means that the item stays in the Library. */
     date: string | null;
     time: string | null;
     endTime: string | null;
     endDate?: string | null;
     holds?: boolean;
-    /** What happens to the visits inside, when it stops being a parent activity. */
     inside?: "keep" | "unplan";
     parentId?: string;
     pathId?: string | null;
@@ -143,7 +121,6 @@ export type ItemDraft = Omit<Entry, "region"> &
     bookingReference?: string;
     ticketTime?: TimeRange;
     ticketZoneChosen?: boolean;
-    /** Set only when applying the dates on a confirmation to the agenda. */
     useTicketTime?: boolean;
   };
 
@@ -169,7 +146,6 @@ export const workspaceIdentity = z.object({
   automatic: z.boolean(),
   labels: z.array(label),
   members: z.array(member).optional(),
-  /** Whose clock everyone’s calendar shows: the owner’s, or the first traveler’s. */
   clockTraveler: id.nullish(),
 });
 
@@ -239,7 +215,6 @@ const activity = row.extend({
   subcategory: text.trim().min(1).optional(),
   subRegion: text.trim().min(1).optional(),
   suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
-  /** A quick item. It is in no list, and goes when it leaves the itinerary. */
   itineraryOnly: z.literal(true).optional(),
   regionId: id.nullable(),
   address: text.optional(),
@@ -329,7 +304,6 @@ const visit = row.extend({
   route: route.optional(),
   plan,
   time: range,
-  // A parent activity can hold other visits, which name it.
   holds: z.literal(true).optional(),
   parentId: id.optional(),
   notes: text.optional(),

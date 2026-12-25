@@ -1,6 +1,5 @@
 import type { AgendaState } from "./useAgenda";
 
-/** The calendar for somebody else's plan: everything can be read, nothing can be changed. */
 export function readOnlyPlan(agenda: AgendaState): AgendaState {
   return {
     ...agenda,

@@ -62,7 +62,6 @@
       padding-inline: 4px;
     }
   }
-  /* The actions need the room of the view tools, which come back right after. */
   @container (max-width: 580px) {
     .agenda-tools .board-heading:has(.selection-bar) {
       grid-template-columns: max-content minmax(0, 1fr);
@@ -72,7 +71,6 @@
     }
   }
 }
-/* The checkbox takes the icon’s place, so the name stays where it is. */
 .planner .activity-row .activity-title .library-swatch.group-check {
   background: transparent;
   color: var(--action);
@@ -98,13 +96,11 @@
   )[aria-pressed="false"]:focus-visible {
   outline: none;
 }
-/* Selecting separate plans takes everything in their card. */
 .ag-split:has(> [aria-pressed="true"]) > .ag-split-frame,
 .ag-split-list:has(.tool[aria-pressed="true"]) {
   outline: 2px solid var(--action);
   outline-offset: -2px;
 }
-/* Draw keyboard focus outside the container so it stays clear of the selection. */
 .ag-board
   :is(.ag-chip, .ag-event, .ag-region-header, .ag-split, .ag-split-header):has(
     > button[aria-pressed]:focus-visible
@@ -182,7 +178,6 @@
   }
 }
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
-  /* The actions take the place of the tabs, so the plans stay where they are. */
   .selection-bar {
     position: fixed;
     inset: auto 0 0;

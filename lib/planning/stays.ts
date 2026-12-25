@@ -1,4 +1,3 @@
-/** Hotel stays and nights without one. */
 import { datesOf } from "../accommodation";
 import {
   type HotelStay,
@@ -18,7 +17,6 @@ export function preserveReservations(before: HotelStay, after: HotelStay) {
   }
 }
 
-/** Saves a stay, with the hotels it names that weren’t saved yet. */
 export function saveStay(trip: Trip, stay: HotelStay, additions: ItemDraft[] = []) {
   const next = structuredClone(trip);
   const row = structuredClone(stay);

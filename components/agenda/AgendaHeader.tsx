@@ -5,7 +5,6 @@ import { DayHead } from "./DayHead";
 import { StayRow } from "./StayRow";
 import type { CalendarState } from "./useAgenda";
 
-/** Moves the calendar by a day. */
 function DayButtons({ agenda }: { agenda: CalendarState }) {
   const { page, scrollLimits } = agenda;
   return (
@@ -32,16 +31,12 @@ function DayButtons({ agenda }: { agenda: CalendarState }) {
   );
 }
 
-/** The part that stays in view while the hours scroll: dates and stays. */
 export function AgendaHeader({ agenda }: { agenda: CalendarState }) {
   const { days, pinned } = agenda;
   return (
     <div className="ag-pinned" ref={pinned}>
       <div className="ag-row ag-head">
-        <div className="ag-gutter ag-pager">
-          {/* A phone swipes instead. */}
-          {!agenda.settings.phone && <DayButtons agenda={agenda} />}
-        </div>
+        <div className="ag-gutter ag-pager">{!agenda.settings.phone && <DayButtons agenda={agenda} />}</div>
         {days.map((day) => (
           <DayHead key={day} agenda={agenda} day={day} />
         ))}

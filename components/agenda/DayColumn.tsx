@@ -11,7 +11,6 @@ import { readOnlyPlan } from "./readOnlyPlan";
 import type { AgendaState } from "./useAgenda";
 import type { AgendaPlan } from "./useAgendaPlan";
 
-/** One day of plans, and the free time between them. */
 export function DayColumn({
   agenda,
   layout,
@@ -94,7 +93,6 @@ export function DayColumn({
       </Fragment>
     );
   }
-  /** A list puts what happens during separate plans inside their card. */
   function listed() {
     const inside = (row: { start: number }, w: SplitSpan) => row.start >= w.start && row.start < w.end;
     const blocks = [
@@ -144,7 +142,7 @@ export function DayColumn({
             key={w.split.id}
             agenda={agenda}
             span={w}
-            top={Math.min(w.start, ...visible.filter((row) => during(row, w)).map((row) => row.start))}
+            topMinute={Math.min(w.start, ...visible.filter((row) => during(row, w)).map((row) => row.start))}
           />
         ))}
       {proposed !== undefined && feedback && (

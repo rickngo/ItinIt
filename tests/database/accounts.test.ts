@@ -38,7 +38,6 @@ test("deleting an account hands shared trips over and erases the rest", async ()
   expect(await db.rpc(2, "list_editors", shared!.id)).toEqual([{ email: email(3), accepted: true }]);
   expect(await db.rpc(2, "view_link", shared!.id)).toBe(link);
   expect((await find(3, shared!.id))!.role).toBe("editor");
-  // The trip they had only joined stays with its owner.
   expect((await find(3, joined!.id))!.members!.map((m) => m.id)).toEqual([uid(3)]);
   expect(await db.rpc(4, "load_trips")).toEqual([]);
   expect(await db.rpc(1, "load_trips")).toEqual([]);
@@ -53,7 +52,6 @@ test("only people on a shared trip can load a photo", async () => {
   const trip = copyTrip(sampleTrip);
   await db.rpc(1, "save_trip", trip, null);
   await invite(1, trip.id, 2, db.rpc);
-  // Signed in on the site, but not on this trip.
   await db.rpc(3, "save_trip", copyTrip(sampleTrip), null);
   await db.rpc(2, "load_trips");
   await db.signals();
@@ -78,7 +76,6 @@ test("only people on a shared trip can load a photo", async () => {
     photo + "A".repeat(60_000),
   ])
     await expect(db.rpc(1, "save_photo", wrong)).rejects.toThrow("Choose another photo");
-  // Someone who left no longer sees the others, and the photo goes with its account.
   await db.rpc(2, "leave_trip", trip.id);
   expect((await db.rpc(2, "photos")).photos).toEqual({});
   await db.rpc(1, "save_photo", null);

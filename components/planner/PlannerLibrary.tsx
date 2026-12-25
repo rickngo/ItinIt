@@ -7,7 +7,6 @@ import { ProfileSwitch } from "./ProfileSwitch";
 import { focusLibraryType } from "./pageFocus";
 import type { Planner } from "./usePlanner";
 
-/** Saved activities, stays or transport: beside the itinerary, or as a full section. */
 export function PlannerLibrary({
   planner,
   full = false,

@@ -21,7 +21,6 @@ import type { SavedPanelProps } from "./HotelPanel";
 import { NameHeading } from "./NameHeading";
 import { PanelHeader } from "./PanelHeader";
 
-/** A saved activity: the same lines as for a visit, with its visits in place of a day and time. */
 export default function ActivityPanel({
   actions,
   trip,

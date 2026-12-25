@@ -29,7 +29,6 @@ test("groups, sorts and searches activities, with missing values last", () => {
   expect(regions.at(-1)).toBe("");
   expect(hasMultipleRegions(all)).toBe(true);
 
-  // Capitals and spaces don't make another group, and numbers count as numbers.
   const [first, second, third] = all;
   const three = [
     { ...first, name: "Stop 10", subRegion: "Old town" },
@@ -47,7 +46,6 @@ test("groups, sorts and searches activities, with missing values last", () => {
   expect(sorted("subRegion", false).at(-1)).toBe("Stop 9");
   expect(sorted("subRegion", true).at(-1)).toBe("Stop 9");
 
-  // A search looks at the region too. Choices of one filter add up, different filters narrow down.
   const found = (query: string, filters?: Filters) => all.filter((r) => matches(r, query, filters)).length;
   expect(found(" HIGASHIYAMA ")).toBe(3);
   expect(found("", { region: ["Higashiyama"] })).toBe(3);

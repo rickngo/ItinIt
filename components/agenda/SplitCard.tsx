@@ -11,10 +11,8 @@ import type { AgendaState } from "./useAgenda";
 import { useLiftScroll } from "./useLiftScroll";
 import type { OpenSplit } from "./useSeparatePlans";
 
-/** The narrowest that another plan's cards stay readable. */
-const readable = 130 + splitEdge;
+const narrowestPlan = 130 + splitEdge;
 
-/** Finds room for the other plans beside the day, where they cover nothing of its own. Without any, they switch. */
 function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" | "width"> {
   const box = column.closest<HTMLElement>(".ag-scroll")!;
   const day = column.getBoundingClientRect();
@@ -22,25 +20,23 @@ function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" |
   const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
   const right = view.left + box.clientWidth - panelCover(box) - day.right;
   const left = day.left - view.left - gutter;
-  const wanted = others * Math.max(readable, Math.min(240 + splitEdge, day.width));
+  const wanted = others * Math.max(narrowestPlan, Math.min(240 + splitEdge, day.width));
   if (right >= wanted) return { side: "right", width: wanted };
   if (left >= wanted) return { side: "left", width: wanted };
   const most = Math.max(left, right);
-  if (most >= others * readable) return { side: right >= left ? "right" : "left", width: most };
-  if (day.width >= (others + 1) * readable) return { side: "over", width: 0 };
+  if (most >= others * narrowestPlan) return { side: right >= left ? "right" : "left", width: most };
+  if (day.width >= (others + 1) * narrowestPlan) return { side: "over", width: 0 };
   return { side: "switch", width: 0 };
 }
 
-/** Separate plans on the grid: a card around one plan, which opens to show the others. */
 export function SplitCard({
   agenda,
   span,
-  top,
+  topMinute,
 }: {
   agenda: AgendaState;
   span: SplitSpan;
-  /** The start of the first visit in the period, which can be before it. The open card reaches above that. */
-  top: number;
+  topMinute: number;
 }) {
   const { from, hourHeight, isOpen, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
   const { overview, pick, preview, readOnly, selecting, settings, shownPath, showPath } = agenda;
@@ -70,7 +66,6 @@ export function SplitCard({
       const { left, right, top, bottom } = card.current!.getBoundingClientRect();
       const { clientX: x, clientY: y } = event;
       if (card.current!.contains(event.target as Node)) return;
-      // The plan's own visits lie on the card, not in it.
       const onCard =
         (event.target as Element).closest(".ag-scroll") && x >= left && x <= right && y >= top && y <= bottom;
       if (!onCard) onClose(false);
@@ -108,8 +103,8 @@ export function SplitCard({
     openSplit({ id: split.id, day, ...place });
   }
 
-  const room = Math.floor((height - 24) / 21);
-  const mark = <SplitMark agenda={agenda} span={span} room={room} />;
+  const initialsThatFit = Math.floor((height - 24) / 21);
+  const mark = <SplitMark agenda={agenda} span={span} initialsThatFit={initialsThatFit} />;
   const side = open ? opened!.side : undefined;
   return (
     <div
@@ -122,7 +117,7 @@ export function SplitCard({
         {
           top: (start / 60 - from) * hourHeight + 2,
           height,
-          "--rise": ((start - top) / 60) * hourHeight + "px",
+          "--rise": ((start - topMinute) / 60) * hourHeight + "px",
           "--share": 100 / split.paths.length + "%",
           "--others": (open ? opened!.width : 0) + "px",
         } as CSSProperties
@@ -172,7 +167,7 @@ export function SplitCard({
         </div>
       )}
       {open && side !== "switch" && (
-        <OtherPlans agenda={agenda} span={span} top={top} room={room}>
+        <OtherPlans agenda={agenda} span={span} topMinute={topMinute} initialsThatFit={initialsThatFit}>
           {side !== "left" && <CloseSplit onClose={() => close(true)} />}
         </OtherPlans>
       )}

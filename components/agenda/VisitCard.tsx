@@ -11,7 +11,6 @@ import { itemColor } from "./itemColor";
 import type { AgendaState } from "./useAgenda";
 import { visitDetails, type VisitDetails } from "./visitDetails";
 
-/** A flight, train or other leg: both clocks, and where it leaves and lands. */
 function LegContent({
   list,
   span,
@@ -69,7 +68,6 @@ function LegContent({
   );
 }
 
-/** One visit or journey leg on the calendar, on its own or inside a parent activity. */
 export function VisitCard({
   agenda,
   span,

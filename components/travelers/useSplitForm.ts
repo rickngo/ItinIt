@@ -46,7 +46,6 @@ function period(trip: Trip, date: string, start: string, until: string, end: str
   }
 }
 
-/** The draft of separate plans: when, who, and what happens to the visits in between. */
 export function useSplitForm(props: SplitFormProps) {
   const { trip, initial, day, startTime, viewer, selfId, busy, onSave, fromVisit } = props;
   const labels = useItineraryNames();
@@ -85,7 +84,6 @@ export function useSplitForm(props: SplitFormProps) {
   const names = (ids: string[]) => travelerNames({ ...trip, travelers: people }, ids, selfId);
   const planName = (p: Split["paths"][number]) => names(p.travelerIds) || p.name;
   const mine = viewer.id === selfId;
-  /** Saves the plans that `next` makes, and says what is wrong when it can’t. */
   const saving = (next: () => Trip, notice: string) => async () => {
     if (busy) return;
     setError("");

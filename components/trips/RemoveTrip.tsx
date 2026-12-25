@@ -5,7 +5,6 @@ import { type CloudTrip, deleteTrip, getViewLink, leaveTrip, listEditors } from 
 import { message } from "../ui/message";
 import { Dialog } from "../ui/Dialog";
 
-/** Deleting a trip as its owner, or leaving one as an editor. Neither can be undone. */
 export function RemoveTrip({
   entry,
   close,

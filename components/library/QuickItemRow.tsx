@@ -4,7 +4,6 @@ import { CircleDot, GripVertical } from "lucide-react";
 import { QUICK_ITEM } from "../agenda/agendaDrag";
 import { useSidebarDrag } from "../agenda/useSidebarDrag";
 
-/** Adds something that is only on the itinerary: dragged to its time, or pressed. */
 export function QuickItemRow({ disabled, open }: { disabled: boolean; open: () => void }) {
   const sidebarDrag = useSidebarDrag("activity");
   return (

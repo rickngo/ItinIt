@@ -73,7 +73,6 @@ export function HotelCollection({
 }: {
   viewer: string;
   hotels: SavedActivity[];
-  /** The hotel in the side panel. */
   open?: string;
   rows: HotelRow[];
   disabled: boolean;
@@ -138,7 +137,6 @@ export function HotelCollection({
     if (order === "price") {
       const a = lowest(x),
         b = lowest(y);
-      // Hotels without a price come last either way.
       if (a || b)
         return !a ? 1 : !b ? -1 : compare(a.currency, b.currency) || direction * (a.amount - b.amount);
     }

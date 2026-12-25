@@ -4,7 +4,6 @@ import { type ReactNode, useState } from "react";
 import { message } from "./message";
 import { Dialog } from "./Dialog";
 
-/** Asks before anything is removed or deleted. The children say what else goes with it. */
 export function RemoveDialog({
   name,
   verb = "Remove",
@@ -17,7 +16,6 @@ export function RemoveDialog({
   name: string;
   verb?: "Remove" | "Delete";
   busy: boolean;
-  /** Something has to be removed first. */
   blocked?: boolean;
   close: () => void;
   remove: () => Promise<void>;

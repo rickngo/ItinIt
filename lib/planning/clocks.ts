@@ -1,4 +1,3 @@
-/** Keeping plans at the right local time when the trip's zone or transport changes. */
 import {
   bookingZoneKept,
   clockFields,
@@ -61,7 +60,6 @@ function applyTravelClock(trip: Trip) {
   }
 }
 
-/** Transport entered without a place or a zone follows the parts beside it, or its passengers' clock. */
 function settleAssumedZones(trip: Trip) {
   for (const { legs } of trip.journeys)
     for (const [i, link] of legs.entries()) {

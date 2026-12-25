@@ -14,11 +14,9 @@ async function load() {
 
 const code = (location: string) => location.trim().toUpperCase();
 
-/** The time zone at an airport, or nothing when it isn't one. */
 export function airportZone(location: string) {
   return (zones && Object.hasOwn(zones, code(location)) && zones[code(location)]) || "";
 }
-/** Whether this could be an airport that the list hasn't arrived for yet. */
 export const unknownAirport = (location: string) => !zones && airportCode(location);
 
 /** Codes entered before the list arrived left their time zone empty. */
@@ -30,13 +28,11 @@ function withZones(l: LegDraft): LegDraft {
   return { ...l, start: { ...l.start, zone: start }, end: { ...l.end, zone: end } };
 }
 
-/** The time zones of a flight, which wait for the list if it has to load first. */
 export async function findZones(l: LegDraft) {
   if (l.mode.subcategory === "Flight" && !zones && !(l.start.zone && l.end.zone)) await load();
   return withZones(l);
 }
 
-/** Loads the list and fills in what waited for it. Says whether it has arrived, or won't. */
 export function useAirportZones(l: LegDraft, update: (l: LegDraft) => void) {
   const [ready, setReady] = useState(!!zones);
   const arrived = useEffectEvent(() => {

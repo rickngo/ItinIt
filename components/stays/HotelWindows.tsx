@@ -11,14 +11,12 @@ import { EntryWindow } from "../ui/EntryWindow";
 import { blankItem } from "../ui/items";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
-/** When the travelers come and go, beside the hours that the hotel keeps. */
 export function TimesWindow({
   details,
   schedule,
   ...props
 }: StayWindowProps & {
   details: ActivityDetails;
-  /** Puts check-in or checkout on the itinerary, for a stay that is on it. */
   schedule?: (kind: "check-in" | "check-out", time?: string) => void;
 }) {
   const draft = useStayDraft(props);
@@ -84,17 +82,14 @@ export function TimesWindow({
   );
 }
 
-/** The hotel's own notes, those of this stay, and those that were kept with a booking. */
 export function StayNotesWindow({
   details,
   hotel,
   whole,
   ...props
 }: StayWindowProps & {
-  /** Missing on the overview of several hotels. */
   details?: ActivityDetails;
   hotel?: string;
-  /** Whether this is about the stay as a whole, rather than one of several hotels. */
   whole: boolean;
 }) {
   const draft = useStayDraft(props);
@@ -139,12 +134,10 @@ export function StayNotesWindow({
   );
 }
 
-/** Adds a saved or a new hotel to compare with. */
 export function CompareWindow({
   hotels,
   ...props
 }: StayWindowProps & {
-  /** The saved ones. */
   hotels: SavedActivity[];
 }) {
   const { plan, trip } = props;

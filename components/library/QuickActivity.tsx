@@ -4,7 +4,6 @@ import { Check, X } from "lucide-react";
 import { message } from "../ui/message";
 import type { ActivityActions } from "./activityActions";
 
-/** Adds an activity by name alone. */
 export function QuickActivity({
   actions,
   disabled,

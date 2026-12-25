@@ -1,4 +1,3 @@
-/** What one person changed, for Undo and Redo. */
 import { agendaItems, type Collection, collections, type Trip } from "../model";
 import { tripDetailKeys } from "./clocks";
 import { EditConflict, mergeEdit } from "./merging";
@@ -25,7 +24,6 @@ export function personalEdit(before: Trip, after: Trip, label?: string): Persona
       const k = priority.find((k) => keys.includes(k));
       if (k) {
         const ids = [...changedRecords<RecordRow>(before[k], after[k])];
-        // A parent activity stands for the visits that moved with it.
         const id =
           ids.find((id) => [...after.visits, ...before.visits].some((v) => v.id === id && v.holds)) ?? ids[0];
         for (const trip of [after, before]) {

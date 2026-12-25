@@ -3,7 +3,6 @@
 import type { Trip } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 
-/** Some of the travelers, or all of them. */
 export function PeopleField({
   trip,
   ids,
@@ -11,9 +10,7 @@ export function PeopleField({
   onChange,
 }: {
   trip: Trip;
-  /** Left out for everyone. */
   ids?: string[];
-  /** Lets a window find these to report a problem with them. */
   field: string;
   onChange: (ids?: string[]) => void;
 }) {

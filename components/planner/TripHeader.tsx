@@ -13,7 +13,6 @@ import type { Planner } from "./usePlanner";
 
 type Props = { planner: Planner; recovery: RecoveryState };
 
-/** The save state, unsaved work, Undo and the legend. */
 function ViewTools({ planner, recovery }: Props) {
   const { colors, overlay, show } = planner;
   return (
@@ -41,7 +40,6 @@ function ViewTools({ planner, recovery }: Props) {
   );
 }
 
-/** The trip's name and dates, the sections and everything that belongs to the whole trip. */
 export function TripHeader({ planner, recovery }: Props) {
   const { account, agenda, appearance, cloudEntry, disabled, group, layout, show, store, tab, trip } =
     planner;

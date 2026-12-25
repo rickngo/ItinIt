@@ -20,10 +20,8 @@ export type Positioned<T extends MinuteSpan = Span> = T & {
   lane: number;
   lanes: number;
   width: number;
-  /** Room at the left for the edge of the separate plans it is in. */
   indent?: number;
-  /** Shown above the other plans while they are open, in this share of the column. */
-  raised?: number;
+  raisedShare?: number;
 };
 export type RegionLayout = {
   visits: Positioned<Span>[];
@@ -64,12 +62,10 @@ export function splitSpans(splits: Split[], day: string, from: number, until: nu
     .sort((a, b) => a.start - b.start);
 }
 
-/** The left edge of separate plans, as wide as a parent activity's. */
 export const splitEdge = 26;
 export const during = (span: MinuteSpan, period: MinuteSpan) =>
   span.start < period.end && span.end > period.start;
 
-/** Whether a row of the day is a parent activity or another visit. Otherwise it is free time. */
 export const isParent = (row: Positioned | Gap): row is Positioned<Span> => "item" in row && !!row.item.holds;
 export const isVisit = (row: Positioned | Gap): row is Positioned<Span> => "item" in row && !row.item.holds;
 
@@ -139,7 +135,6 @@ export function rangeLabel(start: number, end: number) {
     : first + "–" + last;
 }
 
-// All positions, hit testing and lanes use the same measured pixels per hour.
 export function agendaScale(hourHeight: number) {
   const minEvent = 19;
   function cardMinimum(span: Span) {
@@ -204,15 +199,14 @@ export function agendaScale(hourHeight: number) {
     gutter = 4,
     verticalInset = gutter ? 2 : 0,
   ): CSSProperties {
-    const { indent = 0, raised } = span;
-    // An unindented card keeps the whole width of its day.
-    const room = indent ? `(${(raised ?? 1) * 100}% - ${indent + 2}px)` : "100%";
+    const { indent = 0, raisedShare } = span;
+    const room = indent ? `(${(raisedShare ?? 1) * 100}% - ${indent + 2}px)` : "100%";
     return {
       top: ((span.start - from) / 60) * hourHeight + verticalInset,
       height: Math.max(minHeight, ((span.end - span.start) / 60) * hourHeight - 2 * verticalInset),
       left: `calc(${room} * ${span.lane / span.lanes} + ${indent + gutter}px)`,
       width: `calc(${room} * ${span.width / span.lanes} - ${2 * gutter}px)`,
-      ...(raised ? { zIndex: 9 } : {}),
+      ...(raisedShare ? { zIndex: 9 } : {}),
     };
   }
 

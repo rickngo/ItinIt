@@ -2,7 +2,6 @@ import type { Place, Route, SavedActivity, TimeRange, Trip } from "@/lib/model";
 import type { LegDraft } from "./journeyDraft";
 import { airportZone, unknownAirport } from "./useAirportZones";
 
-/** Another way of traveling. A flight goes by its airports, which bring their own time zones. */
 export function changeMode(
   l: LegDraft,
   mode: SavedActivity,
@@ -31,7 +30,6 @@ export function changeMode(
   };
 }
 
-/** The time zone of a place that was picked. Without one of its own, the arrival is where it left from. */
 export function zoneFrom(l: LegDraft, end: "from" | "to", { zones }: Place): LegDraft {
   if (zones.length !== 1) return l;
   const zone = zones[0]!;

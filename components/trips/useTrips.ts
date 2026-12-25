@@ -30,7 +30,6 @@ function adopt(current: CloudTrip[], rows: CloudTrip[]) {
   });
 }
 
-/** The signed-in account, its cloud trips and other people's changes to them. */
 export function useTrips() {
   const [account, setAccount] = useState<Account | null>(null);
   const [trips, setTrips] = useState<CloudTrip[]>();
@@ -48,12 +47,10 @@ export function useTrips() {
     known.current = trips ?? [];
   }, [trips]);
 
-  // The planner holds this lock while it writes.
   const lock = useRef(false);
   const writes = useRef(0);
   const loading = useRef(false);
   const wanted = useRef(false);
-  /** Ends the pause after a failed load, so that the next attempt starts now. */
   const wake = useRef<(() => void) | undefined>(undefined);
   // Signals that arrived while the planner was writing, by trip. Most are about its own saves.
   const heard = useRef(new Map<string, number>());
@@ -152,7 +149,6 @@ export function useTrips() {
     document.addEventListener("visibilitychange", returned);
     return () => {
       stop();
-      // Nobody is waiting for this account's trips anymore.
       wanted.current = false;
       wake.current?.();
       window.removeEventListener("focus", returned);
@@ -161,7 +157,6 @@ export function useTrips() {
     };
   }, [accountId, refresh]);
 
-  // Leave the offline copy as soon as the server answers again.
   useEffect(() => {
     if (!offline) return;
     const retry = () => void open();
@@ -180,7 +175,6 @@ export function useTrips() {
     setAccount,
     trips,
     setTrips,
-    /** Trips that were left out when the app opened, because they can't be read. */
     unreadable,
     offline,
     error,
@@ -193,7 +187,6 @@ export function useTrips() {
     incoming,
     interestSignal,
     photos,
-    /** The trip as this device last saw it saved, also between a save and the next render. */
     latest: (id: string) => known.current.find((c) => c.trip.id === id)?.trip,
     /** Record a finished write, so that an older list can't replace it. */
     wrote: (saved?: CloudTrip) => {
@@ -203,11 +196,9 @@ export function useTrips() {
       if (incoming) wanted.current = true;
       setIncoming(undefined);
     },
-    /** Hold lists from the server back until the planner has finished writing. */
     begin: () => {
       lock.current = true;
     },
-    /** The planner has finished writing. Pick up signals that arrived meanwhile. */
     settle: () => {
       lock.current = false;
       for (const [id, revision] of heard.current) {
@@ -224,9 +215,7 @@ export function useTrips() {
       // A list that was asked for just now, as after joining a trip, replaces whatever waits.
       setIncoming((waiting) => (rows === incoming && waiting !== rows ? waiting : undefined));
     },
-    /** Hand over a list that the planner may not be ready to show. */
     hold: setIncoming,
-    /** Load now and hand back the list, without waiting for a quiet moment. */
     reload: async () => {
       const rows = await loadCloudTrips(known.current);
       writes.current++;

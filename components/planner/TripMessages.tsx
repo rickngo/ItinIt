@@ -6,7 +6,6 @@ import { message } from "../ui/message";
 import type { RecoveryState } from "./Recovery";
 import type { Planner } from "./usePlanner";
 
-/** News about saving and sharing, above the open section. */
 export function TripMessages({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
   const {
     agenda,

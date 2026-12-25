@@ -25,7 +25,6 @@ export function readTicket(start: LocalTime, end: LocalTime): TimeRange {
   return ticket;
 }
 
-/** The field that keeps these times from being read. */
 export function ticketProblem(start: LocalTime, end: LocalTime): string {
   if (!isTimeZone(start.zone)) return "ticketStartZone";
   for (const [name, local] of [
@@ -51,7 +50,6 @@ export function TicketFields({
   suggestedZones,
 }: {
   label: string;
-  /** Lets the form find these inputs to report a problem with them. */
   field: string;
   value: LocalTime;
   onChange: (value: LocalTime) => void;

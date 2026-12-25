@@ -5,7 +5,6 @@ import { apart } from "./trips";
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-/** Every readable text whose color is too close to what is behind it. */
 const faint = (page: Page, least: number) =>
   page.evaluate((least) => {
     const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
@@ -71,7 +70,6 @@ test("text is readable in every theme, light and dark", async ({ page }) => {
           design,
           theme,
         });
-        // The accessible theme holds itself to the stricter level.
         const found = await faint(page, design === "calm" ? 7 : 4.5);
         if (found.length) problems[[screen, design, theme].join(" ")] = found;
       }
@@ -93,7 +91,6 @@ test("text is readable in every theme, light and dark", async ({ page }) => {
   await button(page, "Profile").click();
   await look("Profile");
   await page.keyboard.press("Escape");
-  // Its own category colors come only with choosing it.
   await chooseLook(page, { theme: "Calm (accessible)" });
   for (const tab of ["Activities", "Itinerary"]) {
     await button(page, tab).click();
@@ -160,7 +157,6 @@ test("names every icon on hover after a short delay, without moving anything", a
   await button(page, "Legend").hover();
   await expect(hint).toHaveText("Legend");
 
-  // The keyboard brings them up too.
   await button(page, "Legend").focus();
   for (const label of ["Edit trip", "Manage travelers", "Share trip", "Profile"]) {
     await page.keyboard.press("Tab");
@@ -168,7 +164,6 @@ test("names every icon on hover after a short delay, without moving anything", a
     await expect(hint).toHaveText(label);
   }
 
-  // Look for icons that say nothing, on every tab and in an open panel.
   const silent = () =>
     page.evaluate(() =>
       [
@@ -311,7 +306,6 @@ test("every tab puts its title, plus and search in the same place, and every pan
     places.push({
       plus: [Math.round(action.x - title.x - title.width), action.y, action.width, action.height],
       search: [search.x, search.width, search.height],
-      // Saved hotels start lower, under the nights.
       top: tab === "Stays" ? places[0]!.top : search.y,
     });
   }

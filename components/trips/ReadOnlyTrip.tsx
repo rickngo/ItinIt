@@ -4,7 +4,6 @@ import type { Trip } from "@/lib/model";
 import { timeGutter } from "../planner/workspaceLayout";
 import "./welcome.css";
 
-/** A trip nobody can change from here: the calendar under a plain title bar. */
 export function ReadOnlyTrip({
   trip,
   aside,

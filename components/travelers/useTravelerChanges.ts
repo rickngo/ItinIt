@@ -6,7 +6,6 @@ import type { Overlay } from "../planner/overlay";
 import type { TripSaves } from "../planner/useTripSaves";
 import { useStored } from "../ui/useStored";
 
-/** Links between accounts and travelers, and the question who you are in this trip. */
 export function useTravelerChanges({
   trip,
   cloudEntry,

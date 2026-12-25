@@ -19,18 +19,14 @@ export function placeAt(path: string): Place | undefined {
   }
 }
 
-/** What the address bar asks for. The plain site address asks for nothing in particular. */
 export const askedPlace = () => placeAt(window.location.pathname);
 
-/** The token of the invite link that was opened. */
 export const askedInvite = () => inviteAt(window.location.pathname);
 
 const inviteAt = (path: string) => /^\/invite\/([a-f0-9]{64})\/?$/.exec(path)?.[1];
 
-/** Goes to the plain site address, which asks for nothing. */
 export const leaveAddress = () => window.history.replaceState(null, "", "/");
 
-/** Changes the address without loading anything. `replace` leaves no step for the Back button. */
 export function setAddress(place: Place, replace = false) {
   const path = addressOf(place);
   if (path === window.location.pathname) return;

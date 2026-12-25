@@ -14,10 +14,8 @@ import {
   type Trip,
 } from "./model";
 
-/** A booked visit whose plan moves away from what was reserved. */
 export type BookingChange = { name: string; reservation: TimeRange; plan: VisitItem };
 
-/** Something an edit affects that the traveler confirms before it is saved. */
 export type EditQuestion =
   | { kind: "stay"; name: string; current: string; proposed: string; reservations: string[] }
   | { kind: "attendance"; bookings: string[] }
@@ -26,22 +24,18 @@ export type EditQuestion =
   | { kind: "overlap"; visit: VisitItem; commitments: VisitItem[] };
 
 type Context = {
-  /** The names that the itinerary shows for its travelers. */
   labels?: Map<string, string>;
-  /** The signed-in traveler, who is called "You". */
   selfId?: string;
 };
 
 type Timed = { id: string; time: TimeRange };
 
-/** Both versions of a trip, with the entries that moved between them. */
 type Edit = Context & {
   base: Trip;
   next: Trip;
   before: AgendaItem[];
   planned: AgendaItem[];
   movedVisits: TimedVisit[];
-  /** Visits that kept their place in the trip but gained or lost a traveler. */
   regrouped: VisitItem[];
 };
 
@@ -67,10 +61,6 @@ function retimed<T extends Timed>(before: T[], after: T[]) {
   });
 }
 
-/**
- * What the traveler should confirm before `next` replaces `base`, in the order to ask:
- * booked stays, attendance, booked visits, a moved parent activity, then overlaps.
- */
 export function editQuestions(base: Trip, next: Trip, context: Context = {}): EditQuestion[] {
   const before = agendaItems(base);
   const planned = agendaItems(next);
@@ -103,7 +93,6 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
   return [
     ...stayQuestions(edit),
     ...attendanceQuestions(edit),
-    // Moving a parent activity asks about its bookings in the same question.
     ...(parent ? [parentQuestion(edit, parent.id, changes)] : []),
     ...(!parent && changes.length ? [{ kind: "bookings", changes } as const] : []),
     ...overlapQuestions(edit, parent?.id),

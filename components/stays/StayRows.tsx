@@ -6,7 +6,6 @@ import { checkInNotes, StayStatus, stayTitle } from "./NightCopy";
 
 type Row = Dates & { stay?: HotelStay; night: Night };
 
-/** One row for each stay, and one for the nights between them that still need one. */
 function rowsOf(nights: Night[]): Row[] {
   const rows: Row[] = [];
   const listed = new Set<string>();
@@ -28,7 +27,6 @@ function rowsOf(nights: Night[]): Row[] {
   return rows;
 }
 
-/** The nights of a trip on a phone, where a night has no room for a column of its own. */
 export function StayRows({
   trip,
   nights,

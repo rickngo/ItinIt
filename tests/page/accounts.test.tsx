@@ -36,10 +36,8 @@ const heading = (name: string) => screen.findByRole("heading", { level: 1, name 
 const alert = async () => within(await dialog()).queryByRole("alert");
 const address = () => location.pathname;
 const settings = () => rpc(person.n, "account_settings");
-/** Look at the app again, as somebody who comes back to it does. */
 const comeBack = () => act(async () => void window.dispatchEvent(new Event("focus")));
 const kept = () => Object.keys(localStorage).filter((key) => key.startsWith("itinit."));
-/** Answer the next request to this database function with a failure. */
 const failNext = (method: string) =>
   intercept((path) => {
     if (!path.endsWith("/itinit_" + method)) return;
@@ -82,7 +80,6 @@ test("beta offers a separate sample trip each time", async () => {
   }
   const made = await rpc(person.n, "load_trips");
   expect(made).toHaveLength(2);
-  // A friend comes along with a morning of their own, and the first traveler is you.
   for (const { trip, access } of made) {
     expect(trip.travelers).toHaveLength(2);
     expect(access.selfId).toBe(trip.travelers[0]!.id);
@@ -95,7 +92,6 @@ test("beta offers a separate sample trip each time", async () => {
 
 test("trips that don't load say so, and can be tried again", async () => {
   await open();
-  // Without a copy to read instead, as on a new device.
   localStorage.removeItem("itinit.offline.v1");
   failNext("load_trips");
   await load();
@@ -160,7 +156,6 @@ test("a changed name keeps its draft through a failure, and never replaces a new
   await fill(preferred, "Nori");
   failNext("save_name");
   await click("Save changes");
-  // The database's own words stay out of it.
   await says(alert, /^Something went wrong. Please try again.$/);
   await rpc(person.n, "save_name", "Newer", "Morgan", "Sam", 0);
   await click("Save changes");
@@ -220,7 +215,6 @@ test("the look is saved with the account, and the last of several quick choices 
   await waitFor(async () => expect(await settings()).toMatchObject({ design: "rosewood", dark: true }));
   await hear();
   expect(await settings()).toMatchObject({ design: "rosewood", dark: true });
-  // Another device has nothing stored.
   for (const key of kept()) localStorage.removeItem(key);
   await load();
   await heading(sampleTrip.title);

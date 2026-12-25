@@ -1,6 +1,5 @@
 import { createLucideIcon } from "lucide-react";
 
-/** Lucide’s front train with a plus in the corner, like its calendar with a plus. */
 export const TrainPlus = createLucideIcon("train-plus", [
   ["path", { d: "M8 3.1V7a4 4 0 0 0 8 0V3.1", key: "window" }],
   ["path", { d: "m9 15-1-1", key: "light" }],
@@ -10,7 +9,6 @@ export const TrainPlus = createLucideIcon("train-plus", [
   ["path", { d: "M19 16v6", key: "plus-down" }],
 ]);
 
-/** Lucide’s split arrows turned to run down, as time does in the calendar. */
 export const SplitDown = createLucideIcon("split-down", [
   ["path", { d: "M8 21H3v-5", key: "left-head" }],
   ["path", { d: "M16 21h5v-5", key: "right-head" }],

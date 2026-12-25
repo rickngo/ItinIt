@@ -5,7 +5,6 @@ import type { IdeaItem, VisitItem } from "@/lib/model";
 import { CompactItem } from "./CompactItem";
 import type { AgendaState } from "./useAgenda";
 
-/** The stops a parent activity could include, and a place to drop more. */
 export function PossibleStops({
   agenda,
   item,

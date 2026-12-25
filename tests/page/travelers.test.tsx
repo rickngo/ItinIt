@@ -37,7 +37,6 @@ import {
 let owner: number;
 const kai = () => "member-" + uid(owner);
 
-/** A friend's trip that you were invited to, with these travelers beside its owner. */
 async function invited(names = ["Alexis", "Alex", "Amy"], change = (trip: Trip) => trip) {
   await signIn();
   owner = person.n + 500_000;
@@ -92,7 +91,6 @@ test("switching to another traveler asks first, moves no plan and can be undone 
   await arrive();
   await viewAs("Amy");
   await manage();
-  // Only the owner manages other accounts, and nobody deletes a traveler who has one.
   expect(within(await group("Kai")).queryByRole("button", { name: "Unlink account" })).toBeNull();
   expect(within(await group("Alex")).queryByRole("button", { name: "Delete traveler" })).toBeNull();
   await click("Switch to Alexis", await group("Alexis"));
@@ -100,7 +98,6 @@ test("switching to another traveler asks first, moves no plan and can be undone 
   expect(await self()).toBe("Alex");
   await click("Switch to Alexis", await group("Alexis"));
   await click("Switch to Alexis");
-  // Your account's own name, told apart from the traveler Alex.
   await viewing("Alex M.");
   expect((await button("Undo")).hasAttribute("disabled")).toBe(true);
   expect((await mine()).trip).toEqual(before.trip);
@@ -293,7 +290,6 @@ test("deleting a traveler names their bookings, and a stale review starts over",
     await tick("Delete despite confirmed bookings");
   };
   await review();
-  // A friend's change arrives just before the deletion does.
   const renamed = { ...(await read()), title: "Kyoto again" };
   intercept((path, ask) => {
     if (path !== "/api/trips") return;
@@ -309,7 +305,6 @@ test("deleting a traveler names their bookings, and a stale review starts over",
   await closed();
   await gone(() => screen.queryByRole("button", { name: "Viewing itinerary: Amy" }));
   expect((await read()).travelers.map((t) => t.name)).not.toContain("Amy");
-  // Nothing brings somebody back.
   expect((await button("Undo")).hasAttribute("disabled")).toBe(true);
 });
 

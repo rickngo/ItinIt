@@ -48,7 +48,6 @@
   color: var(--muted);
 }
 
-/* The offline copy and view links reuse the agenda, without the planner's tools. */
 .read-only-trip {
   display: flex;
   flex-direction: column;

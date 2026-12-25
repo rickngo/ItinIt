@@ -17,7 +17,6 @@ import { RemoveDialog } from "../ui/RemoveDialog";
 import type { Planner } from "./usePlanner";
 import type { StayTarget } from "./useVisitPanels";
 
-/** A stay on the itinerary. It always shows the plan as it is, and saves one line at a time. */
 export function StayPanel({
   planner,
   target,
@@ -57,7 +56,7 @@ export function StayPanel({
 
   const save = (next: StayPlan, base: Trip) =>
     changeStay(saveStay(base, next.stay, next.added), base, id, {
-      shown: window.close,
+      afterShown: window.close,
       reopen: () => panels.switchTo({ kind: "stay", id, hotel, open: window.name, unsaved: next, base }),
     });
   const act = (next: StayPlan) =>
@@ -66,7 +65,6 @@ export function StayPanel({
     panels.switchTo();
     if (tab === "hotel") panelFocus.leaveStay();
   };
-  /** Starts a visit for arriving or leaving, at the hour planned for it. */
   function schedule(hotel: string, kind: "check-in" | "check-out", time?: string) {
     const arriving = kind === "check-in";
     panels.visit({
@@ -102,7 +100,6 @@ export function StayPanel({
             subcategory={details?.activity.subcategory}
             colors={colors}
             disabled={disabled}
-            // The name of a choice between hotels is the name of the one chosen, which has a page of its own.
             rename={details && (!several || shown) ? (title) => details.change({ title }) : undefined}
           />
         }

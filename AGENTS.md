@@ -17,11 +17,12 @@ For interface work, follow the [implementation guide](docs/implementation.md). R
 - **One job per file.** Split a file or function when it starts doing a second thing. Code files stay under 500 lines, except tests. The linter checks this.
 - **Reuse before writing.** Look for a component, hook or rule that already does it, and extend that.
 - **Remove what you replace.** Old code, styles and tests go in the same change.
+- **No comments by default.** Use clear names, and a test where one can catch the mistake. Comment only to warn about something the code can’t show. Fix causes, and ask Rick before any workaround.
 - **Test each bug fix.** Add a test that fails without the fix.
 
 ## Deciding what to do
 
-Never make decisions based on time, such as deadlines, the trip date or how long work takes. Choose what is best for the project.
+Never let time or effort decide, including deadlines, the trip date or how much work something takes. Choose the best solution, even if it means rewriting something. Fix bad code when you find it, and never leave it for later. If it is outside the task at hand, make it its own piece of work.
 
 ## Database rules
 

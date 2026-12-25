@@ -48,7 +48,6 @@ const sectionTitles = {
   hotel: "Saved hotels",
 };
 
-/** Saved activities, hotels and transport beside the calendar, or one kind of them in full. */
 export default function Library({
   trip,
   entries,
@@ -92,7 +91,6 @@ export default function Library({
   interestDisabled: boolean;
   trip: Trip;
   onEdit: (id: string) => void;
-  /** Opens a quick item for the itinerary, to be named. */
   onQuick: () => void;
   onAdd: (kind: Category) => void;
   colors: Palette;
@@ -256,7 +254,6 @@ export default function Library({
       toggle: toggle("category"),
     },
   ];
-  // Saved hotels in the Library sort by name only.
   const sortProps = {
     choices: groupActivities ? sortChoices() : sortChoices().slice(0, 1),
     value: groupActivities ? sort : "name",
@@ -338,7 +335,6 @@ export default function Library({
         onCompare={onCompareHotels}
       />
     );
-  // The Library's filters and order stay inside its search.
   const viewOptions = !mixed && (
     <div className="library-options">
       <FilterMenu {...filterProps} compact />

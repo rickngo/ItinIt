@@ -12,7 +12,6 @@ import { DeleteAccount } from "./DeleteAccount";
 import { ProfileAppearance } from "./ProfileAppearance";
 import type { TripsStore } from "./useTrips";
 
-/** Your name, home and look of the app, on every trip and device. */
 export function Profile({
   account,
   store,

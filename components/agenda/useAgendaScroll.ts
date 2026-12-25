@@ -3,7 +3,6 @@ import { onPhone, readableDays, timeGutter } from "../planner/workspaceLayout";
 import { dayHeaders, dayVisible, nearestDay, panelCover } from "./agendaViewport";
 import type { AgendaPlan } from "./useAgendaPlan";
 
-/** Where the calendar is scrolled to, and everything that moves it. */
 export function useAgendaScroll(
   plan: AgendaPlan,
   scrollRef: RefObject<HTMLDivElement | null>,
@@ -84,7 +83,6 @@ export function useAgendaScroll(
     const before = box.scrollLeft;
     const start = (h: HTMLElement) => h.offsetLeft - headers[0]!.offsetLeft;
     const room = box.clientWidth - timeGutter - panelCover(box);
-    // The earliest first column that still shows the whole day.
     const target =
       start(header) < before
         ? header
@@ -119,7 +117,6 @@ export function useAgendaScroll(
         const header = pinned.current.offsetHeight;
         const anytime = box.querySelector<HTMLElement>(".ag-anytime");
         const height = anytime?.offsetHeight ?? 0;
-        // Keep a short Anytime strip in sight without covering the working hours.
         const pin = workspaceAgenda && !onPhone() && height <= Math.min(90, box.clientHeight / 5);
         anytime?.style.setProperty("top", pin ? header + "px" : "auto");
         const reserved = header + height + (box.querySelector(".ag-clocks")?.clientHeight ?? 0);
@@ -197,7 +194,6 @@ export function useAgendaScroll(
     const box = scrollRef.current;
     if (!box || !reveal) return;
     const shown = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(reveal.day)}"]`);
-    // A day already in view stays where it is.
     const header = shown && box.clientWidth && dayVisible(box, shown) ? shown : alignDay(box, reveal.day);
     if (!header) return;
     const inset = parseFloat(box.style.scrollPaddingTop) || header.offsetHeight;
@@ -235,12 +231,10 @@ export function useAgendaScroll(
     });
   }
 
-  // Any other way of scrolling starts the next click from where the calendar is.
   function stopPaging() {
     paging.current = undefined;
   }
 
-  /** Remembers the position of each view, and tells the planner which day comes first. */
   function followScroll(box: HTMLElement) {
     if (list) previous.current.listTop = box.scrollTop;
     else previous.current.gridTop = box.scrollTop;

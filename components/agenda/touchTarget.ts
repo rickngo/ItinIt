@@ -1,12 +1,10 @@
 import type { AgendaItem } from "@/lib/model";
 import type { DropTarget } from "./useAgendaDrag";
 
-/** What a finger lifted: a plan on the calendar, or a saved activity or journey in the sidebar. */
 export type Lifted = { id: string; kind: "plan" | "activity" | "journey"; stay: boolean; plan?: AgendaItem };
 
 type Place = { list: boolean; planningStart: number; timeAtY: (column: Element, y: number) => number };
 
-/** The free time closest to the finger. In a list, time isn't a distance. */
 function nearestGap(day: Element, y: number) {
   let nearest: { minute: number; away: number } | undefined;
   for (const gap of day.querySelectorAll<HTMLElement>(".ag-gap")) {
@@ -17,7 +15,6 @@ function nearestGap(day: Element, y: number) {
   return nearest?.minute;
 }
 
-/** Where something held at this point would land. `offset` is how far below its top it was picked up. */
 export function touchTarget(
   { id, kind, stay, plan }: Lifted,
   { x, y, offset }: { x: number; y: number; offset: number },
@@ -38,7 +35,6 @@ export function touchTarget(
     journey || (plan?.kind === "visit" && plan.holds)
       ? undefined
       : under?.closest<HTMLElement>(".ag-region")?.dataset.agEntry;
-  // A parent activity's list of possible stops takes plans without a time.
   if (parentId && under?.closest(".ag-suggestions")) return { day, parentId, sourceId };
   return { day, minute, parentId, sourceId };
 }

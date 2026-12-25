@@ -4,15 +4,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { type ActivityInterest, loadActivityInterests, setActivityInterest } from "@/lib/cloud";
 import { message } from "../ui/message";
-import { hintDelay } from "../ui/Hints";
+import { hintDelayMs } from "../ui/Hints";
 import { useTooltip } from "../ui/useTooltip";
 
-export function useActivityInterest(
-  tripId: string,
-  viewer: string,
-  /** Changes when a friend marks or clears an interest. */
-  signal: number,
-) {
+export function useActivityInterest(tripId: string, viewer: string, signal: number) {
   const scope = JSON.stringify([tripId, viewer]);
   const [state, setState] = useState<{
     scope: string;
@@ -137,14 +132,12 @@ export function InterestButton({
   const others = people.filter((p) => p.userId !== viewer);
   const active = Boolean(current);
   const hasInterest = people.length > 0;
-  // The front heart is the viewer's toggle, including when it's outlined.
   const visibleOthers = others.slice(0, 3);
   const hiddenCount = others.length - visibleOthers.length;
 
-  // The names wait as long as every other hint.
   const wait = () => {
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setOpen(true), hintDelay);
+    timer.current = window.setTimeout(() => setOpen(true), hintDelayMs);
   };
   const close = () => {
     window.clearTimeout(timer.current);
@@ -229,7 +222,6 @@ export function InterestButton({
   );
 }
 
-/** The heart for one activity in a form or panel, with what went wrong with it. */
 export function InterestGroup({
   interest,
   activityId,

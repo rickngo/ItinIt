@@ -58,7 +58,6 @@ async function note() {
   await change("Notes", { [visitNotes]: notes });
 }
 
-/** Keep saves waiting. `answer` lets them through in turn, or fails the first of them. */
 function holdSaves() {
   let answer = (_: "save" | "fail") => {};
   const held = new Promise<"save" | "fail">((resolve) => (answer = resolve));
@@ -78,11 +77,9 @@ test("edits show at once, wait in line while a save is on its way and arrive in 
   const saves = holdSaves();
   await move(monday, thursday);
   await says(state, /Saving…/);
-  // The same visit moves again, and Undo takes back that second move, before anything is saved.
   await move(thursday, wednesday);
   await click("Undo");
   await card(thursday, "Morning coffee,");
-  // One at a time, so that a later edit can't overtake an earlier one.
   expect(saves.sent()).toBe(1);
   await saves.answer("save");
   await says(state, /^Saved$/);
@@ -128,7 +125,6 @@ test("a changed line shows at once, and can be tried again when its save fails",
   await note();
   await noWindow();
   await says(() => line("Notes"), notes);
-  // Another panel that was opened meanwhile stays.
   await user.click(await card(monday, "Kiyomizu-dera,"));
   await saves.answer("fail");
   await says(alert, "Couldn’t change Morning coffee. The server is full.");
@@ -219,7 +215,6 @@ for (const choice of ["Keep mine", "Use theirs"])
     await openLine("Notes");
     await fill(visitNotes, notes);
     const theirs = applyItem(await read(), { ...coffee, time: "08:30", endTime: "09:30" });
-    // Something else that a friend changed survives either way.
     theirs.visits.find((v) => v.id !== coffee.id && v.time.start.instant.startsWith("2027-04-05"))!.notes =
       "From a friend";
     await write(theirs);
@@ -279,7 +274,6 @@ test("a crash offers a way back to the saved plan, without the technical reason"
 });
 
 const drafts = ["Morning market", "Fan museum", "Picnic lunch"];
-/** Something new for a day, with a note, and not added yet. */
 async function draft(day: string, name: string) {
   await newActivity(day);
   await fill("Name", name, await panel());

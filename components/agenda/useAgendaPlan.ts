@@ -15,7 +15,6 @@ import { agendaScale, splitSpans, transportSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./useSeparatePlans";
 
-/** What the calendar shows: its plans, days, hours and column widths, and what the traveler may do. */
 export function useAgendaPlan(options: AgendaOptions, available: number) {
   const { now, onAdd, onEdit, onMove, onResize, readOnly, selection, settings, travelerId, trip } = options;
   const labels = useItineraryNames();

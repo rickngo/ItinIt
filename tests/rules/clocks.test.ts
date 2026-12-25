@@ -38,7 +38,6 @@ function trip(timeZone: string = tokyo, people: string[] = ["alex", "maya"]) {
 }
 
 type Stop = [date: string, time: string | undefined, zone: string];
-/** One leg of transport. Without times it only says on which day it leaves and arrives. */
 function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
   return {
     id: `${mode}-${date}-${from}`,
@@ -83,7 +82,6 @@ test("a booking in a zone that someone chose keeps its moment", () => {
   const move = leg(call, "Train", ["2027-06-13", "10:00", tokyo], ["2027-06-13", "12:00", bangkok]);
   const moved = find(ride(call, move), "Video call");
   expect(moved).toMatchObject({ date: "2027-06-15", time: "06:00", ticketTime: { start: ticketTime.start } });
-  // The same times without choosing a zone are simply that day at seven.
   const usual = plan(trip(), "Dinner", "2027-06-14", "19:00", booked);
   expect(find(usual, "Dinner")).toMatchObject({ date: "2027-06-14", time: "19:00", agendaZone: tokyo });
 });
@@ -97,7 +95,6 @@ test("any transport changes the clock, with or without times", () => {
   const clock = travelClock(ride(t, untimed));
   expect(zoneForClock(clock, out, "23:00")).toBe("Europe/London");
   expect(zoneForClock(clock, back, "00:00")).toBe("Europe/Paris");
-  // Paris and Amsterdam always show the same time, so there is nothing to point out.
   const same = leg(t, "Train", [out, "09:00", "Europe/Paris"], [out, "12:20", "Europe/Amsterdam"]);
   expect(clockChanges(travelClock(ride(t, same)))).toEqual([]);
 });
@@ -109,7 +106,6 @@ test("days before the first change use the time where it leaves from", () => {
   const flown = ride(early, flightOut(early));
   expect(travelClock(flown).first).toBe(toronto);
   expect(find(flown, "Pack")).toMatchObject({ date: "2027-06-10", time: "09:00", agendaZone: toronto });
-  // Nobody said where the taxi was, so it is at ten in Toronto and still before the flight.
   const cab = agendaItems(flown).find((i) => i.kind === "visit" && i.departure && i.title === "Taxi");
   expect(cab).toMatchObject({ time: "10:00", departure: { zone: toronto }, conflict: false });
   const chosen = ride(t, taxi);
@@ -125,7 +121,6 @@ test("everyone's calendar follows one traveler, and each plan is where its peopl
   t = plan(t, "Lunch", "2027-06-13", "12:00");
   const lunch = t.visits.find((v) => v.plan.kind === "activity" && !v.route)!;
   expect(lunch.time.start.zone).toBe(tokyo);
-  // Shared plans are read on the clock of whoever the calendar follows.
   expect(find(t, "Lunch", undefined, "alex")).toMatchObject({ time: "12:00", agendaZone: taipei });
   expect(find(t, "Lunch", undefined, "maya")).toMatchObject({ time: "12:00", agendaZone: tokyo });
   expect(find(t, "Lunch", "alex").agendaZone).toBe(taipei);
@@ -229,7 +224,6 @@ test("a view link follows the owner's transport, with or without times", () => {
   const flown = ride(plan(t, "Dinner", "2027-06-14", "19:00"), flight);
   const shared = (legs: object[]) => decodeSharedTrip({ ...flown, legs: [legs] }).clock;
   expect(shared([{ id: flight.id, counts: true }])).toEqual(travelClock(flown));
-  // Somebody else's flight doesn't move the owner's clock.
   expect(shared([{ id: flight.id, counts: false }])).toEqual({ first: tokyo, changes: [] });
   const pending = { arrivalDate: "2027-06-13", from: tokyo, zone: bangkok, flight: false };
   const untimed = shared([{ id: "later", counts: true, pending }]);

@@ -51,7 +51,6 @@ export function Accommodation({
   disabled: boolean;
   selected?: string;
   onEdit: (id: string) => void;
-  /** Moves a stay, or its first or last night. */
   onDates: (id: string, dates: Dates) => void;
   onAdd: (day: string, property?: string) => void;
   onDeparture: () => void;

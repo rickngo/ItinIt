@@ -16,7 +16,6 @@ import { VisitLines, type VisitWindowName } from "../visits/VisitLines";
 import type { Planner } from "./usePlanner";
 import type { PlacedTarget } from "./useVisitPanels";
 
-/** Something on the itinerary. It always shows the plan as it is, and saves one line at a time. */
 export function PlacedPanel({
   planner,
   target,
@@ -53,12 +52,10 @@ export function PlacedPanel({
   const options = entry.kind === "visit" ? entry.options : undefined;
   const option = options?.find((o) => o.id === opened);
   const title = option?.title ?? itemTitle(entry);
-  // A choice that is made has the name of what was chosen, which has a page of its own.
   const named = entry.kind !== "visit" || !entry.primaryOptionId || option;
   const activity = options && !option ? undefined : edits.find(option?.id ?? entry.activityId);
   const details = activity && savedDetails(trip, activity, edits);
 
-  /** Saves a change that has no window of its own to show an error in. */
   const change = (item: ItemDraft) =>
     void changeVisit(item, trip).catch((e: unknown) => report("change " + title, e));
   function changeHolds(holds: boolean) {
@@ -122,7 +119,7 @@ export function PlacedPanel({
             disabled={disabled}
             save={(item, base) =>
               changeVisit(item, base, {
-                shown: window.close,
+                afterShown: window.close,
                 reopen: () => panels.switchTo({ kind: "placed", id, open: window.name, unsaved: item, base }),
               })
             }

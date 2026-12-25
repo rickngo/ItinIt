@@ -1,4 +1,3 @@
-/** The entries that the agenda and the Library show, read from a trip. */
 import {
   bookingZoneKept,
   fixedByBooking,
@@ -35,7 +34,6 @@ export function activityVisit(trip: Trip, visit: TimedVisit) {
   );
 }
 
-/** Where something is, as its cards and rows show it. */
 export function areaLabel(region?: string, subRegion?: string) {
   return [region, subRegion].filter(Boolean).join(" · ");
 }
@@ -46,13 +44,11 @@ const byName = (names: string[]) =>
     .filter((name, i) => names.findIndex((other) => sameName(other, name)) === i)
     .toSorted((a, b) => a.localeCompare(b));
 
-/** The regions that something in the trip is in, by name. */
 export function regionNames(trip: Trip) {
   const used = new Set(trip.activities.map((a) => a.regionId));
   return byName(trip.regions.filter((r) => used.has(r.id)).map((r) => r.name));
 }
 
-/** The subregions in use under a region, by name. */
 export function subRegionNames(trip: Trip, region: string) {
   const ids = new Set(trip.regions.filter((r) => sameName(r.name, region)).map((r) => r.id));
   return byName(
@@ -60,7 +56,6 @@ export function subRegionNames(trip: Trip, region: string) {
   );
 }
 
-/** Whether a subregion belongs to the region it had, but not to the one it gets. */
 export function leavesSubRegion(trip: Trip, subRegion: string, from: string, to: string) {
   if (!subRegion.trim() || !from.trim() || sameName(from, to)) return false;
   return !subRegionNames(trip, to).some((name) => sameName(name, subRegion));
@@ -107,7 +102,6 @@ function onClock(range: TimeRange, zone: string): TimeRange {
   };
 }
 
-/** Everything on the itinerary, or on one traveler's. Without a traveler, `follows` is whose clock the calendar shows. A view link brings its `own`. */
 export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?: TravelClock): AgendaItem[] {
   // Every entry is compared with every other one, so read each time once.
   const spans = new Map<TimeRange, [number, number]>();
@@ -142,7 +136,6 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   );
   const clockOf = (person?: string) => (person && clocks.get(person)) || shared;
   const fixed = new Set(visibleVisits.filter(fixedByBooking));
-  /** When each flexible visit is on one clock, where that differs from the saved time. */
   function onOneClock(clock: TravelClock) {
     const schedule = new Map<string, TimeRange>();
     for (const v of visibleVisits) {
@@ -159,7 +152,6 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
       .filter(([person]) => !travelerId || person === travelerId)
       .map(([person, clock]) => [person, onOneClock(clock)] as const),
   );
-  /** The zone a visit happens in: the viewer's, or where most of the people at it are. */
   function zoneOf(v: TimedVisit, people: string[]) {
     const zoneFor = (person?: string) =>
       fixed.has(v)
@@ -301,7 +293,6 @@ export function isTimed(item: AgendaItem): item is VisitItem {
   return item.kind === "visit";
 }
 
-/** A visit, or anything for a day or a parent activity that has no time yet. */
 export function isPlacedActivity(item: AgendaItem): item is PlacedActivity {
   return item.kind === "visit" || item.kind === "idea";
 }

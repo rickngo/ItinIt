@@ -15,7 +15,6 @@ import { MenuChoice } from "../ui/MenuChoice";
 import { SplitDown, TrainPlus } from "../ui/toolIcons";
 import { ViewMenu } from "../ui/ViewMenu";
 
-/** What the desktop keeps in its header and toolbar, behind one button. */
 export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
   const { agenda, cloudEntry, colors, disabled, group, addJourney, show, tab, trip } = planner;
   const planning = disabled || group.active || agenda.review;

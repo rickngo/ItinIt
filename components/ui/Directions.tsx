@@ -1,6 +1,5 @@
 import { Navigation } from "lucide-react";
 
-/** Opens the place in Google Maps, which knows the way from here. */
 export function Directions({
   name,
   address,
@@ -10,7 +9,6 @@ export function Directions({
   name: string;
   address?: string;
   className: string;
-  /** Shows the icon alone. */
   icon?: boolean;
 }) {
   const query = encodeURIComponent([name, address].filter(Boolean).join(", "));

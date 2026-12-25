@@ -1,4 +1,3 @@
-/** Who takes part in what, and how they are named. */
 import {
   type Split,
   type TimedVisit,

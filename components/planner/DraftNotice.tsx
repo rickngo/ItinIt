@@ -2,7 +2,6 @@
 
 import type { Planner } from "./usePlanner";
 
-/** An unsaved form that is out of sight, with the way back to it. */
 export function DraftNotice({ planner }: { planner: Planner }) {
   const { draftLabel, otherDraft, paused, resume, setResumeId } = planner;
   return (

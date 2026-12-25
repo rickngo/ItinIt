@@ -5,7 +5,6 @@ import { subcategories } from "../ui/itemIcons";
 import { AreaField } from "./AreaField";
 import { type ActivityEdits, type Field, labels, type Values } from "./useActivityEdits";
 
-/** Where the fields read and write: the saved activity itself, or a form's draft. */
 export type FieldSource = {
   values: (activity: SavedActivity) => Values;
   change: (activity: SavedActivity, field: Field, value: string, complete?: boolean) => void;
@@ -111,7 +110,6 @@ export function ActivityField({
   );
 }
 
-/** What went wrong with an edit, and what can be done about it. */
 export function EditProblem({
   activity,
   edits,

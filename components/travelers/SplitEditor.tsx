@@ -4,7 +4,6 @@ import { NewPlan } from "./NewPlan";
 import { AttendanceDialog, EditPlans, MovePlans, PlansPreview, RemovePlan } from "./SplitModes";
 import { type SplitFormProps, useSplitForm } from "./useSplitForm";
 
-/** Everything about separate plans, one question at a time. */
 export default function SplitEditor(props: SplitFormProps) {
   const form = useSplitForm(props);
   const { initial, mode, path, visit } = form;

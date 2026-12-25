@@ -68,7 +68,6 @@ export default function Planner() {
   );
 }
 
-/** Opens the planner, unless the address names a trip that this account can't open. */
 function OpenTrip(props: PlannerProps) {
   const { account, cloud, store } = props;
   const [missing, setMissing] = useState(() => {
@@ -160,7 +159,6 @@ function Planning(props: PlannerProps) {
                     </div>
                   )}
                   <AgendaView planner={planner} />
-                  {/* On a phone the panel is a sheet. A tap beside it closes it like its own button. */}
                   {compact && sideOpen && <div className="panel-scrim" onClick={closeOpenPanel} />}
                   {selected && panel?.kind === "details" && (
                     <SavedPanel key={selected.id} planner={planner} activity={selected} target={panel} />

@@ -4,7 +4,6 @@ import { ListHeading } from "../ui/DetailLine";
 import { ItemIcon } from "../ui/ItemIcon";
 import { lookOf } from "../ui/items";
 
-/** What a parent activity holds. Each opens in the panel. */
 export function InsideList({
   inside,
   disabled,

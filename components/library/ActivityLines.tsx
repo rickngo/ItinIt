@@ -13,24 +13,20 @@ import type { Field } from "./useActivityEdits";
 
 export type ActivityWindow = "address" | "website" | "kind";
 
-/** The window that holds a field, to show what is wrong with it. */
 export const windowOf = (field?: Field): ActivityWindow | "notes" | undefined =>
   field === "duration" ? "kind" : field === "url" ? "website" : undefined;
 
 export type LineProps<Name extends string> = {
   details: ActivityDetails;
-  /** Whichever window is open, in a panel that can have others too. */
   window: Omit<OpenWindow<Name>, "name"> & { name?: string };
   disabled: boolean;
 };
 
-/** The hours a hotel keeps, in a few words. */
 export const policyLabel = ({ policyIn, policyOut }: { policyIn?: string; policyOut?: string }) =>
   [policyIn && "in from " + formatTime(policyIn), policyOut && "out by " + formatTime(policyOut)]
     .filter(Boolean)
     .join(", ");
 
-/** When a hotel lets people in and wants them out. */
 export function PolicyLine({ details, window, disabled }: LineProps<"times">) {
   const hours = policyLabel(details.values);
   return (
@@ -56,7 +52,6 @@ export function PolicyLine({ details, window, disabled }: LineProps<"times">) {
   );
 }
 
-/** A window that edits nothing but the activity itself. */
 function ActivityWindowForm({
   details,
   label,
@@ -192,7 +187,6 @@ export function KindLine({ details, window, disabled }: LineProps<"kind">) {
   );
 }
 
-/** The notes that every visit or stay shares. */
 export function NotesLine({ details, window, disabled }: LineProps<"notes">) {
   return (
     <DetailLine
@@ -208,7 +202,6 @@ export function NotesLine({ details, window, disabled }: LineProps<"notes">) {
   );
 }
 
-/** Every detail of a hotel itself, whether it is saved or new. */
 export function HotelLines(props: LineProps<ActivityWindow | "notes" | "times">) {
   return (
     <>

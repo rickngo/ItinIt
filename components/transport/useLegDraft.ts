@@ -10,24 +10,18 @@ export type JourneyWindowName = "when" | "route" | "kind" | "booking" | "travele
 export type JourneyWindowProps = {
   trip: Trip;
   legs: LegDraft[];
-  /** Whose panel this is. A new part is for the group that they are with. */
   person?: string;
-  /** Whether it is on the itinerary, where every change has to be complete. */
   placed: boolean;
-  /** Holds values that were never saved, from a save that failed or a drop on the calendar. */
   unsaved?: boolean;
-  /** What stands in the way of adding it, for the window that can change it. */
   wrong?: LegCheck;
   save: (legs: LegDraft[], base: Trip) => Promise<void> | void;
   saveMode: (mode: SavedActivity, remove: boolean, base: Trip) => Promise<Trip>;
   close: () => void;
 };
 
-/** The journey that these parts belong to, as it was saved. */
 export const journeyOf = (trip: Trip, legs: { id: string }[]) =>
   journeysFor(trip).find((journey) => journey.legs.some((l) => legs.some((leg) => leg.id === l.id)));
 
-/** What one window changes about a journey. Whatever arrives meanwhile, it keeps the plan it opened on. */
 export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDraft) {
   const { person, placed } = props;
   const [trip, setTrip] = useState(props.trip);
@@ -41,7 +35,6 @@ export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDr
     setLegs((all) => all.map((l) => (l.id === id ? update(l) : l)));
   };
 
-  /** What this window has to correct before it can close. */
   function check(next: LegDraft[], fields: LegField[]) {
     const before = inspectLegs(trip, original, person);
     for (const { error, field, plan, time, index } of inspectLegs(trip, next, person)) {
@@ -65,12 +58,10 @@ export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDr
     check: checks.find((c) => c.plan.id === id)!,
     dirty,
     change,
-    /** Changes every part. */
     changeAll: (patch: Partial<LegDraft>) => {
       setDirty(true);
       setLegs((all) => all.map((l) => ({ ...l, ...patch })));
     },
-    /** Saves a way of traveling for the whole trip, and uses it here. */
     async saveMode(mode: SavedActivity, remove: boolean, instead: SavedActivity) {
       setTrip(await props.saveMode(mode, remove, trip));
       setDirty(true);

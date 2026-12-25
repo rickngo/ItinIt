@@ -38,17 +38,13 @@ import {
 const day = sampleTrip.startDate;
 const bare: Trip = { ...sampleTrip, stays: [] };
 const nights = (n = 0) => [...document.querySelectorAll<HTMLElement>(`[data-night="${addDays(day, n)}"]`)];
-/** What a night says, with the hotel that covers it. */
 const night = (n = 0) => nights(n)[0]?.closest<HTMLElement>(".night-segment") ?? nights(n)[0];
 const openNight = async (n = 0) => user.click(within(nights(n)[0]).getAllByRole("button")[0]);
 const next = () => document.querySelector<HTMLButtonElement>(".gap-link");
-/** What a line of the panel says. */
 const said = async (name: Parameters<typeof line>[0]) =>
   (await line(name)).getAttribute("aria-label")!.replace(/^[^:]*: /, "");
-/** Name a new stay after a saved hotel. */
 const pickSaved = async (name: string) =>
   user.click(await within(await panel()).findByRole("option", { name }));
-/** One of several hotels, from their list in the panel. */
 const openHotel = async (name: string) =>
   user.click(
     within(await screen.findByRole("list", { name: "Hotels" })).getByRole("button", {
@@ -81,7 +77,6 @@ test("three hotels can be compared, and choosing one keeps the others and confir
     await done();
     await openHotel(name);
     const price = await openLine("Price");
-    // It starts with the currency of the others.
     expect((await field("Currency", price)).value).toBe("JPY");
     await fill("Price", i ? "21000" : "18000", price);
     await select("Rate", "nightly", price);
@@ -89,7 +84,6 @@ test("three hotels can be compared, and choosing one keeps the others and confir
     await click(/^Comparing/, await panel());
   }
   expect(options()).toHaveLength(3);
-  // 18,000 a night, for two nights.
   await says(() => screen.getByLabelText("Compare hotels", { selector: "section" }), /36,000/);
   await add();
   await says(() => night(), /Comparing · 3 options/);
@@ -100,7 +94,6 @@ test("three hotels can be compared, and choosing one keeps the others and confir
   await says(() => dialog("Change a booked stay?"), /Your booking won’t change/);
   await click("Confirm move");
   await says(() => night(), /Garden Hotel/);
-  // The dates and prices of the confirmation stay what they were.
   const dates = await openLine("Dates");
   await fill("Check-in", "2027-04-07", dates);
   expect((await field("Checkout", dates)).value).toBe("2027-04-09");
@@ -264,9 +257,7 @@ test("two reservations at one hotel stay separate, from every place that opens t
   validateTrip(t);
   await start(t);
   expect(document.querySelectorAll(".night-strip ol")).toHaveLength(2);
-  // Every night names its hotel, on both sides of the week's end.
   for (const n of [1, 4, 5, 6, 7, 8]) expect(nights(n)[0].textContent).toContain("Hana House");
-  // One reservation ends as the next begins.
   const checkout = (n: number) => nights(n)[0].querySelector(".night-checkout")?.textContent!.trim();
   expect([1, 5, 9].map(checkout)).toEqual([undefined, "Hana House", "Hana House"]);
   const bookings = [...document.querySelectorAll<HTMLElement>(".hotel-reservations button")];
@@ -297,7 +288,6 @@ test("the next night without a stay moves on, wraps, skips what needs none and d
     await visit(n);
     await click("Cancel", await panel());
   }
-  // The last stop was the first night, so the second is next.
   for (const n of [1, 2, 0]) {
     await says(next, "May " + (5 + n));
     await visit(n);
@@ -345,7 +335,6 @@ test("saved hotels can be grouped, searched and compared together for one stay",
   await choose("Group", "None");
   await reload();
   await click("Stays");
-  // The Activities page has a choice of its own.
   await button("Group");
   expect(regions()).toEqual([]);
   await click("Compare");
@@ -417,7 +406,6 @@ test("a hotel leaves the comparison, and the one that is left is where the stay 
   await fill("Hotel", "Bay House");
   await done();
   await noWindow();
-  // The planned hotel stays chosen, and its booking stays with it.
   await says(() => night(), /Hana House/);
   await openHotel("Bay House");
   await click("Remove from comparison", await panel());

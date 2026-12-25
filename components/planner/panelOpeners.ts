@@ -15,7 +15,6 @@ import type { Overlay } from "./overlay";
 import type { PlannerTab } from "./usePlanner";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 
-/** Opens the form, panel or dialog for something on the trip. */
 export function panelOpeners({
   trip,
   entries,
@@ -33,7 +32,6 @@ export function panelOpeners({
   entries: AgendaItem[];
   tab: PlannerTab;
   travelerId: string;
-  /** Who a new journey is for. A plan without travelers has nobody to assign. */
   planningFor: { id: string };
   workingDay: string;
   group: Selection;
@@ -42,7 +40,6 @@ export function panelOpeners({
   setError: (error: null) => void;
   setResult: (text: string) => void;
 }) {
-  /** Starts a stay from this night on, at a saved hotel or one that is still to be named. */
   function addStay(day: string, hotel?: string, candidates?: string[]) {
     panels.visit({
       kind: "item",
@@ -70,7 +67,6 @@ export function panelOpeners({
     if (m.kind === "item") return panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
     open(m);
   };
-  /** Opens transport on the itinerary, at one of its parts. A drop on the calendar says when it leaves. */
   function openJourney(journey: Journey, part?: string, drop?: { day: string; time: string }) {
     if (group.active) group.cancel();
     setError(null);
@@ -106,7 +102,6 @@ export function panelOpeners({
     else if (item.kind === "stay") panels.switchTo({ kind: "stay", id });
     else panels.switchTo({ kind: "placed", id });
   };
-  /** Opens the time of an entry, with one that was tried and overlaps something. */
   const adjust = (visit: ItemDraft) => {
     if (entries.some((item) => item.id === visit.id))
       panels.switchTo({ kind: "placed", id: visit.id, open: "when", unsaved: visit });

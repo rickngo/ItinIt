@@ -42,7 +42,6 @@ const sizes = {
   status: "minmax(140px,1.1fr)",
 };
 
-/** The full list of saved activities, with search, grouping, columns and editing in place. */
 const nothing = new Set<string>();
 
 export default function ActivityCollection({
@@ -186,7 +185,7 @@ export default function ActivityCollection({
     interestDisabled,
     disabled,
     visible,
-    field,
+    groupedBy: field,
     matching,
     bulkIds,
     editing,

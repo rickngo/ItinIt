@@ -1,4 +1,3 @@
-/** The rules every saved trip follows. */
 import { addDays, formatDate } from "./dates";
 import { pendingArrival } from "./journeys";
 import { attendees, visitPath } from "./people";
@@ -6,7 +5,6 @@ import { type Collection, collections, type Trip, tripSchema } from "./schema";
 import { clockFields, fitsSplit, localEndpoint, timeOverlaps } from "./time";
 import { stayOptions } from "./trip";
 
-/** A visit in separate plans no longer fits their time. */
 export class SplitWindowError extends Error {
   constructor() {
     super("Keep this visit in the split window, adjust the split or share the visit with everyone first.");

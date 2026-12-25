@@ -1,4 +1,3 @@
-/** Transport journeys and saved ways of getting around. */
 import {
   type Route,
   type Journey,

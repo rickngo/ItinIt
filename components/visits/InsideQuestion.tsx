@@ -2,7 +2,6 @@ import { formatDate, formatTime, type ItemDraft, type PlacedActivity } from "@/l
 import { canUnplan } from "@/lib/planning";
 import { Dialog } from "../ui/Dialog";
 
-/** Where the activities inside go when their parent becomes a single activity. */
 export function InsideQuestion({
   inside,
   close,

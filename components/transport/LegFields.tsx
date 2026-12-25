@@ -60,7 +60,6 @@ function ZoneField({ draft, end }: { draft: LegDraftState; end: "start" | "end" 
   );
 }
 
-/** When a part leaves and arrives, or how long a walk takes. */
 export function TimeFields({ draft }: { draft: LegDraftState }) {
   const { leg: l, change } = draft;
   const { time, connection } = draft.check;
@@ -192,7 +191,6 @@ const locations: Record<string, [string, string]> = {
   Walking: ["Start walking at", "Walk to"],
 };
 
-/** Where a part starts and ends. An airport says its time zone, unless it isn't known here. */
 export function RouteFields({ draft }: { draft: LegDraftState }) {
   const { leg: l, change } = draft;
   const type = l.mode.subcategory ?? "";

@@ -1,4 +1,3 @@
-/** Days and clock times as text, without time zones. */
 const DAY_MS = 86_400_000;
 
 // UTC arithmetic keeps a calendar day independent of DST and the viewer's zone.

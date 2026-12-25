@@ -1,7 +1,6 @@
 import type { Trip } from "@/lib/model";
 import type { PlanMode } from "../travelers/useSplitForm";
 
-/** The one dialog that is open over the planner. */
 export type Overlay =
   | {
       kind: "split";

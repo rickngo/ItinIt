@@ -10,7 +10,6 @@ import { policyLabel } from "../library/ActivityLines";
 import { useWide } from "../ui/useMedia";
 import type { StayPlan } from "./stayPlan";
 
-/** The hotels of an open stay side by side, above the saved ones on the Stays page. */
 export function StayComparison({
   plan: { stay },
   place,
@@ -21,7 +20,6 @@ export function StayComparison({
   choose,
 }: {
   plan: StayPlan;
-  /** Where the page keeps room for it. */
   place: HTMLElement;
   active?: string;
   disabled: boolean;
@@ -32,12 +30,10 @@ export function StayComparison({
   const chosen = stay.comparing ? undefined : stay.activityId;
   const wide = useWide();
   const section = useRef<HTMLElement>(null);
-  // Reveal it once, without moving the keyboard out of the panel.
   useEffect(() => {
     const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: "nearest" }));
     return () => cancelAnimationFrame(frame);
   }, [wide]);
-  // Under a panel that covers the page, its list of hotels does the same.
   if (!wide) return null;
   return createPortal(
     <section ref={section} className="stay-comparison" aria-label="Compare hotels">

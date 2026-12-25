@@ -7,7 +7,6 @@ import { message } from "../ui/message";
 import type { TripsStore } from "./useTrips";
 import { Opening, OtherAccount, SignIn, Unavailable, Welcome } from "./Welcome";
 
-/** Shows the app, or first the invite link that was opened. */
 export function Invited({ store, children }: { store: TripsStore; children: ReactNode }) {
   const [token, setToken] = useState(askedInvite);
   if (!token) return children;

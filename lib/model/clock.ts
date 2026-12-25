@@ -1,25 +1,19 @@
-/** Which time zone the calendar is in, and when transport changes it. */
 import { transportLeg } from "./journeys";
 import type { JourneyLeg, TimedVisit, TimeRange, Trip } from "./schema";
 import { clockFields, differentTicketTime, instantAt, localEndpoint } from "./time";
 
-/** The moment a leg brings its passengers into another time zone. */
 export type ZoneChange = {
   leg: string;
   instant: string;
   zone: string;
-  /** Where the leg leaves from. */
   from: string;
   flight: boolean;
-  /** An untimed leg counts from the start of its arrival day. */
   timed: boolean;
 };
 
 export type TravelClock = { first: string; changes: ZoneChange[] };
 
-/** Where a leg arrives. Without times it only knows the day. */
 type Arrival = Pick<ZoneChange, "leg" | "from" | "zone" | "flight"> & {
-  /** Whether the traveler is on it. */
   counts: boolean;
 } & ({ instant: string } | { arrivalDate: string });
 
@@ -32,7 +26,6 @@ function arrivalOf(trip: Trip, link: JourneyLeg, counts: boolean): Arrival {
   return { leg: id, counts, flight, from: departureZone, zone: arrivalZone, arrivalDate };
 }
 
-/** The clock that these journeys give, each a list of legs in order. */
 function clockOf(journeys: Arrival[][], timeZone: string): TravelClock {
   const changes: ZoneChange[] = [];
   for (const journey of journeys) {
@@ -56,10 +49,6 @@ function standalone(trip: Trip, linked: { id: string }[]) {
   return trip.visits.filter((v) => v.route && v.plan.kind === "activity" && !known.has(v.id));
 }
 
-/**
- * The clock of one traveler, or the one that every traveler shares. Only transport
- * changes it. Before the first change it shows the time where that leg leaves from.
- */
 export function travelClock(trip: Trip, person?: string, without?: ReadonlySet<string>): TravelClock {
   const counts = ({ id, travelerIds }: JourneyLeg) =>
     !without?.has(id) && (!travelerIds || (!!person && travelerIds.includes(person)));
@@ -71,14 +60,12 @@ export function travelClock(trip: Trip, person?: string, without?: ReadonlySet<s
   );
 }
 
-/** What a view link says about transport: whether the owner is on it, and when it has no times. */
 export type SharedLeg = {
   id: string;
   counts: boolean;
   pending?: Pick<Arrival, "from" | "zone" | "flight"> & { arrivalDate: string };
 };
 
-/** The owner's clock on a view link, which has no travelers. */
 export function sharedClock(trip: Trip, journeys: SharedLeg[][]): TravelClock {
   const shown = new Set(trip.visits.map((v) => v.id));
   const read = ({ id, counts, pending }: SharedLeg): Arrival[] => {
@@ -107,19 +94,16 @@ export function zoneForClock({ first, changes }: TravelClock, date: string, time
   return first;
 }
 
-/** The zone before a change. */
 export function zoneBefore(clock: TravelClock, change: ZoneChange) {
   return clock.changes[clock.changes.indexOf(change) - 1]?.zone ?? clock.first;
 }
 
-/** The changes worth showing: every landing, and other arrivals where the time is different. */
 export function clockChanges(clock: TravelClock) {
   return clock.changes.filter(
     (change) => change.flight || clocksDiffer(change.instant, zoneBefore(clock, change), change.zone),
   );
 }
 
-/** The same day and hours on another zone's clock. */
 export function inZone(range: TimeRange, zone: string): TimeRange {
   if (range.start.zone === zone && range.end.zone === zone) return range;
   const { date, time, endTime } = clockFields(range);
@@ -137,7 +121,6 @@ export function inZone(range: TimeRange, zone: string): TimeRange {
   return moved;
 }
 
-/** Whether two zones show different times at one moment. */
 export function clocksDiffer(instant: string, a: string, b: string) {
   if (a === b) return false;
   const [one, other] = [a, b].map((zone) => localEndpoint({ instant, zone }));
@@ -152,7 +135,6 @@ export function bookingZoneKept(
   return !!ticketTime && (!!zoneChosen || ticketTime.start.zone !== visit.time.start.zone);
 }
 
-/** A visit planned for exactly when it is booked, in a zone of the booking's own. It keeps its moment. */
 export function fixedByBooking(visit: TimedVisit) {
   return visit.bookings.some(
     (b) => bookingZoneKept(visit, b) && !differentTicketTime(b.ticketTime!, visit.time),

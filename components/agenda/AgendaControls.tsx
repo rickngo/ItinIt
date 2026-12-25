@@ -4,7 +4,6 @@ import type { Palette } from "../ui/CategoryColors";
 import type { Controls } from "./AgendaSettings";
 import { ViewSettings } from "./ViewSettings";
 
-/** Focus, the view settings and the switch between grid and list. */
 export function AgendaControls({
   settings: s,
   colors,

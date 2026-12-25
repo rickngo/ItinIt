@@ -129,10 +129,8 @@ test("a parent activity card grows upward to show its name while everything else
   await page.mouse.move(box.x + 62, y);
   await expect(heading).toBeVisible();
   await expect(heading).toContainText("Explore Gion");
-  // Only a card that is being dragged is faded.
   await expect(heading).toHaveCSS("opacity", "1");
   expect(await others()).toEqual(before);
-  // One frame holds the title and the stops, and ends where the card ends.
   await expect
     .poll(async () => (await frame.boundingBox())!.y)
     .toBeCloseTo((await heading.boundingBox())!.y, 0);
@@ -163,7 +161,6 @@ test("one press anywhere on a parent activity opens it", async ({ page }) => {
     await button(page, "Close panel").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
-  // With Ctrl it is selected, like any other card.
   await parent.click({ position: free, modifiers: ["ControlOrMeta"] });
   await expect(parent.getByRole("button", { name: /^Explore Gion,/, includeHidden: true })).toHaveAttribute(
     "aria-pressed",
@@ -195,7 +192,6 @@ test("visits inside a parent activity use its width, and share it when they over
 test("a click on free time plans at that time, also in the smallest gap", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);
-  // The empty grid offers the slot that was clicked.
   const four = page.locator(".ag-tick").getByText("4 PM", { exact: true });
   await four.scrollIntoViewIfNeeded();
   const [line, column] = [(await four.boundingBox())!, (await day(page, "2027-04-07").boundingBox())!];
@@ -300,7 +296,6 @@ test("a visit under its panel comes into view, then the calendar returns", async
   await expect.poll(left).toBe(start);
   expect(await covered.boundingBox()).toEqual(place);
 
-  // Saving leaves the calendar where it is.
   await covered.click();
   await expect.poll(left).toBeGreaterThan(start);
   await change(page, "Notes", { [visitNotes]: "Bring water" });
@@ -330,7 +325,6 @@ test("the day and hour in view stay for another traveler, section or visit", asy
   await page.reload();
   await expect(viewer(page)).toHaveText("Maya");
   await expect(tuesday).toHaveAttribute("data-working", "true");
-  // Another window starts with yourself.
   const other = await context.newPage();
   await open(other);
   await expect(viewer(other)).toHaveText("Alex");
@@ -357,7 +351,6 @@ test("reopening the sidebar returns to the same first day", async ({ page }) => 
   await button(page, "Next day").click();
   await expect(start).toHaveAttribute("data-working", "true");
   const place = await start.boundingBox();
-  // Without the sidebar the whole trip fits, so the calendar can't scroll.
   await button(page, "Collapse sidebar").click();
   await expect(button(page, "Next day")).toBeDisabled();
   await button(page, "Show sidebar").click();
@@ -368,7 +361,6 @@ const dayLabel = (page: Page, day: string) => page.locator(`[data-ag-header="${d
 const dayWindow = (page: Page) => page.locator(".day-places:popover-open");
 const dayAgenda = (page: Page) => page.locator('.day-places[data-view="agenda"]:popover-open');
 
-/** How far the window's first name and arrow are from the label's own. */
 async function drift(page: Page, day: string) {
   const at = async (target: Locator) => {
     const box = (await target.boundingBox())!;
@@ -377,7 +369,6 @@ async function drift(page: Page, day: string) {
   const [label, open] = [dayLabel(page, day), dayWindow(page)];
   const name = label.locator("span").first();
   const pairs = [[await at(name), await at(open.locator("li > span").first())]];
-  // A name cut short on the label shows in full in the window, which moves its arrow along.
   if (await name.evaluate((el) => el.scrollWidth <= el.clientWidth))
     pairs.push([await at(label.locator("svg")), await at(open.locator(".day-areas svg"))]);
   return Math.max(...pairs.flatMap(([from, to]) => from!.map((n, i) => Math.abs(n - to![i]!))));
@@ -396,11 +387,9 @@ test("a day's areas show on hover and grow into its plans without moving", async
   await expect(list.getByRole("button", { name: /Kiyomizu-dera/ })).toBeVisible();
   await expect.poll(async () => (await list.boundingBox())!.width).toBe(340);
   expect(await drift(page, day)).toBeLessThan(1);
-  // Another day's areas wait until this agenda closes.
   await dayLabel(page, "2027-04-08").hover();
   await expect(list).toHaveCount(1);
   await expect(dayAgenda(page)).toHaveCount(1);
-  // A second click on the names goes back to them.
   await list.locator("li > span").first().click();
   await expect(dayAgenda(page)).toHaveCount(0);
   await expect(list).toHaveCount(1);
@@ -426,7 +415,6 @@ test("a day's window follows its day and stays inside the screen", async ({ page
   await expect.poll(async () => (await label.boundingBox())!.x).toBeLessThan(before - 50);
   await expect.poll(() => drift(page, "2027-04-06")).toBeLessThan(1);
   await page.keyboard.press("Escape");
-  // The last day at the right edge, on a screen too short for the whole list.
   await page.setViewportSize({ width: 1200, height: 340 });
   await page.locator(".ag-scroll").evaluate((box) => (box.scrollLeft = box.scrollWidth));
   for (const day of ["2027-04-10", "2027-04-09", "2027-04-08"]) {

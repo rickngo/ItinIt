@@ -3,10 +3,8 @@ import { type CloudTrip, loadPhotos, type Photos } from "@/lib/cloud";
 
 const none: Photos = { photos: {}, travelers: {} };
 
-/** The photos of everyone on the account's trips. Until they load, and if they can't, initials show. */
 export function usePhotos(accountId: string | undefined, trips: CloudTrip[] | undefined, signal: number) {
   const [state, setState] = useState<{ account?: string; loaded: Photos }>({ loaded: none });
-  // Somebody who joins or changes traveler brings a photo along.
   const people = JSON.stringify(trips?.map((c) => [c.trip.id, c.access.selfId, c.access.linkedIds]));
   const asked = useRef(0);
   const load = useCallback(async () => {
@@ -20,7 +18,6 @@ export function usePhotos(accountId: string | undefined, trips: CloudTrip[] | un
   return {
     load,
     own: accountId ? photos[accountId] : undefined,
-    /** By traveler ID, for one trip. */
     on: useCallback(
       (tripId: string) => {
         const found = new Map<string, string>();

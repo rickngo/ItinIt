@@ -16,7 +16,6 @@ import { visitBookingLabel } from "./AgendaCard";
 import { clockLabel, type Positioned, rangeLabel, type Span } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
-/** Everything a visit's card says, also as the one label that screen readers get. */
 export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
   const { cards, interest, labels, onEdit, overview, selfId, trip } = agenda;
   const { clock, clockChanges } = agenda;
@@ -24,10 +23,8 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
   const landing = span.endpoint === "arrival";
   const shownTime =
     landing && item.arrival ? formatTime(localEndpoint(item.arrival).time) : rangeLabel(span.start, span.end);
-  // Three days on a phone leave room for the start alone. The label still says the whole time.
   const narrow = agenda.settings.phone && !agenda.list && agenda.settings.days !== "1";
   const cardZone = landing ? item.arrival?.zone : item.agendaZone;
-  // Someone is elsewhere, so the calendar around this plan shows another time.
   const elsewhere =
     !item.departure &&
     clocksDiffer(
@@ -59,7 +56,6 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
         : item.location;
   const mismatch = !!item.mismatchedBookings[0]?.ticketTime;
   const bookingLabel = visitBookingLabel(item);
-  // Nobody can be interested in a quick item.
   const people = item.itineraryOnly
     ? undefined
     : (interest?.get(item.activityId)?.map((person) => person.name) ?? []);
@@ -109,7 +105,6 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
     bookingLabel,
     mismatch,
     people,
-    // The initials beside separate plans already say who goes.
     participants: overview || item.unusualAttendance ? participants : undefined,
     leg,
     landing,

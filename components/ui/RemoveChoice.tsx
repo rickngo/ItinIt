@@ -4,7 +4,6 @@ import { useState } from "react";
 import { RemoveLine } from "./DetailLine";
 import { RemoveDialog } from "./RemoveDialog";
 
-/** Takes one alternative away. It asks first when a booking would go with it. */
 export function RemoveChoice({
   words,
   name,

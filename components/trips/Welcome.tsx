@@ -86,7 +86,6 @@ export function OtherAccount() {
   );
 }
 
-/** The address names a trip that is deleted, or that this account was never invited to. */
 export function MissingTrip({
   account,
   store,
@@ -96,7 +95,6 @@ export function MissingTrip({
   store: TripsStore;
   leave: () => void;
 }) {
-  // An invitation opens the trip by itself, since nothing here can be disturbed.
   const { incoming, apply } = store;
   useEffect(() => {
     if (!incoming) return;

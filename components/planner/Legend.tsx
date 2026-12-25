@@ -3,7 +3,6 @@
 import type { Palette } from "../ui/CategoryColors";
 import { categoryNames } from "../ui/items";
 
-/** What each category color stands for. */
 export function CategoryKey({ colors }: { colors: Palette }) {
   return (
     <ul className="legend-categories" aria-label="Category key">

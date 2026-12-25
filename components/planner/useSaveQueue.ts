@@ -76,9 +76,7 @@ export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin"
 
   return {
     run,
-    /** A dialog is waiting for its save. */
     busy,
-    /** Any save is on its way, also in the background. */
     writing,
     shown: (trip: Trip) => ahead[trip.id] ?? trip,
     /** What the next edit builds on, also between an edit and the next render. */

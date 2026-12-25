@@ -6,10 +6,8 @@ import { ACTIVITY_DRAG_TYPE, draggedActivity } from "../agenda/agendaDrag";
 import { checkInNotes, CheckOuts, NightCopy, stayTitle } from "./NightCopy";
 
 export type Night = ReturnType<typeof coverage>[number];
-/** The stay being dragged, by its first or last night or as a whole. */
 export type NightDrag = { stay: HotelStay; edge: "start" | "end" | "move"; day: string };
 
-/** The edge of a stay, for changing its first or last night. */
 function NightHandle({ edge, grab }: { edge: "start" | "end"; grab: (event: DragEvent) => void }) {
   return (
     <span
@@ -23,7 +21,6 @@ function NightHandle({ edge, grab }: { edge: "start" | "end"; grab: (event: Drag
   );
 }
 
-/** One night: a stay that can be dragged to other dates, or a place to add one. */
 export function NightCell({
   day,
   night,
@@ -41,7 +38,6 @@ export function NightCell({
   day: string;
   night: Night;
   stay?: HotelStay;
-  /** Hotels to mark as checked out of on this day. */
   checkOuts: string[];
   trip: Trip;
   disabled: boolean;

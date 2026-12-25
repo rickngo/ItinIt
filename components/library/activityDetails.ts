@@ -10,18 +10,15 @@ import {
   valuesToItem,
 } from "./useActivityEdits";
 
-/** What is known about an activity itself, whichever visit it is looked at from. */
 export type ActivityDetails = {
   trip: Trip;
   activity: SavedActivity;
   values: Values;
   change: (changes: Partial<Values>) => void;
-  /** A wrong value waits here with its error, so that it can be corrected later. */
   keepsMistakes: boolean;
   wrong?: Field;
 };
 
-/** The details of a saved activity, which save by themselves. */
 export function savedDetails(trip: Trip, activity: SavedActivity, edits: ActivityEdits): ActivityDetails {
   return {
     trip,
@@ -38,7 +35,6 @@ export function savedDetails(trip: Trip, activity: SavedActivity, edits: Activit
   };
 }
 
-/** What is entered about an activity that doesn’t exist yet, which stays in its draft. */
 export function draftDetails(
   trip: Trip,
   draft: ItemDraft,
@@ -54,7 +50,6 @@ export function draftDetails(
   };
 }
 
-/** What a window changes about an activity, until it is done. */
 export function useDetailsDraft(details?: ActivityDetails) {
   const [changes, setChanges] = useState<Partial<Values>>({});
   const [problem, setProblem] = useState<{ message: string; field: Field }>();
@@ -70,7 +65,6 @@ export function useDetailsDraft(details?: ActivityDetails) {
     },
     draft: () => ({ invalid: problem?.field ?? details!.wrong }),
   };
-  /** Hands the changes over, unless one is wrong and has to be corrected here. */
   function commit(leaving: boolean) {
     if (!details || !Object.keys(changes).length) return true;
     const wrong = problemWith(details.activity.kind, { ...details.values, ...changes }, changes);

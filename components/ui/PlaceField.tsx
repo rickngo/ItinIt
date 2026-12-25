@@ -4,10 +4,8 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { Place } from "@/lib/model";
 import { SuggestField } from "./SuggestField";
 
-/** "Kyoto, Japan" */
 export const placeName = ({ name, area }: Place) => (area ? name + ", " + area : name);
 
-/** A place, as free text or picked from the suggestions, which know its time zone. */
 export function PlaceField({
   label,
   field,
@@ -23,7 +21,6 @@ export function PlaceField({
   placeholder?: string;
   onType: (value: string) => void;
   onPick: (place: Place) => void;
-  /** The field was left with a place written out in full, without picking it. */
   onRecognize: (place: Place) => void;
 }) {
   // Only what is typed gets suggestions, never the text a form opens with.

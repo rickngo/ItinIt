@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 
-/** A row in a menu. Choosing it closes the menu first. */
 export function MenuChoice({
   mark,
   chosen,
@@ -9,9 +8,7 @@ export function MenuChoice({
   choose,
   children,
 }: {
-  /** What stands before the words. */
   mark: ReactNode;
-  /** For a choice among several. The chosen one has a tick. */
   chosen?: boolean;
   disabled?: boolean;
   choose: () => void;

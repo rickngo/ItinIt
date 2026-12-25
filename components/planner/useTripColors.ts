@@ -15,7 +15,6 @@ function readColors(value: string | null): Palette {
   }
 }
 
-/** The category colors of the theme, with the ones this traveler changed for this trip. */
 export function useTripColors(colorKey: string, design: Design) {
   const stored = useStored(colorKey);
   const personalColors = useMemo(() => readColors(stored.value), [stored.value]);

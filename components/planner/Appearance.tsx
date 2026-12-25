@@ -37,10 +37,6 @@ function keepOnDevice({ design, dark, illustration }: Preferences) {
 
 const never = () => () => {};
 
-/**
- * The look of the app. This device keeps the last one, for before the account has loaded and
- * for pages without one. A look chosen on another device replaces it when the account opens.
- */
 export function useAppearance(account: Account | null) {
   const [chosen, setValue] = useState<Preferences>();
   // The server can't read this device, so the first render uses the defaults.

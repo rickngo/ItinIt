@@ -14,10 +14,6 @@ type Filters = { facets: FacetList; clear: () => void };
 
 const filterCount = (facets: FacetList) => facets.reduce((sum, f) => sum + f.chosen.length, 0);
 
-/**
- * Fields on the left and the choices of one field on the right, so moving between
- * fields never changes the window's size.
- */
 function FilterPanes({ facets, clear }: Filters) {
   const id = useId();
   const [picked, pick] = useState("");
@@ -88,7 +84,6 @@ function FilterPanes({ facets, clear }: Filters) {
   );
 }
 
-/** The Library shows only the icon in its search. */
 export function FilterMenu({ compact = false, ...props }: Filters & { compact?: boolean }) {
   return (
     <ViewMenu

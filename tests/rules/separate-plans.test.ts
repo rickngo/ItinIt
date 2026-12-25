@@ -128,7 +128,6 @@ test("everyone is in exactly one plan per period", () => {
   expect(split.paths.flatMap((p) => p.travelerIds).sort()).toEqual([...ids].sort());
   const third = planSeparately(apart, { ...plan, forId: "Sam", joining: ["Sam"] });
   expect(third.splits[0].paths.flatMap((p) => p.travelerIds).sort()).toEqual([...ids].sort());
-  // Lee is the last one in the original plan.
   expect(() => planSeparately(third, { ...plan, forId: "Lee", joining: ["Lee"] })).toThrow(/at least one/);
   const twice = structuredClone(apart);
   twice.splits[0].paths[0].travelerIds.push(ids[0]);

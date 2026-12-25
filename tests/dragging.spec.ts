@@ -64,7 +64,6 @@ test("a drop leaves the calendar where it is, also while it is being saved", asy
       sourcePosition: { x: 12, y: 8 },
       targetPosition: { x: 95, y: 22 },
     });
-    // The visit is in its new place while the save is still on its way.
     await expect(page.locator(".save-state")).toContainText("Saving…");
     await expect(day(page, "2027-04-08").locator(".ag-event").filter({ hasText: name })).toBeVisible();
     await expect(scheduled).toHaveCount(0);
@@ -139,7 +138,6 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
   await page.mouse.down();
   await cells.nth(1).hover();
   await cells.nth(1).hover();
-  // Only the cell under the card is marked.
   await expect(cells.nth(1)).toHaveAttribute("data-drop", "true");
   await expect(page.locator('.ag-strip-cell[data-drop="true"], .ag-column.ag-over')).toHaveCount(1);
   await page.mouse.up();
@@ -318,7 +316,6 @@ test("dragging an edge resizes a visit and a separate plan, and names what it ov
   const second = (await visit(page, "Kiyomizu-dera").boundingBox())!;
   expect(first.x + first.width).toBeLessThanOrEqual(second.x);
 
-  // A booking is named before the drop, and asks first.
   const booked = button(page, "Resize Pottery studio visit");
   await booked.scrollIntoViewIfNeeded();
   const end = (await booked.boundingBox())!;
@@ -326,7 +323,6 @@ test("dragging an edge resizes a visit and a separate plan, and names what it ov
   await page.mouse.down();
   await page.mouse.move(end.x + 10, end.y + 3 + hour, { steps: 8 });
   await expect(page.locator(".ag-feedback")).toContainText("Booked");
-  // Escape puts it back. Letting go then neither asks nor opens the visit.
   await page.keyboard.press("Escape");
   await expect(page.locator(".ag-feedback")).toHaveCount(0);
   await page.mouse.up();

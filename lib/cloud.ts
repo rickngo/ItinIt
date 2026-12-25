@@ -34,7 +34,6 @@ export interface ActivityInterest {
 }
 
 export class CloudConflictError extends Error {
-  /** The trip as it now stands, once it has been loaded. */
   latest?: Trip;
   constructor(message = "Someone else changed this too.") {
     super(message);
@@ -42,7 +41,6 @@ export class CloudConflictError extends Error {
   }
 }
 
-/** The trip was deleted, or this account no longer has access to it. */
 export class TripAccessError extends Error {
   constructor() {
     super("You no longer have access to this trip.");
@@ -77,7 +75,6 @@ function browserClient() {
 
 export type Account = AccountName & { id: string; email: string; settings: AccountSettings };
 
-/** Runs `load` beside the account checks, so that opening the app waits once and not for each in turn. */
 async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; loaded: T } | null> {
   if (!cloudConfigured) return null;
   const auth = browserClient().auth;
@@ -137,30 +134,24 @@ export async function saveAccountName(account: Account, first: string, last: str
   return { updated: { ...account, ...accountName.parse(data) }, conflict: false };
 }
 
-/** Changes only the choices it is given. */
 export async function saveAccountSettings(change: Partial<AccountSettings>): Promise<AccountSettings> {
   return accountSettings.parse(await rpc("itinit_save_settings", { p_settings: change }));
 }
 
 const photos = z.object({
-  /** By account. */
   photos: z.record(z.string(), z.string().startsWith("data:image/jpeg;base64,")),
-  /** The account of each traveler with a photo, by trip and traveler. */
   travelers: z.record(z.string(), z.record(z.string(), z.string())),
 });
 export type Photos = z.infer<typeof photos>;
 
-/** The account's own photo and those of the travelers on its trips. */
 export async function loadPhotos(): Promise<Photos> {
   return photos.parse(await rpc("itinit_photos"));
 }
 
-/** Null removes it. */
 export async function savePhoto(photo: string | null): Promise<void> {
   await rpc("itinit_save_photo", { p_photo: photo });
 }
 
-/** Permanent. `heirs` names the account that takes over each trip somebody else joined. */
 export async function deleteAccount(heirs: Record<string, string>): Promise<void> {
   await rpc("itinit_delete_account", { p_heirs: heirs });
   // The account is gone, so only this device still has to forget it.
@@ -332,12 +323,10 @@ export async function getViewLink(tripId: string): Promise<string> {
   return token ? viewUrl(token) : "";
 }
 
-/** Returns the trip's existing link when there is one. */
 export async function enableViewLink(tripId: string): Promise<string> {
   return viewUrl(await rpc("itinit_enable_link", { p_id: tripId }));
 }
 
-/** The previous address stops working. */
 export async function resetViewLink(tripId: string): Promise<string> {
   return viewUrl(await rpc("itinit_reset_link", { p_id: tripId }));
 }
@@ -352,20 +341,16 @@ export async function getInviteLink(tripId: string): Promise<string> {
   return inviteUrl(await rpc("itinit_invite_link", { p_id: tripId }));
 }
 
-/** `create` returns the trip's existing link when there is one. `reset` replaces it. */
 export async function changeInviteLink(tripId: string, change: "create" | "reset" | "off"): Promise<string> {
   return inviteUrl(await rpc("itinit_change_invite_link", { p_id: tripId, p_change: change }));
 }
 
-/** `trip` is the trip's ID, for somebody who is already on it. */
 export type InvitedTrip = { title: string; trip: string | null };
 
-/** The trip behind an invite link, or null when the link no longer works. */
 export async function readInvitation(token: string): Promise<InvitedTrip | null> {
   return await rpc("itinit_invitation", { p_token: token });
 }
 
-/** Returns the trip's ID. Loading the trips finishes joining. */
 export async function joinTrip(token: string): Promise<string> {
   return await rpc("itinit_join_trip", { p_token: token });
 }
@@ -380,7 +365,6 @@ export async function leaveTrip(tripId: string): Promise<void> {
 
 export type TripSignal =
   | { event: "trip" | "interest"; trip: string; revision: number | null }
-  /** Somebody on one of the account's trips changed their photo. */
   | { event: "photo"; trip: null; revision: null };
 
 /**
@@ -407,7 +391,6 @@ export function watchTrips(accountId: string, receive: (signal: TripSignal) => v
   };
 }
 
-/** Also reports a sign-out from another tab. */
 export function onSignedOut(run: () => void) {
   const { data } = browserClient().auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") run();

@@ -1,4 +1,3 @@
-/** Combining an edit with what others saved in the meantime. */
 import {
   agendaItems,
   isTimed,
@@ -19,7 +18,6 @@ export class EditConflict extends Error {
   }
 }
 
-/** Everything one writer changed since `base`, laid over a newer trip where both changed the same records. */
 export function keepMine(base: Trip, next: Trip, latest: Trip): Trip {
   const result = { ...structuredClone(latest) };
   for (const key of tripDetailKeys) if (base[key] !== next[key]) result[key] = next[key];
@@ -38,7 +36,6 @@ export function keepMine(base: Trip, next: Trip, latest: Trip): Trip {
   return result;
 }
 
-/** The plan as the server will save it when nobody else has changed it, so that it can be shown before the reply. */
 export function foreseeEdit(base: Trip, next: Trip, latest: Trip, reviewed?: string[]): Trip {
   const result = mergeEdit(base, next, latest, reviewed);
   // The database returns records by ID. Use its order now, so that nothing moves when the reply arrives.

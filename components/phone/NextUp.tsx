@@ -23,7 +23,6 @@ function Swatch({ item, colors }: { item: Shown; colors: Palette }) {
   );
 }
 
-/** During the trip, what comes next. It opens the way there and the rest of the day. */
 export function NextUp({ planner }: { planner: Planner }) {
   const { agenda, colors, edit, overview, travelerId, trip } = planner;
   const [open, setOpen] = useState(false);
@@ -37,7 +36,6 @@ export function NextUp({ planner }: { planner: Planner }) {
     : current
       ? "Now · until " + formatTime(current.endTime)
       : "Tonight";
-  // The sheet leads with the plan under way, whose place someone may still be looking for.
   const lead = current ?? later[0];
   const rest = later.filter((visit) => visit !== lead);
   function details(id: string) {

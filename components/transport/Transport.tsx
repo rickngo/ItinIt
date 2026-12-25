@@ -60,7 +60,6 @@ export function journeyRow(trip: Trip, journey: Journey) {
   ]
     .filter(Boolean)
     .join(" · ");
-  // One line for the Library, in each place's own time.
   const when = [
     formatDate(first.date),
     start && (timed && end ? formatTime(start.time) + " → " + formatTime(end.time) : formatTime(start.time)),

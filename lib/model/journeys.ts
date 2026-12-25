@@ -1,4 +1,3 @@
-/** Transport: journeys, their legs and when each can arrive. */
 import { addDays } from "./dates";
 import { attendees, visitPath } from "./people";
 import type { Journey, JourneyLeg, Trip } from "./schema";
@@ -62,7 +61,6 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
   };
 }
 
-/** The journey with this ID, also after a change gave an older transport visit a journey of its own. */
 export const journeyWith = (t: Trip, id: string) => {
   const journeys = journeysFor(t);
   return journeys.find((j) => j.id === id) ?? journeys.find((j) => j.legs.some((l) => l.id === id));

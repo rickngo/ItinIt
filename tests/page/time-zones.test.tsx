@@ -79,7 +79,6 @@ test("time zones start with six suggestions, also when the browser has no list o
   await click("Edit trip");
   await user.click(await field(zone));
   const listed = await options();
-  // The trip's own, then the one this device is in.
   expect(listed.slice(0, 2)).toEqual(["Asia/Tokyo", "America/Edmonton"]);
   expect(new Set(listed).size).toBe(6);
 });
@@ -91,13 +90,11 @@ test("a destination brings its time zone, or the ones to choose from", async () 
   await user.keyboard("{ArrowDown}{Enter}");
   await value("Destination", "Kyoto, Japan");
   await value(zone, "Asia/Tokyo");
-  // Several zones, so nothing is assumed.
   await fill("Destination", "united st");
   await user.click(await screen.findByRole("option", { name: "United States" }));
   await value(zone, /^$/);
   await user.click(await field(zone));
   expect((await options()).slice(0, 2)).toEqual(["America/New_York", "America/Chicago"]);
-  // Written out without picking it. A zone that is there already stays.
   await fill("Destination", "Lisbon");
   await user.click(await field("Trip name"));
   await value(zone, "Europe/Lisbon");
@@ -178,7 +175,6 @@ test("a booking in another time zone lands on the local day, and keeps its own t
 
 const [tokyo, taipei, bangkok] = ["Asia/Tokyo", "Asia/Taipei", "Asia/Bangkok"] as const;
 type Stop = [date: string, time: string | undefined, zone: string];
-/** One leg of transport. Without times it only says on which day it leaves and arrives. */
 function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
   return {
     id: `${mode}-${date}-${from}`,
@@ -197,7 +193,6 @@ function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, unti
 const ride = (t: Trip, ...legs: LegPlan[]) => saveJourney(t, undefined, legs);
 const dates = { startDate: "2027-06-10", endDate: "2027-06-20" };
 
-/** Alex owns the trip and goes to Taipei for two days, while Maya stays in Tokyo. */
 function sideTrip() {
   let t = emptyTrip({ id: "fictional", title: "Clocks", destination: "Japan", ...dates, timeZone: tokyo });
   t.travelers = [
@@ -246,7 +241,6 @@ test("everyone's calendar follows the owner until someone else is chosen", async
 
 test("a view link shows the owner's clock without saying whose it is", async () => {
   let t = sideTrip();
-  // Without times it isn't on the calendar, but it still changes the clock.
   t = ride(t, leg(t, "Train", ["2027-06-14", undefined, tokyo], ["2027-06-15", undefined, bangkok]));
   t = ride(t, {
     ...leg(t, "Flight", ["2027-06-14", "09:00", tokyo], ["2027-06-14", "12:00", "Asia/Manila"]),

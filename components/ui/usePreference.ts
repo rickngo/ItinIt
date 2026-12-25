@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import type { z } from "zod";
 import { useStored } from "./useStored";
 
-/** Settings kept on this device. Until there are any, or when they can't be read, `initial` applies. */
 export function usePreference<T>(key: string, schema: z.ZodType<T>, initial: T) {
   const stored = useStored(key);
   const value = useMemo(() => {

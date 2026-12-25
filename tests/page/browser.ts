@@ -7,7 +7,6 @@ import WebSocket from "ws";
 Object.assign(globalThis, { WebSocket });
 configure({ asyncUtilTimeout: 5000, getElementError: (text) => Error(text?.slice(0, 600)) });
 
-/** The size of the window. Page tests see a desktop, unless they ask for something else. */
 export function resize(width: number, height = 900) {
   Object.assign(window, { innerWidth: width, innerHeight: height });
   window.dispatchEvent(new Event("resize"));
@@ -58,7 +57,6 @@ for (const name of ["matches", "closest", "querySelector", "querySelectorAll"] a
         },
       });
   }
-// What had the focus before a pop-up or dialog took it.
 const before = new WeakMap<Element, Element | null>();
 const giveBack = (closed: Element) => (before.get(closed) as HTMLElement | null)?.focus();
 function show(popup: Element, shown: boolean) {
@@ -97,7 +95,6 @@ document.addEventListener("pointerdown", ({ target }) => {
     if (popup.id !== own && !popup.contains(target as Node)) show(popup, false);
 });
 
-// Modal dialogs.
 Object.assign(HTMLDialogElement.prototype, {
   showModal(this: HTMLDialogElement) {
     before.set(this, document.activeElement);
@@ -111,7 +108,6 @@ Object.assign(HTMLDialogElement.prototype, {
     this.dispatchEvent(new Event("close"));
   },
 });
-// Escape closes the last thing opened, unless the page used the key.
 window.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || event.defaultPrevented) return;
   const popup = [...document.querySelectorAll(`[popover=auto][${open}]`)].at(-1);

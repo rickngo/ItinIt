@@ -19,7 +19,6 @@ export function isTimeZone(value: string) {
   }
 }
 
-/** "Asia/Tokyo" reads as "Tokyo time". */
 export function zoneName(zone: string) {
   return zone.includes("/") ? zonePlace(zone) + " time" : zone;
 }

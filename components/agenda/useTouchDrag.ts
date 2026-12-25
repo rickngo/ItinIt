@@ -5,42 +5,30 @@ import type { AgendaPlan } from "./useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
 
 const holdTime = 380;
-/** A finger that moves this far before the hold ends is scrolling. */
-const slop = 8;
-/** Scrolling starts this close to the top or bottom, once the finger has headed there. */
+const scrollSlop = 8;
 const scrollZone = 64;
 const sideZone = 32;
 const headed = 20;
-/** How long a plan waits at the side before the next day comes in. */
-const turnTime = 850;
+const dayTurnDelay = 850;
 
 type Grab = {
   what: Lifted;
   night?: string;
   card: HTMLElement;
-  /** Where the finger started, and where it is. */
   from: { x: number; y: number };
   at: { x: number; y: number };
-  /** From the card's corner to the finger. */
   offset: { x: number; y: number };
   lifted: boolean;
   moved: boolean;
-  /** The furthest right that something from the sidebar has been. Going back from there is heading left. */
-  reach: number;
-  /** When the plan reached the side of the calendar. */
+  furthestRight: number;
   side?: { direction: number; since: number };
 };
 
-/**
- * Holding a plan, or something in the sidebar, lifts it, and then it follows the finger. A plan let go of shows
- * its edges to resize.
- */
 export function useTouchDrag(
   plan: AgendaPlan,
   { aim, landing, isHotel, canLand, canStart, place, start: startDraft, timeAtY }: AgendaDrag,
   { resizeRef }: AgendaResize,
   scrollRef: RefObject<HTMLDivElement | null>,
-  /** Brings the next or previous day into view. A list has no days beside each other. */
   page?: (direction: number) => void,
 ) {
   const { canMove, canResize, guests, items, list, planningStart } = plan;
@@ -70,7 +58,7 @@ export function useTouchDrag(
     if (!state?.lifted || !box || !ghost.current) return;
     const { x, y } = state.at;
     const { what } = state;
-    state.moved ||= Math.hypot(x - state.from.x, y - state.from.y) > slop;
+    state.moved ||= Math.hypot(x - state.from.x, y - state.from.y) > scrollSlop;
     const bounds = box.getBoundingClientRect();
     carry(state);
     if (what.kind !== "plan") {
@@ -81,7 +69,7 @@ export function useTouchDrag(
         aim(null);
         return;
       }
-      state.reach = Math.max(state.reach, x);
+      state.furthestRight = Math.max(state.furthestRight, x);
     }
     if (state.moved) {
       const dy = y - state.from.y;
@@ -92,12 +80,12 @@ export function useTouchDrag(
       const direction =
         x > bounds.right - sideZone && x - state.from.x > headed
           ? 1
-          : x < bounds.left + sideZone && state.reach - x > headed
+          : x < bounds.left + sideZone && state.furthestRight - x > headed
             ? -1
             : 0;
       if (!direction) state.side = undefined;
       else if (state.side?.direction !== direction) state.side = { direction, since: now };
-      else if (now - state.side.since > turnTime) {
+      else if (now - state.side.since > dayTurnDelay) {
         page?.(direction);
         state.side.since = now + 200;
       }
@@ -170,7 +158,7 @@ export function useTouchDrag(
       offset: { x: x - corner.left, y: y - corner.top },
       lifted: false,
       moved: false,
-      reach: x,
+      furthestRight: x,
     };
     timer.current = setTimeout(() => lift(), holdTime);
   });
@@ -182,7 +170,7 @@ export function useTouchDrag(
     if (state.lifted) {
       event.preventDefault();
       state.at = { x, y };
-    } else if (Math.hypot(x - state.from.x, y - state.from.y) > slop) release();
+    } else if (Math.hypot(x - state.from.x, y - state.from.y) > scrollSlop) release();
   });
 
   const end = useEffectEvent((event: TouchEvent) => {
@@ -199,7 +187,6 @@ export function useTouchDrag(
   });
 
   useEffect(() => {
-    // The sidebar is beside the calendar, and its rows land on it too.
     const box = scrollRef.current!.closest<HTMLElement>(".itinerary") ?? scrollRef.current!;
     const menu = (event: Event) => {
       if (grab.current) event.preventDefault();
@@ -220,7 +207,6 @@ export function useTouchDrag(
     };
   }, [scrollRef]);
 
-  // A tap elsewhere only puts the edges away.
   useEffect(() => {
     if (!held) return;
     function outside(event: PointerEvent) {
@@ -237,7 +223,6 @@ export function useTouchDrag(
     lifted,
     held: canResize ? held : undefined,
     ghost,
-    /** Notes that a new press began, which is no longer the one that put the edges away. */
     forgetTap: () => {
       if (!held) swallow.current = false;
     },

@@ -29,7 +29,6 @@ export type Values = Record<Field, string>;
 
 const fields = (trip: Trip, activity: SavedActivity) => itemValues(libraryItem(trip, activity));
 
-/** What an entry holds, as the fields show it. */
 export function itemValues(item: ItemDraft): Values {
   return {
     title: item.title,
@@ -71,7 +70,6 @@ type Receipt = {
   message: string;
 };
 
-/** What is wrong with these values, before anything is saved. */
 export function problemWith(kind: Category, v: Values, changes: Partial<Values> = v): FieldError | undefined {
   if (!v.title.trim())
     return new FieldError("title", kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.");
@@ -86,7 +84,6 @@ export function problemWith(kind: Category, v: Values, changes: Partial<Values> 
     return new FieldError("url", "Start the website with https:// or http://.");
 }
 
-/** The values as an entry holds them. */
 export function valuesToItem({ duration, category, subcategory, ...values }: Values) {
   const kind: Category = category === "hotel" || category === "food" ? category : "activity";
   return {

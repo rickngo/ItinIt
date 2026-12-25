@@ -20,7 +20,6 @@ const viewIcons = { "Whole trip": List, "One day": Square, "Three days": Columns
   unknown
 >;
 
-/** The trip, whose plan it shows, how to look at it, and a menu for everything else, in one row. */
 export function PhoneHeader({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
   const { agenda, appearance, show, tab, trip } = planner;
   const ViewIcon = viewIcons[agenda.phoneView];

@@ -9,25 +9,21 @@ import { CloseSplit, planNames, SplitPeople } from "./SplitParts";
 import type { SplitSpan } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 
-/** The narrowest row that holds a name and a part of the next. */
-const readable = 100;
+const narrowestNames = 100;
 
 type Switch = {
   agenda: AgendaState;
   span: SplitSpan;
   onEdit?: () => void;
-  /** Left out in a list, where the card is always open. */
   onClose?: () => void;
 };
 
-/** One name for the whole plan, and how many go along. */
 function shortName(agenda: AgendaState, path: Path) {
   const others = path.travelerIds.length - 1;
   if (others < 1) return planNames(agenda, path);
   return `${planNames(agenda, { ...path, travelerIds: path.travelerIds.slice(0, 1) })} +${others}`;
 }
 
-/** How much room the names have: a row, a menu beside the buttons, or a menu that holds those too. */
 function useRoom(agenda: AgendaState, current: Path) {
   const row = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<"row" | "menu" | "alone">("row");
@@ -35,10 +31,9 @@ function useRoom(agenda: AgendaState, current: Path) {
   useLayoutEffect(() => {
     if (room !== "row") return;
     const names = row.current!;
-    if (names.clientWidth && names.clientWidth < readable) setRoom("alone");
+    if (names.clientWidth && names.clientWidth < narrowestNames) setRoom("alone");
     else if (phone && names.scrollWidth > names.clientWidth) setRoom("menu");
   }, [room, phone]);
-  // Names that scroll keep the chosen one in sight, with a part of the next to click.
   useLayoutEffect(() => {
     const names = row.current;
     if (!names) return;
@@ -57,7 +52,6 @@ function useRoom(agenda: AgendaState, current: Path) {
   return { row, room };
 }
 
-/** Chooses which of the plans to look at. */
 export function SplitSwitch({ agenda, span, onEdit, onClose }: Switch) {
   const { shownPath, showPath } = agenda;
   const { split, day } = span;
@@ -99,7 +93,7 @@ export function SplitSwitch({ agenda, span, onEdit, onClose }: Switch) {
                 key={path.id}
                 mark={
                   <span className="ag-split-initials">
-                    <SplitPeople agenda={agenda} path={path} room={2} />
+                    <SplitPeople agenda={agenda} path={path} initialsThatFit={2} />
                   </span>
                 }
                 chosen={path === current}

@@ -22,7 +22,6 @@ type Props = {
   expanded: boolean;
   dragging: boolean;
   drag: HTMLAttributes<HTMLElement>;
-  /** Opens the activity. Without it, as on a view link, a press keeps the title in view. */
   press?: (event: MouseEvent) => void;
   children: ReactNode;
 };
@@ -74,7 +73,6 @@ export function ParentHeader({
     clearPreview();
     if (!expanded) setMode((current) => (current === "preview" ? "closed" : current));
   }
-  // The card's own surface: its edge, its header and the space around its stops.
   function onCard(target: EventTarget | null) {
     return (
       target instanceof Node &&

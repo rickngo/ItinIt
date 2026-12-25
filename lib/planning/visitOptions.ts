@@ -1,9 +1,7 @@
-/** The options of one visit: what a group is choosing between, while it is edited. */
 import type { ItemDraft, Option, TimedVisit, Trip } from "../model";
 
 type Booking = TimedVisit["bookings"][number];
 
-/** Every option that is booked, the first one first. */
 export function optionBookings(item: ItemDraft): Booking[] {
   const others = (item.optionBookings ?? []).filter((b) => b.activityId !== item.bookedActivityId);
   if (!item.bookedActivityId) return others;
@@ -18,7 +16,6 @@ export function optionBookings(item: ItemDraft): Booking[] {
   ];
 }
 
-/** The same visit with the booking of one option in front, which is the one that gets edited. */
 export function bookingFor(item: ItemDraft, option: string): ItemDraft {
   const all = optionBookings(item);
   const booking = all.find((b) => b.activityId === option);
@@ -34,7 +31,6 @@ export function bookingFor(item: ItemDraft, option: string): ItemDraft {
   };
 }
 
-/** Adds an option. A single activity becomes the first one, at the time that a choice needs. */
 export function addOption(item: ItemDraft, option: Option): ItemDraft {
   if (item.options) return { ...item, options: [...item.options, option] };
   const { activityId, title, booked } = item;
@@ -50,13 +46,11 @@ export function addOption(item: ItemDraft, option: Option): ItemDraft {
   };
 }
 
-/** Plans the visit at one option and keeps the others as backups. Nothing leaves it undecided. */
 export const chooseOption = (item: ItemDraft, option?: string): ItemDraft => ({
   ...item,
   primaryOptionId: option ?? null,
 });
 
-/** Takes one option away, with its booking. The last one left is what the visit is to. */
 export function dropOption(trip: Trip, item: ItemDraft, option: string): ItemDraft {
   const options = item.options!.filter((o) => o.id !== option);
   const [last] = options;

@@ -17,7 +17,6 @@
   --field: light-dark(#857b70, #7d736a);
   --alert: light-dark(#8a3128, #ffb6aa);
   --alert-bg: light-dark(#fbede8, #462922);
-  /* The only two corner sizes. Pop-ups are dialogs, menus and pickers. */
   --radius: 8px;
   --radius-popup: 14px;
   --serif: Georgia, "Times New Roman", serif;
@@ -203,7 +202,6 @@ button:disabled {
 .collection-heading > .plan-switch {
   margin-inline-start: auto;
 }
-/* The one way to add to a list: a plus on a soft tint of the theme’s color. */
 .icon.add-button {
   width: 36px;
   background: color-mix(in srgb, var(--action) 14%, transparent);
@@ -211,7 +209,6 @@ button:disabled {
 .icon.add-button:not(:disabled):hover {
   background: color-mix(in srgb, var(--action) 22%, transparent);
 }
-/* Search and its menus sit in a row of their own below the title, as in Activities. */
 .list-tools {
   display: flex;
   align-items: center;
@@ -624,7 +621,6 @@ button:disabled {
 .leg-icon {
   background: var(--ag-tint);
 }
-/* A category’s icon has one shade on every screen. Stays are neutral on the calendar. */
 .library-swatch,
 .leg-icon,
 .name-heading > .category-icon,
@@ -633,7 +629,6 @@ button:disabled {
 .ag-parent-edge svg {
   color: color-mix(in srgb, var(--ag-accent) 60%, var(--ink));
 }
-/* Close buttons, drag handles and the arrows that open something are gray everywhere. */
 .lucide-x,
 .lucide-grip-vertical,
 .lucide-chevron-right:not(.ag-pager *) {

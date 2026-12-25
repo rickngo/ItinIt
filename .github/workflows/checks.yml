@@ -8,7 +8,6 @@ on:
 permissions:
   contents: read
 
-# A newer push replaces the run that is still going.
 concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
@@ -29,7 +28,6 @@ jobs:
       - run: npm run format:check
       - run: npm run test:quick
 
-  # Three machines each run a third of the browser tests.
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15

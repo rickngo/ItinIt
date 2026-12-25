@@ -36,7 +36,6 @@ import type { PlannerTab } from "./usePlanner";
 import type { TripSaves } from "./useTripSaves";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 
-/** Changes to entries on the itinerary, from a form or by dragging and resizing. */
 export function useVisitEdits({
   trip,
   entries,
@@ -70,14 +69,12 @@ export function useVisitEdits({
   setResult: (text: string, undoable?: boolean) => void;
   report: ReturnType<typeof useNotices>["report"];
   open: (overlay: Overlay | null) => void;
-  /** Opens the time of a visit, with one that overlaps something. */
   adjust: (visit: ItemDraft) => void;
   edit: (id: string) => void;
   show: (editor: VisitEditor) => void;
   jump: (day: string, entry?: string, region?: string) => void;
   showOnAgenda: (item: AgendaItem) => void;
 }) {
-  // Until a change is saved, what was entered can still come back.
   const [keeping, setKeeping] = useState(false);
   function bookingNotice(item: AgendaItem) {
     if (item.kind === "stay" && item.reservedStay) return " · Reserved for " + dateRange(item.reservedStay);
@@ -88,7 +85,6 @@ export function useVisitEdits({
     if (item.kind !== "visit" || !item.unusualAttendance || !item.attendeeIds.length) return "";
     return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
   }
-  /** Adds something new from its panel. */
   const saveItem = async (item: ItemDraft, editor: VisitEditor, adjust?: () => void) => {
     const { base } = editor;
     const next = applyItem(base, item, editor.travelerId ?? travelerId);
@@ -101,14 +97,13 @@ export function useVisitEdits({
     const saved = await commitEdit(next, base, {
       editor,
       adjust,
-      shown: reveal,
+      afterShown: reveal,
       theirs: () => panels.discard(editor),
     });
     if (!saved) return;
     sentForm(editor);
     if (occurrence) setResult(placement(occurrence));
   };
-  /** Where an entry is now, and what is no longer the same for its booking or for others. */
   const placement = (item: AgendaItem) =>
     commitmentName(item) +
     " · " +
@@ -116,26 +111,19 @@ export function useVisitEdits({
     (item.time ? " · " + formatTime(item.time) : item.kind === "idea" ? " · Anytime" : "") +
     bookingNotice(item) +
     attendanceNotice(item);
-  /**
-   * Saves one change to something on the itinerary, like a drag: it shows at once, and a failure
-   * is a message with a way to try again. An error before that is thrown, for the open window.
-   */
   const keepChange = async (
     next: Trip,
     base: Trip,
     {
       name,
-      shown,
+      afterShown,
       reveal,
       reopen,
       saved: finish,
     }: {
       name: string;
-      /** Closes the window that it was entered in. */
-      shown?: () => void;
-      /** Brings what changed into view. */
+      afterShown?: () => void;
       reveal?: () => void;
-      /** Brings back what was entered, when it can't be saved anymore or its save was called off. */
       reopen?: () => void;
       saved?: () => void;
     },
@@ -146,21 +134,20 @@ export function useVisitEdits({
     try {
       const saved = await commitEdit(next, base, {
         background: true,
-        shown: () => {
+        afterShown: () => {
           seen = true;
-          shown?.();
+          afterShown?.();
           reveal?.();
         },
         theirs: () => {
           dropped = true;
-          shown?.();
+          afterShown?.();
         },
       });
       if (!saved && seen && !dropped) reopen?.();
       if (saved) finish?.();
     } catch (e) {
       if (!seen) throw e;
-      // It can't be saved anymore. What was entered comes back, to be copied.
       if (e instanceof TripAccessError) reopen?.();
       report("change " + name, e, () => {
         void keepChange(next, base, { name, reveal, saved: finish }).catch((again) =>
@@ -171,11 +158,10 @@ export function useVisitEdits({
       setKeeping(false);
     }
   };
-  /** Saves one change to a visit or idea. */
   const changeVisit = async (
     item: ItemDraft,
     base: Trip,
-    { shown, reopen }: { shown?: () => void; reopen?: () => void } = {},
+    { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
     const next = applyItem(base, item, travelerId);
     const before = agendaItems(base).find((row) => row.id === item.id);
@@ -185,7 +171,7 @@ export function useVisitEdits({
       (after.date !== before?.date || after.time !== before.time || after.endTime !== before.endTime);
     await keepChange(next, base, {
       name: before ? commitmentName(before) : item.title,
-      shown,
+      afterShown,
       reveal: () => {
         if (!moved || tab !== "agenda") return;
         if (after.kind === "idea" && !after.parentId && !agenda.anytime) agenda.change({ anytime: true });
@@ -197,12 +183,11 @@ export function useVisitEdits({
       },
     });
   };
-  /** Saves one change to a stay, which says so when its nights moved. */
   const changeStay = async (
     next: Trip,
     base: Trip,
     id: string,
-    { shown, reopen }: { shown?: () => void; reopen?: () => void } = {},
+    { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
     const stayIn = (trip: Trip) =>
       agendaItems(trip).find((row): row is StayItem => row.kind === "stay" && row.id === id)!;
@@ -211,7 +196,7 @@ export function useVisitEdits({
     const moved = before.date !== after.date || before.endDate !== after.endDate;
     await keepChange(next, base, {
       name: before.title,
-      shown,
+      afterShown,
       reveal: () => {
         if (moved && tab === "agenda") jump(after.date);
       },
@@ -228,12 +213,11 @@ export function useVisitEdits({
       },
     });
   };
-  /** Saves one change to transport, which says so when one of its parts moved. */
   const changeJourney = async (
     next: Trip,
     base: Trip,
     id: string,
-    { shown, reopen }: { shown?: () => void; reopen?: () => void } = {},
+    { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
     const partsIn = (trip: Trip) => journeyWith(trip, id)?.legs.map((leg) => transportLeg(trip, leg)) ?? [];
     const before = partsIn(base);
@@ -242,7 +226,7 @@ export function useVisitEdits({
     const moved = partsIn(next).find((part) => when(part) !== when(before.find((old) => old.id === part.id)));
     await keepChange(next, base, {
       name: before[0]!.label,
-      shown,
+      afterShown,
       reveal: () => {
         if (moved && tab === "agenda") jump(moved.date, moved.departure && moved.id);
       },
@@ -253,16 +237,14 @@ export function useVisitEdits({
       },
     });
   };
-  /** Takes transport off the itinerary, with all of its parts. */
   const removeJourney = async (journey: Journey) => {
     try {
       const next = saveJourney(trip, journey, []);
-      await settle(next, trip, { background: true, shown: () => panels.switchTo() });
+      await settle(next, trip, { background: true, afterShown: () => panels.switchTo() });
     } catch (e) {
       report("remove " + transportLeg(trip, journey.legs[0]!).label, e, () => void removeJourney(journey));
     }
   };
-  /** Saves or deletes a way of traveling. The rest of the plan stays the one that is being edited. */
   const keepMode = async (mode: SavedActivity, remove: boolean, base: Trip): Promise<Trip> => {
     const saved = await persist(remove ? deleteEntry(base, mode.id) : saveMode(base, mode), false, base);
     return {
@@ -273,15 +255,16 @@ export function useVisitEdits({
       ],
     };
   };
-  /** Takes something off the itinerary. Its activity stays in the library. */
   const removeVisit = async (item: AgendaItem) => {
     try {
-      await settle(deleteEntry(trip, item.id), trip, { background: true, shown: () => panels.switchTo() });
+      await settle(deleteEntry(trip, item.id), trip, {
+        background: true,
+        afterShown: () => panels.switchTo(),
+      });
     } catch (e) {
       report("remove " + commitmentName(item), e, () => void removeVisit(item));
     }
   };
-  /** Adds a quick item under this name. Without one, its panel opens to be named. */
   const addQuick = async (day: string, time?: string, name?: string, parentId?: string) => {
     const item = quickItem(day, time, name, parentId);
     if (!name) return show({ kind: "item", initial: item, fresh: true, base: trip });
@@ -292,7 +275,7 @@ export function useVisitEdits({
         adjust: () => adjust(item),
         background: true,
         // The new card is already in view, so the calendar stays where it is.
-        shown: () => {
+        afterShown: () => {
           if (!time && !agenda.anytime) agenda.change({ anytime: true });
         },
       });
@@ -301,7 +284,6 @@ export function useVisitEdits({
       report("add " + name, e, () => void addQuick(day, time, name, parentId));
     }
   };
-  /** Turns a quick item into an activity. Its panel stays open with the lines of one. */
   const keepQuick = async (item: PlacedActivity) => {
     try {
       await keepChange(keepQuickItem(trip, item.activityId), trip, {
@@ -312,7 +294,6 @@ export function useVisitEdits({
       report("save " + item.title, e, () => void keepQuick(item));
     }
   };
-  /** A saved form is no longer needed. Leave whatever was opened since alone. */
   const sentForm = (editor: VisitEditor) => panels.discard({ ...editor, saving: true });
   const move = async (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => {
     const planned = entries.find((item) => item.id === id);
@@ -333,7 +314,7 @@ export function useVisitEdits({
           adjust({ ...visit, id });
         },
         background: true,
-        shown: () => {
+        afterShown: () => {
           if (placed?.kind === "idea" && !placed.parentId && !agenda.anytime)
             agenda.change({ anytime: true });
           if (origin !== "drag") jump(day, placed?.id);

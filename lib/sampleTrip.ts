@@ -209,7 +209,6 @@ sampleTrip.dayIdeas.push({
   order: 0,
 });
 
-/** A friend comes along, and the two go separate ways for one morning. */
 function withCompany(trip: Trip, you: { id: string; name: string }) {
   const added = (name: string) => ({ ...newRow(trip), name });
   // The `member-` ID links this traveler to the account on the trip's first save.

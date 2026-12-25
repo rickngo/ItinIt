@@ -326,7 +326,6 @@ textarea::placeholder {
   min-height: 48px;
 }
 
-/* An empty editor track takes no space until a collection supplies a panel. */
 .board-layout {
   display: grid;
   grid-template-columns: [sidebar] auto [agenda] minmax(0, 1fr) [editor] auto;
@@ -338,7 +337,6 @@ textarea::placeholder {
   min-width: 0;
   container-type: inline-size;
 }
-/* Messages float over the page, so one appearing never moves the calendar. */
 .workspace {
   position: relative;
 }
@@ -642,7 +640,6 @@ textarea::placeholder {
   .activity-stage {
     --agenda-toolbar: 52px;
   }
-  /* Equal sides keep the middle centered over the calendar. */
   .agenda-tools .board-heading {
     display: grid;
     grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);

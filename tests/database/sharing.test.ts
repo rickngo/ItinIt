@@ -26,7 +26,6 @@ test("a save reads one trip, and only for its members", async () => {
 test("only the owner has the invite link, and joining works once", async () => {
   const db = await database();
   await db.upgrade();
-  // Everyone on it is linked, so somebody who joins becomes a new traveler.
   const trip = copyTrip(sampleTrip);
   await db.rpc(1, "save_trip", copyTrip(sampleTrip), null);
   await db.rpc(1, "save_trip", trip, null);
@@ -45,7 +44,6 @@ test("only the owner has the invite link, and joining works once", async () => {
   }
   await expect(db.rpc(0, "join_trip", token)).rejects.toThrow(/permission denied/);
 
-  // The owner and a repeated click change nothing.
   for (const n of [1, 2, 2, 3]) expect(await db.rpc(n, "join_trip", token)).toBe(trip.id);
   for (const n of [2, 3]) {
     const [joined] = await db.rpc(n, "load_trips");
@@ -63,7 +61,6 @@ test("only the owner has the invite link, and joining works once", async () => {
     await expect(db.rpc(n, "invite_link", trip.id)).rejects.toThrow();
   }
 
-  // Replacing or stopping the link keeps the people who joined.
   const second = await change(1, "reset");
   expect(second).not.toBe(token);
   await expect(db.rpc(4, "join_trip", token)).rejects.toThrow("no longer works");
@@ -72,7 +69,6 @@ test("only the owner has the invite link, and joining works once", async () => {
   expect(await db.rpc(2, "load_trips")).toHaveLength(1);
   await db.rpc(1, "remove_editor", trip.id, email(2));
   expect(await db.rpc(2, "load_trips")).toEqual([]);
-  // A link that was off stays off.
   expect(await db.rpc(1, "invite_link", trip.id)).toBeNull();
   await db.close();
 });
@@ -85,7 +81,6 @@ test("removing somebody replaces a working invite link, so they can't come back 
   const token = await db.rpc(1, "change_invite_link", trip.id, "create");
   await db.rpc(2, "join_trip", token);
   await db.rpc(2, "load_trips");
-  // Nobody was removed, so the link stays.
   await db.rpc(1, "remove_editor", trip.id, email(4));
   expect(await db.rpc(1, "invite_link", trip.id)).toBe(token);
   await expect(db.rpc(2, "remove_editor", trip.id, email(2))).rejects.toThrow();
@@ -137,7 +132,6 @@ test("signals reach current members only, and carry no plans", async () => {
   expect(await db.canListen(3, "itinit:" + uid(1))).toBe(false);
   expect(await db.canListen(0, "itinit:" + uid(1))).toBe(false);
 
-  // Removal is the last thing a former member hears.
   await db.rpc(1, "remove_editor", trip.id, email(2));
   expect(new Set(await topics())).toEqual(new Set(everyone));
   const latest = await current();

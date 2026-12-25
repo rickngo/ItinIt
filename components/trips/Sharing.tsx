@@ -31,7 +31,6 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
   // The database lists the owner first.
   const me = members?.[0];
   const photo = (person?: { travelerId?: string | null }) => photos.get(person?.travelerId ?? "");
-  // Reload the list when somebody joins while this is open.
   const joined = members?.map((m) => m.id).join();
   useEffect(() => {
     if (owner)

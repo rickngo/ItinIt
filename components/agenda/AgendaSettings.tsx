@@ -7,7 +7,6 @@ import { cardSettings } from "./AgendaCard";
 
 export const densities = ["Auto", "1", "3", "5", "7"] as const;
 export const zooms = ["Compact", "Comfortable", "Detailed", "Fit day"] as const;
-/** What the itinerary looks like on a phone: the whole trip as one list, or a grid of one or three days. */
 export const phoneViews = ["Whole trip", "One day", "Three days"] as const;
 export type PhoneView = (typeof phoneViews)[number];
 const phoneLayouts = {
@@ -28,7 +27,6 @@ const settings = z.object({
 });
 type SavedSettings = z.infer<typeof settings>;
 export type AgendaSettings = SavedSettings & {
-  /** The page is as narrow as a phone. Then `days` and `list` follow the phone's own view. */
   phone?: boolean;
 };
 export const initialSettings: SavedSettings = {
@@ -42,9 +40,7 @@ export const initialSettings: SavedSettings = {
 
 const defaultCards = cardSettings.parse({});
 type Watch = {
-  /** Whose itinerary is open. */
   person?: string;
-  /** Whose clock everyone's calendar shows until somebody chooses. */
   owner?: string | null;
   ownClock?: TravelClock;
   phone?: boolean;
@@ -59,7 +55,6 @@ export function useAgendaSettings(
   const agenda = usePreference("itinit.agenda." + key, settings, initialSettings);
   const cards = usePreference("itinit.cards." + traveler, cardSettings, defaultCards);
   const [chosenMode, setReview] = useScoped<boolean | "everyone">(key, false);
-  // A phone has no focus mode, so a window that became this narrow leaves it.
   const mode = phone && chosenMode === true ? false : chosenMode;
   const phoneView = agenda.value.phoneView ?? "Whole trip";
   const everyone = mode === "everyone";

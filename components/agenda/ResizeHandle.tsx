@@ -6,7 +6,6 @@ import type { AgendaState } from "./useAgenda";
 
 const lastEnd = 47 * 60 + 59;
 
-/** An edge of a plan, for changing when it ends or, at the top, when it starts. */
 export function ResizeHandle({
   agenda,
   span,
@@ -46,7 +45,6 @@ export function ResizeHandle({
           ),
       )
     : span.start + 1;
-  // A parent activity starts no later than its first visit.
   const visits = timed.filter(({ item }) => item.parentId === id);
   const latestStart = Math.min(span.end - 1, ...visits.map((visit) => visit.start));
   const limits = edge === "start" ? { min: from * 60, max: latestStart } : { min: minimumEnd, max: lastEnd };

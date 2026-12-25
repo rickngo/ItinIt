@@ -11,7 +11,6 @@ import { PlannerLibrary } from "./PlannerLibrary";
 import { ProfileSwitch } from "./ProfileSwitch";
 import type { Planner } from "./usePlanner";
 
-/** The calendar with its toolbar and the sidebar of things to add. */
 export function AgendaView({ planner }: { planner: Planner }) {
   const {
     add,
@@ -48,7 +47,6 @@ export function AgendaView({ planner }: { planner: Planner }) {
   const days = tripDays(trip);
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
-      {/* A phone keeps these in its header, apart from what to do with a selection. */}
       {compact ? (
         <SelectionBar selection={group} disabled={disabled || !!edits.drafts.length} />
       ) : (

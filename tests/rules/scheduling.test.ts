@@ -19,7 +19,6 @@ const only = (trip: Trip) => {
   return visits(trip)[0];
 };
 
-/** A trip with one idea that has every detail filled in. */
 function withIdea(more: Partial<SavedActivity> = {}) {
   const trip = lisbon("Details");
   const region = { ...newRow(trip), name: "Belém" };

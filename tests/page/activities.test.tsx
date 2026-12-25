@@ -50,14 +50,12 @@ test("an idea found on another day keeps its details when it is planned, moved a
   await click("Add to itinerary");
   await fill("Day", "2027-04-06", await panel());
   await fill("Start time", "16:30", await panel());
-  // Without a usual duration, a visit lasts an hour.
   expect((await field("End time", await panel())).value).toBe("17:30");
   await done();
   await click("Add to Tuesday");
   await user.click(await card("2027-04-06", "Textile studio,"));
   await change("Day and time", { Day: "2027-04-09" });
   await card("2027-04-09", "Textile studio,");
-  // Typing its name again finds the saved activity instead of making another.
   await newActivity("2027-04-09");
   await fill("Name", "textile studio", await panel());
   await within(await panel()).findByText("Textile studio");
@@ -115,7 +113,6 @@ test("two visits to one activity keep their own dates, notes, bookings and times
   await fill("Start time", "17:00");
   await done();
   await change("Notes", { [visitNotes]: "Second visit" });
-  // Another row opens, and the unfinished visit waits.
   await openRow("Morning coffee");
   await click("Resume");
   await says(() => line("Notes"), "Second visit");
@@ -126,7 +123,6 @@ test("two visits to one activity keep their own dates, notes, bookings and times
   await openRow("Pottery studio visit");
   await change("Kind of activity", { "Usual duration (min)": "90" });
   await change("Notes", { Notes: "Research" });
-  // The new usual duration changes no visit that is there already.
   const both = [/Apr 7.*2:00.*3:30 PM.*Booked/, /Apr 9.*5:00.*6:00 PM/];
   expect(await visits()).toEqual(both.map((text) => expect.stringMatching(text)));
 
@@ -153,7 +149,6 @@ test("two visits to one activity keep their own dates, notes, bookings and times
   await openRow("Pottery studio visit");
   await click(/^Open visit · .*Apr 8/, await panel());
   await says(() => line("Notes"), /Research\s*First visit/);
-  // The ticket still says when it was booked for.
   expect((await openLine("Booking")).textContent).toMatch(/Starts · Apr 7/);
   await user.keyboard("{Escape}");
   await openRow("Pottery studio visit");
@@ -245,7 +240,6 @@ test("hotels are saved by name, open their details and are deleted after a quest
   await click("Delete from library", details);
   await click("Delete", await dialog(/^Delete /));
   await waitFor(() => expect(listed()).not.toContain("City inn"));
-  // A saved hotel isn't a plan.
   expect((await read()).stays).toHaveLength(1);
 });
 
@@ -310,7 +304,6 @@ test("a day's plus and free time both offer saved activities, and plan the chose
     await click(from);
     const choices = await popup();
     await fill("Search saved activities", name, choices);
-    // The match, then Quick item and New activity.
     expect(within(choices).getAllByRole("button")).toHaveLength(3);
     await click(RegExp("^" + name), choices);
     await waitFor(() => expect(choices.isConnected).toBe(false));
@@ -351,7 +344,6 @@ test("transport in free time suggests the places before and after it, and they c
   await change("From and to", { To: "Market entrance" });
   await change("Day and time", { "Duration (min)": "50" });
   await click("Add to Monday");
-  // Ten minutes are left, which still can be planned.
   await button("Choose activity on 2027-04-05 at 12:20 PM · 10m gap");
   await card("2027-04-05", "Walk, .*Higashiyama → Market entrance");
 });
@@ -495,14 +487,12 @@ test("a new booking starts ticked, and only Done keeps it", async () => {
   const visit = (await panel()).dataset.entry!;
   await openLine("Booking");
   expect(((await field("Booked")) as HTMLInputElement).checked).toBe(true);
-  // Looking and pressing elsewhere books nothing.
   await user.click((await panel()).querySelector("h2")!);
   await noWindow();
   expect((await line("Booking")).textContent).toBe("Add booking");
   await openLine("Booking");
   await user.click(await field("Booked"));
   await fill("Confirmation number", "x");
-  // Typing the number says that it is booked.
   expect(((await field("Booked")) as HTMLInputElement).checked).toBe(true);
   await fill("Confirmation number", "");
   await done();

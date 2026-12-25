@@ -9,7 +9,6 @@ import type { PlannerTab } from "./usePlanner";
 import type { TripSaves } from "./useTripSaves";
 import { useVisitPanels } from "./useVisitPanels";
 
-/** What the library's rows and the details panel can do with a saved activity. */
 export function useActivityActions({
   trip,
   tab,
@@ -31,12 +30,10 @@ export function useActivityActions({
   panels: ReturnType<typeof useVisitPanels>;
   edits: ActivityEdits;
   selected?: SavedActivity;
-  /** The visit or stay that is open. */
   placed?: { activityId?: string };
   persist: TripSaves["persist"];
   addStay: (day: string, property?: string) => void;
 }) {
-  // A half-typed new activity stays with its trip.
   const [entriesInProgress, setEntriesInProgress] = useState<Record<string, ActivityActions["entry"]>>({});
   const entry = entriesInProgress[trip.id];
   const actions: ActivityActions = {
@@ -52,7 +49,7 @@ export function useActivityActions({
       try {
         await persist(next, false, trip, {
           background: true,
-          shown: () => {
+          afterShown: () => {
             panels.switchTo({
               kind: "details",
               id,

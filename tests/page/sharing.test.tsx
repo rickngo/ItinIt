@@ -23,7 +23,6 @@ import {
 
 const heading = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
 const share = () => dialog("Share trip");
-/** A made-up friend of whoever is signed in. */
 const friend = () => person.n + 500_000;
 
 test("the owner sees who has joined, and removing somebody also replaces the link they had", async () => {
@@ -32,7 +31,6 @@ test("the owner sees who has joined, and removing somebody also replaces the lin
   await click("Share trip");
   const people = async () => within(await share()).getByRole("region", { name: "People" });
   const rows = async () => within(await people()).getAllByRole("group");
-  // The owner is there from the start, and can't be removed.
   expect((await rows()).map((r) => r.textContent)).toEqual([expect.stringContaining("You · Owner")]);
   expect(within(await people()).queryByRole("button")).toBeNull();
   await click("Create link", within(await share()).getByRole("region", { name: "Invite link" }));
@@ -91,7 +89,6 @@ for (const [name, works] of [
     expect(await works(token(second))).toBeNull();
   });
 
-/** Open the invite link to a friend's trip. */
 async function follow() {
   const owner = friend();
   const trip = copyTrip(sampleTrip);

@@ -22,7 +22,6 @@ import type { VisitEditor } from "../planner/useVisitPanels";
 export type Clock = ReturnType<typeof ticketInput>;
 export type LegDraft = {
   passengers?: string[] | null;
-  /** Whether someone chose a place or a zone at each end. */
   startChosen: boolean;
   endChosen: boolean;
   id: string;
@@ -73,7 +72,6 @@ export function blankLeg(mode: SavedActivity, date: string, zone: string, route?
   };
 }
 
-/** The same part at this time. It takes an hour, unless it is known to take longer. */
 export function placeLeg(l: LegDraft, day: string, time: string) {
   const range = makeRange(day, time, null, l.start.zone, Number(l.duration) || 60);
   return {
@@ -84,7 +82,6 @@ export function placeLeg(l: LegDraft, day: string, time: string) {
   };
 }
 
-/** The parts of a journey on the itinerary, as its panel edits them. */
 export function savedLegs(trip: Trip, journey: Journey, travelerId?: string): LegDraft[] {
   const { presets } = modeChoices(trip);
   return journey.legs.map((link) => {
@@ -118,7 +115,6 @@ export function savedLegs(trip: Trip, journey: Journey, travelerId?: string): Le
   });
 }
 
-/** Something new starts as one train, at the time and between the places it was added at. */
 export function newLeg({ initial, base, travelerId }: VisitEditor): LegDraft {
   const day = initial.date!;
   const zone = zoneForClock(travelClock(base, travelerId), day, initial.time || "09:00");
@@ -127,7 +123,6 @@ export function newLeg({ initial, base, travelerId }: VisitEditor): LegDraft {
   return initial.time ? placeLeg(leg, day, initial.time) : leg;
 }
 
-/** A part that goes on from where the last one ends. */
 export function nextLeg(last: LegDraft): LegDraft {
   return {
     ...blankLeg(last.mode, last.end.date, last.end.zone, { from: last.to, to: "" }),
@@ -137,7 +132,6 @@ export function nextLeg(last: LegDraft): LegDraft {
   };
 }
 
-/** Where a new flight starts or ends: out from home first, then back to it. */
 export function homeRoute(trip: Trip, home = "", travelerId?: string): Route {
   const flights = journeysFor(trip, travelerId)
     .flatMap((j) => j.legs.map((l) => transportLeg(trip, l)))
@@ -147,15 +141,12 @@ export function homeRoute(trip: Trip, home = "", travelerId?: string): Route {
   return { from, to };
 }
 
-/** Whether this could be an airport, such as HND. */
 export const airportCode = (code: string) => /^[a-z]{3}$/i.test(code.trim());
 
-/** What a part is called: its places, as far as they are known. */
 export function routeName(l: LegDraft) {
   return l.from.trim() || l.to.trim() ? (l.from.trim() || "…") + " → " + (l.to.trim() || "…") : "";
 }
 
-/** The whole journey, from its first place to its last. */
 export const journeyName = (legs: LegDraft[]) =>
   routeName({ ...legs[0]!, to: legs.at(-1)!.to }) || "New transport";
 

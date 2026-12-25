@@ -3,7 +3,6 @@
 import { LoaderCircle, TriangleAlert } from "lucide-react";
 import type { Planner } from "./usePlanner";
 
-/** Whether everything is saved, and what is keeping it. */
 export function SaveState({ planner }: { planner: Planner }) {
   const {
     editing,

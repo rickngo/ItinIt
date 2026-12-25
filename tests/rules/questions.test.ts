@@ -12,7 +12,6 @@ const monday = sampleTrip.startDate;
 const wednesday = "2027-04-07";
 const kinds = (base: Trip, next: Trip) => editQuestions(base, next).map((q) => q.kind);
 
-/** Alex and Emi, who plan the first morning apart. */
 function separateTrip() {
   const trip = addTravelers(
     sampleTrip,
@@ -47,7 +46,6 @@ test("changing a booked stay lists what is reserved and what is planned", () => 
   expect(editQuestions(sampleTrip, next)).toMatchObject([
     { reservations: [expect.stringMatching(/Remove confirmation$/)] },
   ]);
-  // Removing the stay has its own confirmation.
   expect(kinds(sampleTrip, { ...sampleTrip, stays: [] })).toEqual([]);
 });
 
@@ -105,7 +103,6 @@ test("an overlap is asked about once, after the booking", () => {
       commitments: [{ title: "Tea and wagashi" }],
     },
   ]);
-  // Leaving an existing overlap alone doesn't ask again.
   expect(kinds(onTea, applyItem(onTea, { ...coffee, endTime: "08:30" }))).toEqual([]);
 });
 

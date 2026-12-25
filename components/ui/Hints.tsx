@@ -2,13 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-/** How long the pointer rests on something before its hint appears, in milliseconds. */
-export const hintDelay = 300;
+export const hintDelayMs = 300;
 
-/**
- * The nearest element with a hint and its words. An icon without text beside it falls
- * back to its accessible name, so a new icon button never goes without a hint.
- */
 function findHint(target: EventTarget | null) {
   for (let node = target instanceof Element ? target : null; node; node = node.parentElement) {
     const hint = node.getAttribute("data-hint");
@@ -23,11 +18,6 @@ function findHint(target: EventTarget | null) {
   return null;
 }
 
-/**
- * The one hint style. An element with `data-hint` shows it on hover and keyboard focus,
- * unless the same words are already visible in it. So does an icon with only an
- * accessible name. Only visual: the element keeps its own accessible name.
- */
 export function Hints() {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -53,7 +43,6 @@ export function Hints() {
         if (menu && document.getElementById(menu)?.matches(":popover-open")) return;
         hint!.textContent = text;
         hint!.showPopover();
-        // A visible label needs no hint, unless it is cut off or hidden.
         if (
           target instanceof HTMLElement &&
           target.innerText.includes(text) &&
@@ -62,18 +51,16 @@ export function Hints() {
         )
           return hint!.hidePopover();
         let anchor = target.getBoundingClientRect();
-        // In a tall button, such as a gap between visits, stay by its icon.
         const icon = target.querySelector("svg");
         if (icon && anchor.height > 48) anchor = icon.getBoundingClientRect();
         const { offsetWidth: width, offsetHeight: height } = hint!;
         const left = Math.min(Math.max(6, anchor.left + (anchor.width - width) / 2), innerWidth - width - 6);
         const below = anchor.bottom + 5;
         const above = anchor.top - height - 5;
-        // An icon in front of a name has its label above, clear of the text under the name.
         const prefersAbove = !target.matches("button, a") && above > 6;
         hint!.style.left = left + "px";
         hint!.style.top = (prefersAbove || below + height > innerHeight - 6 ? above : below) + "px";
-      }, hintDelay);
+      }, hintDelayMs);
     }
     const over = (event: PointerEvent) => {
       if (event.pointerType !== "touch" && !event.buttons) show(findHint(event.target));

@@ -14,7 +14,6 @@ beforeAll(async () => {
 });
 afterAll(() => db.close());
 
-/** A trip whose owner has one friend on it. */
 async function shared(trip = copyTrip(sampleTrip)) {
   await rpc(owner, "save_trip", trip, null);
   await invite(owner, trip.id, editor);
@@ -22,7 +21,6 @@ async function shared(trip = copyTrip(sampleTrip)) {
   return trip;
 }
 
-/** Save through the app's own server code. */
 async function save(n: number, base: Trip | undefined, next: Trip, revision: number | null, more = {}) {
   const response = await POST(
     new Request("http://itinit.test/api/trips", {
@@ -39,7 +37,6 @@ test("nobody reaches a function without signing in, except the two that open a l
   expect(functions.length).toBeGreaterThan(20);
   const open = functions.filter((f) => f.anonymous).map((f) => f.name);
   expect(open.sort()).toEqual(["itinit_invitation", "itinit_read_link"]);
-  // The tables themselves are closed to everybody.
   expect(await db.openTables()).toEqual([]);
 });
 
@@ -70,7 +67,6 @@ test("a stranger gets nothing from a trip, and only its owner manages it", async
   for (const call of [...everyone, ...ownerOnly])
     for (const n of [0, stranger]) await expect(rpc(n, ...call()), call()[0]).rejects.toThrow();
   for (const call of ownerOnly) await expect(rpc(editor, ...call()), call()[0]).rejects.toThrow();
-  // A trip appears on nobody's list unless they join it themselves.
   for (const n of [0, stranger, editor, owner])
     await expect(rpc(n, "invite_editor", id, email(stranger))).rejects.toThrow(/permission denied/);
   expect((await row(owner, id)).revision).toBe(revision);
@@ -117,7 +113,6 @@ test("a view link shows the plan and nothing private", async () => {
     expect(text, hidden).not.toContain(hidden);
   expect(seen.visits.flatMap((v) => v.bookings)).toEqual([]);
 
-  // Resetting and turning off each stop the link before.
   const next = (await rpc(owner, "reset_link", trip.id)).split("/").pop()!;
   expect(await rpc(0, "read_link", token)).toBeNull();
   expect(await rpc(0, "read_link", next)).not.toBeNull();
@@ -140,7 +135,6 @@ test("two people save at once and both edits survive, exactly as each saw them",
   expect(latest.revision).toBe(revision + 2);
   expect(latest.trip).toEqual(foreseeEdit(trip, theirs, foreseeEdit(trip, mine, trip)));
 
-  // The same visit twice stops for review, and so does an old version sent straight to the database.
   const clash = await save(
     editor,
     trip,
@@ -188,7 +182,6 @@ test("the server refuses a traveler change without access, a confirmed booking o
   expect(await change(0, remove)).toBe(401);
   expect(await change(stranger, remove)).toBe(403);
   expect(await change(editor, { ...remove, confirmBookings: "true" })).toBe(400);
-  // The sample trip has bookings for everyone.
   expect(await change(editor, remove)).toBe(400);
   expect(await change(editor, { action: "assign", id: "Sam", account: uid(owner) })).toBe(403);
   expect(await change(editor, { action: "claim", id: "Sam" })).toBe(200);

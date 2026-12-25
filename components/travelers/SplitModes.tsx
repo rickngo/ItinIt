@@ -13,7 +13,6 @@ import {
 import { People, PeriodFields, periodLabel, PlanDialog } from "./SplitParts";
 import type { SplitFormState } from "./useSplitForm";
 
-/** Who joins one visit, or who gets a copy of it. */
 export function AttendanceDialog({
   form,
   initial,
@@ -105,7 +104,6 @@ export function AttendanceDialog({
   );
 }
 
-/** Everyone’s plans side by side. */
 export function PlansPreview({ form, initial }: { form: SplitFormState; initial: Split }) {
   const { current, label, labels, names, onSwitch, planName, selfId, setMode, trip, viewer } = form;
   return (
@@ -170,7 +168,6 @@ export function PlansPreview({ form, initial }: { form: SplitFormState; initial:
   );
 }
 
-/** Moves the plans and their visits to another time. */
 export function MovePlans({ form, initial }: { form: SplitFormState; initial: Split }) {
   const { saving, start, trip } = form;
   const rows = splitVisits(trip, initial);
@@ -192,7 +189,6 @@ export function MovePlans({ form, initial }: { form: SplitFormState; initial: Sp
   );
 }
 
-/** Ends a plan, and decides what happens to its visits. */
 export function RemovePlan({
   form,
   initial,
@@ -251,7 +247,6 @@ export function RemovePlan({
   );
 }
 
-/** Changes when the plans run and who is in them. */
 export function EditPlans({
   form,
   initial,

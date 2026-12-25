@@ -7,7 +7,6 @@ import { HotelPanel } from "../library/HotelPanel";
 import type { Planner } from "./usePlanner";
 import type { DetailsTarget } from "./useVisitPanels";
 
-/** The details of a saved activity or hotel. */
 export function SavedPanel({
   planner,
   activity,

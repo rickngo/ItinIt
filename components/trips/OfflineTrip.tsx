@@ -98,7 +98,6 @@ function Details({
   );
 }
 
-/** The last trip opened on this device. There is nothing here that could change it. */
 export function OfflineTrip({ copy, design }: { copy: OfflineCopy; design: Design }) {
   const { trip, access, labels: names } = copy.entry;
   const labels = useMemo(() => itineraryNames(trip, names), [trip, names]);

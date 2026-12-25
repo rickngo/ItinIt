@@ -1,4 +1,3 @@
-/** Adding, editing, moving and deleting single plans and saved activities. */
 import { defaultGuests } from "../accommodation";
 import {
   activityVisit,
@@ -31,7 +30,6 @@ import { finishTravelEdit, moveRange } from "./clocks";
 import { activityFields, dropQuickItems, rememberConfirmation, removePlacement } from "./records";
 import { preserveReservations, saveStay } from "./stays";
 
-/** Moves the visits inside a parent activity as far as its start moved. */
 function moveInside(t: Trip, id: string, before: TimeRange, after: TimeRange) {
   const delta = Date.parse(after.start.instant) - Date.parse(before.start.instant);
   const clock = travelClock(t);
@@ -51,7 +49,6 @@ function moveInside(t: Trip, id: string, before: TimeRange, after: TimeRange) {
 export const canUnplan = (item: PlacedActivity) =>
   !item.booked && !item.itineraryOnly && !(item.kind === "visit" && item.options);
 
-/** Takes everything out of a parent activity, onto the calendar or back to the unplanned activities. */
 function emptyParent(t: Trip, id: string, time: TimeRange, inside: ItemDraft["inside"] = "keep") {
   const { date } = clockFields(time);
   const unplanned = new Set(
@@ -328,7 +325,6 @@ export function moveEntry(
   );
 }
 
-/** Changes when a plan starts. Its end stays, and so do the visits inside a parent activity. */
 export function startEntry(trip: Trip, id: string, time: string): Trip {
   const item = agendaItems(trip).find((i) => i.id === id);
   if (item?.kind !== "visit") throw Error("This plan is no longer available.");
@@ -340,7 +336,6 @@ export function startEntry(trip: Trip, id: string, time: string): Trip {
   return finishTravelEdit(trip, t);
 }
 
-/** Turns a quick item into an activity in the lists. */
 export function keepQuickItem(trip: Trip, activityId: string): Trip {
   const t = structuredClone(trip);
   delete t.activities.find((a) => a.id === activityId)!.itineraryOnly;

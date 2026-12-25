@@ -30,7 +30,6 @@ function read(area: "local" | "session", key: string) {
 
 const storage = (area: "local" | "session") => (area === "local" ? localStorage : sessionStorage);
 
-/** A setting kept on this device. One that can't be saved still applies until the page reloads. */
 export function useStored(key: string, area: "local" | "session" = "local") {
   const { value, failed } = useSyncExternalStore(
     subscribe,

@@ -1,4 +1,3 @@
-// CSS pixels shared by the private workspace and its agenda.
 export const railWidth = 72;
 export const timeGutter = 58;
 /**
@@ -9,7 +8,6 @@ export const phoneQuery = "(max-width: 600px), (hover: none) and (max-height: 50
 export const onPhone = () => window.matchMedia(phoneQuery).matches;
 export const libraryWidth = (width: number) => (width >= 1320 ? 241 : width <= 850 ? 214 : 224);
 
-/** Auto keeps days close to one width and changes how many are in view. */
 const autoDay = 180;
 
 export function readableDays(width: number) {

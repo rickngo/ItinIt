@@ -1,7 +1,6 @@
 import type { ItemDraft } from "@/lib/model";
 import { blankItem } from "../ui/items";
 
-/** Quick items that most trips have, with how many minutes they usually take. */
 export const usualQuickItems = [
   { name: "Break", minutes: 30 },
   { name: "Check in", minutes: 15 },
@@ -9,7 +8,6 @@ export const usualQuickItems = [
   { name: "Freshen up", minutes: 30 },
 ];
 
-/** The quick item under this name, which lasts as long as one like it usually does. */
 export const named = (item: ItemDraft, title: string): ItemDraft => ({
   ...item,
   title,

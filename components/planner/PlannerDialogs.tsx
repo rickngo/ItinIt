@@ -18,7 +18,6 @@ import { EditQuestionDialog } from "./EditQuestions";
 import { CategoryKey } from "./Legend";
 import type { Planner } from "./usePlanner";
 
-/** The dialog that is open over the planner, and any question about an edit in front of it. */
 export function PlannerDialogs({ planner }: { planner: Planner }) {
   const {
     account,

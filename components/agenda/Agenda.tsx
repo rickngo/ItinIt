@@ -15,7 +15,6 @@ import { useCalendar } from "./useAgenda";
 import "./agenda.css";
 import "./phone-agenda.css";
 
-/** The itinerary: a calendar or a list of each day, and on a phone also the whole trip as one list. */
 export default function Agenda({
   colors = {},
   readOnly = false,
@@ -29,7 +28,6 @@ export default function Agenda({
   return settings.phone && settings.list ? <TripList {...options} /> : <Calendar {...options} />;
 }
 
-/** The days beside each other, as a grid of hours or as a list each. */
 function Calendar(props: AgendaOptions) {
   const agenda = useCalendar(props);
   const { clockChanges, dayAgenda, hasFlexible, hourHeight, hours, list, settings, widths } = agenda;

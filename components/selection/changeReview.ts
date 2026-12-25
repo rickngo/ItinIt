@@ -26,7 +26,6 @@ function when(item: AgendaItem) {
     formatDate(date(item.time)) + " · " + formatTime(item.time) + " – " + endDay + formatTime(item.endTime)
   );
 }
-/** Who an entry is for. An idea is for everyone. */
 const people = (item: AgendaItem) =>
   item.kind === "visit" || item.kind === "stay" ? (item.attendeeIds ?? []) : [];
 const pathOf = (item: AgendaItem) => (item.kind === "visit" ? item.pathId : undefined);

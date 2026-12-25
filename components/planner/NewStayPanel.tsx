@@ -21,7 +21,6 @@ import { focusNewName } from "./pageFocus";
 import type { Planner } from "./usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
-/** A new stay, or a night without one. The same lines as later, kept as a draft until it is added. */
 export function NewStayPanel({
   planner,
   editor,
@@ -58,7 +57,7 @@ export function NewStayPanel({
     try {
       const saved = await commitEdit(next, base, {
         editor,
-        shown: () => jump(from),
+        afterShown: () => jump(from),
         theirs: () => panels.discard(editor),
       });
       if (!saved) return;

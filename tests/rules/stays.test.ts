@@ -156,7 +156,6 @@ test("a stay from Friday to Sunday covers two nights, for the people on it", () 
     coverage(trip, person)
       .filter((night) => night.day >= friday)
       .map((night) => [night.day, night.status]);
-  // Nobody needs a bed after the last day.
   expect(nights("Maya")).toEqual([
     [friday, "Planned"],
     ["2027-04-10", "Planned"],

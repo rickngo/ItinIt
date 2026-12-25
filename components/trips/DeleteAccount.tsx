@@ -3,7 +3,6 @@ import { type Account, type CloudTrip, deleteAccount } from "@/lib/cloud";
 import { message } from "../ui/message";
 import { Dialog } from "../ui/Dialog";
 
-/** Deleting your account. Each trip that a friend joined passes to one of them first. */
 export function DeleteAccount({
   account,
   trips,
@@ -40,7 +39,6 @@ export function DeleteAccount({
       window.location.replace("/");
     } catch (e) {
       setError(message(e));
-      // Somebody may have joined or left.
       await refresh().catch(() => {});
       setBusy(false);
     }

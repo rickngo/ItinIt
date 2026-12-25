@@ -2,7 +2,6 @@ import { type RefObject, useLayoutEffect } from "react";
 
 type ElementRef = RefObject<HTMLElement | null>;
 
-/** Makes room for a card that grew upward under the dates, and puts the calendar back when it closes. */
 export function useLiftScroll(header: ElementRef, edge: ElementRef, lifted: boolean) {
   useLayoutEffect(() => {
     if (!lifted) return;

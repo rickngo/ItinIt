@@ -6,7 +6,6 @@ import { VisitWindow } from "./VisitWindow";
 
 type Props = VisitFormProps & { close: () => void };
 
-/** Which parent activity of that day it belongs to. */
 export function ParentWindow({ parents, close, ...props }: Props & { parents: VisitItem[] }) {
   const form = useVisitForm(props);
   const { change, item } = form;
@@ -32,7 +31,6 @@ export function ParentWindow({ parents, close, ...props }: Props & { parents: Vi
   );
 }
 
-/** Who a visit is for, while the group has separate plans. */
 export function AttendingWindow({ customize, close, ...props }: Props & { customize: () => void }) {
   const form = useVisitForm(props);
   const { change, initial, item, outside } = form;

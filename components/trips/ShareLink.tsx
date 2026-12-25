@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Copy, Link2 } from "lucide-react";
 
-/** One lasting link of a trip. The address keeps its place while the link is off. */
 export function ShareLink({
   name,
   note,

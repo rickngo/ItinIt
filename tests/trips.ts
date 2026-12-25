@@ -12,7 +12,6 @@ import { applyItem, planSeparately } from "../lib/planning";
 import { addTravelers } from "../lib/planning/travelers";
 import { sampleTrip } from "../lib/sampleTrip";
 
-/** A fictional trip without plans. Tests that aren't about creating a trip start from one. */
 export const lisbon = (title: string, days = 4) =>
   emptyTrip({
     id: newId(),
@@ -23,22 +22,18 @@ export const lisbon = (title: string, days = 4) =>
     timeZone: "Europe/Lisbon",
   });
 
-/** The trip with one more timed plan, as its form would save it. It lasts an hour unless told otherwise. */
 export function plan(trip: Trip, title: string, date: string, time: string, more: Partial<ItemDraft> = {}) {
   return applyItem(trip, { ...blankItem(date, time, "activity"), kind: "visit", title, ...more });
 }
 
-/** The trip with more names in its library. */
 export function save(trip: Trip, kind: SavedActivity["kind"], ...names: string[]): Trip {
   const activities = names.map((name) => ({ ...newRow(trip), kind, name, regionId: null }));
   return { ...trip, activities: [...trip.activities, ...activities] };
 }
 
-/** The same plans under a new ID, so that tests can share a database. */
 export const copyTrip = (trip: Trip, id = newId()): Trip =>
   JSON.parse(JSON.stringify(trip).replaceAll(trip.id, id));
 
-/** The sample trip with a region for each part of the city, and a few activities without one. */
 export function manyRegions(trip: Trip): Trip {
   const names = ["Higashiyama", "Gion", "Arashiyama", "Downtown", "Fushimi", "Sakyo"];
   return {
@@ -51,7 +46,6 @@ export function manyRegions(trip: Trip): Trip {
   };
 }
 
-/** The trip as it was saved while an outing was a record of its own, before parent activities. */
 export function withOutings(trip: Trip) {
   const { visits, activities, dayIdeas, ...rest } = structuredClone(trip);
   const parents = visits.filter((v) => v.holds);
@@ -81,7 +75,6 @@ export function withOutings(trip: Trip) {
   };
 }
 
-/** The sample trip, where everyone goes their own way on the last day, during the train they share. */
 export const allApart = (...names: string[]) =>
   names.reduce(
     (trip, id) =>
@@ -100,7 +93,6 @@ export const allApart = (...names: string[]) =>
     ),
   );
 
-/** The sample trip, where Maya skips the bamboo grove. */
 export const apart = planSeparately(
   addTravelers(
     sampleTrip,

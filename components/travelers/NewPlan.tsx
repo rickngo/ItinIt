@@ -13,7 +13,6 @@ const actions = {
   take: "Take into this plan",
 };
 
-/** Starts separate plans, for the first time or from an existing one. */
 export function NewPlan({ form }: { form: SplitFormState }) {
   const {
     action,

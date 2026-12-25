@@ -1,6 +1,5 @@
 import type { Trip } from "@/lib/model";
 
-// Everything an open visit, stay or journey panel shows about its record.
 function related(trip: Trip, id: string) {
   const journey = trip.journeys.find((j) => j.id === id || j.legs.some((l) => l.id === id));
   const ids = new Set([id, ...(journey?.legs.map((l) => l.id) ?? [])]);

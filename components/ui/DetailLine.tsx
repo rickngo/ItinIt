@@ -16,10 +16,8 @@ import {
 } from "react";
 import { ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react";
 
-/** Hears whether the open window or name holds something that isn't saved yet. */
 export const Typing = createContext<(typing: boolean) => void>(() => {});
 
-/** While this holds something unsaved, friends' changes wait and leaving the page asks first. */
 export function useTyping(dirty: boolean) {
   const tell = use(Typing);
   useEffect(() => {
@@ -29,15 +27,12 @@ export function useTyping(dirty: boolean) {
   }, [dirty, tell]);
 }
 
-/** The window that is open over a panel, one at a time. */
 export type OpenWindow<Name extends string> = {
   name?: Name;
-  /** Does nothing while another window is still waiting for an answer or a correction. */
   open: (name: Name) => void;
   close: () => void;
 };
 
-/** Which window of a panel is open. */
 export function useOpenWindow<Name extends string>(first?: Name, closed?: () => void): OpenWindow<Name> {
   const [name, show] = useState(first);
   // Also right between a click elsewhere, which closes one, and what the click opens.
@@ -58,17 +53,12 @@ export function useOpenWindow<Name extends string>(first?: Name, closed?: () => 
   };
 }
 
-/** Opens the window of a line, or keeps what was entered in it when it is open already. */
 const pressed = (onOpen: () => void) => (event: MouseEvent<HTMLElement>) => {
   const open = event.currentTarget.closest(".detail-line")!.querySelector<HTMLFormElement>(".detail-window");
   if (open) open.requestSubmit();
   else onOpen();
 };
 
-/**
- * One detail in a side panel: its icon, a box with the value, and what else can be done with
- * it. Pressing the box opens its window, which is the only place where the value is edited.
- */
 export function DetailLine({
   label,
   icon,
@@ -83,16 +73,13 @@ export function DetailLine({
 }: {
   label: string;
   icon: ReactNode;
-  /** The value in bold, over the text. */
   title?: string;
   text?: string;
   warning?: string;
-  /** Icon buttons and links beside the box. */
   end?: ReactNode;
   expanded: boolean;
   disabled?: boolean;
   onOpen: () => void;
-  /** The window, while it is open. */
   children?: ReactNode;
 }) {
   const anchor = { "--detail": "--detail-" + useId().replace(/\W/g, "") } as CSSProperties;
@@ -120,7 +107,6 @@ export function DetailLine({
   );
 }
 
-/** Opens what this is part of, from the first line of the panel. */
 export function BackLine({
   label,
   icon,
@@ -148,7 +134,6 @@ export function BackLine({
   );
 }
 
-/** A heading over a list inside the panel, with a plus that adds to it. */
 export function ListHeading({
   words,
   add,
@@ -157,12 +142,10 @@ export function ListHeading({
   words: string;
   add?: {
     label: string;
-    /** Left out when it opens no window. */
     expanded?: boolean;
     disabled: boolean;
     onClick: () => void;
   };
-  /** The window, while it is open. */
   children?: ReactNode;
 }) {
   const anchor = { "--detail": "--detail-" + useId().replace(/\W/g, "") } as CSSProperties;
@@ -190,7 +173,6 @@ export function ListHeading({
   );
 }
 
-/** Something to do with the activity, under its details. It can open a window as well. */
 export function DetailAction({
   icon: Icon,
   danger,
@@ -203,7 +185,6 @@ export function DetailAction({
   icon: LucideIcon;
   danger?: boolean;
   disabled?: boolean;
-  /** Left out when it opens no window. */
   expanded?: boolean;
   onClick: () => void;
   words: string;
@@ -228,7 +209,6 @@ export function DetailAction({
   );
 }
 
-/** The last line, apart from the others. */
 export function RemoveLine({
   words,
   disabled,
@@ -246,11 +226,6 @@ export function RemoveLine({
   );
 }
 
-/**
- * The small window under a line. Done, Enter and a click elsewhere keep what was entered, and
- * Escape puts it back. It stays open until its owner takes it away, so a question or a wrong
- * value can hold it.
- */
 export function DetailWindow({
   label,
   dirty,
@@ -261,11 +236,9 @@ export function DetailWindow({
   children,
 }: {
   label: string;
-  /** Holds something that isn't saved yet. */
   dirty: boolean;
   error?: ReactNode;
   errorId?: string;
-  /** `leaving` is a click or a Tab that goes elsewhere. */
   done: (form: HTMLFormElement, leaving: boolean) => void | Promise<void>;
   close: () => void;
   children: ReactNode;

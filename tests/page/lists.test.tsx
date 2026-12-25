@@ -65,7 +65,6 @@ test("groups, folds and search show the matching activities, and the grouping is
   await sorted("Subregion");
   await foldAll("Collapse all");
   expect(rows()).toHaveLength(0);
-  // A search looks inside closed groups, and leaves them closed.
   await search("Higashiyama");
   await waitFor(() => expect(rows()).toHaveLength(3));
   expect(groups()).toHaveLength(0);
@@ -198,7 +197,6 @@ test("a new activity stays on top until dismissed, even when it matches nothing"
   await quick("Tea ceremony");
   expect(names()).toEqual(["Tea ceremony", "Pottery lesson", "Evening on the Kamo River"]);
   expect(screen.getAllByText("Outside current filters")).toHaveLength(2);
-  // It is no part of what Select all takes.
   await click("Select", document.querySelector<HTMLElement>(".activity-collection")!);
   await click("Select all shown");
   await screen.findByText("1 selected");
@@ -390,14 +388,12 @@ test("Region lists every region, and Subregion only those of the chosen one", as
   await openRow("Evening on the Kamo River");
   await openLine("Address");
   const region = await field("Region");
-  // The one that is chosen already doesn't narrow the list. Typing does.
   await user.click(region);
   expect(suggestions()).toEqual(["Kyoto", "Uji"]);
   await user.clear(region);
   await user.type(region, "uj");
   expect(suggestions()).toEqual(["Uji"]);
   await user.click(screen.getByRole("option", { name: "Uji" }));
-  // Downtown is in Kyoto, and nothing in Uji has a subregion.
   const subRegion = await field("Subregion");
   expect(subRegion.value).toBe("");
   await user.click(subRegion);

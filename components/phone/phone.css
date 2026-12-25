@@ -1,4 +1,3 @@
-/* The phone's header, sections, "next" bar and sheets. The itinerary's own phone styles are in components/agenda. */
 .phone-header {
   position: relative;
   flex: none;
@@ -9,7 +8,6 @@
 .phone-header:not(:has(.trip-art)) {
   border-bottom: 1px solid var(--frame-line);
 }
-/* Only the hills, low behind the row, so that the title stays easy to read. */
 .phone-header > .trip-art {
   position: absolute;
   inset: 0 0 auto;
@@ -179,7 +177,6 @@
     font-size: 0.875rem;
   }
 
-  /* Details, forms and questions all slide up from the bottom, over the page. */
   .activity-panel:not([hidden]),
   .itinerary:not([hidden]) ~ .activity-panel:not([hidden]),
   .dialog[open],
@@ -210,7 +207,6 @@
     z-index: 20;
     background: rgb(15 25 35 / 50%);
   }
-  /* Every section starts at the same place, with its search on a line of its own. */
   .activity-controls,
   .activity-collection .activity-controls,
   .ideas.full,

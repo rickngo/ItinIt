@@ -1,7 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useTooltip } from "./useTooltip";
 
-// Match the name's type, so that it stays still while the window opens around it.
 export function matchType(name: HTMLElement, panel: HTMLElement) {
   const { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing } = getComputedStyle(name);
   Object.assign(panel.style, { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing });

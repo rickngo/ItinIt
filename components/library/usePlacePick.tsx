@@ -5,7 +5,6 @@ import type { SavedActivity } from "@/lib/model";
 import { FieldProblem } from "../ui/EntryWindow";
 import { SuggestField } from "../ui/SuggestField";
 
-/** A field that takes a saved place, or the name of a new one. */
 export function usePlacePick(
   free: SavedActivity[],
   { label, placeholder, missing }: { label: string; placeholder: string; missing: string },
@@ -35,7 +34,6 @@ export function usePlacePick(
         }}
       />
     ),
-    /** The saved place, or only the name of a new one. */
     read(): { saved?: SavedActivity; name: string } {
       const words = name.trim();
       if (!words) throw new FieldProblem("place", missing);

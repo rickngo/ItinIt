@@ -11,7 +11,6 @@ type Page = { title: string; content: ReactNode; back: () => void };
 
 type Props = { settings: Controls; colors: Palette };
 
-/** The button for the agenda's settings, and their window. */
 export function ViewSettings(props: Props) {
   return (
     <>
@@ -29,7 +28,6 @@ export function ViewSettings(props: Props) {
   );
 }
 
-/** The agenda's settings. A page replaces the list until the traveler applies it or goes back. */
 export function ViewSettingsWindow({ settings, colors }: Props) {
   const page = openPage(settings, colors);
   const menu = useRef<HTMLElement>(null);
@@ -75,12 +73,10 @@ export function ViewSettingsWindow({ settings, colors }: Props) {
   );
 }
 
-/** A question mark after a setting's name, with what it does as its hint. */
 function Help({ children }: { children: string }) {
   return <CircleQuestionMark size={14} className="help-mark" role="img" tabIndex={0} aria-label={children} />;
 }
 
-/** Every half hour of a day that begins at `from`, and the chosen time if it lies in between. */
 function times(from: number, chosen: string) {
   const after = (minutes: number) => (minutes - from + 1440) % 1440;
   const all = new Set([timeMinutes(chosen), ...Array.from({ length: 48 }, (_, i) => i * 30)]);
@@ -98,7 +94,6 @@ function Rows({ settings: s }: { settings: Controls }) {
   const names = useItineraryNames();
   return (
     <div className="settings-group">
-      {/* A phone chooses its days in the View menu. */}
       {!s.phone && (
         <label className="settings-row">
           <span>Visible days</span>

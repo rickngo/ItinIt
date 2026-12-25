@@ -365,10 +365,8 @@ button.ag-event-title {
   background-color: var(--selected);
 }
 
-/* Separate plans: a card around one plan, with who follows it at the left edge. */
 .ag-split,
 .ag-split-list {
-  /* Neutral, because a color on the calendar says what kind of plan it is. */
   --split-tint: color-mix(in srgb, var(--ink) 5%, var(--paper));
   --split-line: color-mix(in srgb, var(--ink) 42%, var(--paper));
   --split-ink: color-mix(in srgb, var(--ink) 88%, var(--paper));
@@ -433,7 +431,6 @@ button.ag-split-edge:hover {
   width: 32px;
   transform: none;
 }
-/* Opened, the card grows upward around the time, and sideways over the next day. */
 .ag-split[data-side] {
   --head: 36px;
   --lift: calc(var(--head) + var(--rise));
@@ -492,7 +489,6 @@ button.ag-split-edge:hover {
 .ag-split-header > button:not(.tool, .view-menu-button):hover {
   background: color-mix(in srgb, var(--split-ink) 10%, transparent);
 }
-/* The names in a menu, on a phone without room for a row of them. */
 .ag-split-header > .view-menu-button {
   flex: 1;
   width: auto;
@@ -514,7 +510,6 @@ button.ag-split-edge:hover {
   align-items: center;
   width: 40px;
 }
-/* One button for each plan, so that they read as separate. More than fit scroll. */
 .ag-split-names {
   display: flex;
   flex: 1;
@@ -551,7 +546,6 @@ button.ag-split-edge:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Without room for every name, the first one stands for the plan. */
 .ag-split-header:has(> .ag-split-names) {
   container-type: inline-size;
 }
@@ -894,7 +888,6 @@ button.ag-split-edge:hover {
 .ag-stays .ag-chip svg:last-child {
   color: var(--ag-detail);
 }
-/* Dragging over a Stay or Anytime cell marks where the card will land. */
 .ag-strip .ag-strip-cell[data-drop="true"] {
   background: var(--selected);
 }
@@ -908,7 +901,6 @@ button.ag-split-edge:hover {
   padding: 3px;
   border: 0;
 }
-/* Closed, each day keeps one line: the first name, then how many more. */
 .ag-anytime .ag-strip-cell:has(> .ag-count) {
   flex-direction: row;
   align-items: center;
@@ -1200,7 +1192,6 @@ button.ag-count:hover {
 .ag-board:not(.ag-list) .ag-gap {
   container: ag-gap / inline-size;
 }
-/* The length sits at the left edge and the words in the middle of the whole gap, icons included. */
 .ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-length {
   left: 0;
   background: none;
@@ -1214,7 +1205,6 @@ button.ag-count:hover {
 .ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
   left: calc(50% + 22px);
 }
-/* Many days at once: the words shorten, then make way for the icons. */
 @container ag-gap (width < 200px) {
   .ag-gap-choose > span {
     display: none;
@@ -1337,7 +1327,6 @@ button.ag-count:hover {
   top: 140px;
 }
 
-/* A place belongs with its date, above the shared time axis. */
 .ag-day-label,
 .ag-weekday {
   min-width: 0;
@@ -1374,16 +1363,11 @@ button.ag-place:hover > span {
 .ag-place-window > .ag-place {
   anchor-name: var(--menu-anchor);
 }
-/* How far the agenda reaches back from the names when its day is near the right edge. */
 @property --day-shift {
   syntax: "<length>";
   inherits: true;
   initial-value: 0px;
 }
-/*
- * One window over the label. The first name covers the label's own, and the window stays
- * with its day while the calendar scrolls. A click grows it into the day's agenda.
- */
 .day-places:popover-open {
   --day-line: 22px;
   position: fixed;
@@ -1604,7 +1588,6 @@ button + .day-places .day-areas {
 .planner .ag-event-title:hover:where(button) {
   background: color-mix(in srgb, var(--ag-accent) 10%, transparent);
 }
-/* Text on a parent activity at 7:1, like the rest of this theme. */
 [data-design="calm"] .ag-region {
   --ag-detail: light-dark(#2f4f30, #c1ddc3);
 }
@@ -1631,7 +1614,6 @@ button + .day-places .day-areas {
 }
 /* A 176px day has 163px left after header padding and its divider. */
 @container (width < 163px) {
-  /* The add button sits beside the weekday so the area gets the line below. */
   .planner .ag-day-head .ag-day-label {
     flex: 1;
   }
@@ -1688,7 +1670,6 @@ button + .day-places .day-areas {
   }
 }
 
-/* Keep the same time scale and hit targets in the private desktop grid. */
 @media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
   .planner .ag-pager {
     font-size: 0.75rem;
@@ -1746,7 +1727,6 @@ button + .day-places .day-areas {
   }
 }
 
-/* What is inside a parent activity shares the time axis. The left edge belongs to the parent. */
 .ag-board:not(.ag-list) .ag-region {
   --parent-edge: 24px;
   border: 0;
@@ -1805,7 +1785,6 @@ button + .day-places .day-areas {
   inset: auto 0 100%;
   visibility: hidden;
 }
-/* The card grows upward around its title. Nothing else moves. */
 .ag-parent-heading[data-lifted="true"] {
   visibility: visible;
   animation: parent-title 0.14s ease-out;
@@ -1949,7 +1928,6 @@ button + .day-places .day-areas {
   }
 }
 
-/* Saved activities for a free time. Opens below it, or above when there is too little room. */
 .view-menu.activity-choices {
   inset: calc(anchor(bottom) + 6px) auto 12px anchor(left);
   align-self: start;

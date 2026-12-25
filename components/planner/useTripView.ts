@@ -3,7 +3,6 @@ import type { CloudTrip } from "@/lib/cloud";
 import { itineraryNames, newRow, type Trip } from "@/lib/model";
 import { useStored } from "../ui/useStored";
 
-/** Whose itinerary is on screen, and what everyone is called there. */
 export function useTripView(trip: Trip, cloudEntry: CloudTrip, accountId: string) {
   const viewKey = "itinit.traveler-view." + accountId + "." + trip.id;
   const identity = cloudEntry.access.selfId ?? undefined;

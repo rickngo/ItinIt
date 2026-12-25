@@ -24,7 +24,6 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
   const regions = new Set(activities.map((a) => a.regionId));
   const shared = regions.size === 1 && base.regions.find((r) => regions.has(r.id))?.name;
   const region = entered.region ?? (shared || "");
-  // Without a region that they all share, a subregion can only be cleared.
   const fields = useMemo(
     () => (region || !entered.subRegion ? entered : { ...entered, subRegion: undefined }),
     [entered, region],

@@ -158,7 +158,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* One row, so that a photo being added or removed moves nothing. */
 .profile-person > div > div {
   display: flex;
   gap: 6px;

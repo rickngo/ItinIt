@@ -1,4 +1,3 @@
-/** Adding and removing travelers. */
 import { dateRange, stayWord } from "../accommodation";
 import {
   agendaItems,

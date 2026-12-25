@@ -40,7 +40,6 @@ type CardContentProps = {
   people?: string[];
 };
 
-// Use the booked option's own name and time in both the agenda and day overview.
 export function visitBookingLabel(item: VisitItem) {
   const optionName = (id: string) => item.options?.find((o) => o.id === id)?.title;
   const changes = item.mismatchedBookings.flatMap(({ activityId, ticketTime }) => {
@@ -100,7 +99,6 @@ export function CardContent({
   const detail = [
     decision,
     (custom ? settings.category : settings.style === "With category") && category,
-    // The mark says booked. Words only add which option it is.
     !mismatch && booking !== "Booked" && booking,
     custom && settings.location && location,
   ]

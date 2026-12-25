@@ -6,7 +6,6 @@ import { choose, chooseLook, me, newActivity, open, test, viewAs } from "./app";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-/** Where every visible control, day and card is, leaving out whatever just opened on top. */
 const places = (page: Page) =>
   page.evaluate(() =>
     Object.fromEntries(
@@ -28,7 +27,6 @@ const places = (page: Page) =>
 
 for (const [width, theme] of [
   [1440, "Daybreak"],
-  // The widest window with tabs along the top instead of the rail.
   [1162, "Rosewood"],
 ] as const)
   test(`nothing moves when the panel, selection and filters open at ${width} in ${theme}`, async ({
@@ -105,7 +103,6 @@ test("search, filters, groups and order move no control, and results start at th
     await choose(page, "Sort", "Descending");
     await expect(button(page, "Sort: " + order)).toBeVisible();
     expect(await boxes()).toEqual(before);
-    // The whole choice fits.
     for (const text of await page.locator(".view-menu-text").filter({ visible: true }).all())
       expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await filter.click();
@@ -134,7 +131,6 @@ test("search, filters, groups and order move no control, and results start at th
   await scroll.evaluate((el) => (el.scrollTop = 360));
   await page.getByLabel("Search activities", { exact: true }).fill("a");
   await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBe(0);
-  // Under Select, each name keeps its place beside a checkbox.
   for (const view of ["List view", "Card view"]) {
     await button(page, view).click();
     const rows = () =>
@@ -223,7 +219,6 @@ test("the calendar and heart of every Library row are a pair in the middle of it
   await page.locator(".activity-panel").getByRole("button", { name: "Interested" }).click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
 
-  // The heart sits right above the calendar, and together they are in the middle of the row.
   const columns: number[] = [];
   for (const row of await rows.filter({ visible: true }).all()) {
     const [, center] = await middle(row);
@@ -238,7 +233,6 @@ test("the calendar and heart of every Library row are a pair in the middle of it
   expect(columns.length).toBeGreaterThan(await rows.filter({ visible: true }).count());
   expect(Math.max(...columns) - Math.min(...columns)).toBeLessThan(0.1);
 
-  // Taking the heart away leaves everything in place until the pointer has gone.
   const calendar = museum.locator(".library-schedule svg");
   const before = [await museum.boundingBox(), await middle(calendar)];
   await heart.click();

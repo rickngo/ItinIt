@@ -7,7 +7,6 @@ import type { VisitEditor } from "../planner/useVisitPanels";
 import { blankItem } from "../ui/items";
 import type { StayPlan } from "./stayPlan";
 
-/** A stay that isn't on the itinerary yet, at a saved hotel or at one that its name will make. */
 export function useNewStay(editor: VisitEditor, changed: () => void) {
   const { base: trip, initial, travelerId, stayCandidates } = editor;
   const hotels = trip.activities
@@ -29,7 +28,6 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     };
     return { stay, added: first ? [] : [hotel] };
   });
-  // Until somebody chooses who stays, it is the group that is together that evening.
   const [chosen, choose] = useState(false);
   const { activityId } = plan.stay;
   const hours = plan.added.find((h) => h.id === activityId) ?? hotels.find((h) => h.id === activityId);
@@ -49,7 +47,6 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const query = unsaved?.title.trim().toLowerCase() ?? "";
   const called = query ? hotels.filter((hotel) => hotel.name.toLowerCase() === query) : [];
 
-  /** The same stay at another hotel. Its dates, booking and price stay. */
   function at({ stay }: StayPlan, id: string): HotelStay {
     const move = <T extends { activityId: string }>(row: T) => ({ ...row, activityId: id });
     return {
@@ -87,24 +84,20 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     night: nightInfo(trip, initial.date!, trip.travelers.find((t) => t.id === travelerId)?.id),
     save: (next: StayPlan) => {
       if (next.stay.travelerIds !== stay.travelerIds) choose(true);
-      // Nothing is planned yet, so a second hotel leaves the choice open.
       const comparing = !several && stayOptions(next.stay).length > 1;
       update(() => ({ ...next, stay: comparing ? chooseHotel(next.stay) : next.stay }));
     },
     newDetails,
     name: unsaved ? unsaved.title : hotels.find((hotel) => hotel.id === activityId)?.name,
-    /** Saved hotels that the name could mean. */
     matches: (unsaved ? hotels : []).filter((hotel: SavedActivity) =>
       hotel.name.toLowerCase().includes(query),
     ),
-    /** Several saved hotels have this name, and one has to be chosen. */
     unclear: called.length > 1,
     pick,
     rename,
     settle: () => {
       if (called.length === 1) pick(called[0]!.id);
     },
-    /** The plan as it is saved: a name that belongs to one saved hotel means that hotel. */
     settled: (): StayPlan => {
       const now = { ...plan, stay };
       return called.length === 1 ? { stay: at(now, called[0]!.id), added: [] } : now;

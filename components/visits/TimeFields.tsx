@@ -9,7 +9,6 @@ const placements = [
   { value: "timed", label: "Timed", Icon: Clock3 },
 ] as const;
 
-/** A day, and a start and end unless it can happen at any time. */
 export function TimeFields({ form }: { form: VisitFormState }) {
   const { booked, changeDay, changePlacement, choice, date, holds, initial, item, timed, trip } = form;
   const needsTime = holds || choice || booked || initial.booked;
@@ -46,7 +45,6 @@ export function TimeFields({ form }: { form: VisitFormState }) {
   );
 }
 
-/** The start and end. Without a start, it is for any time that day. */
 export function ClockTimes({ form }: { form: VisitFormState }) {
   const { agendaZone, changeEnd, changeStart, end, item, late, setLate, severalZones, start, timed } = form;
   return (

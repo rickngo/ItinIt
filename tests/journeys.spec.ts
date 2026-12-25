@@ -18,7 +18,6 @@ import { makeRange, newRow, validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 import { allApart, lisbon, plan } from "./trips";
 
-// The second person plans in a separate browser, as a friend would.
 const test = base.extend<{ friend: Page }>({
   friend: async ({ browser }: { browser: Browser }, use) => {
     const context = await browser.newContext({ serviceWorkers: "block" });
@@ -67,7 +66,6 @@ async function dragToTime(page: Page, source: Locator, date: string, hourLabel: 
   });
   await page.mouse.move(x, y, { steps: 12 });
   await page.mouse.move(x + 1, y);
-  // Only the new time range is shown, with no separate start time on the line.
   await expect(target.locator(".ag-drop-line")).toHaveText("");
   await expect(target.locator(".ag-feedback b")).toHaveText(
     new RegExp("^" + hourLabel.split(" ")[0] + (halfHour ? ":30" : ":00")),
@@ -127,7 +125,6 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
   ).toBeVisible();
   await expect(morningVisit).toBeVisible();
 
-  // A stay of two nights becomes one.
   await button(page, "Stays").click();
   await button(page, "Add stay").click();
   const stay = page.locator(".visit-panel:visible");
@@ -203,12 +200,10 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
   await expect(wednesday.getByText("Lands at JFK")).toBeVisible();
   await expect(page.getByText("Tokyo → Los Angeles time")).toBeVisible();
   await expect(page.getByText("Los Angeles → New York time")).toBeVisible();
-  // Everything after the landing reads the new clock and keeps its hour.
   await expect(wednesday.getByRole("button", { name: /^Fushimi Inari hike/ })).toHaveAccessibleName(
     /8:00–10:00 AM.*New York time/,
   );
   await tuesday.getByText("Lands at LAX").click();
-  // The card of one part opens that part.
   await expect(line(page, "Day and time")).toContainText("Wed, Apr 7 – Tue, Apr 6");
   await expect(line(page, "Day and time")).toContainText("12:30 AM Tokyo time – 6:30 PM Los Angeles time");
 });
@@ -219,7 +214,6 @@ test("two people edit one trip at once, clash, and both keep their work", async 
   await invite(account(page), tripId(page), n);
   await login(friend, n, tripId(page));
   await expect(heading(friend, "Kyoto in Spring")).toBeVisible();
-  // A change shows on the other screen by itself.
   await visit(page, "Morning coffee").click();
   await change(page, "Day and time", { "Start time": "07:30" });
   await expect(visit(friend, "Morning coffee")).toHaveAccessibleName(/7:30/);
@@ -332,7 +326,6 @@ test("two groups plan separately, see each side, and come back together", async 
   const others = page.getByRole("region", { name: /Alex|You|Maya/ }).filter({ hasText: "Tile museum" });
   await expect(others).toBeInViewport();
   await expect(others.locator("button, [draggable=true]")).toHaveCount(0);
-  // The others' plan opens at the same hour, beside a plan that stays where it is.
   const theirs = (await others.locator(".ag-event").boundingBox())!;
   expect(await visit(page, "Riverside walk").boundingBox()).toEqual(own);
   expect(theirs.y).toBeCloseTo(own.y, 0);
@@ -364,7 +357,6 @@ test("on the last day three separate plans open to the left, below their time", 
     const { x, width } = (await plan.boundingBox())!;
     expect(x + width).toBeLessThanOrEqual(own.x);
   }
-  // The train starts before the plans separate, and doesn't cover the time.
   const time = page.getByRole("button", { name: "Edit separate plans" });
   await expect(time).toHaveText("11:00 AM–1:00 PM");
   const { y, height } = (await time.boundingBox())!;

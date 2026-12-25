@@ -1,4 +1,3 @@
-/** Moments, time zones and the clock times that the agenda shows. */
 import { Temporal } from "@js-temporal/polyfill";
 import { zoneName } from "../timeZones";
 import { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes } from "./dates";

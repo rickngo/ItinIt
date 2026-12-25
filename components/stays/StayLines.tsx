@@ -45,31 +45,23 @@ import { BookingWindow, DatesWindow, GuestsWindow, PriceWindow } from "./StayWin
 export type StayLinesProps = {
   trip: Trip;
   plan: StayPlan;
-  /** The one of several hotels that is looked at. */
   hotel?: string;
-  /** Whether it is on the itinerary already. */
   placed: boolean;
-  /** Everything about a hotel itself, whether it is saved or new. */
   detailsOf: (id: string) => ActivityDetails;
-  /** The saved hotels. */
   hotels: SavedActivity[];
   window: OpenWindow<StayWindowName>;
-  /** Values for the open window that were never saved, and the plan they were entered on. */
   unsaved?: { plan: StayPlan; base: Trip };
   disabled: boolean;
   save: StayWindowProps["save"];
-  /** Saves a change that has no window of its own to show an error in. */
   act: (plan: StayPlan) => void;
   openHotel: (id?: string) => void;
   schedule?: (hotel: string, kind: "check-in" | "check-out", time?: string) => void;
   remove?: () => void;
-  /** Other things to do, before the last line. */
   children?: ReactNode;
 };
 
 const longDate = (day: string) => formatDate(day, { weekday: "short", month: "short", day: "numeric" });
 
-/** Every detail of a stay, a line each. Several hotels are a list, and each opens in the same panel. */
 export function StayLines(props: StayLinesProps) {
   const { trip, plan, placed, window, unsaved, disabled, save, act, openHotel } = props;
   const { stay } = plan;
@@ -143,7 +135,6 @@ export function StayLines(props: StayLinesProps) {
           <StayNotesWindow {...form} details={details} hotel={one?.activityId} whole={whole} />
         )}
       </DetailLine>
-      {/* It comes and goes with the choice, so it stands under what stays. */}
       {several && whole && !stay.comparing && <TimesLine {...props} form={form} />}
       {details && (
         <>

@@ -7,7 +7,6 @@ import { hasArtwork } from "./TripArtwork";
 
 type Look = Pick<AccountSettings, "design" | "dark" | "illustration">;
 
-/** The look of the app. Each choice shows at once, and follows the person to other devices. */
 export function ProfileAppearance({
   appearance,
   saved,

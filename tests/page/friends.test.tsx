@@ -48,7 +48,6 @@ const openCoffee = async () => user.click(await card(monday, "Morning coffee,"))
 const notes = async () => field(visitNotes, await panel());
 const find = (trip: Trip, title: string) =>
   agendaItems(trip).find((i) => i.title === title && i.kind === "visit")!;
-/** The trip with a friend's change to one visit, and to nothing else. */
 const changed = async (title: string, change: object) => {
   const trip = await read();
   return applyItem(trip, { ...find(trip, title), ...change });
@@ -120,7 +119,6 @@ test("a change that arrives while an earlier one is being shown isn't lost", asy
   act(() => result.current.apply(second));
   expect(result.current.incoming).toBeUndefined();
 
-  // An older list never comes back after one that was asked for later, as after joining a trip.
   act(() => {
     result.current.hold(first);
     result.current.apply(second);
@@ -141,7 +139,6 @@ test("a lost signal or a failed load is made up for without loading the page aga
   await card(monday, "Their coffee,");
   expect(failed).toBeGreaterThan(1);
 
-  // Now no signal arrives at all, until the traveler comes back to the page.
   const { WebSocket } = globalThis;
   globalThis.WebSocket = class {
     close() {}
@@ -194,7 +191,6 @@ test("a save that comes after losing access says so, and keeps what was typed to
   await openCoffee();
   await openLine("Notes");
   await fill(visitNotes, "Copy me first");
-  // The owner removes this account just before the save arrives.
   intercept((path, ask) => {
     if (path !== "/api/trips") return;
     intercept();
@@ -213,7 +209,6 @@ test("a damaged trip never keeps the others from opening", async () => {
   await invite(friend, broken.id, person.n);
   await reload();
   await screen.findByText(/“Broken trip” is damaged/);
-  // Its own address explains itself the same way.
   window.history.replaceState(null, "", "/trips/" + broken.id);
   await reload();
   await screen.findByText(/“Broken trip” is damaged/);
@@ -259,7 +254,6 @@ test("an activity detail that a friend changed too keeps what you typed, until y
   await click("Edit name", await panel());
   await fill("Name", "Bamboo by moonlight");
   await write(await renamed("Bamboo grove walk", "Bamboo at dawn"));
-  // The friend's name arrives while this one is still being typed.
   await hear();
   await press(await field("Name", await panel()), "{Tab}");
   await says(() => within(screen.getByRole("main")).queryByRole("alert"), "Someone else changed this too");

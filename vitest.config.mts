@@ -3,7 +3,6 @@ import { configDefaults, defineConfig } from "vitest/config";
 const env = { NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture", TZ: "America/Edmonton" };
 Object.assign(process.env, env);
 
-/** One kind of test. */
 const kind = (name: string, more = {}) => ({
   extends: true as const,
   test: { name, include: [`tests/${name}/**/*.test.{ts,tsx}`], ...more },

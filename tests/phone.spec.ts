@@ -25,7 +25,6 @@ async function choose(page: Page, view: "Whole trip" | "One day" | "Three days")
 
 type Point = { x: number; y: number };
 
-/** One finger on the screen. */
 async function finger(page: Page) {
   const client = await page.context().newCDPSession(page);
   const send = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: Point[]) =>
@@ -49,7 +48,6 @@ async function middle(target: Locator): Promise<Point> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Hold a plan until it lifts, then take it to another place and let go. */
 async function carry(page: Page, name: string, to: (from: Point) => Point | Promise<Point>) {
   await card(page, name).scrollIntoViewIfNeeded();
   const from = await middle(card(page, name));
@@ -82,7 +80,6 @@ test("the whole trip opens first, and each view keeps the day", async ({ page })
   await expect(visit(page, "Philosopher’s Path")).toBeInViewport();
   await expect(visit(page, "Uji tea houses")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  // The choice stays on this device.
   await page.reload();
   await expect(button(page, "View: Three days")).toBeVisible();
   await page.locator('[data-ag-header="2027-04-06"]').getByRole("button").first().tap();
@@ -154,7 +151,6 @@ test("a lifted plan reaches the next day at the side of the screen", async ({ pa
   await choose(page, "One day");
   const touch = await carry(page, "Morning coffee", ({ y }) => ({ x: 385, y }));
   await expect(page.locator('[data-ag-header="2027-04-06"]')).toBeInViewport({ ratio: 0.9 });
-  // That day is free before eight.
   await touch.slide({ x: 220, y: 300 });
   await touch.lift();
   await expect(day(page, "2027-04-06").getByRole("button", { name: /^Morning coffee,/ })).toBeVisible();
@@ -190,7 +186,6 @@ test("the edges of a held plan change when it starts and ends", async ({ page })
     await touch.lift();
     await expect(coffee).toHaveAccessibleName(by > 0 ? /10:00 AM–12:00 PM/ : /9:00 AM–12:00 PM/);
   }
-  // A tap elsewhere puts the edges away and does nothing else.
   await page.touchscreen.tap(300, 700);
   await expect(edge("Resize")).toBeHidden();
   await expect(sheet(page)).toBeHidden();
@@ -266,7 +261,6 @@ test("a tap opens a parent activity whose name is covered", async ({ page }) => 
   const parent = page.locator('[data-ag-entry="explore-gion"]');
   await parent.getByRole("button", { name: "Details for Explore Gion" }).tap();
   await expect(sheet(page).getByRole("heading", { name: "Explore Gion" })).toBeVisible();
-  // Its possible stops are in the sheet, so the card behind it doesn't grow.
   await expect(sheet(page).getByText("Possible stop")).toBeVisible();
   await expect(parent.locator(".ag-parent-heading")).toBeHidden();
 });
@@ -285,7 +279,6 @@ test("turning the phone keeps its layout, the view and the day", async ({ page }
   await expect(day(page, "2027-04-06").getByRole("button", { name: /^Morning coffee,/ })).toBeVisible();
   await page.touchscreen.tap(500, 20);
   await visit(page, "Morning coffee").tap();
-  // The details come from the right, over the full height.
   await expect.poll(async () => await sheet(page).boundingBox()).toMatchObject({ x: 370, y: 0, height: 342 });
 });
 
@@ -316,7 +309,6 @@ test("separate plans switch between the groups in every view", async ({ page }) 
   for (const view of ["One day", "Three days"] as const) {
     await choose(page, view);
     await page.getByRole("button", { name: /^Separate plans for You/ }).tap();
-    // A day among three has room for a menu alone, which stays inside the card.
     const menu = page.getByRole("button", { name: /^View plan on/ });
     if (view === "Three days") {
       const card = (await page.locator(".ag-split-frame").boundingBox())!;
@@ -328,7 +320,6 @@ test("separate plans switch between the groups in every view", async ({ page }) 
     await plans.getByRole("button", { name: "Maya" }).tap();
     await expect(visit(page, "Bamboo grove walk")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-    // Closing brings the own plan back.
     if (view === "Three days") await menu.tap();
     await button(page, "Close separate plans").tap();
     await expect(visit(page, "Bamboo grove walk")).toBeVisible();

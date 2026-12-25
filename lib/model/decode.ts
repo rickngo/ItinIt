@@ -1,4 +1,3 @@
-/** Reading a trip from the database, including trips saved before later additions. */
 import { z } from "zod";
 import { sharedClock } from "./clock";
 import { withoutOutings } from "./outings";

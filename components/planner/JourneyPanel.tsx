@@ -15,7 +15,6 @@ import { RemoveDialog } from "../ui/RemoveDialog";
 import type { Planner } from "./usePlanner";
 import type { JourneyTarget } from "./useVisitPanels";
 
-/** Transport on the itinerary. It always shows the plan as it is, and saves one line at a time. */
 export function JourneyPanel({
   planner,
   target,
@@ -29,7 +28,6 @@ export function JourneyPanel({
   const { removeJourney, report, tab, travelerId, trip } = planner;
   const { id } = journey;
   const [part, openPart] = useState(target.part);
-  // The part that is asked about, or all of them.
   const [removing, setRemoving] = useState<{ part?: string }>();
   const window = useOpenWindow<JourneyWindowName>(target.open, panels.settled);
   const legs = savedLegs(trip, journey, travelerId);
@@ -42,7 +40,7 @@ export function JourneyPanel({
   const save = (next: LegDraft[], base: Trip) => {
     const added = next.find((l) => !legs.some((old) => old.id === l.id));
     return changeJourney(saveJourney(base, journeyOf(base, next), plansOf(base, next)), base, id, {
-      shown: () => {
+      afterShown: () => {
         window.close();
         if (added) openPart(added.id);
       },

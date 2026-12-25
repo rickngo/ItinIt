@@ -4,7 +4,6 @@ import { ViewMenu } from "./ViewMenu";
 
 type Choices<T extends string> = { value: T; label: string }[];
 
-/** One choice out of several, listed like the checkboxes in the filters. */
 function PickOne<T extends string>({
   label,
   choices,
@@ -65,7 +64,6 @@ const chosenLabel = <T extends string>(choices: Choices<T>, value: T) =>
 
 const directionName = (descending: boolean) => (descending ? "Descending" : "Ascending");
 
-/** The first choice is the usual order, so the button names only another one. */
 export function SortMenu<T extends string>({
   compact = false,
   ...props
@@ -103,7 +101,6 @@ export function GroupMenu<T extends string>({
   choices: Choices<T>;
   value: T | "";
   choose: (value: T | "") => void;
-  /** Whether there are groups to open and close now. */
   folding: boolean;
   expand: () => void;
   collapse: () => void;

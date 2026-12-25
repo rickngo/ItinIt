@@ -1,11 +1,9 @@
-/** Small helpers that several kinds of edit share. */
 import { type Collection, type ItemDraft, type TimedVisit, type Trip, newRow } from "../model";
 
 export const timedCollections = ["visits", "splits"] as const;
 
 export const clean = (s?: string) => s?.trim() || "";
 
-/** The ID of the region with this name, added to the trip if it is new. */
 export function findOrAddRegion(t: Trip, name: string) {
   const existing = t.regions.find((r) => r.name.toLowerCase() === name.trim().toLowerCase());
   if (existing) return existing.id;
@@ -20,11 +18,9 @@ export function removePlacement(t: Trip, id: string) {
   t.stays = t.stays.filter((r) => r.id !== id);
 }
 
-/** Whether a visit would be lost, not just unplanned, without its place on the itinerary. */
 export const isQuickItem = (t: Trip, { plan }: TimedVisit) =>
   plan.kind === "activity" && !!t.activities.find((a) => a.id === plan.activityId)?.itineraryOnly;
 
-/** Deletes the quick items that are no longer on the itinerary. */
 export function dropQuickItems(t: Trip) {
   const placed = new Set([
     ...t.dayIdeas.map((idea) => idea.activityId),
@@ -33,7 +29,6 @@ export function dropQuickItems(t: Trip) {
   t.activities = t.activities.filter((a) => !a.itineraryOnly || placed.has(a.id));
 }
 
-/** The activity for a copy of a plan. A quick item belongs to one plan, so its copy gets its own. */
 export function activityForCopy(t: Trip, id: string) {
   const activity = t.activities.find((a) => a.id === id);
   if (!activity?.itineraryOnly) return id;
@@ -42,7 +37,6 @@ export function activityForCopy(t: Trip, id: string) {
   return copy.id;
 }
 
-/** The plan of a visit, for a copy of it. */
 export function planForCopy(t: Trip, plan: TimedVisit["plan"]): TimedVisit["plan"] {
   return plan.kind === "activity" ? { ...plan, activityId: activityForCopy(t, plan.activityId) } : plan;
 }
@@ -92,7 +86,6 @@ export function changedRecords<T extends RecordRow>(before: T[], after: T[]) {
   return new Set([...ids, ...prior.keys()]);
 }
 
-/** What an entry says about its activity itself, as the activity keeps it. Adds a new region to the trip. */
 export function activityFields(t: Trip, draft: ItemDraft) {
   return {
     name: draft.title.trim(),

@@ -1,7 +1,6 @@
 import { type CSSProperties, type ReactNode, useId } from "react";
 import { ChevronDown, LayoutGrid, List } from "lucide-react";
 
-/** One button and its pop-up, so filters and display choices never push the list down. */
 export function ViewMenu({
   label,
   icon,
@@ -14,15 +13,12 @@ export function ViewMenu({
   children,
 }: {
   label: string;
-  /** What a button without words shows on hover. */
   hint?: string;
   icon: ReactNode;
   text?: string;
   count?: number;
-  /** What is chosen, shown after the name. */
   choice?: string;
   className?: string;
-  /** Adds to the pop-up’s own look. */
   menuClass?: string;
   children: ReactNode;
 }) {
@@ -62,7 +58,6 @@ export function ViewMenu({
   );
 }
 
-/** List or cards, the same switch on every tab. */
 export function LayoutToggle({
   view,
   change,

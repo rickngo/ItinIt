@@ -25,7 +25,6 @@ export type DropTarget = {
   strip?: "stay" | "idea";
 };
 
-/** Dragging plans, saved activities and new drafts onto the calendar. */
 export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaResize) {
   const {
     canMove,
@@ -68,7 +67,6 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   function dragProps(item: AgendaItem, night?: string) {
     return {
-      // A touch screen lifts plans by holding them instead.
       draggable: canMove && !preview && !touchOnly,
       onDragStart: (event: DragEvent) => {
         if (!canMove || resizeRef.current) {
@@ -92,7 +90,6 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     };
   }
 
-  /** Shows where the dragged plan would land. */
   function aim(target: DropTarget | null) {
     aimed.current = target;
     setDropTarget((previous) =>
@@ -109,7 +106,6 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   const isHotel = (id?: string) => trip.activities.some((a) => a.id === id && a.kind === "hotel");
 
-  /** Whether a plan, or a saved activity that is no plan yet, may go there. */
   function canLand(target: DropTarget, source?: AgendaItem, hotel = source?.kind === "stay") {
     if (!canMove || readOnly || target.day < trip.startDate || target.day > trip.endDate) return false;
     if (source?.kind === "visit" && source.departure && (target.strip || target.parentId)) return false;
@@ -117,7 +113,6 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     return hotel ? !target.parentId && target.strip !== "idea" : target.strip !== "stay";
   }
 
-  /** Whether transport or separate plans may start there. */
   function canStart(target: DropTarget) {
     return (
       !selecting &&
@@ -158,7 +153,6 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     event.stopPropagation();
     event.dataTransfer.dropEffect = types.includes(ENTRY_DRAG_TYPE) ? "move" : "copy";
     target.sourceId = dragEntryRef.current?.item.id ?? draggedActivity();
-    // Dropping a hotel anywhere on the day targets the overnight row.
     if (draggingStay()) {
       target.strip = "stay";
       target.minute = undefined;
@@ -182,7 +176,6 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     return place(id, target, night);
   }
 
-  /** Moves a plan, or plans a saved activity, there. `night` is the one a stay was picked up by. */
   function place(id: string, target: DropTarget, night?: string) {
     const entry = items.find((item) => item.id === id);
     const isStay = entry ? entry.kind === "stay" : isHotel(id);

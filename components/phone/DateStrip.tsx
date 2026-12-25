@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef } from "react";
 import { formatDate, tripDays } from "@/lib/model";
 import type { Planner } from "../planner/usePlanner";
 
-/** Every day of the trip in one row. It follows the itinerary, and a tap goes to that day. */
 export function DateStrip({ planner }: { planner: Planner }) {
   const { agenda, jump, trip, workingDay } = planner;
   const strip = useRef<HTMLElement>(null);

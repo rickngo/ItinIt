@@ -41,7 +41,6 @@ export function usePersonalHistory(key: string) {
       };
     });
   }
-  /** Remembers the history as it is now, and returns a way back to it. */
   function snapshot() {
     const before = latest.current[key] ?? { Undo: [], Redo: [] };
     return () => update((all) => ({ ...all, [key]: before }));
@@ -50,7 +49,6 @@ export function usePersonalHistory(key: string) {
 }
 
 type Decision = { base: Trip; direction: Direction; next: Trip; review: Review; error?: string };
-/** Undo and redo of my own edits, with the shortcuts and the questions an older edit can raise. */
 export function useRecovery(planner: Planner) {
   const {
     agenda,
@@ -84,12 +82,12 @@ export function useRecovery(planner: Planner) {
   useEffect(() => {
     setRecoveryFailed(!!decision?.error);
   }, [setRecoveryFailed, decision?.error]);
-  async function save(next: Trip, notice: string, base: Trip, shown: () => void) {
+  async function save(next: Trip, notice: string, base: Trip, afterShown: () => void) {
     await persist(next, false, base, {
       recovery: true,
       background: true,
-      shown: () => {
-        shown();
+      afterShown: () => {
+        afterShown();
         if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
           panels.switchTo();
       },
@@ -160,7 +158,6 @@ export function useRecovery(planner: Planner) {
 }
 export type RecoveryState = ReturnType<typeof useRecovery>;
 
-/** Undo and Redo, as icons in the header or as rows in the phone's menu. */
 export function RecoveryButtons({ recovery, words = false }: { recovery: RecoveryState; words?: boolean }) {
   const { label, perform, disabled } = recovery;
   return (
@@ -195,7 +192,6 @@ export function RecoveryButtons({ recovery, words = false }: { recovery: Recover
   );
 }
 
-/** What stops an undo: a booking or overlap to confirm, or somebody's newer edit. */
 export function RecoveryDialogs({ recovery }: { recovery: RecoveryState }) {
   const { label, commit, disabled, decision, show, conflict, block, finish } = recovery;
   return (

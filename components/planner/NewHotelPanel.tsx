@@ -11,7 +11,6 @@ import { focusNewName } from "./pageFocus";
 import type { Planner } from "./usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
-/** A new hotel to save, without any nights yet. The same lines as later, kept as a draft until then. */
 export function NewHotelPanel({
   planner,
   editor,

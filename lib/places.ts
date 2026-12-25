@@ -5,7 +5,6 @@ import type { Place } from "./model";
 
 const LIMIT = 8;
 
-/** Letters and numbers only, so that "st johns" finds "St. John’s". */
 function fold(text: string) {
   return text
     .normalize("NFD")
@@ -16,7 +15,6 @@ function fold(text: string) {
     .replace(/\bst(?= )/g, "saint");
 }
 
-/** Every place, best known first. `keys` holds the folded name, and `texts` that name with its country. */
 async function read() {
   const file = await readFile(join(process.cwd(), "lib/data/places.txt"), "utf8");
   const [zones, ...rows] = file.trimEnd().split("\n");
@@ -27,7 +25,6 @@ async function read() {
 
 let list: ReturnType<typeof read> | undefined;
 
-/** The best matches. A well-known place comes first, and more so the closer it is to what was typed. */
 export async function findPlaces(query: string): Promise<Place[]> {
   const wanted = fold(query);
   if (!wanted) return [];

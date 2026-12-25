@@ -1,4 +1,3 @@
-/** Separate plans: splitting the group, moving the period and ending it. */
 import {
   activityVisit,
   addDays,

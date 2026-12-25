@@ -1,14 +1,11 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
-/** The edge of a plan that is being dragged, and how far it may go. */
 type Grip = { id: string; edge: "start" | "end"; start: number; end: number; min: number; max: number };
 type Resize = Grip & { pointerId: number; origin: number; moved: boolean };
 
-/** Dragging the lower edge of a plan to change when it ends, or its upper edge to change when it starts. */
 export function useAgendaResize(hourHeight: number) {
   const resizeRef = useRef<Resize | null>(null);
   const resizedRef = useRef(false);
-  /** The plan as it would become. `start` is there only while its upper edge moves. */
   const [preview, setPreview] = useState<{ id: string; start?: number; end: number } | null>(null);
 
   // Escape puts the edge back, as it does for a plan being moved. Nothing else may use that key press.
@@ -44,7 +41,6 @@ export function useAgendaResize(hourHeight: number) {
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  /** Where the edge is now, in minutes. */
   function resizedMinute(event: PointerEvent<HTMLButtonElement>) {
     const current = resizeRef.current;
     if (!current || current.pointerId !== event.pointerId) return null;

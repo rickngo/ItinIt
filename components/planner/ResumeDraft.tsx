@@ -1,7 +1,6 @@
 import { FilePen } from "lucide-react";
 import type { Planner } from "./usePlanner";
 
-/** Returns to unsaved work once its panel is closed. */
 export function ResumeDraft({ planner }: { planner: Planner }) {
   const { compact, draftLabel, navigate, paused, resumable, resume, sideOpen, unfinished } = planner;
   const canResume = Boolean(resumable || (unfinished && !sideOpen));

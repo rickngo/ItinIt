@@ -14,52 +14,37 @@ export type VisitEditor = {
   fromAgenda?: boolean;
   stayCandidates?: string[];
   dirty?: boolean;
-  /** The window that a new visit opens with. */
   open?: VisitWindowName;
   failed?: boolean;
-  /** Sent and out of sight. The form stays mounted, so a failed save brings it back as it was. */
   saving?: boolean;
-  /** Remounts the form when a clean panel reopens on newer plans. */
   serial?: number;
 };
-/** A visit or idea on the itinerary, which saves every change by itself. */
 export type PlacedTarget = {
   kind: "placed";
   id: string;
-  /** Opens with this window, and with values in it that were never saved. */
   open?: VisitWindowName;
   unsaved?: ItemDraft;
-  /** The plan that those values were entered on, to notice what a friend changed since. */
   base?: Trip;
   serial?: number;
 };
-/** A stay on the itinerary, which saves every change by itself. */
 export type StayTarget = {
   kind: "stay";
   id: string;
-  /** The one of several hotels to look at. */
   hotel?: string;
-  /** Opens with this window, and with values in it that were never saved. */
   open?: StayWindowName;
   unsaved?: StayPlan;
-  /** The plan that those values were entered on. */
   base?: Trip;
   serial?: number;
 };
-/** Transport on the itinerary, which saves every change by itself. */
 export type JourneyTarget = {
   kind: "journey";
   id: string;
-  /** The one of several parts to look at. */
   part?: string;
-  /** Opens with this window, and with values in it that were never saved. */
   open?: JourneyWindowName;
   unsaved?: LegDraft[];
-  /** The plan that those values were entered on. */
   base?: Trip;
   serial?: number;
 };
-/** Something saved, with or without plans for it. */
 export type DetailsTarget = {
   kind: "details";
   id: string;
@@ -68,7 +53,6 @@ export type DetailsTarget = {
 };
 type Panel = PlacedTarget | StayTarget | JourneyTarget | DetailsTarget | { kind: "visit"; id: string };
 
-/** Something on the itinerary. Opening it again starts it afresh. */
 const saving = (panel: Panel): panel is PlacedTarget | StayTarget | JourneyTarget =>
   ["placed", "stay", "journey"].includes(panel.kind);
 
@@ -87,7 +71,6 @@ export function useVisitPanels(tripId: string) {
     setSessions((all) => all.filter((s) => s.dirty || (next?.kind === "visit" && belongs(s, next.id))));
     select(next && saving(next) ? { ...next, serial: ++opened.current } : next);
   }
-  /** The values that a panel opened with are saved or given up. */
   function settled() {
     select((now) => (now && saving(now) ? { ...now, unsaved: undefined, base: undefined } : now));
   }
@@ -113,7 +96,6 @@ export function useVisitPanels(tripId: string) {
   function update(editor: VisitEditor, changes: Partial<VisitEditor>) {
     setSessions((all) => all.map((s) => (same(s, editor) ? { ...s, ...changes, dirty: true } : s)));
   }
-  /** Fills in more of something new. */
   function revise(editor: VisitEditor, change: (draft: ItemDraft) => ItemDraft) {
     setSessions((all) =>
       all.map((s) => (same(s, editor) ? { ...s, initial: change(s.initial), dirty: true } : s)),
@@ -133,13 +115,11 @@ export function useVisitPanels(tripId: string) {
     update(editor, { saving: true, failed: false });
     deselect(editor);
   }
-  /** Shows a sent form again, unless another panel is open by now. Then it waits as a draft. */
   function bringBack(editor: VisitEditor) {
     setSessions((all) => all.filter((s) => same(s, editor) || !belongs(s, editor.initial.id) || s.dirty));
     update(editor, { saving: false });
     select((current) => current ?? { kind: "visit", id: editor.initial.id });
   }
-  // Drafts of a trip that is gone can never be saved.
   function forget(id: string) {
     setSessions((all) => all.filter((s) => s.base.id !== id));
   }

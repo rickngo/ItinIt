@@ -26,7 +26,6 @@
   --compact-place: 620 0.8125rem/1.2 var(--sans);
   --art-paper: var(--canvas);
   --sun: light-dark(#f19264, #ffb071);
-  /* The header and navigation. Themes without a colored frame match the page. */
   --frame: var(--paper);
   --frame-ink: var(--ink);
   --frame-muted: var(--muted);
@@ -36,7 +35,6 @@
   --frame-alert: var(--alert);
   --frame-today: var(--action);
 }
-/* Daybreak frames the workspace in the swallow's deep blue. */
 :root:not([data-design="rosewood"], [data-design="explorer"], [data-design="calm"]):has(.planner) {
   --frame: light-dark(#173a52, #0f2b3f);
   --frame-ink: #fff;
@@ -88,7 +86,6 @@
   --compact-place: 660 0.8125rem/1.2 var(--sans);
 }
 
-/* Calm is the accessible theme: little glare, open letters and text at 7:1. */
 :root[data-design="calm"] {
   --paper: light-dark(#fdf8ec, #1c1b1a);
   --canvas: light-dark(#f4ecd9, #292724);
@@ -180,7 +177,6 @@
   font: 650 0.75rem/1.4 var(--sans);
   color: var(--muted);
 }
-/* Every setting is one row with its name on the left and its control on the right. */
 .settings-row {
   display: flex;
   align-items: center;
@@ -201,7 +197,6 @@
 .settings-row > :last-child {
   flex: none;
 }
-/* Every choice that is always on one of a few settings: a darker track with the chosen one raised. */
 .toggle {
   display: flex;
   gap: 2px;
@@ -257,7 +252,6 @@
   margin: 0;
   accent-color: var(--action);
 }
-/* Two times share one row. */
 .settings-times {
   display: flex;
   align-items: center;
@@ -268,7 +262,6 @@
   padding: 4px 18px 4px 7px;
   background-position: right 4px center;
 }
-/* A question mark after a name. Its hint explains the setting. */
 .help-mark {
   margin-left: 5px;
   color: var(--muted);
@@ -284,7 +277,6 @@ button.settings-row:hover,
 button.settings-row:hover .settings-value {
   color: var(--action);
 }
-/* The same rows inside a form, such as Profile. */
 .form .settings-group {
   margin-top: 0;
 }
@@ -495,7 +487,6 @@ button.settings-row:hover .settings-value {
   #planning-sidebar .interest-row {
     display: grid;
     align-items: center;
-    /* The name, and the heart over the calendar as a pair in the middle of the row. */
     grid-template: 1fr 26px 26px 1fr / minmax(0, 1fr) 32px;
     border-bottom: 1px solid var(--line);
   }
@@ -520,7 +511,6 @@ button.settings-row:hover .settings-value {
     flex-direction: column;
     min-height: 100%;
   }
-  /* Always in view, under the list. */
   #planning-sidebar .quick-item-row {
     display: grid;
     grid-template-columns: 20px minmax(0, 1fr);
@@ -574,7 +564,6 @@ button.settings-row:hover .settings-value {
   #planning-sidebar .interest-row:not(:has(.interest-button)) .library-schedule {
     grid-row: 1 / -1;
   }
-  /* Everyone’s hearts fit in one width behind the traveler’s own, which stays where it is. */
   #planning-sidebar .interest-row .interest-button {
     grid-area: 2 / 2;
     justify-content: start;
@@ -595,7 +584,6 @@ button.settings-row:hover .settings-value {
   #planning-sidebar .interest-extra {
     display: none;
   }
-  /* Names lead. Dragging appears on approach. */
   @media (hover: hover) {
     #planning-sidebar :is(.interest-row, .quick-item-row):not(:hover, :focus-within) .library-grip {
       opacity: 0;
@@ -646,7 +634,6 @@ button.settings-row:hover .settings-value {
   }
 }
 
-/* Every toolbar uses one icon button. Only its state changes its look. */
 .tools {
   display: flex;
   align-items: center;
@@ -655,7 +642,6 @@ button.settings-row:hover .settings-value {
 .view-tools {
   margin-inline-start: auto;
 }
-/* One width, so searching and filtering never move the row. */
 .list-count {
   min-width: 6rem;
   margin-inline-end: 8px;

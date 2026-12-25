@@ -2,7 +2,6 @@ import { coverage, stayWord } from "@/lib/accommodation";
 import { formatDate, type Journey, type Trip } from "@/lib/model";
 import { type LegPlan, saveJourney } from "@/lib/planning";
 
-/** How each traveler's nights change with these plans, such as a night that is spent on a train. */
 export function nightChanges(trip: Trip, original: Journey | undefined, plans: LegPlan[]) {
   const nights: string[] = [];
   try {

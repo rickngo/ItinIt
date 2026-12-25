@@ -4,7 +4,6 @@ import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { PlannerTab } from "./usePlanner";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 
-/** Changed forms that are out of sight, and the way back to them. */
 export function useDrafts({
   tab,
   travelerId,
@@ -24,7 +23,6 @@ export function useDrafts({
   agenda: ReturnType<typeof useAgendaSettings>;
   navigate: (tab: PlannerTab) => void;
   switchProfile: (id: string) => void;
-  /** Moves the keyboard into the form that comes back. */
   resumed: () => void;
 }) {
   const [resumeId, setResumeId] = useState("");

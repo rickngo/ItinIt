@@ -8,7 +8,6 @@ export const designs = {
 };
 export type Design = keyof typeof designs;
 
-/** Choices that follow a person between devices. One that was never made is left out. */
 export const accountSettings = z.object({
   // A theme that no longer exists counts as no choice.
   design: z

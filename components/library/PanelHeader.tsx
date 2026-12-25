@@ -2,14 +2,12 @@ import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { PausedDraftsRow } from "../planner/PausedDrafts";
 
-/** The top of every side panel, with its close button at the end. */
 export function PanelHeader({
   title,
   close,
   dirty,
   disabled,
 }: {
-  /** The words, or the name of an activity with its icon. */
   title: ReactNode;
   close: () => void;
   dirty?: boolean;

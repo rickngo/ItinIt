@@ -38,7 +38,6 @@ export type SavedPanelProps = {
   interest: ReactNode;
 };
 
-/** A saved hotel: the same lines as for a stay, with its stays in place of the dates. */
 export function HotelPanel({
   actions,
   trip,

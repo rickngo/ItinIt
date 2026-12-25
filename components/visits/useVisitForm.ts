@@ -23,27 +23,21 @@ import { readTicket, ticketInput, ticketProblem } from "./TicketTimes";
 
 type Placement = "anytime" | "timed";
 
-/** A clock time as an input shows it, also for visits that start after midnight. */
 function clockTime(time: string | null): string {
   return time ? timeString(timeMinutes(time) % 1440) : "";
 }
 
 export type VisitFormProps = {
-  /** The visit as it is now, or as far as a new one has been filled in. */
   initial: ItemDraft;
   trip: Trip;
   isNew: boolean;
   travelerId?: string;
-  /** Holds values from elsewhere that were never saved, such as a time to adjust. */
   unsaved?: boolean;
-  /** The option that a booking is for, while a group is choosing. */
   option?: string;
-  /** Starts with a booking filled in, which counts once the window is done. */
   adding?: boolean;
   onSave: (item: ItemDraft, base: Trip) => Promise<void> | void;
 };
 
-/** What one window changes about a visit or idea, and what keeping it does. */
 export function useVisitForm(props: VisitFormProps) {
   const { isNew, travelerId, onSave, option, adding } = props;
   // Whatever arrives meanwhile, the window keeps the plan it opened on.
@@ -171,7 +165,6 @@ export function useVisitForm(props: VisitFormProps) {
     else setStart("");
   }
 
-  /** A booking and a choice need a time. */
   function needTimes() {
     if (timed && start) return;
     setPlacement("timed");
@@ -201,7 +194,6 @@ export function useVisitForm(props: VisitFormProps) {
     if (next) needTimes();
   }
 
-  /** Uses the booking's own dates and zones for this visit, starting from what is known. */
   function toggleTicket(use: boolean) {
     setDirty(true);
     setEditTicket(use);
@@ -223,7 +215,6 @@ export function useVisitForm(props: VisitFormProps) {
     }
   }
 
-  /** Keeps the draft, or says in the form what has to be corrected first. */
   async function submit(fields: HTMLFormElement) {
     const fail = (field: string, text: string) => {
       setError(text);

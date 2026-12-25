@@ -3,7 +3,6 @@ import { quoteAmounts, sameDates } from "@/lib/accommodation";
 import { differentStayDates, type HotelStay, stayOptions, stayStatus, type Trip } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
 
-/** The hotel a stay shows, or the area its compared hotels share. */
 export function stayTitle(trip: Trip, stay: HotelStay) {
   const hotel = (id: string) => trip.activities.find((a) => a.id === id);
   const property = hotel(stay.activityId);
@@ -13,7 +12,6 @@ export function stayTitle(trip: Trip, stay: HotelStay) {
   return { title: (common && area) || "Compare hotels" };
 }
 
-/** What only the check-in night says, such as the total price. */
 export function checkInNotes(stay: HotelStay) {
   if (stay.comparing) return {};
   const quote = stayOptions(stay).find((o) => o.activityId === stay.activityId)?.quote;
@@ -24,7 +22,6 @@ export function checkInNotes(stay: HotelStay) {
   };
 }
 
-/** The hotels people leave on this day. */
 export function CheckOuts({ names }: { names: string[] }) {
   return names.map((name, i) => (
     <span key={i} className="night-checkout" data-hint="Check out">
@@ -33,7 +30,6 @@ export function CheckOuts({ names }: { names: string[] }) {
   ));
 }
 
-/** Whether a stay is booked, planned or still being compared. */
 export function StayStatus({ stay }: { stay: HotelStay }) {
   const status = stayStatus(stay);
   return (
@@ -50,7 +46,6 @@ export function StayStatus({ stay }: { stay: HotelStay }) {
   );
 }
 
-/** One night of a stay. Every night names the hotel, and the first one marks check-in. */
 export function NightCopy({
   trip,
   stay,

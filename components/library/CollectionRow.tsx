@@ -25,7 +25,6 @@ export type InlineEdit = { id: string; field: Field; original: string };
 
 export type FocusTarget = { row: string } | "details";
 
-/** One saved activity in the full list, with the fields that can be changed in place. */
 export function CollectionRow({
   row,
   trip,
@@ -36,7 +35,7 @@ export function CollectionRow({
   interestDisabled,
   disabled,
   visible,
-  field,
+  groupedBy,
   matching,
   bulkIds,
   editing,
@@ -53,9 +52,7 @@ export function CollectionRow({
   interestDisabled: boolean;
   disabled: boolean;
   visible: Column[];
-  /** The grouping, whose value the row leaves out. */
-  field: ActivityGroup;
-  /** Activities that match the search and filters. */
+  groupedBy: ActivityGroup;
   matching: Set<string>;
   bulkIds: string[];
   editing?: InlineEdit;
@@ -178,13 +175,13 @@ export function CollectionRow({
     ),
     region: (
       <div className="location-cell">
-        {field !== "region" && inline("region", row.region)}
-        {field !== "subRegion" && inline("subRegion", row.subRegion)}
+        {groupedBy !== "region" && inline("region", row.region)}
+        {groupedBy !== "subRegion" && inline("subRegion", row.subRegion)}
       </div>
     ),
     category: (
       <div>
-        {field !== "category" && inline("category", row.category)}
+        {groupedBy !== "category" && inline("category", row.category)}
         {inline("subcategory", a.subcategory)}
       </div>
     ),

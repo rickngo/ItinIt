@@ -21,7 +21,6 @@ export function TimeZoneField({
   suggestedZones = [],
   field,
 }: {
-  /** Lets a form find this input to report a problem with it. */
   field?: string;
   label: string;
   value: string;

@@ -169,7 +169,6 @@ test("names the field that keeps a leg from being saved", () => {
   const cases: [string | undefined, string, LegDraft][] = [
     ["from", places, draft({ from: " ", to: "" })],
     ["to", places, draft({ to: "" })],
-    // The places are still empty, but the error is about the times.
     ["arrivalTime", both, draft({ from: "", end: at("") })],
     ["time", both, draft({ start: at("") })],
     ["arrivalTime", "must follow the start", draft({ start: at("11:00") })],
@@ -190,7 +189,6 @@ test("names the field that keeps a leg from being saved", () => {
     expect(found.field, error).toBe(field);
   }
 
-  // A connection has to leave after the leg before it arrives.
   expect(check(draft(), draft({ start: at("09:30"), end: at("11:00") }))).toMatchObject({
     error: expect.stringContaining("before the previous arrival"),
     field: "time",
@@ -230,7 +228,6 @@ test("transport without times keeps its day, stays off the calendar and covers n
   expect(agendaItems(saved)).toEqual([]);
   expect(coverage(saved)[0].status).toBe("Needs accommodation");
 
-  // With its times it is the same route, once.
   const timed = saveJourney(saved, saved.journeys[0], [train(t, "one", "23:00", "29:00")]);
   expect(timed.journeys).toHaveLength(1);
   expect(timed.visits.map((v) => v.id)).toEqual(["one"]);

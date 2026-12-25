@@ -15,7 +15,6 @@ import { RequiredLabel } from "./RequiredLabel";
 
 export type Suggestion = { id: string; text: ReactNode; note?: string };
 
-/** A text field with a list of suggestions, for the mouse and the keyboard alike. */
 export function SuggestField({
   label,
   value,
@@ -37,20 +36,14 @@ export function SuggestField({
   label: string;
   value: string;
   options: Suggestion[];
-  /** Lets a form find this input to report a problem with it. */
   field?: string;
   placeholder?: string;
-  /** What the list says without suggestions. Left out, there is no list then. */
   empty?: string;
   autoFocus?: boolean;
-  /** An optional field that lists what is there already, with an arrow like a menu's. */
   dropdown?: boolean;
-  /** Opens the list upward, where it would cover a form's button below. */
   above?: boolean;
-  /** Keeps the label for screen readers alone, as in a table. */
   hideLabel?: boolean;
   input?: Pick<ComponentProps<"input">, "disabled" | "aria-invalid" | "aria-describedby">;
-  /** Only a suggestion will do: opening selects the text, and Enter takes the best match. */
   whole?: { best?: Suggestion };
   onOpen?: () => void;
   onLeave?: () => void;

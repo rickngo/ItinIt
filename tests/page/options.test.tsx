@@ -30,7 +30,6 @@ import {
 
 const [monday, tuesday] = ["2027-05-05", "2027-05-06"];
 const detail = () => document.querySelector<HTMLElement>(".detail-window")!;
-/** The options in the open panel, with the chosen one. */
 const listed = async () => within(await panel()).getByRole("list", { name: "Options" });
 const choices = async () =>
   within(await listed())
@@ -71,7 +70,6 @@ test("options can stay undecided, and choosing one keeps the others as backups",
   await reload();
   expect(await label(monday, "Group lunch")).toMatch(/12:00–1:00 PM.*Undecided · 3 options/);
 
-  // It moves as one plan, and stays undecided.
   await user.click(await card(monday, "Group lunch"));
   await change("Day and time", { Day: tuesday });
   await click("Confirm move");
@@ -79,14 +77,12 @@ test("options can stay undecided, and choosing one keeps the others as backups",
   await card(tuesday, "Group lunch");
   expect(await chosen()).toBeUndefined();
 
-  // The circle chooses, and leaves the panel where it is.
   await click("Choose Garden cafe", await panel());
   await waitFor(async () => expect(await chosen()).toBe("Garden cafe"));
   expect(await label(tuesday, "Garden cafe")).toMatch(/Chosen · 2 backups.*Riverside bistro/);
   await click("Choose Garden cafe", await panel());
   await waitFor(async () => expect(await chosen()).toBeUndefined());
 
-  // Only a booking asks before its option goes.
   await openOption("Riverside bistro");
   await click("Remove from options", await panel());
   const question = () => dialog(/^Remove Riverside bistro/);
@@ -94,7 +90,6 @@ test("options can stay undecided, and choosing one keeps the others as backups",
   await click("Remove", await question());
   await waitFor(async () => expect(await choices()).toEqual(["Market hall", "Garden cafe"]));
 
-  // The last one left is what the visit is to.
   await openOption("Market hall");
   await click("Remove from options", await panel());
   await button("Add options", await panel());
@@ -122,7 +117,6 @@ test("a booked visit can become a choice and keeps its booking", async () => {
   await openOption("Alfama kitchen");
   await says(() => line("Booking"), /Booked.*DINNER-42/);
   await back();
-  // A new option has the same details as any other activity.
   await openOption("River grill");
   await change("Address", { Address: "Rua do Ouro 1" });
   await back();
@@ -196,7 +190,6 @@ test("looking at another confirmation keeps both, and the calendar names what is
   expect(saved.bookings).toEqual(visit.bookings);
 });
 
-/** A parent activity with a booked workshop at 2 PM and a stop without a time. */
 function parent() {
   const trip = lisbon("Explore Alfama");
   trip.regions.push({ ...newRow(trip, "alfama"), name: "Alfama" });

@@ -85,7 +85,6 @@
   display: flex;
   min-width: 0;
 }
-/* The one fully rounded button. It names whose plan the page shows. */
 .traveler-pill {
   min-width: 0;
   height: 32px;

@@ -1,4 +1,3 @@
-/** Who goes to which visit, and which separate plan it belongs to. */
 import {
   activityVisit,
   attendees,

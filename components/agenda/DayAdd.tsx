@@ -5,7 +5,6 @@ import { Plus } from "lucide-react";
 import { ActivityChoices } from "./ActivityChoices";
 import type { AgendaState } from "./useAgenda";
 
-/** The plus at the top of a day. It adds a saved activity to that day's Anytime row. */
 export function DayAdd({ agenda, day }: { agenda: AgendaState; day: string }) {
   const anchor = "--day-" + useId().replace(/\W/g, "");
   const [open, setOpen] = useState(false);

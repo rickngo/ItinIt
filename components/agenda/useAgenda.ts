@@ -11,7 +11,6 @@ import { useTripListScroll } from "./useTripListScroll";
 
 type ScrollRef = RefObject<HTMLDivElement | null>;
 
-/** The plan together with dragging and resizing it, however it is laid out. */
 function useAgendaActions(plan: AgendaPlan, scrollRef: ScrollRef) {
   const resize = useAgendaResize(plan.hourHeight);
   const drag = useAgendaDrag(plan, resize);
@@ -20,7 +19,6 @@ function useAgendaActions(plan: AgendaPlan, scrollRef: ScrollRef) {
   return { ...plan, ...resize, ...drag, ...placing, ...stops, scrollRef };
 }
 
-/** The days beside each other, which scroll sideways. */
 export function useCalendar(options: AgendaOptions) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pinned = useRef<HTMLDivElement>(null);
@@ -33,7 +31,6 @@ export function useCalendar(options: AgendaOptions) {
 }
 export type CalendarState = ReturnType<typeof useCalendar>;
 
-/** The days below each other, as one list. */
 export function useTripList(options: AgendaOptions) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const plan = useAgendaPlan(options, 0);
@@ -43,5 +40,4 @@ export function useTripList(options: AgendaOptions) {
   return { ...actions, ...scroll, ...touch };
 }
 
-/** What every part of the itinerary needs, in the calendar and in the list. */
 export type AgendaState = ReturnType<typeof useAgendaActions> & ReturnType<typeof useTouchDrag>;

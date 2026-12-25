@@ -1,7 +1,6 @@
 import { nightInfo } from "@/lib/accommodation";
 import { addDays, formatDate, type HotelStay, type Trip, tripDays } from "@/lib/model";
 
-/** The nights that a changed stay leaves without one, for each group of travelers. */
 export function missingNights(trip: Trip, before: HotelStay, after: HotelStay) {
   const people = trip.travelers.length ? trip.travelers : [{ id: "", name: "" }];
   const groups = new Map<string, string[]>();

@@ -18,7 +18,6 @@ import { BookingWindow } from "./VisitWindows";
 
 type FormProps = VisitFormProps & { close: () => void };
 
-/** What a group is choosing between. */
 export function OptionList({ form, ...props }: VisitLinesProps & { form: FormProps }) {
   const { act, disabled, item, openOption, placed, renderInterest, trip, window } = props;
   const booked = optionBookings(item);
@@ -59,7 +58,6 @@ export function OptionList({ form, ...props }: VisitLinesProps & { form: FormPro
   );
 }
 
-/** One of the options, in the same panel, with the way back as its first line. */
 export function OptionLines({
   form,
   option,
@@ -68,7 +66,6 @@ export function OptionLines({
 }: Omit<VisitLinesProps, "details"> & {
   form: FormProps;
   option: string;
-  /** Missing on a new option, which is saved together with the visit. */
   details?: ActivityDetails;
 }) {
   const { act, disabled, item, openOption, placed, renderInterest, trip, window } = props;
@@ -133,9 +130,7 @@ export function OptionLines({
   );
 }
 
-/** Adds a saved or a new option. On a single activity it also names what is being chosen. */
 export function AddOptionWindow({ initial: item, trip, onSave, close }: FormProps) {
-  // Until it has a name of its own, it is called like a stay that is still open.
   const own = item.options || item.activityId ? "" : item.title;
   const [title, setTitle] = useState(own);
   const taken = new Set(item.options?.map((o) => o.id) ?? [item.activityId]);
@@ -151,7 +146,6 @@ export function AddOptionWindow({ initial: item, trip, onSave, close }: FormProp
       {
         ...next,
         title: item.options ? item.title : title.trim() || "Choosing a plan",
-        // New options are saved as the same kind of activity as the first one.
         category: next.options!.length === 1 && saved ? saved.kind : next.category,
       },
       trip,

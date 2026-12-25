@@ -22,19 +22,16 @@ export const columns = {
   duration: "Usual duration",
 };
 export type Column = keyof typeof columns;
-/** What the list can be sorted by, named after its column headings. */
 export const sortChoices = (headings: Record<Column, string> = columns) =>
   (Object.keys(columns) as Column[]).map((value) => ({
     value,
     label: value === "name" ? "Name" : value === "status" ? facets.status : headings[value],
   }));
 const column = z.enum(Object.keys(columns) as Column[]);
-/** Which columns are left out, and the widths somebody gave them. */
 export const columnSettings = z.object({
   hidden: z.array(column),
   widths: z.partialRecord(column, z.number()),
 });
-/** Usual duration is left out until someone turns it on. */
 export const initialColumns: z.infer<typeof columnSettings> = { hidden: ["duration"], widths: {} };
 export const facets = {
   region: "Region",
@@ -74,7 +71,6 @@ export function placementLabel(visit: PlacedActivity, range = false) {
   );
 }
 
-/** The activities a plan is for, which are several while a group is choosing. */
 export function placedActivityIds(plan: PlacedActivity) {
   return (plan.kind === "visit" && plan.options?.map((o) => o.id)) || [plan.activityId];
 }
@@ -88,7 +84,6 @@ export function bookedActivity(plan: PlacedActivity, id: string) {
   return plan.options ? !!plan.optionBookings?.some((b) => b.activityId === id) : plan.booked;
 }
 
-/** Whether a booking for this activity no longer fits its plan. */
 export function mismatchedActivity(plan: PlacedActivity, id: string) {
   return plan.kind === "visit" && plan.mismatchedBookings.some((b) => b.activityId === id);
 }
@@ -153,7 +148,6 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
 export type ActivityRow = ReturnType<typeof activityRows>[number];
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 export const compare = (a: string | number, b: string | number) => collator.compare(String(a), String(b));
-/** Missing values come last in either direction. */
 export const compareColumn = (a: string | number, b: string | number, descending: boolean) =>
   Number(a === "") - Number(b === "") || (descending ? -1 : 1) * compare(a, b);
 
@@ -163,7 +157,6 @@ export function hasMultipleRegions(rows: ActivityRow[]) {
   return new Set(rows.map((row) => groupKey(row.region))).size > 1;
 }
 
-// Preserve the current sort within each section. Missing values come last.
 export function activityGroups(rows: ActivityRow[], field: ActivityGroup) {
   const groups = new Map<string, { key: string; label: string; items: ActivityRow[] }>();
   for (const row of rows) {

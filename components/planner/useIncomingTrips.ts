@@ -8,7 +8,6 @@ import { useQuiet } from "../ui/useQuiet";
 import type { TripsStore } from "../trips/useTrips";
 import { useVisitPanels } from "./useVisitPanels";
 
-/** Takes in other people's changes once they can't move or replace something in use. */
 export function useIncomingTrips({
   store,
   account,
@@ -31,14 +30,12 @@ export function useIncomingTrips({
   cloudEntry: CloudTrip;
   trip: Trip;
   busy: boolean;
-  /** An edit, dialog or selection depends on the trip as it is shown. */
   inUse: boolean;
   unsaved: boolean;
   panels: ReturnType<typeof useVisitPanels>;
   edits: ActivityEdits;
   open: (overlay: null) => void;
   openTrip: (id: string) => void;
-  /** Opens a visit, stay or journey again on the newer plan. */
   reopen: (id: string) => void;
   setResult: (text: string) => void;
 }) {
@@ -85,6 +82,5 @@ export function useIncomingTrips({
   });
   useEffect(() => keepOffline(account, cloudEntry), [account, cloudEntry, loadedAt]);
 
-  /** The open trip was deleted, or is no longer shared. */
   return gone;
 }

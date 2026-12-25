@@ -63,7 +63,6 @@ async function start(trip = connections()) {
   await click("Transport");
 }
 const add = () => click("Add transport");
-/** Add the new journey to its day. */
 async function save() {
   await click(/^Add to /, await panel());
 }
@@ -73,7 +72,6 @@ async function route(from: string, to: string, departure?: string, arrival?: str
   if (!departure) return;
   await change("Day and time", { Depart: departure, ...(arrival && { Arrive: arrival }) });
 }
-/** Go on to another place. Its own panel opens. */
 async function connect(to: string, departure?: string, arrival?: string) {
   await click("Add connection", await panel());
   await fill("To", to);
@@ -109,7 +107,6 @@ test("a train without times keeps its details and its day, and leaves the night 
   await openJourney(/Tokyo → Kyoto/);
   await says(() => line("Kind of transport"), "Test 21");
   await says(() => line("Notes"), "Meet at north gate");
-  // It is on the itinerary, so a change saves by itself.
   await change("Notes", { Notes: "Meet at south gate" });
   await noWindow();
   expect((await read()).journeys[0].legs[0].pending?.notes).toBe("Meet at south gate");
@@ -137,7 +134,6 @@ test("an error opens the window at fault and puts the cursor in the field", asyn
   await fill("Day", date);
   await done();
   await noWindow();
-  // The next part starts where the last one ended.
   await click("Add connection", await panel());
   expect(await field("From")).toHaveProperty("value", "Odawara");
   await fill("To", "Hakone");
@@ -149,7 +145,6 @@ test("an error opens the window at fault and puts the cursor in the field", asyn
   await fill("Arrive", "10:30");
   await done();
   await whole();
-  // Another part can be at fault as well, once this one is added.
   await openPart(/Tokyo → Odawara/);
   await change("Day and time", { Arrive: "10:10" });
   await noWindow();
@@ -180,7 +175,6 @@ test("moving a booked part asks first and keeps the original ticket", async () =
   await done();
   const question = await dialog(/booked/);
   await click("Cancel", question);
-  // What was entered is still there.
   expect(await field("Arrive")).toHaveProperty("value", "09:50");
   await done();
   await click(/Confirm|Move/, await dialog(/booked/));
@@ -231,7 +225,6 @@ test("each part has its own travelers, and only they are in transit that night",
   await openLine("Day and time");
   await fill("Depart", "22:00");
   await fill("Arrive", "06:00");
-  // It arrives before it leaves, so the day after shows by itself.
   await fill("Arrival day", "2027-04-06");
   await done();
   await noWindow();

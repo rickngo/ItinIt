@@ -1,4 +1,3 @@
-// Every change to a trip. Each function takes a trip and returns the changed one.
 export { updateTripDetails } from "./clocks";
 export { changedRecords } from "./records";
 export { splitVisits, affectedVisits, changeAttendance } from "./attendance";

@@ -19,10 +19,8 @@ export type LibraryRow = {
   regionName: string;
 };
 
-/** A day an activity is planned for without a time. */
 export type Occurrence = { id: string; day: string };
 
-/** One saved activity or hotel in the Library, or one of its anytime days. */
 export function LibraryEntry({
   a,
   regionName,
@@ -43,7 +41,6 @@ export function LibraryEntry({
   onAddStay,
 }: LibraryRow & {
   occurrence?: Occurrence;
-  /** A routine, such as a break, that every trip offers. */
   actions: ActivityActions;
   section: Exclude<LibrarySection, "transport">;
   full?: boolean;

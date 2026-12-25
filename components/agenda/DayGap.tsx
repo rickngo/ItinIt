@@ -9,7 +9,6 @@ import { clockLabel, type Gap, gapLocation, minuteTime, openLabel } from "./agen
 import type { AgendaState } from "./useAgenda";
 import { useGapTouch } from "./useGapTouch";
 
-/** Free time between plans, with a way to fill it. */
 export function DayGap({
   agenda,
   day,
@@ -46,8 +45,8 @@ export function DayGap({
     onClickCapture,
   } = useGapTouch({
     list,
-    direct: !!settings.phone && !list,
-    stopped: pressClosesStops,
+    opensChoices: !!settings.phone && !list,
+    pressAlreadyUsed: pressClosesStops,
   });
   const { start, end, before, after } = gap;
   const editable = (list ? showAdd : canAdd) && day >= trip.startDate && day <= trip.endDate;
@@ -57,7 +56,6 @@ export function DayGap({
   const short = minutes < 15;
   const label = separate ? "" : openLabel(gap);
   const free = label || duration + " gap";
-  /** Where the pointer is in the gap, or its start for the keyboard. */
   function pressed(event: MouseEvent<HTMLElement>) {
     const column = event.currentTarget.closest("[data-ag-day]");
     return list || !event.detail || !column || (minutes / 60) * hourHeight < 24

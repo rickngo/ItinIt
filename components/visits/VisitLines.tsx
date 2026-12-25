@@ -42,36 +42,27 @@ export type VisitWindowName =
 
 export type VisitLinesProps = {
   trip: Trip;
-  /** The visit as it is, or as far as a new one has been filled in. */
   item: ItemDraft;
-  /** The entry on the itinerary. Missing on something new. */
   placed?: PlacedActivity;
-  /** The activity it is a visit to, or the option that is looked at. Missing on the list of options. */
   details?: ActivityDetails;
-  /** The one of several options that is looked at. */
   option?: string;
   openOption: (id?: string) => void;
   travelerId: string;
   window: OpenWindow<VisitWindowName>;
-  /** Values for the open window that were never saved. */
   unsaved?: ItemDraft;
-  /** The plan they were entered on, when it isn’t the one shown. */
   base?: Trip;
   disabled: boolean;
   save: VisitFormProps["onSave"];
-  /** Saves a change that has no window of its own to show an error in. */
   act: (item: ItemDraft) => void;
   changeHolds: (holds: boolean) => void;
   renderInterest: (id: string, name?: string) => ReactNode;
   openEntry: (id: string) => void;
   addInside?: () => void;
   separate?: (mode: "new" | "attendance") => void;
-  /** Turns a quick item into an activity. */
   keepQuick?: () => void;
   remove?: () => void;
 };
 
-/** Every detail of one visit or idea, a line each, and what can be done with it. */
 export function VisitLines(props: VisitLinesProps) {
   const { trip, item, placed, details, travelerId, window, unsaved, disabled, save, separate } = props;
   const names = useItineraryNames();
@@ -239,7 +230,6 @@ export function VisitLines(props: VisitLinesProps) {
 function HoldsToggle({ item, disabled, changeHolds }: VisitLinesProps) {
   const holds = !!item.holds;
   const Icon = holds ? SquareSquare : Square;
-  // Something in a separate plan can't hold others.
   const alone = !!item.pathId;
   return (
     <div className="detail-line">

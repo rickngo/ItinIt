@@ -37,7 +37,6 @@ const at = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id
 const time = async (id: string) => at(await read(), id).time;
 const alert = async () => within(await dialog()).queryByRole("alert");
 
-/** Wait until this button can, or can't, be used. */
 const enabled = (name: string, on = true) =>
   waitFor(async () => expect((await button(name)).hasAttribute("disabled")).toBe(!on));
 const disabled = (name: string) => enabled(name, false);
@@ -45,7 +44,6 @@ async function undo(name: "Undo" | "Redo" = "Undo") {
   await enabled(name);
   await click(name);
 }
-/** Move one plan by some minutes. */
 async function shift(name: string, minutes = "15") {
   fireEvent.click(await card(monday, name), { ctrlKey: true });
   await click("Shift time");
@@ -53,7 +51,6 @@ async function shift(name: string, minutes = "15") {
   await click("Apply changes");
   await closed();
 }
-/** A friend moves a visit to another time. */
 async function moved(id: string, time: string, endTime: string) {
   const trip = await read();
   await write(applyItem(trip, { ...at(trip, id), time, endTime }));
@@ -81,7 +78,6 @@ test("edits unwind in order, by button and by keyboard, and text fields keep the
   await user.keyboard("{Control>}y{/Control}");
   await disabled("Redo");
   expect(await time(coffee!.id)).toBe("08:30");
-  // A new edit leaves nothing to redo.
   await undo();
   await enabled("Redo");
   await click("Itinerary");
@@ -142,7 +138,6 @@ test("a selection shows its bookings before it moves, and is one step to undo", 
   await click("Shift time");
   await agree();
   await fill("Minutes", "45", await dialog());
-  // A new time needs a new look at the booking.
   expect(await off()).toBe(true);
   await agree();
   await click("Apply changes");

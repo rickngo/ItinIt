@@ -6,7 +6,6 @@ import { MenuChoice } from "../ui/MenuChoice";
 import { ViewMenu } from "../ui/ViewMenu";
 import type { Planner } from "./usePlanner";
 
-/** Whose itinerary is shown, once a trip has several travelers. */
 export function ProfileSwitch({ planner }: { planner: Planner }) {
   const { agenda, identity, labels, overview, profiles, review, switchProfile, tab, travelerId } = planner;
   const photos = useTravelerPhotos();

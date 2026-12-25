@@ -10,13 +10,8 @@ import {
 import { matchType } from "../ui/ExpandingNames";
 
 const edge = 12;
-/** From the window's outer edge to the first name. */
-const inset = 13;
+const nameInset = 13;
 
-/**
- * The one window of a day's label. Hover and keyboard focus show every area name when
- * some are left out. A click grows the same window into the day's agenda, or back again.
- */
 export function useDayWindow(names: string[]) {
   const id = "day-places-" + useId().replace(/\W/g, "");
   const [view, setView] = useState<"names" | "agenda">();
@@ -25,14 +20,12 @@ export function useDayWindow(names: string[]) {
   const panel = useRef<HTMLElement>(null);
   const close = () => setView(undefined);
 
-  /** The names, when the label leaves any of them out. */
   function preview() {
     const name = trigger.current?.querySelector("span");
     if (!name) return;
     return names.length > 1 || name.scrollWidth > name.clientWidth ? "names" : undefined;
   }
   function expand() {
-    // Another day's agenda stays the only window.
     if (view === "agenda" || document.querySelector('.day-places[data-view="agenda"]')) return;
     setView(preview());
   }
@@ -65,13 +58,12 @@ export function useDayWindow(names: string[]) {
     };
   }, [open]);
 
-  // The names never move. Near the right edge the agenda reaches back to the left of them.
   useLayoutEffect(() => {
     const box = panel.current;
     const label = trigger.current;
     if (!view || !box || !label) return;
     function place() {
-      const left = label!.getBoundingClientRect().left - inset;
+      const left = label!.getBoundingClientRect().left - nameInset;
       const page = document.documentElement.clientWidth - edge;
       const width = Math.min(340, page - edge);
       box!.style.setProperty("--day-width", width + "px");

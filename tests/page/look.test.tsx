@@ -45,7 +45,6 @@ test("theme, light and illustration are personal and leave the trip as it is", a
   expect(html.dataset).toMatchObject({ design: "rosewood", theme: "dark" });
   expect(art()).toBeNull();
   expect(await read()).toEqual(before);
-  // The illustration stays off in another theme.
   await click("Profile");
   await select("Theme", "Daybreak");
   expect((await field("Trip illustration")).checked).toBe(false);

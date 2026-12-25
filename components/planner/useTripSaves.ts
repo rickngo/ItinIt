@@ -23,26 +23,17 @@ export type SaveOptions = {
   label?: string;
   reviewed?: string[];
   traveler?: TravelerAction;
-  /** Shows the change right away and saves it while the planner stays usable. */
   background?: boolean;
-  /** Also saves in the background. The form leaves the screen, and returns if its save fails. */
   editor?: VisitEditor;
-  /** Runs once the change is on screen. */
-  shown?: () => void;
+  afterShown?: () => void;
 };
-/** What happens when the traveler prefers the version that was saved first. */
-type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "shown"> & {
+type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "afterShown"> & {
   theirs?: () => void;
 };
 type CommitOptions = EditOptions & {
-  /** Opens the entry whose time overlaps, for the traveler to change. */
   adjust?: (visit: VisitItem) => void;
 };
 
-/**
- * Every change to the open trip goes through here: questions about what it affects, then the
- * save, then a choice when someone else changed the same thing first.
- */
 export function useTripSaves({
   trip,
   cloudEntry,
@@ -64,7 +55,6 @@ export function useTripSaves({
   overlay: Overlay | null;
   labels: Map<string, string>;
   identity?: string;
-  /** Clears the messages about the previous save. */
   starting: () => void;
 }) {
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
@@ -87,7 +77,7 @@ export function useTripSaves({
     starting();
     const shown = () => {
       if (step) history.record(step);
-      options.shown?.();
+      options.afterShown?.();
     };
     if (editor) panels.send(editor);
     if (plan) shown();
@@ -136,7 +126,6 @@ export function useTripSaves({
       }
     }
   }
-  /** Saves an edit. When someone else changed the same thing first, the traveler picks a version. */
   async function settle(
     next: Trip,
     base: Trip,
@@ -161,7 +150,6 @@ export function useTripSaves({
       return choice === "mine" ? settle(mine, latest, { theirs, ...options }) : undefined;
     }
   }
-  /** Asks about whatever an edit would affect, one question at a time, and saves it once each is confirmed. */
   async function commitEdit(next: Trip, base: Trip, { adjust, ...options }: CommitOptions = {}) {
     validateTrip(next);
     for (const question of editQuestions(base, next, { labels, selfId: identity })) {

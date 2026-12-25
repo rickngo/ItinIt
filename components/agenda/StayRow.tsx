@@ -5,7 +5,6 @@ import { stayWord } from "@/lib/accommodation";
 import { CompactItem } from "./CompactItem";
 import type { AgendaState } from "./useAgenda";
 
-/** Where the group sleeps on one night, with check-in and check-out. */
 export function StayCell({ agenda, day }: { agenda: AgendaState; day: string }) {
   const { allowDrop, canAdd, drop, dropTarget, onAdd, overnights, showAdd, stays, trip } = agenda;
   const night = overnights.get(day);
@@ -79,7 +78,6 @@ export function StayCell({ agenda, day }: { agenda: AgendaState; day: string }) 
   );
 }
 
-/** Where the group sleeps each night, split by day. */
 export function StayRow({ agenda }: { agenda: AgendaState }) {
   return (
     <div className="ag-row ag-strip ag-stays">

@@ -35,7 +35,6 @@ export function dayPlaces(items: AgendaItem[]) {
   return byDay;
 }
 
-/** The areas a day visits, in order, or what stands for a day without any. */
 export function dayAreas(plans: PlacedActivity[]) {
   const areas = Array.from(
     new Set(

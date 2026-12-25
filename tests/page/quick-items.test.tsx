@@ -38,7 +38,6 @@ test("New activity keeps the name typed in the search", async () => {
   expect((await field("Name", await panel())).value).toBe("Tram 28");
 });
 
-/** Types a name that no activity has, in the window at the top of a day. */
 async function add(name: string) {
   await click(`Add an activity on ${day}`);
   const choices = await popup();
@@ -71,7 +70,6 @@ test("a name that matches nothing becomes a quick item, which no list shows", as
   await user.keyboard("{Escape}");
   await click("Activities");
   await row("Kyoto Railway Museum");
-  // The calendar is still there, out of sight.
   expect(screen.queryByRole("button", { name: /Pick up rental/ })).toBeNull();
 });
 

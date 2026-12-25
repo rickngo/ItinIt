@@ -18,7 +18,6 @@ import { sampleTrip } from "../../lib/sampleTrip";
 import { withOutings } from "../trips";
 
 const notes = "Meet by the entrance";
-/** A trip of booked visits, given as ID, name, day, start and end. */
 function booked(timeZone: string, visits: [string, string, string, string, string][]) {
   const days = visits.map((v) => v[2]).sort();
   const trip = emptyTrip({
@@ -197,7 +196,6 @@ test("an outing saved before parent activities opens as one, with everything ins
   });
   const inside = agendaItems(trip).filter((item) => "parentId" in item && item.parentId === parent!.id);
   expect(inside.map((item) => item.title).sort()).toEqual(["Matcha parfait", "Walk through Gion"]);
-  // Every device reads the same trip, also after it is saved.
   expect(decodeTrip(withOutings(sampleTrip))).toEqual(trip);
   expect(decodeTrip(JSON.parse(JSON.stringify(encodeTrip(trip))))).toMatchObject(trip);
 });
