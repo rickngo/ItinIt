@@ -14,7 +14,8 @@ import {
 import type { Palette } from "../ui/marks/CategoryColors";
 import { SidebarHeading } from "../ui/lists/CollectionHeading";
 import { subcategories } from "../ui/marks/itemIcons";
-import { JourneyList, journeyRow } from "../transport/Transport";
+import { JourneyList } from "../transport/JourneyList";
+import { journeyRow } from "../transport/journeyRows";
 import { type FacetList, FilterMenu } from "../ui/lists/FilterMenu";
 import { LayoutToggle } from "../ui/lists/ViewMenu";
 import { type Memory, useMemory } from "../ui/hooks/memory";
