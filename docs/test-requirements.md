@@ -78,6 +78,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 4.2 | Several drafts can wait at once, for the right traveler and tab, and survive a change of theme. | Page |
 | 4.3 | Shared activity details save themselves. A failed field stays available when switching rows. | Page |
 | 4.4 | Escape closes one thing at a time: a menu, the search, then the panel. Never the Library. | Page |
+| 4.5 | Something that just closed no longer reacts to a press. | Page |
 
 ## 5. Undo and group changes
 
