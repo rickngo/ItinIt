@@ -95,10 +95,10 @@ test("switching to another traveler asks first, moves no plan and can be undone 
   // Only the owner manages other accounts, and nobody deletes a traveler who has one.
   expect(within(await group("Kai")).queryByRole("button", { name: "Unlink account" })).toBeNull();
   expect(within(await group("Alex")).queryByRole("button", { name: "Delete traveler" })).toBeNull();
-  await click("This is me", await group("Alexis"));
+  await click("Switch to Alexis", await group("Alexis"));
   await click("Cancel");
   expect(await self()).toBe("Alex");
-  await click("This is me", await group("Alexis"));
+  await click("Switch to Alexis", await group("Alexis"));
   await click("Switch to Alexis");
   // Your account's own name, told apart from the traveler Alex.
   await viewing("Alex M.");
@@ -118,7 +118,7 @@ test("a switch that a friend beat you to keeps your link and shows theirs", asyn
   await rpc(person.n, "change_traveler", person.id, 1, "claim", "Alex");
   await arrive();
   await manage();
-  await click("This is me", await group("Alexis"));
+  await click("Switch to Alexis", await group("Alexis"));
   const friend = person.n + 600_000;
   await invite(owner, person.id, friend);
   await stored(friend, person.id);

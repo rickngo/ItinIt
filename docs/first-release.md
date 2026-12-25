@@ -221,7 +221,7 @@ An account can represent one traveler per trip. Linking never changes access or 
 
 When unlinked travelers are available, offer just those names, suggesting a likely match first without automatically choosing it. Allow **I'm a new traveler**, **Decide later** and **I'm just helping plan**. The latter two create no traveler. Let people who defer identify themselves later from the traveler switcher without repeated prompts.
 
-In **Manage travelers**, offer **This is me** for unlinked travelers. Allow linking without owner approval. If already linked, use one confirmation naming both travelers. **Cancel** changes nothing. **Switch to Johnny** links the account to Johnny and leaves John unlinked. Preserve both profiles, plans and reservations. Never merge, transfer or delete plans when switching.
+In **Manage travelers**, offer **This is me** for unlinked travelers, as a person icon with a hint. Allow linking without owner approval. Somebody who is already linked gets a switch icon there instead, and one confirmation naming both travelers. **Cancel** changes nothing. **Switch to Johnny** links the account to Johnny and leaves John unlinked. Preserve both profiles, plans and reservations. Never merge, transfer or delete plans when switching.
 
 Travelers can unlink their own accounts. Owners can unlink anyone. Revoking trip access automatically unlinks that account. Unlinking preserves the traveler and their plans and makes the profile available to claim again. Viewing another itinerary never changes a link.
 

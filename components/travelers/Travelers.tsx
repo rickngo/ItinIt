@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Trash2, UserPlus } from "lucide-react";
+import { ChevronRight, Repeat, Trash2, UserCheck, UserPlus } from "lucide-react";
 import { CloudConflictError, type CloudTrip } from "@/lib/cloud";
 import { newRow, type Traveler, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers, EditConflict, travelerPlans } from "@/lib/planning";
@@ -378,12 +378,18 @@ export function Travelers({
                 ) : (
                   <>
                     <button
-                      className="outline-new"
+                      className="icon"
+                      aria-label={me ? "Switch to " + t.name : "This is me"}
+                      data-hint={me ? "Switch to " + t.name : "This is me"}
                       disabled={locked || editing}
                       data-autofocus={returnTo === "switch" + t.id || undefined}
                       onClick={() => (me ? show("switch", t) : submit({ action: "claim", id: t.id }))}
                     >
-                      This is me
+                      {me ? (
+                        <Repeat size={16} aria-hidden="true" />
+                      ) : (
+                        <UserCheck size={16} aria-hidden="true" />
+                      )}
                     </button>
                     <button
                       className="icon"

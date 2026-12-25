@@ -36,7 +36,7 @@ Open **Profile** to add a photo and to edit your first name, optional last name,
 
 Creating a trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
 
-Use **Manage travelers → This is me** to claim an available profile later. Owners can also use **Link an account** to correct an association for someone already on the trip. Review who will be unlinked before confirming. All profiles and plans stay intact. Use **Share trip** to copy the invite link or the view link, and remove people. **Edit trip** also has **Delete trip** for the owner and **Leave trip** for editors.
+Use the person icon, **This is me**, in **Manage travelers** to claim an available profile later. Once you have one, a switch icon stands there instead. Owners can also use **Link an account** to correct an association for someone already on the trip. Review who will be unlinked before confirming. All profiles and plans stay intact. Use **Share trip** to copy the invite link or the view link, and remove people. **Edit trip** also has **Delete trip** for the owner and **Leave trip** for editors.
 
 Owners and editors can **Delete traveler** only for an unlinked person. Review which plans stay and which disappear. Confirmed bookings require an extra acknowledgment. Contact the provider to change a reservation. Account links and permanent deletion are outside Undo and Redo.
 
