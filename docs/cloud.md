@@ -8,7 +8,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 2. In Supabase Authentication, enable Google. Register the provider callback URL displayed by Supabase as an authorized redirect URI in the Google client. Enter the Google client ID and secret in Supabase. [Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 3. Under Supabase Authentication URL Configuration, set the deployed site origin and allow the development URL used for sign-in, such as `http://localhost:3000/`.
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the project's ignored `.env.local`. See [.env.example](../.env.example). Restart the development server or rebuild the deployment.
-5. Sign in with Google and create a trip. The owner can copy an invite link for friends, or grant editor access by verified Google email and copy the message to send. Joining, or signing in with that email, opens the shared trip.
+5. Sign in with Google and create a trip. The owner can copy an invite link for friends. Joining opens the shared trip.
 6. A read-only link shows scheduled plans and excludes private booking details, candidate lists and library-only activities. Resetting the link replaces it. Turning it off takes effect on future reads.
 
 ## Migrations

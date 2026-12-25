@@ -137,7 +137,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 9.2 | Only the owner can invite, remove people, manage links, link accounts and delete the trip. An editor can leave. | Database |
 | 9.3 | The view link returns nothing private: names, notes, prices, bookings, ideas, undecided hotels. | Database |
 | 9.4 | Resetting or turning off a link stops the old one at once, for both kinds of link. | Database |
-| 9.5 | Joining by link and by email both work, once. A removed person loses access at once. | Database |
+| 9.5 | Joining by link works once, and nobody can be added without joining. An email invitation from before still works. A removed person loses access at once, and so does the link they had. | Database |
 | 9.6 | One account per traveler and one traveler per account, also when two people claim at once. | Database |
 | 9.7 | Deleting an account passes on the chosen trips, deletes the rest, and stops if somebody joined or left meanwhile. | Database |
 | 9.8 | Photos reach people on the same trips and nobody else. | Database |

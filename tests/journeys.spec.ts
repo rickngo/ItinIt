@@ -275,8 +275,8 @@ test("a friend joins by link and plans, a visitor reads the view link, and both 
   await button(friend, "Join trip").click();
   await expect(friend).toHaveURL("/trips/" + tripId(page));
   await button(friend, "Got it").click();
-  const joined = share.getByRole("group", { name: email(account(friend)) });
-  await expect(joined).toContainText("Joined");
+  const joined = share.getByRole("group").filter({ hasText: email(account(friend)) });
+  await expect(joined).toBeVisible();
   // The calendar takes no clicks until this is saved.
   await expect(friend.locator(".save-state")).toHaveText("Saved");
   await visit(friend, "Morning coffee").click();
@@ -293,8 +293,12 @@ test("a friend joins by link and plans, a visitor reads the view link, and both 
   await expect(page.getByText("View link turned off.")).toBeVisible();
   expect((await visitor.reload())!.status()).toBe(404);
   await visitor.context().close();
-  await share.getByRole("button", { name: "Remove " + email(account(friend)) }).click();
+  await joined.getByRole("button", { name: /^Remove / }).click();
+  const ask = page.getByRole("dialog", { name: /^Remove .*\?$/ });
+  await ask.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(heading(friend, "No trips yet")).toBeVisible();
+  await friend.goto(invitation);
+  await expect(heading(friend, "This invite link no longer works")).toBeVisible();
 });
 
 test("two groups plan separately, see each side, and come back together", async ({ page }) => {

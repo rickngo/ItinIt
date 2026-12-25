@@ -6,7 +6,7 @@ This page explains the current design, the decisions behind it and the plan. For
 
 - Trips live only in the cloud. Planning needs a Google sign-in, and a new account starts with no trips.
 - Google sign-in identifies a person. It gives no access to a trip by itself.
-- A trip has one owner. The owner invites editors with one invite link, or by Google email address.
+- A trip has one owner. The owner invites editors with one invite link.
 - A view link lets anyone who has it read the schedule without signing in.
 - Friends' changes appear live. The last trip opened can be read without a connection.
 - Every read and write of a trip is checked in the database, so a modified browser gains nothing.
@@ -60,15 +60,15 @@ These are three separate things:
 | | What it is | What it controls |
 | --- | --- | --- |
 | Account | A person signed in with Google | Who is asking |
-| Invitation | An email address on a trip, added by the owner or by joining with the invite link | Whether that account can edit |
+| Invitation | An email address on a trip, added by joining with the invite link | Whether that account can edit |
 | Traveler | A person on the itinerary, with or without an account | Whose plans are shown |
 
-1. The owner sends the [invite link](#the-invite-link), or enters a friend's Google email in **Share trip** for an invitation that only that person can use. ItinIt sends no email. After an email invitation it shows a message with the site address and the invited Google address for the owner to copy and send. **Share trip** then lists each person as **Joined** or **Invited, not joined yet**.
-2. When the friend signs in, the database compares the account's verified email with waiting invitations. A match attaches the invitation to that account. From then on access follows the account, not the email address.
+1. The owner sends the [invite link](#the-invite-link), and the friend presses **Join trip**. Nobody is put on a trip without choosing to. **Share trip** lists the owner and everyone who joined.
+2. When the trips load next, the database compares the account's verified email with waiting invitations. A match attaches the invitation to that account. From then on access follows the account, not the email address.
 3. If every traveler already has an account, or there are none, the friend is added as a new traveler. Otherwise they choose a traveler, join as a new one, or only help plan.
 4. Removing an editor blocks their next read or save and releases their traveler link. The traveler and plans stay. A page already open closes the trip and erases its offline copy as soon as it hears about the change. If there is an unsaved draft, the trip stays readable until the draft is discarded.
 
-An email invitation must match the address of the Google account the friend uses. If they sign in with a different one, they see **No trips yet** with the address they are using.
+Owners could invite by email address until December 24, 2026. An invitation from then still works for the Google account with that address. Until it is used, **Share trip** lists it as **Invited, not joined yet**, and the owner can remove it.
 
 Email matching is only as safe as email verification. Supabase [joins sign-in methods with the same email](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/auth/auth-identity-linking.mdx) into one account. If email and password sign-in is enabled on a project, keep email confirmation on. Otherwise somebody could register a friend's address and take their invitation. The app offers only Google.
 
@@ -92,8 +92,8 @@ The person chooses who takes over each trip that a friend has joined. That frien
 - Each trip has at most one working invite link, `/invite/<token>`, with no end date. The owner can copy, reset or turn it off in **Share trip**, like the view link. The two are separate.
 - Whoever opens it sees the trip's title and nothing else. After signing in they see which account they are using, and **Join trip** makes that account an editor. Somebody who is already on the trip goes straight to it.
 - Anyone who gets the link can join. The owner sees each person and their email address in **Share trip**.
-- Resetting the link or turning it off keeps the people who joined. A person who was removed can join again while the link works, and **Share trip** says so.
-- Joining leaves a waiting invitation for the account's verified email address. The next load accepts it, so travelers and live changes work as they do for email invitations.
+- Resetting the link or turning it off keeps the people who joined. Removing a person replaces a working link in the same step, so they can’t come back with the old one. Friends who haven’t joined yet need the new one. A link that is off stays off.
+- Joining leaves a waiting invitation for the account's verified email address. The next load accepts it and links or adds their traveler.
 
 ## Saving together
 
@@ -122,7 +122,7 @@ Each trip has at most one working link, with no end date. The owner can copy it 
 
 ## Deleting and leaving
 
-Both are in **Edit trip**. Deleting is permanent right away. The confirmation names everyone who loses access, including people who have not joined yet and anyone with the view link. When an editor leaves, their traveler and plans stay, and they need an invitation or the invite link to come back.
+Both are in **Edit trip**. Deleting is permanent right away. The confirmation names everyone who loses access, including people who have not joined yet and anyone with the view link. When an editor leaves, their traveler and plans stay, and they need the invite link to come back.
 
 ## Beta and production
 
@@ -154,8 +154,9 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 - **The view link shows the hotel's name and address** (Rick, December 22, 2026). It helps family know where the group is. The owner chooses who gets the link.
 - **Production uses Supabase's free plan for now** (Rick, December 22, 2026). The paid plan's daily backups were considered and set aside. Accepted risks: the project pauses after a week without activity, and there is no automatic backup if the database is lost.
 - **One lasting view link per trip** (Rick, December 22, 2026). The owner can copy it again at any time. Only **Reset link** replaces it. The database stores the link itself, so anyone with full access to the database could read it.
-- **Clearer invitations** (Rick, December 22, 2026). Inviting somebody gives the owner a message to send. A friend with no trips sees which Google address they are signed in with.
-- **One invite link per trip** (Rick, December 23, 2026). The owner sends one link instead of collecting email addresses. Anyone who gets it can sign in and edit, so the owner can replace it or turn it off. People who joined stay until they are removed. Email invitations remain for a trip that only named people may join.
+- **Clearer invitations** (Rick, December 22, 2026). A friend with no trips sees which Google address they are signed in with.
+- **One invite link per trip** (Rick, December 23, 2026). The owner sends one link instead of collecting email addresses. Anyone who gets it can sign in and edit, so the owner can replace it or turn it off. People who joined stay until they are removed.
+- **The invite link is the only way to invite** (Rick, December 24, 2026). Two ways to do the same thing were confusing, and an email invitation put a trip on somebody’s list without asking. Accepted trade-off: an invitation can’t be limited to one Google account. Removing a person replaces the link.
 - **Trips live only in the cloud** (Rick, December 22, 2026). Planning needs a Google sign-in. Signed-out visitors see no sample trip. A proper welcome page may come later. Nobody depended on trips saved in a browser, so nothing moves them to an account and the app no longer reads them. A new account starts with no trips, **Create trip** and the Google address in use.
 - **Beta can fill in a sample trip** (Rick, December 22, 2026). For development, **Create trip** has **Use sample trip**, which saves the fictional Kyoto trip as a new trip, with you, a made-up friend and one morning of separate plans. Production never shows it.
 - **A read-only copy works without a connection** (Rick, December 22, 2026). The device keeps the last trip opened, for reading while traveling. Changes still need a connection. The copy includes booking details. It is erased on sign-out. If a person is removed from the trip, their copy is erased the next time they connect.
