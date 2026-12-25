@@ -45,8 +45,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-}
-.plan-people {
   margin-top: 7px;
 }
 .plan-form .outline-new {

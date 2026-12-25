@@ -28,7 +28,7 @@
   width: 40px;
   border-left: 0;
 }
-.plan-grid thead > tr > :is(th, td) {
+.plan-grid thead > tr > :is(:first-child, th, td) {
   background: color-mix(in srgb, var(--ink) 4%, var(--paper));
 }
 .plan-grid tbody > tr > * {
