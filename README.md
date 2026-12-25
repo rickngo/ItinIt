@@ -2,9 +2,7 @@
 
 ItinIt is a trip planner organized around a horizontal agenda. Scroll across days to compare plans, then read a day from morning to evening. Save a possible stop, put it on a day, move it when plans change and see where you are staying each night. Each trip has its own itinerary and ideas.
 
-The tests use a [fictional Kyoto trip](lib/sampleTrip.ts). The [product brief](docs/first-release.md) describes what the planner should do and what is still open. The [code map](docs/code-map.md) shows where everything is, and the [contributor guide](AGENTS.md) explains how to work on it.
-
-For work on the interface, start with the [implementation guide](docs/implementation.md). The [product context](PRODUCT.md), [design rules](DESIGN.md) and [glossary](GLOSSARY.md) explain the decisions behind it.
+The tests use a [fictional Kyoto trip](lib/sampleTrip.ts). [Decisions](docs/decisions.md) says what was chosen on purpose and why, and the [backlog](docs/backlog.md) what is still open. The [contributor guide](AGENTS.md) explains how to work on ItinIt and which document to read for what.
 
 ## Run the planner
 
@@ -49,10 +47,6 @@ VERCEL_ENV=preview NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3165 NEXT_PUBLIC_SU
 npm run start -- --hostname 127.0.0.1 --port 3100
 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 npm run test:browser
 ```
-
-## Releasing changes
-
-Push to `codex/beta` first and review the change on the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/). Vercel deploys `main` to production automatically. Merge the reviewed revision into `main` only after the user explicitly approves its production release. See the [agent release workflow](AGENTS.md#release-workflow).
 
 ## Application stack
 

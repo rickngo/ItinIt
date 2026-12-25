@@ -26,6 +26,8 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 
 Import from `@/lib/model` and `@/lib/planning`, not from the files inside them.
 
+A new saved field touches more than the model. Also check `lib/cloud`, the API routes and the migrations, and decide whether a view link may show it. What only one person sees, such as view settings, never goes into the trip.
+
 ## Components
 
 The build runs [React Compiler](https://react.dev/learn/react-compiler), which redraws only what changed. It leaves a component or hook as written when it can't handle the code, for example `try` with `finally`.
@@ -37,7 +39,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
 | [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |
 | [visits](../components/visits/VisitLines.tsx) | The details of a visit or idea, a line each, and the small windows that change them |
-| [stays](../components/stays/StayEditor.tsx) | Hotels and nights |
+| [stays](../components/stays/StayLines.tsx) | Hotels and nights |
 | [transport](../components/transport/JourneyLines.tsx) | Journeys and their legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |

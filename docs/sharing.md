@@ -1,6 +1,6 @@
 # How sign-in and sharing work
 
-This page explains the current design, the decisions behind it and the plan. For setup steps and the rules behind each migration, see [cloud setup](cloud.md). For the intended traveler experience, see [accounts and sharing](first-release.md#accounts-and-sharing).
+This page explains the current design. The reasons are in the [decisions](decisions.md#sharing). For setup steps and the rules behind each migration, see [cloud setup](cloud.md).
 
 ## The short version
 
@@ -36,7 +36,7 @@ The view link can show that the group is away, on which dates, and the name and 
 
 1. **Continue with Google** opens Google's sign-in page through Supabase Auth, using the PKCE flow.
 2. Google confirms the person and returns to the Supabase callback address. Supabase then returns them to the ItinIt site they started from. Both addresses must be on an allowlist: the callback in the Google client, and the ItinIt address in Supabase.
-3. Supabase creates an account on the first sign-in and finds the same one after that. Beta and production have separate accounts if they use separate Supabase projects.
+3. Supabase creates an account on the first sign-in and finds the same one after that. Beta and production have separate accounts.
 4. The session is kept in that browser. An access token lasts an hour by default and is renewed automatically. By default the [session itself has no end date](https://supabase.com/docs/guides/auth/sessions), so a person stays signed in until they sign out. **Sign out** ends the session in that browser only.
 
 ItinIt needs only the person's identity: `openid`, email and profile. It does not ask for Gmail, Calendar or Drive, and it does not use Google access after sign-in. With only these scopes, Google does [not require a test user list](https://support.google.com/cloud/answer/15549945?hl=en), even while the consent screen is in **Testing**. Adding any other scope changes that and can require Google's review.
@@ -138,37 +138,3 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 - Changes need a connection. Nothing typed offline is queued.
 - Supabase's [free plan](https://supabase.com/pricing) pauses a project after a week of inactivity and has no automatic backups. Pro starts at $25 a month, does not pause and keeps daily backups for seven days.
 - Automated tests run the real database rules with made-up accounts. They do not cover Google's own sign-in screen or the hosted Realtime service.
-
-## Decisions
-
-- **Every invited friend can edit the whole trip** (Rick, December 22, 2026). The group is small and plans together. Anyone who should only look gets the view link. A signed-in, view-only role and owner approval of each change were considered and set aside.
-- **No restore points for now** (Rick, December 22, 2026). If somebody removes plans by mistake, that person can undo it until they reload. After that the group enters the plans again by hand. Daily copies of each trip inside ItinIt were considered and set aside.
-- **Beta and production are separate** (Rick, December 22, 2026). Each site has its own Supabase project. Both use one Google Cloud project, with a client for each site. A test or a bad change on beta cannot reach real trips.
-- **Anyone with a Google account can sign in to the live site** (Rick, December 22, 2026). A stranger sees only their own trips. The owner does not approve accounts.
-- **Google's screen can show the Supabase address for the February trip** (Rick, December 22, 2026). Changing it needs a custom domain. Tell friends to expect it.
-- **The view link shows the hotel's name and address** (Rick, December 22, 2026). It helps family know where the group is. The owner chooses who gets the link.
-- **Production uses Supabase's free plan for now** (Rick, December 22, 2026). The paid plan's daily backups were considered and set aside. Accepted risks: the project pauses after a week without activity, and there is no automatic backup if the database is lost.
-- **One lasting view link per trip** (Rick, December 22, 2026). The owner can copy it again at any time. Only **Reset link** replaces it. The database stores the link itself, so anyone with full access to the database could read it.
-- **Clearer invitations** (Rick, December 22, 2026). A friend with no trips sees which Google address they are signed in with.
-- **One invite link per trip** (Rick, December 23, 2026). The owner sends one link instead of collecting email addresses. Anyone who gets it can sign in and edit, so the owner can replace it or turn it off. People who joined stay until they are removed.
-- **The invite link is the only way to invite** (Rick, December 24, 2026). Two ways to do the same thing were confusing, and an email invitation put a trip on somebody’s list without asking. Accepted trade-off: an invitation can’t be limited to one Google account. Removing a person replaces the link.
-- **Trips live only in the cloud** (Rick, December 22, 2026). Planning needs a Google sign-in. Signed-out visitors see no sample trip. A proper welcome page may come later. Nobody depended on trips saved in a browser, so nothing moves them to an account and the app no longer reads them. A new account starts with no trips, **Create trip** and the Google address in use.
-- **Beta can fill in a sample trip** (Rick, December 22, 2026). For development, **Create trip** has **Use sample trip**, which saves the fictional Kyoto trip as a new trip, with you, a made-up friend and one morning of separate plans. Production never shows it.
-- **A read-only copy works without a connection** (Rick, December 22, 2026). The device keeps the last trip opened, for reading while traveling. Changes still need a connection. The copy includes booking details. It is erased on sign-out. If a person is removed from the trip, their copy is erased the next time they connect.
-- **The offline copy has its own simpler page** (Rick, December 22, 2026). It keeps the calendar and cards under a plain title bar, without planning buttons. This is an approved special case. The view link uses the same page, in the app’s look.
-- **Owners can delete a trip and editors can leave one** (Rick, December 22, 2026). Deleting is permanent right away, after a warning that names everyone who will lose access. When an editor leaves, their traveler and plans stay.
-- **Deleting an account passes shared trips to a friend** (Rick, December 23, 2026). The person picks who takes over. Deleting those trips for everyone, and blocking the deletion until they are gone, were considered and set aside.
-- **Appearance and home follow the account** (Rick, December 23, 2026). **Profile** stays a pop-up.
-- **People can add a profile photo** (Rick, December 23, 2026).
-- **Every trip and section has its own address** (Rick, December 23, 2026). The address uses the trip’s ID, which gives no access by itself.
-- **Friends' changes appear live** (Rick, December 22, 2026). The database signals the trip's members that something changed, and the app loads the latest version. It also checks when a person returns to the tab. A change must never disturb an edit in progress.
-- **The app is stable before anybody is invited** (Rick, December 22, 2026). Once it is live, anyone who receives the site address can sign in and try it. There is no trial with a single friend first.
-
-## Plan
-
-Rick confirmed this plan on December 22, 2026. The first three steps are done on beta: the database changes, the app changes and the checks, with the made-up owner and friend and with Rick's own Google sign-in. Step 4 was done on December 25, 2026. Step 5 is open.
-
-4. **Set up production** in the [order in the setup guide](cloud.md#production-order), with Rick's approval.
-5. **Check the live site, then share its address.** Enter the real trip there.
-
-Later features may still need migrations. Try each one on beta first, and write it so that existing trips keep working.

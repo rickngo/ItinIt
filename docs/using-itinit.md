@@ -46,7 +46,7 @@ Start a split with **Plan separately**. The card around that time shows the init
 
 ## Stays
 
-Open **Stays** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The date fields and **Move entire stay** offer the same changes by keyboard or touch. Review the affected nights before saving.
+Open **Stays** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The dates in its panel offer the same changes by keyboard or touch. Review the affected nights before saving.
 
 The button with a plus and a date above the nights starts a stay on the next uncovered night. In **Saved hotels**, select **Booked** to reopen a reservation by check-in date. Choose **Compare**, pick two or more hotels and select **Compare hotels** to start a dated comparison. The region grouping preference is separate from Activities.
 
