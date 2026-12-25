@@ -424,3 +424,26 @@ test("two flights in a row show each landing by its own local clock", async () =
     expect(column("2027-04-16").textContent).toContain("Lands at JFK");
   }
 });
+
+test("a finger’s first tap in free time only shows the controls, and the next one uses them", async () => {
+  await open();
+  const tap = (target: Element, y: number) =>
+    user.pointer({ keys: "[TouchA]", target, coords: { clientX: 0, clientY: y } });
+  const choose = await button(/^Choose activity on 2027-04-05 at 11:30 AM/);
+  const gap = choose.closest<HTMLElement>(".ag-gap")!;
+  const add = within(gap).getByRole("button", { name: /^New activity/ });
+  const choices = () => choose.getAttribute("aria-expanded");
+  await tap(add, 10);
+  expect(gap.dataset.shown).toBe("true");
+  await noPanel();
+  // Away from the controls, a tap only brings them there.
+  await tap(choose, 60);
+  expect(choices()).toBe("false");
+  // Somewhere else, a tap hides them again.
+  await tap(document.body, 0);
+  expect(gap.dataset.shown).toBe("false");
+  await tap(choose, 60);
+  expect(choices()).toBe("false");
+  await tap(choose, 65);
+  expect(choices()).toBe("true");
+});

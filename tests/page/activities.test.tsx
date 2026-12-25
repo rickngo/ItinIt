@@ -403,12 +403,16 @@ test("groups in the Library open and close on their own", async () => {
     [...document.querySelectorAll<HTMLDetailsElement>("#planning-sidebar details")].find((d) =>
       d.querySelector("summary")!.textContent!.startsWith(name),
     )!;
-  const states = () => ["Unplanned", "Scheduled"].map((name) => group(name).open);
-  expect(states()).toEqual([true, false]);
+  const states = () => ["Unplanned", "Anytime", "Scheduled"].map((name) => group(name).open);
+  expect(states()).toEqual([true, false, false]);
   await user.click(group("Scheduled").querySelector("summary")!);
   await user.click(group("Unplanned").querySelector("summary")!);
-  expect(states()).toEqual([false, true]);
+  await user.click(group("Anytime").querySelector("summary")!);
+  expect(states()).toEqual([false, true, true]);
   within(group("Scheduled")).getByText("Kiyomizu-dera");
+  await user.click(group("Anytime").querySelector("summary")!);
+  await user.type(screen.getByRole("textbox", { name: "Search activities" }), "a");
+  expect(group("Anytime").open).toBe(true);
 });
 
 test("the plus schedules the activity that was clicked, also when another has its name", async () => {

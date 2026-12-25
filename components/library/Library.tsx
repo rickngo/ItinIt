@@ -389,7 +389,7 @@ export default function Library({
           </details>
         )}
         {anytime.length > 0 && (
-          <details className="activity-submenu" open>
+          <details className="activity-submenu" open={hasFilters}>
             <summary>
               Anytime <span className="count">{anytime.length}</span>
             </summary>

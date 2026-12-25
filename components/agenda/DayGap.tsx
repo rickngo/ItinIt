@@ -7,6 +7,7 @@ import { ActivityChoices } from "./ActivityChoices";
 import { durationLabel } from "./AgendaCard";
 import { clockLabel, type Gap, gapLocation, minuteTime, openLabel } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
+import { useGapTouch } from "./useGapTouch";
 
 /** Free time between plans, with a way to fill it. */
 export function DayGap({
@@ -29,6 +30,7 @@ export function DayGap({
     list,
     onAdd,
     onTransport,
+    settings,
     showAdd,
     timeAtY,
     trip,
@@ -36,6 +38,17 @@ export function DayGap({
   const anchor = "--gap-" + useId().replace(/\W/g, "");
   const [choosing, choose] = useState<number>();
   const open = choosing !== undefined;
+  const {
+    gap: box,
+    touch,
+    shown,
+    noteTouch,
+    onClickCapture,
+  } = useGapTouch({
+    list,
+    direct: !!settings.phone && !list,
+    stopped: pressClosesStops,
+  });
   const { start, end, before, after } = gap;
   const editable = (list ? showAdd : canAdd) && day >= trip.startDate && day <= trip.endDate;
   if (!list && !editable) return null;
@@ -54,25 +67,27 @@ export function DayGap({
   return (
     <>
       <div
+        ref={box}
         className="ag-gap"
+        data-touch={touch}
+        data-shown={shown}
         data-separate={separate}
         data-minute={start}
         data-short={short}
         data-open={open}
         data-drop={list && dropTarget?.day === day && dropTarget.minute === start}
         data-tools={before && after && onTransport ? 2 : 1}
-        onPointerMove={
-          list || open
-            ? undefined
-            : (event) => {
-                const target = event.currentTarget;
-                target.style.setProperty(
-                  "--ag-pointer",
-                  event.clientY - target.getBoundingClientRect().top + "px",
-                );
-              }
+        onPointerDown={noteTouch}
+        onClickCapture={onClickCapture}
+        onPointerMove={(event) => {
+          noteTouch(event);
+          if (list || open || event.pointerType === "touch") return;
+          const target = event.currentTarget;
+          target.style.setProperty("--ag-pointer", event.clientY - target.getBoundingClientRect().top + "px");
+        }}
+        onPointerLeave={(event) =>
+          !open && event.pointerType !== "touch" && event.currentTarget.style.removeProperty("--ag-pointer")
         }
-        onPointerLeave={(event) => !open && event.currentTarget.style.removeProperty("--ag-pointer")}
         style={
           list
             ? undefined

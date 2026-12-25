@@ -1166,7 +1166,8 @@ button.ag-count:hover {
 .ag-gap-tool span {
   display: none;
 }
-.ag-gap:is(:hover, :focus-within, [data-open="true"]) :is(.ag-add-gap > span, .ag-gap-tool) {
+.ag-gap:is([data-touch="false"]:hover, :has(:focus-visible), [data-open="true"], [data-shown="true"])
+  :is(.ag-add-gap > span, .ag-gap-tool) {
   opacity: 1;
 }
 .ag-gap button:is(:hover, :focus-visible) {
@@ -1175,7 +1176,7 @@ button.ag-count:hover {
 .ag-list .ag-gap button:is(:hover, :focus-visible) {
   background: var(--selected);
 }
-.ag-board:not(.ag-list) .ag-gap:is(:hover, :focus-within) {
+.ag-board:not(.ag-list) .ag-gap:is(:hover, :focus-within, [data-shown="true"]) {
   z-index: 2;
 }
 .ag-board:not(.ag-list) .ag-gap button {
@@ -1273,12 +1274,6 @@ button.ag-count:hover {
   height: 7px;
   opacity: 0;
 }
-@media (hover: none) {
-  .ag-gap .ag-gap-tool {
-    opacity: 1;
-  }
-}
-
 .ag-now,
 .ag-proposal {
   position: absolute;
