@@ -42,14 +42,14 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link and the offline page |
-| [ui](../components/ui/Dialog.tsx) | Small shared pieces, and hooks for settings kept on the device. Look here before writing a new one |
+| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces, and hooks for settings kept on the device. Look here before writing a new one |
 
 A large form or screen has one hook that holds its state, such as `useStayForm`. Its sections receive what the hook returns as one property.
 
 ## How an edit is saved
 
-1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/useTripSaves.ts), which asks any questions first.
-2. The change shows at once and joins a queue, [useSaveQueue](../components/planner/useSaveQueue.ts).
+1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/saving/useTripSaves.ts), which asks any questions first.
+2. The change shows at once and joins a queue, [useSaveQueue](../components/planner/saving/useSaveQueue.ts).
 3. [The API route](../app/api/trips/route.ts) merges it with what others saved and writes it through the database's own permission checks.
 4. If the save fails, the change is taken back. A form returns, and a line or a drag offers Retry in a message.
 

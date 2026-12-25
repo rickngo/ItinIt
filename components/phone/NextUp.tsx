@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { agendaItems, areaLabel, formatDate, formatTime, itemTitle, type VisitItem } from "@/lib/model";
-import { durationLabel } from "../agenda/AgendaCard";
+import { durationLabel } from "../agenda/cards/AgendaCard";
 import type { Planner } from "../planner/usePlanner";
-import { BookingMark } from "../ui/BookingMark";
-import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
-import { Dialog } from "../ui/Dialog";
-import { Directions } from "../ui/Directions";
-import { ItemIcon } from "../ui/ItemIcon";
+import { BookingMark } from "../ui/marks/BookingMark";
+import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
+import { Dialog } from "../ui/windows/Dialog";
+import { Directions } from "../ui/marks/Directions";
+import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
 import { upNext } from "./upNext";
 

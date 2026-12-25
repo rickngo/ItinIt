@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import { travelerPlans } from "@/lib/planning";
 import { useItineraryNames } from "../travelers/ItineraryNames";
-import { Dialog } from "../ui/Dialog";
+import { Dialog } from "../ui/windows/Dialog";
 
 export function JoinedTrip({
   entry,

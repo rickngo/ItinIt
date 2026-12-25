@@ -1,0 +1,8 @@
+/* In the order in which one rule replaces another. */
+@import "./board.css";
+@import "./separate-plans.css";
+@import "./cards.css";
+@import "./free-time.css";
+@import "./day-heads.css";
+@import "./parent-cards.css";
+@import "./activity-choices.css";

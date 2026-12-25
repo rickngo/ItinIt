@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { dateRange } from "@/lib/accommodation";
 import type { Trip } from "@/lib/model";
-import { timeGutter } from "../planner/workspaceLayout";
+import { timeGutter } from "../planner/layout/workspaceLayout";
 import "./welcome.css";
 
 export function ReadOnlyTrip({

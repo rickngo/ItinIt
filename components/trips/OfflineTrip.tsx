@@ -13,13 +13,13 @@ import { dateRange } from "@/lib/accommodation";
 import { commitmentName, visitTime } from "@/lib/editQuestions";
 import type { OfflineCopy } from "@/lib/offline";
 import Agenda from "../agenda/Agenda";
-import { useAgendaSettings } from "../agenda/AgendaSettings";
-import { designColors } from "../ui/CategoryColors";
+import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
+import { designColors } from "../ui/marks/CategoryColors";
 import type { Design } from "@/lib/accountSettings";
-import { Dialog } from "../ui/Dialog";
+import { Dialog } from "../ui/windows/Dialog";
 import { ItineraryNames } from "../travelers/ItineraryNames";
-import { usePhone } from "../ui/useMedia";
-import { WebsiteLink } from "../ui/WebsiteLink";
+import { usePhone } from "../ui/hooks/useMedia";
+import { WebsiteLink } from "../ui/marks/WebsiteLink";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
 function when(item: AgendaItem) {

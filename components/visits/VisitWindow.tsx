@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { DetailWindow } from "../ui/DetailLine";
+import { DetailWindow } from "../ui/windows/DetailLine";
 import type { VisitFormState } from "./useVisitForm";
 import { splitInterval } from "./visitLabels";
 

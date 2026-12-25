@@ -5,9 +5,9 @@ import { dateRange, datesOf, nightCount, nightsLabel, sameDates } from "@/lib/ac
 import { addDays, formatDate, stayOptions } from "@/lib/model";
 import { changeHotel } from "@/lib/planning";
 import { isWebsite } from "@/lib/website";
-import { BookingWarning } from "../ui/BookingWarning";
-import { EntryWindow, FieldProblem } from "../ui/EntryWindow";
-import { PeopleField } from "../ui/PeopleField";
+import { BookingWarning } from "../ui/marks/BookingWarning";
+import { EntryWindow, FieldProblem } from "../ui/windows/EntryWindow";
+import { PeopleField } from "../ui/fields/PeopleField";
 import { missingNights } from "./missingNights";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 

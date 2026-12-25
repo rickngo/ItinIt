@@ -1,7 +1,7 @@
 import { newRow, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers } from "@/lib/planning";
-import type { TripSaves } from "../planner/useTripSaves";
-import type { useStored } from "../ui/useStored";
+import type { TripSaves } from "../planner/saving/useTripSaves";
+import type { useStored } from "../ui/hooks/useStored";
 
 export function useTravelerChanges({
   trip,

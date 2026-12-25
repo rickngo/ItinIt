@@ -5,9 +5,9 @@ import type { Account } from "@/lib/cloud";
 import { emptyTrip, isCalendarDate, newId, type Trip } from "@/lib/model";
 import { updateTripDetails } from "@/lib/planning";
 import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
-import { RequiredLabel } from "../ui/RequiredLabel";
-import { PlaceField, placeName } from "../ui/PlaceField";
-import { TimeZoneField } from "../ui/TimeZoneField";
+import { RequiredLabel } from "../ui/fields/RequiredLabel";
+import { PlaceField, placeName } from "../ui/fields/PlaceField";
+import { TimeZoneField } from "../ui/fields/TimeZoneField";
 import { message } from "../ui/message";
 
 export function TripForm({

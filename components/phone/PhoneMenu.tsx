@@ -8,12 +8,12 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { ViewSettingsWindow } from "../agenda/ViewSettings";
-import { type RecoveryState, RecoveryButtons } from "../planner/Recovery";
+import { ViewSettingsWindow } from "../agenda/controls/ViewSettings";
+import { type RecoveryState, RecoveryButtons } from "../planner/saving/Recovery";
 import type { Planner } from "../planner/usePlanner";
-import { MenuChoice } from "../ui/MenuChoice";
-import { SplitDown, TrainPlus } from "../ui/toolIcons";
-import { ViewMenu } from "../ui/ViewMenu";
+import { MenuChoice } from "../ui/lists/MenuChoice";
+import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
+import { ViewMenu } from "../ui/lists/ViewMenu";
 
 export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
   const { agenda, cloudEntry, colors, disabled, group, addJourney, show, tab, trip } = planner;

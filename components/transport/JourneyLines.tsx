@@ -28,7 +28,7 @@ import {
 import { isTimeZone, zoneName } from "@/lib/timeZones";
 import { rangeLabel } from "../agenda/agendaLayout";
 import { useItineraryNames } from "../travelers/ItineraryNames";
-import { BookingMark } from "../ui/BookingMark";
+import { BookingMark } from "../ui/marks/BookingMark";
 import {
   BackLine,
   DetailAction,
@@ -36,9 +36,9 @@ import {
   ListHeading,
   type OpenWindow,
   RemoveLine,
-} from "../ui/DetailLine";
-import { Directions } from "../ui/Directions";
-import { ItemIcon } from "../ui/ItemIcon";
+} from "../ui/windows/DetailLine";
+import { Directions } from "../ui/marks/Directions";
+import { ItemIcon } from "../ui/marks/ItemIcon";
 import { inspectLegs, type LegCheck } from "./inspectLegs";
 import { hasSeat, journeyName, type LegDraft, routeName } from "./journeyDraft";
 import {

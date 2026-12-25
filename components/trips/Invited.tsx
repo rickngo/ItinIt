@@ -3,8 +3,8 @@
 import { type ReactNode, useState } from "react";
 import { askedInvite, leaveAddress, setAddress } from "@/lib/address";
 import { joinTrip, readInvitation } from "@/lib/cloud";
-import { useLoaded } from "../ui/useLoaded";
-import { useTask } from "../ui/useTask";
+import { useLoaded } from "../ui/hooks/useLoaded";
+import { useTask } from "../ui/hooks/useTask";
 import type { TripsStore } from "./useTrips";
 import { Opening, OtherAccount, SignIn, Unavailable, Welcome } from "./Welcome";
 

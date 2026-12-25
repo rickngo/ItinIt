@@ -6,8 +6,8 @@ import { dateRange, nightsLabel, quoteAmounts, sameDates } from "@/lib/accommoda
 import { areaLabel, formatDate, stayOptions } from "@/lib/model";
 import type { ActivityDetails } from "../library/activityDetails";
 import { policyLabel } from "../library/ActivityLines";
-import { scrollIntoView } from "../ui/drawn";
-import { useWide } from "../ui/useMedia";
+import { scrollIntoView } from "../ui/hooks/drawn";
+import { useWide } from "../ui/hooks/useMedia";
 import type { StayPlan } from "./stayPlan";
 
 export function StayComparison({

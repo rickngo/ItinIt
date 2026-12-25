@@ -27,8 +27,8 @@ import { chooseHotel, dropHotel } from "@/lib/planning";
 import type { ActivityDetails } from "../library/activityDetails";
 import { AddressLine, KindLine, policyLabel, PolicyLine, WebsiteLine } from "../library/ActivityLines";
 import { useItineraryNames } from "../travelers/ItineraryNames";
-import { BookingMark } from "../ui/BookingMark";
-import { ChoiceList } from "../ui/ChoiceList";
+import { BookingMark } from "../ui/marks/BookingMark";
+import { ChoiceList } from "../ui/fields/ChoiceList";
 import {
   BackLine,
   DetailAction,
@@ -36,8 +36,8 @@ import {
   ListHeading,
   type OpenWindow,
   RemoveLine,
-} from "../ui/DetailLine";
-import { RemoveChoice } from "../ui/RemoveChoice";
+} from "../ui/windows/DetailLine";
+import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import { CompareWindow, StayNotesWindow, TimesWindow } from "./HotelWindows";
 import type { StayPlan, StayWindowName, StayWindowProps } from "./stayPlan";
 import { BookingWindow, DatesWindow, GuestsWindow, PriceWindow } from "./StayWindows";

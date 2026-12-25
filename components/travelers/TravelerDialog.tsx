@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import type { Traveler, TravelerAction, Trip } from "@/lib/model";
-import { Dialog } from "../ui/Dialog";
+import { Dialog } from "../ui/windows/Dialog";
 
 export type TravelerView = "links" | "help" | "join" | "manage" | "create" | "switch" | "unlink" | "delete";
 

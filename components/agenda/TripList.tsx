@@ -2,12 +2,12 @@
 
 import { ClockFading } from "lucide-react";
 import { localEndpoint } from "@/lib/model";
-import { AgendaBoard } from "./AgendaBoard";
+import { AgendaBoard } from "./days/AgendaBoard";
 import type { AgendaOptions } from "./agendaProps";
-import { AnytimeCell, anytimeIdeas, ClockCell } from "./AgendaStrips";
-import { DayColumn } from "./DayColumn";
-import { DayHead } from "./DayHead";
-import { StayCell } from "./StayRow";
+import { AnytimeCell, anytimeIdeas, ClockCell } from "./days/AgendaStrips";
+import { DayColumn } from "./days/DayColumn";
+import { DayHead } from "./days/DayHead";
+import { StayCell } from "./days/StayRow";
 import { useTripList } from "./useAgenda";
 
 export function TripList(props: AgendaOptions) {

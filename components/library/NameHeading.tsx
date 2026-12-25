@@ -2,9 +2,9 @@
 
 import { type ReactNode, useState } from "react";
 import { CircleDot, MapPinPlus, Pencil } from "lucide-react";
-import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
-import { useTyping } from "../ui/DetailLine";
-import { ItemIcon } from "../ui/ItemIcon";
+import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
+import { useTyping } from "../ui/windows/DetailLine";
+import { ItemIcon } from "../ui/marks/ItemIcon";
 import type { Look } from "../ui/items";
 
 function Heading({ icon, children }: { icon: ReactNode; children: ReactNode }) {

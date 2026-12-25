@@ -17,7 +17,7 @@ import {
   zoneForClock,
 } from "@/lib/model";
 import { defaultEnd, timeString } from "../ui/items";
-import { clearMarks, markField } from "../ui/markField";
+import { clearMarks, markField } from "../ui/fields/markField";
 import { message } from "../ui/message";
 import { readTicket, ticketInput, ticketProblem } from "./TicketTimes";
 

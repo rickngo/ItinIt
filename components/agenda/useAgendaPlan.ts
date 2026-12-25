@@ -10,10 +10,10 @@ import {
   tripDays,
 } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
-import { dayPlaces } from "./DayPlaces";
+import { dayPlaces } from "./days/DayPlaces";
 import { agendaScale, splitSpans, transportSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
-import { useSeparatePlans } from "./useSeparatePlans";
+import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
 
 export function useAgendaPlan(options: AgendaOptions, available: number) {
   const { now, onAdd, onEdit, onMove, onResize, readOnly, selection, settings, travelerId, trip } = options;

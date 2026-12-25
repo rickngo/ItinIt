@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { MAX_SUGGESTED_DURATION, type Trip } from "@/lib/model";
 import { type ActivityChanges, editActivities, personalEdit } from "@/lib/planning";
 import { AreaField } from "../library/AreaField";
-import { Dialog } from "../ui/Dialog";
-import { subcategories } from "../ui/itemIcons";
+import { Dialog } from "../ui/windows/Dialog";
+import { subcategories } from "../ui/marks/itemIcons";
 import { categoryNames } from "../ui/items";
 import { ConfirmChange, Lines } from "./ConfirmChange";
 

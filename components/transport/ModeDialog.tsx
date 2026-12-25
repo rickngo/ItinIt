@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { newRow, type SavedActivity, type Trip } from "@/lib/model";
-import { Dialog } from "../ui/Dialog";
-import { subcategories, transportPresets } from "../ui/itemIcons";
-import { useTask } from "../ui/useTask";
+import { Dialog } from "../ui/windows/Dialog";
+import { subcategories, transportPresets } from "../ui/marks/itemIcons";
+import { useTask } from "../ui/hooks/useTask";
 
 export default function ModeDialog({
   mode,

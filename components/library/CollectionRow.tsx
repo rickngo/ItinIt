@@ -3,9 +3,9 @@
 import type { ReactNode, RefObject } from "react";
 import { CalendarDays, CalendarPlus, Pencil, Square, SquareCheck } from "lucide-react";
 import type { Trip } from "@/lib/model";
-import { BookingMark } from "../ui/BookingMark";
-import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
-import { ItemIcon } from "../ui/ItemIcon";
+import { BookingMark } from "../ui/marks/BookingMark";
+import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
+import { ItemIcon } from "../ui/marks/ItemIcon";
 import { iconLabel } from "../ui/items";
 import type { ActivityActions } from "./activityActions";
 import { ActivityField } from "./ActivityFields";

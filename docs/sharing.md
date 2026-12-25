@@ -93,7 +93,7 @@ The person chooses who takes over each trip that a friend has joined. That frien
 ## Saving together
 
 - A save sends the edited trip and the version it started from. The server merges it with the latest version. Edits to different items both survive.
-- Each device sends one save at a time, in order ([useSaveQueue](../components/planner/useSaveQueue.ts)). The planner shows the plan it expects back, worked out with the server's own merge. If a save fails, the edits waiting behind it aren't sent.
+- Each device sends one save at a time, in order ([useSaveQueue](../components/planner/saving/useSaveQueue.ts)). The planner shows the plan it expects back, worked out with the server's own merge. If a save fails, the edits waiting behind it aren't sent.
 - If two people change the same item, the second save is stopped for review. Neither edit is lost silently.
 - Undo covers only your own changes in the open page. There is no trip history or restore after a reload.
 

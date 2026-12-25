@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
 import { addDays, formatDate, formatTime, localEndpoint, type TimeRange, type Traveler } from "@/lib/model";
-import { Dialog } from "../ui/Dialog";
+import { Dialog } from "../ui/windows/Dialog";
 import type { SplitFormState } from "./useSplitForm";
 
 export function People({

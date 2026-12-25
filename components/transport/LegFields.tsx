@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { elapsedTime, endpointLabel, formatTime, localEndpoint, ticketEndpoint } from "@/lib/model";
 import { isTimeZone } from "@/lib/timeZones";
-import { PlaceField } from "../ui/PlaceField";
-import { RequiredLabel } from "../ui/RequiredLabel";
-import { TimeZoneField } from "../ui/TimeZoneField";
+import { PlaceField } from "../ui/fields/PlaceField";
+import { RequiredLabel } from "../ui/fields/RequiredLabel";
+import { TimeZoneField } from "../ui/fields/TimeZoneField";
 import { zoneFrom } from "./changeMode";
 import { airportCode, changeDay, type Clock, type LegDraft } from "./journeyDraft";
 import { airportZone, useAirportZones } from "./useAirportZones";

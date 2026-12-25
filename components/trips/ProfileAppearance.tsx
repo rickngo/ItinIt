@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { type AccountSettings, type Design, designs } from "@/lib/accountSettings";
 import { saveAccountSettings } from "@/lib/cloud";
-import type { useAppearance } from "../planner/Appearance";
+import type { useAppearance } from "../planner/layout/Appearance";
 import { hasArtwork } from "./TripArtwork";
 
 type Look = Pick<AccountSettings, "design" | "dark" | "illustration">;

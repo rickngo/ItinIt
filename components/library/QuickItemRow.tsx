@@ -2,7 +2,7 @@
 
 import { CircleDot, GripVertical } from "lucide-react";
 import { QUICK_ITEM } from "../agenda/agendaDrag";
-import { useSidebarDrag } from "../agenda/useSidebarDrag";
+import { useSidebarDrag } from "../agenda/dragging/useSidebarDrag";
 
 export function QuickItemRow({ disabled, open }: { disabled: boolean; open: () => void }) {
   const sidebarDrag = useSidebarDrag("activity");

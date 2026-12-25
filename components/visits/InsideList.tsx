@@ -1,7 +1,7 @@
 import { type PlacedActivity, timeMinutes } from "@/lib/model";
 import { rangeLabel } from "../agenda/agendaLayout";
-import { ListHeading } from "../ui/DetailLine";
-import { ItemIcon } from "../ui/ItemIcon";
+import { ListHeading } from "../ui/windows/DetailLine";
+import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
 
 export function InsideList({

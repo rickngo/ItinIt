@@ -1,7 +1,7 @@
 import { endpointLabel, isCalendarDate, localEndpoint, ticketEndpoint, type TimeRange } from "@/lib/model";
 import { isTimeZone } from "@/lib/timeZones";
-import { RequiredLabel } from "../ui/RequiredLabel";
-import { TimeZoneField } from "../ui/TimeZoneField";
+import { RequiredLabel } from "../ui/fields/RequiredLabel";
+import { TimeZoneField } from "../ui/fields/TimeZoneField";
 
 type LocalTime = ReturnType<typeof localEndpoint> & { later?: boolean };
 

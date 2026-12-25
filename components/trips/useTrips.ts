@@ -12,7 +12,7 @@ import {
 import type { AccountSettings } from "@/lib/accountSettings";
 import { eraseOffline, type OfflineCopy, readOffline } from "@/lib/offline";
 import { message } from "../ui/message";
-import { useListener } from "../ui/useListener";
+import { useListener } from "../ui/hooks/useListener";
 import { usePhotos } from "./usePhotos";
 
 export type TripsStore = ReturnType<typeof useTrips>;

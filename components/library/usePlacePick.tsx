@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type { SavedActivity } from "@/lib/model";
-import { FieldProblem } from "../ui/EntryWindow";
-import { SuggestField } from "../ui/SuggestField";
+import { FieldProblem } from "../ui/windows/EntryWindow";
+import { SuggestField } from "../ui/fields/SuggestField";
 
 export function usePlacePick(
   free: SavedActivity[],

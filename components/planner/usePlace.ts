@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import { askedPlace, type Place, setAddress } from "@/lib/address";
 import { keepStored, readStored } from "@/lib/storage";
-import { useListener } from "../ui/useListener";
+import { useListener } from "../ui/hooks/useListener";
 
 const lastTrip = "itinit.active";
 

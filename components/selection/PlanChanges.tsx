@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { addDays, formatDate } from "@/lib/model";
 import { changeSelection, type GroupAction, selectionScope } from "@/lib/planning";
-import { Dialog } from "../ui/Dialog";
+import { Dialog } from "../ui/windows/Dialog";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { message } from "../ui/message";
 import type { EditProps } from "./ActivityChangesForm";

@@ -15,9 +15,9 @@ import {
   type Trip,
   zoneForClock,
 } from "@/lib/model";
-import { transportPresets } from "../ui/itemIcons";
+import { transportPresets } from "../ui/marks/itemIcons";
 import { ticketInput } from "../visits/TicketTimes";
-import type { VisitEditor } from "../planner/useVisitPanels";
+import type { VisitEditor } from "../planner/panels/useVisitPanels";
 
 export type Clock = ReturnType<typeof ticketInput>;
 export type LegDraft = {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Hints } from "@/components/ui/Hints";
+import { Hints } from "@/components/ui/windows/Hints";
 import "./globals.css";
 
 const sans = localFont({

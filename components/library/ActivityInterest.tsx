@@ -4,10 +4,10 @@ import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useStat
 import { Heart } from "lucide-react";
 import { type ActivityInterest, loadActivityInterests, setActivityInterest } from "@/lib/cloud";
 import { message } from "../ui/message";
-import { hintDelayMs } from "../ui/Hints";
-import { useListener } from "../ui/useListener";
-import { useTimer } from "../ui/useTimer";
-import { useTooltip } from "../ui/useTooltip";
+import { hintDelayMs } from "../ui/windows/Hints";
+import { useListener } from "../ui/hooks/useListener";
+import { useTimer } from "../ui/hooks/useTimer";
+import { useTooltip } from "../ui/hooks/useTooltip";
 
 export function useActivityInterest(tripId: string, viewer: string, signal: number) {
   const scope = JSON.stringify([tripId, viewer]);

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import { itineraryNames, newRow, type Trip } from "@/lib/model";
-import { useStored } from "../ui/useStored";
+import { useStored } from "../ui/hooks/useStored";
 
 export function useTripView(trip: Trip, cloudEntry: CloudTrip, accountId: string) {
   const viewKey = "itinit.traveler-view." + accountId + "." + trip.id;

@@ -1,0 +1,31 @@
+"use client";
+
+import type { Planner } from "../usePlanner";
+
+export function DraftNotice({ planner }: { planner: Planner }) {
+  const { draftLabel, otherDraft, paused, resume, setResumeId } = planner;
+  return (
+    otherDraft && (
+      <div className="draft-notice paused-drafts">
+        {paused.length === 1 ? (
+          <span>Unsaved {draftLabel(otherDraft)}</span>
+        ) : (
+          <select
+            aria-label="Unsaved drafts"
+            value={otherDraft.initial.id}
+            onChange={(e) => setResumeId(e.target.value)}
+          >
+            {paused.map((d) => (
+              <option key={d.initial.id} value={d.initial.id}>
+                Unsaved {draftLabel(d)}
+              </option>
+            ))}
+          </select>
+        )}
+        <button type="button" className="activity-link" onClick={() => resume(otherDraft)}>
+          Resume
+        </button>
+      </div>
+    )
+  );
+}

@@ -11,10 +11,10 @@ import {
   stayStatus,
   type Trip,
 } from "@/lib/model";
-import { BookingMark } from "../ui/BookingMark";
-import type { Palette } from "../ui/CategoryColors";
-import { RemoveLine, useOpenWindow } from "../ui/DetailLine";
-import { RemoveDialog } from "../ui/RemoveDialog";
+import { BookingMark } from "../ui/marks/BookingMark";
+import type { Palette } from "../ui/marks/CategoryColors";
+import { RemoveLine, useOpenWindow } from "../ui/windows/DetailLine";
+import { RemoveDialog } from "../ui/windows/RemoveDialog";
 import type { ActivityActions } from "./activityActions";
 import { savedDetails } from "./activityDetails";
 import { EditProblem } from "./ActivityFields";

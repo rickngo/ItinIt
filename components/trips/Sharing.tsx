@@ -11,9 +11,9 @@ import {
   removeEditor,
 } from "@/lib/cloud";
 import { message } from "../ui/message";
-import { Avatar, useTravelerPhotos } from "../ui/Avatar";
-import { useLoaded } from "../ui/useLoaded";
-import { RemoveDialog } from "../ui/RemoveDialog";
+import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
+import { useLoaded } from "../ui/hooks/useLoaded";
+import { RemoveDialog } from "../ui/windows/RemoveDialog";
 import { ShareLink } from "./ShareLink";
 
 export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () => Promise<void> }) {

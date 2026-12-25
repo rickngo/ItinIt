@@ -4,7 +4,7 @@ import { useState } from "react";
 import { bookingFor } from "@/lib/planning";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
-import { DetailWindow } from "../ui/DetailLine";
+import { DetailWindow } from "../ui/windows/DetailLine";
 import { useVisitForm, type VisitFormProps } from "./useVisitForm";
 import { VisitWindow } from "./VisitWindow";
 import { BookingFields } from "./BookingFields";

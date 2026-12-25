@@ -2,7 +2,7 @@
 
 import { type ComponentProps, useRef, useState } from "react";
 import { leavesSubRegion, regionNames, subRegionNames, type Trip } from "@/lib/model";
-import { SuggestField } from "../ui/SuggestField";
+import { SuggestField } from "../ui/fields/SuggestField";
 
 export type Area = { region?: string; subRegion?: string };
 

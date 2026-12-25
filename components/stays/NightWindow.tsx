@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { type nightInfo, stayWord } from "@/lib/accommodation";
 import { formatDate, type NightOverride } from "@/lib/model";
-import { DetailWindow } from "../ui/DetailLine";
+import { DetailWindow } from "../ui/windows/DetailLine";
 import { message } from "../ui/message";
 
 export type NightStatus = NightOverride["status"] | "";

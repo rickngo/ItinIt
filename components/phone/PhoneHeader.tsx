@@ -1,15 +1,15 @@
 "use client";
 
 import { ChevronDown, Columns3, List, Square } from "lucide-react";
-import { type PhoneView, phoneViews } from "../agenda/AgendaSettings";
-import { ProfileSwitch } from "../planner/ProfileSwitch";
-import type { RecoveryState } from "../planner/Recovery";
-import { ResumeDraft } from "../planner/ResumeDraft";
-import { SaveState } from "../planner/SaveState";
+import { type PhoneView, phoneViews } from "../agenda/controls/AgendaSettings";
+import { ProfileSwitch } from "../planner/header/ProfileSwitch";
+import type { RecoveryState } from "../planner/saving/Recovery";
+import { ResumeDraft } from "../planner/drafts/ResumeDraft";
+import { SaveState } from "../planner/saving/SaveState";
 import type { Planner } from "../planner/usePlanner";
 import { TripArtwork } from "../trips/TripArtwork";
-import { MenuChoice } from "../ui/MenuChoice";
-import { ViewMenu } from "../ui/ViewMenu";
+import { MenuChoice } from "../ui/lists/MenuChoice";
+import { ViewMenu } from "../ui/lists/ViewMenu";
 import { DateStrip } from "./DateStrip";
 import { PhoneMenu } from "./PhoneMenu";
 import "./phone.css";

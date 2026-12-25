@@ -1,9 +1,9 @@
 "use client";
 
 import { type CloudTrip, deleteTrip, getViewLink, leaveTrip } from "@/lib/cloud";
-import { Dialog } from "../ui/Dialog";
-import { useLoaded } from "../ui/useLoaded";
-import { useTask } from "../ui/useTask";
+import { Dialog } from "../ui/windows/Dialog";
+import { useLoaded } from "../ui/hooks/useLoaded";
+import { useTask } from "../ui/hooks/useTask";
 
 export function RemoveTrip({
   entry,

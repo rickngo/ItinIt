@@ -3,9 +3,9 @@
 import { useState } from "react";
 import type { Route, SavedActivity } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
-import { BookingWarning } from "../ui/BookingWarning";
-import { EntryWindow } from "../ui/EntryWindow";
-import { PeopleField } from "../ui/PeopleField";
+import { BookingWarning } from "../ui/marks/BookingWarning";
+import { EntryWindow } from "../ui/windows/EntryWindow";
+import { PeopleField } from "../ui/fields/PeopleField";
 import { changeMode } from "./changeMode";
 import type { LegField } from "./inspectLegs";
 import { hasSeat, type LegDraft, modeChoices, nextLeg } from "./journeyDraft";

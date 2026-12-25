@@ -1,13 +1,13 @@
 import { type RefObject, useRef, useState } from "react";
 import type { AgendaOptions } from "./agendaProps";
-import { useAgendaDrag } from "./useAgendaDrag";
+import { useAgendaDrag } from "./dragging/useAgendaDrag";
 import { type AgendaPlan, useAgendaPlan } from "./useAgendaPlan";
-import { useAgendaResize } from "./useAgendaResize";
-import { useAgendaScroll } from "./useAgendaScroll";
-import { usePlacementFeedback } from "./usePlacementFeedback";
-import { usePossibleStops } from "./usePossibleStops";
-import { useTouchDrag } from "./useTouchDrag";
-import { useTripListScroll } from "./useTripListScroll";
+import { useAgendaResize } from "./dragging/useAgendaResize";
+import { useAgendaScroll } from "./scrolling/useAgendaScroll";
+import { usePlacementFeedback } from "./dragging/usePlacementFeedback";
+import { usePossibleStops } from "./days/usePossibleStops";
+import { useTouchDrag } from "./dragging/useTouchDrag";
+import { useTripListScroll } from "./scrolling/useTripListScroll";
 
 type ScrollRef = RefObject<HTMLDivElement | null>;
 

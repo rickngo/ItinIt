@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
-import { PausedDraftsRow } from "../planner/PausedDrafts";
+import { PausedDraftsRow } from "../planner/drafts/PausedDrafts";
 
 export function PanelHeader({
   title,

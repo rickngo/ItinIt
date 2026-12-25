@@ -11,14 +11,14 @@ import {
   savedActivities,
   type Trip,
 } from "@/lib/model";
-import type { Palette } from "../ui/CategoryColors";
-import { SidebarHeading } from "../ui/CollectionHeading";
-import { subcategories } from "../ui/itemIcons";
+import type { Palette } from "../ui/marks/CategoryColors";
+import { SidebarHeading } from "../ui/lists/CollectionHeading";
+import { subcategories } from "../ui/marks/itemIcons";
 import { JourneyList, journeyRow } from "../transport/Transport";
-import { type FacetList, FilterMenu } from "../ui/FilterMenu";
-import { LayoutToggle } from "../ui/ViewMenu";
-import { type Memory, useMemory } from "../ui/memory";
-import { SortMenu } from "../ui/ListMenus";
+import { type FacetList, FilterMenu } from "../ui/lists/FilterMenu";
+import { LayoutToggle } from "../ui/lists/ViewMenu";
+import { type Memory, useMemory } from "../ui/hooks/memory";
+import { SortMenu } from "../ui/lists/ListMenus";
 import ActivityCollection from "./ActivityCollection";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";

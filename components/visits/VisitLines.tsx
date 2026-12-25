@@ -26,9 +26,9 @@ import {
 import type { ActivityDetails } from "../library/activityDetails";
 import { type ActivityWindow, AddressLine, KindLine, WebsiteLine } from "../library/ActivityLines";
 import { useItineraryNames } from "../travelers/ItineraryNames";
-import { BookingMark } from "../ui/BookingMark";
-import { DetailAction, DetailLine, type OpenWindow, RemoveLine } from "../ui/DetailLine";
-import { SplitDown } from "../ui/toolIcons";
+import { BookingMark } from "../ui/marks/BookingMark";
+import { DetailAction, DetailLine, type OpenWindow, RemoveLine } from "../ui/windows/DetailLine";
+import { SplitDown } from "../ui/marks/toolIcons";
 import { InsideList } from "./InsideList";
 import { AddOptionWindow, OptionLines, OptionList } from "./OptionLines";
 import { AttendingWindow, ParentWindow } from "./PlaceWindows";

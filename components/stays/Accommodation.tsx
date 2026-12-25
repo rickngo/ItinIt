@@ -11,9 +11,9 @@ import {
   type Trip,
 } from "@/lib/model";
 import { coverage, type Dates, stayWord } from "@/lib/accommodation";
-import { CollectionHeading } from "../ui/CollectionHeading";
-import { usePhone } from "../ui/useMedia";
-import { useResize } from "../ui/useResize";
+import { CollectionHeading } from "../ui/lists/CollectionHeading";
+import { usePhone } from "../ui/hooks/useMedia";
+import { useResize } from "../ui/hooks/useResize";
 import { type Night, NightCell, type NightDrag } from "./NightCell";
 import { CheckOuts, stayTitle } from "./NightCopy";
 import { StayRows } from "./StayRows";

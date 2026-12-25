@@ -1,11 +1,11 @@
 import { type ReactNode, useState } from "react";
 import { ChevronDown, ChevronRight, Columns2 } from "lucide-react";
 import type { SavedActivity } from "@/lib/model";
-import { CollectionHeading } from "../ui/CollectionHeading";
-import { ListCount } from "../ui/ListCount";
-import { GroupMenu, SortMenu } from "../ui/ListMenus";
-import { useScoped } from "../ui/useScoped";
-import { useStored } from "../ui/useStored";
+import { CollectionHeading } from "../ui/lists/CollectionHeading";
+import { ListCount } from "../ui/lists/ListCount";
+import { GroupMenu, SortMenu } from "../ui/lists/ListMenus";
+import { useScoped } from "../ui/hooks/useScoped";
+import { useStored } from "../ui/hooks/useStored";
 import { compare } from "./activityRows";
 import { HotelLine } from "./HotelRow";
 import { type HotelOrder, hotelOrders, type HotelRow, sortHotels } from "./hotelRows";

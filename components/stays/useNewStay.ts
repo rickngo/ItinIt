@@ -3,7 +3,7 @@ import { defaultGuests, nightInfo } from "@/lib/accommodation";
 import { addDays, type HotelStay, newRow, type SavedActivity, stayOptions } from "@/lib/model";
 import { chooseHotel } from "@/lib/planning";
 import { type ActivityDetails, draftDetails } from "../library/activityDetails";
-import type { VisitEditor } from "../planner/useVisitPanels";
+import type { VisitEditor } from "../planner/panels/useVisitPanels";
 import { blankItem } from "../ui/items";
 import type { StayPlan } from "./stayPlan";
 

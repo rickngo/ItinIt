@@ -1,4 +1,4 @@
-import type { FacetList } from "../ui/FilterMenu";
+import type { FacetList } from "../ui/lists/FilterMenu";
 import { type ActivityRow, compare, type Facet, facets, type Filters } from "./activityRows";
 
 type FilterProps = {

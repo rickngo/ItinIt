@@ -1,7 +1,7 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, useEffect, useState } from "react";
 import type { Trip } from "@/lib/model";
 import type { GroupAction } from "@/lib/planning";
-import { useEscape } from "../ui/useListener";
+import { useEscape } from "../ui/hooks/useListener";
 
 export type Task = GroupAction["kind"] | "edit";
 export type Selection = ReturnType<typeof useSelection>;

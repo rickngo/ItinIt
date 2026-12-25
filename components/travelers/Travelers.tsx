@@ -5,7 +5,7 @@ import { CloudConflictError, type CloudTrip } from "@/lib/cloud";
 import type { Traveler, TravelerAction, Trip } from "@/lib/model";
 import { EditConflict } from "@/lib/planning";
 import { AccountLinks } from "../trips/Account";
-import { useTask } from "../ui/useTask";
+import { useTask } from "../ui/hooks/useTask";
 import { DeleteTraveler } from "./DeleteTraveler";
 import { ChooseTraveler, JoinAsNewTraveler } from "./JoinTraveler";
 import { HelpPlanOnly, SwitchTraveler, UnlinkAccount } from "./LinkQuestions";

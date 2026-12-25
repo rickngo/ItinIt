@@ -3,7 +3,7 @@
 import { coverage } from "@/lib/accommodation";
 import Library, { type LibrarySection } from "../library/Library";
 import Transport from "../transport/Transport";
-import { ProfileSwitch } from "./ProfileSwitch";
+import { ProfileSwitch } from "./header/ProfileSwitch";
 import { focusLibraryType } from "./pageFocus";
 import type { Planner } from "./usePlanner";
 

@@ -16,7 +16,7 @@ import { applyItem, moveEntry, resizeSplit, startEntry } from "@/lib/planning";
 import { message } from "../ui/message";
 import { minuteTime, rangeLabel } from "./agendaLayout";
 import { quickItem } from "../visits/quickItems";
-import { durationLabel } from "./AgendaCard";
+import { durationLabel } from "./cards/AgendaCard";
 import { QUICK_ITEM } from "./agendaDrag";
 
 type Change =

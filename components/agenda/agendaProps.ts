@@ -1,8 +1,8 @@
 import type { Category, TravelClock, Trip } from "@/lib/model";
 import type { Selection } from "../selection/selection";
-import type { Palette } from "../ui/CategoryColors";
-import type { CardSettings } from "./AgendaCard";
-import type { AgendaSettings } from "./AgendaSettings";
+import type { Palette } from "../ui/marks/CategoryColors";
+import type { CardSettings } from "./cards/AgendaCard";
+import type { AgendaSettings } from "./controls/AgendaSettings";
 import type { DraftKind } from "./agendaDrag";
 
 export type AgendaProps = {

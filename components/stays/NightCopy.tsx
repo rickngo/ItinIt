@@ -1,7 +1,7 @@
 import { CalendarDays, Columns2, LogIn, LogOut } from "lucide-react";
 import { quoteAmounts, sameDates } from "@/lib/accommodation";
 import { differentStayDates, type HotelStay, stayOptions, stayStatus, type Trip } from "@/lib/model";
-import { BookingMark } from "../ui/BookingMark";
+import { BookingMark } from "../ui/marks/BookingMark";
 
 export function stayTitle(trip: Trip, stay: HotelStay) {
   const hotel = (id: string) => trip.activities.find((a) => a.id === id);

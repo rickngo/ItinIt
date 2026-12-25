@@ -3,12 +3,12 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { journeysFor, tripDays } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
-import { AgendaControls } from "../agenda/AgendaControls";
+import { AgendaControls } from "../agenda/controls/AgendaControls";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { startDraftDrag } from "../agenda/agendaDrag";
-import { SplitDown, TrainPlus } from "../ui/toolIcons";
+import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
 import { PlannerLibrary } from "./PlannerLibrary";
-import { ProfileSwitch } from "./ProfileSwitch";
+import { ProfileSwitch } from "./header/ProfileSwitch";
 import type { Planner } from "./usePlanner";
 
 export function AgendaView({ planner }: { planner: Planner }) {

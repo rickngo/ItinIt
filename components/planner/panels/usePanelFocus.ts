@@ -1,0 +1,89 @@
+import { useEffect, useRef } from "react";
+import { useListener } from "../../ui/hooks/useListener";
+import {
+  focusActivity,
+  focusBefore,
+  focusCard,
+  focusJourney,
+  focusResume,
+  focusSave,
+  focusStay,
+  focusVisitField,
+  stayTrigger,
+  type StayTrigger,
+} from "../pageFocus";
+import type { PlannerTab } from "../usePlanner";
+import type { useVisitPanels, VisitEditor } from "./useVisitPanels";
+
+type FocusTarget = "resume" | "visit" | "retry" | { journeyId?: string };
+
+export function usePanelFocus({
+  tab,
+  busy,
+  asking,
+  panels,
+  sideOpen,
+}: {
+  tab: PlannerTab;
+  busy: boolean;
+  asking: boolean;
+  panels: ReturnType<typeof useVisitPanels>;
+  sideOpen: boolean;
+}) {
+  const next = useRef<FocusTarget | null>(null);
+  const openedStay = useRef<StayTrigger>(undefined);
+  useEffect(() => {
+    const target = next.current;
+    if (!target) return;
+    /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- What gets the focus is switched off until the save is drawn. */
+    if (typeof target === "object" && (busy || panels.active || asking)) return;
+    if (target === "retry" && busy) return;
+    /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
+    next.current = null;
+    if (typeof target === "object") focusJourney(target.journeyId);
+    else if (target === "resume") focusResume();
+    else if (target === "visit") focusVisitField();
+    else if (document.activeElement === document.body) focusSave();
+  }, [panels.active, busy, asking]);
+  const beforePanel = useRef<HTMLElement | null>(null);
+  const panelWasOpen = useRef(false);
+  useListener("document", "focusin", (event) => {
+    const target = event.target as HTMLElement;
+    if (!target.closest(".activity-panel, dialog, [popover]")) beforePanel.current = target;
+  });
+  useEffect(() => {
+    /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- The panel must be gone before what was behind it can get the focus. */
+    if (sideOpen) {
+      panelWasOpen.current = true;
+      return;
+    }
+    if (!panelWasOpen.current || busy) return;
+    /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
+    panelWasOpen.current = false;
+    // Two frames, so that a panel's own choice of focus wins.
+    requestAnimationFrame(() => requestAnimationFrame(() => focusBefore(beforePanel.current)));
+  }, [sideOpen, busy]);
+
+  function leave({ initial, fresh }: VisitEditor, activityId?: string) {
+    if (tab === "transport" && initial.category === "transport") next.current = { journeyId: initial.id };
+    else if (tab === "agenda" && initial.kind === "visit" && !fresh)
+      requestAnimationFrame(() => focusCard(initial.id));
+    else if (tab === "hotel" && initial.category === "hotel") leaveStay();
+    else if (activityId)
+      requestAnimationFrame(() => focusActivity(activityId, fresh ? undefined : initial.id));
+  }
+  function leaveStay() {
+    const trigger = openedStay.current;
+    requestAnimationFrame(() => focusStay(trigger));
+  }
+  return {
+    leave,
+    leaveStay,
+    rememberStay: (target: Element) => {
+      openedStay.current = stayTrigger(target) ?? openedStay.current;
+    },
+    focusNext: (target: FocusTarget) => {
+      next.current = target;
+    },
+  };
+}

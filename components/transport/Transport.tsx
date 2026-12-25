@@ -13,14 +13,14 @@ import {
   type Trip,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
-import { BookingMark } from "../ui/BookingMark";
-import { CollectionHeading, SidebarHeading } from "../ui/CollectionHeading";
+import { BookingMark } from "../ui/marks/BookingMark";
+import { CollectionHeading, SidebarHeading } from "../ui/lists/CollectionHeading";
 import { startDraftDrag } from "../agenda/agendaDrag";
-import { useSidebarDrag } from "../agenda/useSidebarDrag";
-import { useInView } from "../ui/useInView";
-import { type Memory, useMemory } from "../ui/memory";
-import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
-import { ItemIcon } from "../ui/ItemIcon";
+import { useSidebarDrag } from "../agenda/dragging/useSidebarDrag";
+import { useInView } from "../ui/hooks/useInView";
+import { type Memory, useMemory } from "../ui/hooks/memory";
+import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
+import { ItemIcon } from "../ui/marks/ItemIcon";
 
 export function journeyRow(trip: Trip, journey: Journey) {
   const legs = journey.legs.map((l) => transportLeg(trip, l));

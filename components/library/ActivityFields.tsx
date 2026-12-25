@@ -1,6 +1,6 @@
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
-import { subcategories } from "../ui/itemIcons";
+import { subcategories } from "../ui/marks/itemIcons";
 import { AreaField } from "./AreaField";
 import { type ActivityEdits, type Field, labels, type Values } from "./useActivityEdits";
 

@@ -7,11 +7,11 @@ import { addOption, bookingFor, chooseOption, dropOption, optionBookings } from 
 import type { ActivityDetails } from "../library/activityDetails";
 import { AddressLine, KindLine, NotesLine, WebsiteLine } from "../library/ActivityLines";
 import { usePlacePick } from "../library/usePlacePick";
-import { BookingMark } from "../ui/BookingMark";
-import { ChoiceList } from "../ui/ChoiceList";
-import { BackLine, DetailAction, DetailLine, ListHeading } from "../ui/DetailLine";
-import { EntryWindow } from "../ui/EntryWindow";
-import { RemoveChoice } from "../ui/RemoveChoice";
+import { BookingMark } from "../ui/marks/BookingMark";
+import { ChoiceList } from "../ui/fields/ChoiceList";
+import { BackLine, DetailAction, DetailLine, ListHeading } from "../ui/windows/DetailLine";
+import { EntryWindow } from "../ui/windows/EntryWindow";
+import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import type { VisitLinesProps } from "./VisitLines";
 import type { VisitFormProps } from "./useVisitForm";
 import { BookingWindow } from "./VisitWindows";

@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { type Account, saveAccountName, saveAccountSettings, savePhoto, signOut } from "@/lib/cloud";
-import type { useAppearance } from "../planner/Appearance";
+import type { useAppearance } from "../planner/layout/Appearance";
 import { squarePhoto } from "@/lib/photo";
 import { airportCode } from "../transport/journeyDraft";
 import { message } from "../ui/message";
-import { Avatar } from "../ui/Avatar";
-import { Dialog } from "../ui/Dialog";
+import { Avatar } from "../ui/marks/Avatar";
+import { Dialog } from "../ui/windows/Dialog";
 import { DeleteAccount } from "./DeleteAccount";
 import { ProfileAppearance } from "./ProfileAppearance";
 import type { TripsStore } from "./useTrips";

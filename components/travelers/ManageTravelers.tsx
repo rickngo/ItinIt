@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { Repeat, Trash2, UserCheck } from "lucide-react";
 import { newRow, type Traveler, type Trip } from "@/lib/model";
 import { addTravelers } from "@/lib/planning";
-import { Avatar, useTravelerPhotos } from "../ui/Avatar";
+import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { useItineraryNames } from "./ItineraryNames";
 import { NewTravelerButton } from "./JoinTraveler";
 import { GuestEntry } from "./SplitParts";

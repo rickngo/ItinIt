@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { CalendarPlus, CalendarSearch } from "lucide-react";
 import { formatDate, isPlacedActivity } from "@/lib/model";
-import { BookingMark } from "../ui/BookingMark";
-import { RemoveLine, useOpenWindow } from "../ui/DetailLine";
-import { RemoveDialog } from "../ui/RemoveDialog";
+import { BookingMark } from "../ui/marks/BookingMark";
+import { RemoveLine, useOpenWindow } from "../ui/windows/DetailLine";
+import { RemoveDialog } from "../ui/windows/RemoveDialog";
 import { savedDetails } from "./activityDetails";
 import { EditProblem } from "./ActivityFields";
 import {

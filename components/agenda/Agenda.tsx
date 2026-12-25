@@ -2,18 +2,18 @@
 
 import type { CSSProperties } from "react";
 import { formatTime } from "@/lib/model";
-import { AgendaBoard } from "./AgendaBoard";
-import { cardSettings } from "./AgendaCard";
-import { AgendaHeader } from "./AgendaHeader";
-import { initialSettings } from "./AgendaSettings";
-import { AnytimeRow, ClockRow } from "./AgendaStrips";
-import { DayColumn } from "./DayColumn";
+import { AgendaBoard } from "./days/AgendaBoard";
+import { cardSettings } from "./cards/AgendaCard";
+import { AgendaHeader } from "./controls/AgendaHeader";
+import { initialSettings } from "./controls/AgendaSettings";
+import { AnytimeRow, ClockRow } from "./days/AgendaStrips";
+import { DayColumn } from "./days/DayColumn";
 import { TripList } from "./TripList";
 import { minuteTime } from "./agendaLayout";
 import type { AgendaOptions, AgendaProps } from "./agendaProps";
 import { useCalendar } from "./useAgenda";
-import "./agenda.css";
-import "./phone-agenda.css";
+import "./styles/agenda.css";
+import "./styles/phone-agenda.css";
 
 export default function Agenda({
   colors = {},

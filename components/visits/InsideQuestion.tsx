@@ -1,6 +1,6 @@
 import { formatDate, formatTime, type ItemDraft, type PlacedActivity } from "@/lib/model";
 import { canUnplan } from "@/lib/planning";
-import { Dialog } from "../ui/Dialog";
+import { Dialog } from "../ui/windows/Dialog";
 
 export function InsideQuestion({
   inside,

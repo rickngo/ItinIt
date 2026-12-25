@@ -2,7 +2,7 @@ import { CalendarDays, ChevronRight, GripVertical, Square, SquareCheck } from "l
 import { dateRange, quoteAmounts, sameDates } from "@/lib/accommodation";
 import { areaLabel, differentStayDates, formatDate, type SavedActivity } from "@/lib/model";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
-import { BookingMark } from "../ui/BookingMark";
+import { BookingMark } from "../ui/marks/BookingMark";
 import { type HotelRow, type Reservation, reservations } from "./hotelRows";
 
 function ReservationLine({

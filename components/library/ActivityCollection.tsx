@@ -3,17 +3,17 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react";
 import type { Trip } from "@/lib/model";
-import type { Palette } from "../ui/CategoryColors";
+import type { Palette } from "../ui/marks/CategoryColors";
 import { ColumnGrip } from "./ColumnGrip";
-import { CollectionHeading } from "../ui/CollectionHeading";
-import { useInView } from "../ui/useInView";
-import { usePreference } from "../ui/usePreference";
-import { useScoped } from "../ui/useScoped";
-import { useStored } from "../ui/useStored";
+import { CollectionHeading } from "../ui/lists/CollectionHeading";
+import { useInView } from "../ui/hooks/useInView";
+import { usePreference } from "../ui/hooks/usePreference";
+import { useScoped } from "../ui/hooks/useScoped";
+import { useStored } from "../ui/hooks/useStored";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
-import { ListCount } from "../ui/ListCount";
-import { GroupMenu, SortMenu } from "../ui/ListMenus";
-import { ViewMenu } from "../ui/ViewMenu";
+import { ListCount } from "../ui/lists/ListCount";
+import { GroupMenu, SortMenu } from "../ui/lists/ListMenus";
+import { ViewMenu } from "../ui/lists/ViewMenu";
 import type { ActivityActions } from "./activityActions";
 import {
   type ActivityGroup,

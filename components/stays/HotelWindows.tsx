@@ -6,8 +6,8 @@ import { changeHotel, compareWith } from "@/lib/planning";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
 import { usePlacePick } from "../library/usePlacePick";
-import { DetailAction } from "../ui/DetailLine";
-import { EntryWindow } from "../ui/EntryWindow";
+import { DetailAction } from "../ui/windows/DetailLine";
+import { EntryWindow } from "../ui/windows/EntryWindow";
 import { blankItem } from "../ui/items";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
