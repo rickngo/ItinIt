@@ -17,7 +17,7 @@ import { sampleTrip } from "../../lib/sampleTrip";
 import { rpc, session } from "../cloudFixture";
 import { outside, type Person, readTrip, writeTrip } from "../person";
 
-export { act, fireEvent, render, screen, waitFor, within };
+export { act, cleanup, fireEvent, render, screen, waitFor, within };
 export { copyTrip } from "../trips";
 export { me } from "../person";
 

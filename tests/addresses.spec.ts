@@ -11,13 +11,27 @@ const current = (page: Page, name: string) =>
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 const at = (page: Page, rest = "", id = tripId(page)) => expect(page).toHaveURL("/trips/" + id + rest);
 
+/** The app asks for everything at the start, and once more when the live connection stands. */
+function askedTwice(page: Page) {
+  return Promise.all(
+    ["load_trips", "activity_interests", "photos"].map((name) => {
+      let left = 2;
+      return page.waitForEvent(
+        "requestfinished",
+        (request) => request.url().endsWith("/itinit_" + name) && --left === 0,
+      );
+    }),
+  );
+}
+
 test("each section keeps its address through a refresh, Back and Forward, and loads nothing", async ({
   page,
 }) => {
+  const settled = askedTwice(page);
   await open(page);
   await at(page);
   await expect(button(page, "Edit trip")).toBeEnabled();
-  await page.waitForLoadState("networkidle");
+  await settled;
   const asked: string[] = [];
   // The browser looks at the tab's icon again by itself.
   page.on("request", (request) => request.url().includes("/icon.svg") || asked.push(request.url()));

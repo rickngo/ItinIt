@@ -7,6 +7,7 @@ import {
   button,
   card,
   change,
+  cleanup,
   click,
   closed,
   dialog,
@@ -19,6 +20,7 @@ import {
   hear,
   intercept,
   line,
+  load,
   newActivity,
   noPanel,
   noWindow,
@@ -28,6 +30,7 @@ import {
   read,
   reload,
   render,
+  saved,
   says,
   screen,
   select,
@@ -242,10 +245,12 @@ test("says Offline in words, and warns before closing with unsaved work", async 
 test("a crash offers a way back to the saved plan, without the technical reason", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   await open();
+  await saved();
+  cleanup();
   const broken = vi.spyOn(window, "matchMedia").mockImplementation(() => {
     throw Error("A broken screen");
   });
-  await expect(reload()).rejects.toThrow("A broken screen");
+  await expect(load()).rejects.toThrow("A broken screen");
   broken.mockRestore();
   const { default: CrashScreen } = await import("../../app/error");
   render(<CrashScreen error={Error("A broken screen")} />);

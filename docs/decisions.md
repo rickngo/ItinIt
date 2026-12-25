@@ -40,6 +40,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **The question before moving a parent can be turned off, but never for bookings.**
 - **Options can stay undecided for as long as people like.** Any editor can choose, and the others stay as backups. Choosing never confirms a booking. The same goes for compared hotels.
 - **Interest is the only way to set priorities.** There are no priority levels.
+- **A heart that couldn't be saved** says so and offers Reload interest, not Retry. The traveler taps the heart again.
 - **A new activity stays at the top of the list until dismissed,** even when it doesn't match the filters. It never disappears on a timer.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
 
