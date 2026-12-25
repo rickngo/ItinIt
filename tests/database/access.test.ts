@@ -396,6 +396,9 @@ test("the database refuses what the app would not open", async () => {
         ],
       },
     ],
+    ["an unknown home time zone", { timeZone: "Mars/Base" }],
+    ["an empty home time zone", { timeZone: "" }],
+    ["no home time zone", { timeZone: undefined }],
     ["a visit in an unknown time zone", zone("Mars/Base")],
     ["a time zone that only the database knows", zone("ABC3")],
     [
