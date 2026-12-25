@@ -159,6 +159,7 @@ export function SuggestField({
         >
           {!options.length && <li role="presentation">{empty}</li>}
           {options.map((option, index) => (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- The field follows the arrow keys and Enter.
             <li
               key={option.id}
               id={`${listId}-${index}`}

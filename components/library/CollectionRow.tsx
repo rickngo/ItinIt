@@ -218,6 +218,7 @@ export function CollectionRow({
     ),
   };
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The name is a button that does the same.
     <div
       className="activity-row library-entry"
       data-activity={a.id}
@@ -225,7 +226,8 @@ export function CollectionRow({
       data-selecting={selection.active}
       {...(!creating && !disabled ? selection.handlers(a.id, () => bulkIds) : {})}
       onClick={(e) => {
-        if (!(e.target as Element).closest("button,input,select,.editing-cell")) details(a.id);
+        if (!(e.target as Element).closest("button,input,select,.editing-cell,.interest-tooltip"))
+          details(a.id);
       }}
     >
       {visible.map((k) => (

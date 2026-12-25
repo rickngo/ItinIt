@@ -111,6 +111,7 @@ export function DayColumn({
     return blocks.sort((a, b) => a.start - b.start).map((block) => block.content);
   }
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The day's Add button does the same.
     <div
       data-ag-day={day}
       className={`ag-column${dropTarget?.day === day && dropTarget.strip !== "idea" ? " ag-over" : ""}`}

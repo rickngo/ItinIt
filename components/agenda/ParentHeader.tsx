@@ -159,6 +159,7 @@ export function ParentHeader({
           style={{ "--parent-lift": measured + "px" } as CSSProperties}
         />
       )}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The button inside does the same. */}
       <div
         className="ag-parent-edge"
         ref={edge}

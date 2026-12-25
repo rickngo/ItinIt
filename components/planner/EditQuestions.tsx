@@ -195,27 +195,33 @@ function questionTitle(question: EditQuestion) {
   }
 }
 
-export function EditQuestionDialog({
-  question,
-  answer,
-  skipWarning,
-  onError,
-}: {
+type QuestionProps = {
   question: EditQuestion;
   answer: (reply: Reply) => void;
   skipWarning: () => Promise<void>;
   onError: (e: unknown) => void;
-}) {
+};
+
+function QuestionBody({ question, answer, skipWarning, onError }: QuestionProps) {
+  switch (question.kind) {
+    case "stay":
+    case "bookings":
+      return <BookingQuestion question={question} answer={answer} />;
+    case "attendance":
+      return <AttendanceQuestion question={question} answer={answer} />;
+    case "parent":
+      return (
+        <ParentQuestion question={question} answer={answer} skipWarning={skipWarning} onError={onError} />
+      );
+    case "overlap":
+      return <OverlapQuestion question={question} answer={answer} />;
+  }
+}
+
+export function EditQuestionDialog({ question, answer, skipWarning, onError }: QuestionProps) {
   return (
     <Dialog title={questionTitle(question)} onClose={() => answer("cancel")}>
-      {(question.kind === "stay" || question.kind === "bookings") && (
-        <BookingQuestion question={question} answer={answer} />
-      )}
-      {question.kind === "attendance" && <AttendanceQuestion question={question} answer={answer} />}
-      {question.kind === "parent" && (
-        <ParentQuestion question={question} answer={answer} skipWarning={skipWarning} onError={onError} />
-      )}
-      {question.kind === "overlap" && <OverlapQuestion question={question} answer={answer} />}
+      <QuestionBody question={question} answer={answer} skipWarning={skipWarning} onError={onError} />
     </Dialog>
   );
 }

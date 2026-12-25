@@ -310,7 +310,7 @@ const visit = row.extend({
   bookings: z.array(booking),
 });
 
-export const dates = z.object({ checkIn: date, checkOut: date }).refine((d) => d.checkIn < d.checkOut);
+const dates = z.object({ checkIn: date, checkOut: date }).refine((d) => d.checkIn < d.checkOut);
 
 const stayOption = z.object({
   activityId: id,

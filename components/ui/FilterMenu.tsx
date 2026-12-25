@@ -30,6 +30,7 @@ function FilterPanes({ facets, clear }: Filters) {
   return (
     <>
       <div className="filter-panes">
+        {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- The chosen tab takes the focus. */}
         <div
           className="filter-fields"
           role="tablist"

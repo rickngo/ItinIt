@@ -311,10 +311,18 @@ export default function Library({
         typePicker={typePicker}
         createMenu={
           mixed && (
-            <div popover="auto" id="library-create" onClick={(e) => e.currentTarget.hidePopover()}>
-              <button onClick={() => actions.setEntry({ name: "" })}>New activity</button>
-              <button onClick={() => onAdd("hotel")}>New hotel</button>
-              <button onClick={onAddJourney}>Add transport</button>
+            <div popover="auto" id="library-create">
+              {(
+                [
+                  ["New activity", () => actions.setEntry({ name: "" })],
+                  ["New hotel", () => onAdd("hotel")],
+                  ["Add transport", () => onAddJourney()],
+                ] as const
+              ).map(([name, create]) => (
+                <button key={name} popoverTarget="library-create" popoverTargetAction="hide" onClick={create}>
+                  {name}
+                </button>
+              ))}
             </div>
           )
         }

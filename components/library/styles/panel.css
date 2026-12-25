@@ -29,7 +29,6 @@
   width: 29px;
   height: 29px;
 }
-.activity-feedback,
 .activity-problem,
 .draft-notice {
   font-size: 0.75rem;
@@ -37,11 +36,6 @@
   border-bottom: 1px solid var(--grid);
   padding-bottom: 8px;
   min-height: 32px;
-}
-.activity-feedback .activity-link {
-  margin-left: auto;
-  min-height: 24px;
-  flex: none;
 }
 .activity-problem,
 .activity-collection .activity-error {
@@ -82,22 +76,11 @@
 .activity-panel .form summary {
   font-size: 0.75rem;
 }
-.activity-fields label > span {
-  display: flex;
-  align-items: center;
-}
-.activity-fields label > span svg {
-  margin-left: auto;
-  color: var(--muted);
-}
 .activity-panel .form :is(input, select, textarea):not([type="checkbox"]) {
   font-size: 0.8125rem;
   font-weight: 500;
   min-height: 36px;
   padding: 7px;
-}
-.activity-fields .fields + small {
-  margin-top: -7px;
 }
 .activity-panel .form h3 {
   font-size: 0.8125rem;

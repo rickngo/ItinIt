@@ -13,7 +13,10 @@
     "test": "npm run test:quick && npm run test:browser",
     "test:quick": "vitest run",
     "test:browser": "playwright test",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "npm run lint:code && npm run lint:styles && npm run lint:unused",
+    "lint:code": "eslint . --max-warnings 0",
+    "lint:styles": "stylelint \"{app,components}/**/*.css\"",
+    "lint:unused": "knip --treat-config-hints-as-errors",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

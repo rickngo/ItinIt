@@ -64,12 +64,6 @@ type Draft = {
   error?: string;
   conflict?: boolean;
 };
-type Receipt = {
-  tripId: string;
-  id: string;
-  revision: number;
-  message: string;
-};
 
 export function problemWith(kind: Category, v: Values, changes: Partial<Values> = v): FieldError | undefined {
   if (!v.title.trim())
@@ -104,7 +98,6 @@ function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Value
 export type ActivityEdits = ReturnType<typeof useActivityEdits>;
 export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) => Promise<Trip>) {
   const [pending, setPending] = useState<Record<string, Draft>>({});
-  const [receipt, setReceipt] = useState<Receipt>();
   const sending = useRef(false);
   const key = (id: string) => JSON.stringify([trip.id, id]);
   const draft = (id: string) => pending[key(id)];
@@ -154,13 +147,6 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
       const changed = (Object.keys(changes) as Field[]).filter((f) => changes[f] !== before[f]);
       const saved = changed.length ? await save(edited) : trip;
       const revision = saved.activities.find((row) => row.id === id)?.revision ?? a.revision;
-      if (changed.length)
-        setReceipt({
-          tripId: trip.id,
-          id,
-          revision,
-          message: changed.map((f) => labels[f]).join(", ") + " saved",
-        });
       replace(id, (current) => {
         if (!current || sent === current) return;
         const remaining = { ...current.changes };
@@ -194,8 +180,6 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     draft,
     drafts,
     change,
-    receipt:
-      receipt?.tripId === trip.id && find(receipt.id)?.revision === receipt.revision ? receipt : undefined,
     savedValues: (a: SavedActivity) => fields(trip, a),
     values: (a: SavedActivity) => ({ ...fields(trip, a), ...draft(a.id)?.changes }),
     discard: (id: string) => replace(id, () => undefined),

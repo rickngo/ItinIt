@@ -55,8 +55,7 @@ export function TripHeader({ planner, recovery }: Props) {
   const dates = dateLabel + " · " + days + (days === 1 ? " day" : " days");
   const openTrips = () => show({ kind: "trips" });
   const brand = (
-    // Starts the planner again, which a link within the page would not.
-    // eslint-disable-next-line @next/next/no-html-link-for-pages
+    // eslint-disable-next-line @next/next/no-html-link-for-pages -- Starts the planner again, which a link within the page would not.
     <a className="wordmark" href="/" aria-label="ItinIt home">
       <Swallow />
     </a>

@@ -11,11 +11,9 @@ export {
 } from "./trip";
 export {
   type Category,
-  type Item,
   type ItemDraft,
   type AgendaItem,
   type PlacedActivity,
-  type ActivityItem,
   type VisitItem,
   type StayItem,
   type IdeaItem,
@@ -24,8 +22,6 @@ export {
   type AccountName,
   travelerAccess,
   workspaceIdentity,
-  type WorkspaceIdentity,
-  type TravelerAccess,
   travelerAction,
   type TravelerAction,
   DEFAULT_VISIT_DURATION,
@@ -72,10 +68,7 @@ export {
 } from "./time";
 export {
   travelClock,
-  sharedClock,
-  type SharedLeg,
   type TravelClock,
-  type ZoneChange,
   zoneAtInstant,
   zoneBefore,
   zoneForClock,

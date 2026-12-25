@@ -4,6 +4,18 @@ import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { PlannerTab } from "./usePlanner";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 
+function draftKind({ initial: { category, date } }: VisitEditor) {
+  switch (category) {
+    case "hotel":
+      return date ? "stay" : "hotel";
+    case "transport":
+      return "transport";
+    case "activity":
+    case "food":
+      return "visit";
+  }
+}
+
 export function useDrafts({
   tab,
   travelerId,
@@ -29,16 +41,20 @@ export function useDrafts({
   const paused = panels.drafts.filter((d) => d !== panels.active);
   const otherDraft = paused.find((d) => d.initial.id === resumeId) ?? paused[0];
   function draftLabel(d: VisitEditor) {
-    const { category, title, date } = d.initial;
-    const kind =
-      category === "hotel" ? (date ? "stay" : "hotel") : category === "transport" ? "transport" : "visit";
+    const { title, date } = d.initial;
     const person = date && travelers.length > 1 && d.travelerId && labels.get(d.travelerId);
-    return [kind, title, date && formatDate(date), person].filter(Boolean).join(" · ");
+    return [draftKind(d), title, date && formatDate(date), person].filter(Boolean).join(" · ");
   }
   function resume(draft: VisitEditor) {
-    if (draft.initial.category === "transport") navigate("transport");
-    else if (draft.initial.category === "hotel") navigate("hotel");
-    else if (draft.fromAgenda || tab !== "activity") navigate("agenda");
+    switch (draft.initial.category) {
+      case "transport":
+      case "hotel":
+        navigate(draft.initial.category);
+        break;
+      case "activity":
+      case "food":
+        if (draft.fromAgenda || tab !== "activity") navigate("agenda");
+    }
     agenda.setReview(false);
     if (
       draft.travelerId &&

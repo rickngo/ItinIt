@@ -1,9 +1,8 @@
 export { cloudConfigured } from "./config";
-export { CloudConflictError, ConnectionError, TripAccessError } from "./errors";
+export { CloudConflictError, TripAccessError } from "./errors";
 export {
   type Account,
   deleteAccount,
-  getAccount,
   loadPhotos,
   onSignedOut,
   openAccount,
@@ -35,4 +34,4 @@ export {
   readInvitation,
   removeEditor,
 } from "./sharing";
-export { type TripSignal, watchTrips } from "./signals";
+export { watchTrips } from "./signals";

@@ -44,5 +44,3 @@ export function activityFacets({ rows, filters, update, viewer }: FilterProps): 
       : [];
   });
 }
-
-export const filterCount = (filters: Filters = {}) => Object.values(filters).flat().length;

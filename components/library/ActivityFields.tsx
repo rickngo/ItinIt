@@ -1,4 +1,3 @@
-import { Check, Pencil } from "lucide-react";
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
 import { subcategories } from "../ui/itemIcons";
@@ -144,25 +143,5 @@ export function EditProblem({
         </div>
       </div>
     )
-  );
-}
-
-export function SaveFeedback({
-  activity,
-  edits,
-  busy,
-}: {
-  activity: SavedActivity;
-  edits: ActivityEdits;
-  busy: boolean;
-}) {
-  const d = edits.draft(activity.id);
-  const receipt = edits.receipt?.id === activity.id ? edits.receipt : undefined;
-  if (d?.error) return <EditProblem activity={activity} edits={edits} busy={busy} />;
-  return (
-    <div className="activity-feedback" role="status">
-      {d ? <Pencil size={14} /> : <Check size={16} />}
-      {d ? "Editing…" : (receipt?.message ?? "Changes save automatically")}
-    </div>
   );
 }

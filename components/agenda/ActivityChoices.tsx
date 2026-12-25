@@ -10,7 +10,7 @@ import type { AgendaState } from "./useAgenda";
 
 type Group = { name: string; activities: SavedActivity[] };
 
-export function choiceGroups(trip: Trip, query: string, nearby: string[], placed: Set<string>): Group[] {
+function choiceGroups(trip: Trip, query: string, nearby: string[], placed: Set<string>): Group[] {
   const text = query.trim().toLowerCase();
   const regions = new Map(trip.regions.map((r) => [r.id, r.name]));
   const region = (a: SavedActivity) => regions.get(a.regionId ?? "") ?? "";

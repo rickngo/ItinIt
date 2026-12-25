@@ -16,6 +16,7 @@ import {
   House,
   IceCreamCone,
   Landmark,
+  type LucideIcon,
   Mountain,
   Plane,
   Sailboat,
@@ -32,50 +33,37 @@ import {
 import type { Category } from "@/lib/model";
 import type { Look } from "./items";
 
-const icons = {
-  Museum: Landmark,
-  Sightseeing: Camera,
-  Garden: Trees,
-  Outdoors: Mountain,
-  Beach: TreePalm,
-  Shopping: ShoppingBag,
-  Workshop: Brush,
-  Entertainment: Ticket,
-  Wellness: Bath,
-  Restaurant: Utensils,
-  Café: Coffee,
-  Bar: Wine,
-  Dessert: IceCreamCone,
-  Market: Soup,
-  Hotel,
-  Guesthouse: House,
-  Apartment: Building2,
-  Camping: Tent,
-  Train: TrainFront,
-  Bus,
-  Flight: Plane,
-  Ferry: Sailboat,
-  Car,
-  Cycling: Bike,
-  Walking: Footprints,
-  Taxi: CarTaxiFront,
-};
-type Subcategory = keyof typeof icons;
-export const subcategories: Record<Category, Subcategory[]> = {
-  activity: [
-    "Museum",
-    "Sightseeing",
-    "Garden",
-    "Outdoors",
-    "Beach",
-    "Shopping",
-    "Workshop",
-    "Entertainment",
-    "Wellness",
-  ],
-  food: ["Restaurant", "Café", "Dessert", "Bar", "Market"],
-  hotel: ["Hotel", "Guesthouse", "Apartment", "Camping"],
-  transport: ["Train", "Bus", "Flight", "Ferry", "Car", "Cycling", "Walking", "Taxi"],
+const types = {
+  activity: {
+    Museum: Landmark,
+    Sightseeing: Camera,
+    Garden: Trees,
+    Outdoors: Mountain,
+    Beach: TreePalm,
+    Shopping: ShoppingBag,
+    Workshop: Brush,
+    Entertainment: Ticket,
+    Wellness: Bath,
+  },
+  food: { Restaurant: Utensils, Café: Coffee, Dessert: IceCreamCone, Bar: Wine, Market: Soup },
+  hotel: { Hotel, Guesthouse: House, Apartment: Building2, Camping: Tent },
+  transport: {
+    Train: TrainFront,
+    Bus,
+    Flight: Plane,
+    Ferry: Sailboat,
+    Car,
+    Cycling: Bike,
+    Walking: Footprints,
+    Taxi: CarTaxiFront,
+  },
+} satisfies Record<Category, Record<string, LucideIcon>>;
+const icons: Record<string, LucideIcon> = Object.assign({}, ...Object.values(types));
+export const subcategories: Record<Category, string[]> = {
+  activity: Object.keys(types.activity),
+  food: Object.keys(types.food),
+  hotel: Object.keys(types.hotel),
+  transport: Object.keys(types.transport),
 };
 export const transportPresets = [
   ["Flight", "Flight"],
@@ -85,8 +73,8 @@ export const transportPresets = [
   ["Ferry", "Ferry"],
   ["Walk", "Walking"],
   ["Taxi", "Taxi"],
-] as const;
-const generalIcons = {
+] as const satisfies [string, keyof typeof types.transport][];
+const generalIcons: Record<Look, LucideIcon> = {
   activity: Compass,
   food: Utensils,
   hotel: BedDouble,
@@ -94,12 +82,5 @@ const generalIcons = {
   quick: CircleDot,
 };
 export function itemIcon(kind: Look, subcategory?: string) {
-  return subcategory && Object.hasOwn(icons, subcategory)
-    ? icons[subcategory as Subcategory]
-    : generalIcons[kind];
-}
-
-export function modePreset(name: string) {
-  const key = name.trim().toLowerCase();
-  return key === "walk" ? "Walking" : subcategories.transport.find((mode) => mode.toLowerCase() === key);
+  return (subcategory && Object.hasOwn(icons, subcategory) && icons[subcategory]) || generalIcons[kind];
 }

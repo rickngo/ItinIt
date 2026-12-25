@@ -16,7 +16,7 @@ export { applyItem } from "./items";
 export { canUnplan } from "./parents";
 export { moveEntry, startEntry, keepQuickItem, deleteEntry } from "./entries";
 export { saveStay, changeNight } from "./stays";
-export { type HotelChange, changeHotel, chooseHotel, compareWith, dropHotel } from "./stayOptions";
+export { changeHotel, chooseHotel, compareWith, dropHotel } from "./stayOptions";
 export { addOption, bookingFor, chooseOption, dropOption, optionBookings } from "./visitOptions";
 export { saveMode, type LegPlan, saveJourney } from "./journeys";
 export {

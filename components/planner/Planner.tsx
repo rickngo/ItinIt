@@ -160,7 +160,9 @@ function Planning(props: PlannerProps) {
                     </div>
                   )}
                   <AgendaView planner={planner} />
-                  {compact && sideOpen && <div className="panel-scrim" onClick={() => closePanel(planner)} />}
+                  {compact && sideOpen && (
+                    <div className="panel-scrim" aria-hidden="true" onClick={() => closePanel(planner)} />
+                  )}
                   {selected && panel?.kind === "details" && (
                     <SavedPanel key={selected.id} planner={planner} activity={selected} target={panel} />
                   )}

@@ -5,7 +5,7 @@ import { Dialog } from "./Dialog";
 import { categoryNames, type Look } from "./items";
 
 export type Palette = Record<string, string>;
-export const defaults: Record<Category, string> = {
+const defaults: Record<Category, string> = {
   activity: "#76a081",
   food: "#ce9b61",
   hotel: "#a28abb",

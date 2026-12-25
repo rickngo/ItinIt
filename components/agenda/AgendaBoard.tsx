@@ -69,6 +69,7 @@ export function AgendaBoard({
           if (!swallowTap(event)) rememberClickedDay?.(event);
         }}
         tabIndex={0}
+        role="region"
         aria-label={label}
         onDragEnterCapture={scrollWhileDragging}
         onDragOverCapture={scrollWhileDragging}

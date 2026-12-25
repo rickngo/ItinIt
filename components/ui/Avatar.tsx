@@ -24,8 +24,7 @@ export function Avatar({
       aria-hidden="true"
     >
       {photo ? (
-        // A small picture that is part of the data, so there is nothing to optimize.
-        // eslint-disable-next-line @next/next/no-img-element
+        // eslint-disable-next-line @next/next/no-img-element -- A small picture that is part of the data, so there is nothing to optimize.
         <img src={photo} alt="" />
       ) : (
         (children ?? Array.from(name.trim())[0]?.toUpperCase())

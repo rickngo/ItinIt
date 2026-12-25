@@ -46,8 +46,8 @@ export default function SharedAgenda({
       trip={trip}
       aside={
         <>
-          View only {/* Loads the planner with its own styles, in their own order. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          View only{" "}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Loads the planner with its own styles, in their own order. */}
           <a className="wordmark" href="/">
             ItinIt
           </a>

@@ -7,7 +7,7 @@ import { browserClient, failure, rpc } from "./client";
 import { cloudConfigured } from "./config";
 import { loadTripList, type TripList } from "./trips";
 
-export const authFailure = (error: AuthError) =>
+const authFailure = (error: AuthError) =>
   failure(error, isAuthRetryableFetchError(error) ? 0 : error.status);
 
 export type Account = AccountName & { id: string; email: string; settings: AccountSettings };
@@ -42,7 +42,7 @@ async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; 
   return { account: { id, email, ...name, settings: saved }, loaded };
 }
 
-export async function getAccount(): Promise<Account | null> {
+async function getAccount(): Promise<Account | null> {
   return (await signedIn(async () => {}))?.account ?? null;
 }
 

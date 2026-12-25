@@ -204,7 +204,6 @@ export function InterestButton({
             )
               close();
           }}
-          onClick={(event) => event.stopPropagation()}
         >
           <strong>Interested</strong>
           <ul>

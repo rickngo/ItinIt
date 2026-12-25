@@ -7,7 +7,7 @@ const sections = { agenda: "", activity: "/activities", hotel: "/stays", transpo
 export type TripSection = keyof typeof sections;
 export type Place = { trip: string; section: TripSection };
 
-export const addressOf = ({ trip, section }: Place) =>
+const addressOf = ({ trip, section }: Place) =>
   "/trips/" + encodeURIComponent(trip) + sections[section];
 
 export function placeAt(path: string): Place | undefined {
