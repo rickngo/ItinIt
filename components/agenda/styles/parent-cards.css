@@ -1,0 +1,198 @@
+.ag-board:not(.ag-list) .ag-region {
+  --parent-edge: 24px;
+  border: 0;
+  outline: 1px dashed var(--ag-outline);
+  outline-offset: -1px;
+}
+.ag-region[data-opens="true"] {
+  cursor: pointer;
+}
+.ag-parent-visits {
+  position: absolute;
+  inset: 0 0 0 var(--parent-edge);
+  pointer-events: none;
+}
+.ag-parent-visits > .ag-region-visit {
+  pointer-events: auto;
+}
+.ag-parent-visits > [data-moving="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.ag-parent-edge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--parent-edge);
+  color: var(--ag-detail);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.ag-parent-grip {
+  position: absolute;
+  inset: 0;
+}
+.ag-parent-edge button {
+  display: grid;
+  place-items: center;
+  position: sticky;
+  top: var(--ag-pinned-height, 0px);
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius);
+  color: inherit;
+  background: var(--ag-tint);
+}
+.ag-parent-heading {
+  position: absolute;
+  /* Keep the measured width identical on both sides of the fit threshold. */
+  inset: 0 0 auto;
+}
+.ag-parent-heading .ag-activity-title > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ag-parent-heading[data-collapsed="true"] {
+  inset: auto 0 100%;
+  visibility: hidden;
+}
+.ag-parent-heading[data-lifted="true"] {
+  visibility: visible;
+  animation: parent-title 0.14s ease-out;
+}
+.ag-parent-frame {
+  position: absolute;
+  inset: calc(-1 * var(--parent-lift)) 0 0;
+  border-radius: inherit;
+  background: inherit;
+  outline: 1px dashed var(--ag-outline);
+  outline-offset: -1px;
+  box-shadow: 0 2px 12px
+    light-dark(
+      color-mix(in srgb, var(--ink) 16%, transparent),
+      color-mix(in srgb, var(--paper) 85%, transparent)
+    );
+  pointer-events: none;
+  animation: parent-grow 0.14s ease-out;
+}
+@keyframes parent-grow {
+  from {
+    top: 0;
+  }
+}
+@keyframes parent-title {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-parent-frame,
+  .ag-parent-heading[data-lifted="true"] {
+    animation: none;
+  }
+}
+.ag-board:not(.ag-list) .ag-region:has(.ag-parent-frame) {
+  outline: none;
+}
+.ag-region:has(.ag-parent-frame) .ag-parent-edge button {
+  background: transparent;
+}
+.ag-region:has(.ag-parent-frame) .ag-parent-edge svg {
+  opacity: 0;
+}
+.ag-region:has(.ag-parent-heading[data-lifted="true"]) {
+  z-index: 8;
+}
+.ag-region:has(.ag-parent-heading[data-lifted="true"]) > .ag-suggestions {
+  top: 0;
+}
+.ag-parent-heading[data-compact="true"]:not(:focus-within) {
+  max-height: 100%;
+  overflow: hidden;
+}
+.ag-parent-heading[data-compact="true"]:not(:focus-within) .ag-activity-title {
+  clip-path: inset(0 0 max(0px, 100% - 1lh));
+}
+.ag-parent-heading[data-compact="true"]:not(:focus-within) .ag-event-time {
+  visibility: hidden;
+}
+.ag-parent-heading[data-single-line="true"]:not(:focus-within) .ag-event-title {
+  padding-block: 0;
+}
+.ag-parent-heading[data-single-line="true"]:not(:focus-within) .ag-event-name {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.ag-parent-heading[data-single-line="true"]:not(:focus-within) .ag-event-name > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ag-region:has(.ag-parent-heading[data-single-line="true"]) > .ag-resize {
+  height: 4px;
+}
+.ag-parent-heading[data-compact="true"]:focus-within {
+  background: var(--ag-tint);
+  z-index: 3;
+}
+.ag-parent-edge button:is(:hover, [aria-expanded="true"]) {
+  background: var(--ag-outline);
+}
+.ag-visit-focus {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  inset-inline: 0;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 4px 6px;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.ag-parent-visits .ag-region-visit:has(:focus-visible),
+.ag-parent-visits .ag-region-visit:hover {
+  overflow: visible;
+  z-index: 3;
+}
+.ag-region-visit:has(:focus-visible) .ag-visit-focus {
+  display: block;
+}
+@container (height < 36px) {
+  .ag-parent-visits .ag-event-title {
+    justify-content: center;
+  }
+  .ag-parent-visits .ag-resize {
+    width: 20px;
+    height: 4px;
+  }
+  .ag-region-visit:hover .ag-visit-focus {
+    display: block;
+  }
+}
+@container (height < 15px) {
+  .ag-parent-visits .ag-event-title .ag-event-name {
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+  .ag-parent-visits .ag-event-name svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+@container (height < 12px) {
+  .ag-parent-visits .ag-card-copy {
+    display: none;
+  }
+  .ag-parent-visits .ag-event-title::before {
+    content: "";
+    width: 100%;
+    height: 3px;
+    border-radius: var(--radius);
+    background: var(--ag-detail);
+  }
+}

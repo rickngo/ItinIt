@@ -155,7 +155,7 @@
 }
 .ag-ghost-card > * {
   overflow: hidden;
-  box-shadow: 0 8px 24px rgb(10 25 35 / 30%);
+  box-shadow: var(--shadow-lifted);
 }
 .ag-ghost-card > [data-lift] {
   display: flex;

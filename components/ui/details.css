@@ -294,7 +294,7 @@
   border-radius: var(--radius-popup);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 8px 28px rgb(15 28 40 / 19%);
+  box-shadow: var(--shadow-window);
 }
 .form.detail-window:not(:popover-open) {
   display: none;

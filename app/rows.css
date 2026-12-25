@@ -1,0 +1,147 @@
+.library-swatch,
+.leg-icon {
+  background: var(--ag-tint);
+}
+.library-swatch,
+.leg-icon,
+.name-heading > .category-icon,
+.planner .ag-event-name > svg,
+.planner .ag-anytime .ag-chip-title > svg:first-child,
+.ag-parent-edge svg {
+  color: color-mix(in srgb, var(--ag-accent) 60%, var(--ink));
+}
+.lucide-x,
+.lucide-grip-vertical,
+.lucide-chevron-right:not(.ag-pager *) {
+  color: var(--muted);
+}
+.idea-list.view-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.view-list .idea-card {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+.idea-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.form.palette-form label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.form.palette-form input[type="color"] {
+  width: 44px;
+  height: 32px;
+  min-height: 32px;
+  padding: 3px;
+  cursor: pointer;
+}
+.palette-form p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.editing-cell select,
+.library-type,
+.settings-row select,
+.day-select select,
+.form select:not([type="checkbox"]) {
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23496150' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-position: right 9px center;
+  background-repeat: no-repeat;
+}
+.full .view-list .idea-card {
+  grid-template-columns: 30px minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
+.full.activity-library .view-list .idea-card {
+  grid-template-columns: 30px minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+}
+.full .view-list .library-name {
+  display: block;
+}
+.full .view-list .compact-meta {
+  display: none;
+}
+.idea-card :is(.column-region, .column-subregion, .column-category) {
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.logistics {
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.logistics h2,
+.full .shelf-heading h2 {
+  margin: 0;
+  font: 600 1.5rem/1.2 var(--serif);
+  letter-spacing: -0.03em;
+}
+.logistics p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.leg-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.leg-icon {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  width: 28px;
+  border-radius: var(--radius);
+}
+.leg-list strong {
+  display: block;
+  font-size: 0.875rem;
+}
+.leg-list li + li {
+  border-top: 1px solid var(--line);
+}
+.leg-list button {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  background: transparent;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  text-align: left;
+  color: var(--ink);
+}
+.leg-list small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 650px) {
+  .full .view-list .idea-card {
+    grid-template-columns: 26px minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+  .full.activity-library .view-list .idea-card {
+    grid-template-columns: 26px minmax(0, 1.45fr) repeat(2, minmax(0, 1fr));
+  }
+  .full .view-list .column-category {
+    display: none;
+  }
+  .full .view-list .library-swatch {
+    width: 26px;
+    height: 26px;
+  }
+}

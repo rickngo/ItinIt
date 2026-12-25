@@ -46,7 +46,7 @@
   color: var(--ink);
   font-size: 0.875rem;
   list-style: none;
-  box-shadow: 0 6px 18px #142a221f;
+  box-shadow: var(--shadow-choices);
 }
 [data-above="true"] > .search-field-list {
   top: auto;

@@ -224,15 +224,13 @@
   background: color-mix(in srgb, var(--canvas) 65%, var(--paper));
   font: 650 0.75rem/1.2 var(--sans);
   min-height: 34px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) repeat(3, minmax(0, 1fr)) 98px;
 }
 .hotel-labels span:first-child {
   padding-left: 35px;
 }
 .hotel-labels span:last-child {
   text-align: right;
-}
-.hotel-labels {
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) repeat(3, minmax(0, 1fr)) 98px;
 }
 .hotel-results .hotel-region {
   width: 100%;

@@ -1,0 +1,156 @@
+:root {
+  color-scheme: light;
+  --paper: light-dark(#fff, #1c2025);
+  --canvas: light-dark(#faf7f1, #2a2623);
+  --ink: light-dark(#172938, #eff4fa);
+  --muted: light-dark(#536573, #b4c0cb);
+  --grid: light-dark(#dfe5ea, #3b424b);
+  --warm-ink: light-dark(#332d28, #faf3e9);
+  --warm-muted: light-dark(#705e52, #d9c0ae);
+  --line: light-dark(#e9e0d5, #49403a);
+  --action: light-dark(#006c64, #73d6c7);
+  --action-hover: light-dark(#00534e, #94e9db);
+  --selected: color-mix(in srgb, var(--action) 10%, var(--paper));
+  --field: light-dark(#857b70, #7d736a);
+  --alert: light-dark(#8a3128, #ffb6aa);
+  --alert-bg: light-dark(#fbede8, #462922);
+  --radius: 8px;
+  --radius-popup: 14px;
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius-pill: 16px;
+  --danger: #8a3128;
+  --danger-hover: #74271f;
+  --on-danger: #fff;
+  --shade: #000;
+  --backdrop: rgb(15 25 35 / 50%);
+  --strip: light-dark(#f6f8f9, #242a30);
+  --title-hover: rgb(26 52 38 / 4%);
+  --control-hover: rgb(30 72 50 / 10%);
+  --conflict: light-dark(#8a4b12, #ffd194);
+  --journey-date: light-dark(#864700, #ffd294);
+  --shadow-dialog: 0 22px 80px rgb(20 39 28 / 27%);
+  --shadow-names: 0 4px 14px #0002;
+  --shadow-choices: 0 6px 18px #142a221f;
+  --shadow-settings: 0 10px 40px rgb(15 24 35 / 18%);
+  --shadow-toggle: 0 1px 3px rgb(15 28 40 / 28%);
+  --shadow-create: 0 6px 20px #0002;
+  --shadow-window: 0 8px 28px rgb(15 28 40 / 19%);
+  --shadow-board: 0 2px 8px rgb(34 52 42 / 3%);
+  --shadow-stops: 0 7px 18px rgb(36 56 43 / 18%);
+  --shadow-day: 0 6px 32px rgb(16 32 51 / 18%);
+  --shadow-panel: -4px 0 18px rgb(15 28 40 / 10%);
+  --shadow-side-sheet: -8px 0 30px rgb(10 25 35 / 18%);
+  --shadow-sheet: 0 -8px 30px rgb(10 25 35 / 18%);
+  --shadow-message: 0 2px 8px rgb(34 52 42 / 10%);
+  --shadow-options: 0 5px 10px rgb(0 0 0 / 8%);
+  --shadow-lifted: 0 8px 24px rgb(10 25 35 / 30%);
+}
+
+/* Render Daybreak before hydration. View links stay in Daybreak. */
+:root:has(.planner) {
+  --paper: light-dark(#fff, #14202b);
+  --canvas: light-dark(#f3f5f4, #1b2935);
+  --ink: light-dark(#142a3a, #eff3f5);
+  --muted: light-dark(#526370, #b3c4d2);
+  --action: light-dark(#255979, #95c9ea);
+  --action-hover: light-dark(#15415e, #bedff4);
+  --alert: light-dark(#a02c20, #ffab9d);
+  --alert-bg: color-mix(in srgb, var(--alert) 9%, var(--paper));
+  --booked: light-dark(#146550, #86dbc3);
+  --warm-ink: var(--ink);
+  --warm-muted: var(--muted);
+  --field: light-dark(
+    color-mix(in srgb, var(--ink) 55%, var(--paper)),
+    color-mix(in srgb, var(--ink) 40%, var(--paper))
+  );
+  --selected: color-mix(in srgb, var(--action) 9%, var(--paper));
+  --line: color-mix(in srgb, var(--ink) 13%, var(--paper));
+  --grid: color-mix(in srgb, var(--ink) 9%, var(--paper));
+  --sidebar: var(--canvas);
+  --tint-strength: 17%;
+  --sans: var(--dm-sans), system-ui, sans-serif;
+  --serif: var(--fraunces), Georgia, serif;
+  --place: 640 0.875rem/1.2 var(--sans);
+  --compact-place: 620 0.8125rem/1.2 var(--sans);
+  --art-paper: var(--canvas);
+  --sun: light-dark(#f19264, #ffb071);
+  --frame: var(--paper);
+  --frame-ink: var(--ink);
+  --frame-muted: var(--muted);
+  --frame-action: var(--action);
+  --frame-selected: var(--selected);
+  --frame-line: var(--line);
+  --frame-alert: var(--alert);
+  --frame-today: var(--action);
+}
+:root:not([data-design="rosewood"], [data-design="explorer"], [data-design="calm"]):has(.planner) {
+  --frame: light-dark(#173a52, #0f2b3f);
+  --frame-ink: #fff;
+  --frame-muted: #b9cbd8;
+  --frame-action: #fff;
+  --frame-selected: rgb(255 255 255 / 14%);
+  --frame-line: rgb(255 255 255 / 18%);
+  --frame-alert: #ffb8ac;
+  --frame-today: #ffb48f;
+  --art-paper: var(--frame);
+  --sun: #ee8a5b;
+  --haze: light-dark(#214a64, #183a52);
+  --ridge: light-dark(#28536e, #1f4560);
+  --mist: light-dark(#1f4761, #17384e);
+  --slate: light-dark(#5b88a3, #4c7690);
+  --forest: light-dark(#0f2b3f, #081d2c);
+}
+:root[data-design="rosewood"] {
+  --paper: light-dark(#fffdf9, #251d28);
+  --canvas: light-dark(#fcf3f1, #332633);
+  --ink: light-dark(#402936, #f7e7e9);
+  --muted: light-dark(#745966, #c7b5be);
+  --action: light-dark(#8f3657, #ffa6bb);
+  --action-hover: light-dark(#712543, #ffcdd7);
+  --sidebar: var(--paper);
+  --serif: var(--newsreader), Georgia, serif;
+  --place: 625 0.875rem/1.2 var(--serif);
+  --compact-place: 625 0.8125rem/1.2 var(--serif);
+  --art-paper: var(--paper);
+  --petal: light-dark(#ffe2dd, #673850);
+  --branch: light-dark(#d8adac, #8c6276);
+  --sun: light-dark(#d89374, #e9b18e);
+}
+:root[data-design="explorer"] {
+  --ink: light-dark(#192f30, #edf7f5);
+  --muted: light-dark(#506867, #b3c9c6);
+  --action: light-dark(#096d63, #73d6c7);
+  --action-hover: light-dark(#00534e, #94e9db);
+  --paper: light-dark(#fff, #112324);
+  --canvas: light-dark(#f6f9f8, #1c3031);
+  --sidebar: var(--canvas);
+  --art-paper: var(--paper);
+  --selected: light-dark(#dbf0ea, #204741);
+  --line: light-dark(#e2e9e7, #344b4a);
+  --grid: var(--line);
+  --serif: var(--sans);
+  --place: 680 0.875rem/1.2 var(--sans);
+  --compact-place: 660 0.8125rem/1.2 var(--sans);
+}
+:root[data-design="calm"] {
+  --paper: light-dark(#fdf8ec, #1c1b1a);
+  --canvas: light-dark(#f4ecd9, #292724);
+  --ink: light-dark(#24211c, #f9f3e7);
+  --muted: light-dark(#403b32, #e7e0d2);
+  --action: light-dark(#17426d, #bfdcf8);
+  --action-hover: light-dark(#0d2f51, #deecfb);
+  --alert: light-dark(#85170f, #ffb9ae);
+  --booked: light-dark(#0e5846, #93dfc8);
+  --selected: color-mix(in srgb, var(--action) 13%, var(--paper));
+  --field: light-dark(#6e6656, #988e7e);
+  --line: light-dark(#cfc3a8, #565047);
+  --grid: light-dark(#e2d8c1, #3d3934);
+  --tint-strength: 28%;
+  --outline-strength: 62%;
+  --detail-strength: 15%;
+  --sans: var(--lexend), system-ui, sans-serif;
+  --serif: var(--sans);
+  --place: 680 0.875rem/1.2 var(--sans);
+  --compact-place: 660 0.8125rem/1.2 var(--sans);
+}

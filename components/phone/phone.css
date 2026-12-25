@@ -190,7 +190,7 @@
     border: 0;
     border-radius: var(--radius-popup) var(--radius-popup) 0 0;
     background: var(--paper);
-    box-shadow: 0 -8px 30px rgb(10 25 35 / 18%);
+    box-shadow: var(--shadow-sheet);
   }
   .activity-panel:not([hidden]) {
     z-index: 21;
@@ -205,7 +205,7 @@
     position: fixed;
     inset: 0;
     z-index: 20;
-    background: rgb(15 25 35 / 50%);
+    background: var(--backdrop);
   }
   .activity-controls,
   .activity-collection .activity-controls,

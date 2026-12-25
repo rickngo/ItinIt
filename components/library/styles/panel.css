@@ -1,0 +1,218 @@
+.activity-panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 10;
+  width: var(--panel-width);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--canvas) 78%, var(--paper));
+  border-left: 1px solid var(--grid);
+  padding: 0 14px;
+  overflow-wrap: anywhere;
+}
+.activity-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.itinerary:not([hidden]) ~ .activity-panel {
+  inset-block-start: var(--agenda-toolbar);
+}
+.panel-heading {
+  padding: 12px 0 6px;
+  color: var(--ink);
+}
+.panel-heading h2 {
+  margin: 0 auto 0 0;
+}
+.panel-heading .icon {
+  width: 29px;
+  height: 29px;
+}
+.activity-feedback,
+.activity-problem,
+.draft-notice {
+  font-size: 0.75rem;
+  color: var(--action);
+  border-bottom: 1px solid var(--grid);
+  padding-bottom: 8px;
+  min-height: 32px;
+}
+.activity-feedback .activity-link {
+  margin-left: auto;
+  min-height: 24px;
+  flex: none;
+}
+.activity-problem,
+.activity-collection .activity-error {
+  color: var(--alert);
+}
+.activity-problem {
+  width: 100%;
+  background: var(--alert-bg);
+  padding: 8px;
+}
+.draft-notice {
+  padding: 2px 15px;
+  background: var(--canvas);
+  overflow-wrap: anywhere;
+}
+.activity-panel > .form {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.panel-inputs {
+  display: contents;
+}
+.activity-panel .panel-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 11px;
+  padding: 12px 4px;
+  margin-inline: -4px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scroll-padding-block: 10px;
+}
+.activity-panel .form label,
+.activity-panel .form summary {
+  font-size: 0.75rem;
+}
+.activity-fields label > span {
+  display: flex;
+  align-items: center;
+}
+.activity-fields label > span svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.activity-panel .form :is(input, select, textarea):not([type="checkbox"]) {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 7px;
+}
+.activity-fields .fields + small {
+  margin-top: -7px;
+}
+.activity-panel .form h3 {
+  font-size: 0.8125rem;
+}
+.activity-panel > .form > footer {
+  padding: 10px 0 13px;
+  border-top: 1px solid var(--line);
+}
+.activity-panel > .form > footer .primary {
+  flex: 1;
+}
+.activity-panel > .form > footer .outline-new {
+  flex: none;
+}
+.activity-panel > .form > footer > .error {
+  flex: 1 0 100%;
+  max-height: 18vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 699px) {
+  .compact-columns-note {
+    display: block;
+    width: 100%;
+    color: var(--muted);
+  }
+  .activity-toolbar > :is(.search-input, .quick-activity) {
+    flex: 1 1 185px;
+  }
+  .list .activity-head {
+    display: block;
+  }
+  .list .activity-head > :not(.head-name),
+  .list .head-name > :not(.select-plans) {
+    display: none;
+  }
+  .list .activity-table {
+    grid-template-columns: 1fr;
+  }
+  .list .activity-row {
+    grid-template-columns: minmax(0, 1fr) 90px 45px;
+    padding: 7px 10px;
+  }
+  .list .activity-row > .cell {
+    padding: 2px;
+  }
+  .list .activity-col-name {
+    grid-column: 1;
+  }
+  .list .activity-col-status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .list :is(.activity-col-duration, .activity-col-category, .activity-col-region) {
+    display: none;
+  }
+  .list .activity-col-interest {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .list .schedule {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+@container (max-width: 530px) {
+  .activity-controls {
+    padding: 10px;
+  }
+  .activity-toolbar > :is(.search-input, .quick-activity) {
+    flex: 1 1 58%;
+  }
+  .activity-toolbar .columns-toggle {
+    display: none;
+  }
+  .shelf-heading small {
+    order: 1;
+    width: 100%;
+  }
+  .activity-name .rename {
+    display: none;
+  }
+  .activity-scroll .activity-row {
+    grid-template-columns: minmax(0, 1fr) 92px 39px;
+  }
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .workspace {
+    --panel-width: 0px;
+  }
+  .quick-activity .search-input input {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 450px) {
+  .activity-panel .ticket-fields .fields {
+    grid-template-columns: 1fr;
+  }
+  .activity-panel .panel-inputs > .fields:has(button) {
+    grid-template-columns: 1fr;
+  }
+}
+.booking-comparison {
+  display: grid;
+  gap: 5px;
+  font-size: 0.8125rem;
+}
+.booking-comparison b {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.activity-problem .buttons {
+  margin-top: 5px;
+}
+.activity-problem .outline-new {
+  min-height: 32px;
+  font-size: 0.75rem;
+}

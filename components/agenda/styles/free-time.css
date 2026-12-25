@@ -1,0 +1,201 @@
+.ag-gap {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  display: flex;
+  align-items: stretch;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.ag-gap button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.ag-add-gap {
+  flex: 1;
+}
+.ag-add-gap > span:last-child {
+  anchor-name: var(--menu-anchor);
+}
+.ag-add-gap > span,
+.ag-gap-tool {
+  opacity: 0;
+}
+.ag-gap .ag-gap-tool {
+  width: 22px;
+  flex: none;
+}
+.ag-gap-tool span {
+  display: none;
+}
+.ag-gap:is([data-touch="false"]:hover, :has(:focus-visible), [data-open="true"], [data-shown="true"])
+  :is(.ag-add-gap > span, .ag-gap-tool) {
+  opacity: 1;
+}
+.ag-gap button:is(:hover, :focus-visible) {
+  color: var(--action);
+}
+.ag-list .ag-gap button:is(:hover, :focus-visible) {
+  background: var(--selected);
+}
+.ag-board:not(.ag-list) .ag-gap:is(:hover, :focus-within, [data-shown="true"]) {
+  z-index: 2;
+}
+.ag-board:not(.ag-list) .ag-gap button {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+}
+.ag-board:not(.ag-list) .ag-gap :is(.ag-add-gap > span, .ag-gap-tool svg) {
+  position: absolute;
+  top: clamp(9px, var(--ag-pointer, 50%), 100% - 9px);
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: var(--selected);
+  padding: 2px;
+  border-radius: var(--radius);
+  line-height: 1.15;
+}
+.ag-board:not(.ag-list) .ag-gap-tool svg {
+  box-sizing: content-box;
+}
+.ag-board:not(.ag-list) .ag-gap {
+  container: ag-gap / inline-size;
+}
+.ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-length {
+  left: 0;
+  background: none;
+}
+.ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-choose {
+  left: calc(50% + 11px);
+  padding-inline: 8px;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
+  left: calc(50% + 22px);
+}
+@container ag-gap (width < 200px) {
+  .ag-gap-choose > span {
+    display: none;
+  }
+}
+@container ag-gap (width < 150px) {
+  .ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-choose,
+  .ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
+    right: 2px;
+    left: auto;
+    padding-inline: 5px;
+    transform: translateY(-50%);
+  }
+}
+.ag-list .ag-column {
+  background: none;
+  padding: 7px 8px;
+}
+.ag-list :is(.ag-gap, .ag-event, .ag-region) {
+  position: relative;
+  inset: auto;
+}
+.ag-list :is(.ag-event, .ag-region) {
+  margin: 3px 0;
+}
+.ag-list .ag-event-title {
+  padding: 10px 8px;
+  height: auto;
+}
+.ag-list .ag-event-name span,
+.ag-list .ag-card-copy :is(.ag-event-time, .ag-event-detail) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ag-list .ag-region {
+  padding: 0 4px 2px;
+}
+.ag-list .ag-gap {
+  padding-left: 7px;
+  margin-left: 8px;
+  min-height: 27px;
+  align-items: center;
+}
+.ag-list .ag-gap button {
+  align-self: stretch;
+  justify-content: start;
+  padding-left: 4px;
+}
+.ag-list .ag-add-gap > span {
+  opacity: 1;
+}
+.ag-list .ag-gap[data-short="true"]:not(:hover, :focus-within) {
+  min-height: 7px;
+  background: linear-gradient(var(--grid), var(--grid)) center/100% 1px no-repeat;
+}
+.ag-list .ag-gap[data-short="true"]:not(:hover, :focus-within) > * {
+  height: 7px;
+  opacity: 0;
+}
+.ag-now,
+.ag-proposal {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  font-size: 0.6875rem;
+}
+.ag-now {
+  border-top: 2px solid var(--alert);
+  color: var(--alert);
+  z-index: 0;
+}
+.ag-now::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ag-list .ag-now span {
+  position: absolute;
+  right: 0;
+  padding: 1px 4px;
+  background: var(--alert-bg);
+  bottom: 0;
+}
+.ag-list .ag-now {
+  position: relative;
+  height: 22px;
+}
+.ag-proposal {
+  z-index: 8;
+}
+.ag-feedback {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  max-width: calc(100% - 8px);
+  padding: 4px 7px;
+  border-radius: var(--radius);
+  color: var(--paper);
+  background: var(--action-hover);
+  overflow-wrap: anywhere;
+}
+.ag-proposal[data-conflict="true"] .ag-feedback {
+  background: var(--alert);
+}
+.ag-proposal.ag-last-slot .ag-feedback {
+  top: auto;
+  bottom: 3px;
+}
+.ag-list .ag-proposal {
+  position: sticky;
+  top: 140px;
+}

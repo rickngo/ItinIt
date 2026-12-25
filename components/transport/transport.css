@@ -112,7 +112,7 @@
 .journey-date {
   font-weight: 650;
   white-space: nowrap;
-  color: light-dark(#864700, #ffd294);
+  color: var(--journey-date);
 }
 .journey-duration {
   display: grid;

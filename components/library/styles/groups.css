@@ -1,0 +1,166 @@
+.activity-table > h3.activity-group {
+  padding: 0;
+  margin: 0;
+  font: 650 0.8125rem/1.2 var(--sans);
+  color: var(--action);
+  background: color-mix(in srgb, var(--selected) 64%, var(--paper));
+}
+.activity-group button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 12px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.activity-group button:hover {
+  background: var(--selected);
+}
+.activity-group button:focus-visible {
+  outline-offset: -3px;
+}
+.activity-group button[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.activity-group span {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.activity-collection .placement > svg {
+  vertical-align: -2px;
+  margin-right: 3px;
+}
+.activity-collection .placement[data-planned="true"] {
+  color: var(--action);
+  font-weight: 600;
+}
+.activity-collection .placement[data-planned="false"] {
+  color: var(--muted);
+}
+
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-collection .activity-controls {
+    border: 0;
+    padding-bottom: 12px;
+  }
+  .activity-collection .activity-toolbar {
+    gap: 10px;
+    margin-top: 15px;
+  }
+  .activity-toolbar > :is(.search-input, .quick-activity) {
+    flex: 1 1 180px;
+    max-width: 300px;
+  }
+  .activity-scroll {
+    padding-inline: 16px;
+  }
+  .activity-head {
+    border-radius: var(--radius) var(--radius) 0 0;
+    min-height: 37px;
+    background: var(--sidebar);
+  }
+  .activity-row {
+    min-height: 49px;
+  }
+  .activity-row > .cell {
+    padding-block: 3px;
+  }
+  .activity-row .inline-value {
+    min-height: 21px;
+    padding-block: 1px;
+  }
+  .planner .activity-row .activity-title .library-swatch {
+    width: 29px;
+    height: 29px;
+    border-radius: var(--radius);
+    background: var(--ag-tint);
+  }
+  .activity-row .activity-title {
+    gap: 11px;
+  }
+  .activity-row .schedule {
+    background: transparent;
+    border-color: transparent;
+    color: var(--action);
+  }
+  .activity-row .schedule:hover {
+    background: var(--selected);
+  }
+  .cards .activity-table {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
+    padding: 0;
+    gap: 14px;
+  }
+  .cards .activity-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+    grid-template-areas: "name name name" "region category category" "interest status status" "duration duration schedule";
+    min-height: 209px;
+    padding: 12px;
+  }
+  .cards .activity-col-name {
+    grid-area: name;
+  }
+  .cards .activity-col-region {
+    grid-area: region;
+  }
+  .cards .activity-col-category {
+    grid-area: category;
+  }
+  .cards .activity-col-interest {
+    grid-area: interest;
+  }
+  .cards .activity-col-status {
+    grid-area: status;
+  }
+  .cards .activity-col-duration {
+    grid-area: duration;
+    color: var(--muted);
+  }
+  .cards .schedule {
+    grid-area: schedule;
+  }
+  .cards :is(.activity-col-category .inline-value, .placement) {
+    text-align: right;
+    width: 100%;
+  }
+  .cards .placement small {
+    justify-content: end;
+  }
+  @container (max-width: 930px) {
+    .activity-collection .activity-scroll {
+      padding-inline: 10px;
+      --duration-width: 78px;
+      --interest-width: 83px;
+    }
+    .list .activity-row > .cell,
+    .activity-head > div {
+      padding-inline: 5px;
+    }
+    .list .activity-name {
+      gap: 1px;
+    }
+    .list .activity-row .activity-title {
+      gap: 5px;
+    }
+    .activity-head button:not(.select-plans) {
+      gap: 1px;
+      padding-inline: 0;
+    }
+    .activity-head > .head-name {
+      gap: 4px;
+    }
+    .activity-collection .activity-toolbar {
+      gap: 5px;
+    }
+    .activity-toolbar > :is(.search-input, .quick-activity) {
+      flex-basis: 140px;
+    }
+  }
+}

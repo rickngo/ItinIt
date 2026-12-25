@@ -1,0 +1,218 @@
+.activity-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 44px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--field) transparent;
+}
+.activity-table {
+  display: grid;
+  grid-template-columns: var(--columns);
+}
+.activity-table > * {
+  grid-column: 1/-1;
+}
+.activity-row,
+.activity-head {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  border-bottom: 1px solid var(--grid);
+}
+.activity-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 39px;
+  background: var(--strip);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.activity-head > div {
+  position: relative;
+  padding-inline: 12px;
+}
+.activity-head button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.activity-head .column-grip {
+  position: absolute;
+  inset: 0 -5px 0 auto;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.column-grip::after {
+  content: "";
+  height: 16px;
+  border-right: 1px solid var(--grid);
+}
+.column-grip:hover::after {
+  border-color: var(--action);
+}
+.activity-head > .head-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cards .activity-head {
+  display: block;
+}
+.cards .activity-head > :not(.head-name),
+.cards .head-name > :not(.select-plans) {
+  display: none;
+}
+.activity-row {
+  min-height: 63px;
+  cursor: pointer;
+}
+.activity-row:hover {
+  background: color-mix(in srgb, var(--selected) 55%, var(--paper));
+}
+.activity-row[data-selected="true"],
+.recent-heading {
+  background: var(--selected);
+}
+.activity-row > .cell {
+  padding: 6px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.activity-row .activity-title {
+  padding: 2px;
+  background: transparent;
+  border: none;
+  min-height: 38px;
+  min-width: 0;
+  color: var(--ink);
+}
+.activity-title:hover strong,
+.activity-row[data-selected="true"] strong {
+  color: var(--action);
+}
+.activity-title .library-swatch {
+  width: 31px;
+  height: 31px;
+  border-radius: var(--radius);
+}
+.activity-name .rename {
+  width: 27px;
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .activity-row:not(:hover, :focus-within, [data-selected="true"]) .rename {
+    opacity: 0;
+  }
+}
+.inline-value {
+  display: block;
+  width: 100%;
+  min-height: 25px;
+  padding-block: 2px;
+}
+.inline-value + .inline-value,
+.editing-cell + .inline-value {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.inline-value:not(:disabled):hover {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--field);
+}
+.editing-cell,
+.editing-cell :is(input, select) {
+  display: block;
+  width: 100%;
+}
+.activity-row .interest-button.compact {
+  position: static;
+  transform: none;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  max-width: 100%;
+}
+.activity-row > .activity-col-interest {
+  padding-inline: 6px;
+}
+.activity-row .schedule {
+  justify-self: center;
+  width: 32px;
+  height: 32px;
+  background: var(--paper);
+  border: 1px solid var(--grid);
+}
+.activity-row .schedule:hover {
+  border-color: var(--action);
+}
+.activity-row .placement {
+  font-weight: 500;
+}
+.activity-collection .is-booked,
+.activity-panel .is-booked {
+  color: var(--booked);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+}
+.activity-table h3 {
+  font: 600 0.75rem var(--sans);
+  margin: 0;
+}
+.activity-table > :is(h3, p, details) {
+  padding: 10px 15px;
+  color: var(--muted);
+}
+.activity-table > h3 {
+  margin-top: 8px;
+  border-bottom: 1px solid var(--grid);
+}
+.recent-heading {
+  padding: 4px 15px;
+  margin-top: 7px;
+  color: var(--action);
+}
+.activity-table > details {
+  border: 0;
+}
+.activity-table > details .idea-card {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.activity-table > details .idea-card > .column-category,
+.activity-table > details .idea-card > .column-region,
+.activity-table > details .idea-card > .column-subregion {
+  display: none;
+}
+.cards .activity-table {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 10px;
+  padding: 12px;
+}
+.cards .activity-row {
+  grid-column: auto;
+  grid-template-columns: 1fr 1fr auto;
+  padding: 8px;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+}
+.cards .activity-row > .cell {
+  padding: 4px;
+}
+.cards .activity-col-name {
+  grid-column: 1/-1;
+}
+.cards .activity-col-category {
+  grid-column: span 2;
+}
+.cards .activity-col-status {
+  grid-column: 1/3;
+}
+.cards .schedule {
+  grid-column: 3;
+}
