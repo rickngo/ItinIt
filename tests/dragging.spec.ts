@@ -420,16 +420,32 @@ test("separate plans move by their edge or free time, also while open, and carry
   );
 });
 
-test("the line that resizes separate plans stays at their left edge, away from what is in free time", async ({
+test("the line that resizes separate plans is centered under free time and under what ends with it", async ({
   page,
 }) => {
   await open(page, resizeSplit(apart, apart.splits[0].id, "12:00"));
+  const card = page.locator(".ag-split");
   const handle = button(page, "Resize separate plans");
   await handle.scrollIntoViewIfNeeded();
-  const edge = (await page.locator(".ag-split > .ag-split-edge").boundingBox())!;
-  const line = (await handle.boundingBox())!;
-  expect(line.x).toBeGreaterThanOrEqual(edge.x);
-  expect(line.x + line.width).toBeLessThanOrEqual(edge.x + edge.width);
+  const box = (await card.boundingBox())!;
+  const line = (await handle.locator("span").boundingBox())!;
+  expect(line.x + line.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
+  await page.mouse.move(box.x + box.width / 2, line.y - 5, { steps: 3 });
+  const choose = (await page.locator('.ag-gap[data-separate="true"] .ag-gap-choose').boundingBox())!;
+  expect(choose.y + choose.height).toBeLessThanOrEqual(line.y);
+});
+
+test("a visit that ends with separate plans keeps its own resize line", async ({ page }) => {
+  await open(page, resizeSplit(apart, apart.splits[0].id, "11:30"));
+  const own = button(page, "Resize Bamboo grove walk");
+  await own.scrollIntoViewIfNeeded();
+  await own.locator("span").hover({ force: true });
+  const line = (await own.locator("span").boundingBox())!;
+  const hit = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
+    [line.x + line.width / 2, line.y],
+  );
+  expect(hit).toBe("Resize Bamboo grove walk");
 });
 
 test("a press on free time in separate plans adds an activity there, for that side only", async ({
