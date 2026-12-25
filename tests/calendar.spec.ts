@@ -133,6 +133,8 @@ test("a parent activity card grows upward to show its name while everything else
   await page.mouse.move(box.x + 62, y);
   await expect(heading).toBeVisible();
   await expect(heading).toContainText("Explore Gion");
+  // Only a card that is being dragged is faded.
+  await expect(heading).toHaveCSS("opacity", "1");
   expect(await others()).toEqual(before);
   // One frame holds the title and the stops, and ends where the card ends.
   await expect
