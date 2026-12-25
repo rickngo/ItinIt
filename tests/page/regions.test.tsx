@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { manyRegions } from "../trips";
-import { button, click, field, open, read, screen, user, waitFor } from "./app";
+import { click, field, open, read, screen, user, waitFor } from "./app";
 
 const name = "Kiyomizu-dera";
 const region = async () => {
