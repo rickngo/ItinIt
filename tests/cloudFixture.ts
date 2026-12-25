@@ -47,6 +47,10 @@ export async function invite(owner: number, id: string, friend: number, ask: typ
 export async function row(n: number, id: string) {
   return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;
 }
+export async function damage(id: string) {
+  const response = await fetch(fixtureUrl + "/damage", { method: "POST", body: JSON.stringify({ id }) });
+  if (!response.ok) throw Error("No trip to damage: " + id);
+}
 export async function login(page: Page, n: number, trip: string) {
   await page.addInitScript(
     ({ auth, trip }) => {
@@ -200,6 +204,14 @@ export async function database(before?: string) {
       )
     ).rows;
   }
+  async function damageTrip(id: string) {
+    const { affectedRows } = await db.query(
+      `update itinit_private.trips set revision=revision+1,
+        document=jsonb_set(document,'{timeZone}','"Nowhere/Zone"') where id=$1`,
+      [id],
+    );
+    if (!affectedRows) throw Error("Trip not found");
+  }
   const functions = async () =>
     (
       await db.query<{ name: string; anonymous: boolean }>(
@@ -249,6 +261,11 @@ export async function database(before?: string) {
         preferences.set(n, { ...preferences.get(n), ...JSON.parse(body || "{}").data });
         Object.assign(user.user_metadata, preferences.get(n));
         return void res.end(JSON.stringify(user));
+      }
+      if (req.url === "/damage") {
+        await damageTrip(JSON.parse(body).id);
+        res.end("{}");
+        return void (await deliver());
       }
       const method = req.url?.split("?")[0].replace(/^\/rest\/v1\/rpc\/itinit_/, "") as Method;
       if (!Object.hasOwn(methods, method)) throw Error("Unexpected fixture request " + req.url);

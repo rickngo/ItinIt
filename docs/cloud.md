@@ -39,6 +39,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 22 | `202612250002_flat_functions` | One function for each action, one set of checks for a trip, and saved trips in one format |
 | 23 | `202612250003_drop_replaced_functions` | Drops what only the app before migration 22 calls. Apply it once the app after it is live |
 | 24 | `202612250004_check_what_the_app_checks` | Refuses trips with mistakes that only the app checked, such as a visit outside the trip |
+| 25 | `202612250005_accept_gmt_zones` | Accepts GMT0, GMT+0 and GMT-0, which the app offers and migration 24 refused |
 
 `itinit_private.check_trip` holds the checks of a trip. A migration that adds a rule changes the check it belongs to, converts the trips already saved, and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
