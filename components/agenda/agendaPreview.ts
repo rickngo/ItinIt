@@ -12,7 +12,7 @@ import {
   travelClock,
   zoneForClock,
 } from "@/lib/model";
-import { applyItem, moveEntry, resizeSplit, startEntry } from "@/lib/planning";
+import { applyItem, moveEntry, moveSplit, resizeSplit, splitVisits, startEntry } from "@/lib/planning";
 import { message } from "../ui/message";
 import { minuteTime, rangeLabel } from "./agendaLayout";
 import { quickItem } from "../visits/quickItems";
@@ -23,6 +23,16 @@ type Change =
   | { id: string; start?: number; end: number }
   | { id?: string; day: string; minute: number; parentId?: string };
 
+function carriedConflicts(planned: AgendaItem[], carried: Set<string>) {
+  const others = new Set(
+    planned
+      .filter(isTimed)
+      .filter((row) => carried.has(row.id))
+      .flatMap((row) => row.conflictIds.filter((id) => !carried.has(id))),
+  );
+  return planned.filter((row) => others.has(row.id)).map(itemTitle);
+}
+
 export function placementPreview(trip: Trip, items: AgendaItem[], change: Change, travelerId?: string) {
   const { id } = change;
   const source = items.find((item) => item.id === id);
@@ -30,16 +40,17 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     let next = trip;
     let target = id;
     if ("end" in change) {
-      next =
-        change.start !== undefined
-          ? startEntry(trip, change.id, minuteTime(change.start))
-          : source
-            ? applyItem(trip, { ...source, endTime: minuteTime(change.end) })
-            : resizeSplit(trip, change.id, minuteTime(change.end));
+      const edge = change.start === undefined ? "end" : "start";
+      const time = minuteTime(change[edge]!);
+      if (!source) next = resizeSplit(trip, change.id, time, edge);
+      else if (edge === "start") next = startEntry(trip, change.id, time);
+      else next = applyItem(trip, { ...source, endTime: time });
     } else if (id === QUICK_ITEM) {
       const item = quickItem(change.day, minuteTime(change.minute), "Quick item", change.parentId);
       next = applyItem(trip, item, travelerId);
       target = next.visits.at(-1)?.id;
+    } else if (trip.splits.some((row) => row.id === id)) {
+      next = moveSplit(trip, id!, change.day, minuteTime(change.minute));
     } else if (id) {
       next = moveEntry(trip, id, {
         date: change.day,
@@ -67,8 +78,9 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     const end = timeMinutes(endTime);
     const planned = next === trip ? items : agendaItems(next);
     const entry = planned.filter(isTimed).find((row) => row.id === target);
+    const carried = split && next !== trip ? splitVisits(next, split) : [];
     const conflicts = split
-      ? []
+      ? carriedConflicts(planned, new Set(carried.map((row) => row.id)))
       : next.visits.flatMap((row) => {
           if (entry ? !entry.conflictIds.includes(row.id) : !timeOverlaps(range, row.time)) return [];
           const other = planned.find((item) => item.id === row.id);
@@ -81,6 +93,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
         });
     const booked =
       entry?.booked ||
+      carried.some((row) => row.bookings.length) ||
       (visit?.holds && next.visits.some((v) => v.parentId === visit.id && v.bookings.length));
     return {
       range: rangeLabel(start, end),

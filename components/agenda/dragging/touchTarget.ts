@@ -1,7 +1,6 @@
-import type { AgendaItem } from "@/lib/model";
-import type { DropTarget } from "./useAgendaDrag";
+import { type Dragged, type DropTarget, isSplit } from "./useAgendaDrag";
 
-export type Lifted = { id: string; kind: "plan" | "activity" | "journey"; stay: boolean; plan?: AgendaItem };
+export type Lifted = { id: string; kind: "plan" | "activity" | "journey"; stay: boolean; plan?: Dragged };
 
 type Place = { list: boolean; planningStart: number; timeAtY: (column: Element, y: number) => number };
 
@@ -32,7 +31,7 @@ export function touchTarget(
   if (strip) return { day, strip: strip.dataset.agStrip as DropTarget["strip"], sourceId };
   const minute = list ? (nearestGap(column!, y) ?? planningStart) : timeAtY(column!, y - offset);
   const parentId =
-    journey || (plan?.kind === "visit" && plan.holds)
+    journey || (plan && (isSplit(plan) || (plan.kind === "visit" && plan.holds)))
       ? undefined
       : under?.closest<HTMLElement>(".ag-region")?.dataset.agEntry;
   if (parentId && under?.closest(".ag-suggestions")) return { day, parentId, sourceId };

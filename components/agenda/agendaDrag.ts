@@ -12,8 +12,8 @@ export function startDraftDrag(event: DragEvent<HTMLButtonElement>, kind: DraftK
   event.dataTransfer.effectAllowed = "copy";
 }
 
-export function dragGrabOffset(event: DragEvent) {
-  return event.clientY - event.currentTarget.getBoundingClientRect().top;
+export function dragGrabOffset(event: DragEvent, card: Element = event.currentTarget) {
+  return event.clientY - card.getBoundingClientRect().top;
 }
 
 // The browser hides what is dragged until it is dropped. This is only for showing where it would

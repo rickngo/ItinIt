@@ -1,9 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 import { coverage } from "../lib/accommodation";
 import { addDays, emptyTrip, makeRange, newRow } from "../lib/model";
-import { addTravelers, planSeparately, saveJourney } from "../lib/planning";
+import { addTravelers, planSeparately, resizeSplit, saveJourney } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { change, line, open, read, test } from "./app";
+import { apart } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -350,5 +351,42 @@ test("dragging an edge resizes a visit and a separate plan, and names what it ov
   await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/10:15 AM.*Time conflict/);
   expect((await read(page)).splits[0].time.end.instant).toBe(
     makeRange("2027-04-08", "16:00", "18:00", sampleTrip.timeZone).end.instant,
+  );
+});
+
+test("separate plans move by their edge or free time, also while open, and carry what is inside", async ({
+  page,
+}) => {
+  const [split] = apart.splits;
+  await open(page, resizeSplit(apart, split.id, "12:00"));
+  const card = page.locator(".ag-split");
+  await card.scrollIntoViewIfNeeded();
+  const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
+  const walk = visit(page, "Bamboo grove walk").locator(".ag-event-title");
+  async function drag(from: { x: number; y: number }, hours: number) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 4, from.y + 8, { steps: 3 });
+    await page.mouse.move(from.x + 4, from.y + hour * hours, { steps: 8 });
+  }
+  let box = (await card.boundingBox())!;
+  await drag({ x: box.x + 12, y: box.y + box.height - 20 }, 6);
+  await expect(page.locator(".ag-proposal .ag-feedback")).toHaveText(/4:00–6:00 PM/);
+  await page.mouse.up();
+  const ask = page.getByRole("dialog", { name: "Move separate plans?" });
+  await expect(ask).toContainText("Moves 1 visit with them.");
+  await ask.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(walk).toHaveAccessibleName(/4:00–5:30 PM/);
+
+  await page.getByRole("button", { name: /^Separate plans for/ }).click();
+  await expect(page.getByText("Nothing planned")).toBeVisible();
+  box = (await card.boundingBox())!;
+  await drag({ x: box.x + box.width / 2, y: box.y + box.height - 16 }, 1);
+  await page.mouse.up();
+  await ask.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(walk).toHaveAccessibleName(/5:00–6:30 PM/);
+  await saved(page);
+  expect((await read(page)).splits[0].time.start.instant).toBe(
+    makeRange("2027-04-06", "17:00", "19:00", apart.timeZone).start.instant,
   );
 });

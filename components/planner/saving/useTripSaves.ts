@@ -41,6 +41,7 @@ type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "aft
 };
 type CommitOptions = EditOptions & {
   adjust?: (visit: VisitItem) => void;
+  countShown?: boolean;
 };
 
 function unlessConflict(e: unknown) {
@@ -175,10 +176,14 @@ export function useTripSaves({
       return choice === "mine" ? settle(mine, latest, { theirs, ...options }) : undefined;
     }
   }
-  async function commitEdit(next: Trip, base: Trip, { adjust, ...options }: CommitOptions = {}) {
+  async function commitEdit(next: Trip, base: Trip, { adjust, countShown, ...options }: CommitOptions = {}) {
     validateTrip(next);
     for (const question of editQuestions(base, next, { labels, selfId: identity })) {
-      if (question.kind === "parent" && !question.changes.length && store.account?.settings.skipParentWarning)
+      if (question.kind === "split" && countShown) continue;
+      if (
+        (question.kind === "split" || (question.kind === "parent" && !question.changes.length)) &&
+        store.account?.settings.skipParentWarning
+      )
         continue;
       const reply = await ask(question);
       if (reply === "adjust" && question.kind === "overlap") adjust?.(question.visit);

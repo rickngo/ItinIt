@@ -8,6 +8,7 @@ import {
   formatTime,
   isTimed,
   samePeople,
+  type Split,
   timeMinutes,
   transportLeg,
   travelerNames,
@@ -17,6 +18,7 @@ import {
   type TimeRange,
   type Trip,
 } from "./model";
+import { splitVisits } from "./planning";
 
 export type BookingChange = { name: string; reservation: TimeRange; plan: VisitItem };
 
@@ -25,6 +27,7 @@ export type EditQuestion =
   | { kind: "attendance"; bookings: string[] }
   | { kind: "bookings"; changes: BookingChange[] }
   | { kind: "parent"; count: number; booked: number; changes: BookingChange[] }
+  | { kind: "split"; count: number }
   | { kind: "overlap"; visit: VisitItem; commitments: VisitItem[] };
 
 type Context = {
@@ -97,11 +100,16 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       movedVisits.some((v) => v.parentId === visit.id)
     );
   });
+  const split = base.splits.find((row) => {
+    const after = byId(next.splits, row.id);
+    return after && after.time.start.instant !== row.time.start.instant && carried(edit, row).length;
+  });
   const changes = bookingChanges(edit);
   return [
     ...stayQuestions(edit),
     ...attendanceQuestions(edit),
     ...(parent ? [parentQuestion(edit, parent.id, changes)] : []),
+    ...(split && !changes.length ? [splitQuestion(edit, split)] : []),
     ...(!parent && changes.length ? [{ kind: "bookings", changes } as const] : []),
     ...overlapQuestions(edit, parent?.id),
   ];
@@ -185,6 +193,14 @@ function parentQuestion({ base }: Edit, parentId: string, changes: BookingChange
     changes,
   };
 }
+
+const carried = ({ base, movedVisits }: Edit, split: Split) =>
+  splitVisits(base, split).filter((visit) => byId(movedVisits, visit.id));
+
+const splitQuestion = (edit: Edit, split: Split): EditQuestion => ({
+  kind: "split",
+  count: carried(edit, split).length,
+});
 
 function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {
   const { before, planned, movedVisits, regrouped } = edit;

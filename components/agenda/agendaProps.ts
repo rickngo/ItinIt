@@ -38,7 +38,8 @@ export type AgendaProps = {
   onResize?: (id: string, endTime: string) => void;
   onResizeStart?: (id: string, startTime: string) => void;
   onOpenDay?: (day: string) => void;
-  onResizeSplit?: (id: string, endTime: string) => void;
+  onResizeSplit?: (id: string, time: string, edge: "start" | "end") => void;
+  onMoveSplit?: (id: string, day: string, time: string) => void;
 };
 
 export type AgendaOptions = AgendaProps &

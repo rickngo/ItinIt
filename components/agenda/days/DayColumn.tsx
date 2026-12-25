@@ -32,6 +32,7 @@ export function DayColumn({
     guests,
     hourHeight,
     isOpen,
+    lifted,
     list,
     now,
     onAdd,
@@ -75,19 +76,21 @@ export function DayColumn({
     const period = periods.find((w) => during(row, w));
     const raisedShare = opened?.side === "over" && period ? 1 / period.split.paths.length : 1;
     const span: typeof row = !list && period && isOpen(period) ? { ...row, raisedShare } : row;
+    const own = "item" in row && guests.has(row.item.id) ? reading : agenda;
+    const shown =
+      "item" in row && period && period.split.id === lifted ? { ...own, lifted: row.item.id } : own;
     return (
       <Fragment key={key}>
         {active === row && nowLine}
-        {isParent(span) && <ParentCard agenda={agenda} span={span} layout={regions.get(span.item.id)!} />}
-        {isVisit(span) && (
-          <VisitCard agenda={guests.has(span.item.id) ? reading : agenda} span={span} baseline={from * 60} />
-        )}
+        {isParent(span) && <ParentCard agenda={shown} span={span} layout={regions.get(span.item.id)!} />}
+        {isVisit(span) && <VisitCard agenda={shown} span={span} baseline={from * 60} />}
         {!("item" in span) && (
           <DayGap
             agenda={period && guestPlan(period.split) ? reading : agenda}
             day={day}
             gap={span}
-            separate={!!period}
+            split={period}
+            raised={!!period && !list && isOpen(period)}
           />
         )}
       </Fragment>
@@ -143,6 +146,7 @@ export function DayColumn({
             key={w.split.id}
             agenda={agenda}
             span={w}
+            covered={visible.some((row) => during(row, w) && row.end >= w.end)}
             topMinute={Math.min(w.start, ...visible.filter((row) => during(row, w)).map((row) => row.start))}
           />
         ))}

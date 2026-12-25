@@ -200,18 +200,16 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
   return next;
 }
 
-export function resizeSplit(trip: Trip, id: string, endTime: string): Trip {
+export function resizeSplit(trip: Trip, id: string, clock: string, edge: "start" | "end" = "end"): Trip {
   const split = trip.splits.find((entry) => entry.id === id);
   if (!split) throw Error("This split is no longer available.");
 
-  const { date, endTime: previousEnd } = clockFields(split.time);
-  if (endTime === previousEnd) return trip;
-  const end = {
-    ...split.time.end,
-    instant: instantAt(date, endTime, split.time.start.zone),
-  };
-  const time = { ...split.time, end };
-  if (clockFields(time).endTime !== endTime) throw Error("Choose an end time that exists on this date.");
+  const shown = (range: TimeRange) => clockFields(range)[edge === "start" ? "time" : "endTime"];
+  if (clock === shown(split.time)) return trip;
+  const instant = instantAt(clockFields(split.time).date, clock, split.time.start.zone);
+  const time = { ...split.time, [edge]: { ...split.time[edge], instant } };
+  if (shown(time) !== clock)
+    throw Error(`Choose ${edge === "start" ? "a start" : "an end"} time that exists on this date.`);
   const next = {
     ...trip,
     splits: trip.splits.map((entry) => (entry.id === id ? { ...entry, time } : entry)),

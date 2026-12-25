@@ -105,22 +105,24 @@ function AttendanceQuestion({
   );
 }
 
-function ParentQuestion({
-  question: { count, booked, changes },
+function CarryQuestion({
+  question,
   answer,
   skipWarning,
   onError,
 }: {
-  question: Question<"parent">;
+  question: Question<"parent" | "split">;
   answer: (reply: Reply) => void;
   skipWarning: () => Promise<void>;
   onError: (e: unknown) => void;
 }) {
+  const { count } = question;
+  const { booked, changes } = question.kind === "parent" ? question : { booked: 0, changes: [] };
   const [skipNext, setSkipNext] = useState(false);
   return (
     <div className="form">
       <p>
-        Moves {count} {count === 1 ? "visit" : "visits"} with it
+        Moves {count} {count === 1 ? "visit" : "visits"} with {question.kind === "split" ? "them" : "it"}
         {booked > 0 && ". " + booked + " booked: check the time with the venue"}.
       </p>
       {changes.map((change, i) => (
@@ -190,6 +192,8 @@ function questionTitle(question: EditQuestion) {
       return "Move a booked visit?";
     case "parent":
       return "Move parent activity?";
+    case "split":
+      return "Move separate plans?";
     case "overlap":
       return commitmentName(question.visit) + " overlaps";
   }
@@ -210,8 +214,9 @@ function QuestionBody({ question, answer, skipWarning, onError }: QuestionProps)
     case "attendance":
       return <AttendanceQuestion question={question} answer={answer} />;
     case "parent":
+    case "split":
       return (
-        <ParentQuestion question={question} answer={answer} skipWarning={skipWarning} onError={onError} />
+        <CarryQuestion question={question} answer={answer} skipWarning={skipWarning} onError={onError} />
       );
     case "overlap":
       return <OverlapQuestion question={question} answer={answer} />;
