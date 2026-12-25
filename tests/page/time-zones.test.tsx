@@ -248,7 +248,7 @@ test("a view link shows the owner's clock without saying whose it is", async () 
   });
   await open(t);
   expect((await row(person.n, person.id)).clockTraveler).toMatch(/^member-/);
-  const token = await rpc(person.n, "enable_link", person.id);
+  const token = (await rpc(person.n, "change_view_link", person.id, "create"))!;
   expect(JSON.stringify(await rpc(0, "read_link", token))).not.toMatch(/maya|member-/i);
   await visitLink(token);
   const clocks = (await screen.findByLabelText("Itinerary clock changes")).textContent;

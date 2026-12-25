@@ -1,10 +1,14 @@
 import { dateRange, sameDates } from "./accommodation";
 import {
+  addDays,
   agendaItems,
   clockFields,
+  endpointLabel,
   formatDate,
+  formatTime,
   isTimed,
   samePeople,
+  timeMinutes,
   transportLeg,
   travelerNames,
   type AgendaItem,
@@ -41,6 +45,16 @@ type Edit = Context & {
 
 export const commitmentName = (item: AgendaItem) =>
   item.kind === "visit" && item.route ? item.route.from + " → " + item.route.to : item.title;
+
+/** When a visit happens, with the second date only when it ends on another one. */
+export function visitTime(item: VisitItem) {
+  if (item.departure && item.arrival)
+    return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
+  const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
+  const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
+  const endDate = startDay === endDay ? "" : formatDate(endDay) + " · ";
+  return `${formatDate(startDay)} · ${formatTime(item.time)} – ${endDate}${formatTime(item.endTime)}`;
+}
 
 const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row) => row.id === id);
 

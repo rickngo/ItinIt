@@ -1,17 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { setWarningPreference } from "@/lib/cloud";
-import { type BookingChange, commitmentName, type EditQuestion } from "@/lib/editQuestions";
-import {
-  addDays,
-  endpointLabel,
-  formatDate,
-  formatTime,
-  type VisitItem,
-  localEndpoint,
-  timeMinutes,
-} from "@/lib/model";
+import { type BookingChange, commitmentName, type EditQuestion, visitTime } from "@/lib/editQuestions";
+import { formatDate, formatTime, localEndpoint } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { Dialog } from "../ui/Dialog";
 
@@ -31,15 +22,6 @@ export function useEditQuestions() {
   };
 }
 
-function commitmentTime(item: VisitItem) {
-  if (item.departure && item.arrival)
-    return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
-  const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
-  const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
-  const endDate = startDay === endDay ? "" : formatDate(endDay) + " · ";
-  return `${formatDate(startDay)} · ${formatTime(item.time)} – ${endDate}${formatTime(item.endTime)}`;
-}
-
 function BookingComparison({ change }: { change: BookingChange }) {
   const { name, reservation, plan } = change;
   const start = localEndpoint(reservation.start);
@@ -56,7 +38,7 @@ function BookingComparison({ change }: { change: BookingChange }) {
         {!sameZone && " · " + zoneName(end.zone)}
       </div>
       <div>
-        <b>New plan</b> {commitmentTime(plan)}
+        <b>New plan</b> {visitTime(plan)}
         {!sameZone && !plan.departure && " · " + zoneName(plan.agendaZone)}
       </div>
       {sameZone && <small>{zoneName(start.zone)}</small>}
@@ -126,10 +108,12 @@ function AttendanceQuestion({
 function ParentQuestion({
   question: { count, booked, changes },
   answer,
+  skipWarning,
   onError,
 }: {
   question: Question<"parent">;
   answer: (reply: Reply) => void;
+  skipWarning: () => Promise<void>;
   onError: (e: unknown) => void;
 }) {
   const [skipNext, setSkipNext] = useState(false);
@@ -152,7 +136,7 @@ function ParentQuestion({
           className="primary"
           onClick={async () => {
             try {
-              if (skipNext) await setWarningPreference();
+              if (skipNext) await skipWarning();
               answer("confirm");
             } catch (e) {
               onError(e);
@@ -180,7 +164,7 @@ function OverlapQuestion({
         {question.commitments.map((item) => (
           <li key={item.id}>
             <strong>{commitmentName(item)}</strong>
-            <span>{commitmentTime(item)}</span>
+            <span>{visitTime(item)}</span>
           </li>
         ))}
       </ul>
@@ -214,10 +198,12 @@ function questionTitle(question: EditQuestion) {
 export function EditQuestionDialog({
   question,
   answer,
+  skipWarning,
   onError,
 }: {
   question: EditQuestion;
   answer: (reply: Reply) => void;
+  skipWarning: () => Promise<void>;
   onError: (e: unknown) => void;
 }) {
   return (
@@ -226,7 +212,9 @@ export function EditQuestionDialog({
         <BookingQuestion question={question} answer={answer} />
       )}
       {question.kind === "attendance" && <AttendanceQuestion question={question} answer={answer} />}
-      {question.kind === "parent" && <ParentQuestion question={question} answer={answer} onError={onError} />}
+      {question.kind === "parent" && (
+        <ParentQuestion question={question} answer={answer} skipWarning={skipWarning} onError={onError} />
+      )}
       {question.kind === "overlap" && <OverlapQuestion question={question} answer={answer} />}
     </Dialog>
   );

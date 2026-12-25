@@ -369,7 +369,7 @@ test("the Library searches across types and offers what each type can create", a
     await user.clear(search);
     await user.type(search, text);
   };
-  for (const name of ["Kyoto Railway Museum", "Hana House", "Train to Arashiyama"]) {
+  for (const name of ["Kyoto Railway Museum", "Hana House", "Kyoto Station → Arashiyama"]) {
     await look(name);
     await within(library).findByText(name);
   }

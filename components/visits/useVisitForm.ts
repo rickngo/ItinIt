@@ -27,6 +27,20 @@ function clockTime(time: string | null): string {
   return time ? timeString(timeMinutes(time) % 1440) : "";
 }
 
+type Times = { time: string | null; endTime: string | null };
+type TimeProblem = { field: string; problem: string };
+
+function readTimes(start: string, end: string, late: boolean): Times | TimeProblem {
+  if (!start || !end)
+    return { field: start ? "endTime" : "time", problem: "Enter both a start and an end time." };
+  const day = 1440;
+  const from = timeMinutes(start) + (late ? day : 0);
+  const until = timeMinutes(end) + (late ? day : 0) + (end < start ? day : 0);
+  if (until <= from || until >= 2 * day)
+    return { field: "endTime", problem: "Choose an end time after the start." };
+  return { time: timeString(from), endTime: timeString(until) };
+}
+
 export type VisitFormProps = {
   initial: ItemDraft;
   trip: Trip;
@@ -215,6 +229,21 @@ export function useVisitForm(props: VisitFormProps) {
     }
   }
 
+  function visitTimes(): Times | TimeProblem {
+    if (ticket) {
+      const { time, endTime } = clockFields({
+        start: { ...ticket.start, zone: agendaZone },
+        end: ticket.end,
+      });
+      return { time, endTime };
+    }
+    if (automaticRange) return { time: startWithOffset, endTime: null };
+    if (!timed) return { time: null, endTime: null };
+    const unchanged =
+      initial.kind === "visit" && initial.time === startWithOffset && clockTime(initial.endTime) === end;
+    return unchanged ? { time: initial.time, endTime: initial.endTime } : readTimes(start, end, late);
+  }
+
   async function submit(fields: HTMLFormElement) {
     const fail = (field: string, text: string) => {
       setError(text);
@@ -235,33 +264,8 @@ export function useVisitForm(props: VisitFormProps) {
       );
     }
 
-    let time: string | null = null;
-    let endTime: string | null = null;
-    const sameVisitClocks =
-      initial.kind === "visit" && initial.time === startWithOffset && clockTime(initial.endTime) === end;
-    if (enteringTicket && ticket) {
-      const fields = clockFields({
-        start: { ...ticket.start, zone: agendaZone },
-        end: ticket.end,
-      });
-      time = fields.time;
-      endTime = fields.endTime;
-    } else if (automaticRange) {
-      time = startWithOffset;
-    } else if (timed && sameVisitClocks) {
-      time = initial.time;
-      endTime = initial.endTime;
-    } else if (timed) {
-      if (!start || !end) return fail(start ? "endTime" : "time", "Enter both a start and an end time.");
-      const startMinutes = timeMinutes(start);
-      const endMinutes = timeMinutes(end);
-      const offset = late ? 1440 : 0;
-      const finish = offset + endMinutes + (endMinutes < startMinutes ? 1440 : 0);
-      if (finish <= startMinutes + offset || finish >= 2880)
-        return fail("endTime", "Choose an end time after the start.");
-      time = timeString(startMinutes + offset);
-      endTime = timeString(finish);
-    }
+    const times = visitTimes();
+    if ("problem" in times) return fail(times.field, times.problem);
 
     const draft: ItemDraft = {
       ...item,
@@ -274,8 +278,7 @@ export function useVisitForm(props: VisitFormProps) {
       ticketTime: booked ? (ticket ?? item.ticketTime) : undefined,
       useTicketTime: Boolean(ticket),
       ticketZoneChosen: booked && ticketZoneChosen,
-      time,
-      endTime,
+      ...times,
       endDate: null,
       booked,
       bookedActivityId: choice && booked ? item.bookedActivityId : undefined,

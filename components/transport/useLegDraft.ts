@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { journeysFor, type SavedActivity, type Trip } from "@/lib/model";
+import { type SavedActivity, type Trip } from "@/lib/model";
 import { FieldProblem } from "../ui/EntryWindow";
 import { inspectLegs, type LegCheck, type LegField } from "./inspectLegs";
 import { type LegDraft, routeName } from "./journeyDraft";
@@ -20,7 +20,7 @@ export type JourneyWindowProps = {
 };
 
 export const journeyOf = (trip: Trip, legs: { id: string }[]) =>
-  journeysFor(trip).find((journey) => journey.legs.some((l) => legs.some((leg) => leg.id === l.id)));
+  trip.journeys.find((journey) => journey.legs.some((l) => legs.some((leg) => leg.id === l.id)));
 
 export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDraft) {
   const { person, placed } = props;

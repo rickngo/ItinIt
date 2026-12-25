@@ -5,7 +5,7 @@
 1. Fetch origin, start from the latest `codex/beta` and follow the [release workflow](../AGENTS.md#release-workflow). Read the relevant installed Next.js guides before writing code.
 2. Read the [product context](../PRODUCT.md), the [brief](first-release.md), the [glossary](../GLOSSARY.md) and the [design rules](../DESIGN.md). If they disagree, the user’s explicit decisions win, including keeping things simple. Leave open decisions visible.
 3. Run the planner with the [fictional Kyoto trip](../lib/sampleTrip.ts) and note how it behaves before the change. The [README](../README.md) and [cloud setup](cloud.md) say how.
-4. Keep one shared source of trip data. Normalize, validate references and read older data in [lib/model](../lib/model/index.ts). Apply edits and resolve concurrent changes in [lib/planning](../lib/planning/index.ts). The [code map](code-map.md) shows the rest. For a new saved field, also check [lib/cloud.ts](../lib/cloud.ts), the application routes and the Supabase migrations. Keep per-traveler view preferences out of public trip data.
+4. Keep one shared source of trip data. Normalize and validate references in [lib/model](../lib/model/index.ts). Apply edits and resolve concurrent changes in [lib/planning](../lib/planning/index.ts). The [code map](code-map.md) shows the rest. For a new saved field, also check [lib/cloud](../lib/cloud/index.ts), the application routes and the Supabase migrations. Keep per-traveler view preferences out of public trip data.
 
 ## Verify and hand off
 

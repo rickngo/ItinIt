@@ -22,7 +22,7 @@ const walks = (trip: Trip) => agendaItems(trip).filter((item) => item.title === 
 test("a quick item keeps its mark while it moves, and goes with its place on the itinerary", () => {
   const trip = quick(lisbon("Quick"));
   const [walk] = walks(trip);
-  const moved = moveEntry(trip, walk!.id, second, "12:00");
+  const moved = moveEntry(trip, walk!.id, { date: second, time: "12:00" });
   const anytime = applyItem(moved, { ...walks(moved)[0]!, time: null, endTime: null, kind: "idea" });
   expect(walks(anytime)).toMatchObject([{ kind: "idea", date: second, itineraryOnly: true }]);
   for (const planned of [trip, moved, anytime]) {

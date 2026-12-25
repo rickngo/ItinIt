@@ -10,6 +10,7 @@ import { panelCover } from "./agendaViewport";
 import type { AgendaState } from "./useAgenda";
 import { useLiftScroll } from "./useLiftScroll";
 import type { OpenSplit } from "./useSeparatePlans";
+import { windowInFront } from "../ui/openWindows";
 
 const narrowestPlan = 130 + splitEdge;
 
@@ -71,12 +72,7 @@ export function SplitCard({
       if (!onCard) onClose(false);
     }
     function escape(event: KeyboardEvent) {
-      if (
-        event.key !== "Escape" ||
-        event.defaultPrevented ||
-        document.querySelector("dialog[open], :popover-open")
-      )
-        return;
+      if (event.key !== "Escape" || event.defaultPrevented || windowInFront()) return;
       event.preventDefault();
       onClose(true);
     }

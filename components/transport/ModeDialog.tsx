@@ -2,38 +2,32 @@ import { useState } from "react";
 import { newRow, type SavedActivity, type Trip } from "@/lib/model";
 import { Dialog } from "../ui/Dialog";
 import { subcategories, transportPresets } from "../ui/itemIcons";
+import { useTask } from "../ui/useTask";
 
 export default function ModeDialog({
   mode,
   trip,
-  busy,
   close,
   save,
 }: {
   mode?: SavedActivity;
   trip: Trip;
-  busy: boolean;
   close: () => void;
   save: (mode: SavedActivity, remove: boolean) => Promise<void>;
 }) {
   const [value, set] = useState<SavedActivity>(
     () => mode ?? { ...newRow(trip), kind: "transport", name: "", regionId: null },
   );
-  const [error, fail] = useState("");
+  const { busy, error, run } = useTask();
   const [remove, confirm] = useState(false);
-  async function submit() {
-    try {
-      if (
-        !remove &&
-        transportPresets.some(([name]) => name.toLowerCase() === value.name.trim().toLowerCase())
-      )
+  const submit = () =>
+    run(async () => {
+      const name = value.name.trim().toLowerCase();
+      if (!remove && transportPresets.some(([preset]) => preset.toLowerCase() === name))
         throw Error("This mode is already available.");
       await save(value, remove);
       close();
-    } catch (e) {
-      fail((e as Error).message);
-    }
-  }
+    });
   return (
     <Dialog title={mode ? "Edit transport mode" : "New transport mode"} onClose={close}>
       <form

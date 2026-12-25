@@ -11,8 +11,9 @@ import {
 } from "@/lib/model";
 import type { LegPlan } from "@/lib/planning";
 import { isTimeZone } from "@/lib/timeZones";
+import { message } from "../ui/message";
 import { readTicket } from "../visits/TicketTimes";
-import { airportCode, type LegDraft } from "./journeyDraft";
+import { airportCode, hasSeat, type LegDraft } from "./journeyDraft";
 
 export type LegField =
   | "from"
@@ -38,7 +39,7 @@ function blame<T>(field: LegField, read: () => T): T {
   try {
     return read();
   } catch (e) {
-    throw new LegError((e as Error).message, field);
+    throw new LegError(message(e), field);
   }
 }
 
@@ -120,7 +121,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
           airportCode(l.from) ? "to" : "from",
         );
     } catch (e) {
-      error = (e as Error).message;
+      error = message(e);
       field = e instanceof LegError ? e.field : undefined;
     }
     previous = time;
@@ -133,7 +134,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       mode: l.mode,
       booked: l.booked,
       service: walk ? undefined : l.service,
-      seat: ["Train", "Bus", "Flight", "Ferry"].includes(l.mode.subcategory ?? "") ? l.seat : undefined,
+      seat: hasSeat(l.mode.subcategory) ? l.seat : undefined,
       notes: l.notes,
       reference: l.reference,
       time,
@@ -157,7 +158,7 @@ function defaultPassengers(t: Trip, person?: string, departure?: TimeRange["star
       Date.parse(s.time.end.instant) > Date.parse(departure.instant),
   );
   const path = split && pathFor(split, person);
-  return path?.travelerIds.length ? path.travelerIds : undefined;
+  return path?.travelerIds;
 }
 
 export type LegCheck = ReturnType<typeof inspectLegs>[number];

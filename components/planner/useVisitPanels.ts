@@ -96,6 +96,7 @@ export function useVisitPanels(tripId: string) {
   function update(editor: VisitEditor, changes: Partial<VisitEditor>) {
     setSessions((all) => all.map((s) => (same(s, editor) ? { ...s, ...changes, dirty: true } : s)));
   }
+  const touch = (editor: VisitEditor) => update(editor, {});
   function revise(editor: VisitEditor, change: (draft: ItemDraft) => ItemDraft) {
     setSessions((all) =>
       all.map((s) => (same(s, editor) ? { ...s, initial: change(s.initial), dirty: true } : s)),
@@ -107,9 +108,12 @@ export function useVisitPanels(tripId: string) {
     );
   }
   function discard(editor: VisitEditor) {
+    sent(editor);
+    deselect(editor);
+  }
+  // Its form is already out of sight, so whatever opened since stays open.
+  function sent(editor: VisitEditor) {
     setSessions((all) => all.filter((s) => !same(s, editor)));
-    // A form that was already out of sight leaves the open panel alone.
-    if (!editor.saving) deselect(editor);
   }
   function send(editor: VisitEditor) {
     update(editor, { saving: true, failed: false });
@@ -133,9 +137,11 @@ export function useVisitPanels(tripId: string) {
     settled,
     visit,
     update,
+    touch,
     revise,
     discard,
     send,
+    sent,
     bringBack,
   };
 }

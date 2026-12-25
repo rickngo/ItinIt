@@ -118,10 +118,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   const attendance = new Map(t.visits.map((v) => [v.id, attendees(t, v, visitPaths.get(v.id))]));
   const visibleVisits = travelerId
     ? t.visits.filter(
-        (v) =>
-          (!visitPaths.has(v.id) && !individual.has(v.id)) ||
-          visitPaths.get(v.id)?.id === travelerId ||
-          attendance.get(v.id)!.includes(travelerId),
+        (v) => (!visitPaths.has(v.id) && !individual.has(v.id)) || attendance.get(v.id)!.includes(travelerId),
       )
     : t.visits;
   // Transport of their own changes the instant of a flexible local visit for
@@ -145,8 +142,6 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     }
     return schedule;
   }
-  // Plans saved before all transport changed the clock can still have another zone.
-  const together = onOneClock(shared);
   const projected = new Map(
     [...clocks]
       .filter(([person]) => !travelerId || person === travelerId)
@@ -170,9 +165,10 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
       : projected.size
         ? attendance.get(a.id)!.filter((id) => attendance.get(b.id)!.includes(id))
         : [];
-    return (common.length ? common : [undefined]).some((person) => {
-      const times = (person && projected.get(person)) || together;
-      return overlaps(times.get(a.id) ?? a.time, times.get(b.id) ?? b.time);
+    if (!common.length) return overlaps(a.time, b.time);
+    return common.some((person) => {
+      const times = projected.get(person);
+      return overlaps(times?.get(a.id) ?? a.time, times?.get(b.id) ?? b.time);
     });
   }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
@@ -206,8 +202,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
         o.parentId !== v.id &&
         ((!path && !individual.has(v.id)) ||
           (!otherPath && !individual.has(o.id)) ||
-          attendeeIds.some((id) => attendance.get(o.id)!.includes(id)) ||
-          (!attendeeIds.length && path && path.id === otherPath?.id)) &&
+          attendeeIds.some((id) => attendance.get(o.id)!.includes(id))) &&
         visitsOverlap(o, v)
       );
     });

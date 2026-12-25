@@ -1,19 +1,12 @@
-import {
-  type FocusEvent,
-  type PointerEvent,
-  useEffectEvent,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type FocusEvent, type PointerEvent, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { matchType } from "../ui/ExpandingNames";
+import { useAnchor } from "../ui/useAnchor";
 
 const edge = 12;
 const nameInset = 13;
 
 export function useDayWindow(names: string[]) {
-  const id = "day-places-" + useId().replace(/\W/g, "");
+  const id = useAnchor("day-places");
   const [view, setView] = useState<"names" | "agenda">();
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement | null>(null);

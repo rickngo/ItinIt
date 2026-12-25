@@ -54,8 +54,3 @@ export function focusBefore(before: HTMLElement | null) {
   const target = before?.isConnected ? before : entry && find(named("ag-entry", entry) + " button");
   (target || find("[role=tab][aria-selected=true]"))?.focus({ preventScroll: true });
 }
-
-export function closeOpenPanel() {
-  if (find("dialog[open], :popover-open")) return;
-  find('.activity-panel:not([hidden]) [aria-label="Close panel"]:enabled')?.click();
-}

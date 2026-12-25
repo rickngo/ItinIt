@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { copyTrip } from "../trips";
-import { database, email, invite, row, rpc, uid } from "../cloudFixture";
+import { invite, row, rpc, uid } from "../cloudFixture";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { addTravelers, deleteTraveler, planSeparately } from "../../lib/planning";
 import { itineraryNames, makeRange, newRow, type Trip } from "../../lib/model";
@@ -18,30 +18,6 @@ async function setup(t: Trip, ...editors: number[]) {
   for (const n of editors) await invite(1, t.id, n);
   return t;
 }
-test("upgrades only valid legacy membership without touching traveler assignments", async () => {
-  const old = await database();
-  try {
-    const trip = fixture([]);
-    const members = [2, 3].map((n) => ({ ...newRow(trip, "member-" + uid(n)), name: "Guest " + n }));
-    trip.travelers.push(...members);
-    trip.stays[0].travelerIds = members.map((t) => t.id);
-    await old.rpc(1, "save_trip", trip, null);
-    await old.rpc(1, "invite_editor", trip.id, email(2));
-    const before = (await old.rpc(2, "load_trips"))[0];
-    await old.upgrade();
-    const after = (await old.rpc(2, "load_trips"))[0];
-    expect(after.trip).toEqual(before.trip);
-    expect(after.access).toEqual({
-      linkedIds: [owner, members[0].id],
-      selfId: members[0].id,
-      prompt: false,
-    });
-    expect((await old.rpc(1, "load_trips"))[0].access.selfId).toBe(owner);
-  } finally {
-    await old.close();
-  }
-});
-
 test("first claim wins and failed switches, unlinking, revocation and reclaiming are trip scoped", async () => {
   const trip = await setup(fixture(), 2, 3);
   const other = await setup(fixture(), 2);
@@ -69,7 +45,7 @@ test("first claim wins and failed switches, unlinking, revocation and reclaiming
   await change(winner, 5, "unlink", "Johnny");
   await change(loser, 6, "claim", "Johnny");
   await rpc(2, "change_traveler", other.id, 1, "claim", "John");
-  await rpc(1, "remove_editor", trip.id, email(loser));
+  await rpc(1, "remove_editor", trip.id, uid(loser));
   expect(await row(loser, trip.id)).toBeUndefined();
   await expect(change(loser, 8, "claim", "Amy")).rejects.toThrow(/access/);
   expect((await row(1, trip.id)).access.linkedIds).toEqual([owner]);
@@ -110,13 +86,11 @@ test("creator, retries and concurrent identical names stay distinct with a split
       keepBookings: true,
     }),
     2,
-    3,
-    4,
-    5,
   );
   await row(2, t.id);
   const before = await rpc(2, "change_traveler", t.id, 1, "claim", "Amy");
-  await Promise.all([row(3, t.id), row(3, t.id), row(4, t.id), row(5, t.id)]);
+  const token = await rpc(1, "change_invite_link", t.id, "create");
+  await Promise.all([3, 3, 4, 5].map((n) => rpc(n, "join_trip", token)));
   const current = await row(3, t.id);
   expect(current.trip.travelers.map((r: { name: string }) => r.name)).toEqual([
     "Kai",
@@ -143,46 +117,14 @@ test("creator, retries and concurrent identical names stay distinct with a split
   expect(current.trip.stays).toEqual(before.trip.stays);
   expect(current.trip.visits).toEqual(before.trip.visits);
   expect((await row(1, t.id)).members).toHaveLength(5);
-  const token = await rpc(1, "enable_link", t.id);
-  expect(JSON.stringify(await rpc(0, "read_link", token))).not.toMatch(
+  const view = await rpc(1, "change_view_link", t.id, "create");
+  expect(JSON.stringify(await rpc(0, "read_link", view))).not.toMatch(
     /@example|Alex|Kai|labels|members|automatic|Park|preferred|selfId|account_id/,
   );
 });
 
-test("migration keeps prior dismissals, deliberate unlinks and active associations unchanged", async () => {
-  const old = await database();
-  try {
-    await old.linksOnly();
-    const t = fixture([]);
-    await old.rpc(1, "save_trip", t, null);
-    for (const n of [2, 3]) {
-      await old.rpc(1, "invite_editor", t.id, email(n));
-      await old.rpc(n, "load_trips");
-    }
-    await old.rpc(1, "change_traveler", t.id, 1, "unlink", owner);
-    const before = (await old.rpc(1, "load_trips"))[0];
-    const linked = fixture(["Amy"]);
-    await old.rpc(1, "save_trip", linked, null);
-    await old.rpc(1, "invite_editor", linked.id, email(2));
-    await old.rpc(2, "load_trips");
-    const claimed = await old.rpc(2, "change_traveler", linked.id, 1, "claim", "Amy");
-    await old.joining();
-    const migrated = (await old.rpc(2, "load_trips")).find((r) => r.trip.id === linked.id)!;
-    expect(migrated.trip).toEqual(claimed.trip);
-    expect(migrated.access).toEqual(claimed.access);
-    expect(migrated.revision).toEqual(claimed.revision);
-    for (const n of [1, 2, 3]) {
-      const after = (await old.rpc(n, "load_trips"))[0];
-      expect(after.trip).toEqual(before.trip);
-      expect(after.access).toEqual({ prompt: false, linkedIds: [], selfId: null });
-    }
-  } finally {
-    await old.close();
-  }
-});
-
 test("owner correction is atomic and limited to accepted accounts and this trip", async () => {
-  const t = await setup(fixture(), 2, 3, 4);
+  const t = await setup(fixture(), 2, 3);
   const other = await setup(fixture(), 2);
   await row(2, t.id);
   await row(3, t.id);
@@ -203,7 +145,7 @@ test("owner correction is atomic and limited to accepted accounts and this trip"
   expect((await row(3, t.id)).access).toMatchObject({ selfId: null, prompt: false });
   expect((await row(2, t.id)).access.selfId).toBe("Johnny");
   expect((await row(2, other.id)).access.selfId).toBeNull();
-  await rpc(1, "remove_editor", t.id, email(3));
+  await rpc(1, "remove_editor", t.id, uid(3));
   await expect(link(1, 3, 4)).rejects.toThrow(/current trip/);
   expect((await row(2, t.id)).access.selfId).toBe("Johnny");
 });

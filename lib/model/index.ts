@@ -5,7 +5,7 @@ export {
   differentStayDates,
   staysFor,
   savedActivities,
-  savedTransportModes,
+  transportModes,
   emptyTrip,
   newRow,
 } from "./trip";
@@ -22,6 +22,7 @@ export {
   type Route,
   accountName,
   type AccountName,
+  travelerAccess,
   workspaceIdentity,
   type WorkspaceIdentity,
   type TravelerAccess,
@@ -84,7 +85,7 @@ export {
   bookingZoneKept,
   fixedByBooking,
 } from "./clock";
-export { journeysFor, journeyWith, transportLeg, pendingArrival } from "./journeys";
+export { journeysFor, transportLeg, pendingArrival } from "./journeys";
 export {
   activityVisit,
   areaLabel,
@@ -97,6 +98,6 @@ export {
   isTimed,
   itemTitle,
 } from "./items";
-export { SplitWindowError, validateTrip, isTrip } from "./validate";
-export { decodeTrip, encodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
+export { SplitWindowError, validateTrip } from "./validate";
+export { decodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
 export { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes, tripDays } from "./dates";

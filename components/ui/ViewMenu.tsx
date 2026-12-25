@@ -1,5 +1,6 @@
-import { type CSSProperties, type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { ChevronDown, LayoutGrid, List } from "lucide-react";
+import { useAnchor } from "./useAnchor";
 
 export function ViewMenu({
   label,
@@ -22,7 +23,7 @@ export function ViewMenu({
   menuClass?: string;
   children: ReactNode;
 }) {
-  const id = "view-menu-" + useId().replace(/\W/g, "");
+  const id = useAnchor("view-menu");
   const anchor = { "--menu-anchor": "--" + id } as CSSProperties;
   return (
     <>

@@ -57,19 +57,13 @@ export function durationLabel(minutes: number | "") {
     .filter(Boolean)
     .join(" ");
 }
-export function placementLabel(visit: PlacedActivity, range = false) {
-  return (
-    formatDate(visit.date, { month: "short", day: "numeric" }) +
-    " · " +
-    (visit.time
-      ? range
-        ? rangeLabel(timeMinutes(visit.time), timeMinutes(visit.endTime))
-        : formatTime(visit.time)
-      : visit.parentId
-        ? "Possible stop"
-        : "Anytime")
-  );
+export function placementTime(visit: PlacedActivity, range = false) {
+  if (!visit.time) return visit.parentId ? "Possible stop" : "Anytime";
+  return range ? rangeLabel(timeMinutes(visit.time), timeMinutes(visit.endTime)) : formatTime(visit.time);
 }
+
+export const placementLabel = (visit: PlacedActivity) =>
+  formatDate(visit.date, { month: "short", day: "numeric" }) + " · " + placementTime(visit);
 
 export function placedActivityIds(plan: PlacedActivity) {
   return (plan.kind === "visit" && plan.options?.map((o) => o.id)) || [plan.activityId];

@@ -1,3 +1,5 @@
+import { eraseStored, keepStored, readStored } from "./storage";
+
 // Each trip and section has its own address, such as /trips/<trip id>/activities.
 // The address gives no access. The database decides which trips an account can open.
 const sections = { agenda: "", activity: "/activities", hotel: "/stays", transport: "/transport" };
@@ -40,21 +42,11 @@ const returnable = (path: string) => !!placeAt(path) || !!inviteAt(path);
 
 export function rememberAddress() {
   const path = window.location.pathname;
-  if (!returnable(path)) return;
-  try {
-    sessionStorage.setItem(key, path);
-  } catch {
-    // Without storage, sign-in opens the last trip.
-  }
+  if (returnable(path)) keepStored(key, path, "session");
 }
 
 export function returnToAddress() {
-  try {
-    const path = sessionStorage.getItem(key) ?? "";
-    sessionStorage.removeItem(key);
-    if (returnable(path) && !returnable(window.location.pathname))
-      window.history.replaceState(null, "", path);
-  } catch {
-    // Nothing was remembered.
-  }
+  const path = readStored(key, "session") ?? "";
+  eraseStored(key, "session");
+  if (returnable(path) && !returnable(window.location.pathname)) window.history.replaceState(null, "", path);
 }

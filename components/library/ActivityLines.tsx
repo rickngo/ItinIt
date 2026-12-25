@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Clock3, ExternalLink, Globe, MapPin, StickyNote } from "lucide-react";
 import { areaLabel, type Category, formatTime } from "@/lib/model";
+import { isWebsite } from "@/lib/website";
 import { DetailLine, DetailWindow, type OpenWindow } from "../ui/DetailLine";
 import { Directions } from "../ui/Directions";
 import { ItemIcon } from "../ui/ItemIcon";
@@ -119,7 +120,7 @@ export function AddressLine({ details, window, disabled }: LineProps<"address">)
 
 export function WebsiteLine({ details, window, disabled }: LineProps<"website">) {
   const url = details.values.url.trim();
-  const works = URL.canParse(url) && /^https?:\/\//i.test(url);
+  const works = isWebsite(url);
   return (
     <DetailLine
       label="Website"

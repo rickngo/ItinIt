@@ -6,13 +6,13 @@ import { canUnplan } from "@/lib/planning";
 import { savedDetails } from "../library/activityDetails";
 import { EditProblem } from "../library/ActivityFields";
 import { NameHeading } from "../library/NameHeading";
-import { PanelHeader } from "../library/PanelHeader";
 import { useOpenWindow } from "../ui/DetailLine";
 import { lookOf } from "../ui/items";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { InsideQuestion } from "../visits/InsideQuestion";
 import { useParents } from "../visits/useParents";
 import { VisitLines, type VisitWindowName } from "../visits/VisitLines";
+import { EntryPanel } from "./EntryPanel";
 import type { Planner } from "./usePlanner";
 import type { PlacedTarget } from "./useVisitPanels";
 
@@ -71,105 +71,102 @@ export function PlacedPanel({
     else change({ ...entry, holds: undefined });
   }
   return (
-    <section
-      role="dialog"
-      aria-modal="false"
-      aria-label={title}
-      data-entry={id}
-      className="activity-panel visit-panel"
-    >
-      <PanelHeader
-        title={
-          <NameHeading
-            key={option?.id}
-            name={details?.values.title.trim() || title}
-            kind={activity && !quick ? activity.kind : lookOf(entry)}
-            subcategory={activity?.subcategory}
-            colors={colors}
-            disabled={disabled}
-            rename={
-              named
-                ? (name) => {
-                    if (details) details.change({ title: name });
-                    else if (name.trim()) change({ ...entry, title: name });
-                  }
-                : undefined
-            }
-          />
-        }
-        close={() => panels.switchTo()}
-        disabled={disabled}
-      />
-      <div className="form">
-        <div className="panel-inputs">
-          <VisitLines
-            trip={trip}
-            item={entry}
-            placed={entry}
-            details={quick ? undefined : details}
-            option={option?.id}
-            openOption={(next) => {
-              window.close();
-              openOption(next);
-            }}
-            travelerId={travelerId}
-            window={window}
-            unsaved={target.unsaved}
-            base={target.base}
-            disabled={disabled}
-            save={(item, base) =>
-              changeVisit(item, base, {
-                afterShown: window.close,
-                reopen: () => panels.switchTo({ kind: "placed", id, open: window.name, unsaved: item, base }),
-              })
-            }
-            act={change}
-            changeHolds={changeHolds}
-            renderInterest={renderInterest}
-            openEntry={edit}
-            addInside={() => add(entry.date, undefined, "activity", id)}
-            separate={(mode) => {
-              const split = trip.splits.find((s) =>
-                trip.visits.some((v) => v.id === id && timeOverlaps(s.time, v.time)),
-              );
-              show({ kind: "split", base: trip, fromVisit: id, mode, splitId: split?.id });
-            }}
-            keepQuick={() => void keepQuick(entry)}
-            remove={() => setRemoving(true)}
-          />
-        </div>
-        {activity && <EditProblem activity={activity} edits={edits} busy={disabled} />}
-      </div>
-      {emptying && (
-        <InsideQuestion
-          inside={inside}
-          close={() => setEmptying(false)}
-          answer={(answer) => {
-            setEmptying(false);
-            change({ ...entry, holds: undefined, inside: answer });
-          }}
+    <EntryPanel
+      planner={planner}
+      id={id}
+      label={title}
+      title={
+        <NameHeading
+          key={option?.id}
+          name={details?.values.title.trim() || title}
+          kind={activity && !quick ? activity.kind : lookOf(entry)}
+          subcategory={activity?.subcategory}
+          colors={colors}
+          disabled={disabled}
+          rename={
+            named
+              ? (name) => {
+                  if (details) details.change({ title: name });
+                  else if (name.trim()) change({ ...entry, title: name });
+                }
+              : undefined
+          }
         />
-      )}
-      {removing && (
-        <RemoveDialog
-          name={itemTitle(entry)}
-          verb={quick ? "Delete" : "Remove"}
-          busy={disabled}
-          close={() => setRemoving(false)}
-          remove={async () => {
-            // The panel leaves the screen while this saves, so its question goes first.
-            setRemoving(false);
-            await removeVisit(entry);
-          }}
-        >
-          {entry.kind === "visit" && entry.unusualAttendance && (
-            <p>Removes the linked visit for {travelerNames(trip, entry.attendeeIds, undefined, labels)}.</p>
+      }
+      problem={activity && <EditProblem activity={activity} edits={edits} busy={disabled} />}
+      beside={
+        <>
+          {" "}
+          {emptying && (
+            <InsideQuestion
+              inside={inside}
+              close={() => setEmptying(false)}
+              answer={(answer) => {
+                setEmptying(false);
+                change({ ...entry, holds: undefined, inside: answer });
+              }}
+            />
           )}
-          {inside.length > 0 && <p>The activities inside stay on the calendar.</p>}
-          {quick && <p>It isn’t saved anywhere else.</p>}
-          {entry.booked && <p>Your booking won’t be canceled.</p>}
-        </RemoveDialog>
-      )}
-    </section>
+          {removing && (
+            <RemoveDialog
+              name={itemTitle(entry)}
+              verb={quick ? "Delete" : "Remove"}
+              busy={disabled}
+              close={() => setRemoving(false)}
+              remove={async () => {
+                // The panel leaves the screen while this saves, so its question goes first.
+                setRemoving(false);
+                await removeVisit(entry);
+              }}
+            >
+              {entry.kind === "visit" && entry.unusualAttendance && (
+                <p>
+                  Removes the linked visit for {travelerNames(trip, entry.attendeeIds, undefined, labels)}.
+                </p>
+              )}
+              {inside.length > 0 && <p>The activities inside stay on the calendar.</p>}
+              {quick && <p>It isn’t saved anywhere else.</p>}
+              {entry.booked && <p>Your booking won’t be canceled.</p>}
+            </RemoveDialog>
+          )}
+        </>
+      }
+    >
+      <VisitLines
+        trip={trip}
+        item={entry}
+        placed={entry}
+        details={quick ? undefined : details}
+        option={option?.id}
+        openOption={(next) => {
+          window.close();
+          openOption(next);
+        }}
+        travelerId={travelerId}
+        window={window}
+        unsaved={target.unsaved}
+        base={target.base}
+        disabled={disabled}
+        save={(item, base) =>
+          changeVisit(item, base, {
+            afterShown: window.close,
+            reopen: () => panels.switchTo({ kind: "placed", id, open: window.name, unsaved: item, base }),
+          })
+        }
+        act={change}
+        changeHolds={changeHolds}
+        renderInterest={renderInterest}
+        openEntry={edit}
+        addInside={() => add(entry.date, undefined, "activity", id)}
+        separate={(mode) => {
+          const split = trip.splits.find((s) =>
+            trip.visits.some((v) => v.id === id && timeOverlaps(s.time, v.time)),
+          );
+          show({ kind: "split", base: trip, fromVisit: id, mode, splitId: split?.id });
+        }}
+        keepQuick={() => void keepQuick(entry)}
+        remove={() => setRemoving(true)}
+      />
+    </EntryPanel>
   );
 }

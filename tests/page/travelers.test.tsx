@@ -326,7 +326,7 @@ test("a view link calls separate groups A and B, and shows each its own day", as
       },
     ),
   );
-  await visitLink(await rpc(person.n, "enable_link", person.id));
+  await visitLink((await rpc(person.n, "change_view_link", person.id, "create"))!);
   const temple = () => screen.queryAllByText("Kiyomizu-dera").length;
   await click(/^Separate plans for Group A/);
   await click("Group B");

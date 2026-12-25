@@ -43,19 +43,12 @@ function clockOf(journeys: Arrival[][], timeZone: string): TravelClock {
   return { first: changes[0]?.from ?? timeZone, changes };
 }
 
-/** Transport saved before journeys existed. Everyone is on it. */
-function standalone(trip: Trip, linked: { id: string }[]) {
-  const known = new Set(linked.map((l) => l.id));
-  return trip.visits.filter((v) => v.route && v.plan.kind === "activity" && !known.has(v.id));
-}
-
 export function travelClock(trip: Trip, person?: string, without?: ReadonlySet<string>): TravelClock {
   const counts = ({ id, travelerIds }: JourneyLeg) =>
     !without?.has(id) && (!travelerIds || (!!person && travelerIds.includes(person)));
   const read = (legs: JourneyLeg[]) => legs.map((link) => arrivalOf(trip, link, counts(link)));
-  const linked = trip.journeys.flatMap((j) => j.legs);
   return clockOf(
-    [...trip.journeys.map((j) => read(j.legs)), ...standalone(trip, linked).map((v) => read([{ id: v.id }]))],
+    trip.journeys.map((j) => read(j.legs)),
     trip.timeZone,
   );
 }
@@ -73,10 +66,7 @@ export function sharedClock(trip: Trip, journeys: SharedLeg[][]): TravelClock {
     return shown.has(id) ? [arrivalOf(trip, { id }, counts)] : [];
   };
   return clockOf(
-    [
-      ...journeys.map((legs) => legs.flatMap(read)),
-      ...standalone(trip, journeys.flat()).map((v) => [arrivalOf(trip, { id: v.id }, true)]),
-    ],
+    journeys.map((legs) => legs.flatMap(read)),
     trip.timeZone,
   );
 }
@@ -127,7 +117,7 @@ export function clocksDiffer(instant: string, a: string, b: string) {
   return one!.date !== other!.date || one!.time !== other!.time;
 }
 
-/** Whether a reservation holds on to its own zone. In earlier trips only a different zone tells. */
+/** Whether a reservation holds on to its own zone, chosen or left behind when its visit moved to another. */
 export function bookingZoneKept(
   visit: TimedVisit,
   { zoneChosen, ticketTime }: TimedVisit["bookings"][number],

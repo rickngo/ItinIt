@@ -2,9 +2,7 @@ import { expect, test } from "vitest";
 import { copyTrip } from "../trips";
 import {
   agendaItems,
-  decodeTrip,
   emptyTrip,
-  journeysFor,
   makeRange,
   newRow,
   ticketEndpoint,
@@ -62,7 +60,7 @@ test("requires a single overnight leg, preserves overrides, and rejects broken o
   );
   expect(() => saveJourney(saved, saved.journeys[0], [full, second])).toThrow(/before/);
   expect(() => saveJourney(t, undefined, [{ ...first, travelerIds: ["missing"] }])).toThrow(/who’s on this/);
-  const moved = moveEntry(saved, "two", "2027-04-06", "04:00");
+  const moved = moveEntry(saved, "two", { date: "2027-04-06", time: "04:00" });
   const other = saveJourney(saved, saved.journeys[0], [{ ...first, notes: "private" }, second]);
   expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/Someone else changed/);
   const bad = structuredClone(saved);
@@ -124,19 +122,6 @@ test("clocks follow only the passenger through the date line and each connecting
   ]);
   expect(travelClock(edited, "maya").changes).toMatchObject([{ timed: false }, { timed: false }]);
   expect(agendaItems(edited, "maya")).toHaveLength(0);
-});
-
-test("reads standalone legacy routes and custom modes without altering the ticket", () => {
-  const t = trip();
-  const planned = saveJourney(t, undefined, [
-    { ...train(t, "legacy", "09:00", "10:00"), booked: true, reference: "DEMO" },
-  ]);
-  const legacy = decodeTrip({ ...planned, journeys: [] });
-  const j = journeysFor(legacy)[0];
-  const moved = moveEntry(legacy, "legacy", date, "12:00");
-  const l = transportLeg(moved, j.legs[0]);
-  expect(l.booking?.reference).toBe("DEMO");
-  expect(l.ticket?.start.instant).toBe(ticketEndpoint(date, "09:00", t.timeZone).instant);
 });
 
 test("names the field that keeps a leg from being saved", () => {

@@ -9,6 +9,7 @@ import {
   openAccount,
   watchTrips,
 } from "@/lib/cloud";
+import type { AccountSettings } from "@/lib/accountSettings";
 import { eraseOffline, type OfflineCopy, readOffline } from "@/lib/offline";
 import { message } from "../ui/message";
 import { usePhotos } from "./usePhotos";
@@ -125,9 +126,10 @@ export function useTrips() {
     if (!accountId) return;
     const stop = watchTrips(
       accountId,
-      ({ event, trip, revision }) => {
-        if (event === "photo") return setPhotoSignal((n) => n + 1);
-        if (event === "interest") return setInterestSignal((n) => n + 1);
+      (signal) => {
+        if (signal.event === "photo") return setPhotoSignal((n) => n + 1);
+        if (signal.event === "interest") return setInterestSignal((n) => n + 1);
+        const { trip, revision } = signal;
         // Our own saves come back too. Only load what we don't have.
         if (lock.current && revision !== null)
           return void heard.current.set(trip, Math.max(revision, heard.current.get(trip) ?? 0));
@@ -173,6 +175,7 @@ export function useTrips() {
   return {
     account,
     setAccount,
+    keepSettings: (settings: AccountSettings) => setAccount((current) => current && { ...current, settings }),
     trips,
     setTrips,
     unreadable,

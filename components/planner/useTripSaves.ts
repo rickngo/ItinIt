@@ -3,7 +3,7 @@ import {
   changeCloudTraveler,
   CloudConflictError,
   type CloudTrip,
-  getWarningPreference,
+  saveAccountSettings,
   saveCloudTrip,
   TripAccessError,
 } from "@/lib/cloud";
@@ -153,7 +153,8 @@ export function useTripSaves({
   async function commitEdit(next: Trip, base: Trip, { adjust, ...options }: CommitOptions = {}) {
     validateTrip(next);
     for (const question of editQuestions(base, next, { labels, selfId: identity })) {
-      if (question.kind === "parent" && !question.changes.length && (await getWarningPreference())) continue;
+      if (question.kind === "parent" && !question.changes.length && store.account?.settings.skipParentWarning)
+        continue;
       const reply = await ask(question);
       if (reply === "adjust" && question.kind === "overlap") adjust?.(question.visit);
       if (reply !== "confirm") return false;
@@ -161,6 +162,9 @@ export function useTripSaves({
     return settle(next, base, options);
   }
 
-  return { persist, settle, commitEdit, asking, answer, clash, failedEdit };
+  const skipParentWarning = async () =>
+    store.keepSettings(await saveAccountSettings({ skipParentWarning: true }));
+
+  return { persist, settle, commitEdit, asking, answer, skipParentWarning, clash, failedEdit };
 }
 export type TripSaves = ReturnType<typeof useTripSaves>;

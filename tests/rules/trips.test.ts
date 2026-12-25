@@ -3,8 +3,6 @@ import {
   clockFields,
   addDays,
   emptyTrip,
-  encodeTrip,
-  decodeSharedTrip,
   decodeTrip,
   validateTrip,
   agendaItems,
@@ -15,7 +13,6 @@ import {
 } from "../../lib/model";
 import { moveEntry, mergeEdit, applyItem, deleteEntry, updateTripDetails } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { withOutings } from "../trips";
 
 const notes = "Meet by the entrance";
 function booked(timeZone: string, visits: [string, string, string, string, string][]) {
@@ -55,8 +52,8 @@ const { startDate, endDate, timeZone } = spring();
 
 test("independent schedule edits merge and a stale edit of the same visit gets rejected", () => {
   const base = spring();
-  const a = moveEntry(base, "tea", "2027-04-07", "10:00");
-  const b = moveEntry(base, "museum", "2027-04-08", "15:00");
+  const a = moveEntry(base, "tea", { date: "2027-04-07", time: "10:00" });
+  const b = moveEntry(base, "museum", { date: "2027-04-08", time: "15:00" });
   const first = mergeEdit(base, a, base);
   const both = mergeEdit(base, b, first);
   expect(both.visits.map((v) => clockFields(v.time).date)).toEqual(["2027-04-07", "2027-04-08"]);
@@ -74,22 +71,20 @@ test("a date-only visit edit preserves elapsed duration across daylight saving",
   });
 });
 
-test("opens trips saved before separate plans existed and preserves path membership through visit edits", () => {
+test("a visit stays in its separate plan through edits", () => {
   const trip = spring();
-  const { splits: _splits, travelers: _travelers, ...beforeSplits } = trip;
-  expect(decodeTrip(beforeSplits)).toEqual(trip);
-  trip.travelers.push({ ...newRow(trip, "guest"), name: "Guest" });
+  for (const name of ["guest", "friend"]) trip.travelers.push({ ...newRow(trip, name), name });
   trip.splits.push({
     ...newRow(trip, "afternoon"),
     title: "Afternoon",
     time: makeRange(startDate, "12:00", "18:00", timeZone),
     paths: [
       { id: "art", name: "Art", travelerIds: ["guest"], visitIds: ["tea"] },
-      { id: "walk", name: "Walk", travelerIds: [], visitIds: ["museum"] },
+      { id: "walk", name: "Walk", travelerIds: ["friend"], visitIds: ["museum"] },
     ],
   });
-  let next = moveEntry(trip, "tea", startDate, "14:00");
-  next = moveEntry(next, "museum", startDate, "14:00");
+  let next = moveEntry(trip, "tea", { date: startDate, time: "14:00" });
+  next = moveEntry(next, "museum", { date: startDate, time: "14:00" });
   validateTrip(next);
   expect(
     agendaItems(next)
@@ -97,14 +92,16 @@ test("opens trips saved before separate plans existed and preserves path members
       .map((i) => i.conflict),
   ).toEqual([false, false]);
   expect(agendaItems(next, "guest").map((i) => i.id)).toEqual(["tea"]);
-  const reassigned = moveEntry(next, "museum", startDate, "14:00", undefined, "art");
+  const reassigned = moveEntry(next, "museum", { date: startDate, time: "14:00", pathId: "art" });
   validateTrip(reassigned);
   expect(agendaItems(reassigned, "guest").every((i) => isTimed(i) && i.conflict)).toBe(true);
   expect(reassigned.splits[0].paths[1].visitIds).toEqual([]);
-  const repeat = moveEntry(next, trip.activities[0].id, startDate, "15:00", undefined, "art");
+  const repeat = moveEntry(next, trip.activities[0].id, { date: startDate, time: "15:00", pathId: "art" });
   validateTrip(repeat);
   expect(repeat.splits[0].paths[0].visitIds).toHaveLength(2);
-  expect(() => validateTrip(moveEntry(next, "tea", endDate, "14:00"))).toThrow(/split window/);
+  expect(() => validateTrip(moveEntry(next, "tea", { date: endDate, time: "14:00" }))).toThrow(
+    /split window/,
+  );
   const tea = agendaItems(next).find((i) => i.id === "tea")!;
   const shared = applyItem(next, { ...tea, pathId: null });
   validateTrip(shared);
@@ -118,7 +115,7 @@ test("a placement cannot overwrite research and an anytime note follows only tha
   const base = spring();
   const research = base.activities[0];
   research.notes = "Shared research";
-  const first = moveEntry(base, research.id, endDate);
+  const first = moveEntry(base, research.id, { date: endDate });
   const idea = agendaItems(first).find((v) => v.kind === "idea")!;
   expect(idea.notes).toBe("");
   const edited = applyItem(first, {
@@ -127,7 +124,7 @@ test("a placement cannot overwrite research and an anytime note follows only tha
     activityNotes: "Stale research",
     notes: "Bring the passes",
   });
-  const converted = moveEntry(decodeTrip(edited), idea.id, endDate, "11:00");
+  const converted = moveEntry(decodeTrip(edited), idea.id, { date: endDate, time: "11:00" });
   expect(converted.activities).toEqual(base.activities);
   expect(converted.visits.find((v) => v.id === idea.id)?.notes).toBe("Bring the passes");
   expect(converted.visits.find((v) => v.id === "tea")?.notes).toBe(notes);
@@ -136,8 +133,8 @@ test("a placement cannot overwrite research and an anytime note follows only tha
 test("moving a booking twice retains its first confirmed instant, reference and zone", () => {
   const trip = spring();
   trip.visits[0].bookings[0].reference = "FICTIONAL-42";
-  const first = moveEntry(trip, "tea", "2027-04-07", "11:30");
-  const second = moveEntry(first, "tea", "2027-04-08", "16:00");
+  const first = moveEntry(trip, "tea", { date: "2027-04-07", time: "11:30" });
+  const second = moveEntry(first, "tea", { date: "2027-04-08", time: "16:00" });
   expect(second.visits[0].bookings[0]).toMatchObject({
     ticketTime: trip.visits[0].time,
     reference: "FICTIONAL-42",
@@ -180,26 +177,6 @@ test("a trip that breaks a rule is refused, with a reason", () => {
   }
 });
 
-test("an outing saved before parent activities opens as one, with everything inside it", () => {
-  const trip = decodeTrip(withOutings(sampleTrip));
-  const parent = agendaItems(trip).find((item) => item.id === "explore-gion");
-  expect(parent).toMatchObject({
-    kind: "visit",
-    holds: true,
-    title: "Explore Gion",
-    region: "Kyoto",
-    category: "activity",
-    subcategory: "Sightseeing",
-    date: "2027-04-05",
-    time: "15:00",
-    endTime: "18:00",
-  });
-  const inside = agendaItems(trip).filter((item) => "parentId" in item && item.parentId === parent!.id);
-  expect(inside.map((item) => item.title).sort()).toEqual(["Matcha parfait", "Walk through Gion"]);
-  expect(decodeTrip(withOutings(sampleTrip))).toEqual(trip);
-  expect(decodeTrip(JSON.parse(JSON.stringify(encodeTrip(trip))))).toMatchObject(trip);
-});
-
 test("shorter or later dates never drop a plan", () => {
   const change = (startDate: string, endDate: string) =>
     updateTripDetails(sampleTrip, { ...sampleTrip, startDate, endDate });
@@ -207,13 +184,4 @@ test("shorter or later dates never drop a plan", () => {
   expect(() => change("2027-04-06", "2027-04-10")).toThrow(/outside|day suggestion|check-in/);
   const longer = change("2027-04-01", "2027-04-20");
   expect(longer).toEqual({ ...sampleTrip, startDate: "2027-04-01", endDate: "2027-04-20" });
-});
-
-test("activities saved as Heritage are sightseeing, in the group's trip and on the view link", () => {
-  const saved = JSON.parse(JSON.stringify(sampleTrip));
-  saved.activities[1].subcategory = "Heritage";
-  for (const trip of [decodeTrip(saved), decodeSharedTrip(saved).trip])
-    expect(trip.activities.map((activity) => activity.subcategory)).toEqual(
-      sampleTrip.activities.map((activity) => activity.subcategory),
-    );
 });

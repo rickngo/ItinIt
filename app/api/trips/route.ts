@@ -1,139 +1,126 @@
-import { createClient } from "@supabase/supabase-js";
-import { cloudConfigured, databaseMessage, supabaseKey, supabaseUrl } from "@/lib/cloud";
-import { decodeTrip, encodeTrip, newRow, travelerAction, validTravelerAccess, type Trip } from "@/lib/model";
+import type { PostgrestError } from "@supabase/supabase-js";
+import { z } from "zod";
+import { cloudConfigured } from "@/lib/cloud/config";
+import { databaseMessage } from "@/lib/cloud/errors";
+import { requestDatabase } from "@/lib/cloud/server";
+import { decodeTrip, newRow, travelerAction, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers, deleteTraveler, EditConflict, mergeEdit } from "@/lib/planning";
 
-function database(authorization: string) {
-  return createClient(supabaseUrl, supabaseKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-    global: { headers: { Authorization: authorization } },
-  });
+const trip = z.unknown().transform(decodeTrip);
+const edit = z.union([
+  z.object({ trip, revision: z.null() }),
+  z
+    .object({ trip, revision: z.int(), base: trip, reviewed: z.array(z.string()).optional() })
+    .refine((e) => e.base.id === e.trip.id),
+]);
+const travelerEdit = z.object({ id: z.string(), revision: z.int(), change: travelerAction });
+
+const refuse = (status: number, error: string) => Response.json({ error }, { status });
+const unavailable = () => refuse(403, "Trip access required.");
+
+function failed(error: PostgrestError, status: number) {
+  console.error(error);
+  return refuse(error.code === "42501" ? 403 : status, databaseMessage(error));
 }
 
-function failed(error: { code?: string; message: string }, status: number) {
-  console.error(error);
-  return Response.json({ error: databaseMessage(error) }, { status });
+function read<T>(schema: z.ZodType<T>, value: unknown) {
+  try {
+    return schema.safeParse(value).data;
+  } catch {
+    // Decoding a trip throws when its records don't fit together.
+  }
+}
+
+/** The database for whoever sent the request, or the response that turns them away. */
+function open(request: Request) {
+  if (!cloudConfigured) return refuse(503, "Cloud storage is not configured.");
+  const authorization = request.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) return refuse(401, "Sign in to save this trip.");
+  return requestDatabase(authorization);
 }
 
 export async function POST(request: Request) {
-  if (!cloudConfigured) return Response.json({ error: "Cloud storage is not configured." }, { status: 503 });
-  const authorization = request.headers.get("authorization");
-  if (!authorization?.startsWith("Bearer "))
-    return Response.json({ error: "Sign in to save this trip." }, { status: 401 });
-  const input = await request.json().catch(() => null);
-  if (request.method === "PATCH") return changeTraveler(database(authorization), input);
-  let next: Trip;
-  let base: Trip | undefined;
-  try {
-    if (input?.trip?.schemaVersion !== 2) throw Error();
-    next = decodeTrip(input.trip);
-    if (
-      input.reviewed !== undefined &&
-      (!Array.isArray(input.reviewed) || !input.reviewed.every((id: unknown) => typeof id === "string"))
-    )
-      throw Error();
-    if (input.revision !== null) {
-      if (input.base?.schemaVersion !== 2) throw Error();
-      base = decodeTrip(input.base);
-      if (base.id !== next.id) throw Error();
-    }
-  } catch {
-    return Response.json({ error: "Invalid edit. Check the trip and activity references." }, { status: 400 });
+  const db = open(request);
+  if (db instanceof Response) return db;
+  const input = read(edit, await request.json().catch(() => null));
+  if (!input) return refuse(400, "Invalid edit. Check the trip and activity references.");
+  const save = (next: Trip, revision: number | null) =>
+    db.rpc("itinit_save_trip", { p_trip: next, p_revision: revision });
+  if (input.revision === null) {
+    const { data, error } = await save(input.trip, null);
+    return error ? failed(error, error.code === "40001" ? 409 : 400) : Response.json(data);
   }
-  const db = database(authorization);
   for (let attempt = 0; attempt < 3; attempt++) {
-    let revision = null;
-    let trip = next;
-    if (base) {
-      const { data: latest, error } = await db.rpc("itinit_load_trip", { p_id: trip.id });
-      if (error) return failed(error, error.code === "42501" ? 403 : 502);
-      if (!latest) return Response.json({ error: "Trip access required." }, { status: 403 });
-      try {
-        trip = mergeEdit(base, trip, decodeTrip(latest.trip), input.reviewed);
-        revision = latest.revision;
-      } catch (e) {
-        return Response.json(
-          { error: e instanceof Error ? e.message : "Invalid edit." },
-          { status: e instanceof EditConflict ? 409 : 400 },
-        );
-      }
+    const { data: latest, error: unread } = await db.rpc("itinit_load_trip", { p_id: input.trip.id });
+    if (unread) return failed(unread, 502);
+    if (!latest) return unavailable();
+    let merged: Trip;
+    try {
+      merged = mergeEdit(input.base, input.trip, decodeTrip(latest.trip), input.reviewed);
+    } catch (e) {
+      return refuse(e instanceof EditConflict ? 409 : 400, e instanceof Error ? e.message : "Invalid edit.");
     }
-    const { data, error } = await db.rpc("itinit_save_trip", {
-      p_trip: encodeTrip(trip),
-      p_revision: revision,
-    });
+    const { data, error } = await save(merged, latest.revision);
     if (!error) return Response.json(data);
-    if (error.code === "40001" && revision !== null) continue;
-    return failed(error, error.code === "42501" ? 403 : error.code === "40001" ? 409 : 400);
+    if (error.code !== "40001") return failed(error, 400);
   }
-  return Response.json({ error: "The trip changed. Retry with the latest plan." }, { status: 409 });
+  return refuse(409, "The trip changed. Retry with the latest plan.");
 }
 
-export const PATCH = POST;
+type Change = { traveler: string | null; trip?: Trip };
 
-// A deletion is recomputed from the exact snapshot the editor reviewed. Never
-// accept a client-supplied replacement trip or silently rebase a decision.
-async function changeTraveler(
-  db: ReturnType<typeof database>,
-  input: { id?: unknown; revision?: unknown; change?: unknown } | null,
-) {
-  const change = travelerAction.safeParse(input?.change).data;
-  if (!input || typeof input.id !== "string" || !Number.isSafeInteger(input.revision) || !change)
-    return Response.json({ error: "Check the traveler request." }, { status: 400 });
+/** What the change does to the trip itself, worked out here and never taken from the request. */
+function applyChange(current: Trip, change: TravelerAction, linkedIds: string[]): Change {
+  if (change.action === "delete")
+    return {
+      traveler: change.id,
+      trip: deleteTraveler(current, change.id, change.confirmBookings, linkedIds),
+    };
+  if (change.action === "create") {
+    const guest = { ...newRow(current), name: change.name };
+    return { traveler: guest.id, trip: mergeEdit(current, addTravelers(current, [guest]), current) };
+  }
+  return { traveler: "id" in change ? change.id : null };
+}
+
+export async function PATCH(request: Request) {
+  const db = open(request);
+  if (db instanceof Response) return db;
+  const input = read(travelerEdit, await request.json().catch(() => null));
+  if (!input) return refuse(400, "Check the traveler request.");
+  const { id, revision, change } = input;
   const conflict = () =>
-    Response.json(
-      {
-        error: "The trip or traveler link changed. Review the latest travelers before trying again.",
-      },
-      { status: 409 },
-    );
-  let id = "id" in change ? change.id : null;
-  let trip: Trip | undefined;
-  if (change.action === "delete" || change.action === "create") {
-    const { data: row, error } = await db.rpc("itinit_load_trip", { p_id: input.id });
-    if (error || !row) return Response.json({ error: "Trip edit access required." }, { status: 403 });
-    if (row.revision !== input.revision) return conflict();
-    try {
-      const current = decodeTrip(row.trip);
-      if (!validTravelerAccess(current, row.access)) return conflict();
-      if (change.action === "delete") {
-        if (row.access.linkedIds.includes(change.id))
-          return Response.json({ error: "Unlink this traveler first." }, { status: 403 });
-        trip = deleteTraveler(current, change.id, change.confirmBookings, row.access.linkedIds);
-      } else {
-        const guest = { ...newRow(current), name: change.name };
-        id = guest.id;
-        trip = mergeEdit(current, addTravelers(current, [guest]), current);
-      }
-    } catch (e) {
-      return Response.json(
-        { error: e instanceof Error ? e.message : "Check the traveler details." },
-        { status: 400 },
-      );
-    }
+    refuse(409, "The trip or traveler link changed. Review the latest travelers before trying again.");
+  const { data: row, error: unread } = await db.rpc("itinit_load_trip", { p_id: id });
+  if (unread) return failed(unread, 502);
+  if (!row) return unavailable();
+  if (row.revision !== revision) return conflict();
+  const { linkedIds }: { linkedIds: string[] } = row.access;
+  if (change.action === "delete" && linkedIds.includes(change.id))
+    return refuse(403, "Unlink this traveler first.");
+  let next: Change;
+  try {
+    next = applyChange(decodeTrip(row.trip), change, linkedIds);
+  } catch (e) {
+    return refuse(400, e instanceof Error ? e.message : "Check the traveler details.");
   }
   const { data, error } =
     change.action === "assign"
       ? await db.rpc("itinit_assign_traveler", {
-          p_id: input.id,
-          p_revision: input.revision,
+          p_id: id,
+          p_revision: revision,
           p_traveler: change.id,
           p_account: change.account,
         })
       : await db.rpc("itinit_change_traveler", {
-          p_id: input.id,
-          p_revision: input.revision,
+          p_id: id,
+          p_revision: revision,
           p_action: change.action,
-          p_traveler: id,
+          p_traveler: next.traveler,
           p_from: change.action === "switch" ? change.from : null,
-          p_trip: trip ? encodeTrip(trip) : null,
+          p_trip: next.trip ?? null,
           p_confirm_bookings: change.action === "delete" && change.confirmBookings,
         });
   if (!error) return Response.json(data);
-  if (error.code === "40001") return conflict();
-  return failed(error, error.code === "42501" ? 403 : 400);
+  return error.code === "40001" ? conflict() : failed(error, 400);
 }

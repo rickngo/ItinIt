@@ -35,8 +35,11 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 18 | `202612240001_parent_activities` | Checks which visits are parents and what is inside them, and shows it on view links |
 | 19 | `202612240002_outings_to_parents` | Turns saved outings into parent activities. Apply it once the app that reads them is live |
 | 20 | `202612240003_quick_items` | Marks quick items on a view link, so that they are gray there too |
+| 21 | `202612250001_invite_by_link_only` | The invite link is the only way to add somebody |
+| 22 | `202612250002_flat_functions` | One function for each action, one set of checks for a trip, and saved trips in one format |
+| 23 | `202612250003_drop_replaced_functions` | Drops what only the app before migration 22 calls. Apply it once the app after it is live |
 
-Existing cloud trips upgrade on their next edit.
+`itinit_private.check_trip` holds the checks of a trip. A migration that adds a rule changes the check it belongs to, converts the trips already saved, and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
 ## Beta setup
 
@@ -75,17 +78,17 @@ The eleventh migration adds one read policy on `realtime.messages`. An account c
 
 ## Traveler identity and account linking
 
-The ninth migration keeps existing traveler IDs and assignments in place. It links a legacy `member-<uuid>` profile only for the current owner or an accepted editor on that trip. Names alone never establish an association. A suggestion in the joining prompt requires the person to choose it.
+A traveler is linked to an account only when its person chooses it, joins, or creates the trip, or when the owner corrects it. Names alone never establish an association. A suggestion in the joining prompt requires the person to choose it.
 
-The tenth migration leaves existing trip documents, profile IDs, decisions and account associations in place. New cloud trips link the creator on the initial save. A verified editor accepts a pending invitation during `itinit_load_trips`. Only that first acceptance can create a traveler automatically. The database locks the trip before the invitation, checks for unlinked profiles and, if there are none, creates and links a traveler in the same transaction. The new traveler joins the original group in each split. Existing assignments and reservations stay intact. **I'm just helping plan** releases the link while preserving the traveler and access. Reloading cannot recreate a link.
+New trips link the creator on the initial save. `itinit_join_trip` makes the account an editor. Only joining can create a traveler automatically: the database locks the trip, checks for unlinked profiles and, if there are none, creates and links a traveler in the same transaction. The new traveler joins the original group in each split. Existing assignments and reservations stay intact. **I'm just helping plan** releases the link while preserving the traveler and access. Reloading cannot recreate a link.
 
 `itinit_account_name` reads the caller's saved names or Google account defaults. `itinit_save_name` accepts changes only for the authenticated account at the reviewed name revision. A conflict shows the newer name and retains the draft. The private workspace supplies itinerary labels separately from the editable trip. Only the owner gets the accepted member list with account emails and the corresponding profile IDs. The public itinerary projection is unchanged.
 
-The private `traveler_links` table allows one traveler per account and one account per traveler on each trip. The private workspace returns linked traveler IDs, the caller’s own traveler ID and whether to offer a choice. The invitation records whether that choice is settled. Deferring or helping plan from the name list creates no traveler and suppresses further prompts. If deferral fails to save, the app remembers it for the session and offers a retry.
+The private `traveler_links` table allows one traveler per account and one account per traveler on each trip. The private workspace returns linked traveler IDs, the caller’s own traveler ID and whether to offer a choice. The editor’s row records whether that choice is settled. Deferring or helping plan from the name list creates no traveler and suppresses further prompts. If deferral fails to save, the app remembers it for the session and offers a retry.
 
 `PATCH /api/trips` accepts a traveler action. The server computes any roster changes from the reviewed revision. The database locks the trip, checks editor access and applies the decision in one transaction. A competing claim or an outdated switch requires a fresh choice. Only the linked person or owner may unlink. Removing editor access releases that person's link in the same transaction. No link changes another trip or grants access.
 
-For a correction, the owner reviews the affected profiles and accounts in **Manage travelers → Link an account**. The `itinit_assign_traveler` function checks ownership, trip revision, profile ID and current membership under the trip lock. Pending invitations are ineligible. It releases the two previous associations if necessary, then writes one new link. A stale decision must be reviewed again. No plans move and no sharing rights change.
+For a correction, the owner reviews the affected profiles and accounts in **Manage travelers → Link an account**. The `itinit_assign_traveler` function checks ownership, trip revision, profile ID and current membership under the trip lock. It releases the two previous associations if necessary, then writes one new link. A stale decision must be reviewed again. No plans move and no sharing rights change.
 
 Any editor can permanently remove an unlinked traveler after review. The server checks confirmed bookings and the database requires an override when affected. Shared records keep remaining participants and reservations. Only plans assigned exclusively to the departing person are removed. Ordinary saves cannot replace existing profiles or bring back a retired ID. Account decisions and permanent deletion never enter personal history.
 
@@ -101,7 +104,7 @@ On a public link, an undecided comparison exposes dates and a generated **Compar
 
 ## Transport and public links
 
-Each journey has an ID and revision in the trip document. Each scheduled leg links to one timed visit by ID. Until scheduled, the route, local days, zones and optional booking stay in private journey data. Setting or clearing times moves the details in one save and retains the leg ID. Older standalone transport visits remain readable without rewriting the trip. The API checks for concurrent changes across the journey and its linked visits before saving.
+Each journey has an ID and revision in the trip document. Each scheduled leg links to one timed visit by ID. Until scheduled, the route, local days, zones and optional booking stay in private journey data. Setting or clearing times moves the details in one save and retains the leg ID. The API checks for concurrent changes across the journey and its linked visits before saving.
 
 The database writer uses the existing membership and revision checks within the same transaction. It rejects duplicate legs, unknown modes or travelers and impossible connections. The public itinerary shows scheduled transport routes and times. It excludes unscheduled legs, passenger lists, notes, seat and service details, references and original tickets. Selecting passengers never grants access to a trip.
 

@@ -1,16 +1,15 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { POST } from "../../app/api/trips/route";
-import { agendaItems, decodeTrip, newId, newRow, type Trip } from "../../lib/model";
+import { PATCH, POST } from "../../app/api/trips/route";
+import { agendaItems, decodeSharedTrip, decodeTrip, newId, newRow, type Trip } from "../../lib/model";
 import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
-import { copyTrip, plan, withOutings } from "../trips";
+import { allApart, copyTrip, plan } from "../trips";
 
 const [owner, editor, stranger] = [21, 22, 23];
 let db: Awaited<ReturnType<typeof database>>;
 beforeAll(async () => {
   db = await database();
-  await db.upgrade();
 });
 afterAll(() => db.close());
 
@@ -51,12 +50,9 @@ test("a stranger gets nothing from a trip, and only its owner manages it", async
     () => ["change_traveler", id, revision, "claim", trip.travelers[0].id],
   ];
   const ownerOnly: typeof everyone = [
-    () => ["list_editors", id],
-    () => ["remove_editor", id, email(editor)],
+    () => ["remove_editor", id, uid(editor)],
     () => ["view_link", id],
-    () => ["enable_link", id],
-    () => ["reset_link", id],
-    () => ["revoke_link", id],
+    () => ["change_view_link", id, "create"],
     () => ["invite_link", id],
     () => ["change_invite_link", id, "create"],
     () => ["assign_traveler", id, revision, trip.travelers[0].id, uid(editor)],
@@ -67,8 +63,6 @@ test("a stranger gets nothing from a trip, and only its owner manages it", async
   for (const call of [...everyone, ...ownerOnly])
     for (const n of [0, stranger]) await expect(rpc(n, ...call()), call()[0]).rejects.toThrow();
   for (const call of ownerOnly) await expect(rpc(editor, ...call()), call()[0]).rejects.toThrow();
-  for (const n of [0, stranger, editor, owner])
-    await expect(rpc(n, "invite_editor", id, email(stranger))).rejects.toThrow(/permission denied/);
   expect((await row(owner, id)).revision).toBe(revision);
 });
 
@@ -104,8 +98,8 @@ test("a view link shows the plan and nothing private", async () => {
   } as const;
   stay.options = [{ activityId: stay.activityId, quote }, { activityId: other.id }];
   await shared(trip);
-  const link = await rpc(owner, "enable_link", trip.id);
-  const token = link.split("/").pop()!;
+  const link = await rpc(owner, "change_view_link", trip.id, "create");
+  const token = link!;
   const seen = await rpc(0, "read_link", token);
   const text = JSON.stringify(seen);
   expect(text).toContain("Morning coffee");
@@ -113,10 +107,10 @@ test("a view link shows the plan and nothing private", async () => {
     expect(text, hidden).not.toContain(hidden);
   expect(seen.visits.flatMap((v) => v.bookings)).toEqual([]);
 
-  const next = (await rpc(owner, "reset_link", trip.id)).split("/").pop()!;
+  const next = (await rpc(owner, "change_view_link", trip.id, "reset"))!;
   expect(await rpc(0, "read_link", token)).toBeNull();
   expect(await rpc(0, "read_link", next)).not.toBeNull();
-  await rpc(owner, "revoke_link", trip.id);
+  await rpc(owner, "change_view_link", trip.id, "off");
   expect(await rpc(0, "read_link", next)).toBeNull();
 });
 
@@ -125,7 +119,7 @@ test("two people save at once and both edits survive, exactly as each saw them",
   const { trip, revision } = await row(owner, id);
   const item = (title: string) => agendaItems(trip).find((i) => i.title === title)!;
   const mine = applyItem(trip, { ...item("Morning coffee"), notes: "By the window" });
-  const theirs = moveEntry(trip, item("Tea and wagashi").id, "2027-04-08", "15:00");
+  const theirs = moveEntry(trip, item("Tea and wagashi").id, { date: "2027-04-08", time: "15:00" });
   const replies = await Promise.all([
     save(owner, trip, mine, revision),
     save(editor, trip, theirs, revision),
@@ -169,7 +163,7 @@ test("the server refuses a traveler change without access, a confirmed booking o
   );
   const { revision } = await row(owner, id);
   const change = async (n: number, change: object, at = revision) => {
-    const response = await POST(
+    const response = await PATCH(
       new Request("http://itinit.test/api/trips", {
         method: "PATCH",
         headers: n ? { Authorization: "Bearer " + session(n).access_token } : {},
@@ -209,7 +203,7 @@ test("only a parent activity can hold others, and a view link shows what belongs
     await expect(rpc(owner, "save_trip", wrong, revision)).rejects.toThrow(/parent activity/);
   expect((await row(owner, id)).revision).toBe(revision);
 
-  const token = await rpc(owner, "enable_link", id);
+  const token = await rpc(owner, "change_view_link", id, "create");
   const seen = await rpc(0, "read_link", token);
   const visit = (key: string) => seen.visits.find((v: { id: string }) => v.id === key)!;
   expect(visit(parent.id).holds).toBe(true);
@@ -222,28 +216,136 @@ test("a view link says which visits are quick items, and nothing else new", asyn
   const { id } = await shared(
     copyTrip(plan(sampleTrip, "Pick up rental", day, "20:00", { itineraryOnly: true })),
   );
-  const seen = await rpc(0, "read_link", await rpc(owner, "enable_link", id));
-  const marked = decodeTrip(seen).activities.filter((a) => a.itineraryOnly);
+  const seen = await rpc(0, "read_link", await rpc(owner, "change_view_link", id, "create"));
+  const marked = decodeSharedTrip(seen).trip.activities.filter((a) => a.itineraryOnly);
   expect(marked.map((a) => a.name)).toEqual(["Pick up rental"]);
   expect(seen.activities.filter((a) => "itineraryOnly" in a)).toHaveLength(1);
 });
 
-test("a trip saved before any database change still opens after it", async () => {
-  const old = await database();
-  try {
-    const kept: Trip[] = [];
-    for (const { file, apply } of old.steps) {
-      const trip = JSON.parse(JSON.stringify(withOutings(sampleTrip)).replaceAll(sampleTrip.id, newId()));
-      await old.rpc(1, "save_trip", trip, null);
-      kept.push((await old.rpc(1, "load_trips")).find((r) => r.trip.id === trip.id)!.trip);
-      await apply();
-      const now = await old.rpc(1, "load_trips");
-      for (const before of kept) {
-        const after = now.find((r) => r.trip.id === before.id)!.trip;
-        expect(decodeTrip(after), file).toEqual(decodeTrip(before));
-      }
-    }
-  } finally {
-    await old.close();
+const oldRides = [
+  { name: "Train to Arashiyama", address: "Kyoto Station" },
+  { name: "Tram to the gardens", address: "Arashiyama" },
+];
+
+/** The sample as it was saved while a ride was an activity of its own, and activities had categories. */
+function earlierFormat() {
+  const trip = copyTrip(sampleTrip);
+  const rides = trip.visits.filter((v) => v.route);
+  rides.forEach((ride, i) => {
+    const id = "old-ride-" + i;
+    delete ride.route;
+    delete ride.time.start.localZone;
+    ride.plan = { kind: "activity", activityId: id };
+    const mode = { kind: "transport" as const, subcategory: "Train", regionId: null, notes: "", website: "" };
+    trip.activities.push({ ...newRow(trip, id), ...mode, ...oldRides[i]! });
+  });
+  trip.journeys = [];
+  trip.activities = trip.activities.filter((a) => a.name !== "Train");
+  trip.activities[0]!.subcategory = "Heritage";
+  return {
+    trip,
+    saved: {
+      ...trip,
+      categories: [],
+      blocks: [],
+      activities: trip.activities.map((a) => ({ ...a, categoryIds: [] })),
+    },
+  };
+}
+
+test("a trip in the earlier format keeps its plans, and its rides become journeys", async () => {
+  const old = await database("_flat_functions");
+  const { trip, saved } = earlierFormat();
+  await old.rpc(1, "save_trip", saved, null);
+  for (const step of old.steps) await step.apply();
+  const [{ trip: after, revision, access }] = await old.rpc(1, "load_trips");
+  const read = decodeTrip(after);
+  expect(read).toEqual(after);
+  expect(revision).toBe(2);
+  expect(access.selfId).toBe("member-" + uid(1));
+
+  const rides = trip.visits.filter((v) => v.plan.kind === "activity" && v.plan.activityId.startsWith("old-"));
+  const train = read.activities.filter((a) => a.kind === "transport");
+  expect(train).toMatchObject([{ name: "Train", subcategory: "Train" }]);
+  expect(read.journeys.map((j) => j.legs)).toEqual(expect.arrayContaining(rides.map((v) => [{ id: v.id }])));
+  expect(read.journeys).toHaveLength(rides.length);
+  const moved = rides.map((v) => read.visits.find((r) => r.id === v.id)!);
+  expect(moved.map((v) => v.route)).toEqual([
+    { from: "Kyoto Station", to: "Arashiyama" },
+    { from: "Arashiyama", to: "the gardens" },
+  ]);
+  expect(moved.map((v) => [v.time.start.instant, v.time.end])).toEqual(
+    rides.map((v) => [v.time.start.instant, v.time.end]),
+  );
+
+  const others = (t: Trip) => t.visits.filter((v) => !rides.some((r) => r.id === v.id));
+  const byId = <T extends { id: string }>(rows: T[]) => rows.toSorted((a, b) => a.id.localeCompare(b.id));
+  expect(byId(others(read))).toEqual(byId(others(trip)));
+  for (const list of ["dayIdeas", "stays", "regions"] as const)
+    expect(byId<{ id: string }>(read[list])).toEqual(byId<{ id: string }>(trip[list]));
+  expect(byId(read.activities.filter((a) => a.kind !== "transport"))).toEqual(
+    byId(
+      trip.activities
+        .filter((a) => a.kind !== "transport")
+        .map((a) => (a.subcategory === "Heritage" ? { ...a, subcategory: "Sightseeing" } : a)),
+    ),
+  );
+  await old.close();
+});
+
+test("the database refuses a trip whose records don't fit together", async () => {
+  const { id } = await shared(copyTrip(allApart("Maya")));
+  const { trip, revision } = await row(owner, id);
+  const [split] = trip.splits;
+  const [stay] = trip.stays;
+  const [journey] = trip.journeys;
+  const first = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId && !v.route)!;
+  const visit = (change: object) => ({
+    visits: trip.visits.map((v) => (v.id === first.id ? { ...v, ...change } : v)),
+  });
+  const wrong: [string, object][] = [
+    ["no title", { title: " " }],
+    ["dates the wrong way around", { startDate: trip.endDate, endDate: trip.startDate }],
+    ["a missing list", { nightOverrides: undefined }],
+    ["another trip's record", { regions: [{ ...trip.regions[0], tripId: "other" }] }],
+    ["the same ID twice", { visits: [...trip.visits, trip.visits[0]] }],
+    ["an unknown region", { regions: [] }],
+    ["an unknown activity", visit({ plan: { kind: "activity", activityId: "nobody" } })],
+    ["no activity", visit({ plan: { kind: "activity" } })],
+    ["a visit that ends first", visit({ time: { start: first.time.end, end: first.time.start } })],
+    ["a visit without times", visit({ time: undefined })],
+    ["a booking for something else", visit({ bookings: [{ activityId: "nobody" }] })],
+    ["attendance without a split", visit({ attendance: { include: [], exclude: [] } })],
+    ["one path", { splits: [{ ...split, paths: split.paths.slice(0, 1) }] }],
+    ["overlapping splits", { splits: [split, { ...split, id: newId(), paths: [] }] }],
+    [
+      "one person on two paths",
+      {
+        splits: [
+          { ...split, paths: split.paths.map((p) => ({ ...p, travelerIds: [trip.travelers[0].id] })) },
+        ],
+      },
+    ],
+    [
+      "a path for nobody, and somebody without one",
+      { splits: [{ ...split, paths: split.paths.map((p, i) => (i ? { ...p, travelerIds: [] } : p)) }] },
+    ],
+    ["a stay outside the trip", { stays: [{ ...stay, checkOut: "2028-01-01" }] }],
+    ["a stay that isn't in a hotel", { stays: [{ ...stay, activityId: trip.activities[0].id }] }],
+    ["an unknown guest", { stays: [{ ...stay, travelerIds: ["nobody"] }] }],
+    ["a stay for nobody", { stays: [{ ...stay, travelerIds: [] }] }],
+    ["an unknown night", { nightOverrides: [{ ...newRow(trip), day: trip.startDate, status: "Other" }] }],
+    ["an empty journey", { journeys: [{ ...journey, legs: [] }] }],
+    ["an unknown leg", { journeys: [{ ...journey, legs: [{ id: "nobody" }] }] }],
+    [
+      "an unknown passenger",
+      { journeys: [{ ...journey, legs: [{ ...journey.legs[0], travelerIds: ["nobody"] }] }] },
+    ],
+    ["transport outside a journey", { journeys: [] }],
+  ];
+  for (const [name, change] of wrong) {
+    const request = JSON.parse(JSON.stringify({ ...trip, ...change }));
+    await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
   }
+  expect(await row(owner, id)).toMatchObject({ revision, trip });
 });

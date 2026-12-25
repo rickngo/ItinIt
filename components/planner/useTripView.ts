@@ -8,20 +8,12 @@ export function useTripView(trip: Trip, cloudEntry: CloudTrip, accountId: string
   const identity = cloudEntry.access.selfId ?? undefined;
   const labels = useMemo(() => itineraryNames(trip, cloudEntry.labels), [trip, cloudEntry]);
   const self = trip.travelers.find((t) => t.id === identity);
-  const profiles = [
-    ...trip.travelers,
-    // Old plans could be named before anyone was assigned. Keep them reachable.
-    ...trip.splits.flatMap((s) =>
-      s.paths.filter((p) => !p.travelerIds.length).map((p) => ({ ...newRow(trip, p.id), name: p.name })),
-    ),
-  ];
   const view = useStored(viewKey, "session");
   const defaultPerson = self ??
     trip.travelers[0] ?? { ...newRow(trip, identity ?? "unassigned"), name: "Traveler" };
-  const viewer = profiles.find((t) => t.id === view.value) ?? self ?? profiles[0] ?? defaultPerson;
-  // A legacy path label can open a schedule, but it is never a guest's name or ID.
+  const viewer = trip.travelers.find((t) => t.id === view.value) ?? defaultPerson;
   const planningFor = trip.travelers.find((t) => t.id === viewer.id) ?? defaultPerson;
   const travelerId = viewer.id;
 
-  return { identity, labels, profiles, viewer, planningFor, travelerId, select: view.save };
+  return { identity, labels, viewer, planningFor, travelerId, select: view.save };
 }

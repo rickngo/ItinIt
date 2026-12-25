@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { type CloudTrip, deleteTrip, getViewLink, leaveTrip, listEditors } from "@/lib/cloud";
-import { message } from "../ui/message";
+import { useEffect, useEffectEvent, useState } from "react";
+import { type CloudTrip, deleteTrip, getViewLink, leaveTrip } from "@/lib/cloud";
 import { Dialog } from "../ui/Dialog";
+import { useTask } from "../ui/useTask";
 
 export function RemoveTrip({
   entry,
@@ -17,39 +17,23 @@ export function RemoveTrip({
   const { trip, members = [] } = entry;
   const owner = entry.role === "owner";
   // Name everyone who loses access before the button can be used.
-  const [people, setPeople] = useState<string[] | undefined>(owner ? undefined : []);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const check = useCallback(
-    () =>
-      Promise.all([listEditors(trip.id), getViewLink(trip.id)]).then(
-        ([editors, link]) =>
-          setPeople([
-            ...editors.map(({ email, accepted }) => {
-              const name = members.find((m) => m.email.toLowerCase() === email)?.name;
-              return name ? name + " (" + email + ")" : email + (accepted ? "" : " (invited)");
-            }),
-            ...(link ? ["Anyone with the view link"] : []),
-          ]),
-        (e) => setError(message(e)),
-      ),
-    [trip.id, members],
-  );
+  const [link, setLink] = useState<string | undefined>(owner ? undefined : "");
+  const checking = useTask();
+  const { busy, error, run } = useTask();
+  const problem = checking.error || error;
+  const check = () => checking.run(async () => setLink(await getViewLink(trip.id)));
+  const start = useEffectEvent(check);
   useEffect(() => {
-    if (owner) void check();
-  }, [owner, check]);
-  async function remove() {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
+    if (owner) void start();
+  }, [owner]);
+  const known = link !== undefined;
+  const people = members.slice(1).map(({ name, email }) => name + " (" + email + ")");
+  if (link) people.push("Anyone with the view link");
+  const remove = () =>
+    run(async () => {
       await (owner ? deleteTrip : leaveTrip)(trip.id);
       removed(trip.id);
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
-  }
+    });
   return (
     <Dialog
       title={owner ? "Delete trip?" : "Leave trip?"}
@@ -68,7 +52,7 @@ export function RemoveTrip({
             come back.
           </p>
         )}
-        {!!people?.length && (
+        {known && people.length > 0 && (
           <div className="losing-access">
             <strong>These people lose access</strong>
             <ul>
@@ -78,27 +62,21 @@ export function RemoveTrip({
             </ul>
           </div>
         )}
-        {error && (
+        {problem && (
           <p role="alert" className="error">
-            {error}
+            {problem}
           </p>
         )}
         <footer>
           <button data-autofocus disabled={busy} onClick={close}>
             Cancel
           </button>
-          {!people && error ? (
-            <button
-              className="primary"
-              onClick={() => {
-                setError("");
-                void check();
-              }}
-            >
+          {!known && problem ? (
+            <button className="primary" onClick={() => void check()}>
               Try again
             </button>
           ) : (
-            <button className="confirm-delete" disabled={busy || !people} onClick={() => void remove()}>
+            <button className="confirm-delete" disabled={busy || !known} onClick={() => void remove()}>
               {owner ? "Delete permanently" : "Leave trip"}
             </button>
           )}

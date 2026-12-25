@@ -9,8 +9,8 @@ import {
   newId,
   newRow,
   type SavedActivity,
-  savedTransportModes,
   transportLeg,
+  transportModes,
   travelClock,
   type Trip,
   zoneForClock,
@@ -39,7 +39,7 @@ export type LegDraft = {
 };
 
 export function modeChoices(trip: Trip) {
-  const modes = savedTransportModes(trip);
+  const modes = transportModes(trip);
   const presets = transportPresets.map(
     ([name, subcategory]) =>
       modes.find((m) => m.name === name && m.subcategory === subcategory) ?? {
@@ -83,19 +83,15 @@ export function placeLeg(l: LegDraft, day: string, time: string) {
 }
 
 export function savedLegs(trip: Trip, journey: Journey, travelerId?: string): LegDraft[] {
-  const { presets } = modeChoices(trip);
   return journey.legs.map((link) => {
     const l = transportLeg(trip, link);
-    const mode = l.route ? l.mode : (presets.find((m) => m.subcategory === l.mode.subcategory) ?? l.mode);
     const zone = zoneForClock(travelClock(trip, travelerId), l.date, "09:00");
     return {
-      ...blankLeg(mode, l.date, zone, l.route),
+      ...blankLeg(l.mode, l.date, zone, l.route),
       id: l.id,
       passengers: l.travelerIds ?? null,
       startChosen: !l.zoneAssumed,
       endChosen: !l.zoneAssumed,
-      from: l.route?.from ?? l.mode.address ?? "",
-      to: l.route?.to ?? l.mode.name.split(/ to /i).at(1) ?? "",
       start: l.departure
         ? ticketInput(l.departure)
         : { date: l.date, time: "", zone: l.pending!.departureZone },
@@ -136,8 +132,8 @@ export function homeRoute(trip: Trip, home = "", travelerId?: string): Route {
   const flights = journeysFor(trip, travelerId)
     .flatMap((j) => j.legs.map((l) => transportLeg(trip, l)))
     .filter((l) => l.mode.subcategory === "Flight");
-  const from = flights.some((l) => l.route?.from === home) ? "" : home;
-  const to = from || flights.some((l) => l.route?.to === home) ? "" : home;
+  const from = flights.some((l) => l.route.from === home) ? "" : home;
+  const to = from || flights.some((l) => l.route.to === home) ? "" : home;
   return { from, to };
 }
 
@@ -158,3 +154,5 @@ export function changeDay(l: LegDraft, date: string) {
     end: { ...l.end, date: isCalendarDate(date) ? addDays(date, offset) : l.end.date },
   };
 }
+
+export const hasSeat = (type?: string) => ["Train", "Bus", "Flight", "Ferry"].includes(type ?? "");

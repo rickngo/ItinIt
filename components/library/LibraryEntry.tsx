@@ -38,7 +38,6 @@ export function LibraryEntry({
   interestDisabled,
   onToggleInterest,
   onEdit,
-  onAddStay,
 }: LibraryRow & {
   occurrence?: Occurrence;
   actions: ActivityActions;
@@ -52,7 +51,6 @@ export function LibraryEntry({
   interestDisabled: boolean;
   onToggleInterest: (id: string) => void;
   onEdit: (id: string) => void;
-  onAddStay: (id?: string) => void;
 }) {
   const sidebarDrag = useSidebarDrag("activity");
   // A heart that was just taken away stays until the pointer or keyboard leaves its row, so nothing moves.
@@ -82,7 +80,6 @@ export function LibraryEntry({
         if (occurrence) onEdit(occurrence.id);
         else if (!full) actions.details(a.id);
         else if (groupActivities) actions.schedule(a);
-        else if (!full && section === "hotel") onAddStay(a.id);
         else onEdit(a.id);
       }}
       disabled={disabled}

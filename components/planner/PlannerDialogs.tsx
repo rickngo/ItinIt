@@ -1,21 +1,17 @@
 "use client";
 
-import { Check, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
-import { dateRange } from "@/lib/accommodation";
 import { clockFields } from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
 import { Profile } from "../trips/Profile";
 import { ColorEditor } from "../ui/CategoryColors";
-import { Dialog } from "../ui/Dialog";
-import { TripForm } from "../trips/TripForm";
 import { GroupEdits } from "../selection/GroupEdits";
 import { RemoveTrip } from "../trips/RemoveTrip";
-import { Sharing } from "../trips/Sharing";
 import SplitEditor from "../travelers/SplitEditor";
 import { Travelers } from "../travelers/Travelers";
 import { message } from "../ui/message";
+import { ClashDialog } from "./ClashDialog";
 import { EditQuestionDialog } from "./EditQuestions";
-import { CategoryKey } from "./Legend";
+import { TripDialog } from "./TripDialog";
 import type { Planner } from "./usePlanner";
 
 export function PlannerDialogs({ planner }: { planner: Planner }) {
@@ -30,9 +26,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
     clash,
     cloud,
     cloudEntry,
-    colors,
     commitEdit,
-    disabled,
     editColors,
     editingColors,
     group,
@@ -50,7 +44,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
     setError,
     setResult,
     setTab,
-    settle,
+    skipParentWarning,
     store,
     switchProfile,
     trip,
@@ -165,135 +159,14 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
           }}
         />
       )}
-      {overlay &&
-        overlay.kind !== "account" &&
-        overlay.kind !== "remove" &&
-        overlay.kind !== "split" &&
-        overlay.kind !== "travelers" && (
-          <Dialog
-            title={
-              overlay.kind === "new"
-                ? "Create a trip"
-                : overlay.kind === "trip-settings"
-                  ? "Edit trip"
-                  : overlay.kind === "trips"
-                    ? "My trips"
-                    : overlay.kind === "share"
-                      ? "Share trip"
-                      : "Legend"
-            }
-            headerActions={
-              overlay.kind === "legend" && (
-                <button className="outline-new" onClick={() => editColors(true)}>
-                  <PaletteIcon size={16} aria-hidden="true" /> Category colors
-                </button>
-              )
-            }
-            onClose={() => {
-              if (!busy) open(null);
-            }}
-          >
-            {overlay.kind === "legend" && (
-              <div className="form">
-                <CategoryKey colors={colors} />
-              </div>
-            )}
-            {(overlay.kind === "new" || overlay.kind === "trip-settings") && (
-              <TripForm
-                account={account}
-                initial={overlay.kind === "trip-settings" ? overlay.base : undefined}
-                busy={busy}
-                extra={
-                  overlay.kind === "trip-settings" && (
-                    <button
-                      type="button"
-                      className="danger footer-leading"
-                      disabled={busy}
-                      onClick={() => open({ kind: "remove" })}
-                    >
-                      {cloudEntry.role === "owner" ? "Delete trip" : "Leave trip"}
-                    </button>
-                  )
-                }
-                onSave={async (t) => {
-                  if (overlay.kind === "trip-settings") {
-                    if (!(await settle(t, overlay.base, { theirs: () => open(null) }))) return;
-                    if (workingDay < t.startDate || workingDay > t.endDate) jump(t.startDate);
-                  } else {
-                    await persist(t, true);
-                    setActive(t.id);
-                  }
-                  open(null);
-                }}
-              />
-            )}
-            {overlay.kind === "trips" && (
-              <div className="form">
-                {cloud.map(({ trip: t }) => (
-                  <button
-                    key={t.id}
-                    className="trip-row"
-                    onClick={() => {
-                      setActive(t.id);
-                      open(null);
-                    }}
-                  >
-                    <span className="shelf-symbol">
-                      <Luggage size={16} />
-                    </span>
-                    <span>
-                      <strong>{t.title}</strong>
-                      <small>
-                        {dateRange({ checkIn: t.startDate, checkOut: t.endDate })} · {t.destination}
-                      </small>
-                    </span>
-                    {trip.id === t.id && <Check size={16} data-hint="Current trip" />}
-                  </button>
-                ))}
-                <button className="primary" disabled={disabled} onClick={() => open({ kind: "new" })}>
-                  <Plus size={16} />
-                  Create trip
-                </button>
-              </div>
-            )}
-            {overlay.kind === "share" && (
-              <Sharing
-                key={trip.id}
-                entry={cloudEntry}
-                onRevoke={async () => store.apply(await store.reload())}
-              />
-            )}
-          </Dialog>
-        )}
-      {clash && (
-        <Dialog title="Someone else changed this too" onClose={() => clash.resolve()}>
-          <div className="form">
-            {clash.theirs.length > 0 && (
-              <>
-                <strong>Their version</strong>
-                <ul>
-                  {clash.theirs.map((row, i) => (
-                    <li key={i}>{row}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <footer>
-              <button type="button" onClick={() => clash.resolve("theirs")}>
-                Use theirs
-              </button>
-              <button type="button" className="primary" onClick={() => clash.resolve("mine")}>
-                Keep mine
-              </button>
-            </footer>
-          </div>
-        </Dialog>
-      )}
+      {overlay && <TripDialog planner={planner} overlay={overlay} />}
+      {clash && <ClashDialog {...clash} />}
       {asking && (
         <EditQuestionDialog
           key={asking.question.kind}
           question={asking.question}
           answer={answer}
+          skipWarning={skipParentWarning}
           onError={(e) => setError({ text: message(e) })}
         />
       )}

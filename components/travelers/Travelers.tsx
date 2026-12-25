@@ -1,16 +1,16 @@
 "use client";
 
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Repeat, Trash2, UserCheck, UserPlus } from "lucide-react";
+import { useState } from "react";
 import { CloudConflictError, type CloudTrip } from "@/lib/cloud";
-import { newRow, type Traveler, type TravelerAction, type Trip } from "@/lib/model";
-import { addTravelers, EditConflict, travelerPlans } from "@/lib/planning";
-import { message } from "../ui/message";
+import type { Traveler, TravelerAction, Trip } from "@/lib/model";
+import { EditConflict } from "@/lib/planning";
 import { AccountLinks } from "../trips/Account";
-import { Avatar, useTravelerPhotos } from "../ui/Avatar";
-import { Dialog } from "../ui/Dialog";
-import { useItineraryNames } from "./ItineraryNames";
-import { GuestEntry } from "./SplitParts";
+import { useTask } from "../ui/useTask";
+import { DeleteTraveler } from "./DeleteTraveler";
+import { ChooseTraveler, JoinAsNewTraveler } from "./JoinTraveler";
+import { HelpPlanOnly, SwitchTraveler, UnlinkAccount } from "./LinkQuestions";
+import { ManageTravelers } from "./ManageTravelers";
+import type { TravelerScreen, TravelerView } from "./TravelerDialog";
 
 type Props = {
   trip: Trip;
@@ -24,16 +24,11 @@ type Props = {
   saveGuests: (next: Trip) => Promise<void>;
   change: (action: TravelerAction) => Promise<void>;
 };
-type Screen = "links" | "help" | "join" | "manage" | "create" | "switch" | "unlink" | "delete";
 
-function suggested(people: Traveler[], name: string) {
-  const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-  const full = normalize(name);
-  const exact = people.find((t) => normalize(t.name) === full);
-  if (exact) return exact;
-  const first = people.filter((t) => normalize(t.name).split(" ")[0] === full.split(" ")[0]);
-  return first.length === 1 ? first[0] : undefined;
-}
+const openingView = (helping: boolean, joining: boolean) => {
+  if (helping) return "help";
+  return joining ? "join" : "manage";
+};
 
 export function Travelers({
   trip,
@@ -47,386 +42,61 @@ export function Travelers({
   saveGuests,
   change,
 }: Props) {
-  const labels = useItineraryNames();
-  const photos = useTravelerPhotos();
-  const [screen, setScreen] = useState<Screen>(helping ? "help" : joining ? "join" : "manage");
-  const [target, choose] = useState<Traveler>();
-  const [name, setName] = useState(accountName);
-  const [pending, setPending] = useState("");
-  const [guests, setGuests] = useState<Traveler[]>([]);
-  const [confirmed, confirm] = useState(false);
-  const [error, fail] = useState("");
-  const [saving, setSaving] = useState(false);
-  const linked = entry.access.linkedIds;
-  const me = trip.travelers.find((t) => t.id === entry.access.selfId);
-  const available = trip.travelers.filter((t) => !linked.includes(t.id));
-  const match = suggested(available, accountName);
-  const home = joining && !me && available.length ? "join" : "manage";
-  const locked = busy || saving;
-  const editing = !!pending.trim() || !!guests.length;
-  const roster = [...trip.travelers, ...guests];
-
-  const guestArea = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<TravelerView>(openingView(helping, joining));
+  const [person, choose] = useState<Traveler>();
   const [returnTo, setReturnTo] = useState<string>();
-  useLayoutEffect(() => {
-    const field = guestArea.current?.querySelector("input");
-    if (field && guests.length) {
-      field.focus({ preventScroll: true });
-      field.scrollIntoView({ block: "nearest" });
-    }
-  }, [guests]);
-  function show(next: Screen, person?: Traveler) {
-    setReturnTo(next === "manage" || next === "join" ? screen + (target?.id ?? "") : undefined);
-    fail("");
-    confirm(false);
-    choose(person);
-    setScreen(next);
+  const task = useTask();
+  const me = trip.travelers.find((t) => t.id === entry.access.selfId);
+  const available = trip.travelers.filter((t) => !entry.access.linkedIds.includes(t.id));
+  const home = joining && !me && available.length ? "join" : "manage";
+  const locked = busy || task.busy;
+
+  function show(next: TravelerView, about?: Traveler) {
+    setReturnTo(next === "manage" || next === "join" ? view + (person?.id ?? "") : undefined);
+    task.clearError();
+    choose(about);
+    setView(next);
   }
   async function run(action: () => Promise<void>) {
-    if (locked) return;
-    setSaving(true);
-    fail("");
-    try {
-      await action();
-    } catch (e) {
-      if (e instanceof CloudConflictError || e instanceof EditConflict) {
+    if (busy) return;
+    await task.run(async () => {
+      try {
+        await action();
+      } catch (e) {
+        if (!(e instanceof CloudConflictError || e instanceof EditConflict)) throw e;
         show(home);
-        fail("The trip or traveler link changed. Check the latest travelers and try again.");
-      } else fail(message(e, "Couldn’t save. Try again."));
-    } finally {
-      setSaving(false);
-    }
+        throw Error("The trip or traveler link changed. Check the latest travelers and try again.");
+      }
+    }, "Couldn’t save. Try again.");
   }
   const submit = (action: TravelerAction) => void run(() => change(action));
   function cancel() {
     if (locked) return;
-    if (screen === "help") close();
-    else if (screen !== "join" && screen !== "manage") show(home);
+    if (view === "help") close();
+    else if (view !== "join" && view !== "manage") show(home);
     else if (joining) submit({ action: "dismiss" });
     else close();
   }
-  function dialog(title: string, body: ReactNode, actions?: ReactNode, extra?: ReactNode) {
-    return (
-      <Dialog key={screen} title={title} onClose={cancel}>
-        <div className="form traveler-form">
-          <div className="traveler-body">{body}</div>
-          <footer>
-            {error && (
-              <div className="error" role="alert">
-                {error}
-              </div>
-            )}
-            {extra}
-            {locked ? <span role="status">Saving…</span> : null}
-            <button type="button" disabled={locked} onClick={cancel}>
-              {screen === "join" ? "Decide later" : screen === "manage" && !editing ? "Close" : "Cancel"}
-            </button>
-            {actions}
-          </footer>
-        </div>
-      </Dialog>
-    );
-  }
-  const create = (
-    <button
-      className="outline-new"
-      data-autofocus={returnTo === "create" || undefined}
-      disabled={locked || editing}
-      onClick={() => show("create")}
-    >
-      <UserPlus size={16} />
-      I’m a new traveler
-    </button>
-  );
 
-  if (screen === "links" && entry.role === "owner")
+  const { error } = task;
+  const screen: TravelerScreen = { trip, entry, me, locked, error, returnTo, show, submit, run, cancel };
+  if (view === "links" && entry.role === "owner")
     return (
       <AccountLinks
         entry={entry}
         busy={locked}
         error={error}
-        clearError={() => fail("")}
+        clearError={task.clearError}
         cancel={cancel}
         apply={(id, account) => submit({ action: "assign", id, account })}
       />
     );
-  if (screen === "help" && me)
-    return dialog(
-      "Just helping plan?",
-      <p>
-        Unlink your account from <strong>{me.name}</strong> on {trip.title}? You’ll keep editing access. The
-        traveler and their plans stay on the trip. You won’t be added again automatically.
-      </p>,
-      <button className="primary" disabled={locked} onClick={() => submit({ action: "unlink", id: me.id })}>
-        Help plan only
-      </button>,
-    );
-  if (screen === "join" && !me && available.length) {
-    const choices = match ? [match, ...available.filter((t) => t !== match)] : available;
-    return dialog(
-      "Which traveler are you?",
-      <>
-        <div className="traveler-choices">
-          {choices.map((t) => (
-            <button key={t.id} disabled={locked} onClick={() => submit({ action: "claim", id: t.id })}>
-              <strong>{t.name}</strong>
-              {t === match && <span>Suggested</span>}
-              <ChevronRight size={16} />
-            </button>
-          ))}
-        </div>
-        {create}
-      </>,
-      undefined,
-      <button
-        className="activity-link footer-leading"
-        disabled={locked}
-        onClick={() => submit({ action: "dismiss" })}
-      >
-        I’m just helping plan
-      </button>,
-    );
-  }
-  if (screen === "create") {
-    const duplicate = trip.travelers.find((t) => t.name.toLowerCase() === name.trim().toLowerCase());
-    return dialog(
-      "Join as a new traveler",
-      <>
-        <p>
-          Your account will be linked to this name on {trip.title}. You’ll join the original group in separate
-          plans.
-        </p>
-        <label>
-          Your name
-          <input data-autofocus value={name} onChange={(e) => setName(e.target.value)} disabled={locked} />
-        </label>
-        {duplicate && (
-          <p role="alert">
-            {linked.includes(duplicate.id)
-              ? "That name is linked to an account. Enter a distinct name."
-              : "That name is already on this trip. Go back to choose it or enter a distinct name."}
-          </p>
-        )}
-      </>,
-      <button
-        className="primary"
-        disabled={locked || !name.trim() || !!duplicate}
-        onClick={() => submit({ action: "create", name: name.trim() })}
-      >
-        Join trip
-      </button>,
-    );
-  }
-  if (screen === "switch" && target && me) {
-    return dialog(
-      "Switch traveler?",
-      <>
-        <p>
-          Link your account to <strong>{target.name}</strong> on this trip? <strong>{me.name}</strong> will be
-          available for someone else to claim.
-        </p>
-        <p>Both travelers keep their own plans and reservations. Your editing access stays the same.</p>
-      </>,
-      <button
-        className="primary"
-        disabled={locked}
-        onClick={() => submit({ action: "switch", from: me.id, id: target.id })}
-      >
-        Switch to {target.name}
-      </button>,
-    );
-  }
-  if (screen === "unlink" && target) {
-    return dialog(
-      "Unlink account?",
-      <>
-        <p>
-          <strong>{target.name}</strong> will be available to claim again on this trip.
-        </p>
-        <p>All plans and reservations stay with {target.name}. The account keeps its editing access.</p>
-      </>,
-      <button
-        className="primary"
-        disabled={locked}
-        onClick={() => submit({ action: "unlink", id: target.id })}
-      >
-        Unlink account
-      </button>,
-    );
-  }
-  if (screen === "delete" && target) {
-    const rows = travelerPlans(trip, target.id);
-    const bookings = rows.flatMap((r) => r.bookings);
-    const zones = new Set(rows.flatMap((r) => (r.zone ? [r.zone] : [])));
-    const section = (title: string, exclusive: boolean) => {
-      const plans = rows.filter((r) => r.exclusive === exclusive);
-      if (!plans.length) return null;
-      return (
-        <section className="change-lines">
-          <strong>
-            {title} ({plans.length})
-          </strong>
-          <ul>
-            {plans.map((p) => (
-              <li key={p.id}>
-                {p.label}
-                {zones.size > 1 && p.zone && " · " + p.zone}
-                {p.bookings.length > 0 && <small>Booked · {p.bookings.join(", ")}</small>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      );
-    };
-    return dialog(
-      "Delete traveler?",
-      <>
-        <p>
-          Delete <strong>{target.name}</strong> permanently from {trip.title}? Saved activities and properties
-          stay in your library. This can’t be undone.
-        </p>
-        {zones.size === 1 && <small>Times in {[...zones][0]}</small>}
-        {section("Removed with " + target.name, true)}
-        {section("Kept on the itinerary", false)}
-        {!!trip.splits.length && <p>Separate plans lose this traveler. Groups with no one left will end.</p>}
-      </>,
-      <button
-        className="confirm-delete"
-        disabled={locked || (!!bookings.length && !confirmed)}
-        onClick={() => submit({ action: "delete", id: target.id, confirmBookings: confirmed })}
-      >
-        Delete permanently
-      </button>,
-      !!bookings.length && (
-        <div className="group-warning" role="group" aria-label="Confirmed bookings">
-          <strong>
-            {bookings.length} confirmed {bookings.length === 1 ? "booking" : "bookings"}
-          </strong>
-          <div>Deleting in ItinIt cannot cancel a reservation. Check group sizes with providers.</div>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={confirmed}
-              disabled={locked}
-              onChange={(e) => confirm(e.target.checked)}
-            />
-            Delete despite confirmed bookings
-          </label>
-        </div>
-      ),
-    );
-  }
-
-  return dialog(
-    "Manage travelers",
-    <>
-      {!trip.travelers.length && <p>Add everyone who’s coming.</p>}
-      {entry.role === "owner" && trip.travelers.length > 0 && (
-        <button
-          className="outline-new"
-          disabled={locked || editing}
-          data-autofocus={returnTo === "links" || undefined}
-          onClick={() =>
-            void run(async () => {
-              await refresh();
-              show("links");
-            })
-          }
-        >
-          Link an account
-        </button>
-      )}
-      {roster.length > 0 && (
-        <div className="traveler-list">
-          {roster.map((t) => {
-            const claimed = linked.includes(t.id);
-            const draft = guests.includes(t);
-            return (
-              <div key={t.id} role="group" aria-label={t.name} className="traveler-row">
-                <Avatar name={labels.get(t.id) ?? t.name} photo={photos.get(t.id)} />
-                <div>
-                  <strong>{t.name}</strong>
-                  {(draft || claimed) && (
-                    <small>{draft ? "Ready to add" : t === me ? "Your account" : "Account linked"}</small>
-                  )}
-                  {claimed && labels.has(t.id) && labels.get(t.id) !== t.name && (
-                    <small>On itinerary · {labels.get(t.id)}</small>
-                  )}
-                  {entry.members?.find((m) => m.travelerId === t.id) && (
-                    <small>{entry.members.find((m) => m.travelerId === t.id)?.email}</small>
-                  )}
-                </div>
-                {draft ? (
-                  <button
-                    className="activity-link"
-                    disabled={locked}
-                    onClick={() => setGuests(guests.filter((p) => p !== t))}
-                  >
-                    Remove
-                  </button>
-                ) : claimed ? (
-                  (t === me || entry.role === "owner") && (
-                    <button
-                      className="activity-link"
-                      disabled={locked || editing}
-                      data-autofocus={returnTo === "unlink" + t.id || undefined}
-                      onClick={() => show("unlink", t)}
-                    >
-                      Unlink account
-                    </button>
-                  )
-                ) : (
-                  <>
-                    <button
-                      className="icon"
-                      aria-label={me ? "Switch to " + t.name : "This is me"}
-                      data-hint={me ? "Switch to " + t.name : "This is me"}
-                      disabled={locked || editing}
-                      data-autofocus={returnTo === "switch" + t.id || undefined}
-                      onClick={() => (me ? show("switch", t) : submit({ action: "claim", id: t.id }))}
-                    >
-                      {me ? (
-                        <Repeat size={16} aria-hidden="true" />
-                      ) : (
-                        <UserCheck size={16} aria-hidden="true" />
-                      )}
-                    </button>
-                    <button
-                      className="icon"
-                      aria-label="Delete traveler"
-                      data-hint="Delete traveler"
-                      disabled={locked || editing}
-                      data-autofocus={returnTo === "delete" + t.id || undefined}
-                      onClick={() => show("delete", t)}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {!me && create}
-      <div ref={guestArea}>
-        <strong>Add a traveler</strong>
-        <GuestEntry
-          people={roster}
-          name={pending}
-          setName={setPending}
-          add={(name) => setGuests([...guests, { ...newRow(trip), name }])}
-        />
-      </div>
-    </>,
-    editing && (
-      <button
-        className="primary"
-        disabled={locked || !!pending.trim() || !guests.length}
-        onClick={() => void run(() => saveGuests(addTravelers(trip, guests)))}
-      >
-        Save travelers
-      </button>
-    ),
-  );
+  if (view === "help" && me) return <HelpPlanOnly screen={screen} me={me} />;
+  if (view === "join" && !me && available.length)
+    return <ChooseTraveler screen={screen} available={available} accountName={accountName} />;
+  if (view === "create") return <JoinAsNewTraveler screen={screen} accountName={accountName} />;
+  if (view === "switch" && person && me) return <SwitchTraveler screen={screen} me={me} person={person} />;
+  if (view === "unlink" && person) return <UnlinkAccount screen={screen} person={person} />;
+  if (view === "delete" && person) return <DeleteTraveler screen={screen} person={person} />;
+  return <ManageTravelers screen={screen} refresh={refresh} save={saveGuests} />;
 }

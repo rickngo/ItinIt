@@ -4,7 +4,6 @@ import {
   type AgendaItem,
   type Route,
   type Journey,
-  journeysFor,
   libraryItem,
   type Trip,
 } from "@/lib/model";
@@ -91,7 +90,7 @@ export function panelOpeners({
     });
   }
   const edit = (id: string) => {
-    const journey = journeysFor(trip).find((j) => j.legs.some((l) => l.id === id));
+    const journey = trip.journeys.find((j) => j.legs.some((l) => l.id === id));
     if (journey) return openJourney(journey, id);
     const activity = trip.activities.find((a) => a.id === id);
     const item = activity ? libraryItem(trip, activity) : entries.find((i) => i.id === id);

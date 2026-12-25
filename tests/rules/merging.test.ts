@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { changeReview } from "../../components/selection/changeReview";
 import { agendaItems, itineraryNames } from "../../lib/model";
-import { databaseMessage } from "../../lib/cloud";
+import { databaseMessage } from "../../lib/cloud/errors";
 import { applyItem, keepMine } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 

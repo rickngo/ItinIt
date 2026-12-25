@@ -409,21 +409,6 @@ test("a walk takes a duration instead of an arrival, and a new mode can be made"
   await says(() => journey(/Bridge → Museum entrance/), /Rickshaw/);
 });
 
-test("transport from before it had places gets them with its first change", async () => {
-  await open();
-  await click("Transport");
-  await openJourney(/Train to Arashiyama/);
-  await says(() => line("From and to"), /Kyoto Station.*Arashiyama/);
-  await change("Notes", { Notes: "Sit on the right" });
-  await noWindow();
-  await says(panel, /^Kyoto Station → Arashiyama/);
-  await says(() => line("Notes"), "Sit on the right");
-  const { journeys, visits } = await read();
-  const visit = visits.find((v) => v.notes === "Sit on the right")!;
-  expect(visit.route).toEqual({ from: "Kyoto Station", to: "Arashiyama" });
-  expect(journeys.map((j) => j.legs[0].id)).toEqual([visit.id]);
-});
-
 test("the list goes by departure, counts bookings and follows the search", async () => {
   const t = connections();
   const transfer = train(t, "airport", "19:00", "20:00");

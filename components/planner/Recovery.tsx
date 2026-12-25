@@ -10,6 +10,7 @@ import { changeReview } from "../selection/changeReview";
 import { useScoped } from "../ui/useScoped";
 import type { Planner } from "./usePlanner";
 import { EarlierEditError } from "./useSaveQueue";
+import { dialogInFront } from "../ui/openWindows";
 
 type Direction = "Undo" | "Redo";
 type History = Record<Direction, PersonalEdit[]>;
@@ -143,7 +144,7 @@ export function useRecovery(planner: Planner) {
         !(e.target instanceof HTMLElement) ||
         e.target.isContentEditable ||
         e.target.closest("input,textarea,select,[role=textbox]") ||
-        document.querySelector("dialog[open]")
+        dialogInFront()
       )
         return;
       const key = e.key.toLowerCase();

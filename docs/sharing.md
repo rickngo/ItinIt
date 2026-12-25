@@ -60,17 +60,13 @@ These are three separate things:
 | | What it is | What it controls |
 | --- | --- | --- |
 | Account | A person signed in with Google | Who is asking |
-| Invitation | An email address on a trip, added by joining with the invite link | Whether that account can edit |
+| Editor | An account that joined a trip with the invite link | Whether that account can edit |
 | Traveler | A person on the itinerary, with or without an account | Whose plans are shown |
 
 1. The owner sends the [invite link](#the-invite-link), and the friend presses **Join trip**. Nobody is put on a trip without choosing to. **Share trip** lists the owner and everyone who joined.
-2. When the trips load next, the database compares the account's verified email with waiting invitations. A match attaches the invitation to that account. From then on access follows the account, not the email address.
+2. Joining makes that account an editor at once. Access follows the account, not the email address.
 3. If every traveler already has an account, or there are none, the friend is added as a new traveler. Otherwise they choose a traveler, join as a new one, or only help plan.
 4. Removing an editor blocks their next read or save and releases their traveler link. The traveler and plans stay. A page already open closes the trip and erases its offline copy as soon as it hears about the change. If there is an unsaved draft, the trip stays readable until the draft is discarded.
-
-Owners could invite by email address until December 24, 2026. An invitation from then still works for the Google account with that address. Until it is used, **Share trip** lists it as **Invited, not joined yet**, and the owner can remove it.
-
-Email matching is only as safe as email verification. Supabase [joins sign-in methods with the same email](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/auth/auth-identity-linking.mdx) into one account. If email and password sign-in is enabled on a project, keep email confirmation on. Otherwise somebody could register a friend's address and take their invitation. The app offers only Google.
 
 ## Profile
 
@@ -85,7 +81,7 @@ How the agenda is shown (**View settings** in its toolbar) stays on the device.
 
 ### Deleting an account
 
-The person chooses who takes over each trip that a friend has joined. That friend becomes the owner and keeps the same traveler. All plans, other editors and the view link stay, and the former owner’s traveler stays without an account. Trips nobody else has joined are deleted, also when an invitation is still open. The database does all of it in one transaction and stops if somebody joined or left in the meantime.
+The person chooses who takes over each trip that a friend has joined. That friend becomes the owner and keeps the same traveler. All plans, other editors and the view link stay, and the former owner’s traveler stays without an account. Trips nobody else has joined are deleted. The database does all of it in one transaction and stops if somebody joined or left in the meantime.
 
 ### The invite link
 
@@ -93,7 +89,6 @@ The person chooses who takes over each trip that a friend has joined. That frien
 - Whoever opens it sees the trip's title and nothing else. After signing in they see which account they are using, and **Join trip** makes that account an editor. Somebody who is already on the trip goes straight to it.
 - Anyone who gets the link can join. The owner sees each person and their email address in **Share trip**.
 - Resetting the link or turning it off keeps the people who joined. Removing a person replaces a working link in the same step, so they can’t come back with the old one. Friends who haven’t joined yet need the new one. A link that is off stays off.
-- Joining leaves a waiting invitation for the account's verified email address. The next load accepts it and links or adds their traveler.
 
 ## Saving together
 
@@ -122,7 +117,7 @@ Each trip has at most one working link, with no end date. The owner can copy it 
 
 ## Deleting and leaving
 
-Both are in **Edit trip**. Deleting is permanent right away. The confirmation names everyone who loses access, including people who have not joined yet and anyone with the view link. When an editor leaves, their traveler and plans stay, and they need the invite link to come back.
+Both are in **Edit trip**. Deleting is permanent right away. The confirmation names everyone who loses access, including anyone with the view link. When an editor leaves, their traveler and plans stay, and they need the invite link to come back.
 
 ## Beta and production
 

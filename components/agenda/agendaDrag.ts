@@ -12,32 +12,23 @@ export function startDraftDrag(event: DragEvent<HTMLButtonElement>, kind: DraftK
   event.dataTransfer.effectAllowed = "copy";
 }
 
-let activityGrabOffset = 0;
-
 export function dragGrabOffset(event: DragEvent) {
   return event.clientY - event.currentTarget.getBoundingClientRect().top;
 }
 
+// The browser hides what is dragged until it is dropped. This is only for showing where it would
+// land. The drop still reads and checks what the event carries.
+let dragged: { id: string; grabOffset: number } | undefined;
+
+export const draggedActivity = () => dragged;
+
 export function startActivityDrag(event: DragEvent<HTMLElement>, id: string) {
-  activityId = id;
-  activityGrabOffset = dragGrabOffset(event);
+  dragged = { id, grabOffset: dragGrabOffset(event) };
   event.dataTransfer.setData("text/plain", id);
   event.dataTransfer.setData(ACTIVITY_DRAG_TYPE, id);
   event.dataTransfer.effectAllowed = "copyMove";
 }
 
 export function endActivityDrag() {
-  activityId = undefined;
-  activityGrabOffset = 0;
-}
-
-export function getActivityGrabOffset() {
-  return activityGrabOffset;
-}
-
-// The HTML drag data store is protected during dragover. Only remember the
-// local source for a preview. The drop still reads and validates the payload.
-let activityId: string | undefined;
-export function draggedActivity() {
-  return activityId;
+  dragged = undefined;
 }

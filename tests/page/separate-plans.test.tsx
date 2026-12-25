@@ -252,7 +252,7 @@ test("another group can split off for days without disturbing the first", async 
   await click("Maya", await dialog());
   await create();
   await absent("Bamboo grove walk");
-  await visit("Train to Arashiyama");
+  await visit("Train,.*→ Arashiyama");
   await viewAs("Jonah");
   await plans("Plan separately");
   expect((await field("End date")).value).toBe(wednesday);

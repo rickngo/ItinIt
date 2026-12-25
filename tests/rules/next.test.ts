@@ -26,5 +26,5 @@ test("what comes next follows the clock, until nothing is left of the day", () =
 });
 
 test("the day of checkout has no stay tonight", () => {
-  expect(at("2027-04-10", "09:00")).toMatchObject({ later: ["Train to the airport"], tonight: undefined });
+  expect(at("2027-04-10", "09:00")).toMatchObject({ later: ["Train"], tonight: undefined });
 });

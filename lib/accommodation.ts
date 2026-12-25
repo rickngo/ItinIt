@@ -29,7 +29,7 @@ export function defaultGuests(trip: Trip, person: string | undefined, day: strin
     (s) => Date.parse(s.time.start.instant) <= at && at < Date.parse(s.time.end.instant),
   );
   const group = split && pathFor(split, person);
-  return group?.travelerIds.length ? group.travelerIds : undefined;
+  return group?.travelerIds;
 }
 
 // A night belongs to the preceding evening. Convert BOTH bounds independently
@@ -37,12 +37,7 @@ export function defaultGuests(trip: Trip, person: string | undefined, day: strin
 function overnightLeg(trip: Trip, day: string, person?: string) {
   const morning = addDays(day, 1);
   return trip.visits.find((v) => {
-    const plan = v.plan;
-    if (
-      plan.kind !== "activity" ||
-      !trip.activities.some((a) => a.id === plan.activityId && a.kind === "transport")
-    )
-      return false;
+    if (!v.route) return false;
     if (person && trip.travelers.length && !attendees(trip, v).includes(person)) return false;
     const { start, end } = v.time;
     const zone = start.localZone ?? v.flightTime?.start.zone ?? start.zone;

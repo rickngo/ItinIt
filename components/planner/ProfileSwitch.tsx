@@ -7,10 +7,10 @@ import { ViewMenu } from "../ui/ViewMenu";
 import type { Planner } from "./usePlanner";
 
 export function ProfileSwitch({ planner }: { planner: Planner }) {
-  const { agenda, identity, labels, overview, profiles, review, switchProfile, tab, travelerId } = planner;
+  const { agenda, identity, labels, overview, review, switchProfile, tab, travelerId, trip } = planner;
   const photos = useTravelerPhotos();
-  if (profiles.length < 2) return null;
-  const people = profiles.map((t) => ({ id: t.id, name: labels.get(t.id) ?? t.name }));
+  if (trip.travelers.length < 2) return null;
+  const people = trip.travelers.map((t) => ({ id: t.id, name: labels.get(t.id) ?? t.name }));
   const name = overview ? "Everyone" : people.find((p) => p.id === travelerId)?.name;
   const whose = overview ? "everyone’s plans" : travelerId === identity ? "your own plan" : name + "’s plan";
   return (

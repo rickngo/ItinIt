@@ -43,15 +43,12 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
       next = applyItem(trip, item, travelerId);
       target = next.visits.at(-1)?.id;
     } else if (id) {
-      next = moveEntry(
-        trip,
-        id,
-        change.day,
-        minuteTime(change.minute),
-        change.parentId,
-        undefined,
+      next = moveEntry(trip, id, {
+        date: change.day,
+        time: minuteTime(change.minute),
+        parentId: change.parentId,
         travelerId,
-      );
+      });
       if (!source) target = next.visits.at(-1)?.id;
     }
     if (next !== trip) validateTrip(next);

@@ -201,10 +201,10 @@ test("in the whole trip, a plan moves into free time or onto a day", async ({ pa
   await strip(page)
     .getByRole("button", { name: /Apr(il)? 6/ })
     .tap();
-  touch = await carry(page, "Train to Arashiyama", (from) => from);
+  touch = await carry(page, "Bamboo grove walk", (from) => from);
   await touch.slide(await middle(page.locator('[data-ag-header="2027-04-06"]')));
   await touch.lift();
-  await expect.poll(async () => (await read(page)).dayIdeas.length).toBe(2);
+  await expect.poll(async () => (await read(page)).dayIdeas.length).toBe(sampleTrip.dayIdeas.length + 1);
 });
 
 test("what comes next shows only during the trip, with the way there", async ({ page }) => {

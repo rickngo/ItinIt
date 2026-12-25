@@ -24,10 +24,8 @@ export function journeyRow(trip: Trip, journey: Journey) {
   const legs = journey.legs.map((l) => transportLeg(trip, l));
   const first = legs[0]!,
     last = legs.at(-1)!;
-  const title = first.route && last.route ? first.route.from + " → " + last.route.to : first.label;
-  const modes = [
-    ...new Set(legs.map((l) => (l.route ? l.mode.name : l.mode.subcategory || l.mode.name))),
-  ].join(" + ");
+  const title = first.route.from + " → " + last.route.to;
+  const modes = [...new Set(legs.map((l) => l.mode.name))].join(" + ");
   const bookings = legs.filter((l) => l.booking).length;
   const warning = bookingWarning(legs);
   // A personal view can skip a middle leg. Never turn that absence into a layover.
@@ -72,8 +70,8 @@ export function journeyRow(trip: Trip, journey: Journey) {
     .map((l) =>
       [
         l.label,
-        l.route?.from,
-        l.route?.to,
+        l.route.from,
+        l.route.to,
         l.mode.name,
         l.mode.subcategory,
         l.service,
@@ -238,7 +236,7 @@ function routeChanged(leg: Leg) {
   return (
     leg.booking &&
     leg.reservedRoute &&
-    (leg.reservedRoute.from !== leg.route?.from || leg.reservedRoute.to !== leg.route?.to)
+    (leg.reservedRoute.from !== leg.route.from || leg.reservedRoute.to !== leg.route.to)
   );
 }
 
@@ -302,8 +300,8 @@ function Connection({ previous, next, adjacent }: { previous: Leg; next: Leg; ad
   const arrival = previous.arrival;
   const departure = next.departure;
   const zones = !!(arrival && departure && arrival.zone !== departure.zone);
-  const to = previous.route?.to ?? previous.label;
-  const from = next.route?.from ?? next.label;
+  const to = previous.route.to;
+  const from = next.route.from;
   const station = to === from ? "Change at " + from : "Change from " + to + " to " + from;
   const service = next.service || next.mode.name;
   const details: string[] = [];
@@ -362,7 +360,7 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
         day={first.date}
         point={first.departure}
         zones={zones}
-        place={first.route?.from || first.mode.address || "Departure"}
+        place={first.route.from}
       />
       <span className="journey-duration">
         {elapsed ?? remaining}
@@ -379,7 +377,7 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
         point={last.arrival}
         arrivalDay={last.pending?.arrivalDate}
         zones={zones}
-        place={last.route?.to || last.mode.name.split(/ to /i)[1] || "Arrival"}
+        place={last.route.to}
       />
       <span className="journey-status" data-state={warn ? "warning" : booked ? "booked" : "planned"}>
         {booked || warn ? <BookingMark mismatch={!!warn} /> : <CalendarDays size={16} aria-hidden="true" />}

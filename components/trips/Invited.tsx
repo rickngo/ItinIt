@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { askedInvite, leaveAddress, setAddress } from "@/lib/address";
 import { type InvitedTrip, joinTrip, readInvitation } from "@/lib/cloud";
 import { message } from "../ui/message";
+import { useTask } from "../ui/useTask";
 import type { TripsStore } from "./useTrips";
 import { Opening, OtherAccount, SignIn, Unavailable, Welcome } from "./Welcome";
 
@@ -18,8 +19,7 @@ function Invitation({ token, store, leave }: { token: string; store: TripsStore;
   const { account } = store;
   const [invited, setInvited] = useState<InvitedTrip | null>();
   const [failed, setFailed] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { busy, error, run } = useTask();
   async function enter(trip: string) {
     const rows = await store.reload();
     setAddress({ trip, section: "agenda" }, true);
@@ -32,16 +32,7 @@ function Invitation({ token, store, leave }: { token: string; store: TripsStore;
       .catch((e) => setFailed(message(e)));
   const start = useEffectEvent(load);
   useEffect(() => void start(), []);
-  async function join() {
-    setBusy(true);
-    setError("");
-    try {
-      await enter(await joinTrip(token));
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
-  }
+  const join = () => run(async () => enter(await joinTrip(token)));
   if (failed)
     return (
       <Unavailable

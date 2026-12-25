@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState }
 import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react";
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/CategoryColors";
+import { ColumnGrip } from "./ColumnGrip";
 import { CollectionHeading } from "../ui/CollectionHeading";
 import { usePreference } from "../ui/usePreference";
 import { useScoped } from "../ui/useScoped";
@@ -291,30 +292,7 @@ export default function ActivityCollection({
                       <ArrowUp size={14} data-hint="Ascending" />
                     ))}
                 </button>
-                <button
-                  className="column-grip"
-                  aria-label={"Resize " + headers[k]}
-                  data-hint="Drag to resize"
-                  onKeyDown={(e) => {
-                    if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
-                      e.preventDefault();
-                      resize(
-                        k,
-                        e.currentTarget.parentElement!.offsetWidth + (e.key === "ArrowLeft" ? -16 : 16),
-                      );
-                    }
-                  }}
-                  onPointerDown={(e) => {
-                    const start = e.clientX,
-                      width = e.currentTarget.parentElement!.offsetWidth,
-                      grip = e.currentTarget;
-                    grip.setPointerCapture(e.pointerId);
-                    grip.onpointermove = (event) => resize(k, width + event.clientX - start);
-                    grip.onlostpointercapture = () => {
-                      grip.onpointermove = null;
-                    };
-                  }}
-                />
+                <ColumnGrip label={headers[k]} resize={(width) => resize(k, width)} />
               </div>
             ))}
           </div>

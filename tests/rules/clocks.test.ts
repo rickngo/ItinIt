@@ -155,29 +155,6 @@ test("separate flights to one place leave no plan behind", () => {
     });
 });
 
-test("an earlier trip shows its plans as before, and compares them on the new clock", () => {
-  const t = plan(trip(toronto), "Dinner", "2027-06-14", "19:00");
-  const saved = ride(t, leg(t, "Train", ["2027-06-12", "10:00", toronto], ["2027-06-13", "19:00", tokyo]));
-  // Before this version only flights moved plans to the new zone.
-  const dinner = saved.visits.find((v) => !v.route)!;
-  dinner.time = makeRange("2027-06-14", "19:00", "20:00", toronto);
-  const taxi = leg(saved, "Taxi", ["2027-06-14", "19:30", tokyo], ["2027-06-14", "19:45", tokyo]);
-  saved.activities.push(taxi.mode);
-  saved.visits.push({
-    ...newRow(saved, "taxi"),
-    plan: { kind: "activity", activityId: "Taxi" },
-    route: taxi.route,
-    time: taxi.time!,
-    bookings: [],
-  });
-  expect(find(saved, "Dinner")).toMatchObject({
-    date: "2027-06-14",
-    time: "19:00",
-    agendaZone: tokyo,
-    conflictIds: ["taxi"],
-  });
-});
-
 test("zone edits preserve scheduled clock times and cannot merge with stale scheduling", () => {
   const timeZone = "America/Edmonton";
   const rezoned = updateTripDetails(sampleTrip, { ...sampleTrip, timeZone });
@@ -186,19 +163,22 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
   const schedule = (trip: typeof sampleTrip) =>
     agendaItems(trip).map((item) => [item.date, item.time, item.endTime]);
   expect(schedule(saved)).toEqual(schedule(sampleTrip));
-  for (const record of [...saved.visits, ...saved.splits]) {
+  for (const record of saved.visits.filter((v) => !v.route)) {
     expect(record.time.start.zone).toBe(timeZone);
     expect(record.time.end.zone).toBe(timeZone);
   }
 
   const existing = sampleTrip.visits[0];
-  const moved = moveEntry(sampleTrip, existing.id, sampleTrip.startDate, "18:00");
+  const moved = moveEntry(sampleTrip, existing.id, { date: sampleTrip.startDate, time: "18:00" });
   expect(() => mergeEdit(sampleTrip, moved, saved)).toThrow(/Someone else changed/);
   expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, moved, sampleTrip))).toThrow(
     /Someone else changed/,
   );
 
-  const added = moveEntry(sampleTrip, sampleTrip.activities[0].id, sampleTrip.startDate, "18:00");
+  const added = moveEntry(sampleTrip, sampleTrip.activities[0].id, {
+    date: sampleTrip.startDate,
+    time: "18:00",
+  });
   expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, added, sampleTrip))).toThrow(
     /Someone else changed/,
   );
@@ -222,7 +202,7 @@ test("a view link follows the owner's transport, with or without times", () => {
   const t = trip();
   const flight = flightOut(t);
   const flown = ride(plan(t, "Dinner", "2027-06-14", "19:00"), flight);
-  const shared = (legs: object[]) => decodeSharedTrip({ ...flown, legs: [legs] }).clock;
+  const shared = (legs: object[]) => decodeSharedTrip({ ...flown, plans: [], legs: [legs] }).clock;
   expect(shared([{ id: flight.id, counts: true }])).toEqual(travelClock(flown));
   expect(shared([{ id: flight.id, counts: false }])).toEqual({ first: tokyo, changes: [] });
   const pending = { arrivalDate: "2027-06-13", from: tokyo, zone: bangkok, flight: false };

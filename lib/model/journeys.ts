@@ -1,33 +1,14 @@
 import { addDays } from "./dates";
-import { attendees, visitPath } from "./people";
 import type { Journey, JourneyLeg, Trip } from "./schema";
 import { instantAt, localEndpoint } from "./time";
-import { newRow } from "./trip";
 
-// Older transport visits remain valid independent journeys. Materialize the
-// group only on edit, so reading an old document never changes its revisions.
 export function journeysFor(t: Trip, person?: string): Journey[] {
-  const linked = new Set(t.journeys.flatMap((j) => j.legs.map((l) => l.id)));
-  const modes = new Set(t.activities.filter((a) => a.kind === "transport").map((a) => a.id));
-  const legacy = t.visits.filter(
-    (v) =>
-      !linked.has(v.id) &&
-      v.plan.kind === "activity" &&
-      modes.has(v.plan.activityId) &&
-      (!person || !visitPath(t, v.id) || attendees(t, v).includes(person)),
-  );
-  return [
-    ...t.journeys
-      .map((j) => ({
-        ...j,
-        legs: j.legs.filter((l) => !person || !l.travelerIds || l.travelerIds.includes(person)),
-      }))
-      .filter((j) => j.legs.length),
-    ...legacy.map((v) => ({
-      ...newRow(t, v.id),
-      legs: [{ id: v.id, travelerIds: visitPath(t, v.id) ? attendees(t, v) : undefined }],
-    })),
-  ];
+  return t.journeys
+    .map((j) => ({
+      ...j,
+      legs: j.legs.filter((l) => !person || !l.travelerIds || l.travelerIds.includes(person)),
+    }))
+    .filter((j) => j.legs.length);
 }
 
 export function transportLeg(t: Trip, leg: JourneyLeg) {
@@ -42,7 +23,7 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
     zone: start.localZone ?? visit?.flightTime?.start.zone ?? start.zone,
   };
   const arrival = visit?.time.end;
-  const route = pending?.route ?? visit?.route;
+  const route = (pending ?? visit)!.route!;
   return {
     ...leg,
     mode,
@@ -57,14 +38,9 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
       visit?.flightTime ??
       (visit?.bookings.length ? { start: departure!, end: arrival! } : undefined),
     notes: pending?.notes ?? visit?.notes ?? "",
-    label: route ? route.from + " → " + route.to : mode.name,
+    label: route.from + " → " + route.to,
   };
 }
-
-export const journeyWith = (t: Trip, id: string) => {
-  const journeys = journeysFor(t);
-  return journeys.find((j) => j.id === id) ?? journeys.find((j) => j.legs.some((l) => l.id === id));
-};
 
 // A pending leg has a window, never an agenda instant. Propagate the
 // earliest feasible arrival only to reject impossible date sequences.

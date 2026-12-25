@@ -16,11 +16,12 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 
 | Where | What |
 | --- | --- |
-| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for trips saved before later additions, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `dates`, `people` and `journeys` |
-| [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, and `history` is behind Undo |
+| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `dates`, `people` and `journeys` |
+| [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, and `history` is behind Undo |
 | [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |
 | [lib/address.ts](../lib/address.ts) | The address of each trip and section, and where to return after signing in |
-| [lib/cloud.ts](../lib/cloud.ts) | Calls to Supabase: accounts, loading, saving and sharing |
+| [lib/cloud](../lib/cloud/index.ts) | Calls to Supabase, a file each for accounts, trips, sharing, interest and live signals. Every answer is checked before the app uses it |
+| [lib/storage.ts](../lib/storage.ts) | Reading and keeping things on the device |
 | [lib/places.ts](../lib/places.ts) | Finding a place and its time zone by name, for `/api/places`. Only the server loads the list |
 
 Import from `@/lib/model` and `@/lib/planning`, not from the files inside them.
@@ -31,7 +32,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 
 | Folder | What |
 | --- | --- |
-| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels |
+| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels. `DraftPanel` is the side panel for something new, and `EntryPanel` for something saved |
 | [agenda](../components/agenda/Agenda.tsx) | The calendar. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
 | [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |

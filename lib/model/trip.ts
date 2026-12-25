@@ -1,4 +1,4 @@
-import type { HotelStay, SavedActivity, StayOption, Trip } from "./schema";
+import type { HotelStay, StayOption, Trip } from "./schema";
 
 export function newId(): string {
   return crypto.randomUUID();
@@ -24,18 +24,7 @@ export function staysFor(trip: Trip, person?: string) {
 
 export const savedActivities = (trip: Trip) => trip.activities.filter((a) => !a.itineraryOnly);
 
-export function savedTransportModes(trip: Trip): SavedActivity[] {
-  const legacyLegs = new Set<string>();
-  const routedModes = new Set<string>();
-  for (const visit of trip.visits) {
-    if (visit.plan.kind !== "activity") continue;
-    (visit.route ? routedModes : legacyLegs).add(visit.plan.activityId);
-  }
-  return trip.activities.filter(
-    (activity) =>
-      activity.kind === "transport" && (!legacyLegs.has(activity.id) || routedModes.has(activity.id)),
-  );
-}
+export const transportModes = (trip: Trip) => trip.activities.filter((a) => a.kind === "transport");
 
 type Metadata = Pick<Trip, "id" | "title" | "destination" | "startDate" | "endDate" | "timeZone">;
 

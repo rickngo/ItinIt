@@ -400,6 +400,7 @@ test("two flights in a row show each landing by its own local clock", async () =
       start: ticketEndpoint(startDay, start, zone!),
       end: ticketEndpoint(endDay, end, arrival!),
     };
+    trip.journeys.push({ ...newRow(trip), legs: [{ id: from }] });
     trip.visits.push({
       ...newRow(trip, from),
       time,

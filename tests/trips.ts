@@ -46,35 +46,6 @@ export function manyRegions(trip: Trip): Trip {
   };
 }
 
-export function withOutings(trip: Trip) {
-  const { visits, activities, dayIdeas, ...rest } = structuredClone(trip);
-  const parents = visits.filter((v) => v.holds);
-  const activityOf = (v: Trip["visits"][number]) =>
-    activities.find((a) => v.plan.kind === "activity" && a.id === v.plan.activityId)!;
-  const outings = new Set(parents.map(activityOf));
-  return {
-    ...rest,
-    categories: [],
-    activities: activities.filter((a) => !outings.has(a)),
-    blocks: parents.map((v) => ({
-      id: v.id,
-      tripId: v.tripId,
-      revision: v.revision,
-      time: v.time,
-      title: activityOf(v).name,
-      regionId: activityOf(v).regionId,
-    })),
-    visits: visits
-      .filter((v) => !v.holds)
-      .map(({ parentId, ...v }) => ({ ...v, regionBlockId: parentId ?? null })),
-    dayIdeas: dayIdeas.map((i) =>
-      i.placement.kind === "parent"
-        ? { ...i, placement: { kind: "region", blockId: i.placement.parentId } }
-        : i,
-    ),
-  };
-}
-
 export const allApart = (...names: string[]) =>
   names.reduce(
     (trip, id) =>

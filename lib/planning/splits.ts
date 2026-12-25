@@ -198,7 +198,8 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
     if (visit.time.displayDay) time.displayDay = addDays(visit.time.displayDay, dayDelta);
     visit.time = time;
   }
-  return finishTravelEdit(trip, next);
+  finishTravelEdit(trip, next);
+  return next;
 }
 
 export function resizeSplit(trip: Trip, id: string, endTime: string): Trip {

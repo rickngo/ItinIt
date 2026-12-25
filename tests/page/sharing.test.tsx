@@ -131,16 +131,13 @@ test("an invite link that stops working while it is open says so, and offers a w
 test("deleting a trip first names everyone who loses access", async () => {
   await open();
   const n = friend();
-  const late = n + 100_000;
-  for (const who of [n, late]) await invite(person.n, person.id, who);
-  await rpc(n, "load_trips");
-  await rpc(person.n, "enable_link", person.id);
+  await invite(person.n, person.id, n);
+  await rpc(person.n, "change_view_link", person.id, "create");
   await click("Edit trip");
   await click("Delete trip");
   const ask = await dialog("Delete trip?");
-  await waitFor(() => expect(within(ask).getAllByRole("listitem")).toHaveLength(3));
-  for (const who of [email(n), email(late) + " (invited)", "Anyone with the view link"])
-    expect(ask.textContent).toContain(who);
+  await waitFor(() => expect(within(ask).getAllByRole("listitem")).toHaveLength(2));
+  for (const who of [email(n), "Anyone with the view link"]) expect(ask.textContent).toContain(who);
   await focused(await button("Cancel", ask));
   await click("Delete permanently", ask);
   await heading("No trips yet");

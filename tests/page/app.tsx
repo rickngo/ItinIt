@@ -11,7 +11,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { expect, vi } from "vitest";
 import { GET as places } from "../../app/api/places/route";
-import { POST as trips } from "../../app/api/trips/route";
+import * as trips from "../../app/api/trips/route";
 import { newId, type Trip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { rpc, session } from "../cloudFixture";
@@ -33,7 +33,8 @@ const real = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input, location.href);
   const ask = async () => {
-    const own = { "/api/trips": trips, "/api/places": places }[url.pathname];
+    const saveTrip = init?.method === "PATCH" ? trips.PATCH : trips.POST;
+    const own = { "/api/trips": saveTrip, "/api/places": places }[url.pathname];
     // The page's own abort signals aren't the ones this accepts.
     const plain = { ...init, signal: undefined };
     return own ? own(new Request(url, plain)) : real(url, plain);

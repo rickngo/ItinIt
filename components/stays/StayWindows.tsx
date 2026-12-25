@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { dateRange, datesOf, nightCount, nightsLabel, sameDates } from "@/lib/accommodation";
 import { addDays, formatDate, stayOptions } from "@/lib/model";
 import { changeHotel } from "@/lib/planning";
+import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/BookingWarning";
 import { EntryWindow, FieldProblem } from "../ui/EntryWindow";
 import { PeopleField } from "../ui/PeopleField";
@@ -124,7 +125,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
   const update = (changes: Parameters<typeof changeHotel>[2]) =>
     draft.change((now) => changeHotel(now, hotel, changes));
   function keep() {
-    if (option.link && (!URL.canParse(option.link) || !/^https?:\/\//i.test(option.link)))
+    if (option.link && !isWebsite(option.link))
       throw new FieldProblem("link", "Start the booking link with https:// or http://.");
     return draft.keep();
   }

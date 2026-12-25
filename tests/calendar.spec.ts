@@ -209,10 +209,7 @@ test("a click on free time plans at that time, also in the smallest gap", async 
   expect(box.height).toBeLessThan(24);
   await opening.hover();
   expect((await opening.boundingBox())!.height).toBe(box.height);
-  const train = page
-    .locator(".ag-event")
-    .filter({ hasText: "Train to the airport" })
-    .locator(".ag-leg-times");
+  const train = page.locator(".ag-event").filter({ hasText: "Kansai Airport" }).locator(".ag-leg-times");
   expect(
     await train.evaluate(
       (e) =>

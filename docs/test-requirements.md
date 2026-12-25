@@ -61,7 +61,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.13 | An overlap is named before saving. Adjust time returns to the same draft, and Keep overlap marks both. | Page |
 | 3.14 | Each option keeps its own confirmation while somebody looks at the others, and the calendar names the booked one. | Page |
 | 3.15 | Typing another name for a visit leaves the saved idea alone. | Page |
-| 3.16 | Any timed activity can become a parent, and go back with what is inside kept on the calendar or unplanned. Bookings and options always stay. Trips saved with outings open with parent activities. | Rule, page |
+| 3.16 | Any timed activity can become a parent, and go back with what is inside kept on the calendar or unplanned. Bookings and options always stay. | Rule, page |
 | 3.17 | Adding transport in a gap suggests the places before and after it, and they can be changed. | Page |
 | 3.18 | A quick item is in no list, and leaves nothing behind when it is deleted. Undo brings all of it back. Copies are separate, and Save as activity puts it in the lists. Dropped from the sidebar, it asks for a name, and a usual one brings its length. | Rule, page |
 | 3.19 | A view link marks quick items. | Database |

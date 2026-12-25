@@ -6,7 +6,7 @@ import { agendaItems, type Trip } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { copyTrip } from "../trips";
-import { email, invite, row as cloudRow, rpc } from "../cloudFixture";
+import { invite, row as cloudRow, rpc, uid } from "../cloudFixture";
 import {
   act,
   button,
@@ -170,7 +170,7 @@ test("losing access closes the trip and erases its copy, once a draft has been r
   await openCoffee();
   await openLine("Notes");
   await fill(visitNotes, "Copy me first");
-  await rpc(owner, "remove_editor", person.id, email(person.n));
+  await rpc(owner, "remove_editor", person.id, uid(person.n));
   await screen.findByText(/Copy anything you need/);
   expect((await notes()).value).toBe("Copy me first");
   expect(localStorage.getItem("itinit.offline.v1")).not.toBeNull();
@@ -194,7 +194,7 @@ test("a save that comes after losing access says so, and keeps what was typed to
   intercept((path, ask) => {
     if (path !== "/api/trips") return;
     intercept();
-    return rpc(owner, "remove_editor", person.id, email(person.n)).then(ask);
+    return rpc(owner, "remove_editor", person.id, uid(person.n)).then(ask);
   });
   await done();
   await screen.findByText(/Copy anything you need/);

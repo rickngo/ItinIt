@@ -8,12 +8,12 @@ import { chooseHotel, saveStay } from "@/lib/planning";
 import { savedDetails } from "../library/activityDetails";
 import { EditProblem } from "../library/ActivityFields";
 import { NameHeading } from "../library/NameHeading";
-import { PanelHeader } from "../library/PanelHeader";
 import { StayComparison } from "../stays/StayComparison";
 import { StayLines } from "../stays/StayLines";
 import type { StayPlan, StayWindowName } from "../stays/stayPlan";
 import { useOpenWindow } from "../ui/DetailLine";
 import { RemoveDialog } from "../ui/RemoveDialog";
+import { EntryPanel } from "./EntryPanel";
 import type { Planner } from "./usePlanner";
 import type { StayTarget } from "./useVisitPanels";
 
@@ -26,20 +26,8 @@ export function StayPanel({
   target: StayTarget;
   entry: StayItem;
 }) {
-  const {
-    changeStay,
-    colors,
-    comparison,
-    disabled,
-    edits,
-    panelFocus,
-    panels,
-    removeVisit,
-    report,
-    tab,
-    travelerId,
-    trip,
-  } = planner;
+  const { changeStay, colors, comparison, disabled, edits, panels, removeVisit, report, travelerId, trip } =
+    planner;
   const { id } = entry;
   const [hotel, openHotel] = useState(target.hotel);
   const [removing, setRemoving] = useState(false);
@@ -61,10 +49,6 @@ export function StayPanel({
     });
   const act = (next: StayPlan) =>
     void save(next, trip).catch((e: unknown) => report("change " + entry.title, e));
-  const close = () => {
-    panels.switchTo();
-    if (tab === "hotel") panelFocus.leaveStay();
-  };
   function schedule(hotel: string, kind: "check-in" | "check-out", time?: string) {
     const arriving = kind === "check-in";
     panels.visit({
@@ -84,83 +68,80 @@ export function StayPanel({
   }
   const name = details ? details.values.title.trim() || details.activity.name : "Choosing a hotel";
   return (
-    <section
-      role="dialog"
-      aria-modal="false"
-      aria-label={name}
-      data-entry={id}
-      className="activity-panel visit-panel"
-    >
-      <PanelHeader
-        title={
-          <NameHeading
-            key={about}
-            name={name}
-            kind="hotel"
-            subcategory={details?.activity.subcategory}
-            colors={colors}
-            disabled={disabled}
-            rename={details && (!several || shown) ? (title) => details.change({ title }) : undefined}
-          />
-        }
-        close={close}
-        disabled={disabled}
-      />
-      <div className="form">
-        <div className="panel-inputs">
-          <StayLines
-            trip={trip}
-            plan={plan}
-            hotel={hotel}
-            placed
-            detailsOf={detailsOf}
-            hotels={trip.activities.filter((a) => a.kind === "hotel")}
-            window={window}
-            unsaved={target.unsaved && target.base && { plan: target.unsaved, base: target.base }}
-            disabled={disabled}
-            save={save}
-            act={act}
-            openHotel={(next) => {
-              window.close();
-              openHotel(next);
-            }}
-            schedule={schedule}
-            remove={() => setRemoving(true)}
-          />
-        </div>
-        {activity && <EditProblem activity={activity} edits={edits} busy={disabled} />}
-      </div>
-      {several && comparison && (
-        <StayComparison
-          plan={plan}
-          place={comparison}
-          active={hotel}
+    <EntryPanel
+      planner={planner}
+      id={id}
+      label={name}
+      title={
+        <NameHeading
+          key={about}
+          name={name}
+          kind="hotel"
+          subcategory={details?.activity.subcategory}
+          colors={colors}
           disabled={disabled}
-          detailsOf={detailsOf}
-          open={openHotel}
-          choose={(id) => act({ ...plan, stay: chooseHotel(stay, id) })}
+          rename={details && (!several || shown) ? (title) => details.change({ title }) : undefined}
         />
-      )}
-      {removing && (
-        <RemoveDialog
-          name={stay.comparing ? "stay" : name}
-          busy={disabled}
-          close={() => setRemoving(false)}
-          remove={async () => {
-            // The panel leaves the screen while this saves, so its question goes first.
-            setRemoving(false);
-            await removeVisit(entry);
-          }}
-        >
-          <p>{dateRange(stay)}</p>
-          {stay.bookings.map((booking) => (
-            <strong key={booking.activityId}>
-              {[detailsOf(booking.activityId).values.title, booking.reference].filter(Boolean).join(" · ")} ·
-              Your booking won’t be canceled.
-            </strong>
-          ))}
-        </RemoveDialog>
-      )}
-    </section>
+      }
+      problem={activity && <EditProblem activity={activity} edits={edits} busy={disabled} />}
+      beside={
+        <>
+          {" "}
+          {several && comparison && (
+            <StayComparison
+              plan={plan}
+              place={comparison}
+              active={hotel}
+              disabled={disabled}
+              detailsOf={detailsOf}
+              open={openHotel}
+              choose={(id) => act({ ...plan, stay: chooseHotel(stay, id) })}
+            />
+          )}
+          {removing && (
+            <RemoveDialog
+              name={stay.comparing ? "stay" : name}
+              busy={disabled}
+              close={() => setRemoving(false)}
+              remove={async () => {
+                // The panel leaves the screen while this saves, so its question goes first.
+                setRemoving(false);
+                await removeVisit(entry);
+              }}
+            >
+              <p>{dateRange(stay)}</p>
+              {stay.bookings.map((booking) => (
+                <strong key={booking.activityId}>
+                  {[detailsOf(booking.activityId).values.title, booking.reference]
+                    .filter(Boolean)
+                    .join(" · ")}{" "}
+                  · Your booking won’t be canceled.
+                </strong>
+              ))}
+            </RemoveDialog>
+          )}
+        </>
+      }
+    >
+      <StayLines
+        trip={trip}
+        plan={plan}
+        hotel={hotel}
+        placed
+        detailsOf={detailsOf}
+        hotels={trip.activities.filter((a) => a.kind === "hotel")}
+        window={window}
+        unsaved={target.unsaved && target.base && { plan: target.unsaved, base: target.base }}
+        disabled={disabled}
+        save={save}
+        act={act}
+        openHotel={(next) => {
+          window.close();
+          openHotel(next);
+        }}
+        schedule={schedule}
+        remove={() => setRemoving(true)}
+      />
+    </EntryPanel>
   );
 }

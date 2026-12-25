@@ -550,7 +550,6 @@ button.settings-row:hover .settings-value {
   #planning-sidebar .interest-row .interest-button {
     width: 28px;
     min-width: 0;
-    height: 28px;
     min-height: 28px;
     padding: 2px;
     position: static;

@@ -1,19 +1,16 @@
 import { type ReactNode, useMemo, useState } from "react";
 import {
-  addDays,
   agendaItems,
-  endpointLabel,
   formatDate,
   formatTime,
   type AgendaItem,
   itineraryNames,
   localEndpoint,
-  timeMinutes,
   travelerNames,
   type Trip,
 } from "@/lib/model";
 import { dateRange } from "@/lib/accommodation";
-import { commitmentName } from "@/lib/editQuestions";
+import { commitmentName, visitTime } from "@/lib/editQuestions";
 import type { OfflineCopy } from "@/lib/offline";
 import Agenda from "../agenda/Agenda";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
@@ -27,11 +24,7 @@ import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
 function when(item: AgendaItem) {
   if (item.kind === "stay") return dateRange({ checkIn: item.date, checkOut: item.endDate });
-  if (item.kind === "visit" && item.departure && item.arrival)
-    return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
-  if (item.kind === "idea") return formatDate(item.date) + " · Anytime";
-  const day = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
-  return formatDate(day) + " · " + formatTime(item.time) + " – " + formatTime(item.endTime);
+  return item.kind === "idea" ? formatDate(item.date) + " · Anytime" : visitTime(item);
 }
 
 function Details({

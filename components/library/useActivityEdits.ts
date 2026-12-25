@@ -9,6 +9,7 @@ import {
 } from "@/lib/model";
 import { applyItem, EditConflict } from "@/lib/planning";
 import { CloudConflictError } from "@/lib/cloud";
+import { isWebsite } from "@/lib/website";
 import { message } from "../ui/message";
 
 export const labels = {
@@ -80,8 +81,7 @@ export function problemWith(kind: Category, v: Values, changes: Partial<Values> 
   )
     return new FieldError("duration", "Usual duration must be 1 to 1,439 whole minutes.");
   const url = changes.url?.trim();
-  if (url && (!URL.canParse(url) || !/^https?:\/\//i.test(url)))
-    return new FieldError("url", "Start the website with https:// or http://.");
+  if (url && !isWebsite(url)) return new FieldError("url", "Start the website with https:// or http://.");
 }
 
 export function valuesToItem({ duration, category, subcategory, ...values }: Values) {

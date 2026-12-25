@@ -9,19 +9,9 @@ import { PausedDrafts } from "./PausedDrafts";
 import type { Planner } from "./usePlanner";
 
 export function EditorPanels({ planner }: { planner: Planner }) {
-  const { edits, panelFocus, panels, setResumeId } = planner;
+  const { panels } = planner;
   return panels.sessions.map((editor) => {
     const { initial, base } = editor;
-    const cancel = () => {
-      panels.discard(editor);
-      panelFocus.leave(editor, initial.activityId && edits.find(initial.activityId)?.id);
-    };
-    const close = () => {
-      if (!editor.dirty) return cancel();
-      panels.switchTo();
-      setResumeId(initial.id);
-      panelFocus.focusNext("resume");
-    };
     const Panel =
       initial.category === "transport"
         ? NewJourneyPanel
@@ -35,7 +25,7 @@ export function EditorPanels({ planner }: { planner: Planner }) {
         key={base.id + "/" + initial.id + "/" + editor.serial}
         value={editor === panels.active ? <DraftNotice planner={planner} /> : null}
       >
-        <Panel planner={planner} editor={editor} close={close} cancel={cancel} />
+        <Panel planner={planner} editor={editor} />
       </PausedDrafts.Provider>
     );
   });

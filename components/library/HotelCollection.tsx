@@ -1,51 +1,14 @@
 import { type ReactNode, useState } from "react";
-import {
-  CalendarDays,
-  ChevronDown,
-  ChevronRight,
-  Columns2,
-  GripVertical,
-  Square,
-  SquareCheck,
-} from "lucide-react";
-import {
-  areaLabel,
-  differentStayDates,
-  formatDate,
-  type HotelStay,
-  type SavedActivity,
-  stayOptions,
-} from "@/lib/model";
-import { dateRange, nightCount, quoteAmounts, sameDates } from "@/lib/accommodation";
-import { BookingMark } from "../ui/BookingMark";
+import { ChevronDown, ChevronRight, Columns2 } from "lucide-react";
+import type { SavedActivity } from "@/lib/model";
 import { CollectionHeading } from "../ui/CollectionHeading";
 import { ListCount } from "../ui/ListCount";
 import { GroupMenu, SortMenu } from "../ui/ListMenus";
 import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
-import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { compare } from "./activityRows";
-
-const hotelOrders = [
-  { value: "saved", label: "Saved order" },
-  { value: "name", label: "Name" },
-  { value: "price", label: "Price" },
-  { value: "area", label: "Subregion" },
-] as const satisfies { value: string; label: string }[];
-export type HotelOrder = (typeof hotelOrders)[number]["value"];
-type HotelRow = { a: SavedActivity; regionName: string; stays: HotelStay[] };
-
-function reservations({ a, stays }: HotelRow) {
-  return stays
-    .map((stay) => {
-      const { quote, deadline } = stayOptions(stay).find((o) => o.activityId === a.id)!;
-      const booked = stay.bookings.some((b) => b.activityId === a.id);
-      const role = stay.comparing ? "Option" : stay.activityId !== a.id ? "Backup" : "";
-      const status = booked ? (role ? role + " · Booked" : "Booked") : role || "Planned";
-      return { stay, booked, status, deadline, quote };
-    })
-    .sort((x, y) => compare(x.stay.checkIn, y.stay.checkIn));
-}
+import { HotelLine } from "./HotelRow";
+import { type HotelOrder, hotelOrders, type HotelRow, sortHotels } from "./hotelRows";
 
 const nothing = new Set<string>();
 const none: string[] = [];
@@ -53,7 +16,7 @@ const none: string[] = [];
 export function HotelCollection({
   viewer,
   hotels,
-  open,
+  open: openHotel,
   rows,
   disabled,
   search,
@@ -116,127 +79,6 @@ export function HotelCollection({
     groups.get(key)!.rows.push(row);
   }
   const ordered = [...groups].sort(([x, a], [y, b]) => (!x ? 1 : !y ? -1 : compare(a.label, b.label)));
-  // Keep currencies separate. Only compare amounts quoted for the current dates.
-  function lowest(row: HotelRow) {
-    return reservations(row)
-      .flatMap(({ quote, stay }) =>
-        quote && sameDates(quote.dates, stay)
-          ? [
-              {
-                currency: quote.currency,
-                amount: quote.amount / (quote.basis === "total" ? nightCount(stay) : 1),
-              },
-            ]
-          : [],
-      )
-      .sort((a, b) => compare(a.currency, b.currency) || a.amount - b.amount)[0];
-  }
-  const direction = descending ? -1 : 1;
-  function byOrder(x: HotelRow, y: HotelRow) {
-    if (order === "saved") return direction * (rows.indexOf(x) - rows.indexOf(y));
-    if (order === "price") {
-      const a = lowest(x),
-        b = lowest(y);
-      if (a || b)
-        return !a ? 1 : !b ? -1 : compare(a.currency, b.currency) || direction * (a.amount - b.amount);
-    }
-    return (
-      direction *
-      ((order === "area" && compare(x.a.subRegion ?? "", y.a.subRegion ?? "")) || compare(x.a.name, y.a.name))
-    );
-  }
-  function render(row: HotelRow) {
-    const { a, regionName } = row;
-    const stays = reservations(row);
-    const checked = comparing && selected.includes(a.id);
-    const Check = checked ? SquareCheck : Square;
-    const location = areaLabel(grouped ? "" : regionName, a.subRegion);
-    return (
-      <div className="hotel-item" key={a.id}>
-        <div className="hotel-row" data-selected={comparing ? checked : a.id === open}>
-          <button
-            className="idea-card hotel-name"
-            draggable={!disabled && !comparing}
-            disabled={disabled}
-            aria-pressed={comparing ? checked : undefined}
-            onClick={() =>
-              comparing
-                ? pick(checked ? selected.filter((id) => id !== a.id) : [...selected, a.id])
-                : onEdit(a.id)
-            }
-            onDragStart={(e) => startActivityDrag(e, a.id)}
-            onDragEnd={endActivityDrag}
-          >
-            {comparing ? (
-              <Check className="compare-check" size={16} />
-            ) : (
-              <GripVertical size={16} data-hint="Drag to a night" />
-            )}
-            {a.name}
-          </button>
-          <span className="hotel-area">{location || "—"}</span>
-          <div className="hotel-reservations">
-            {!stays.length && (
-              <div>
-                <span>Saved</span>
-                <span>—</span>
-                <span>—</span>
-              </div>
-            )}
-            {stays.map(({ stay, booked, status, deadline, quote }) => (
-              <div key={stay.id}>
-                <button
-                  disabled={disabled}
-                  aria-label={
-                    "Open " + a.name + " stay starting " + formatDate(stay.checkIn) + " · " + status
-                  }
-                  onClick={() => onOpen(stay.id, a.id)}
-                >
-                  {booked ? (
-                    <BookingMark mismatch={!!differentStayDates(stay, a.id)} />
-                  ) : (
-                    status === "Planned" && <CalendarDays size={16} />
-                  )}
-                  <span>
-                    {status}
-                    {stays.length > 1 && " · " + formatDate(stay.checkIn)}
-                    {differentStayDates(stay, a.id) && (
-                      <small className="booking-warning">Check booking dates</small>
-                    )}
-                  </span>
-                  <ChevronRight size={14} />
-                </button>
-                <span>{deadline ? "Cancel by " + formatDate(deadline) : "—"}</span>
-                <span>
-                  {quote ? (
-                    <>
-                      <span className="hotel-rate">{quoteAmounts(quote, quote.dates).nightly}</span>
-                      {!sameDates(quote.dates, stay) && (
-                        <small className="booking-warning">Review · {dateRange(quote.dates)}</small>
-                      )}
-                      {quote.fees !== "unknown" && (
-                        <small>{quote.fees === "extra" ? "Fees extra" : "Fees included"}</small>
-                      )}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-          <button
-            className="hotel-add"
-            disabled={disabled}
-            aria-label={"Add stay at " + a.name}
-            onClick={() => onAdd(a.id)}
-          >
-            Add stay <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
-    );
-  }
   return (
     <section className="ideas full hotel-library">
       <CollectionHeading
@@ -334,7 +176,31 @@ export function HotelCollection({
                   {group.label} <span>{group.rows.length}</span>
                 </button>
               )}
-              {open && <div className="hotel-group">{[...group.rows].sort(byOrder).map(render)}</div>}
+              {open && (
+                <div className="hotel-group">
+                  {sortHotels(group.rows, order, descending).map((row) => {
+                    const { id } = row.a;
+                    const checked = comparing && selected.includes(id);
+                    return (
+                      <HotelLine
+                        key={id}
+                        row={row}
+                        grouped={grouped}
+                        selected={id === openHotel}
+                        comparing={comparing}
+                        checked={checked}
+                        disabled={disabled}
+                        pick={() =>
+                          pick(checked ? selected.filter((other) => other !== id) : [...selected, id])
+                        }
+                        edit={onEdit}
+                        add={onAdd}
+                        open={onOpen}
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </div>
           );
         })}

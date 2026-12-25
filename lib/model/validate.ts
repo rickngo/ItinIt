@@ -3,7 +3,7 @@ import { pendingArrival } from "./journeys";
 import { attendees, visitPath } from "./people";
 import { type Collection, collections, type Trip, tripSchema } from "./schema";
 import { clockFields, fitsSplit, localEndpoint, timeOverlaps } from "./time";
-import { stayOptions } from "./trip";
+import { stayOptions, transportModes } from "./trip";
 
 export class SplitWindowError extends Error {
   constructor() {
@@ -60,15 +60,21 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
         assignedVisits.add(id);
       }
     }
+    if (people.size < travelerIds.size) throw Error("Each traveler needs a path in every split.");
   }
   if (t.visits.some((v) => v.attendance && !assignedVisits.has(v.id)))
     throw Error("Only visits in a separate plan can have attendance exceptions.");
 }
 
-export function validateTrip(t: Trip) {
-  const parsed = tripSchema.safeParse(t);
+export function validateTrip(value: unknown): Trip {
+  const parsed = tripSchema.safeParse(value);
   if (!parsed.success)
     throw Error(parsed.error.issues.map((i) => i.path.join(".") + " " + i.message).join(", "));
+  checkReferences(parsed.data);
+  return parsed.data;
+}
+
+function checkReferences(t: Trip) {
   const seen = new Set<string>();
   for (const k of collections)
     for (const r of t[k]) {
@@ -80,6 +86,7 @@ export function validateTrip(t: Trip) {
   const activities = ids("activities"),
     regions = ids("regions"),
     parents = new Set(t.visits.filter((v) => v.holds).map((v) => v.id));
+  const modes = new Set(transportModes(t).map((a) => a.id));
   const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
   if (t.endDate < t.startDate) throw Error("Check the trip dates.");
   for (const a of t.activities) if (a.regionId && !regions.has(a.regionId)) throw Error("Unknown region.");
@@ -91,11 +98,8 @@ export function validateTrip(t: Trip) {
       throw Error("Invalid day suggestion.");
   for (const v of t.visits) {
     const p = v.plan;
-    if (
-      v.route &&
-      (p.kind !== "activity" || !t.activities.some((a) => a.id === p.activityId && a.kind === "transport"))
-    )
-      throw Error("A route must belong to transport.");
+    if (!!v.route !== (p.kind === "activity" && modes.has(p.activityId)))
+      throw Error("Transport needs a route, and only transport can have one.");
     if (v.flightTime && (!v.route || p.kind !== "activity"))
       throw Error("Flight times need a transport route.");
     if (v.flightTime && !dayOk(localEndpoint(v.time.end).date))
@@ -164,6 +168,8 @@ export function validateTrip(t: Trip) {
       earliest = Date.parse(visit.time.end.instant);
     }
   }
+  if (t.visits.some((v) => v.route && !assigned.has(v.id)))
+    throw Error("Add this transport as part of a journey.");
   const hotels = new Set(t.activities.filter((a) => a.kind === "hotel").map((a) => a.id));
   for (const s of t.stays) {
     const options = stayOptions(s).map((o) => o.activityId);
@@ -194,14 +200,5 @@ export function validateTrip(t: Trip) {
     if (!dayOk(night.day) || (night.travelerId && !people.has(night.travelerId)) || overrides.has(key))
       throw Error("Check the traveler and date for this overnight override.");
     overrides.add(key);
-  }
-}
-
-export function isTrip(value: unknown): value is Trip {
-  try {
-    validateTrip(value as Trip);
-    return true;
-  } catch {
-    return false;
   }
 }

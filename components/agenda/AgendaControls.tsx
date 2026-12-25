@@ -3,6 +3,7 @@ import { CalendarDays, List, Maximize2, Minimize2 } from "lucide-react";
 import type { Palette } from "../ui/CategoryColors";
 import type { Controls } from "./AgendaSettings";
 import { ViewSettings } from "./ViewSettings";
+import { windowInFront } from "../ui/openWindows";
 
 export function AgendaControls({
   settings: s,
@@ -17,12 +18,7 @@ export function AgendaControls({
   useEffect(() => {
     if (!review) return;
     function escape(event: KeyboardEvent) {
-      if (
-        event.key === "Escape" &&
-        !event.defaultPrevented &&
-        !document.querySelector("dialog[open], :popover-open")
-      )
-        setReview(false);
+      if (event.key === "Escape" && !event.defaultPrevented && !windowInFront()) setReview(false);
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);

@@ -1,30 +1,21 @@
 import {
-  addDays,
   agendaItems,
   endpointLabel,
   formatDate,
-  formatTime,
   type AgendaItem,
-  timeMinutes,
   transportLeg,
   travelerNames,
   type Trip,
 } from "@/lib/model";
 import { coverage, dateRange } from "@/lib/accommodation";
-import { commitmentName } from "@/lib/editQuestions";
+import { commitmentName, visitTime } from "@/lib/editQuestions";
 import { changedRecords } from "@/lib/planning";
 
 function when(item: AgendaItem) {
-  if (item.kind === "visit" && item.departure && item.arrival)
-    return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
+  if (item.kind === "visit") return visitTime(item);
   const day = formatDate(item.date);
   if (item.kind === "stay") return day + " – " + formatDate(item.endDate);
-  if (item.kind === "idea") return day + (item.parentId ? " · Possible stop" : " · Anytime");
-  const date = (time: string) => addDays(item.date, Math.floor(timeMinutes(time) / 1440));
-  const endDay = date(item.endTime) === date(item.time) ? "" : formatDate(date(item.endTime)) + " · ";
-  return (
-    formatDate(date(item.time)) + " · " + formatTime(item.time) + " – " + endDay + formatTime(item.endTime)
-  );
+  return day + (item.parentId ? " · Possible stop" : " · Anytime");
 }
 const people = (item: AgendaItem) =>
   item.kind === "visit" || item.kind === "stay" ? (item.attendeeIds ?? []) : [];

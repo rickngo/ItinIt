@@ -1,8 +1,7 @@
 import { expect, test, vi } from "vitest";
-import { agendaItems, newRow } from "../../lib/model";
+import { agendaItems } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { row as stored } from "../cloudFixture";
 import {
   act,
   button,
@@ -26,7 +25,6 @@ import {
   open,
   openLine,
   panel,
-  person,
   read,
   reload,
   render,
@@ -191,21 +189,6 @@ test("neither a save nor another section loads every trip again", async () => {
   await hear();
   expect(asked.filter((path) => path === "/api/trips")).toHaveLength(1);
   expect(asked.filter((path) => path.endsWith("load_trips"))).toHaveLength(0);
-});
-
-test("a trip saved with its own categories opens, and loses them on the next save", async () => {
-  const own = { ...newRow(sampleTrip, "local"), name: "Local favorites" };
-  await open({
-    ...sampleTrip,
-    categories: [own],
-    activities: sampleTrip.activities.map((a) => ({ ...a, categoryIds: [own.id] })),
-  } as typeof sampleTrip);
-  const text = async () => JSON.stringify((await stored(person.n, person.id)).trip);
-  expect(await text()).toContain("Local favorites");
-  expect(screen.queryByText("Local favorites")).toBeNull();
-  await move(monday, thursday);
-  expect((await read()).activities).toEqual(sampleTrip.activities);
-  expect(await text()).not.toMatch(/Local favorites|categoryIds/);
 });
 
 for (const choice of ["Keep mine", "Use theirs"])

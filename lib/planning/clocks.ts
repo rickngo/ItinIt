@@ -91,7 +91,6 @@ function settleAssumedZones(trip: Trip) {
 export function finishTravelEdit(before: Trip, next: Trip) {
   settleAssumedZones(next);
   if (stable(travelClock(before)) !== stable(travelClock(next))) applyTravelClock(next);
-  return next;
 }
 
 export function moveRange(range: TimeRange, day: string, time: string, zone: string): TimeRange {

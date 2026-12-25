@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import {
-  closeOpenPanel,
   focusActivity,
   focusBefore,
   focusCard,
@@ -23,24 +22,15 @@ export function usePanelFocus({
   asking,
   panels,
   sideOpen,
-  selecting,
 }: {
   tab: PlannerTab;
   busy: boolean;
   asking: boolean;
   panels: ReturnType<typeof useVisitPanels>;
   sideOpen: boolean;
-  selecting: boolean;
 }) {
   const next = useRef<FocusTarget | null>(null);
   const openedStay = useRef<StayTrigger>(undefined);
-  useEffect(() => {
-    function escape(event: KeyboardEvent) {
-      if (event.key === "Escape" && !event.defaultPrevented && !selecting) closeOpenPanel();
-    }
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [selecting]);
   useEffect(() => {
     const target = next.current;
     if (!target) return;

@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { LogOut } from "lucide-react";
-import type { AccountSettings } from "@/lib/accountSettings";
 import { type Account, saveAccountName, saveAccountSettings, savePhoto, signOut } from "@/lib/cloud";
 import type { useAppearance } from "../planner/Appearance";
 import { squarePhoto } from "@/lib/photo";
@@ -56,8 +55,6 @@ export function Profile({
       report("");
     }
   }
-  const keep = (settings: AccountSettings) =>
-    store.setAccount((current) => (current?.id === account.id ? { ...current, settings } : current));
   function rename(updated: Account) {
     store.setAccount(updated);
     store.setTrips((rows = []) =>
@@ -79,7 +76,7 @@ export function Profile({
       await store.photos.load();
       pick(undefined);
     }
-    if (moved) keep(await saveAccountSettings({ homeAirport }));
+    if (moved) store.keepSettings(await saveAccountSettings({ homeAirport }));
     if (renamed) {
       const { updated, conflict } = await saveAccountName(account, first, last, preferred);
       rename(updated);
@@ -222,7 +219,7 @@ export function Profile({
               onChange={(e) => setAirport(e.target.value.toUpperCase())}
             />
           </label>
-          <ProfileAppearance appearance={appearance} saved={keep} />
+          <ProfileAppearance appearance={appearance} saved={store.keepSettings} />
         </div>
         <footer>
           {busy && <span role="status">{status}</span>}

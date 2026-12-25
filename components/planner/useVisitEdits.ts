@@ -11,7 +11,6 @@ import {
   type ItemDraft,
   type Journey,
   type PlacedActivity,
-  journeyWith,
   type SavedActivity,
   type StayItem,
   transportLeg,
@@ -101,7 +100,7 @@ export function useVisitEdits({
       theirs: () => panels.discard(editor),
     });
     if (!saved) return;
-    sentForm(editor);
+    panels.sent(editor);
     if (occurrence) setResult(placement(occurrence));
   };
   const placement = (item: AgendaItem) =>
@@ -219,7 +218,8 @@ export function useVisitEdits({
     id: string,
     { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
-    const partsIn = (trip: Trip) => journeyWith(trip, id)?.legs.map((leg) => transportLeg(trip, leg)) ?? [];
+    const partsIn = (trip: Trip) =>
+      trip.journeys.find((j) => j.id === id)?.legs.map((leg) => transportLeg(trip, leg)) ?? [];
     const before = partsIn(base);
     const when = (part?: (typeof before)[number]) =>
       part && [part.date, part.departure?.instant, part.arrival?.instant].join();
@@ -294,7 +294,6 @@ export function useVisitEdits({
       report("save " + item.title, e, () => void keepQuick(item));
     }
   };
-  const sentForm = (editor: VisitEditor) => panels.discard({ ...editor, saving: true });
   const move = async (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => {
     const planned = entries.find((item) => item.id === id);
     const name = planned
@@ -302,7 +301,7 @@ export function useVisitEdits({
       : (trip.activities.find((a) => a.id === id)?.name ?? "this");
     let retry: (() => void) | undefined;
     try {
-      const next = moveEntry(trip, id, day, time, parentId, undefined, travelerId);
+      const next = moveEntry(trip, id, { date: day, time, parentId, travelerId });
       retry = () => void move(id, day, time, parentId, origin);
       const placed = agendaItems(next).find(
         (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
@@ -373,7 +372,6 @@ export function useVisitEdits({
     keepMode,
     removeJourney,
     removeVisit,
-    sentForm,
     move,
     resize,
     resizePlans,

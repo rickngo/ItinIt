@@ -1269,7 +1269,6 @@ button.ag-count:hover {
   position: absolute;
   inset-inline: 0;
   pointer-events: none;
-  z-index: 6;
   font-size: 0.6875rem;
 }
 .ag-now {
@@ -1290,7 +1289,6 @@ button.ag-count:hover {
 .ag-list .ag-now span {
   position: absolute;
   right: 0;
-  bottom: 2px;
   padding: 1px 4px;
   background: var(--alert-bg);
 }

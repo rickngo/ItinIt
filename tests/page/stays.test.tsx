@@ -155,12 +155,13 @@ test("a night in transit can be overruled and restored, and gives way to a hotel
   const t = structuredClone(bare);
   const train = t.activities.find((a) => a.kind === "transport")!;
   t.visits.push({
-    ...newRow(t),
+    ...newRow(t, "night-train"),
     time: makeRange(day, "23:00", "06:00", t.timeZone),
     route: { from: "Kyoto", to: "Osaka" },
     plan: { kind: "activity", activityId: train.id },
     bookings: [],
   });
+  t.journeys.push({ ...newRow(t), legs: [{ id: "night-train" }] });
   await start(t);
   await says(() => night(), /In transit/);
   await says(next, /Apr 6/);

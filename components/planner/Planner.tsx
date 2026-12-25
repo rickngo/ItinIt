@@ -42,7 +42,7 @@ import { Invited } from "../trips/Invited";
 import { MissingTrip, NoTrips, Opening, SignIn, Unavailable } from "../trips/Welcome";
 import { useOfflineShell } from "../trips/useOfflineShell";
 import { saveStay } from "@/lib/planning";
-import { closeOpenPanel } from "./pageFocus";
+import { closePanel, usePanelEscape } from "./usePanelClose";
 import { type PlannerProps, usePlanner } from "./usePlanner";
 import { useTrips } from "../trips/useTrips";
 import { TravelerPhotos } from "../ui/Avatar";
@@ -82,6 +82,7 @@ function OpenTrip(props: PlannerProps) {
 function Planning(props: PlannerProps) {
   const planner = usePlanner(props);
   const recovery = useRecovery(planner);
+  usePanelEscape(planner);
   const {
     compact,
     disabled,
@@ -159,7 +160,7 @@ function Planning(props: PlannerProps) {
                     </div>
                   )}
                   <AgendaView planner={planner} />
-                  {compact && sideOpen && <div className="panel-scrim" onClick={closeOpenPanel} />}
+                  {compact && sideOpen && <div className="panel-scrim" onClick={() => closePanel(planner)} />}
                   {selected && panel?.kind === "details" && (
                     <SavedPanel key={selected.id} planner={planner} activity={selected} target={panel} />
                   )}

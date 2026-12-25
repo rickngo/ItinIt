@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import type { Route, SavedActivity } from "@/lib/model";
+import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/BookingWarning";
 import { EntryWindow } from "../ui/EntryWindow";
 import { PeopleField } from "../ui/PeopleField";
 import { changeMode } from "./changeMode";
 import type { LegField } from "./inspectLegs";
-import { type LegDraft, modeChoices, nextLeg } from "./journeyDraft";
+import { hasSeat, type LegDraft, modeChoices, nextLeg } from "./journeyDraft";
 import { RouteFields, TimeFields } from "./LegFields";
 import ModeDialog from "./ModeDialog";
 import { nightChanges } from "./nightChanges";
@@ -80,7 +81,6 @@ const serviceLabels: Record<string, string> = {
   Car: "Rental company",
   Cycling: "Bike rental",
 };
-export const hasSeat = (type?: string) => ["Train", "Bus", "Flight", "Ferry"].includes(type ?? "");
 
 function ModeField({
   draft,
@@ -130,7 +130,7 @@ function ModeField({
             Edit mode
           </button>
           {leg.mode.notes && <small>{leg.mode.notes}</small>}
-          {leg.mode.website && /^https?:\/\//i.test(leg.mode.website) && (
+          {isWebsite(leg.mode.website) && (
             <a href={leg.mode.website} target="_blank" rel="noreferrer">
               Website
             </a>
@@ -143,23 +143,16 @@ function ModeField({
 
 function useModeDialog(draft: LegDraftState) {
   const [managing, manage] = useState<{ mode?: SavedActivity }>();
-  const [busy, setBusy] = useState(false);
   return {
     manage: (mode?: SavedActivity) => manage({ mode }),
     dialog: managing && (
       <ModeDialog
         mode={managing.mode}
         trip={draft.trip}
-        busy={busy}
         close={() => manage(undefined)}
         save={async (mode, remove) => {
-          setBusy(true);
-          try {
-            const train = modeChoices(draft.trip).presets.find((m) => m.name === "Train")!;
-            await draft.saveMode(mode, remove, remove ? train : { ...mode, name: mode.name.trim() });
-          } finally {
-            setBusy(false);
-          }
+          const train = modeChoices(draft.trip).presets.find((m) => m.name === "Train")!;
+          await draft.saveMode(mode, remove, remove ? train : { ...mode, name: mode.name.trim() });
         }}
       />
     ),

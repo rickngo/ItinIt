@@ -3,7 +3,6 @@ import { coverage, defaultGuests, nightInfo, quoteAmounts } from "../../lib/acco
 import {
   addDays,
   agendaItems,
-  decodeTrip,
   instantAt,
   libraryItem,
   makeRange,
@@ -29,13 +28,7 @@ test("measures the entire overnight window on the departure clock across DST and
     ["2027-04-05", "Pacific/Kiritimati", 5],
   ] as const) {
     const t = structuredClone(bare);
-    const hotel = t.activities.find((a) => a.kind === "hotel")!;
-    const v = t.visits.find(
-      (v) =>
-        v.plan.kind === "activity" &&
-        t.activities.find((a) => v.plan.kind === "activity" && a.id === v.plan.activityId)?.kind ===
-          "transport",
-    )!;
+    const v = t.visits.find((v) => v.route)!;
     t.visits = [v];
     const morning = addDays(evening, 1);
     const start = Date.parse(instantAt(morning, "00:00", zone));
@@ -49,7 +42,7 @@ test("measures the entire overnight window on the departure clock across DST and
     v.time.start.instant = new Date(start + 60000).toISOString();
     v.time.end.instant = new Date(start + 10 * 3600000).toISOString();
     expect(nightInfo(t, evening).status).toBe("Needs accommodation");
-    v.plan = { kind: "activity", activityId: hotel.id };
+    delete v.route;
     v.time.start.instant = new Date(start).toISOString();
     expect(nightInfo(t, evening).leg).toBeUndefined();
   }
@@ -70,15 +63,7 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
   });
   expect(defaultGuests(t, "Maya", day)).toEqual(["Maya"]);
   expect(defaultGuests(t, "Maya", day, "21:00")).toBeUndefined();
-  const first = moveEntry(
-    t,
-    sampleTrip.stays[0].activityId,
-    day,
-    undefined,
-    undefined,
-    undefined,
-    "local-traveler",
-  );
+  const first = moveEntry(t, sampleTrip.stays[0].activityId, { date: day, travelerId: "local-traveler" });
   const s = first.stays[0];
   expect(agendaItems(first, "Maya").some((a) => a.kind === "stay")).toBeFalsy();
   expect(s.travelerIds).toEqual(["local-traveler"]);
@@ -91,7 +76,7 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
   );
   const changed = saveStay(first, { ...s, notes: "Updated" });
   const latest = mergeEdit(first, changed, first);
-  expect(() => mergeEdit(first, moveEntry(first, s.id, addDays(day, 1)), latest)).toThrow(
+  expect(() => mergeEdit(first, moveEntry(first, s.id, { date: addDays(day, 1) }), latest)).toThrow(
     /Someone else changed/,
   );
   expect(mergeEdit(first, saved, latest).stays[0].notes).toBe("Updated");
@@ -100,10 +85,8 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
   expect(() => saveStay(first, { ...s, options: [{ activityId: "missing" }] })).toThrow(/properties/);
 });
 
-test("legacy reservations retain their dates and quotes while alternatives move together", () => {
-  const doc: Partial<Trip> = structuredClone(sampleTrip);
-  delete doc.nightOverrides;
-  const t = decodeTrip(doc);
+test("reservations retain their dates and quotes while alternatives move together", () => {
+  const t = sampleTrip;
   const s = t.stays[0];
   const saved = t.activities.find((a) => a.id === s.activityId)!;
   const second = { ...libraryItem(t, saved), id: newRow(t).id, title: "River Inn" };
@@ -120,7 +103,7 @@ test("legacy reservations retain their dates and quotes while alternatives move 
     [second],
   );
   expect(() => deleteEntry(compare, second.id)).toThrow(/Remove/);
-  const moved = moveEntry(compare, s.id, addDays(day, 1));
+  const moved = moveEntry(compare, s.id, { date: addDays(day, 1) });
   validateTrip(moved);
   expect(coverage(moved)).toHaveLength(6);
   expect(stayStatus(moved.stays[0])).toBe("Comparing · 2 options");

@@ -40,11 +40,10 @@ import {
 import { Directions } from "../ui/Directions";
 import { ItemIcon } from "../ui/ItemIcon";
 import { inspectLegs, type LegCheck } from "./inspectLegs";
-import { journeyName, type LegDraft, routeName } from "./journeyDraft";
+import { hasSeat, journeyName, type LegDraft, routeName } from "./journeyDraft";
 import {
   BookingWindow,
   ConnectionWindow,
-  hasSeat,
   KindWindow,
   NotesWindow,
   RouteWindow,

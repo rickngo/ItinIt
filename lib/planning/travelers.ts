@@ -16,8 +16,7 @@ import {
   visitPath,
 } from "../model";
 import { assignVisit } from "./attendance";
-import { EditConflict, mergeRecords } from "./merging";
-import { stable } from "./records";
+import { mergeRecords } from "./merging";
 
 export function addTravelers(trip: Trip, people: Traveler[]) {
   const t = structuredClone(trip);
@@ -91,14 +90,7 @@ export function travelerPlans(trip: Trip, id: string) {
   return rows;
 }
 
-export function deleteTraveler(
-  base: Trip,
-  id: string,
-  confirmed: boolean,
-  linkedIds: string[],
-  latest = base,
-) {
-  if (stable(base) !== stable(latest)) throw new EditConflict();
+export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linkedIds: string[]) {
   if (!base.travelers.some((r) => r.id === id)) throw Error("This traveler is no longer on the trip.");
   if (linkedIds.includes(id)) throw Error("Unlink this traveler first.");
   const plans = travelerPlans(base, id);
@@ -120,7 +112,6 @@ export function deleteTraveler(
 
   for (const split of [...next.splits]) {
     const paths = split.paths;
-    // Leave pre-existing unstaffed, named paths alone.
     const emptied = paths.find((p) => p.travelerIds.length === 1 && p.travelerIds[0] === id);
     split.paths = paths.filter((p) => p !== emptied);
     for (const path of split.paths) {
@@ -156,7 +147,6 @@ export function deleteTraveler(
         continue;
       }
       const people = remaining(v);
-      if (!people.length) continue; // Legacy unstaffed path.
       const host =
         split.paths.find((p) => p.visitIds.includes(v.id) && p.travelerIds.some((i) => people.includes(i))) ??
         pathFor(split, people[0]!)!;

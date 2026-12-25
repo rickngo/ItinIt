@@ -132,7 +132,7 @@ test("booked transport and stays preserve original references, protect connectio
   expect(copy.stays.at(-1)?.bookings).toEqual([]);
   expect(copy.visits.at(-2)?.bookings).toEqual([]);
   const removed = changeSelection(connected, ids, { kind: "remove" });
-  expect(removed.journeys).toHaveLength(0);
+  expect(removed.journeys).toEqual(t.journeys);
   expect(removed.stays).toHaveLength(0);
 });
 

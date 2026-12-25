@@ -1,12 +1,13 @@
 "use client";
 
-import { type CSSProperties, useId, useRef, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { ActivityChoices } from "./ActivityChoices";
 import type { AgendaState } from "./useAgenda";
+import { useAnchor } from "../ui/useAnchor";
 
 export function DayAdd({ agenda, day }: { agenda: AgendaState; day: string }) {
-  const anchor = "--day-" + useId().replace(/\W/g, "");
+  const anchor = useAnchor("--day");
   const [open, setOpen] = useState(false);
   // A press outside the window closes it, so a press on the plus must not open it again.
   const closing = useRef(false);

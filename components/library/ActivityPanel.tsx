@@ -16,7 +16,7 @@ import {
   WebsiteLine,
   windowOf,
 } from "./ActivityLines";
-import { bookedActivity, mismatchedActivity, placedActivityIds, placementLabel } from "./activityRows";
+import { bookedActivity, mismatchedActivity, placedActivityIds, placementTime } from "./activityRows";
 import type { SavedPanelProps } from "./HotelPanel";
 import { NameHeading } from "./NameHeading";
 import { PanelHeader } from "./PanelHeader";
@@ -77,7 +77,8 @@ export default function ActivityPanel({
               <ul className="detail-list" aria-label="Visits">
                 {visits.map((visit) => {
                   const mismatch = mismatchedActivity(visit, id);
-                  const label = placementLabel(visit, true);
+                  const time = placementTime(visit, true);
+                  const label = formatDate(visit.date, { month: "short", day: "numeric" }) + " · " + time;
                   return (
                     <li key={visit.id}>
                       <button
@@ -91,7 +92,7 @@ export default function ActivityPanel({
                           {formatDate(visit.date, { weekday: "short", month: "short", day: "numeric" })}
                         </strong>
                         <span>
-                          {label.split(" · ")[1]}
+                          {time}
                           {visit.kind === "visit" && visit.options && (
                             <small>
                               {visit.primaryOptionId === id ? "Chosen" : "Option"} · {visit.title}

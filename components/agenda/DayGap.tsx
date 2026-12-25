@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type MouseEvent, useId, useState } from "react";
+import { type CSSProperties, type MouseEvent, useState } from "react";
 import { MapPinPlus } from "lucide-react";
 import { TrainPlus } from "../ui/toolIcons";
 import { ActivityChoices } from "./ActivityChoices";
@@ -8,6 +8,7 @@ import { durationLabel } from "./AgendaCard";
 import { clockLabel, type Gap, gapLocation, minuteTime, openLabel } from "./agendaLayout";
 import type { AgendaState } from "./useAgenda";
 import { useGapTouch } from "./useGapTouch";
+import { useAnchor } from "../ui/useAnchor";
 
 export function DayGap({
   agenda,
@@ -34,7 +35,7 @@ export function DayGap({
     timeAtY,
     trip,
   } = agenda;
-  const anchor = "--gap-" + useId().replace(/\W/g, "");
+  const anchor = useAnchor("--gap");
   const [choosing, choose] = useState<number>();
   const open = choosing !== undefined;
   const {

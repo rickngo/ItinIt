@@ -347,7 +347,7 @@ test("on the last day three separate plans open to the left, below their time", 
   await open(page, allApart("Maya", "Sam"));
   const header = page.getByRole("button", { name: /^Separate plans for/ });
   await header.scrollIntoViewIfNeeded();
-  const train = visit(page, "Train to the airport");
+  const train = visit(page, "Train,.*Kansai Airport");
   const own = (await train.boundingBox())!;
   await header.click();
   for (const name of ["Maya", "Sam"]) {
@@ -420,7 +420,12 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
     title: "Free time",
     time: range("14:00", "16:00"),
     paths: [
-      { id: "museum", name: "Museum", travelerIds: ["Bea", "Mai"], visitIds: ["art", "coffee"] },
+      {
+        id: "museum",
+        name: "Museum",
+        travelerIds: ["Bea", "Mai", "Nina", "Kai"],
+        visitIds: ["art", "coffee"],
+      },
       { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"], visitIds: ["snack"] },
     ],
   });

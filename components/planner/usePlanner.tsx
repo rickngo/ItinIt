@@ -3,13 +3,13 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
-import { agendaItems, type AgendaItem, isPlacedActivity, journeyWith, type StayItem } from "@/lib/model";
+import { agendaItems, type AgendaItem, isPlacedActivity, type StayItem } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { LibraryMemory } from "../library/Library";
 import { useSelection } from "../selection/selection";
 import { useActivityEdits } from "../library/useActivityEdits";
-import { useOnline } from "../ui/useQuiet";
+import { useOnline } from "../ui/useOnline";
 import { useTravelerChanges } from "../travelers/useTravelerChanges";
 import type { TripsStore } from "../trips/useTrips";
 import { useAppearance } from "./Appearance";
@@ -71,7 +71,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     open(null);
   }
   const view = useTripView(trip, cloudEntry, account.id);
-  const { identity, labels, profiles, planningFor, travelerId } = view;
+  const { identity, labels, planningFor, travelerId } = view;
   const layout = useWorkspaceLayout();
   const compact = layout.navigation === "compact";
   const agenda = useAgendaSettings(trip, account.id, {
@@ -203,7 +203,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panel?.kind === "stay"
       ? entries.find((e): e is StayItem => e.kind === "stay" && e.id === panel.id)
       : undefined;
-  const journey = panel?.kind === "journey" ? journeyWith(trip, panel.id) : undefined;
+  const journey = panel?.kind === "journey" ? trip.journeys.find((j) => j.id === panel.id) : undefined;
   const { actions, entry, anyEntry } = useActivityActions({
     trip,
     tab,
@@ -234,12 +234,11 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     asking: !!asking,
     panels,
     sideOpen,
-    selecting: group.active,
   });
   const drafts = useDrafts({
     tab,
     travelerId,
-    profiles,
+    travelers: trip.travelers,
     labels,
     panels,
     agenda,
@@ -320,7 +319,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panels.active ||
     (overlay && ["new", "split", "trip-settings", "travelers"].includes(overlay.kind));
   // Overview is a temporary review mode, never a traveler or a saved profile.
-  const overview = agenda.everyone && profiles.length > 1 && tab === "agenda";
+  const overview = agenda.everyone && trip.travelers.length > 1 && tab === "agenda";
   function review(mode: boolean | "everyone") {
     panels.switchTo();
     group.cancel();

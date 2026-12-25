@@ -5,13 +5,10 @@ import { X } from "lucide-react";
 import {
   changeInviteLink,
   type CloudTrip,
-  enableViewLink,
+  changeViewLink,
   getInviteLink,
   getViewLink,
-  listEditors,
   removeEditor,
-  resetViewLink,
-  revokeViewLink,
 } from "@/lib/cloud";
 import { message } from "../ui/message";
 import { Avatar, useTravelerPhotos } from "../ui/Avatar";
@@ -19,25 +16,17 @@ import { RemoveDialog } from "../ui/RemoveDialog";
 import { ShareLink } from "./ShareLink";
 
 export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () => Promise<void> }) {
-  const { trip, members } = entry;
+  const { trip, members = [] } = entry;
   const owner = entry.role === "owner";
-  const [editors, setEditors] = useState<{ email: string; accepted: boolean }[]>([]);
-  const [removing, setRemoving] = useState<{ email: string; accepted: boolean; name: string }>();
+  const [removing, setRemoving] = useState<(typeof members)[number]>();
   const [url, setUrl] = useState<string>();
   const [inviteUrl, setInviteUrl] = useState<string>();
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const photos = useTravelerPhotos();
   // The database lists the owner first.
-  const me = members?.[0];
-  const photo = (person?: { travelerId?: string | null }) => photos.get(person?.travelerId ?? "");
-  const joined = members?.map((m) => m.id).join();
-  useEffect(() => {
-    if (owner)
-      listEditors(trip.id)
-        .then(setEditors)
-        .catch((e) => setStatus(message(e)));
-  }, [owner, trip.id, joined]);
+  const [me, ...editors] = members;
+  const photo = (person: { travelerId: string | null }) => photos.get(person.travelerId ?? "");
   useEffect(() => {
     if (owner)
       Promise.all([getViewLink(trip.id).then(setUrl), getInviteLink(trip.id).then(setInviteUrl)]).catch((e) =>
@@ -91,32 +80,24 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
             </span>
           </div>
         )}
-        {editors
-          .toSorted((a, b) => Number(b.accepted) - Number(a.accepted))
-          .map((ed) => {
-            const member = members?.find((m) => m.email.toLowerCase() === ed.email);
-            const name = member?.name || ed.email;
-            return (
-              <div className="person" key={ed.email} role="group" aria-label={name}>
-                <Avatar name={name} photo={photo(member)} />
-                <span>
-                  <strong>{name}</strong>
-                  <small>
-                    {ed.accepted ? (member?.name ? ed.email : "Joined") : "Invited, not joined yet"}
-                  </small>
-                </span>
-                <button
-                  disabled={pending}
-                  aria-label={"Remove " + name}
-                  data-hint="Remove"
-                  className="icon"
-                  onClick={() => setRemoving({ ...ed, name })}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            );
-          })}
+        {editors.map((member) => (
+          <div className="person" key={member.id} role="group" aria-label={member.name}>
+            <Avatar name={member.name} photo={photo(member)} />
+            <span>
+              <strong>{member.name}</strong>
+              <small>{member.email}</small>
+            </span>
+            <button
+              disabled={pending}
+              aria-label={"Remove " + member.name}
+              data-hint="Remove"
+              className="icon"
+              onClick={() => setRemoving(member)}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        ))}
       </section>
       {removing && (
         <RemoveDialog
@@ -126,11 +107,10 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
           remove={async () => {
             setPending(true);
             try {
-              await removeEditor(trip.id, removing.email);
+              await removeEditor(trip.id, removing.id);
               // A working link was replaced with it.
               setInviteUrl(await getInviteLink(trip.id));
               await onRevoke();
-              setEditors(await listEditors(trip.id));
               setRemoving(undefined);
             } finally {
               setPending(false);
@@ -138,9 +118,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
           }}
         >
           <p>
-            {removing.accepted
-              ? "They can no longer open the trip. Their plans stay."
-              : "They can no longer join."}
+            They can no longer open the trip. Their plans stay.
             {inviteUrl && " The invite link changes too, so they can’t come back with it."}
           </p>
         </RemoveDialog>
@@ -151,12 +129,9 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
         note="Anyone with the link can look, hotel address included."
         url={url}
         {...links}
-        create={async () => setUrl(await enableViewLink(trip.id))}
-        reset={async () => setUrl(await resetViewLink(trip.id))}
-        turnOff={async () => {
-          await revokeViewLink(trip.id);
-          setUrl("");
-        }}
+        create={async () => setUrl(await changeViewLink(trip.id, "create"))}
+        reset={async () => setUrl(await changeViewLink(trip.id, "reset"))}
+        turnOff={async () => setUrl(await changeViewLink(trip.id, "off"))}
       />
       <p role="status" className="share-status">
         {status}

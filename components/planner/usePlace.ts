@@ -1,16 +1,14 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import { askedPlace, type Place, setAddress } from "@/lib/address";
+import { keepStored, readStored } from "@/lib/storage";
+
+const lastTrip = "itinit.active";
 
 function openingPlace(cloud: CloudTrip[]): Place {
   const asked = askedPlace();
   if (asked && cloud.some((c) => c.trip.id === asked.trip)) return asked;
-  let last: string | null = null;
-  try {
-    last = localStorage.getItem("itinit.active");
-  } catch {
-    // Without storage, open the first trip.
-  }
+  const last = readStored(lastTrip);
   const { trip } =
     cloud.find((c) => c.trip.id === last) ?? cloud.find((c) => c.access.prompt || c.automatic) ?? cloud[0]!;
   return { trip: trip.id, section: "agenda" };
@@ -20,11 +18,7 @@ export function usePlace(cloud: CloudTrip[]) {
   const [place, setPlace] = useState(() => openingPlace(cloud));
   useEffect(() => {
     setAddress(place, true);
-    try {
-      localStorage.setItem("itinit.active", place.trip);
-    } catch {
-      // Then the plain address opens the first trip.
-    }
+    keepStored(lastTrip, place.trip);
   }, [place]);
   function go(next: Partial<Place>, replace = false) {
     // An edit can finish after the page has moved on, so start from the address.

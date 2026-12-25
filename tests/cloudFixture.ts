@@ -29,9 +29,6 @@ export function session(n: number) {
     },
   };
 }
-/** The database requires lists of custom categories and outings, which only earlier trips have. */
-const stored = (arg: unknown) =>
-  arg && typeof arg === "object" && "activities" in arg ? { categories: [], blocks: [], ...arg } : arg;
 export async function rpc<M extends Method>(n: number, method: M, ...args: unknown[]): Promise<Answers[M]> {
   const response = await fetch(fixtureUrl + "/rest/v1/rpc/itinit_" + method, {
     method: "POST",
@@ -74,18 +71,14 @@ type Answers = {
   save_trip: CloudTrip;
   change_traveler: CloudTrip;
   assign_traveler: CloudTrip;
-  list_editors: { email: string; accepted: boolean }[];
   view_link: string | null;
-  enable_link: string;
-  reset_link: string;
+  change_view_link: string | null;
   read_link: Trip & { plans?: unknown };
   activity_interests: ActivityInterest[];
   set_activity_interest: ActivityInterest[];
-  invite_editor: void;
   remove_editor: void;
   delete_trip: void;
   leave_trip: void;
-  revoke_link: void;
   invite_link: string | null;
   change_invite_link: string | null;
   invitation: InvitedTrip | null;
@@ -105,15 +98,11 @@ const methods: Record<Method, string[]> = {
   delete_account: ["heirs"],
   assign_traveler: ["id", "revision", "traveler", "account"],
   save_trip: ["trip", "revision"],
-  invite_editor: ["id", "email"],
-  list_editors: ["id"],
-  remove_editor: ["id", "email"],
+  remove_editor: ["id", "account"],
   view_link: ["id"],
-  enable_link: ["id"],
-  reset_link: ["id"],
+  change_view_link: ["id", "change"],
   delete_trip: ["id"],
   leave_trip: ["id"],
-  revoke_link: ["id"],
   invite_link: ["id"],
   change_invite_link: ["id", "change"],
   invitation: ["token"],
@@ -130,11 +119,10 @@ const migrations = readdirSync("supabase/migrations")
 const migrate = async (db: PGlite, files: string[]) => {
   for (const file of files) await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
 };
-const linksMigration = migrations.findIndex((f) => f.endsWith("_traveler_links.sql"));
 
 // Starting Postgres takes over a second and copying it a fraction of that, so tests get copies.
-let template: Promise<PGlite> | undefined;
-async function startDatabase() {
+const templates = new Map<string, Promise<PGlite>>();
+async function startDatabase(files: string[]) {
   const db = new PGlite();
   await db.exec(`
     create role anon;
@@ -162,13 +150,15 @@ async function startDatabase() {
         when 1 then 'Kai' when 2 then 'John Park' else 'Alex Morgan' end)
       from generate_series(1,5) i;
   `);
-  await migrate(db, migrations.slice(0, linksMigration));
+  await migrate(db, files);
   return db;
 }
 
-export async function database() {
-  template ??= startDatabase();
-  const db = (await (await template).clone()) as PGlite;
+export async function database(before?: string) {
+  const start = before ? migrations.findIndex((file) => file.includes(before)) : migrations.length;
+  const key = String(start);
+  if (!templates.has(key)) templates.set(key, startDatabase(migrations.slice(0, start)));
+  const db = (await (await templates.get(key)!).clone()) as PGlite;
   async function rpc<M extends Method>(n: number, method: M, ...args: unknown[]) {
     return db.transaction(async (tx) => {
       await tx.exec("set local role " + (n ? "authenticated" : "anon"));
@@ -176,7 +166,7 @@ export async function database() {
       const params = args.map((_, i) => "$" + (i + 1)).join(",");
       const result = await tx.query<{ value: Answers[M] }>(
         "select public.itinit_" + method + "(" + params + ") as value",
-        args.map(stored),
+        args,
       );
       return result.rows[0].value;
     });
@@ -293,10 +283,7 @@ export async function database() {
     canListen,
     functions,
     openTables,
-    steps: migrations.slice(linksMigration).map((file) => ({ file, apply: () => migrate(db, [file]) })),
-    upgrade: () => migrate(db, migrations.slice(linksMigration)),
-    linksOnly: () => migrate(db, migrations.slice(linksMigration, linksMigration + 1)),
-    joining: () => migrate(db, migrations.slice(linksMigration + 1)),
+    steps: migrations.slice(start).map((file) => ({ file, apply: () => migrate(db, [file]) })),
     listen: (on = port) =>
       new Promise<void>((resolve, reject) => server.once("error", reject).listen(on, "127.0.0.1", resolve)),
     close: async () => {

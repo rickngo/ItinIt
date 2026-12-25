@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type Design, designs } from "@/lib/accountSettings";
 import type { Account } from "@/lib/cloud";
+import { keepStored, readStored } from "@/lib/storage";
 
 type Preferences = { design: Design; dark: boolean; illustration: boolean };
 const keys = {
@@ -16,24 +17,19 @@ const initial: Preferences = {
 
 function readAppearance(): Preferences {
   const systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
-  try {
-    const mode = localStorage.getItem(keys.dark);
-    const design = localStorage.getItem(keys.design);
-    return {
-      design: design && Object.hasOwn(designs, design) ? (design as Design) : initial.design,
-      dark: mode === "dark" || (mode !== "light" && systemDark),
-      illustration: localStorage.getItem(keys.illustration) !== "hidden",
-    };
-  } catch {
-    return { ...initial, dark: systemDark };
-  }
+  const mode = readStored(keys.dark);
+  const design = readStored(keys.design);
+  return {
+    design: design && Object.hasOwn(designs, design) ? (design as Design) : initial.design,
+    dark: mode === "dark" || (mode !== "light" && systemDark),
+    illustration: readStored(keys.illustration) !== "hidden",
+  };
 }
 
-function keepOnDevice({ design, dark, illustration }: Preferences) {
-  localStorage.setItem(keys.design, design);
-  localStorage.setItem(keys.dark, dark ? "dark" : "light");
-  localStorage.setItem(keys.illustration, illustration ? "shown" : "hidden");
-}
+const keepOnDevice = ({ design, dark, illustration }: Preferences) =>
+  keepStored(keys.design, design) &&
+  keepStored(keys.dark, dark ? "dark" : "light") &&
+  keepStored(keys.illustration, illustration ? "shown" : "hidden");
 
 const never = () => () => {};
 
@@ -73,13 +69,8 @@ export function useAppearance(account: Account | null) {
     setAdopted(account.id);
     setValue({ design, dark, illustration });
   }
-  const keep = useEffectEvent(() => {
-    try {
-      keepOnDevice(value);
-    } catch {
-      // The account has these. The device's copy only covers the moment before it loads.
-    }
-  });
+  // The device's copy only covers the moment before the account loads.
+  const keep = useEffectEvent(() => void keepOnDevice(value));
   useEffect(() => {
     if (adopted) keep();
   }, [adopted]);
@@ -87,12 +78,7 @@ export function useAppearance(account: Account | null) {
   function change(update: Partial<Preferences>) {
     const next = { ...value, ...update };
     setValue(next);
-    try {
-      keepOnDevice(next);
-      setUnsaved(false);
-    } catch {
-      setUnsaved(true);
-    }
+    setUnsaved(!keepOnDevice(next));
   }
   return { ...value, unsaved, change };
 }

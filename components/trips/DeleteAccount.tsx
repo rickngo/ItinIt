@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { type Account, type CloudTrip, deleteAccount } from "@/lib/cloud";
-import { message } from "../ui/message";
+import { eraseDevice } from "@/lib/storage";
 import { Dialog } from "../ui/Dialog";
+import { useTask } from "../ui/useTask";
 
 export function DeleteAccount({
   account,
@@ -22,27 +23,18 @@ export function DeleteAccount({
   const [chosen, choose] = useState<Record<string, string>>({});
   const heir = ({ trip, friends }: (typeof owned)[number]) =>
     (friends.find((f) => f.id === chosen[trip.id]) ?? friends[0]!).id;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function remove() {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await deleteAccount(Object.fromEntries(shared.map((t) => [t.trip.id, heir(t)])));
+  const { busy, error, run } = useTask();
+  const remove = () =>
+    run(async () => {
       try {
-        for (const key of Object.keys(localStorage))
-          if (key.startsWith("itinit.")) localStorage.removeItem(key);
-      } catch {
-        // Then nothing was kept on this device either.
+        await deleteAccount(Object.fromEntries(shared.map((t) => [t.trip.id, heir(t)])));
+      } catch (e) {
+        await refresh().catch(() => {});
+        throw e;
       }
+      eraseDevice();
       window.location.replace("/");
-    } catch (e) {
-      setError(message(e));
-      await refresh().catch(() => {});
-      setBusy(false);
-    }
-  }
+    });
   return (
     <Dialog
       title="Delete account?"

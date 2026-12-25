@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { decodeCloudTrip, type Account, type CloudTrip } from "./cloud";
+import { eraseStored, keepStored, readStored } from "./storage";
 
 // One trip per device, for reading while traveling. It holds booking details, so
 // it is erased on sign-out and as soon as a load shows the trip is gone.
@@ -16,28 +17,16 @@ export type OfflineCopy = {
 };
 
 export function keepOffline({ id, email }: Account, entry: CloudTrip) {
-  try {
-    localStorage.setItem(
-      key,
-      JSON.stringify({ account: { id, email }, savedAt: new Date().toISOString(), entry }),
-    );
-  } catch {
-    // Storage is full or blocked. Never leave another trip's copy in its place.
-    eraseOffline();
-  }
+  const copy = JSON.stringify({ account: { id, email }, savedAt: new Date().toISOString(), entry });
+  // When storage is full, never leave another trip's copy in its place.
+  if (!keepStored(key, copy)) eraseOffline();
 }
 
-export function eraseOffline() {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    // Nothing can have been stored either.
-  }
-}
+export const eraseOffline = () => void eraseStored(key);
 
 export function readOffline(): OfflineCopy | null {
   try {
-    const copy = stored.parse(JSON.parse(localStorage.getItem(key) ?? "null"));
+    const copy = stored.parse(JSON.parse(readStored(key) ?? "null"));
     return { ...copy, entry: decodeCloudTrip(copy.entry) };
   } catch {
     return null;

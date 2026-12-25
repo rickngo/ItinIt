@@ -7,7 +7,7 @@ import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 export function useDrafts({
   tab,
   travelerId,
-  profiles,
+  travelers,
   labels,
   panels,
   agenda,
@@ -17,7 +17,7 @@ export function useDrafts({
 }: {
   tab: PlannerTab;
   travelerId: string;
-  profiles: Traveler[];
+  travelers: Traveler[];
   labels: Map<string, string>;
   panels: ReturnType<typeof useVisitPanels>;
   agenda: ReturnType<typeof useAgendaSettings>;
@@ -32,7 +32,7 @@ export function useDrafts({
     const { category, title, date } = d.initial;
     const kind =
       category === "hotel" ? (date ? "stay" : "hotel") : category === "transport" ? "transport" : "visit";
-    const person = date && profiles.length > 1 && d.travelerId && labels.get(d.travelerId);
+    const person = date && travelers.length > 1 && d.travelerId && labels.get(d.travelerId);
     return [kind, title, date && formatDate(date), person].filter(Boolean).join(" · ");
   }
   function resume(draft: VisitEditor) {
@@ -43,7 +43,7 @@ export function useDrafts({
     if (
       draft.travelerId &&
       draft.travelerId !== travelerId &&
-      profiles.some((p) => p.id === draft.travelerId)
+      travelers.some((p) => p.id === draft.travelerId)
     )
       switchProfile(draft.travelerId);
     setResumeId("");

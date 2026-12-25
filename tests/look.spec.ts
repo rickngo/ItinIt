@@ -255,7 +255,7 @@ test("category, booking, close and arrow icons look the same on every screen", a
   const event = (name: string) =>
     page.locator(".ag-event").filter({ hasText: name }).locator(".ag-event-name > svg");
   const activity = await color(event("Bamboo grove walk"));
-  const transport = await color(event("Train to Arashiyama"));
+  const transport = await color(event("Kyoto Station → Arashiyama"));
   expect(transport).not.toBe(activity);
   expect(await color(page.locator(".ag-anytime .ag-chip-title > svg"))).toBe(activity);
   expect(await color(page.locator("#planning-sidebar .library-swatch"))).toBe(activity);
@@ -325,10 +325,10 @@ test("every tab puts its title, plus and search in the same place, and every pan
   await expect(panel.getByRole("heading", { name: "Hana House" })).toBeVisible();
   expect(await width()).toBe(visit);
   await page
-    .getByRole("button", { name: /^Train to Arashiyama/ })
+    .getByRole("button", { name: /^Train,.*Arashiyama/ })
     .first()
     .press("Enter");
-  await expect(panel.getByRole("heading", { name: "Train to Arashiyama" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Kyoto Station → Arashiyama" })).toBeVisible();
   expect(await width()).toBe(visit);
 });
 

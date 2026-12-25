@@ -3,6 +3,7 @@ import {
   makeRange,
   newId,
   newRow,
+  type Route,
   type SavedActivity,
   type TimedVisit,
   type Trip,
@@ -35,8 +36,10 @@ type Place = [
 ];
 
 let count = 0;
+const nextId = () => "182be7a6-a07c-4891-a731-" + String(++count).padStart(12, "0");
+
 function save([name, kind, subcategory, address, region, subRegion]: Place) {
-  const id = "182be7a6-a07c-4891-a731-" + String(++count).padStart(12, "0");
+  const id = nextId();
   const activity: SavedActivity = {
     ...row("activity-" + id),
     name,
@@ -63,6 +66,27 @@ function visit(day: string, start: string, end: string, place: Place, booked = f
   };
   sampleTrip.visits.push(entry);
   return entry;
+}
+
+const train: SavedActivity = {
+  ...row("activity-train"),
+  name: "Train",
+  kind: "transport",
+  subcategory: "Train",
+  regionId: null,
+};
+
+function ride(day: string, start: string, end: string, route: Route) {
+  const id = nextId();
+  const time = at(day, start, end);
+  sampleTrip.visits.push({
+    ...row(id),
+    plan: { kind: "activity", activityId: train.id },
+    route,
+    time: { ...time, start: { ...time.start, localZone: time.start.zone } },
+    bookings: [],
+  });
+  sampleTrip.journeys.push({ ...row("journey-" + id), legs: [{ id }] });
 }
 
 visit("2027-04-05", "08:00", "09:00", [
@@ -97,7 +121,7 @@ const gion = visit("2027-04-05", "15:30", "17:00", [
   "Kyoto",
   "Gion",
 ]);
-visit("2027-04-06", "08:30", "09:30", ["Train to Arashiyama", "transport", "Train", "Kyoto Station", null]);
+ride("2027-04-06", "08:30", "09:30", { from: "Kyoto Station", to: "Arashiyama" });
 visit("2027-04-06", "10:00", "11:30", [
   "Bamboo grove walk",
   "activity",
@@ -155,7 +179,7 @@ visit("2027-04-08", "12:00", "13:00", [
   "Sakyo",
 ]);
 visit("2027-04-09", "10:00", "12:00", ["Uji tea houses", "activity", "Café", "Uji", "Uji"]);
-visit("2027-04-10", "10:30", "12:00", ["Train to the airport", "transport", "Train", "Kyoto Station", null]);
+ride("2027-04-10", "10:30", "12:00", { from: "Kyoto Station", to: "Kansai Airport" });
 
 const hotel = save(["Hana House", "hotel", "Guesthouse", "Higashiyama", "Kyoto", "Higashiyama"]);
 sampleTrip.stays.push({
@@ -261,3 +285,5 @@ export function newSampleTrip(you: { id: string; name: string }): Trip {
   const copy: Trip = JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId()));
   return withCompany(copy, you);
 }
+
+sampleTrip.activities.push(train);

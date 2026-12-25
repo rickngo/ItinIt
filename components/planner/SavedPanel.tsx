@@ -4,6 +4,7 @@ import type { SavedActivity } from "@/lib/model";
 import { deleteEntry } from "@/lib/planning";
 import ActivityPanel from "../library/ActivityPanel";
 import { HotelPanel } from "../library/HotelPanel";
+import { closePanel } from "./usePanelClose";
 import type { Planner } from "./usePlanner";
 import type { DetailsTarget } from "./useVisitPanels";
 
@@ -38,7 +39,7 @@ export function SavedPanel({
     busy: disabled,
     focusVisits: target.visits,
     focusField: target.focus,
-    close: () => panels.switchTo(),
+    close: () => closePanel(planner),
     interest: renderInterest(activity.id),
     edit: (entry: { id: string }) => edit(entry.id),
     view: showOnAgenda,

@@ -1,8 +1,8 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
-import { message } from "./message";
+import type { ReactNode } from "react";
 import { Dialog } from "./Dialog";
+import { useTask } from "./useTask";
 
 export function RemoveDialog({
   name,
@@ -21,15 +21,16 @@ export function RemoveDialog({
   remove: () => Promise<void>;
   children?: ReactNode;
 }) {
-  const [error, setError] = useState("");
+  const { busy: removing, error, run } = useTask();
+  const waiting = busy || removing;
   return (
     <Dialog
       title={verb + " " + name + "?"}
       onClose={() => {
-        if (!busy) close();
+        if (!waiting) close();
       }}
     >
-      <div className="form" aria-busy={busy}>
+      <div className="form" aria-busy={waiting}>
         {children}
         {error && (
           <p className="error" role="alert">
@@ -37,21 +38,14 @@ export function RemoveDialog({
           </p>
         )}
         <footer>
-          <button type="button" className="outline-new" data-autofocus disabled={busy} onClick={close}>
+          <button type="button" className="outline-new" data-autofocus disabled={waiting} onClick={close}>
             Cancel
           </button>
           <button
             type="button"
             className="danger confirm-delete"
-            disabled={busy || blocked}
-            onClick={async () => {
-              setError("");
-              try {
-                await remove();
-              } catch (e) {
-                setError(message(e, "Couldn’t remove this. Try again."));
-              }
-            }}
+            disabled={waiting || blocked}
+            onClick={() => void run(remove, "Couldn’t remove this. Try again.")}
           >
             {verb}
           </button>

@@ -361,7 +361,7 @@ const split = row.extend({
       z.object({
         id,
         name: text.trim().min(1),
-        travelerIds: z.array(id),
+        travelerIds: z.array(id).min(1),
         visitIds: z.array(id),
       }),
     )

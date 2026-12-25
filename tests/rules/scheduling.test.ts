@@ -39,11 +39,11 @@ function withIdea(more: Partial<SavedActivity> = {}) {
 
 test("an idea keeps every detail while it gets a day, a time and another day", () => {
   const { trip, idea } = withIdea();
-  const anytime = moveEntry(trip, idea.id, first);
+  const anytime = moveEntry(trip, idea.id, { date: first });
   const placed = agendaItems(anytime).find((item) => item.title === idea.name)!;
   expect(placed).toMatchObject({ kind: "idea", date: first, time: null });
-  const timed = moveEntry(anytime, placed.id, first, "10:00");
-  const moved = moveEntry(timed, only(timed).id, second, "15:30");
+  const timed = moveEntry(anytime, placed.id, { date: first, time: "10:00" });
+  const moved = moveEntry(timed, only(timed).id, { date: second, time: "15:30" });
   expect(only(moved)).toMatchObject({
     title: "Tile museum",
     subcategory: "Museum",
@@ -62,21 +62,21 @@ test("an idea keeps every detail while it gets a day, a time and another day", (
 
 test("a new visit lasts its usual duration or one hour, and later changes leave it alone", () => {
   const usual = withIdea({ suggestedDuration: 45 });
-  const visit = moveEntry(usual.trip, usual.idea.id, first, "10:00");
+  const visit = moveEntry(usual.trip, usual.idea.id, { date: first, time: "10:00" });
   expect(only(visit).endTime).toBe("10:45");
   const plain = withIdea();
-  expect(only(moveEntry(plain.trip, plain.idea.id, first, "10:00")).endTime).toBe("11:00");
+  expect(only(moveEntry(plain.trip, plain.idea.id, { date: first, time: "10:00" })).endTime).toBe("11:00");
   const longer = structuredClone(visit);
   longer.activities[0].suggestedDuration = 90;
   expect(only(longer).endTime).toBe("10:45");
-  expect(only(moveEntry(longer, only(longer).id, second, "12:00")).endTime).toBe("12:45");
+  expect(only(moveEntry(longer, only(longer).id, { date: second, time: "12:00" })).endTime).toBe("12:45");
 });
 
 test("moving a visit keeps its length and never moves what comes after", () => {
   let trip = plan(lisbon("Lengths"), "Castle", first, "09:00", { endTime: "11:15" });
   trip = plan(trip, "Lunch", first, "12:00");
   const [castle, lunch] = visits(trip);
-  const moved = moveEntry(trip, castle.id, first, "11:30");
+  const moved = moveEntry(trip, castle.id, { date: first, time: "11:30" });
   expect(visits(moved).find((v) => v.id === castle.id)).toMatchObject({ time: "11:30", endTime: "13:45" });
   expect(moved.visits.find((v) => v.id === lunch.id)).toEqual(trip.visits.find((v) => v.id === lunch.id));
 });
@@ -85,7 +85,7 @@ test("a visit after midnight belongs to the evening before", () => {
   const late = plan(lisbon("Late"), "Fado", first, "24:30", { endTime: "25:30" });
   expect(only(late)).toMatchObject({ date: first, time: "24:30", endTime: "25:30" });
   expect(late.visits[0].time.start.instant).toBe("2027-05-05T23:30:00Z");
-  const moved = moveEntry(late, only(late).id, second, "25:00");
+  const moved = moveEntry(late, only(late).id, { date: second, time: "25:00" });
   expect(only(moved)).toMatchObject({ date: second, time: "25:00", endTime: "26:00" });
 });
 
@@ -95,7 +95,7 @@ test("a parent activity carries its visits, and deleting it keeps them", () => {
     agendaItems(trip).find((item) => item.id === walk.id)!,
     agendaItems(trip).find((item) => item.id === "idea-matcha")!,
   ];
-  const moved = moveEntry(sampleTrip, "explore-gion", "2027-04-06", "17:00");
+  const moved = moveEntry(sampleTrip, "explore-gion", { date: "2027-04-06", time: "17:00" });
   expect(clockFields(moved.visits.find((v) => v.holds)!.time)).toEqual({
     date: "2027-04-06",
     time: "17:00",
@@ -137,15 +137,15 @@ test("an activity becomes a parent and back, with a choice for what is inside", 
 });
 
 test("a parent activity can't go inside another one or a separate plan", () => {
-  expect(() => moveEntry(sampleTrip, "explore-gion", "2027-04-05", "16:00", "explore-gion")).toThrow(
-    /main agenda/,
-  );
-  expect(() => moveEntry(sampleTrip, "explore-gion", "2027-04-05")).toThrow(/onto a time/);
+  expect(() =>
+    moveEntry(sampleTrip, "explore-gion", { date: "2027-04-05", time: "16:00", parentId: "explore-gion" }),
+  ).toThrow(/main agenda/);
+  expect(() => moveEntry(sampleTrip, "explore-gion", { date: "2027-04-05" })).toThrow(/onto a time/);
 });
 
 test("planning a saved idea under another name leaves the idea alone", () => {
   const { trip, idea } = withIdea();
-  const visit = moveEntry(trip, idea.id, first, "10:00");
+  const visit = moveEntry(trip, idea.id, { date: first, time: "10:00" });
   const renamed = applyItem(visit, { ...only(visit), title: "Something else", notes: "Bring cash" });
   expect(renamed.activities).toEqual([idea]);
   expect(only(renamed).notes).toBe("Bring cash");

@@ -9,8 +9,6 @@ import {
   type Journey,
   journeysFor,
   savedActivities,
-  stayOptions,
-  staysFor,
   type Trip,
 } from "@/lib/model";
 import type { Palette } from "../ui/CategoryColors";
@@ -23,15 +21,15 @@ import { SortMenu } from "../ui/ListMenus";
 import ActivityCollection from "./ActivityCollection";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
-import { activityRows, type ActivityView, type Column, compare, matches, sortChoices } from "./activityRows";
-import { HotelCollection, type HotelOrder } from "./HotelCollection";
+import { activityRows, type ActivityView, type Column, matches, sortChoices } from "./activityRows";
+import { HotelCollection } from "./HotelCollection";
+import type { HotelOrder } from "./hotelRows";
 import { QuickItemRow } from "./QuickItemRow";
+import { type HotelFilters, hotelFits, libraryLists } from "./libraryLists";
 import { LibraryEntry, type LibraryRow, type Occurrence } from "./LibraryEntry";
 import { QuickActivity } from "./QuickActivity";
 
 export type LibrarySection = "activity" | "hotel" | "transport";
-
-type HotelFilters = Record<"region" | "category", string[]>;
 
 export type LibraryMemory = {
   activities?: ActivityView;
@@ -139,52 +137,16 @@ export default function Library({
         .filter((row) => row.search.toLowerCase().includes(query.trim().toLowerCase()))
         .sort((a, b) => a.order - b.order)
     : [];
-  const library = sectionItems
-    .map((a) => {
-      const visits = trip.visits.filter((v) =>
-        v.plan.kind === "activity" ? v.plan.activityId === a.id : v.plan.candidateActivityIds.includes(a.id),
-      );
-      const stays = staysFor(trip, travelerId).filter((s) =>
-        stayOptions(s).some((o) => o.activityId === a.id),
-      );
-      const ideas = trip.dayIdeas.filter((i) => i.activityId === a.id);
-      const flexible = full ? [] : ideas.filter((i) => i.placement.kind === "day");
-      return {
-        a,
-        stays,
-        flexible,
-        scheduled: stays.length > 0 || visits.length > 0 || ideas.length > flexible.length,
-        regionName: trip.regions.find((r) => r.id === a.regionId)?.name || "",
-      };
-    })
-    .filter(({ a, regionName }) =>
-      a.kind !== "hotel"
-        ? matching.has(a.id)
-        : (!query ||
-            [a.name, regionName, a.subRegion, a.address]
-              .join(" ")
-              .toLowerCase()
-              .includes(query.trim().toLowerCase())) &&
-          (!hotelFilters.region.length || hotelFilters.region.includes(a.regionId ?? "")) &&
-          (!hotelFilters.category.length || hotelFilters.category.includes(a.subcategory ?? "")),
-    );
-  const sortedLibrary = [...library].sort((x, y) => {
-    const order = compare(matching.get(x.a.id)?.[sort] ?? x.a.name, matching.get(y.a.id)?.[sort] ?? y.a.name);
-    return sortOrder === "az" ? order : -order;
+  const { shown, unplanned, anytime, scheduled } = libraryLists({
+    trip,
+    items: sectionItems,
+    travelerId,
+    full: !!full,
+    order: (row) => matching.get(row.a.id)?.[sort] ?? row.a.name,
+    descending: sortOrder === "za",
+    fits: ({ a, regionName }) =>
+      a.kind === "hotel" ? hotelFits(a, regionName, query, hotelFilters) : matching.has(a.id),
   });
-  const grouped = groupActivities || (!full && section === "hotel");
-  const planned = sortedLibrary.filter(({ scheduled }) => grouped && scheduled);
-  const available = sortedLibrary.filter(
-    ({ scheduled, flexible }) => !grouped || (!scheduled && !flexible.length),
-  );
-
-  const anytime = sortedLibrary
-    .flatMap((row) =>
-      row.flexible.flatMap((idea) =>
-        idea.placement.kind === "day" ? [{ row, id: idea.id, day: idea.placement.date }] : [],
-      ),
-    )
-    .sort((a, b) => a.day.localeCompare(b.day));
 
   const shared = {
     actions,
@@ -198,7 +160,6 @@ export default function Library({
     interestDisabled,
     onToggleInterest,
     onEdit,
-    onAddStay,
   };
   const renderEntry = (row: LibraryRow, occurrence?: Occurrence) => (
     <LibraryEntry key={occurrence?.id ?? row.a.id} {...row} occurrence={occurrence} {...shared} />
@@ -314,7 +275,7 @@ export default function Library({
         viewer={viewer}
         hotels={sectionItems}
         open={actions.selected}
-        rows={library}
+        rows={shown}
         disabled={disabled}
         search={searchField}
         filters={filterMenu}
@@ -376,12 +337,12 @@ export default function Library({
         onCreate={() => (groupActivities ? actions.setEntry({ name: "" }) : onAddStay())}
       />
       <div className="idea-list view-list">
-        {grouped && available.length > 0 && (
+        {unplanned.length > 0 && (
           <details className="activity-submenu" open>
             <summary>
-              Unplanned <span className="count">{available.length}</span>
+              Unplanned <span className="count">{unplanned.length}</span>
             </summary>
-            <div className="activity-submenu-items">{available.map((row) => renderEntry(row))}</div>
+            <div className="activity-submenu-items">{unplanned.map((row) => renderEntry(row))}</div>
           </details>
         )}
         {anytime.length > 0 && (
@@ -392,15 +353,14 @@ export default function Library({
             <div className="activity-submenu-items">{anytime.map((item) => renderEntry(item.row, item))}</div>
           </details>
         )}
-        {planned.length > 0 && (
+        {scheduled.length > 0 && (
           <details className="activity-submenu" open={hasFilters || section === "hotel"}>
             <summary>
-              Scheduled <span className="count">{planned.length}</span>
+              Scheduled <span className="count">{scheduled.length}</span>
             </summary>
-            <div className="activity-submenu-items">{planned.map((row) => renderEntry(row))}</div>
+            <div className="activity-submenu-items">{scheduled.map((row) => renderEntry(row))}</div>
           </details>
         )}
-        {!grouped && available.map((row) => renderEntry(row))}
         {journeys.length > 0 && (
           <details className="activity-submenu journeys" open>
             <summary>
@@ -409,7 +369,7 @@ export default function Library({
             <JourneyList rows={journeys} disabled={disabled} onOpen={onJourney} />
           </details>
         )}
-        {!library.length && !journeys.length && (
+        {!shown.length && !journeys.length && (
           <p className="shelf-caption">
             {hasFilters
               ? mixed

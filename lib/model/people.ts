@@ -39,7 +39,7 @@ export function validTravelerAccess(trip: Trip, value: unknown): value is Travel
 }
 
 export function pathFor(split: Split, travelerId: string) {
-  return split.paths.find((p) => p.travelerIds.includes(travelerId) || p.id === travelerId);
+  return split.paths.find((p) => p.travelerIds.includes(travelerId));
 }
 
 export function visitPath(trip: Trip, id: string) {

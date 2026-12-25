@@ -1,21 +1,19 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { copyTrip } from "../trips";
-import { database, email, invite, uid } from "../cloudFixture";
+import { database, invite, uid } from "../cloudFixture";
 
 test("deleting an account hands shared trips over and erases the rest", async () => {
   const db = await database();
-  await db.upgrade();
   const [shared, alone, joined] = [1, 2, 3].map(() => copyTrip(sampleTrip));
   await db.rpc(1, "save_trip", shared!, null);
   await db.rpc(1, "save_trip", alone!, null);
   await db.rpc(3, "save_trip", joined!, null);
   for (const n of [2, 3]) await invite(1, shared!.id, n, db.rpc);
-  await invite(1, alone!.id, 4, db.rpc);
   await invite(3, joined!.id, 1, db.rpc);
   for (const n of [1, 2, 3]) await db.rpc(n, "load_trips");
   await db.rpc(1, "save_settings", { homeAirport: "YEG" });
-  const link = await db.rpc(1, "enable_link", shared!.id);
+  const link = await db.rpc(1, "change_view_link", shared!.id, "create");
   const find = async (n: number, id: string) => (await db.rpc(n, "load_trips")).find((r) => r.trip.id === id);
   const before = (await find(2, shared!.id))!;
   const mine = before.access.selfId;
@@ -35,7 +33,6 @@ test("deleting an account hands shared trips over and erases the rest", async ()
   expect(after.access.selfId).toBe(mine);
   expect(after.access.linkedIds).not.toContain("member-" + uid(1));
   expect(after.members!.map((m) => m.id)).toEqual([2, 3].map(uid));
-  expect(await db.rpc(2, "list_editors", shared!.id)).toEqual([{ email: email(3), accepted: true }]);
   expect(await db.rpc(2, "view_link", shared!.id)).toBe(link);
   expect((await find(3, shared!.id))!.role).toBe("editor");
   expect((await find(3, joined!.id))!.members!.map((m) => m.id)).toEqual([uid(3)]);
@@ -48,7 +45,6 @@ test("deleting an account hands shared trips over and erases the rest", async ()
 
 test("only people on a shared trip can load a photo", async () => {
   const db = await database();
-  await db.upgrade();
   const trip = copyTrip(sampleTrip);
   await db.rpc(1, "save_trip", trip, null);
   await invite(1, trip.id, 2, db.rpc);
@@ -67,8 +63,8 @@ test("only people on a shared trip can load a photo", async () => {
   expect(await db.rpc(3, "photos")).toEqual({ photos: {}, travelers: {} });
   await expect(db.rpc(0, "photos")).rejects.toThrow(/permission denied/);
   await expect(db.rpc(0, "save_photo", photo)).rejects.toThrow(/permission denied/);
-  const link = await db.rpc(1, "enable_link", trip.id);
-  expect(JSON.stringify(await db.rpc(0, "read_link", link.split("/").pop()))).not.toContain("data:image");
+  const link = await db.rpc(1, "change_view_link", trip.id, "create");
+  expect(JSON.stringify(await db.rpc(0, "read_link", link))).not.toContain("data:image");
 
   for (const wrong of [
     "https://example.test/me.jpg",

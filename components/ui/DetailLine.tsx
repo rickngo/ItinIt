@@ -9,12 +9,12 @@ import {
   use,
   useEffect,
   useEffectEvent,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react";
+import { useAnchor } from "./useAnchor";
 
 export const Typing = createContext<(typing: boolean) => void>(() => {});
 
@@ -82,7 +82,7 @@ export function DetailLine({
   onOpen: () => void;
   children?: ReactNode;
 }) {
-  const anchor = { "--detail": "--detail-" + useId().replace(/\W/g, "") } as CSSProperties;
+  const anchor = { "--detail": useAnchor("--detail") } as CSSProperties;
   const value = [title, text, warning].filter(Boolean).join(", ");
   return (
     <div className="detail-line" style={anchor} data-two={!!title && !!text}>
@@ -148,7 +148,7 @@ export function ListHeading({
   };
   children?: ReactNode;
 }) {
-  const anchor = { "--detail": "--detail-" + useId().replace(/\W/g, "") } as CSSProperties;
+  const anchor = { "--detail": useAnchor("--detail") } as CSSProperties;
   return (
     <div className="detail-line" style={anchor}>
       <h3>{words}</h3>
@@ -190,7 +190,7 @@ export function DetailAction({
   words: string;
   children?: ReactNode;
 }) {
-  const anchor = { "--detail": "--detail-" + useId().replace(/\W/g, "") } as CSSProperties;
+  const anchor = { "--detail": useAnchor("--detail") } as CSSProperties;
   return (
     <div className="detail-line" style={anchor}>
       <button

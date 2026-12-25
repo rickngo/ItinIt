@@ -9,7 +9,6 @@ import {
   JOURNEY_DRAG_TYPE,
   QUICK_ITEM,
   type DraftKind,
-  getActivityGrabOffset,
 } from "./agendaDrag";
 import { useTouchOnly } from "../ui/useMedia";
 import { minuteTime } from "./agendaLayout";
@@ -131,7 +130,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   function draggingStay() {
     const source = dragEntryRef.current?.item;
-    return source ? source.kind === "stay" : isHotel(draggedActivity());
+    return source ? source.kind === "stay" : isHotel(draggedActivity()?.id);
   }
 
   function acceptsDrop(event: DragEvent, target: DropTarget) {
@@ -152,12 +151,8 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = types.includes(ENTRY_DRAG_TYPE) ? "move" : "copy";
-    target.sourceId = dragEntryRef.current?.item.id ?? draggedActivity();
-    if (draggingStay()) {
-      target.strip = "stay";
-      target.minute = undefined;
-    }
-    aim(target);
+    const sourceId = dragEntryRef.current?.item.id ?? draggedActivity()?.id;
+    aim({ ...target, sourceId, ...(draggingStay() && { strip: "stay", minute: undefined }) });
     return true;
   }
 
@@ -208,7 +203,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
       return line ? Number(line.dataset.minute) : planningStart;
     }
     const grabOffset = event.dataTransfer.types.includes(ACTIVITY_DRAG_TYPE)
-      ? getActivityGrabOffset()
+      ? (draggedActivity()?.grabOffset ?? 0)
       : (dragEntryRef.current?.grabOffset ?? 0);
     return timeAtY(column, event.clientY - grabOffset);
   }
