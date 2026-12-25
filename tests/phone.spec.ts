@@ -222,6 +222,23 @@ test("holding separate plans lifts them with what is inside, and their edges cha
   await expect(visit(page, "Bamboo grove walk")).toHaveAccessibleName(/10:30 AM–12:00 PM/);
 });
 
+test("in the whole trip, what is inside separate plans stays in place when they are lifted", async ({
+  page,
+}) => {
+  await open(page, apart);
+  const card = page.locator(".ag-column .ag-split-list");
+  await card.scrollIntoViewIfNeeded();
+  const inside = card.getByText("Bamboo grove walk");
+  const before = (await inside.boundingBox())!;
+  const touch = await finger(page);
+  await touch.press(await middle(card.locator(".ag-split-edge")));
+  const lifted = page.locator(".ag-ghost-card").getByText("Bamboo grove walk");
+  await expect(lifted).toBeVisible();
+  const after = (await lifted.boundingBox())!;
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+  await touch.lift();
+});
+
 test("in the whole trip, a plan moves into free time or onto a day", async ({ page }) => {
   await open(page);
   let touch = await carry(page, "Morning coffee", ({ x, y }) => ({ x, y: y + 200 }));

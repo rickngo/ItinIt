@@ -10,7 +10,9 @@ export const splitCard = (inside: Element, id: string) =>
 function bare(card: HTMLElement) {
   const copy = card.cloneNode(true) as HTMLElement;
   for (const name of ["data-ag-entry", "data-held", "data-journey", "data-side"]) copy.removeAttribute(name);
-  copy.querySelectorAll(".ag-resize, .ag-split-header, .ag-split-others").forEach((part) => part.remove());
+  copy
+    .querySelectorAll(".ag-resize, .ag-split > .ag-split-header, .ag-split-others")
+    .forEach((part) => part.remove());
   return copy;
 }
 
