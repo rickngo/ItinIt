@@ -1,20 +1,28 @@
-import { useCallback, useState } from "react";
-import type { DamagedTrip } from "@/lib/cloud";
+import { useCallback, useRef, useState } from "react";
+import { ConnectionError, type DamagedTrip, TripAccessError } from "@/lib/cloud";
 import { message } from "../../ui/message";
 import { useTimer } from "../../ui/hooks/useTimer";
-import { EarlierEditError } from "../saving/useSaveQueue";
 
-const failure = (what: string, e: unknown, retry?: () => void) => ({
-  text: "Couldn’t " + what + ". " + message(e).replace(/^Couldn’t connect\. | and try again(?=\.$)/g, ""),
-  retry,
-});
+export type Retry = () => Promise<void>;
+type Failure = { text: string; reason: string; offline: boolean; retry: Retry; subject?: string };
+
+const why = (e: unknown) => message(e).replace(/^Couldn’t connect\. | and try again(?=\.$)/g, "");
+
+const describe = (failures: Failure[]) =>
+  [
+    ...new Set(
+      failures.flatMap(({ text, reason }, i) =>
+        failures[i + 1]?.reason === reason ? [text] : [text, reason],
+      ),
+    ),
+  ].join(" ");
 
 export function useNotices(unreadable: DamagedTrip[]) {
-  const [error, setError] = useState<{ text: string; retry?: () => void } | null>(() =>
-    unreadable.length
-      ? { text: unreadable.map((t) => "“" + t.title + "” is damaged and can’t be opened.").join(" ") }
-      : null,
+  const [notice, setNotice] = useState(() =>
+    unreadable.map((t) => "“" + t.title + "” is damaged and can’t be opened.").join(" "),
   );
+  const [failures, showFailures] = useState<Failure[]>([]);
+  const waiting = useRef<Failure[]>([]);
   const [{ text: result, undoable }, showResult] = useState({ text: "", undoable: false });
   const { start, stop } = useTimer();
   const setResult = useCallback(
@@ -25,24 +33,49 @@ export function useNotices(unreadable: DamagedTrip[]) {
     },
     [start, stop],
   );
-  function report(what: string, e: unknown, retry?: () => void) {
-    const problem = failure(what, e, retry);
-    setError((shown) =>
-      shown && e instanceof EarlierEditError
-        ? {
-            text: shown.text + " " + problem.text,
-            retry: () => {
-              shown.retry?.();
-              problem.retry?.();
-            },
-          }
-        : problem,
-    );
+  function wait(next: Failure[]) {
+    waiting.current = next;
+    showFailures(next);
+  }
+  const forget = (subject: string) => wait(waiting.current.filter((f) => f.subject !== subject));
+
+  /** With a subject, a newer edit of the same thing takes the place of the failed one. */
+  function report(what: string, e: unknown, retry?: Retry, subject?: string) {
+    const text = "Couldn’t " + what + ".";
+    if (!retry || e instanceof TripAccessError) return setNotice(text + " " + why(e));
+    wait([
+      ...waiting.current,
+      { text, reason: why(e), offline: e instanceof ConnectionError, retry, subject },
+    ]);
+  }
+
+  async function retry() {
+    const failed = waiting.current;
+    wait([]);
+    for (const [i, failure] of failed.entries()) {
+      await failure.retry();
+      if (waiting.current.some((f) => f.offline)) return wait([...waiting.current, ...failed.slice(i + 1)]);
+    }
   }
 
   function clear() {
     setResult("");
-    setError(null);
+    setNotice("");
   }
-  return { error, setError, result, undoable, setResult, report, clear };
+  const text = [notice, describe(failures)].filter(Boolean).join(" ");
+  return {
+    error: text ? { text, retry: failures.length ? () => void retry() : undefined } : null,
+    failing: failures.length > 0,
+    setNotice,
+    dismiss: () => {
+      setNotice("");
+      wait([]);
+    },
+    result,
+    undoable,
+    setResult,
+    report,
+    forget,
+    clear,
+  };
 }

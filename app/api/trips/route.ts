@@ -1,11 +1,18 @@
-import type { PostgrestError } from "@supabase/supabase-js";
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { call } from "@/lib/cloud/call";
 import { cloudConfigured } from "@/lib/cloud/config";
 import { databaseMessage } from "@/lib/cloud/errors";
 import { requestDatabase } from "@/lib/cloud/server";
 import { decodeTrip, newRow, travelerAction, type TravelerAction, type Trip } from "@/lib/model";
-import { addTravelers, deleteTraveler, EditConflict, mergeEdit } from "@/lib/planning";
+import {
+  addTravelers,
+  deleteTraveler,
+  EditConflict,
+  mergeEdit,
+  sameTrip,
+  updateTripDetails,
+} from "@/lib/planning";
 
 const trip = z.unknown().transform(decodeTrip);
 const edit = z.union([
@@ -47,6 +54,24 @@ function open(request: Request) {
   return requestDatabase(authorization);
 }
 
+/** The trip is there when an earlier answer got lost. The traveler may have changed the form since. */
+async function finishCreating(db: SupabaseClient, trip: Trip, error: PostgrestError) {
+  const { data: found } = await call(db, "itinit_load_trip", { p_id: trip.id });
+  const made = read(savedTrip, found);
+  if (!made) return failed(error, 409);
+  try {
+    const next = updateTripDetails(made.trip, trip);
+    if (sameTrip(next, made.trip)) return Response.json(found);
+    const { data, error: refused } = await call(db, "itinit_save_trip", {
+      p_trip: next,
+      p_revision: made.revision,
+    });
+    return refused ? failed(refused, 409) : Response.json(data);
+  } catch (e) {
+    return refuse(400, e instanceof Error ? e.message : "Invalid edit.");
+  }
+}
+
 export async function POST(request: Request) {
   const db = open(request);
   if (db instanceof Response) return db;
@@ -56,7 +81,8 @@ export async function POST(request: Request) {
     call(db, "itinit_save_trip", { p_trip: next, p_revision: revision });
   if (input.revision === null) {
     const { data, error } = await save(input.trip, null);
-    return error ? failed(error, error.code === "40001" ? 409 : 400) : Response.json(data);
+    if (!error) return Response.json(data);
+    return error.code === "40001" ? finishCreating(db, input.trip, error) : failed(error, 400);
   }
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: input.trip.id });

@@ -20,6 +20,7 @@ export function useActivityActions({
   selected,
   placed,
   persist,
+  repeated,
   addStay,
 }: {
   trip: Trip;
@@ -32,6 +33,7 @@ export function useActivityActions({
   selected?: SavedActivity;
   placed?: { activityId?: string };
   persist: TripSaves["persist"];
+  repeated: TripSaves["repeated"];
   addStay: (day: string, property?: string) => void;
 }) {
   const [entriesInProgress, setEntriesInProgress] = useState<Record<string, ActivityActions["entry"]>>({});
@@ -44,10 +46,13 @@ export function useActivityActions({
     selected: selected?.id ?? placed?.activityId ?? panels.active?.initial.activityId,
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
     create: async (name, added) => {
-      const next = applyItem(trip, { ...blankItem(null, null, "activity"), title: name });
+      const { base, next } = repeated({
+        base: trip,
+        next: applyItem(trip, { ...blankItem(null, null, "activity"), title: name }),
+      });
       const id = next.activities.at(-1)!.id;
       try {
-        await persist(next, false, trip, {
+        await persist(next, false, base, {
           background: true,
           afterShown: () => {
             panels.switchTo({

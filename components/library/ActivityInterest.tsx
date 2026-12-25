@@ -15,6 +15,7 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
     scope: string;
     rows: ActivityInterest[];
     error?: string;
+    unsaved?: boolean;
   } | null>(null);
   const [writing, setWriting] = useState(false);
   const writeLock = useRef(false);
@@ -43,7 +44,7 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
   const start = useEffectEvent(load);
   useEffect(() => drop, [scope, drop]);
   useEffect(() => void start(), [scope, signal]);
-  useListener("window", "focus", () => void load());
+  useListener("window", ["focus", "online"], () => void load());
 
   const rows = useMemo(() => (state?.scope === scope ? state.rows : []), [state, scope]);
   async function toggle(activityId: string) {
@@ -63,6 +64,7 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
           scope,
           rows,
           error: message(err, "Couldn’t save activity interest."),
+          unsaved: true,
         });
     } finally {
       if (request === generation.current) {
@@ -91,6 +93,7 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
     },
     disabled: writing || state?.scope !== scope,
     error: state?.scope === scope ? state.error : undefined,
+    unsaved: state?.scope === scope && state.unsaved,
   };
 }
 

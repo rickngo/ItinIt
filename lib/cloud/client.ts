@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { call } from "./call";
 import { cloudConfigured, supabaseKey, supabaseUrl } from "./config";
+import { limitedFetch } from "./limitedFetch";
 import { ConnectionError, databaseMessage, TripAccessError } from "./errors";
 
 /** Milliseconds that the server may take before the traveler can try again. */
@@ -12,7 +13,7 @@ export function browserClient() {
   if (!cloudConfigured) throw new Error("Connect Supabase to enable Google sign-in and sharing.");
   return (client ??= createClient(supabaseUrl, supabaseKey, {
     auth: { flowType: "pkce" },
-    db: { timeout: answerLimit },
+    global: { fetch: limitedFetch(answerLimit) },
   }));
 }
 

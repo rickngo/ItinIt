@@ -1,5 +1,5 @@
 export { cloudConfigured } from "./config";
-export { CloudConflictError, TripAccessError } from "./errors";
+export { CloudConflictError, ConnectionError, TripAccessError } from "./errors";
 export {
   type Account,
   deleteAccount,

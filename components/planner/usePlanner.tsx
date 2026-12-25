@@ -49,7 +49,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { busy, pending } = queue;
   const online = useOnline();
   const notices = useNotices(store.unreadable);
-  const { setError, setResult } = notices;
+  const { setNotice, setResult } = notices;
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0]!;
   const trip = queue.shown(cloudEntry.trip);
@@ -147,7 +147,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     group,
     panels,
     open,
-    setError,
+    setNotice,
     setResult,
   });
   const { adjust, edit, openJourney } = openers;
@@ -164,6 +164,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     saves,
     setResult,
     report: notices.report,
+    forget: notices.forget,
     open,
     adjust,
     edit,
@@ -210,6 +211,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     selected,
     placed: placed ?? stay,
     persist,
+    repeated: saves.repeated,
     addStay: openers.addStay,
   });
   const sideOpen =
@@ -248,6 +250,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const unsavedAnywhere =
     entered ||
     pending ||
+    notices.failing ||
     !!group.review ||
     edits.hasPending ||
     panels.sessions.some((s) => s.dirty) ||

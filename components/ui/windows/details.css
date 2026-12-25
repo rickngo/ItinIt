@@ -274,6 +274,9 @@
 .detail-actions .interest-button > svg {
   width: 16px;
 }
+.detail-actions .popup-interest [role="alert"] {
+  padding-left: 26px;
+}
 
 .form.detail-window {
   position-anchor: var(--detail);

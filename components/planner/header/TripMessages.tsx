@@ -14,6 +14,7 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
     choiceDeferred,
     cloudEntry,
     compact,
+    dismiss,
     edits,
     error,
     gone,
@@ -25,7 +26,7 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
     persist,
     result,
     selected,
-    setError,
+    setNotice,
     show,
     tab,
     trip,
@@ -42,7 +43,7 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
           help={() => show({ kind: "travelers", helping: true })}
           dismiss={() =>
             void persist(trip, false, trip, { traveler: { action: "dismiss" } }).catch((e: unknown) =>
-              setError({ text: message(e) }),
+              setNotice(message(e)),
             )
           }
         />
@@ -88,12 +89,12 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
               Retry
             </button>
           )}
-          <button className="icon" aria-label="Dismiss" onClick={() => setError(null)}>
+          <button className="icon" aria-label="Dismiss" onClick={dismiss}>
             <X size={16} />
           </button>
         </div>
       )}
-      {online && interest.error && !error && (
+      {(online || interest.unsaved) && interest.error && !error && (
         <div className="notice" role="alert">
           <span>Activity interest could not be updated. {interest.error}</span>
           <button className="outline-new" disabled={interest.writing} onClick={interest.refresh}>

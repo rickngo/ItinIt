@@ -30,7 +30,7 @@ import {
 import { useAgendaSettings } from "../../agenda/controls/AgendaSettings";
 import type { Overlay } from "../dialogs/overlay";
 import { quickItem } from "../../visits/quickItems";
-import { useNotices } from "../header/useNotices";
+import { type Retry, useNotices } from "../header/useNotices";
 import type { PlannerTab } from "../usePlanner";
 import type { TripSaves } from "./useTripSaves";
 import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
@@ -45,9 +45,10 @@ export function useVisitEdits({
   compact,
   agenda,
   panels,
-  saves: { commitEdit, persist, settle },
+  saves: { commitEdit, persist, repeated, settle },
   setResult,
   report,
+  forget,
   open,
   adjust,
   edit,
@@ -67,6 +68,7 @@ export function useVisitEdits({
   saves: TripSaves;
   setResult: (text: string, undoable?: boolean) => void;
   report: ReturnType<typeof useNotices>["report"];
+  forget: ReturnType<typeof useNotices>["forget"];
   open: (overlay: Overlay | null) => void;
   adjust: (visit: ItemDraft) => void;
   edit: (id: string) => void;
@@ -85,8 +87,10 @@ export function useVisitEdits({
     return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
   }
   const saveItem = async (item: ItemDraft, editor: VisitEditor, adjust?: () => void) => {
-    const { base } = editor;
-    const next = applyItem(base, item, editor.travelerId ?? travelerId);
+    const { base, next } = repeated({
+      base: editor.base,
+      next: applyItem(editor.base, item, editor.travelerId ?? travelerId),
+    });
     const previous = new Set([...base.visits, ...base.dayIdeas].map((row) => row.id));
     const occurrence = agendaItems(next).find((row) => row.kind !== "stay" && !previous.has(row.id));
     const reveal = () => {
@@ -147,11 +151,11 @@ export function useVisitEdits({
     } catch (e) {
       if (!progress.seen) throw e;
       if (e instanceof TripAccessError) reopen?.();
-      report("change " + name, e, () => {
-        void keepChange(next, base, { name, reveal, saved: finish }).catch((again: unknown) =>
+      report("change " + name, e, () =>
+        keepChange(next, base, { name, reveal, saved: finish }).catch((again: unknown) =>
           report("change " + name, again),
-        );
-      });
+        ),
+      );
     } finally {
       setKeeping(false);
     }
@@ -237,11 +241,18 @@ export function useVisitEdits({
     });
   };
   const removeJourney = async (journey: Journey) => {
+    const subject = "remove/" + journey.id;
+    forget(subject);
     try {
       const next = saveJourney(trip, journey, []);
       await settle(next, trip, { background: true, afterShown: () => panels.switchTo() });
     } catch (e) {
-      report("remove " + transportLeg(trip, journey.legs[0]!).label, e, () => void removeJourney(journey));
+      report(
+        "remove " + transportLeg(trip, journey.legs[0]!).label,
+        e,
+        () => removeJourney(journey),
+        subject,
+      );
     }
   };
   const keepMode = async (mode: SavedActivity, remove: boolean, base: Trip): Promise<Trip> => {
@@ -255,20 +266,22 @@ export function useVisitEdits({
     };
   };
   const removeVisit = async (item: AgendaItem) => {
+    const subject = "remove/" + item.id;
+    forget(subject);
     try {
       await settle(deleteEntry(trip, item.id), trip, {
         background: true,
         afterShown: () => panels.switchTo(),
       });
     } catch (e) {
-      report("remove " + commitmentName(item), e, () => void removeVisit(item));
+      report("remove " + commitmentName(item), e, () => removeVisit(item), subject);
     }
   };
   const addQuick = async (day: string, time?: string, name?: string, parentId?: string) => {
     const item = quickItem(day, time, name, parentId);
     if (!name) return show({ kind: "item", initial: item, fresh: true, base: trip });
     try {
-      const next = applyItem(trip, item, travelerId);
+      const { next } = repeated({ base: trip, next: applyItem(trip, item, travelerId) });
       const placed = agendaItems(next).find((row) => !entries.some((old) => old.id === row.id))!;
       const applied = await commitEdit(next, trip, {
         adjust: () => adjust(item),
@@ -279,7 +292,7 @@ export function useVisitEdits({
       });
       if (applied) setResult(placement(placed), true);
     } catch (e) {
-      report("add " + name, e, () => void addQuick(day, time, name, parentId));
+      report("add " + name, e, () => addQuick(day, time, name, parentId));
     }
   };
   const keepQuick = async (item: PlacedActivity) => {
@@ -289,7 +302,7 @@ export function useVisitEdits({
         saved: () => setResult(item.title + " · Saved as activity", true),
       });
     } catch (e) {
-      report("save " + item.title, e, () => void keepQuick(item));
+      report("save " + item.title, e, () => keepQuick(item));
     }
   };
   const move = async (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => {
@@ -297,10 +310,15 @@ export function useVisitEdits({
     const name = planned
       ? commitmentName(planned)
       : (trip.activities.find((a) => a.id === id)?.name ?? "this");
-    let retry: (() => void) | undefined;
+    const subject = planned && "time/" + id;
+    if (subject) forget(subject);
+    let retry: Retry | undefined;
     try {
-      const next = moveEntry(trip, id, { date: day, time, parentId, travelerId });
-      retry = () => void move(id, day, time, parentId, origin);
+      const { next } = repeated({
+        base: trip,
+        next: moveEntry(trip, id, { date: day, time, parentId, travelerId }),
+      });
+      retry = () => move(id, day, time, parentId, origin);
       const placed = agendaItems(next).find(
         (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
       );
@@ -319,17 +337,19 @@ export function useVisitEdits({
       });
       if (applied && placed) setResult(placement(placed), true);
     } catch (e) {
-      report((planned ? "move " : "schedule ") + name, e, retry);
+      report((planned ? "move " : "schedule ") + name, e, retry, subject);
     }
   };
   const resize = async (id: string, edge: { start: string } | { end: string }) => {
     const item = entries.find((i) => i.id === id);
     if (!item) return;
-    let retry: (() => void) | undefined;
+    const subject = "time/" + id;
+    forget(subject);
+    let retry: Retry | undefined;
     try {
       const next =
         "start" in edge ? startEntry(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
-      retry = () => void resize(id, edge);
+      retry = () => resize(id, edge);
       const saved = await commitEdit(next, trip, {
         adjust,
         background: true,
@@ -343,14 +363,14 @@ export function useVisitEdits({
         );
       else if (saved && notice) setResult(item.title + notice);
     } catch (e) {
-      report("change " + commitmentName(item), e, retry);
+      report("change " + commitmentName(item), e, retry, subject);
     }
   };
   const resizePlans = async (id: string, endTime: string) => {
-    let retry: (() => void) | undefined;
+    let retry: Retry | undefined;
     try {
       const next = resizeSplit(trip, id, endTime);
-      retry = () => void resizePlans(id, endTime);
+      retry = () => resizePlans(id, endTime);
       await commitEdit(next, trip, { background: true });
     } catch (e) {
       report("change the separate plans", e, retry);
