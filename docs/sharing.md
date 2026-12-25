@@ -124,9 +124,9 @@ Both are in **Edit trip**. Deleting is permanent right away. The confirmation na
 | | Beta | Production |
 | --- | --- | --- |
 | Site | Preview deployment of `codex/beta`, open to anyone with the address | `main` |
-| Supabase | A project used only for beta | Planned: its own project. Not connected as of December 22, 2026 |
-| Vercel variables | Preview only, limited to the `codex/beta` branch | Not set |
-| Google | One client in the ItinIt Google Cloud project | Planned: a second client in the same Google Cloud project |
+| Supabase | A project used only for beta | Its own project, in use since December 25, 2026 |
+| Vercel variables | Preview only, limited to the `codex/beta` branch | Production only |
+| Google | One client in the ItinIt Google Cloud project | A second client in the same Google Cloud project |
 
 Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with the address can open beta and sign in with Google, and sees only their own trips. Beta is for testing. Real trips belong on production.
 
@@ -166,7 +166,7 @@ Vercel's own sign-in has been off for beta since December 22, 2026. Anyone with 
 
 ## Plan
 
-Rick confirmed this plan on December 22, 2026. The first three steps are done on beta: the database changes, the app changes and the checks, with the made-up owner and friend and with Rick's own Google sign-in. Production still runs an older version. Releasing this one before step 4 would leave the live site without a way to sign in.
+Rick confirmed this plan on December 22, 2026. The first three steps are done on beta: the database changes, the app changes and the checks, with the made-up owner and friend and with Rick's own Google sign-in. Step 4 was done on December 25, 2026. Step 5 is open.
 
 4. **Set up production** in the [order in the setup guide](cloud.md#production-order), with Rick's approval.
 5. **Check the live site, then share its address.** Enter the real trip there.

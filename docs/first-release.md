@@ -285,7 +285,7 @@ Create two trips. In one, save a suggestion, schedule it, move it across days by
 
 ## Backlog and open choices
 
-Only what is still open. Take an item out when it is built. Building the live site's sign-in and database is step 4 of the [sharing plan](sharing.md#plan).
+Only what is still open. Take an item out when it is built. Checking the live site is step 5 of the [sharing plan](sharing.md#plan).
 
 **Waiting for a decision**
 

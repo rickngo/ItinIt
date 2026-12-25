@@ -55,7 +55,7 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
 
 ## Production order
 
-Production is not connected as of December 22, 2026. Separate Supabase projects and Google clients are [decided](sharing.md#decisions). The order below is proposed, and every production step needs the user's approval.
+Production went live on December 25, 2026, with its own Supabase project and Google client, as [decided](sharing.md#decisions). It was set up in the order below. For a later release, apply any new migrations to the live database first. Every production step needs the user's approval.
 
 1. Check the [sharing plan](sharing.md#plan) on beta.
 2. Create a second Supabase project in the same region (West US, Oregon) and apply the same migrations.
