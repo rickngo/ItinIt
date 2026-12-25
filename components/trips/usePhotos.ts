@@ -13,7 +13,11 @@ export function usePhotos(accountId: string | undefined, trips: CloudTrip[] | un
     const loaded = await loadPhotos().catch(() => undefined);
     if (loaded && request === asked.current) setState({ account: accountId, loaded });
   }, [accountId]);
-  useEffect(() => void load(), [load, people, signal]);
+  const drop = useCallback(() => void asked.current++, []);
+  useEffect(() => {
+    void load();
+    return drop;
+  }, [load, drop, people, signal]);
   const { photos, travelers } = state.account === accountId ? state.loaded : none;
   return {
     load,
