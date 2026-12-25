@@ -78,7 +78,7 @@ export function JourneyPanel({
                   openPart(undefined);
                   return save(left, trip).catch((e: unknown) => report("remove " + name, e));
                 }
-                if (tab === "transport") panelFocus.focusNext({});
+                if (tab === "transport") panelFocus.focusNext({ journey: undefined });
                 await removeJourney(journey);
               }}
             >

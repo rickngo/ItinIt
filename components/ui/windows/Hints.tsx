@@ -34,6 +34,7 @@ function useHints(box: RefObject<HTMLDivElement | null>) {
       hide();
       current = target;
       if (!target) return;
+      // eslint-disable-next-line no-restricted-properties -- A hint shows only when the pointer rests.
       timer = window.setTimeout(() => {
         const text = findHint(target)?.text;
         if (!text || !target.isConnected) return;

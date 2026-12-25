@@ -4,6 +4,7 @@ import {
   focusActivity,
   focusBefore,
   focusCard,
+  focusIsLost,
   focusJourney,
   focusResume,
   focusSave,
@@ -15,7 +16,25 @@ import {
 import type { PlannerTab } from "../usePlanner";
 import type { useVisitPanels, VisitEditor } from "./useVisitPanels";
 
-type FocusTarget = "resume" | "visit" | "retry" | { journeyId?: string };
+type FocusTarget =
+  | "resume"
+  | "visit"
+  | "retry"
+  | { journey: string | undefined }
+  | { card: string }
+  | { activity: string; visit?: string }
+  | { stay: StayTrigger | undefined };
+
+function moveFocus(target: FocusTarget) {
+  if (target === "resume") focusResume();
+  else if (target === "visit") focusVisitField();
+  else if (target === "retry") {
+    if (focusIsLost()) focusSave();
+  } else if ("journey" in target) focusJourney(target.journey);
+  else if ("card" in target) focusCard(target.card);
+  else if ("activity" in target) focusActivity(target.activity, target.visit);
+  else focusStay(target.stay);
+}
 
 export function usePanelFocus({
   tab,
@@ -40,11 +59,8 @@ export function usePanelFocus({
     if (target === "retry" && busy) return;
     /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
     next.current = null;
-    if (typeof target === "object") focusJourney(target.journeyId);
-    else if (target === "resume") focusResume();
-    else if (target === "visit") focusVisitField();
-    else if (document.activeElement === document.body) focusSave();
-  }, [panels.active, busy, asking]);
+    moveFocus(target);
+  }, [panels.active, panels.panel, busy, asking]);
   const beforePanel = useRef<HTMLElement | null>(null);
   const panelWasOpen = useRef(false);
   useListener("document", "focusin", (event) => {
@@ -60,21 +76,17 @@ export function usePanelFocus({
     if (!panelWasOpen.current || busy) return;
     /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
     panelWasOpen.current = false;
-    // Two frames, so that a panel's own choice of focus wins.
-    requestAnimationFrame(() => requestAnimationFrame(() => focusBefore(beforePanel.current)));
+    focusBefore(beforePanel.current);
   }, [sideOpen, busy]);
 
   function leave({ initial, fresh }: VisitEditor, activityId?: string) {
-    if (tab === "transport" && initial.category === "transport") next.current = { journeyId: initial.id };
-    else if (tab === "agenda" && initial.kind === "visit" && !fresh)
-      requestAnimationFrame(() => focusCard(initial.id));
+    if (tab === "transport" && initial.category === "transport") next.current = { journey: initial.id };
+    else if (tab === "agenda" && initial.kind === "visit" && !fresh) next.current = { card: initial.id };
     else if (tab === "hotel" && initial.category === "hotel") leaveStay();
-    else if (activityId)
-      requestAnimationFrame(() => focusActivity(activityId, fresh ? undefined : initial.id));
+    else if (activityId) next.current = { activity: activityId, visit: fresh ? undefined : initial.id };
   }
   function leaveStay() {
-    const trigger = openedStay.current;
-    requestAnimationFrame(() => focusStay(trigger));
+    next.current = { stay: openedStay.current };
   }
   return {
     leave,

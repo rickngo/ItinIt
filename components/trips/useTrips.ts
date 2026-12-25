@@ -75,6 +75,7 @@ export function useTrips() {
         wanted.current = true;
         await new Promise<void>((resolve) => {
           wake.current = resolve;
+          // eslint-disable-next-line no-restricted-properties -- A failing server gets a pause between tries.
           window.setTimeout(resolve, pause);
         });
         wake.current = undefined;
@@ -88,6 +89,7 @@ export function useTrips() {
     const copy = readOffline();
     // A connected device can still have no route to the server. Don't leave a
     // traveler waiting when there is something to read.
+    // eslint-disable-next-line no-restricted-properties -- It limits how long the server may take.
     const waiting = copy && window.setTimeout(() => setOffline(copy), 5000);
     return (copy && !navigator.onLine ? Promise.reject(Error("Offline")) : openAccount())
       .then(({ account, trips: rows, unreadable }) => {
@@ -154,6 +156,7 @@ export function useTrips() {
 
   useEffect(() => {
     if (!offline) return;
+    // eslint-disable-next-line no-restricted-properties -- The server can come back without the browser noticing.
     const timer = window.setInterval(() => {
       if (navigator.onLine) void open();
     }, 30_000);

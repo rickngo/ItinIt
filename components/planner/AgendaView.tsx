@@ -9,6 +9,7 @@ import { startDraftDrag } from "../agenda/agendaDrag";
 import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
 import { PlannerLibrary } from "./PlannerLibrary";
 import { ProfileSwitch } from "./header/ProfileSwitch";
+import { openDay } from "./panels/useVisitPanels";
 import type { Planner } from "./usePlanner";
 
 export function AgendaView({ planner }: { planner: Planner }) {
@@ -30,6 +31,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
     addJourney,
     openJourney,
     overview,
+    panel,
     panels,
     placed,
     resize,
@@ -158,7 +160,9 @@ export function AgendaView({ planner }: { planner: Planner }) {
             onResizeSplit={resizePlans}
             focusDay={workingDay}
             editingDay={
-              tab === "agenda" ? (placed?.date ?? panels.active?.initial.date ?? undefined) : undefined
+              tab === "agenda"
+                ? (openDay(panel, placed?.date) ?? panels.active?.initial.date ?? undefined)
+                : undefined
             }
             panelOpen={sideOpen}
             reveal={tab === "agenda" ? reveal : undefined}

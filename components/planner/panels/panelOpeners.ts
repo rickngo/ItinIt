@@ -66,10 +66,10 @@ export function panelOpeners({
     if (m.kind === "item") return panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
     open(m);
   };
-  function openJourney(journey: Journey, part?: string, drop?: { day: string; time: string }) {
+  function openJourney(journey: Journey, part?: string, drop?: { day: string; time: string }, day?: string) {
     if (group.active) group.cancel();
     setError(null);
-    const target = { kind: "journey" as const, id: journey.id, part };
+    const target = { kind: "journey" as const, id: journey.id, part, clicked: day ? { day } : undefined };
     if (!drop) return panels.switchTo(target);
     const legs = savedLegs(trip, journey, travelerId).map((leg) =>
       leg.id === part ? placeLeg(leg, drop.day, drop.time) : leg,
@@ -89,17 +89,17 @@ export function panelOpeners({
       dirty: !!time || !!route,
     });
   }
-  const edit = (id: string) => {
+  const edit = (id: string, day?: string) => {
     const journey = trip.journeys.find((j) => j.legs.some((l) => l.id === id));
-    if (journey) return openJourney(journey, id);
+    if (journey) return openJourney(journey, id, undefined, day);
     const activity = trip.activities.find((a) => a.id === id);
     const item = activity ? libraryItem(trip, activity) : entries.find((i) => i.id === id);
     if (!item) return;
     if (group.active) group.cancel();
     setError(null);
-    if (activity) panels.switchTo({ kind: "details", id, visits: false });
-    else if (item.kind === "stay") panels.switchTo({ kind: "stay", id });
-    else panels.switchTo({ kind: "placed", id });
+    if (activity) return panels.switchTo({ kind: "details", id, visits: false });
+    const clicked = day ? { day, itemDate: item.date } : undefined;
+    panels.switchTo({ kind: item.kind === "stay" ? "stay" : "placed", id, clicked });
   };
   const adjust = (visit: ItemDraft) => {
     if (entries.some((item) => item.id === visit.id))

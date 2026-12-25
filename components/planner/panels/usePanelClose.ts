@@ -18,7 +18,7 @@ export function closePanel(planner: Planner) {
     setResumeId(editor.initial.id);
     panelFocus.focusNext("resume");
   } else if (panel?.kind === "stay" && tab === "hotel") panelFocus.leaveStay();
-  else if (panel?.kind === "journey" && tab === "transport") panelFocus.focusNext({ journeyId: panel.id });
+  else if (panel?.kind === "journey" && tab === "transport") panelFocus.focusNext({ journey: panel.id });
 }
 
 export function usePanelEscape(planner: Planner) {

@@ -7,7 +7,7 @@ function watchGestures() {
   let timer: number | undefined;
   const settle = () => {
     window.clearTimeout(timer);
-    // The click that ends the gesture comes first.
+    // eslint-disable-next-line no-restricted-properties -- The click that ends the gesture comes first, and no event tells when none will come.
     timer = window.setTimeout(() => {
       timer = undefined;
       changed();

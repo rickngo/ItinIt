@@ -47,9 +47,11 @@ export function useEdgeScroll(canMove: boolean) {
         stopEdgeScroll();
         return;
       }
+      // eslint-disable-next-line no-restricted-globals -- The calendar scrolls a little in each frame.
       state.frame = requestAnimationFrame(pan);
     }
     state.lastTime = performance.now();
+    // eslint-disable-next-line no-restricted-globals -- The calendar scrolls a little in each frame.
     state.frame = requestAnimationFrame(pan);
   }
 

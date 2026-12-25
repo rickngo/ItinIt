@@ -9,6 +9,7 @@ export function useTimer() {
   const start = useCallback(
     (run: () => void, after: number) => {
       stop();
+      // eslint-disable-next-line no-restricted-properties -- This is the shared timer.
       timer.current = window.setTimeout(() => {
         timer.current = undefined;
         run();

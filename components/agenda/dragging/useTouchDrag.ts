@@ -1,5 +1,6 @@
 import { type MouseEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useOutsidePress } from "../../ui/hooks/useListener";
+import { useTimer } from "../../ui/hooks/useTimer";
 import { type Lifted, touchTarget } from "./touchTarget";
 import type { AgendaDrag } from "./useAgendaDrag";
 import type { AgendaPlan } from "../useAgendaPlan";
@@ -37,11 +38,11 @@ export function useTouchDrag(
   const [held, hold] = useState<string>();
   const ghost = useRef<HTMLDivElement>(null);
   const grab = useRef<Grab | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const holding = useTimer();
   const swallow = useRef(false);
 
   const release = useEffectEvent(() => {
-    clearTimeout(timer.current);
+    holding.stop();
     grab.current = null;
     ghost.current?.querySelector(".ag-ghost-card")?.replaceChildren();
     ghost.current?.hidePopover();
@@ -101,10 +102,12 @@ export function useTouchDrag(
   });
   useEffect(() => {
     if (!lifted) return;
+    /* eslint-disable no-restricted-globals -- The page scrolls a little in each frame while a finger is held near the edge. */
     let frame = requestAnimationFrame(function step(now) {
       follow(now);
       frame = requestAnimationFrame(step);
     });
+    /* eslint-enable no-restricted-globals */
     return () => cancelAnimationFrame(frame);
   }, [lifted]);
 
@@ -147,7 +150,7 @@ export function useTouchDrag(
     const stay = kind === "activity" ? isHotel(id) : plan?.kind === "stay";
     const { clientX: x, clientY: y } = event.touches[0]!;
     const corner = card.getBoundingClientRect();
-    clearTimeout(timer.current);
+    holding.stop();
     grab.current = {
       what: { id, kind, stay, plan },
       night: card.closest<HTMLElement>("[data-ag-overnight]")?.dataset.agOvernight,
@@ -159,7 +162,7 @@ export function useTouchDrag(
       moved: false,
       furthestRight: x,
     };
-    timer.current = setTimeout(() => lift(), holdTime);
+    holding.start(() => lift(), holdTime);
   });
 
   const move = useEffectEvent((event: TouchEvent) => {

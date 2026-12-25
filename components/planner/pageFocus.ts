@@ -45,8 +45,14 @@ export function focusStay(trigger: StayTrigger | undefined) {
   else find(".hotel-library .search-input input")?.focus();
 }
 
+/** A browser only takes the focus from what is hidden or switched off when it draws the next frame. */
+export function focusIsLost() {
+  const active = document.activeElement;
+  return !active || active === document.body || active.matches(":disabled, [hidden] *, [inert] *");
+}
+
 export function focusBefore(before: HTMLElement | null) {
-  if (document.activeElement !== document.body) return;
+  if (!focusIsLost()) return;
   const entry = before?.closest<HTMLElement>("[data-ag-entry]")?.dataset.agEntry;
   const target = before?.isConnected ? before : entry && find(named("ag-entry", entry) + " button");
   (target || find("[role=tab][aria-selected=true]"))?.focus({ preventScroll: true });

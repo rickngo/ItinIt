@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react";
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
@@ -183,8 +184,8 @@ export default function ActivityCollection({
               actions={actions}
               disabled={disabled}
               cancel={() => {
-                actions.setEntry();
-                requestAnimationFrame(() => createButton.current?.focus());
+                flushSync(() => actions.setEntry());
+                createButton.current?.focus();
               }}
               added={(id) => {
                 actions.setEntry();

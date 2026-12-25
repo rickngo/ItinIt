@@ -14,6 +14,7 @@ function usePlaces(query: string, receive: (found: Found) => void) {
   useEffect(() => {
     if (!query) return;
     const request = new AbortController();
+    // eslint-disable-next-line no-restricted-properties -- It searches once the typing pauses.
     const timer = window.setTimeout(async () => {
       try {
         const answer = await fetch("/api/places?q=" + encodeURIComponent(query), { signal: request.signal });

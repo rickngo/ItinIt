@@ -6,6 +6,8 @@ import effects from "eslint-plugin-react-you-might-not-need-an-effect";
 
 const accessibility = nextVitals.find((config) => config.plugins?.["jsx-a11y"]).plugins["jsx-a11y"];
 const component = ":matches(FunctionDeclaration, VariableDeclarator)[id.name=/^[A-Z]/]";
+const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "requestIdleCallback"];
+const timer = "Act when the page has changed, not after a guess. For a real pause, use useTimer.";
 const effect = "CallExpression[callee.name=/^use(Layout|Insertion)?Effect$/]";
 
 export default defineConfig([
@@ -117,6 +119,13 @@ export default defineConfig([
           name,
           message: "A browser can block it. Use lib/storage, which copes with that.",
         })),
+        ...timers.map((name) => ({ name, message: timer })),
+      ],
+      "no-restricted-properties": [
+        "error",
+        ...["window", "globalThis"].flatMap((object) =>
+          timers.map((property) => ({ object, property, message: timer })),
+        ),
       ],
     },
   },

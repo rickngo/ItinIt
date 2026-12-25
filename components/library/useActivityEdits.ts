@@ -165,6 +165,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
   });
   useEffect(() => {
     if (!next || busy || sending.current) return;
+    // eslint-disable-next-line no-restricted-properties -- It saves once the typing pauses.
     const timer = window.setTimeout(() => void send(next), Math.max(0, next.due - Date.now()));
     return () => window.clearTimeout(timer);
   }, [next, busy]);

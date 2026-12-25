@@ -19,9 +19,11 @@ export type VisitEditor = {
   saving?: boolean;
   serial?: number;
 };
+type Clicked = { day: string; itemDate?: string | null };
 export type PlacedTarget = {
   kind: "placed";
   id: string;
+  clicked?: Clicked;
   open?: VisitWindowName;
   unsaved?: ItemDraft;
   base?: Trip;
@@ -30,6 +32,7 @@ export type PlacedTarget = {
 export type StayTarget = {
   kind: "stay";
   id: string;
+  clicked?: Clicked;
   hotel?: string;
   open?: StayWindowName;
   unsaved?: StayPlan;
@@ -39,6 +42,7 @@ export type StayTarget = {
 export type JourneyTarget = {
   kind: "journey";
   id: string;
+  clicked?: Clicked;
   part?: string;
   open?: JourneyWindowName;
   unsaved?: LegDraft[];
@@ -52,6 +56,11 @@ export type DetailsTarget = {
   focus?: "name" | "error";
 };
 type Panel = PlacedTarget | StayTarget | JourneyTarget | DetailsTarget | { kind: "visit"; id: string };
+
+export function openDay(panel: Panel | undefined, date?: string | null) {
+  const clicked = panel && "clicked" in panel ? panel.clicked : undefined;
+  return clicked && (!date || date === clicked.itemDate) ? clicked.day : date;
+}
 
 const saving = (panel: Panel): panel is PlacedTarget | StayTarget | JourneyTarget =>
   ["placed", "stay", "journey"].includes(panel.kind);

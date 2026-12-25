@@ -15,6 +15,7 @@ import {
 } from "react";
 import { ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react";
 import { useAnchor } from "../hooks/useAnchor";
+import { markedField } from "../fields/markField";
 import { useListener } from "../hooks/useListener";
 
 export const Typing = createContext<(typing: boolean) => void>(() => {});
@@ -226,7 +227,7 @@ export function RemoveLine({
   );
 }
 
-function useOpenedWindow(form: RefObject<HTMLFormElement | null>) {
+function useOpenedWindow(form: RefObject<HTMLFormElement | null>, errorId: string | undefined) {
   useLayoutEffect(() => {
     const element = form.current!;
     element.showPopover();
@@ -237,12 +238,13 @@ function useOpenedWindow(form: RefObject<HTMLFormElement | null>) {
       element.querySelector<HTMLElement>("input, select, textarea") ??
       element.querySelector<HTMLElement>("button");
     // On a touch screen the keyboard would cover the line.
-    (touch ? element : first)?.focus({ preventScroll: true });
+    const start = markedField(element, errorId) ?? (touch ? element : first);
+    start?.focus({ preventScroll: true });
     const line = element.closest(".detail-line")?.querySelector<HTMLElement>("button");
     return () => {
       if (element.contains(document.activeElement)) line?.focus({ preventScroll: true });
     };
-  }, [form]);
+  }, [form, errorId]);
 }
 
 export function DetailWindow({
@@ -275,7 +277,7 @@ export function DetailWindow({
     if (!own?.contains(target) && !target.closest("dialog, .hint")) finish(true);
   }
   useListener("document", "pointerdown", (event) => leave(event.target), { capture: true });
-  useOpenedWindow(form);
+  useOpenedWindow(form, errorId);
   useTyping(dirty);
   return (
     <form

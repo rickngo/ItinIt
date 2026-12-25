@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Redo2, Undo2 } from "lucide-react";
 import { CloudConflictError } from "@/lib/cloud";
 import { EditConflict, type PersonalEdit, reverseEdit } from "@/lib/planning";
@@ -8,6 +9,7 @@ import { ConfirmChange, Impact, type Review } from "../../selection/ConfirmChang
 import { saveError } from "../../ui/saveError";
 import { changeReview } from "../../selection/changeReview";
 import { useScoped } from "../../ui/hooks/useScoped";
+import { focusIsLost } from "../pageFocus";
 import type { Planner } from "../usePlanner";
 import { EarlierEditError } from "./useSaveQueue";
 import { dialogInFront } from "../../ui/windows/openWindows";
@@ -103,11 +105,8 @@ export function useRecovery(planner: Planner) {
         (direction === "Undo" ? "Undone" : "Redone") + " · " + label(direction),
         proposal.base,
         () => {
-          finish(direction);
-          requestAnimationFrame(() => {
-            if (document.activeElement === document.body)
-              document.querySelector<HTMLButtonElement>(".recovery button:enabled")?.focus();
-          });
+          flushSync(() => finish(direction));
+          if (focusIsLost()) document.querySelector<HTMLButtonElement>(".recovery button:enabled")?.focus();
         },
       );
     } catch (e) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import { coverage } from "@/lib/accommodation";
 import Library, { type LibrarySection } from "../library/Library";
 import Transport from "../transport/Transport";
@@ -44,8 +45,8 @@ export function PlannerLibrary({
       aria-label="Library type"
       value={workspace.section}
       onChange={(event) => {
-        workspace.select(event.target.value as typeof workspace.section);
-        requestAnimationFrame(focusLibraryType);
+        flushSync(() => workspace.select(event.target.value as typeof workspace.section));
+        focusLibraryType();
       }}
     >
       <option value="all">All types</option>

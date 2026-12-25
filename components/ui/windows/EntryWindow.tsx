@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useCallback, useId, useState } from "react";
+import { flushSync } from "react-dom";
 import type { useDetailsDraft } from "../../library/activityDetails";
 import { DetailWindow } from "./DetailLine";
 import { clearMarks, markField } from "../fields/markField";
@@ -58,7 +59,7 @@ export function EntryWindow({
           else close();
           shared?.commit(leaving);
         } catch (e) {
-          setError(message(e, "Couldn’t save this. Try again."));
+          flushSync(() => setError(message(e, "Couldn’t save this. Try again.")));
           if (e instanceof FieldProblem) markField(form, e.field, errorId);
         }
       }}

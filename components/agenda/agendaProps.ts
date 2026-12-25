@@ -26,7 +26,7 @@ export type AgendaProps = {
   onVisibleDay?: (day: string) => void;
   travelerId?: string;
   ownClock?: TravelClock;
-  onEdit?: (id: string) => void;
+  onEdit?: (id: string, day?: string) => void;
   selfId?: string;
   onEditSplit?: (id: string) => void;
   publicGroups?: Record<string, number>;

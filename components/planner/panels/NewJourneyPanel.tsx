@@ -36,7 +36,7 @@ export function NewJourneyPanel(props: DraftPanelProps) {
     const journey = next.journeys.find((j) => !base.journeys.some((old) => old.id === j.id))!;
     const day = legs[0]!.start.date;
     const reveal = () => {
-      if (tab === "transport") panelFocus.focusNext({ journeyId: journey.id });
+      if (tab === "transport") panelFocus.focusNext({ journey: journey.id });
       if (tab !== "agenda") return;
       const visible = journeysFor(next, travelerId).find((j) => j.id === journey.id);
       const timed = visible?.legs.find((l) => !l.pending);

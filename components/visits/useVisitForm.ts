@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   addDays,
   clockFields,
@@ -244,7 +245,7 @@ export function useVisitForm(props: VisitFormProps) {
 
   async function submit(fields: HTMLFormElement) {
     const fail = (field: string, text: string) => {
-      setError(text);
+      flushSync(() => setError(text));
       markField(fields, field, errorId);
     };
     clearMarks(fields, errorId);

@@ -17,6 +17,7 @@ export function useAgendaScroll(
     hourHeight,
     clockChanges,
     list,
+    onEdit,
     onVisibleDay,
     overview,
     panelOpen,
@@ -53,10 +54,8 @@ export function useAgendaScroll(
       const column = header.getBoundingClientRect();
       return column.left <= left + width / 2 && left + width / 2 < column.right;
     })?.dataset.agHeader;
-    setTimeout(() => {
-      clickedDay.current = undefined;
-    });
   }
+  const openClicked = onEdit && ((id: string) => onEdit(id, clickedDay.current));
 
   const shifted = useRef<{ from: number; to: number }>(undefined);
   const clearPanel = useEffectEvent((box: HTMLElement) => {
@@ -69,9 +68,8 @@ export function useAgendaScroll(
       if (from !== undefined) setHorizontal(box, from);
       return;
     }
-    const day = clickedDay.current ?? editingDay;
     const headers = dayHeaders(box);
-    const header = headers.find((h) => h.dataset.agHeader === day);
+    const header = headers.find((h) => h.dataset.agHeader === editingDay);
     if (!header || dayVisible(box, header)) return;
     const before = box.scrollLeft;
     const start = (h: HTMLElement) => h.offsetLeft - headers[0]!.offsetLeft;
@@ -228,5 +226,5 @@ export function useAgendaScroll(
     if (firstDay.current) onVisibleDay(firstDay.current);
   }
 
-  return { scrollLimits, page, stopPaging, followScroll, rememberClickedDay };
+  return { scrollLimits, page, stopPaging, followScroll, rememberClickedDay, onEdit: openClicked };
 }

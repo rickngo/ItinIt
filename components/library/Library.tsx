@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useRef } from "react";
+import { flushSync } from "react-dom";
 import { Search } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
 import {
@@ -337,8 +338,8 @@ export default function Library({
               actions={actions}
               disabled={disabled}
               cancel={() => {
-                actions.setEntry();
-                requestAnimationFrame(() => createButton.current?.focus());
+                flushSync(() => actions.setEntry());
+                createButton.current?.focus();
               }}
               added={() => actions.setEntry()}
             />
