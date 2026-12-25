@@ -94,7 +94,7 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
           </button>
         </div>
       )}
-      {online && interest.error && !error && (
+      {(online || interest.unsaved) && interest.error && !error && (
         <div className="notice" role="alert">
           <span>Activity interest could not be updated. {interest.error}</span>
           <button className="outline-new" disabled={interest.writing} onClick={interest.refresh}>

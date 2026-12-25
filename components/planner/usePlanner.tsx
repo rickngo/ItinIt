@@ -172,17 +172,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     jump,
     showOnAgenda,
   });
-  const showInterest = async (id: string, interested: boolean): Promise<void> => {
-    const subject = "interest/" + id;
-    notices.forget(subject);
-    try {
-      await interest.show(id, interested);
-    } catch (e) {
-      const name = trip.activities.find((a) => a.id === id)?.name ?? "this activity";
-      notices.report("save your interest in " + name, e, () => showInterest(id, interested), subject);
-    }
-  };
-  const toggleInterest = (id: string) => void showInterest(id, !interest.shown(id));
+  const toggleInterest = (id: string) => void interest.toggle(id);
   const renderInterest = (activityId: string, name?: string) => (
     <InterestGroup
       interest={interest}

@@ -15,6 +15,7 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
     scope: string;
     rows: ActivityInterest[];
     error?: string;
+    unsaved?: boolean;
   } | null>(null);
   const [writing, setWriting] = useState(false);
   const writeLock = useRef(false);
@@ -46,20 +47,25 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
   useListener("window", ["focus", "online"], () => void load());
 
   const rows = useMemo(() => (state?.scope === scope ? state.rows : []), [state, scope]);
-  const shown = (activityId: string) => rows.some((r) => r.activityId === activityId && r.userId === viewer);
-  async function show(activityId: string, interested: boolean) {
+  async function toggle(activityId: string) {
     if (writeLock.current || state?.scope !== scope) return;
     writeLock.current = true;
     setWriting(true);
     const request = ++generation.current;
     try {
       const others = rows.filter((r) => r.activityId !== activityId || r.userId !== viewer);
+      const interested = others.length === rows.length;
       setState({ scope, rows: interested ? [...rows, { activityId, userId: viewer, name: "" }] : others });
       const next = await setActivityInterest(tripId, activityId, interested);
       if (request === generation.current) setState({ scope, rows: next });
     } catch (err) {
-      if (request === generation.current) setState({ scope, rows });
-      throw err;
+      if (request === generation.current)
+        setState({
+          scope,
+          rows,
+          error: message(err, "Couldn’t save activity interest."),
+          unsaved: true,
+        });
     } finally {
       if (request === generation.current) {
         writeLock.current = false;
@@ -79,8 +85,7 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
   return {
     byActivity,
     viewer,
-    show,
-    shown,
+    toggle,
     writing,
     refresh: () => {
       drop();
@@ -88,6 +93,7 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
     },
     disabled: writing || state?.scope !== scope,
     error: state?.scope === scope ? state.error : undefined,
+    unsaved: state?.scope === scope && state.unsaved,
   };
 }
 

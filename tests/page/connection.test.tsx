@@ -167,19 +167,21 @@ test("opening stops when the sign-in service never answers, and can be tried aga
   await screen.findByRole("heading", { name: "No trips yet" });
 });
 
-test("a heart that couldn’t be saved says so and can be tried again", async () => {
+test("a heart that couldn’t be saved offline says so, and the message goes once the connection is back", async () => {
   await open();
   await click("Activities");
   const heart = async () => button("Interested in Bamboo grove walk", await row("Bamboo grove walk"));
   await waitFor(async () => expect(await heart()).toHaveProperty("disabled", false));
   intercept((path) => (path.endsWith("set_activity_interest") ? noConnection() : undefined));
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  window.dispatchEvent(new Event("offline"));
   await user.click(await heart());
-  await says(alert, "Couldn’t save your interest in Bamboo grove walk. Check your connection.");
+  await says(alert, "Activity interest could not be updated.");
   expect((await heart()).getAttribute("aria-pressed")).toBe("false");
   intercept();
-  await click("Retry");
+  vi.restoreAllMocks();
+  window.dispatchEvent(new Event("online"));
   await gone(alert);
-  await waitFor(async () => expect((await heart()).getAttribute("aria-pressed")).toBe("true"));
 });
 
 test("a view link gives up on a database that never answers, and speaks to its visitor", async () => {
