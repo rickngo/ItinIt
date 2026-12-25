@@ -99,6 +99,7 @@
   }
   .collection-view :is(.activity-toolbar, .list-tools) > .view-menu-button {
     flex: none;
+    padding-inline: 9px;
   }
   .selection-bar {
     left: 64px;

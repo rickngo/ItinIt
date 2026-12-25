@@ -241,6 +241,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 16.10 | What comes next shows only during the trip, with the way there, the rest of today and tonight’s stay. | Browser and rule |
 | 16.11 | A phone on its side keeps the phone layout, the view and the day. A tablet and a short window on a computer get the desktop one. | Browser |
 | 16.12 | On a phone: separate plans switch between the groups in every view, and closing them brings your own plan back. Names that don’t fit become a menu. | Browser |
+| 16.13 | On a phone: list buttons hold their icons at every width, also with a filter on, and nothing moves. | Browser |
 
 ## 17. The documents
 

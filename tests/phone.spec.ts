@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { finger, type Point } from "./finger";
-import { change, copyTrip, line, open, read, test } from "./app";
+import { menuButton, change, copyTrip, line, open, read, test } from "./app";
 import { allApart, apart } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
 
@@ -319,4 +319,37 @@ test("more separate plans than fit become a menu that stays on the screen", asyn
   await expect(choice).toBeInViewport({ ratio: 1 });
   await choice.tap();
   await expect(menu).toHaveText("Ivy");
+});
+
+test("list buttons hold their icons at every width, also with a filter on", async ({ page }) => {
+  await open(page);
+  const tools = page.locator(".view-menu-button:visible, .view-tools:visible");
+  const places = () =>
+    tools.evaluateAll((all) => all.map((tool) => JSON.stringify(tool.getBoundingClientRect())));
+  const sticksOut = () =>
+    tools.evaluateAll((all) =>
+      all
+        .filter((tool) => {
+          const box = tool.getBoundingClientRect();
+          return [...tool.children].some((child) => {
+            const inside = child.getBoundingClientRect();
+            return inside.width > 0 && (inside.left < box.left || inside.right > box.right);
+          });
+        })
+        .map((tool) => tool.getAttribute("aria-label")),
+    );
+  for (const list of ["Stays", "Activities"]) {
+    await button(page, list).click();
+    for (const width of [360, 375, 390]) {
+      await page.setViewportSize({ width, height: 700 });
+      expect(await sticksOut()).toEqual([]);
+    }
+    const before = await places();
+    await menuButton(page, "Filter").click();
+    await page.locator(".view-menu:popover-open").getByRole("checkbox").first().check();
+    await page.keyboard.press("Escape");
+    await expect(menuButton(page, "Filter")).toHaveAccessibleName("Filter · 1");
+    expect(await sticksOut()).toEqual([]);
+    expect(await places()).toEqual(before);
+  }
 });
