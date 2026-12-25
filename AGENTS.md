@@ -57,7 +57,7 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 ## Release workflow
 
 1. When a change is finished, commit it and push it straight to `codex/beta` without asking. This is Rick’s explicit permission for cloud sessions too, even when a session is assigned its own branch. It does not cover `main`. If you were asked only to review or suggest, report first and change nothing.
-2. Run the related tests while working, and [all checks](README.md#verify-changes) once before pushing. Commit only the files that belong to the change. The repository is public, so keep credentials and personal travel details out of it, also out of examples and screenshots.
+2. Run the related tests while working, and [all checks](README.md#verify-changes) once before pushing. Test only in Chrome, and in Safari’s engine only when Rick asks. Commit only the files that belong to the change. The repository is public, so keep credentials and personal travel details out of it, also out of examples and screenshots.
 3. Several sessions push to this branch. Fetch and merge the latest `origin/codex/beta` before pushing, and again if the push is rejected. Never force-push.
 4. After the push, `git rev-list --left-right --count HEAD...origin/codex/beta` shows `0 0` when GitHub has the commit. Check that the GitHub checks pass on it.
 5. Check the change on the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/) once it serves that commit, or say that you couldn’t. Give Rick the link and the commit.
