@@ -237,7 +237,8 @@ test("two people edit one trip at once, clash, and both keep their work", async 
   await expect(clash).toContainText("6:30");
   await clash.getByRole("button", { name: "Keep mine" }).click();
   await expect(clash).toHaveCount(0);
-  await expect(visit(page, "Morning coffee")).toHaveAccessibleName(/7:30/);
+  // The start and the end: 6:30–7:30 has a 7:30 in it too.
+  await expect(visit(page, "Morning coffee")).toHaveAccessibleName(/7:30–8:30/);
   const notes = (await read(page)).visits.map((v) => v.notes);
   expect(notes).toEqual(expect.arrayContaining(["By the window", "From the owner"]));
 });
