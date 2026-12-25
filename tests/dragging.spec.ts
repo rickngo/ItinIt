@@ -413,7 +413,7 @@ test("a press on free time in separate plans adds an activity there, for that si
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const choices = page.getByRole("group", { name: /^Choose activity for/ });
   await choices.getByRole("textbox").fill("Tea tasting");
-  await choices.getByRole("button", { name: /Add “Tea tasting”/ }).click();
+  await choices.getByRole("button", { name: "Quick item" }).click();
   await expect(visit(page, "Tea tasting")).toBeVisible();
   await saved(page);
   const { activities, visits, splits } = await read(page);
