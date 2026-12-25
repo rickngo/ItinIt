@@ -1,6 +1,7 @@
 "use client";
 
 import { clockFields, itemTitle, timeMinutes } from "@/lib/model";
+import { splitVisits } from "@/lib/planning";
 import { minuteTime, type Span, type SplitSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 
@@ -45,13 +46,17 @@ export function ResizeHandle({
           ),
       )
     : span.start + 1;
-  const visits = timed.filter(({ item }) => item.parentId === id);
-  const latestStart = Math.min(span.end - 1, ...visits.map((visit) => visit.start));
+  const starts = split
+    ? splitVisits(trip, span.split)
+        .filter((v) => !v.attendance?.crossing)
+        .map((v) => timeMinutes(clockFields(v.time).time))
+    : timed.filter(({ item }) => item.parentId === id).map((visit) => visit.start);
+  const latestStart = Math.min(span.end - 1, ...starts);
   const limits = edge === "start" ? { min: from * 60, max: latestStart } : { min: minimumEnd, max: lastEnd };
   const grip = { id, edge, start: span.start, end: span.end, ...limits };
   function save(minute: number) {
     if (minute === span[edge]) return;
-    if (split) onResizeSplit?.(id, minuteTime(minute + span.offset));
+    if (split) onResizeSplit?.(id, minuteTime(minute + span.offset), edge);
     else if (edge === "start") onResizeStart?.(id, minuteTime(minute));
     else onResize?.(id, minuteTime(minute));
   }

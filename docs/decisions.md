@@ -67,6 +67,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 - **Start from one traveler's itinerary.** Use people's names, not names for groups. Everyone is an overview for reading only.
 - **The card around separate plans is gray,** because a color on the calendar says what kind of plan it is. It shows everyone's initials and opens to the others' plans beside your own.
+- **The card moves by its edge or any free time inside it,** so that people who grab the empty part of the card move it. A press there still adds an activity.
 - **Nobody is left over.** Whoever doesn't join stays together in the original plan, and a new traveler joins that one.
 - **Whoever leaves starts with an empty plan** unless they choose to share or copy the visits.
 - **Bookings stay shared by default** when plans separate, and are never copied.

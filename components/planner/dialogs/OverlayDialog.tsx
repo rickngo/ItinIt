@@ -178,6 +178,7 @@ function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: Overla
         const { next } = repeated({ base: overlay.base, next: changed });
         if (
           !(await commitEdit(next, overlay.base, {
+            countShown: true,
             theirs: () => open(null),
           }))
         )

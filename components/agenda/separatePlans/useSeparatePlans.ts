@@ -29,10 +29,11 @@ export function pathItems(trip: Trip, split: Split, path: Path, follows?: string
 
 export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], selecting = false) {
   const { onPublicGroup, overview, ownClock, publicGroups, travelerId, trip } = options;
-  const { follows } = options.settings;
+  const { follows, list } = options.settings;
   const [viewed, setViewed] = useState<Record<string, string>>({});
   const [opened, openSplit] = useState<OpenSplit>();
-  const key = (split: Split) => (travelerId ?? "") + "/" + split.id;
+  const scope = `${list ? "list" : "grid"}/${travelerId ?? ""}/`;
+  const key = (split: Split) => scope + split.id;
 
   const ownPath = (split: Split) => pathFor(split, travelerId ?? "") ?? split.paths[0]!;
   function shownPath(split: Split) {
@@ -49,7 +50,7 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
     const guests = new Set<string>();
     if (overview) return { items, guests };
     for (const split of trip.splits) {
-      const path = split.paths.find((p) => p.id === viewed[(travelerId ?? "") + "/" + split.id]);
+      const path = split.paths.find((p) => p.id === viewed[scope + split.id]);
       if (!path || path === pathFor(split, travelerId ?? "")) continue;
       const theirs = pathItems(trip, split, path, follows, ownClock).filter((i) => i.kind === "visit");
       const ids = new Set(theirs.map((item) => item.id));
@@ -63,7 +64,7 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
         }
     }
     return { items, guests };
-  }, [own, overview, trip, viewed, travelerId, follows, ownClock]);
+  }, [own, overview, trip, viewed, scope, travelerId, follows, ownClock]);
 
   return {
     items,

@@ -35,6 +35,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
     placed,
     resize,
     resizePlans,
+    movePlans,
     reveal,
     review,
     show,
@@ -157,6 +158,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
             }}
             onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "preview", base: trip })}
             onResizeSplit={resizePlans}
+            onMoveSplit={movePlans}
             focusDay={workingDay}
             editingDay={
               tab === "agenda"

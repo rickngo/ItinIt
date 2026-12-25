@@ -153,6 +153,9 @@
   color: inherit;
   pointer-events: none;
 }
+.ag-ghost-card * {
+  pointer-events: none;
+}
 .ag-ghost-card > * {
   overflow: hidden;
   box-shadow: var(--shadow-lifted);
@@ -193,7 +196,7 @@
   box-shadow: 0 0 0 2px var(--action);
 }
 @media (hover: none) {
-  .ag-board :is(.ag-event, .ag-region):not([data-held="true"]) > .ag-resize {
+  .ag-board :is(.ag-event, .ag-region, .ag-split):not([data-held="true"]) > .ag-resize {
     display: none;
   }
 }

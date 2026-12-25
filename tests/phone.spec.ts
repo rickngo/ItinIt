@@ -173,6 +173,36 @@ test("the edges of a held plan change when it starts and ends", async ({ page })
   await expect(sheet(page)).toBeHidden();
 });
 
+test("holding separate plans lifts them with what is inside, and their edges change the times", async ({
+  page,
+}) => {
+  await open(page, apart);
+  await choose(page, "One day");
+  await strip(page)
+    .getByRole("button", { name: /Apr(il)? 6/ })
+    .tap();
+  const edge = page.getByRole("button", { name: /^Separate plans for/ });
+  await edge.scrollIntoViewIfNeeded();
+  const height = await hour(page);
+  const from = await middle(edge);
+  const touch = await finger(page);
+  await touch.press(from);
+  await expect(page.locator(".ag-ghost-card")).toContainText("Bamboo grove walk");
+  await touch.lift();
+  await visit(page, "Bamboo grove walk").tap({ trial: true });
+  const grip = await middle(button(page, "Change start of separate plans"));
+  await touch.press(grip);
+  await touch.slide({ x: grip.x, y: grip.y - height / 2 });
+  await touch.lift();
+  await expect(page.getByRole("button", { name: /^Separate plans for.*9:30–11:30 AM/ })).toBeVisible();
+  await touch.press(from);
+  await expect(page.locator(".ag-ghost-card > *")).toBeVisible();
+  await touch.slide({ x: from.x, y: from.y + height / 2 });
+  await touch.lift();
+  await sheet(page).getByRole("button", { name: "Move", exact: true }).tap();
+  await expect(visit(page, "Bamboo grove walk")).toHaveAccessibleName(/10:30 AM–12:00 PM/);
+});
+
 test("in the whole trip, a plan moves into free time or onto a day", async ({ page }) => {
   await open(page);
   let touch = await carry(page, "Morning coffee", ({ x, y }) => ({ x, y: y + 200 }));

@@ -48,6 +48,7 @@ export function OtherPlans({
             <SplitPeople agenda={agenda} path={path} initialsThatFit={initialsThatFit} />
           </div>
           <div className="ag-split-plan">
+            {!rows.length && <p className="shelf-caption">Nothing planned</p>}
             <div style={{ top: -(topMinute / 60 - from) * hourHeight - 2 }}>
               {rows.map((row) => {
                 const key = row.item.id + (row.legSegment ?? "");

@@ -1,8 +1,17 @@
 import { expect, test } from "vitest";
 import { editQuestions } from "../../lib/editQuestions";
 import { agendaItems, makeRange, newRow, SplitWindowError, validateTrip, type Trip } from "../../lib/model";
-import { addTravelers, applyItem, changeAttendance, moveEntry, planSeparately } from "../../lib/planning";
+import {
+  addTravelers,
+  applyItem,
+  changeAttendance,
+  moveEntry,
+  moveSplit,
+  planSeparately,
+  resizeSplit,
+} from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { apart } from "../trips";
 
 const entry = (trip: Trip, title: string) => agendaItems(trip).find((item) => item.title === title)!;
 const coffee = entry(sampleTrip, "Morning coffee");
@@ -76,6 +85,14 @@ test("moving a booked visit compares the reservation with the new plan", () => {
       ],
     },
   ]);
+});
+
+test("moving separate plans counts the visits they carry, and changing an edge asks nothing", () => {
+  const [{ id }] = apart.splits;
+  expect(editQuestions(apart, moveSplit(apart, id, "2027-04-06", "10:15"))).toMatchObject([
+    { kind: "split", count: 1 },
+  ]);
+  expect(editQuestions(apart, resizeSplit(apart, id, "09:45", "start"))).toEqual([]);
 });
 
 test("moving a parent activity counts the visits it carries, with their bookings", () => {

@@ -1,5 +1,5 @@
 import { type DragEvent, useRef, useState } from "react";
-import { addDays, daysBetween, type AgendaItem, timeMinutes } from "@/lib/model";
+import { addDays, daysBetween, type AgendaItem, type Split, timeMinutes } from "@/lib/model";
 import {
   ACTIVITY_DRAG_TYPE,
   DRAFT_DRAG_TYPE,
@@ -15,6 +15,7 @@ import { useTouchOnly } from "../../ui/hooks/useMedia";
 import { minuteTime } from "../agendaLayout";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
+import { showDragged, splitCard } from "./cardCopy";
 import { useEdgeScroll } from "./useEdgeScroll";
 
 export type DropTarget = {
@@ -25,6 +26,9 @@ export type DropTarget = {
   strip?: "stay" | "idea";
 };
 
+export type Dragged = AgendaItem | Split;
+export const isSplit = (dragged: Dragged): dragged is Split => "paths" in dragged;
+
 export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaResize) {
   const {
     canMove,
@@ -34,6 +38,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     list,
     onAddDraft,
     onMove,
+    onMoveSplit,
     onQuick,
     planningStart,
     readOnly,
@@ -44,7 +49,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
   const touchOnly = useTouchOnly();
   const { scrollWhileDragging, stopEdgeScroll } = useEdgeScroll(canMove);
   const dragEntryRef = useRef<{
-    item: AgendaItem;
+    item: Dragged;
     night?: string;
     grabOffset: number;
   } | null>(null);
@@ -58,20 +63,18 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
   useListener("window", "dragend", clearDropTarget);
   useListener("window", "drop", clearDropTarget, { capture: true });
 
-  function dragProps(item: AgendaItem, night?: string) {
+  function dragProps(item: Dragged, night?: string) {
     return {
       draggable: canMove && !preview && !touchOnly,
-      onDragStart: (event: DragEvent) => {
+      onDragStart: (event: DragEvent<HTMLElement>) => {
         if (!canMove || resizeRef.current) {
           event.preventDefault();
           return;
         }
         event.stopPropagation();
-        dragEntryRef.current = {
-          item,
-          night,
-          grabOffset: dragGrabOffset(event),
-        };
+        const card = isSplit(item) ? splitCard(event.currentTarget, item.id) : undefined;
+        dragEntryRef.current = { item, night, grabOffset: dragGrabOffset(event, card) };
+        if (card && !list) showDragged(event, card);
         event.dataTransfer.setData(ENTRY_DRAG_TYPE, item.id);
         event.dataTransfer.setData("text/plain", item.id);
         event.dataTransfer.effectAllowed = "move";
@@ -99,8 +102,11 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   const isHotel = (id?: string) => trip.activities.some((a) => a.id === id && a.kind === "hotel");
 
-  function canLand(target: DropTarget, source?: AgendaItem, hotel = source?.kind === "stay") {
+  function canLand(target: DropTarget, source?: Dragged, hotel?: boolean) {
     if (!canMove || readOnly || target.day < trip.startDate || target.day > trip.endDate) return false;
+    if (source && isSplit(source))
+      return !!onMoveSplit && target.minute !== undefined && !target.strip && !target.parentId;
+    hotel ??= source?.kind === "stay";
     if (source?.kind === "visit" && source.departure && (target.strip || target.parentId)) return false;
     if (source?.kind === "visit" && source.holds && (target.strip || target.parentId)) return false;
     return hotel ? !target.parentId && target.strip !== "idea" : target.strip !== "stay";
@@ -124,7 +130,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   function draggingStay() {
     const source = dragEntryRef.current?.item;
-    return source ? source.kind === "stay" : isHotel(draggedActivity()?.id);
+    return source ? !isSplit(source) && source.kind === "stay" : isHotel(draggedActivity()?.id);
   }
 
   function acceptsDrop(event: DragEvent, target: DropTarget) {
@@ -166,6 +172,11 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
   }
 
   function place(id: string, target: DropTarget, night?: string) {
+    if (trip.splits.some((split) => split.id === id)) {
+      if (target.minute === undefined) return false;
+      onMoveSplit?.(id, target.day, minuteTime(target.minute));
+      return true;
+    }
     const entry = items.find((item) => item.id === id);
     const isStay = entry ? entry.kind === "stay" : isHotel(id);
     if (

@@ -16,11 +16,16 @@ export function SplitList({
   span: SplitSpan;
   children: ReactNode;
 }) {
-  const { onEditSplit, overview, pick, readOnly, shownPath } = agenda;
+  const { dragProps, onEditSplit, overview, pick, readOnly, shownPath } = agenda;
   const { split, start } = span;
   const names = overview ? "Everyone" : planNames(agenda, shownPath(split));
   return (
-    <div className="ag-split-list" data-ag-entry={split.id} data-minute={start}>
+    <div
+      className="ag-split-list"
+      data-ag-entry={split.id}
+      data-minute={start}
+      {...(span.offset ? {} : dragProps(split))}
+    >
       <div className="ag-split-edge" data-hint={overview ? "Separate plans" : names}>
         <SplitMark agenda={agenda} span={span} initialsThatFit={4} />
       </div>

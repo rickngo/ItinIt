@@ -16,12 +16,14 @@ import {
   transportLeg,
   travelerNames,
   type Trip,
+  validateTrip,
 } from "@/lib/model";
 import {
   applyItem,
   deleteEntry,
   keepQuickItem,
   moveEntry,
+  moveSplit,
   resizeSplit,
   saveJourney,
   saveMode,
@@ -323,6 +325,7 @@ export function useVisitEdits({
         base: trip,
         next: moveEntry(trip, id, { date: day, time, parentId, travelerId }),
       });
+      validateTrip(next);
       retry = () => move(id, day, time, parentId, origin);
       const placed = agendaItems(next).find(
         (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
@@ -354,6 +357,7 @@ export function useVisitEdits({
     try {
       const next =
         "start" in edge ? startEntry(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
+      validateTrip(next);
       retry = () => resize(id, edge);
       const saved = await commitEdit(next, trip, {
         adjust,
@@ -371,16 +375,29 @@ export function useVisitEdits({
       report("change " + commitmentName(item), e, retry, subject);
     }
   };
-  const resizePlans = async (id: string, endTime: string) => {
+  const changePlans = async (
+    change: (trip: Trip) => Trip,
+    failed: string,
+    saved?: () => void,
+  ): Promise<void> => {
     let retry: Retry | undefined;
     try {
-      const next = resizeSplit(trip, id, endTime);
-      retry = () => resizePlans(id, endTime);
-      await commitEdit(next, trip, { background: true });
+      const next = change(trip);
+      validateTrip(next);
+      retry = () => changePlans(change, failed, saved);
+      if (await commitEdit(next, trip, { background: true })) saved?.();
     } catch (e) {
-      report("change the separate plans", e, retry);
+      report(failed, e, retry);
     }
   };
+  const resizePlans = (id: string, time: string, edge: "start" | "end") =>
+    changePlans((trip) => resizeSplit(trip, id, time, edge), "change the separate plans");
+  const movePlans = (id: string, day: string, time: string) =>
+    changePlans(
+      (trip) => moveSplit(trip, id, day, time),
+      "move the separate plans",
+      () => setResult("Separate plans · " + formatDate(day) + " · " + formatTime(time), true),
+    );
 
   return {
     keeping,
@@ -397,5 +414,6 @@ export function useVisitEdits({
     move,
     resize,
     resizePlans,
+    movePlans,
   };
 }

@@ -34,12 +34,15 @@ export function SplitCard({
   agenda,
   span,
   topMinute,
+  covered,
 }: {
   agenda: AgendaState;
   span: SplitSpan;
   topMinute: number;
+  covered: boolean;
 }) {
   const { from, hourHeight, isOpen, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
+  const { canResize, dragProps, held, lifted } = agenda;
   const { overview, pick, preview, readOnly, selecting, settings, shownPath, showPath } = agenda;
   const { split, start, day, last } = span;
   const card = useRef<HTMLDivElement>(null);
@@ -47,7 +50,10 @@ export function SplitCard({
   const header = useRef<HTMLDivElement>(null);
   const open = isOpen(span);
   const end = preview?.id === split.id && last ? preview.end : span.end;
-  const height = ((end - start) / 60) * hourHeight - 4;
+  const top = preview?.id === split.id && !span.offset ? (preview.start ?? start) : start;
+  const height = ((end - top) / 60) * hourHeight - 4;
+  const drag = span.offset ? {} : dragProps(split);
+  const resizes = canResize && !!onResizeSplit;
   const names = overview ? "Everyone" : planNames(agenda, shownPath(split));
   const period = periodLabel(agenda, span);
   const label = `Separate plans for ${names} · ${period}`;
@@ -95,9 +101,12 @@ export function SplitCard({
       data-ag-entry={split.id}
       data-minute={start}
       data-side={side}
+      data-held={held === split.id}
+      data-lifted={lifted === split.id}
+      data-covered={covered}
       style={
         {
-          top: (start / 60 - from) * hourHeight + 2,
+          top: (top / 60 - from) * hourHeight + 2,
           height,
           "--rise": ((start - topMinute) / 60) * hourHeight + "px",
           "--share": 100 / split.paths.length + "%",
@@ -118,6 +127,7 @@ export function SplitCard({
           aria-label={label}
           data-hint={names}
           aria-expanded={selecting ? undefined : open}
+          {...drag}
           {...pick(split.id)}
           onClick={toggle}
         >
@@ -153,9 +163,10 @@ export function SplitCard({
           {side !== "left" && <CloseSplit onClose={() => close(true)} />}
         </OtherPlans>
       )}
-      {last && !open && !selecting && !readOnly && onResizeSplit && (
-        <ResizeHandle agenda={agenda} span={span} />
+      {resizes && held === split.id && !span.offset && (
+        <ResizeHandle agenda={agenda} span={span} edge="start" />
       )}
+      {resizes && last && <ResizeHandle agenda={agenda} span={span} />}
     </div>
   );
 }

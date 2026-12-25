@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  clockFields,
   agendaItems,
   decodeSharedTrip,
   decodeTrip,
@@ -150,4 +151,14 @@ test("changing a period's end keeps its visits inside", () => {
   const longer = resizeSplit(apart, apart.splits[0].id, "16:00");
   expect(longer.visits).toEqual(apart.visits);
   expect(() => resizeSplit(apart, apart.splits[0].id, "11:00")).toThrow(/split window/);
+});
+
+test("changing a period's start keeps its end and the visits inside", () => {
+  const apart = planSeparately(trip, plan);
+  const [split] = apart.splits;
+  const earlier = resizeSplit(apart, split.id, "08:15", "start");
+  expect(clockFields(earlier.splits[0].time).time).toBe("08:15");
+  expect(earlier.splits[0].time.end).toEqual(split.time.end);
+  expect(earlier.visits).toEqual(apart.visits);
+  expect(() => resizeSplit(apart, split.id, "23:00", "start")).toThrow();
 });
