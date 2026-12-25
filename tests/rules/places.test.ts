@@ -1,7 +1,16 @@
-import { expect, test } from "vitest";
+import * as files from "node:fs/promises";
+import { expect, test, vi } from "vitest";
 import { findPlaces } from "../../lib/places";
 
 const names = async (query: string) => (await findPlaces(query)).map((p) => `${p.name}, ${p.area}`);
+
+vi.mock("node:fs/promises", { spy: true });
+
+test("a list that could not be read is read again", async () => {
+  vi.mocked(files.readFile).mockRejectedValueOnce(new Error("Busy"));
+  await expect(findPlaces("kyoto")).rejects.toThrow("Busy");
+  expect((await names("kyoto"))[0]).toBe("Kyoto, Japan");
+});
 
 test("finds a place whatever its accents, punctuation and capitals", async () => {
   expect((await names("sao paulo"))[0]).toBe("São Paulo, Brazil");

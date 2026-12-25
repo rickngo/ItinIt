@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
+import { z } from "zod";
 import type { Place } from "@/lib/model";
 import { SuggestField } from "./SuggestField";
 
 export const placeName = ({ name, area }: Place) => (area ? name + ", " + area : name);
+
+const answered = z.array(z.object({ name: z.string(), area: z.string(), zones: z.array(z.string()) }));
 
 type Found = { query: string; places: Place[] };
 
@@ -19,10 +22,12 @@ function usePlaces(query: string, receive: (found: Found) => void) {
       try {
         const answer = await fetch("/api/places?q=" + encodeURIComponent(query), { signal: request.signal });
         if (!answer.ok) return;
-        const result = { query, places: (await answer.json()) as Place[] };
+        const result = { query, places: answered.parse(await answer.json()) };
         setFound(result);
         arrived(result);
-      } catch {}
+      } catch {
+        // What was typed stays, without suggestions.
+      }
     }, 120);
     return () => {
       window.clearTimeout(timer);

@@ -133,7 +133,7 @@ export function useTouchDrag(
     state.lifted = true;
     hold(undefined);
     setLifted(state.what.id);
-    navigator.vibrate?.(8);
+    if ("vibrate" in navigator) navigator.vibrate(8);
   });
 
   const start = useEffectEvent((event: TouchEvent) => {

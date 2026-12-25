@@ -11,7 +11,7 @@ function findHint(target: EventTarget | null) {
     const label = node.getAttribute("aria-label");
     const icon =
       node.matches("svg, [role=img]") ||
-      (node.matches("button, a") && !!node.querySelector("svg") && !node.textContent?.trim());
+      (node.matches("button, a") && !!node.querySelector("svg") && !node.textContent.trim());
     if (label && icon && !node.hasAttribute("aria-describedby")) return { node, text: label };
   }
   return null;

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
+import { flushSync } from "react-dom";
 import { CalendarDays, CalendarPlus, Pencil, Square, SquareCheck } from "lucide-react";
 import type { Trip } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
@@ -19,11 +20,10 @@ import {
   mismatchedActivity,
   placementLabel,
 } from "./activityRows";
+import { focusDetails, focusRow } from "./listEffects";
 import { type Field, labels } from "./useActivityEdits";
 
 export type InlineEdit = { id: string; field: Field; original: string };
-
-export type FocusTarget = { row: string } | "details";
 
 export function CollectionRow({
   row,
@@ -40,7 +40,6 @@ export function CollectionRow({
   bulkIds,
   editing,
   setEditing,
-  requestFocus,
   scroller,
 }: {
   row: ActivityRow;
@@ -57,7 +56,6 @@ export function CollectionRow({
   bulkIds: string[];
   editing?: InlineEdit;
   setEditing: (edit?: InlineEdit) => void;
-  requestFocus: (target: FocusTarget) => void;
   scroller: RefObject<HTMLDivElement | null>;
 }) {
   const { edits, selected, details, schedule, group: selection } = actions;
@@ -73,7 +71,7 @@ export function CollectionRow({
   function start(field: Field) {
     setEditing({ id: a.id, field, original: edits.values(a)[field] });
   }
-  function inline(field: Field, value: ReactNode) {
+  function inline(field: Field, value?: string) {
     return editingField === field ? (
       <span
         className="editing-cell"
@@ -87,8 +85,8 @@ export function CollectionRow({
             e.preventDefault();
             if (e.key === "Escape" && editing && edits.values(a)[field] !== editing.original)
               edits.change(a, field, editing.original, true);
-            requestFocus({ row: a.id });
-            setEditing(undefined);
+            flushSync(() => setEditing(undefined));
+            focusRow(scroller, a.id);
           }
         }}
       >
@@ -100,6 +98,7 @@ export function CollectionRow({
         className="inline-value"
         disabled={field === "subRegion" && !edits.values(a).region}
         aria-label={"Edit " + labels[field].toLowerCase() + " for " + a.name}
+        aria-description={value || "Empty"}
         onClick={() => start(field)}
       >
         {value || "—"}
@@ -128,8 +127,8 @@ export function CollectionRow({
                 }
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  details(a.id);
-                  requestFocus("details");
+                  flushSync(() => details(a.id));
+                  focusDetails();
                 }
                 if (e.key === "F2") {
                   e.preventDefault();
@@ -140,7 +139,8 @@ export function CollectionRow({
                 const buttons = [...scroller.current!.querySelectorAll<HTMLButtonElement>(".activity-title")];
                 const target = buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
                 target?.focus();
-                if (!selection.active) target?.click();
+                const next = target?.closest<HTMLElement>("[data-activity]")?.dataset.activity;
+                if (next && !selection.active) details(next);
               }}
             >
               <span

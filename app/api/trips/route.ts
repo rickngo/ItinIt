@@ -1,5 +1,6 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
+import { call } from "@/lib/cloud/call";
 import { cloudConfigured } from "@/lib/cloud/config";
 import { databaseMessage } from "@/lib/cloud/errors";
 import { requestDatabase } from "@/lib/cloud/server";
@@ -15,6 +16,14 @@ const edit = z.union([
 ]);
 const travelerEdit = z.object({ id: z.string(), revision: z.int(), change: travelerAction });
 
+const savedTrip = z
+  .object({
+    trip: z.unknown().transform(decodeTrip),
+    revision: z.int(),
+    access: z.object({ linkedIds: z.array(z.string()) }),
+  })
+  .nullable();
+
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
 const unavailable = () => refuse(403, "Trip access required.");
 
@@ -26,7 +35,9 @@ function failed(error: PostgrestError, status: number) {
 function read<T>(schema: z.ZodType<T>, value: unknown) {
   try {
     return schema.safeParse(value).data;
-  } catch {}
+  } catch {
+    return undefined;
+  }
 }
 
 function open(request: Request) {
@@ -42,18 +53,20 @@ export async function POST(request: Request) {
   const input = read(edit, await request.json().catch(() => null));
   if (!input) return refuse(400, "Invalid edit. Check the trip and activity references.");
   const save = (next: Trip, revision: number | null) =>
-    db.rpc("itinit_save_trip", { p_trip: next, p_revision: revision });
+    call(db, "itinit_save_trip", { p_trip: next, p_revision: revision });
   if (input.revision === null) {
     const { data, error } = await save(input.trip, null);
     return error ? failed(error, error.code === "40001" ? 409 : 400) : Response.json(data);
   }
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data: latest, error: unread } = await db.rpc("itinit_load_trip", { p_id: input.trip.id });
+    const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: input.trip.id });
     if (unread) return failed(unread, 502);
-    if (!latest) return unavailable();
     let merged: Trip;
+    let latest: z.infer<typeof savedTrip>;
     try {
-      merged = mergeEdit(input.base, input.trip, decodeTrip(latest.trip), input.reviewed);
+      latest = savedTrip.parse(found);
+      if (!latest) return unavailable();
+      merged = mergeEdit(input.base, input.trip, latest.trip, input.reviewed);
     } catch (e) {
       return refuse(e instanceof EditConflict ? 409 : 400, e instanceof Error ? e.message : "Invalid edit.");
     }
@@ -87,28 +100,30 @@ export async function PATCH(request: Request) {
   const { id, revision, change } = input;
   const conflict = () =>
     refuse(409, "The trip or traveler link changed. Review the latest travelers before trying again.");
-  const { data: row, error: unread } = await db.rpc("itinit_load_trip", { p_id: id });
+  const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: id });
   if (unread) return failed(unread, 502);
+  const row = read(savedTrip, found);
+  if (row === undefined) return refuse(400, "The trip could not be read.");
   if (!row) return unavailable();
   if (row.revision !== revision) return conflict();
-  const { linkedIds }: { linkedIds: string[] } = row.access;
+  const { linkedIds } = row.access;
   if (change.action === "delete" && linkedIds.includes(change.id))
     return refuse(403, "Unlink this traveler first.");
   let next: Change;
   try {
-    next = applyChange(decodeTrip(row.trip), change, linkedIds);
+    next = applyChange(row.trip, change, linkedIds);
   } catch (e) {
     return refuse(400, e instanceof Error ? e.message : "Check the traveler details.");
   }
   const { data, error } =
     change.action === "assign"
-      ? await db.rpc("itinit_assign_traveler", {
+      ? await call(db, "itinit_assign_traveler", {
           p_id: id,
           p_revision: revision,
           p_traveler: change.id,
           p_account: change.account,
         })
-      : await db.rpc("itinit_change_traveler", {
+      : await call(db, "itinit_change_traveler", {
           p_id: id,
           p_revision: revision,
           p_action: change.action,

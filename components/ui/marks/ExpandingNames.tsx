@@ -21,7 +21,7 @@ export function useExpandingCardNames() {
     if (!label || !panel.current || label.scrollWidth <= label.clientWidth) return close();
     element.current = label;
     matchType(label, panel.current);
-    setName(label.textContent ?? "");
+    setName(label.textContent);
   }
 
   return {

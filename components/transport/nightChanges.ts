@@ -22,6 +22,8 @@ export function nightChanges(trip: Trip, original: Journey | undefined, plans: L
           );
       }
     }
-  } catch {}
+  } catch {
+    // Times that aren't complete yet change no nights.
+  }
   return nights;
 }

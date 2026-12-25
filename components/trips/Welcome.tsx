@@ -62,7 +62,10 @@ export function SignIn({ title = "Plan your trips together" }: { title?: string 
       <h1>{title}</h1>
       {cloudConfigured ? (
         <>
-          <button className="primary" onClick={() => void signInGoogle().catch((e) => setError(message(e)))}>
+          <button
+            className="primary"
+            onClick={() => void signInGoogle().catch((e: unknown) => setError(message(e)))}
+          >
             Continue with Google
           </button>
           <small>Google’s page will show a supabase.co address. That’s expected.</small>
@@ -79,7 +82,10 @@ export function OtherAccount() {
   const [error, setError] = useState("");
   return (
     <>
-      <button className="activity-link" onClick={() => void signOut().catch((e) => setError(message(e)))}>
+      <button
+        className="activity-link"
+        onClick={() => void signOut().catch((e: unknown) => setError(message(e)))}
+      >
         Use another account
       </button>
       {error && <p role="alert">{error}</p>}

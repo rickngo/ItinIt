@@ -84,7 +84,7 @@ function Planning(props: PlannerProps) {
   usePanelEscape(planner);
   const {
     compact,
-    disabled,
+    busy,
     jump,
     labels,
     layout,
@@ -140,7 +140,7 @@ function Planning(props: PlannerProps) {
                           }}
                           workingDay={workingDay}
                           trip={trip}
-                          disabled={disabled}
+                          disabled={busy}
                           person={travelerId}
                           profiles={<ProfileSwitch planner={planner} />}
                           selected={stay?.id ?? panels.active?.initial.id}

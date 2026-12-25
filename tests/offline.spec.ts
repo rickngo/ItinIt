@@ -58,3 +58,21 @@ test("signing out leaves nothing to read, with or without a connection", async (
   await page.reload();
   await expect(page.getByText(/Kyoto/)).toHaveCount(0);
 });
+
+test("a new release removes the files of the one before", async ({ page }) => {
+  await ready(page);
+  const old = "/_next/static/chunks/old-release.js";
+  await page.evaluate(async (old) => {
+    const cache = await caches.open("itinit-shell-1");
+    await cache.put(old, new Response("old"));
+    await cache.put("/release", new Response("the one before"));
+  }, old);
+  const files = () =>
+    page.evaluate(async () => (await (await caches.open("itinit-shell-1")).keys()).map(({ url }) => url));
+  await page.reload();
+  await expect.poll(async () => (await files()).some((url) => url.endsWith(old))).toBe(false);
+  expect((await files()).length).toBeGreaterThan(3);
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(copy(page)).toBeVisible();
+});

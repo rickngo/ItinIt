@@ -24,7 +24,7 @@ export function JourneyPanel({
   target: JourneyTarget;
   journey: Journey;
 }) {
-  const { changeJourney, colors, disabled, keepMode, panelFocus, panels, planningFor } = planner;
+  const { changeJourney, colors, busy, keepMode, panelFocus, panels, planningFor } = planner;
   const { removeJourney, report, tab, travelerId, trip } = planner;
   const { id } = journey;
   const [part, openPart] = useState(target.part);
@@ -61,7 +61,7 @@ export function JourneyPanel({
           kind="transport"
           subcategory={(one ?? legs[0]!).mode.subcategory}
           colors={colors}
-          disabled={disabled}
+          disabled={busy}
         />
       }
       beside={
@@ -70,7 +70,7 @@ export function JourneyPanel({
           {removing && asked && (
             <RemoveDialog
               name={name}
-              busy={disabled}
+              busy={busy}
               close={() => setRemoving(undefined)}
               remove={async () => {
                 setRemoving(undefined);
@@ -115,7 +115,7 @@ export function JourneyPanel({
         placed
         window={window}
         unsaved={target.unsaved && target.base && { legs: target.unsaved, base: target.base }}
-        disabled={disabled}
+        disabled={busy}
         save={save}
         saveMode={keepMode}
         openPart={(next) => {

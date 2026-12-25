@@ -1,4 +1,5 @@
 const CACHE = "itinit-shell-1";
+const RELEASE = "/release";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
@@ -11,13 +12,19 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  const keep = event.data?.keep;
+  const { keep, release } = event.data ?? {};
   if (!Array.isArray(keep)) return;
   event.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       const known = new Set((await cache.keys()).map((request) => request.url));
       await Promise.all(keep.filter((url) => !known.has(url)).map((url) => cache.add(url).catch(() => {})));
       if (!(await cache.match("/"))) await store(cache, "/", await fetch("/"));
+      if ((await (await cache.match(RELEASE))?.text()) === release) return;
+      const old = [...known].filter(
+        (url) => new URL(url).pathname.startsWith("/_next/static/") && !keep.includes(url),
+      );
+      await Promise.all(old.map((url) => cache.delete(url)));
+      await cache.put(RELEASE, new Response(release));
     }),
   );
 });

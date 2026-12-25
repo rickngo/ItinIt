@@ -78,7 +78,7 @@ function getSpan(item: VisitItem): Span {
 }
 
 export function transportSpans(item: VisitItem): Span[] {
-  if (item.kind !== "visit" || !item.departure || !item.arrival) return [getSpan(item)];
+  if (!item.departure || !item.arrival) return [getSpan(item)];
   const departure = localEndpoint(item.departure);
   const arrival = localEndpoint(item.arrival);
   const start = timeMinutes(departure.time);
@@ -250,8 +250,8 @@ export type Gap = MinuteSpan & { before?: Plan; after?: Plan; divided?: boolean 
 
 export function gapLocation(plan: Plan, side: "from" | "to") {
   const { item } = plan;
-  if (item.kind === "visit" && item.options && !item.primaryOptionId) return "";
-  return (item.kind === "visit" && item.route?.[side]) || item.location || item.region || item.title;
+  if (item.options && !item.primaryOptionId) return "";
+  return item.route?.[side] || item.location || item.region || item.title;
 }
 
 export function dayGaps(plans: Plan[], start: number, end: number, periods: MinuteSpan[] = []) {

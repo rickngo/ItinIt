@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { useTrips } from "../../components/trips/useTrips";
 import type { CloudTrip } from "../../lib/cloud";
 import { agendaItems, type Trip } from "../../lib/model";
@@ -155,6 +155,20 @@ test("a lost signal or a failed load is made up for without loading the page aga
   } finally {
     globalThis.WebSocket = WebSocket;
   }
+});
+
+test("a signal that can't be read still brings the change", async () => {
+  await open();
+  await saved();
+  const parse = JSON.parse;
+  vi.spyOn(JSON, "parse").mockImplementation((text: string, revive) => {
+    const value = parse(text, revive);
+    if (Array.isArray(value) && value[3] === "broadcast") value[4].payload = { unknown: true };
+    return value;
+  });
+  await reload();
+  await write(await renamed("Morning coffee", "Their coffee"));
+  await card(monday, "Their coffee,");
 });
 
 test("losing access closes the trip and erases its copy, once a draft has been read", async () => {

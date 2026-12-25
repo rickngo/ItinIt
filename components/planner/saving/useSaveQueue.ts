@@ -12,7 +12,7 @@ export class EarlierEditError extends Error {
 export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin" | "latest" | "settle">) {
   const [ahead, setAhead] = useState<Record<string, Trip>>({});
   const [busy, setBusy] = useState(false);
-  const [writing, setWriting] = useState(false);
+  const [pending, setPending] = useState(false);
   const queue = useRef({
     size: 0,
     foreground: false,
@@ -40,7 +40,7 @@ export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin"
     q.last = new Promise((resolve) => (release = resolve));
     q.size++;
     begin();
-    setWriting(true);
+    setPending(true);
     if (plan) show(id, plan);
     try {
       await before;
@@ -61,7 +61,7 @@ export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin"
       if (!q.size) {
         q.ahead = {};
         setAhead(q.ahead);
-        setWriting(false);
+        setPending(false);
         settle();
       }
       release();
@@ -71,7 +71,7 @@ export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin"
   return {
     run,
     busy,
-    writing,
+    pending,
     shown: (trip: Trip) => ahead[trip.id] ?? trip,
     current: (trip: Trip) => queue.current.ahead[trip.id] ?? latest(trip.id) ?? trip,
   };

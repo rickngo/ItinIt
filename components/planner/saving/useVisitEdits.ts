@@ -127,29 +127,28 @@ export function useVisitEdits({
       saved?: () => void;
     },
   ): Promise<void> => {
-    let seen = false;
-    let dropped = false;
+    const progress: { seen: boolean; dropped: boolean } = { seen: false, dropped: false };
     setKeeping(true);
     try {
       const saved = await commitEdit(next, base, {
         background: true,
         afterShown: () => {
-          seen = true;
+          progress.seen = true;
           afterShown?.();
           reveal?.();
         },
         theirs: () => {
-          dropped = true;
+          progress.dropped = true;
           afterShown?.();
         },
       });
-      if (!saved && seen && !dropped) reopen?.();
+      if (!saved && progress.seen && !progress.dropped) reopen?.();
       if (saved) finish?.();
     } catch (e) {
-      if (!seen) throw e;
+      if (!progress.seen) throw e;
       if (e instanceof TripAccessError) reopen?.();
       report("change " + name, e, () => {
-        void keepChange(next, base, { name, reveal, saved: finish }).catch((again) =>
+        void keepChange(next, base, { name, reveal, saved: finish }).catch((again: unknown) =>
           report("change " + name, again),
         );
       });

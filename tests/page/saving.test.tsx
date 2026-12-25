@@ -341,3 +341,27 @@ test("Escape clears the search, then closes the panel, and never the Library", a
   await user.keyboard("{Escape}");
   within(library).getByRole("textbox");
 });
+
+test("a save that never gets an answer gives up and can be tried again", async () => {
+  await open();
+  const limit = new AbortController();
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+  const { fetch } = globalThis;
+  const saves = vi.fn(
+    (signal: AbortSignal) =>
+      new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(new DOMException("Too late", "TimeoutError"))),
+      ),
+  );
+  vi.stubGlobal("fetch", (input: string, init?: RequestInit) =>
+    input === "/api/trips" ? saves(init!.signal!) : fetch(input, init),
+  );
+  await drag(await card(monday, "Morning coffee,"), thursday, "15:00");
+  await waitFor(() => expect(saves).toHaveBeenCalled());
+  await act(async () => limit.abort());
+  await says(alert, "Couldn’t move Morning coffee. Check your connection");
+  vi.stubGlobal("fetch", fetch);
+  await click("Retry");
+  await card(thursday, "Morning coffee,");
+  await gone(alert);
+});

@@ -255,6 +255,31 @@ test("deleting an account passes shared trips on, and starts over if somebody le
   expect(await row(first, person.id)).toMatchObject({ role: "owner", trip: { title: sampleTrip.title } });
 });
 
+test("signing out in another tab keeps a trip that is still loading from coming back", async () => {
+  await open();
+  await saved();
+  const path = "/rest/v1/rpc/itinit_load_trips";
+  let asked = () => {};
+  const waiting = new Promise<void>((resolve) => (asked = resolve));
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  intercept((to, ask) => {
+    if (to !== path) return;
+    asked();
+    return held.then(ask);
+  });
+  await load();
+  await waiting;
+  const { browserClient } = await import("../../lib/cloud/client");
+  await act(() => browserClient().auth.signOut({ scope: "local" }));
+  localStorage.removeItem("itinit.offline.v1");
+  release();
+  await hear();
+  await button("Continue with Google");
+  expect(document.body.textContent).not.toContain(sampleTrip.title);
+  expect(localStorage.getItem("itinit.offline.v1")).toBeNull();
+});
+
 test("signing out returns to the sign-in page, and leaves no plans or address behind", async () => {
   await open();
   await saved();

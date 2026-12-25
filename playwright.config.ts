@@ -12,6 +12,7 @@ export default defineConfig({
   // GitHub's machines are slower with one worker per core, so they keep the default of half.
   workers: process.env.CI ? undefined : "100%",
   retries: process.env.CI ? 2 : 0,
+  failOnFlakyTests: Boolean(process.env.CI),
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,

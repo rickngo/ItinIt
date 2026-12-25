@@ -51,7 +51,7 @@ export function NewPlan({ form }: { form: SplitFormState }) {
       (guests.some((p) => p.id === viewer.id) ? existing.paths[0] : undefined));
   const available = source
     ? people.filter(
-        (p) => source.travelerIds.includes(p.id) || (source === existing?.paths[0] && guests.includes(p)),
+        (p) => source.travelerIds.includes(p.id) || (source === existing.paths[0] && guests.includes(p)),
       )
     : people;
   const chosen = joining.filter((id) => available.some((p) => p.id === id));
@@ -64,7 +64,6 @@ export function NewPlan({ form }: { form: SplitFormState }) {
   const boundaries = crossing.filter((v) => !choices[v.id]);
   const mismatch =
     existing &&
-    time &&
     (time.start.instant !== existing.time.start.instant || time.end.instant !== existing.time.end.instant);
   const confirm = mine ? "Plan separately" : "Create " + (labels.get(viewer.id) ?? viewer.name) + "’s plan";
   return (
@@ -114,7 +113,7 @@ export function NewPlan({ form }: { form: SplitFormState }) {
               : "Leave at least one other traveler in the current plan."}
         </small>
       </div>
-      {(!source || source === existing?.paths[0]) &&
+      {(!source || source === existing.paths[0]) &&
         (addOpen ? (
           <GuestEntry
             people={people}

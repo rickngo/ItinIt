@@ -55,6 +55,7 @@ export function useTrips() {
   const wanted = useRef(false);
   const wake = useRef<(() => void) | undefined>(undefined);
   const heard = useRef(new Map<string, number>());
+  const signOuts = useRef(0);
 
   const refresh = useCallback(async () => {
     wanted.current = true;
@@ -62,13 +63,16 @@ export function useTrips() {
     if (lock.current) return;
     loading.current = true;
     let pause = 1000;
-    while (wanted.current && !lock.current) {
+    const locked = () => lock.current;
+    const visit = signOuts.current;
+    while (wanted.current && !locked()) {
       wanted.current = false;
       const before = writes.current;
       try {
         const rows = await loadCloudTrips(known.current);
+        if (visit !== signOuts.current) break;
         // A list that raced a save can miss a new trip. Ask again.
-        if (lock.current || writes.current !== before) wanted.current = true;
+        if (locked() || writes.current !== before) wanted.current = true;
         else setIncoming(rows);
       } catch {
         if (pause > 32_000) break;
@@ -87,12 +91,15 @@ export function useTrips() {
 
   const open = useCallback(() => {
     const copy = readOffline();
+    const visit = signOuts.current;
+    const left = () => visit !== signOuts.current;
     // A connected device can still have no route to the server. Don't leave a
     // traveler waiting when there is something to read.
     // eslint-disable-next-line no-restricted-properties -- It limits how long the server may take.
-    const waiting = copy && window.setTimeout(() => setOffline(copy), 5000);
+    const waiting = copy && window.setTimeout(() => !left() && setOffline(copy), 5000);
     return (copy && !navigator.onLine ? Promise.reject(Error("Offline")) : openAccount())
       .then(({ account, trips: rows, unreadable }) => {
+        if (left()) return;
         if (!rows.length) eraseOffline();
         setAccount(account);
         setTrips(rows);
@@ -101,7 +108,8 @@ export function useTrips() {
         setError("");
         setOffline(null);
       })
-      .catch((e) => {
+      .catch((e: unknown) => {
+        if (left()) return;
         if (copy) setOffline(copy);
         else setError(message(e, "Your trips could not be loaded."));
       })
@@ -114,6 +122,7 @@ export function useTrips() {
     if (!cloudConfigured) return;
     void open();
     return onSignedOut(() => {
+      signOuts.current++;
       eraseOffline();
       setOffline(null);
       setAccount(null);

@@ -9,9 +9,9 @@ export function cancelDraft({ edits, panelFocus, panels }: Planner, editor: Visi
 }
 
 export function closePanel(planner: Planner) {
-  const { disabled, panel, panelFocus, panels, setResumeId, tab } = planner;
+  const { busy, panel, panelFocus, panels, setResumeId, tab } = planner;
   const editor = panels.active;
-  if (disabled) return;
+  if (busy) return;
   if (editor && !editor.dirty) return cancelDraft(planner, editor);
   panels.switchTo();
   if (editor) {

@@ -16,8 +16,8 @@ import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
 import { ViewMenu } from "../ui/lists/ViewMenu";
 
 export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
-  const { agenda, cloudEntry, colors, disabled, group, addJourney, show, tab, trip } = planner;
-  const planning = disabled || group.active || agenda.review;
+  const { agenda, cloudEntry, colors, busy, group, addJourney, show, tab, trip } = planner;
+  const planning = busy || group.active || agenda.review;
   const icon = { size: 16, "aria-hidden": true } as const;
   return (
     <>
@@ -55,7 +55,7 @@ export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: R
           )}
           <MenuChoice
             mark={<Pencil {...icon} />}
-            disabled={disabled}
+            disabled={busy}
             choose={() => show({ kind: "trip-settings", base: trip })}
           >
             Edit trip

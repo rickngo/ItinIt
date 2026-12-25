@@ -26,7 +26,7 @@ export function StayPanel({
   target: StayTarget;
   entry: StayItem;
 }) {
-  const { changeStay, colors, comparison, disabled, edits, panels, removeVisit, report, travelerId, trip } =
+  const { changeStay, colors, comparison, busy, edits, panels, removeVisit, report, travelerId, trip } =
     planner;
   const { id } = entry;
   const [hotel, openHotel] = useState(target.hotel);
@@ -79,11 +79,11 @@ export function StayPanel({
           kind="hotel"
           subcategory={details?.activity.subcategory}
           colors={colors}
-          disabled={disabled}
+          disabled={busy}
           rename={details && (!several || shown) ? (title) => details.change({ title }) : undefined}
         />
       }
-      problem={activity && <EditProblem activity={activity} edits={edits} busy={disabled} />}
+      problem={activity && <EditProblem activity={activity} edits={edits} busy={busy} />}
       beside={
         <>
           {" "}
@@ -92,7 +92,7 @@ export function StayPanel({
               plan={plan}
               place={comparison}
               active={hotel}
-              disabled={disabled}
+              disabled={busy}
               detailsOf={detailsOf}
               open={openHotel}
               choose={(id) => act({ ...plan, stay: chooseHotel(stay, id) })}
@@ -101,7 +101,7 @@ export function StayPanel({
           {removing && (
             <RemoveDialog
               name={stay.comparing ? "stay" : name}
-              busy={disabled}
+              busy={busy}
               close={() => setRemoving(false)}
               remove={async () => {
                 setRemoving(false);
@@ -131,7 +131,7 @@ export function StayPanel({
         hotels={trip.activities.filter((a) => a.kind === "hotel")}
         window={window}
         unsaved={target.unsaved && target.base && { plan: target.unsaved, base: target.base }}
-        disabled={disabled}
+        disabled={busy}
         save={save}
         act={act}
         openHotel={(next) => {

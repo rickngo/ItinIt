@@ -110,15 +110,24 @@
   }
 }
 .inline-value {
+  position: relative;
   display: block;
   width: 100%;
   min-height: 25px;
   padding-block: 2px;
 }
+.inline-value::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0 0;
+}
 .inline-value + .inline-value,
 .editing-cell + .inline-value {
   font-size: 0.75rem;
   color: var(--muted);
+}
+:is(.inline-value, .editing-cell) + .inline-value::before {
+  inset: 0 0 -3px;
 }
 .inline-value:not(:disabled):hover {
   background: var(--paper);

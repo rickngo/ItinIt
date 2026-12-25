@@ -197,3 +197,18 @@ test("a long form keeps Save in reach, and long names inside it", async ({ page 
   await expect(page.locator(".leg-list")).toContainText("1h 5m");
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("a value in the activity list has at least 24 pixels to press", async ({ page }) => {
+  await open(page);
+  await button(page, "Activities").click();
+  const values = page.locator(".activity-row .inline-value");
+  const heights = await values.evaluateAll((all) =>
+    all.map((value) => parseFloat(getComputedStyle(value, "::before").height)),
+  );
+  expect(heights.length).toBeGreaterThan(20);
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(24);
+  const region = button(page, "Edit region for Kiyomizu-dera");
+  const { x, y } = (await region.boundingBox())!;
+  await page.mouse.click(x + 8, y - 2);
+  await expect(page.getByRole("combobox", { name: "Region for Kiyomizu-dera" })).toBeFocused();
+});

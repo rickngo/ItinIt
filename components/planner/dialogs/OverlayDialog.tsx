@@ -121,7 +121,7 @@ function TravelerList({ planner, overlay }: { planner: Planner; overlay: Overlay
     setResult,
     store,
     trip,
-    writing,
+    pending,
   } = planner;
   return (
     <Travelers
@@ -131,7 +131,7 @@ function TravelerList({ planner, overlay }: { planner: Planner; overlay: Overlay
       joining={!!overlay.joining}
       helping={!!overlay.helping}
       refresh={async () => store.apply(await store.reload())}
-      busy={writing}
+      busy={pending}
       accountName={account.name}
       close={() => open(null)}
       change={changeTraveler}
@@ -245,7 +245,7 @@ function TripSettings({ planner, base }: { planner: Planner; base: Trip }) {
 }
 
 function TripChoices({ planner }: { planner: Planner }) {
-  const { cloud, disabled, open, setActive, trip } = planner;
+  const { cloud, busy, open, setActive, trip } = planner;
   return (
     <div className="form">
       {cloud.map(({ trip: t }) => (
@@ -269,7 +269,7 @@ function TripChoices({ planner }: { planner: Planner }) {
           {trip.id === t.id && <Check size={16} data-hint="Current trip" />}
         </button>
       ))}
-      <button className="primary" disabled={disabled} onClick={() => open({ kind: "new" })}>
+      <button className="primary" disabled={busy} onClick={() => open({ kind: "new" })}>
         <Plus size={16} />
         Create trip
       </button>

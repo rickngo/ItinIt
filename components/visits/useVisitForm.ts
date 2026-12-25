@@ -141,7 +141,7 @@ export function useVisitForm(props: VisitFormProps) {
   const end = automaticRange ? clockTime(clockFields(automaticRange).endTime) : savedEnd;
   const occurrenceTime = trip.visits.find((v) => v.id === initial.id)?.time;
   const period = occurrenceTime && trip.splits.find((s) => timeOverlaps(s.time, occurrenceTime));
-  const outside = period && occurrenceTime && !fitsSplit(period.time, occurrenceTime);
+  const outside = period && !fitsSplit(period.time, occurrenceTime);
   function restoreVisitTime() {
     change("date", initial.date);
     setPlacement("timed");

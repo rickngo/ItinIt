@@ -29,7 +29,7 @@ export function PlacedPanel({
     add,
     changeVisit,
     colors,
-    disabled,
+    busy,
     edit,
     edits,
     keepQuick,
@@ -82,7 +82,7 @@ export function PlacedPanel({
           kind={activity && !quick ? activity.kind : lookOf(entry)}
           subcategory={activity?.subcategory}
           colors={colors}
-          disabled={disabled}
+          disabled={busy}
           rename={
             named
               ? (name) => {
@@ -93,7 +93,7 @@ export function PlacedPanel({
           }
         />
       }
-      problem={activity && <EditProblem activity={activity} edits={edits} busy={disabled} />}
+      problem={activity && <EditProblem activity={activity} edits={edits} busy={busy} />}
       beside={
         <>
           {" "}
@@ -111,7 +111,7 @@ export function PlacedPanel({
             <RemoveDialog
               name={itemTitle(entry)}
               verb={quick ? "Delete" : "Remove"}
-              busy={disabled}
+              busy={busy}
               close={() => setRemoving(false)}
               remove={async () => {
                 setRemoving(false);
@@ -145,7 +145,7 @@ export function PlacedPanel({
         window={window}
         unsaved={target.unsaved}
         base={target.base}
-        disabled={disabled}
+        disabled={busy}
         save={(item, base) =>
           changeVisit(item, base, {
             afterShown: window.close,

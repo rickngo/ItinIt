@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { PATCH, POST } from "../../app/api/trips/route";
-import { agendaItems, decodeSharedTrip, decodeTrip, newId, newRow, type Trip } from "../../lib/model";
+import {
+  agendaItems,
+  decodeSharedTrip,
+  decodeTrip,
+  newId,
+  newRow,
+  type Trip,
+  validateTrip,
+} from "../../lib/model";
 import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
@@ -345,6 +353,71 @@ test("the database refuses a trip whose records don't fit together", async () =>
   ];
   for (const [name, change] of wrong) {
     const request = JSON.parse(JSON.stringify({ ...trip, ...change }));
+    await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
+  }
+  expect(await row(owner, id)).toMatchObject({ revision, trip });
+});
+
+test("the database refuses what the app would not open", async () => {
+  const { id } = await shared();
+  const { trip, revision } = await row(owner, id);
+  const [region, activity] = [trip.regions[0]!, trip.activities.find((a) => a.kind === "activity")!];
+  const plain = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId && !v.route)!;
+  const ride = trip.visits.find((v) => v.route)!;
+  const [stay] = trip.stays;
+  const change = <T extends { id: string }>(rows: T[], { id }: T, values: object) =>
+    rows.map((r) => (r.id === id ? { ...r, ...values } : r));
+  const visit = (values: object, target = plain) => ({ visits: change(trip.visits, target, values) });
+  const saved = (values: object) => ({ activities: change(trip.activities, activity, values) });
+  const years = (time: typeof plain.time, zone = time.start.zone) => ({
+    start: { instant: time.start.instant.replace("2027", "2029"), zone },
+    end: { instant: time.end.instant.replace("2027", "2029"), zone },
+  });
+  const zone = (name: string) => visit({ time: { ...plain.time, end: { ...plain.time.end, zone: name } } });
+  const booking = { activityId: stay.activityId };
+  const wrong: [string, object][] = [
+    ["an activity without a name", saved({ name: " " })],
+    ["an unknown kind", saved({ kind: "party" })],
+    ["a negative duration", saved({ suggestedDuration: -5 })],
+    ["a region without a name", { regions: change(trip.regions, region, { name: "" }) }],
+    ["a visit outside the trip", visit({ time: years(plain.time) })],
+    ["a visit shown on a day outside the trip", visit({ time: { ...plain.time, displayDay: "2029-01-01" } })],
+    [
+      "an idea on a day outside the trip",
+      {
+        dayIdeas: [
+          {
+            ...newRow(trip),
+            activityId: activity.id,
+            order: 0,
+            placement: { kind: "day", date: "2029-01-01" },
+          },
+        ],
+      },
+    ],
+    ["a visit in an unknown time zone", zone("Mars/Base")],
+    ["a time zone that only the database knows", zone("ABC3")],
+    [
+      "the same option twice",
+      visit({
+        bookings: [],
+        plan: {
+          kind: "choice",
+          label: "Lunch",
+          candidateActivityIds: [activity.id, activity.id],
+          primaryActivityId: null,
+        },
+      }),
+    ],
+    ["a route on an ordinary visit", visit({ route: { from: "A", to: "B" } })],
+    ["flight times on an ordinary visit", visit({ flightTime: plain.time })],
+    ["transport without a route", visit({ route: undefined }, ride)],
+    ["a landing after the trip", visit({ time: { ...ride.time, end: years(ride.time).end } }, ride)],
+    ["two bookings for one hotel", { stays: change(trip.stays, stay, { bookings: [booking, booking] }) }],
+  ];
+  for (const [name, values] of wrong) {
+    const request = JSON.parse(JSON.stringify({ ...trip, ...values }));
+    expect(() => validateTrip(request), name).toThrow();
     await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
   }
   expect(await row(owner, id)).toMatchObject({ revision, trip });

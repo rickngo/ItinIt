@@ -11,6 +11,7 @@ import { useInView } from "../ui/hooks/useInView";
 import { usePreference } from "../ui/hooks/usePreference";
 import { useScoped } from "../ui/hooks/useScoped";
 import { useStored } from "../ui/hooks/useStored";
+import { selectionWithin } from "../selection/selection";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { ListCount } from "../ui/lists/ListCount";
 import { GroupMenu, SortMenu } from "../ui/lists/ListMenus";
@@ -34,7 +35,7 @@ import {
   sortChoices,
 } from "./activityRows";
 import { CollectionRow, type InlineEdit } from "./CollectionRow";
-import { useRowFocus, useTopAfter, useVisibleSelection } from "./listEffects";
+import { focusRow, useTopAfter } from "./listEffects";
 import { QuickActivity } from "./QuickActivity";
 
 const sizes = {
@@ -135,14 +136,12 @@ export default function ActivityCollection({
     region: field === "region" ? "Subregion" : field === "subRegion" ? "Region" : "Location",
     category: field === "category" ? "Subcategory" : "Category",
   };
-  const selection = actions.group;
   const orderIds = [...pinned, ...groups.flatMap((g) => (collapsed.has(g.key) ? [] : g.items))].map(
     (row) => row.a.id,
   );
   const bulkIds = orderIds.filter((id) => matching.has(id));
-  useVisibleSelection(selection, { query, filters: settings.filters }, orderIds, bulkIds);
+  const selection = selectionWithin(actions.group, orderIds);
   const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 44px";
-  const requestFocus = useRowFocus(scroller);
   function resize(key: Column, value: number) {
     columnView.save({
       hidden,
@@ -151,7 +150,7 @@ export default function ActivityCollection({
   }
   const shared = {
     trip,
-    actions,
+    actions: { ...actions, group: selection },
     colors,
     viewer,
     toggle,
@@ -163,7 +162,6 @@ export default function ActivityCollection({
     bulkIds,
     editing,
     setEditing,
-    requestFocus,
     scroller,
   };
   return (
@@ -188,10 +186,12 @@ export default function ActivityCollection({
                 createButton.current?.focus();
               }}
               added={(id) => {
-                actions.setEntry();
-                setRecent((prev) => [id, ...prev]);
+                flushSync(() => {
+                  actions.setEntry();
+                  setRecent((prev) => [id, ...prev]);
+                });
                 scroller.current?.scrollTo(0, 0);
-                requestFocus({ row: id });
+                focusRow(scroller, id);
               }}
             />
           ) : (

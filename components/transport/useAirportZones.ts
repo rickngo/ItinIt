@@ -7,7 +7,9 @@ let zones: Record<string, string> | undefined;
 async function load() {
   try {
     zones ??= (await import("@/lib/data/airport-zones.json")).default;
-  } catch {}
+  } catch {
+    // The form then asks for the time zone.
+  }
 }
 
 const code = (location: string) => location.trim().toUpperCase();

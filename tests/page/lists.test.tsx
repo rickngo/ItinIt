@@ -116,6 +116,24 @@ test("Select all takes only the rows that are shown", async () => {
   expect((await read()).visits).toEqual(sampleTrip.visits);
 });
 
+test("only what a search shows counts as selected, and is all that gets edited", async () => {
+  await start();
+  const collection = document.querySelector<HTMLElement>(".activity-collection")!;
+  await click("Select", collection);
+  await click("Select all shown");
+  await screen.findByText(names().length + " selected");
+  await search("Kamo");
+  await screen.findByText("1 selected");
+  await click("Edit activities");
+  await fill("Usual duration (min)", "47", await dialog());
+  await click("Apply changes");
+  await gone(() => screen.queryByRole("dialog"));
+  await waitFor(async () => {
+    const changed = (await read()).activities.filter((a) => a.suggestedDuration === 47);
+    expect(changed.map((a) => a.name)).toEqual(["Evening on the Kamo River"]);
+  });
+});
+
 test("filters say how many are chosen, and clearing them keeps the grouping", async () => {
   await start();
   await choose("Group", "Category");
@@ -464,5 +482,20 @@ test("several activities get a subregion only within one region", async () => {
   await waitFor(async () => {
     const changed = (await read()).activities.filter((a) => /^(Uji tea|Kiyomizu)/.test(a.name));
     expect(changed.map((a) => [a.regionId, a.subRegion])).toEqual(Array(2).fill(["region-Kyoto", "Gion"]));
+  });
+});
+
+test("a value in the list says what it is, not only that it can be changed", async () => {
+  await start();
+  const type = async () =>
+    (await button("Edit subcategory for Evening on the Kamo River")).getAttribute("aria-description");
+  expect(await type()).toBe("Outdoors");
+  await click("Edit subcategory for Evening on the Kamo River");
+  await select("Subcategory for Evening on the Kamo River", "Museum");
+  await user.keyboard("{Enter}");
+  await waitFor(async () => {
+    expect(await type()).toBe("Museum");
+    const saved = (await read()).activities.find((a) => a.name === "Evening on the Kamo River")!;
+    expect(saved.subcategory).toBe("Museum");
   });
 });

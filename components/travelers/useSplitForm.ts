@@ -73,7 +73,7 @@ export function useSplitForm(props: SplitFormProps) {
   const current = initial && pathFor(initial, viewer.id);
   const separate = initial?.paths.slice(1) ?? [];
   const [pathId, setPathId] = useState(
-    current && current !== initial?.paths[0] ? current.id : separate[0]?.id,
+    current && current !== initial.paths[0] ? current.id : separate[0]?.id,
   );
   const path = separate.find((p) => p.id === pathId);
   const [members, setMembers] = useState(path?.travelerIds ?? []);

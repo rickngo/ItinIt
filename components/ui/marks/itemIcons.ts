@@ -58,7 +58,9 @@ const types = {
     Taxi: CarTaxiFront,
   },
 } satisfies Record<Category, Record<string, LucideIcon>>;
-const icons: Record<string, LucideIcon> = Object.assign({}, ...Object.values(types));
+const icons: Record<string, LucideIcon> = Object.fromEntries(
+  Object.values(types).flatMap((icons) => Object.entries(icons)),
+);
 export const subcategories: Record<Category, string[]> = {
   activity: Object.keys(types.activity),
   food: Object.keys(types.food),

@@ -57,7 +57,7 @@ export function useRecovery(planner: Planner) {
   const {
     agenda,
     asking,
-    disabled: busy,
+    busy,
     editingColors,
     edits,
     group,
