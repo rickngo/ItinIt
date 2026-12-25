@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Heart, type LucideIcon, TriangleAlert, Users } from "lucide-react";
 import { z } from "zod";
 import { endpointLabel, type VisitItem } from "@/lib/model";
@@ -34,6 +35,7 @@ type CardContentProps = {
   booking?: string;
   mismatch?: boolean;
   attending?: number;
+  initials?: ReactNode;
   decision?: string;
   conflict?: boolean;
   participants?: string;
@@ -63,10 +65,12 @@ export function CardMarks({
   mismatch,
   conflict,
   attending,
-}: Pick<CardContentProps, "booking" | "mismatch" | "conflict" | "attending">) {
-  if (!booking && !conflict && !attending) return null;
+  initials,
+}: Pick<CardContentProps, "booking" | "mismatch" | "conflict" | "attending" | "initials">) {
+  if (!booking && !conflict && !attending && !initials) return null;
   return (
     <span className="ag-marks">
+      {initials}
       {!!attending && <Users size={14} role="img" aria-label={attending + " attending"} />}
       {conflict && <TriangleAlert size={14} className="ag-conflict" aria-label="Time conflict" />}
       {booking && <BookingMark mismatch={mismatch} label={booking} />}
@@ -90,6 +94,7 @@ export function CardContent({
   people,
   participants,
   attending,
+  initials,
 }: CardContentProps) {
   const custom = settings.style === "Custom";
   const showIcon = !custom || settings.icon;
@@ -106,7 +111,13 @@ export function CardContent({
     .join(" · ");
   return (
     <>
-      <CardMarks booking={booking} mismatch={mismatch} conflict={conflict} attending={attending} />
+      <CardMarks
+        booking={booking}
+        mismatch={mismatch}
+        conflict={conflict}
+        attending={attending}
+        initials={initials}
+      />
       <span className="ag-card-copy" data-icon={showIcon}>
         <span className="ag-event-name ag-activity-title">
           {showIcon && <Icon size={14} aria-hidden="true" data-hint={iconLabel} />}

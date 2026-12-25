@@ -49,11 +49,12 @@
 button.ag-split-edge:hover {
   background: color-mix(in srgb, var(--split-ink) 10%, transparent);
 }
-.ag-split-edge .avatar {
+.ag-split-edge .avatar,
+.ag-marks .avatar {
   background: var(--paper);
-  color: var(--split-ink);
+  color: var(--split-ink, var(--ink));
 }
-.ag-split-more {
+.more-people {
   font-size: 0.6875rem;
   font-weight: 650;
 }
@@ -293,6 +294,29 @@ button.ag-split-edge:hover {
   font-size: 0.8125rem;
   font-weight: 660;
 }
-.ag-marks:has(> :nth-child(3)) + .ag-card-copy {
+.ag-event-title > .ag-marks:has(> :nth-child(3)) + .ag-card-copy {
   --mark-space: 54px;
+}
+.ag-event-title > .ag-marks:has(> :nth-child(4)) + .ag-card-copy {
+  --mark-space: 78px;
+}
+.ag-event-title > .ag-marks:has(> :nth-child(5)) + .ag-card-copy {
+  --mark-space: 98px;
+}
+@container (width < 130px) and (height >= 58px) {
+  .ag-event-title > .ag-marks:has(.avatar) {
+    top: auto;
+    bottom: 4px;
+  }
+  .ag-event-title > .ag-marks:has(.avatar) + .ag-card-copy {
+    --mark-space: 0;
+  }
+}
+@container (width < 130px) and (height < 58px) {
+  .ag-event-title > .ag-marks > :is(.avatar, .more-people) {
+    display: none;
+  }
+  .ag-event-title > .ag-marks:has(.avatar) + .ag-card-copy {
+    --mark-space: 18px;
+  }
 }
