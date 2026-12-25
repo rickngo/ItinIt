@@ -63,9 +63,7 @@ button.ag-split-edge:hover {
   z-index: 3;
 }
 .ag-split:not([data-held="true"]) > .ag-resize {
-  left: 0;
-  width: 24px;
-  transform: none;
+  bottom: -5px;
 }
 .ag-column:hover > .ag-split > .ag-resize span {
   opacity: 1;
@@ -268,6 +266,9 @@ button.ag-split-edge:hover {
 }
 .ag-gap[data-separate="true"] {
   left: 28px;
+}
+.ag-board:not(.ag-list) .ag-gap[data-separate="true"] :is(.ag-add-gap > span, .ag-gap-tool svg) {
+  top: clamp(9px, var(--ag-pointer, 50%), 100% - 13px);
 }
 .ag-board:not(.ag-list) .ag-gap[data-separate="true"][data-raised="true"] {
   z-index: 9;

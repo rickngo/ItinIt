@@ -78,6 +78,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A visit that crosses the boundary stays shared and is flagged.** Never split or move it automatically.
 - **Dragging an activity out of separate plans asks whether to share it with everyone,** because outside of them activities are for everyone. Typing a time outside of them, or making it longer than they last, asks the same.
 - **Ending separate plans keeps every visit** unless somebody chooses otherwise.
+- **The line that resizes separate plans is centered,** as on every other card.
 - **Different people at one visit is also a separate plan.** Outside of one, activities are for everyone. Stays and transport can have their own travelers at any time.
 
 ## Travelers and accounts
