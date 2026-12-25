@@ -6,7 +6,7 @@ import { agendaItems, type Trip } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { copyTrip } from "../trips";
-import { invite, row as cloudRow, rpc, uid } from "../cloudFixture";
+import { damage, invite, row as cloudRow, rpc, uid } from "../cloudFixture";
 import {
   act,
   button,
@@ -218,9 +218,10 @@ test("a save that comes after losing access says so, and keeps what was typed to
 test("a damaged trip never keeps the others from opening", async () => {
   await open();
   const friend = person.n + 500_000;
-  const broken = { ...copyTrip(sampleTrip), title: "Broken trip", timeZone: "Nowhere/Zone" };
+  const broken = { ...copyTrip(sampleTrip), title: "Broken trip" };
   await rpc(friend, "save_trip", broken, null);
   await invite(friend, broken.id, person.n);
+  await damage(broken.id);
   await reload();
   await screen.findByText(/“Broken trip” is damaged/);
   window.history.replaceState(null, "", "/trips/" + broken.id);
@@ -234,8 +235,8 @@ test("a trip that gets damaged while it is open stays as it was", async () => {
   const other = { ...copyTrip(sampleTrip), title: "Another trip" };
   await rpc(person.n, "save_trip", other, null);
   await reload();
-  const { trip, revision } = await cloudRow(person.n, person.id);
-  await act(() => rpc(person.n, "save_trip", { ...trip, timeZone: "Nowhere/Zone" }, revision));
+  await act(() => damage(person.id));
+  expect((await cloudRow(person.n, person.id)).trip.timeZone).toBe("Nowhere/Zone");
   await hear();
   await heading(sampleTrip.title);
   expect(screen.queryByText(/was deleted/)).toBeNull();
