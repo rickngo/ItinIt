@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { email, row, rpc } from "../cloudFixture";
+import { email, invite, row, rpc } from "../cloudFixture";
 import {
   button,
   click,
@@ -17,6 +17,7 @@ import {
   says,
   screen,
   signIn,
+  user,
   waitFor,
   within,
 } from "./app";
@@ -26,30 +27,35 @@ const share = () => dialog("Share trip");
 /** A made-up friend of whoever is signed in. */
 const friend = () => person.n + 500_000;
 
-test("the owner gets a message to pass on, and sees who has joined", async () => {
+test("the owner sees who has joined, and removing somebody also replaces the link they had", async () => {
   await open();
   const n = friend();
   await click("Share trip");
-  await fill("Editor email address", email(n));
-  await click("Invite");
-  const invited = () => within(document.body).queryByRole("group", { name: email(n) });
-  await says(invited, "Invited, not joined yet");
-  await click("Copy message");
-  await screen.findByText("Message copied.");
-  const message = await navigator.clipboard.readText();
-  for (const part of [sampleTrip.title, "Sign in with Google as " + email(n), location.origin])
-    expect(message).toContain(part);
+  const people = async () => within(await share()).getByRole("region", { name: "People" });
+  const rows = async () => within(await people()).getAllByRole("group");
+  // The owner is there from the start, and can't be removed.
+  expect((await rows()).map((r) => r.textContent)).toEqual([expect.stringContaining("You · Owner")]);
+  expect(within(await people()).queryByRole("button")).toBeNull();
+  await click("Create link", within(await share()).getByRole("region", { name: "Invite link" }));
+  const link = async () => (await field("Invite link")).value;
+  await waitFor(async () => expect(await link()).not.toBe(""));
+  const first = await link();
+  const token = first.split("/").at(-1)!;
+  await rpc(n, "join_trip", token);
   await rpc(n, "load_trips");
-  await says(invited, "Joined");
-  expect(screen.queryByRole("button", { name: "Copy message" })).toBeNull();
-  await rpc(person.n, "change_invite_link", person.id, "create");
-  await load();
-  await click("Share trip");
-  await waitFor(async () => expect((await field("Invite link")).value).not.toBe(""));
-  await click("Remove " + email(n));
-  // With the link, they could come straight back.
-  await screen.findByText(/Reset the invite link too/);
-  expect(invited()).toBeNull();
+  await waitFor(async () => expect((await rows())[1]?.textContent).toContain(email(n)));
+
+  const remove = within((await rows())[1]!).getByRole("button", { name: /^Remove / });
+  await user.click(remove);
+  const ask = () => dialog(/^Remove .*\?$/);
+  expect((await ask()).textContent).toContain("invite link changes too");
+  await click("Cancel", await ask());
+  expect(await rows()).toHaveLength(2);
+  await user.click(within((await rows())[1]!).getByRole("button", { name: /^Remove / }));
+  await click("Remove", await ask());
+  await waitFor(async () => expect(await rows()).toHaveLength(1));
+  expect(await link()).not.toBe(first);
+  expect(await rpc(n, "invitation", token)).toBeNull();
   expect(await row(n, person.id)).toBeUndefined();
 });
 
@@ -129,15 +135,15 @@ test("an invite link that stops working while it is open says so, and offers a w
 test("deleting a trip first names everyone who loses access", async () => {
   await open();
   const n = friend();
-  for (const address of [email(n), "late@example.test"])
-    await rpc(person.n, "invite_editor", person.id, address);
+  const late = n + 100_000;
+  for (const who of [n, late]) await invite(person.n, person.id, who);
   await rpc(n, "load_trips");
   await rpc(person.n, "enable_link", person.id);
   await click("Edit trip");
   await click("Delete trip");
   const ask = await dialog("Delete trip?");
   await waitFor(() => expect(within(ask).getAllByRole("listitem")).toHaveLength(3));
-  for (const who of [email(n), "late@example.test (invited)", "Anyone with the view link"])
+  for (const who of [email(n), email(late) + " (invited)", "Anyone with the view link"])
     expect(ask.textContent).toContain(who);
   await focused(await button("Cancel", ask));
   await click("Delete permanently", ask);

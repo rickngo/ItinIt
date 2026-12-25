@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { copyTrip } from "../trips";
-import { database, email, uid } from "../cloudFixture";
+import { database, email, invite, uid } from "../cloudFixture";
 import { sampleTrip } from "../../lib/sampleTrip";
 import type { Trip } from "../../lib/model";
 
@@ -14,7 +14,7 @@ test("a save reads one trip, and only for its members", async () => {
   expect(await load(1)).toEqual(
     (await db.rpc(1, "load_trips")).find((r: { trip: Trip }) => r.trip.id === trip.id),
   );
-  await db.rpc(1, "invite_editor", trip.id, email(2));
+  await invite(1, trip.id, 2, db.rpc);
   expect(await load(2)).toBeNull();
   await db.rpc(2, "load_trips");
   expect(await load(2)).toMatchObject({ role: "editor", trip: { id: trip.id } });
@@ -23,7 +23,7 @@ test("a save reads one trip, and only for its members", async () => {
   await expect(load(0)).rejects.toThrow(/permission denied/);
 });
 
-test("only the owner has the invite link, and joining works like an emailed invitation", async () => {
+test("only the owner has the invite link, and joining works once", async () => {
   const db = await database();
   await db.upgrade();
   // Everyone on it is linked, so somebody who joins becomes a new traveler.
@@ -45,8 +45,7 @@ test("only the owner has the invite link, and joining works like an emailed invi
   }
   await expect(db.rpc(0, "join_trip", token)).rejects.toThrow(/permission denied/);
 
-  // The owner, a repeated click and an emailed invitation each leave one editor.
-  await db.rpc(1, "invite_editor", trip.id, email(3));
+  // The owner and a repeated click change nothing.
   for (const n of [1, 2, 2, 3]) expect(await db.rpc(n, "join_trip", token)).toBe(trip.id);
   for (const n of [2, 3]) {
     const [joined] = await db.rpc(n, "load_trips");
@@ -73,7 +72,45 @@ test("only the owner has the invite link, and joining works like an emailed invi
   expect(await db.rpc(2, "load_trips")).toHaveLength(1);
   await db.rpc(1, "remove_editor", trip.id, email(2));
   expect(await db.rpc(2, "load_trips")).toEqual([]);
+  // A link that was off stays off.
+  expect(await db.rpc(1, "invite_link", trip.id)).toBeNull();
   await db.close();
+});
+
+test("removing somebody replaces a working invite link, so they can't come back with it", async () => {
+  const db = await database();
+  await db.upgrade();
+  const trip = copyTrip(sampleTrip);
+  await db.rpc(1, "save_trip", trip, null);
+  const token = await db.rpc(1, "change_invite_link", trip.id, "create");
+  await db.rpc(2, "join_trip", token);
+  await db.rpc(2, "load_trips");
+  // Nobody was removed, so the link stays.
+  await db.rpc(1, "remove_editor", trip.id, email(4));
+  expect(await db.rpc(1, "invite_link", trip.id)).toBe(token);
+  await expect(db.rpc(2, "remove_editor", trip.id, email(2))).rejects.toThrow();
+  await db.rpc(1, "remove_editor", trip.id, email(2));
+  await expect(db.rpc(2, "join_trip", token)).rejects.toThrow("no longer works");
+  const next = await db.rpc(1, "invite_link", trip.id);
+  expect(next).toMatch(/^[a-f0-9]{64}$/);
+  expect(await db.rpc(3, "join_trip", next)).toBe(trip.id);
+  await db.close();
+});
+
+test("an email invitation from before still works, also through the link", async () => {
+  const old = await database();
+  const last = old.steps.findIndex((s) => s.file.endsWith("_invite_by_link_only.sql"));
+  for (const step of old.steps.slice(0, last)) await step.apply();
+  const trip = copyTrip(sampleTrip);
+  await old.rpc(1, "save_trip", trip, null);
+  for (const n of [2, 3]) await old.rpc(1, "invite_editor", trip.id, email(n));
+  for (const step of old.steps.slice(last)) await step.apply();
+  const token = await old.rpc(1, "change_invite_link", trip.id, "create");
+  await old.rpc(3, "join_trip", token);
+  for (const n of [2, 3])
+    expect((await old.rpc(n, "load_trips"))[0]).toMatchObject({ role: "editor", trip: { id: trip.id } });
+  expect(await old.rpc(1, "list_editors", trip.id)).toHaveLength(2);
+  await old.close();
 });
 
 test("signals reach current members only, and carry no plans", async () => {
@@ -81,7 +118,7 @@ test("signals reach current members only, and carry no plans", async () => {
   await db.upgrade();
   const trip = copyTrip(sampleTrip);
   await db.rpc(1, "save_trip", trip, null);
-  await db.rpc(1, "invite_editor", trip.id, email(2));
+  await invite(1, trip.id, 2, db.rpc);
   await db.rpc(2, "load_trips");
   await db.signals();
   const topics = async () => (await db.signals()).map((s) => s.topic).sort();

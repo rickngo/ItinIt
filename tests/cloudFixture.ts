@@ -43,6 +43,12 @@ export async function rpc<M extends Method>(n: number, method: M, ...args: unkno
   if (!response.ok) throw Error(result.message);
   return result;
 }
+/** Somebody follows the invite link and presses Join. The next time they load, they are on the trip. */
+export async function invite(owner: number, id: string, friend: number, ask: typeof rpc = rpc) {
+  const token = await ask(owner, "change_invite_link", id, "create");
+  await ask(friend, "join_trip", token);
+  await ask(owner, "change_invite_link", id, "off");
+}
 /** One trip as this person loads it. */
 export async function row(n: number, id: string) {
   return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { copyTrip } from "../trips";
-import { database, email, rpc, row, uid } from "../cloudFixture";
+import { database, email, invite, row, rpc, uid } from "../cloudFixture";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { addTravelers, deleteTraveler, planSeparately } from "../../lib/planning";
 import { itineraryNames, makeRange, newRow, type Trip } from "../../lib/model";
@@ -15,7 +15,7 @@ function fixture(names = ["Johnny", "John", "Amy"]) {
 }
 async function setup(t: Trip, ...editors: number[]) {
   await rpc(1, "save_trip", t, null);
-  for (const n of editors) await rpc(1, "invite_editor", t.id, email(n));
+  for (const n of editors) await invite(1, t.id, n);
   return t;
 }
 test("upgrades only valid legacy membership without touching traveler assignments", async () => {

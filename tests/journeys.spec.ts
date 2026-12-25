@@ -13,7 +13,7 @@ import {
   viewer,
   visitNotes,
 } from "./app";
-import { email, fixtureUrl, login, rpc } from "./cloudFixture";
+import { email, fixtureUrl, invite, login } from "./cloudFixture";
 import { makeRange, newRow, validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 import { allApart, lisbon, plan } from "./trips";
@@ -216,7 +216,7 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
 test("two people edit one trip at once, clash, and both keep their work", async ({ page, friend }) => {
   await open(page);
   const n = account(page) + 500_000;
-  await rpc(account(page), "invite_editor", tripId(page), email(n));
+  await invite(account(page), tripId(page), n);
   await login(friend, n, tripId(page));
   await expect(heading(friend, "Kyoto in Spring")).toBeVisible();
   // A change shows on the other screen by itself.

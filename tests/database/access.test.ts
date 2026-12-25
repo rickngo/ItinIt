@@ -3,7 +3,7 @@ import { POST } from "../../app/api/trips/route";
 import { agendaItems, decodeTrip, newId, newRow, type Trip } from "../../lib/model";
 import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { database, email, rpc, row, session, uid } from "../cloudFixture";
+import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
 import { copyTrip, plan, withOutings } from "../trips";
 
 const [owner, editor, stranger] = [21, 22, 23];
@@ -17,7 +17,7 @@ afterAll(() => db.close());
 /** A trip whose owner has one friend on it. */
 async function shared(trip = copyTrip(sampleTrip)) {
   await rpc(owner, "save_trip", trip, null);
-  await rpc(owner, "invite_editor", trip.id, email(editor));
+  await invite(owner, trip.id, editor);
   await row(editor, trip.id);
   return trip;
 }
@@ -55,7 +55,6 @@ test("a stranger gets nothing from a trip, and only its owner manages it", async
   ];
   const ownerOnly: typeof everyone = [
     () => ["list_editors", id],
-    () => ["invite_editor", id, email(stranger)],
     () => ["remove_editor", id, email(editor)],
     () => ["view_link", id],
     () => ["enable_link", id],
@@ -71,6 +70,9 @@ test("a stranger gets nothing from a trip, and only its owner manages it", async
   for (const call of [...everyone, ...ownerOnly])
     for (const n of [0, stranger]) await expect(rpc(n, ...call()), call()[0]).rejects.toThrow();
   for (const call of ownerOnly) await expect(rpc(editor, ...call()), call()[0]).rejects.toThrow();
+  // A trip appears on nobody's list unless they join it themselves.
+  for (const n of [0, stranger, editor, owner])
+    await expect(rpc(n, "invite_editor", id, email(stranger))).rejects.toThrow(/permission denied/);
   expect((await row(owner, id)).revision).toBe(revision);
 });
 

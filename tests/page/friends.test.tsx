@@ -6,7 +6,7 @@ import { agendaItems, type Trip } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { copyTrip } from "../trips";
-import { email, row as cloudRow, rpc } from "../cloudFixture";
+import { email, invite, row as cloudRow, rpc } from "../cloudFixture";
 import {
   act,
   button,
@@ -166,7 +166,7 @@ test("losing access closes the trip and erases its copy, once a draft has been r
   person.trip = copyTrip(sampleTrip);
   person.id = person.trip.id;
   await rpc(owner, "save_trip", person.trip, null);
-  await rpc(owner, "invite_editor", person.id, email(person.n));
+  await invite(owner, person.id, person.n);
   await load();
   await heading(sampleTrip.title);
   await saved();
@@ -188,7 +188,7 @@ test("a save that comes after losing access says so, and keeps what was typed to
   person.trip = copyTrip(sampleTrip);
   person.id = person.trip.id;
   await rpc(owner, "save_trip", person.trip, null);
-  await rpc(owner, "invite_editor", person.id, email(person.n));
+  await invite(owner, person.id, person.n);
   await load();
   await heading(sampleTrip.title);
   await openCoffee();
@@ -210,7 +210,7 @@ test("a damaged trip never keeps the others from opening", async () => {
   const friend = person.n + 500_000;
   const broken = { ...copyTrip(sampleTrip), title: "Broken trip", timeZone: "Nowhere/Zone" };
   await rpc(friend, "save_trip", broken, null);
-  await rpc(friend, "invite_editor", broken.id, email(person.n));
+  await invite(friend, broken.id, person.n);
   await reload();
   await screen.findByText(/“Broken trip” is damaged/);
   // Its own address explains itself the same way.

@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../lib/sampleTrip";
 import { account, copyTrip, open, read, test, write } from "./app";
-import { email, rpc } from "./cloudFixture";
+import { invite, rpc } from "./cloudFixture";
 
 const visit = (page: Page, name: string) =>
   page.locator(".ag-scroll").getByRole("button", { name: new RegExp("^" + name + ",") });
@@ -27,7 +27,7 @@ test("a friend's change and an invitation never move the calendar, also not unde
   const invited = { ...copyTrip(sampleTrip), title: "Porto" };
   const owner = account(page) + 500_000;
   await rpc(owner, "save_trip", invited, null);
-  await rpc(owner, "invite_editor", invited.id, email(account(page)));
+  await invite(owner, invited.id, account(page));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByText("“Porto” is now in My trips")).toBeVisible();
   expect(await page.locator(".ag-scroll").boundingBox()).toEqual(calendar);

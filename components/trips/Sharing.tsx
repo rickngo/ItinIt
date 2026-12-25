@@ -1,36 +1,36 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, UserPlus, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   changeInviteLink,
   type CloudTrip,
   enableViewLink,
   getInviteLink,
   getViewLink,
-  inviteEditor,
   listEditors,
   removeEditor,
   resetViewLink,
   revokeViewLink,
 } from "@/lib/cloud";
 import { message } from "../ui/message";
+import { Avatar, useTravelerPhotos } from "../ui/Avatar";
+import { RemoveDialog } from "../ui/RemoveDialog";
 import { ShareLink } from "./ShareLink";
-
-// ItinIt sends no email. The owner passes this on however the group talks.
-const invitation = (title: string, email: string) =>
-  `Help plan “${title}” on ItinIt: ${window.location.origin}/\nSign in with Google as ${email}.`;
 
 export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () => Promise<void> }) {
   const { trip, members } = entry;
   const owner = entry.role === "owner";
-  const [email, setEmail] = useState("");
   const [editors, setEditors] = useState<{ email: string; accepted: boolean }[]>([]);
-  const [invited, setInvited] = useState("");
+  const [removing, setRemoving] = useState<{ email: string; accepted: boolean; name: string }>();
   const [url, setUrl] = useState<string>();
   const [inviteUrl, setInviteUrl] = useState<string>();
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
+  const photos = useTravelerPhotos();
+  // The database lists the owner first.
+  const me = members?.[0];
+  const photo = (person?: { travelerId?: string | null }) => photos.get(person?.travelerId ?? "");
   // Reload the list when somebody joins while this is open.
   const joined = members?.map((m) => m.id).join();
   useEffect(() => {
@@ -73,7 +73,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
     <div className="form">
       <ShareLink
         name="Invite link"
-        note="Anyone with the link can sign in and edit the trip."
+        note="Anyone with the link can sign in and edit."
         url={inviteUrl}
         {...links}
         create={async () => setInviteUrl(await changeInviteLink(trip.id, "create"))}
@@ -81,93 +81,75 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
         turnOff={async () => setInviteUrl(await changeInviteLink(trip.id, "off"))}
       />
       <hr />
-      <h3>People who can edit</h3>
-      <form
-        className="invite"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run(async () => {
-            const address = email.trim().toLowerCase();
-            await inviteEditor(trip.id, address);
-            setEmail("");
-            setInvited(address);
-            setEditors(await listEditors(trip.id));
-          });
-        }}
-      >
-        <input
-          type="email"
-          aria-label="Editor email address"
-          placeholder="Friend’s Google email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <button className="primary" disabled={pending}>
-          <UserPlus size={16} />
-          Invite
-        </button>
-      </form>
-      {editors.some((ed) => ed.email === invited && !ed.accepted) && (
-        <div className="invitation">
-          <label>
-            Send this to your friend
-            <textarea
-              readOnly
-              rows={3}
-              value={invitation(trip.title, invited)}
-              onFocus={(e) => e.target.select()}
-            />
-          </label>
-          <button
-            className="outline-new"
-            disabled={pending}
-            onClick={() => copy(invitation(trip.title, invited), "Message copied.")}
-          >
-            <Copy size={16} />
-            Copy message
-          </button>
-        </div>
-      )}
-      {editors.map((ed) => {
-        const name = members?.find((m) => m.email.toLowerCase() === ed.email)?.name;
-        return (
-          <div className="person" key={ed.email} role="group" aria-label={ed.email}>
+      <section className="share-people" aria-label="People">
+        <h3>People</h3>
+        {me && (
+          <div className="person" role="group" aria-label={me.name}>
+            <Avatar name={me.name} photo={photo(me)} />
             <span>
-              {name && <strong>{name}</strong>} {ed.email}
-              <small>{ed.accepted ? "Joined" : "Invited, not joined yet"}</small>
+              <strong>{me.name}</strong>
+              <small>You · Owner</small>
             </span>
-            {!ed.accepted && ed.email !== invited && (
-              <button className="activity-link" onClick={() => setInvited(ed.email)}>
-                Show message
-              </button>
-            )}
-            <button
-              disabled={pending}
-              aria-label={"Remove " + ed.email}
-              data-hint="Remove access"
-              className="icon"
-              onClick={() =>
-                void run(async () => {
-                  await removeEditor(trip.id, ed.email);
-                  await onRevoke();
-                  setEditors(await listEditors(trip.id));
-                  return (
-                    "Editor access removed. Their traveler and plans stay." +
-                    (inviteUrl ? " Reset the invite link too, or they can join again." : "")
-                  );
-                })
-              }
-            >
-              <X size={16} />
-            </button>
           </div>
-        );
-      })}
+        )}
+        {editors
+          .toSorted((a, b) => Number(b.accepted) - Number(a.accepted))
+          .map((ed) => {
+            const member = members?.find((m) => m.email.toLowerCase() === ed.email);
+            const name = member?.name || ed.email;
+            return (
+              <div className="person" key={ed.email} role="group" aria-label={name}>
+                <Avatar name={name} photo={photo(member)} />
+                <span>
+                  <strong>{name}</strong>
+                  <small>
+                    {ed.accepted ? (member?.name ? ed.email : "Joined") : "Invited, not joined yet"}
+                  </small>
+                </span>
+                <button
+                  disabled={pending}
+                  aria-label={"Remove " + name}
+                  data-hint="Remove"
+                  className="icon"
+                  onClick={() => setRemoving({ ...ed, name })}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            );
+          })}
+      </section>
+      {removing && (
+        <RemoveDialog
+          name={removing.name}
+          busy={pending}
+          close={() => setRemoving(undefined)}
+          remove={async () => {
+            setPending(true);
+            try {
+              await removeEditor(trip.id, removing.email);
+              // A working link was replaced with it.
+              setInviteUrl(await getInviteLink(trip.id));
+              await onRevoke();
+              setEditors(await listEditors(trip.id));
+              setRemoving(undefined);
+            } finally {
+              setPending(false);
+            }
+          }}
+        >
+          <p>
+            {removing.accepted
+              ? "They can no longer open the trip. Their plans stay."
+              : "They can no longer join."}
+            {inviteUrl && " The invite link changes too, so they can’t come back with it."}
+          </p>
+        </RemoveDialog>
+      )}
       <hr />
       <ShareLink
         name="View link"
-        note="Anyone with the link can see the schedule and hotel address."
+        note="Anyone with the link can look, hotel address included."
         url={url}
         {...links}
         create={async () => setUrl(await enableViewLink(trip.id))}

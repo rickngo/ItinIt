@@ -65,7 +65,7 @@ export function RemoveTrip({
           </p>
         ) : (
           <p>
-            Leave <strong>{trip.title}</strong>? Your traveler and plans stay. You’ll need an invitation to
+            Leave <strong>{trip.title}</strong>? Your traveler and plans stay. You’ll need the invite link to
             come back.
           </p>
         )}

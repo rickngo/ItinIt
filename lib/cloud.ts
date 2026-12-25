@@ -317,10 +317,6 @@ async function writeCloud(method: "POST" | "PATCH", body: unknown): Promise<Clou
   return decodeCloudTrip(result);
 }
 
-export async function inviteEditor(tripId: string, email: string): Promise<void> {
-  await rpc("itinit_invite_editor", { p_id: tripId, p_email: email });
-}
-
 export async function listEditors(tripId: string): Promise<{ email: string; accepted: boolean }[]> {
   return await rpc("itinit_list_editors", { p_id: tripId });
 }

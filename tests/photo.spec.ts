@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { account, open, test, tripId, viewer } from "./app";
-import { email, login, rpc } from "./cloudFixture";
+import { invite, login, rpc } from "./cloudFixture";
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const profile = (page: Page) => page.getByRole("dialog", { name: "Profile" });
@@ -26,7 +26,7 @@ test("a profile photo is cropped, kept and shown to friends", async ({ page, bro
   const header = button(page, "Profile");
   await expect(header).toHaveText("A");
   const friend = account(page) + 600_000;
-  await rpc(account(page), "invite_editor", tripId(page), email(friend));
+  await invite(account(page), tripId(page), friend);
   await rpc(friend, "load_trips");
   const context = await browser.newContext({
     serviceWorkers: "block",

@@ -137,7 +137,7 @@ export function NoTrips({
       <Welcome>
         <h1>No trips yet</h1>
         <p>
-          Signed in as <strong>{account.email}</strong>. Email invitations must use this address.
+          Signed in as <strong>{account.email}</strong>.
         </p>
         {invited && invitation && (
           <button

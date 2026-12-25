@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { type Trip, makeRange, newRow } from "../../lib/model";
 import { addTravelers, planSeparately } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { email, row as stored, rpc, uid } from "../cloudFixture";
+import { email, invite, row as stored, rpc, uid } from "../cloudFixture";
 import { writeTrip } from "../person";
 import {
   button,
@@ -47,7 +47,7 @@ async function invited(names = ["Alexis", "Alex", "Amy"], change = (trip: Trip) 
   person.trip = change(addTravelers(trip, [add(kai(), "Kai"), ...names.map((name) => add(name, name))]));
   await rpc(owner, "save_name", "Kai", "", "", 0);
   await rpc(owner, "save_trip", person.trip, null);
-  await rpc(owner, "invite_editor", trip.id, email(person.n));
+  await invite(owner, trip.id, person.n);
 }
 const arrive = async () => {
   await load();
@@ -120,7 +120,7 @@ test("a switch that a friend beat you to keeps your link and shows theirs", asyn
   await manage();
   await click("This is me", await group("Alexis"));
   const friend = person.n + 600_000;
-  await rpc(owner, "invite_editor", person.id, email(friend));
+  await invite(owner, person.id, friend);
   await stored(friend, person.id);
   await rpc(friend, "change_traveler", person.id, 2, "claim", "Alexis");
   await click("Switch to Alexis");
@@ -152,7 +152,7 @@ test("a new traveler joins once, and keeps their name through a failed save", as
 test("a name that has an account can't join as somebody new", async () => {
   await invited();
   const friend = person.n + 600_000;
-  await rpc(owner, "invite_editor", person.id, email(friend));
+  await invite(owner, person.id, friend);
   await stored(friend, person.id);
   await rpc(friend, "change_traveler", person.id, 1, "claim", "Alexis");
   await arrive();
@@ -211,7 +211,7 @@ test("the owner reviews both sides of a corrected link, and a stale review chang
   );
   const [first, second] = [person.n + 500_000, person.n + 600_000];
   for (const n of [first, second]) {
-    await rpc(person.n, "invite_editor", person.id, email(n));
+    await invite(person.n, person.id, n);
     await stored(n, person.id);
   }
   const revision = async () => (await mine()).revision;
@@ -258,7 +258,7 @@ test("the owner can unlink somebody, who stays an editor", async () => {
     ]),
   );
   const friend = person.n + 500_000;
-  await rpc(person.n, "invite_editor", person.id, email(friend));
+  await invite(person.n, person.id, friend);
   await stored(friend, person.id);
   await rpc(friend, "change_traveler", person.id, (await mine()).revision, "claim", "Sam");
   await waitFor(() => screen.getByRole("button", { name: /^Viewing/ }));

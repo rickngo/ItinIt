@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { email, row, rpc, uid } from "../cloudFixture";
+import { email, invite, row, rpc, uid } from "../cloudFixture";
 import {
   act,
   card,
@@ -121,7 +121,7 @@ test("a trip that isn't shared with you says so, and opens as soon as it is", as
   await heading(sampleTrip.title);
   expect(address()).toBe("/trips/" + person.id);
   await visit();
-  await rpc(owner, "invite_editor", trip.id, email(person.n));
+  await invite(owner, trip.id, person.n);
   await comeBack();
   await heading("Olive’s trip");
   expect(address()).toBe(`/trips/${trip.id}/stays`);
@@ -132,16 +132,16 @@ test("an invitation shows up by itself, on the empty page and while planning", a
   await load();
   await heading("No trips yet");
   const owner = person.n + 500_000;
-  const invite = async (title: string) => {
+  const joined = async (title: string) => {
     const trip = { ...copyTrip(sampleTrip), title };
     await rpc(owner, "save_trip", trip, null);
-    await rpc(owner, "invite_editor", trip.id, email(person.n));
+    await invite(owner, trip.id, person.n);
     await comeBack();
   };
-  await invite("Porto");
+  await joined("Porto");
   await click("Open Porto");
   await heading("Porto");
-  await invite("Seville");
+  await joined("Seville");
   await screen.findByText("“Seville” is now in My trips");
   await heading("Porto");
 });
@@ -234,7 +234,7 @@ test("deleting an account passes shared trips on, and starts over if somebody le
   await rpc(person.n, "save_trip", { ...copyTrip(sampleTrip), title: "Only mine" }, null);
   const [first, second] = [person.n + 600_000, person.n + 700_000];
   for (const n of [first, second]) {
-    await rpc(person.n, "invite_editor", person.id, email(n));
+    await invite(person.n, person.id, n);
     await rpc(n, "load_trips");
   }
   await reload();

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { copyTrip } from "../trips";
-import { database, email, uid } from "../cloudFixture";
+import { database, email, invite, uid } from "../cloudFixture";
 
 test("deleting an account hands shared trips over and erases the rest", async () => {
   const db = await database();
@@ -10,9 +10,9 @@ test("deleting an account hands shared trips over and erases the rest", async ()
   await db.rpc(1, "save_trip", shared!, null);
   await db.rpc(1, "save_trip", alone!, null);
   await db.rpc(3, "save_trip", joined!, null);
-  for (const n of [2, 3]) await db.rpc(1, "invite_editor", shared!.id, email(n));
-  await db.rpc(1, "invite_editor", alone!.id, email(4));
-  await db.rpc(3, "invite_editor", joined!.id, email(1));
+  for (const n of [2, 3]) await invite(1, shared!.id, n, db.rpc);
+  await invite(1, alone!.id, 4, db.rpc);
+  await invite(3, joined!.id, 1, db.rpc);
   for (const n of [1, 2, 3]) await db.rpc(n, "load_trips");
   await db.rpc(1, "save_settings", { homeAirport: "YEG" });
   const link = await db.rpc(1, "enable_link", shared!.id);
@@ -52,7 +52,7 @@ test("only people on a shared trip can load a photo", async () => {
   await db.upgrade();
   const trip = copyTrip(sampleTrip);
   await db.rpc(1, "save_trip", trip, null);
-  await db.rpc(1, "invite_editor", trip.id, email(2));
+  await invite(1, trip.id, 2, db.rpc);
   // Signed in on the site, but not on this trip.
   await db.rpc(3, "save_trip", copyTrip(sampleTrip), null);
   await db.rpc(2, "load_trips");
