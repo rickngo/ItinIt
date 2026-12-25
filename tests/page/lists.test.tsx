@@ -295,7 +295,6 @@ test("the plus names its area, and schedules the right one of two with the same 
   );
   expect(schedule.getAttribute("aria-description")).toMatch(/Downtown/);
   await user.click(schedule);
-  await done();
   await click(/^Add to /, await panel());
   await noPanel();
   const added = (await read()).dayIdeas.filter((i) => !trip.dayIdeas.some((old) => old.id === i.id));

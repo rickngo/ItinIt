@@ -86,7 +86,11 @@ export function useVisitEdits({
     if (item.kind !== "visit" || !item.unusualAttendance || !item.attendeeIds.length) return "";
     return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
   }
-  const saveItem = async (item: ItemDraft, editor: VisitEditor, adjust?: () => void) => {
+  const saveItem = async (
+    item: ItemDraft,
+    editor: VisitEditor,
+    { adjust, shown }: { adjust?: () => void; shown?: (id: string) => void } = {},
+  ) => {
     const { base, next } = repeated({
       base: editor.base,
       next: applyItem(editor.base, item, editor.travelerId ?? travelerId),
@@ -96,6 +100,7 @@ export function useVisitEdits({
     const reveal = () => {
       open(null);
       if (occurrence) showOnAgenda(occurrence);
+      else shown?.(next.activities.at(-1)!.id);
     };
     const saved = await commitEdit(next, base, {
       editor,
@@ -105,7 +110,7 @@ export function useVisitEdits({
     });
     if (!saved) return;
     panels.sent(editor);
-    if (occurrence) setResult(placement(occurrence));
+    setResult(occurrence ? placement(occurrence) : item.title + " · Saved");
   };
   const placement = (item: AgendaItem) =>
     commitmentName(item) +

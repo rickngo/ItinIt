@@ -13,12 +13,24 @@ import {
   useRef,
   useState,
 } from "react";
-import { ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react";
 import { useAnchor } from "../hooks/useAnchor";
 import { markedField } from "../fields/markField";
 import { useListener } from "../hooks/useListener";
+import { dialogInFront } from "./openWindows";
 
 export const Typing = createContext<(typing: boolean) => void>(() => {});
+
+export const AllSaved = createContext(false);
+
+function useSavedMark(value: string, expanded: boolean) {
+  const settled = use(AllSaved);
+  const [last, keep] = useState({ value, opened: expanded, marks: 0 });
+  if (expanded && !last.opened) keep({ ...last, opened: true });
+  else if (settled && !expanded && last.value !== value)
+    keep({ value, opened: false, marks: last.marks + Number(last.opened) });
+  return last.marks;
+}
 
 export function useTyping(dirty: boolean) {
   const tell = use(Typing);
@@ -85,9 +97,13 @@ export function DetailLine({
 }) {
   const anchor = { "--detail": useAnchor("--detail") } as CSSProperties;
   const value = [title, text, warning].filter(Boolean).join(", ");
+  const marks = useSavedMark(value, expanded);
   return (
     <div className="detail-line" style={anchor} data-two={!!title && !!text}>
-      <span className="detail-icon">{icon}</span>
+      <span key={marks} className="detail-icon">
+        {icon}
+        {marks > 0 && <Check className="detail-saved" size={16} aria-hidden="true" />}
+      </span>
       <button
         type="button"
         className="detail-box"
@@ -227,7 +243,11 @@ export function RemoveLine({
   );
 }
 
-function useOpenedWindow(form: RefObject<HTMLFormElement | null>, errorId: string | undefined) {
+function useOpenedWindow(
+  form: RefObject<HTMLFormElement | null>,
+  errorId: string | undefined,
+  besideName: boolean | undefined,
+) {
   useLayoutEffect(() => {
     const element = form.current!;
     element.showPopover();
@@ -239,12 +259,13 @@ function useOpenedWindow(form: RefObject<HTMLFormElement | null>, errorId: strin
       element.querySelector<HTMLElement>("button");
     // On a touch screen the keyboard would cover the line.
     const start = markedField(element, errorId) ?? (touch ? element : first);
-    start?.focus({ preventScroll: true });
+    const naming = besideName && !touch && document.activeElement?.closest(".name-heading");
+    if (!naming) start?.focus({ preventScroll: true });
     const line = element.closest(".detail-line")?.querySelector<HTMLElement>("button");
     return () => {
       if (element.contains(document.activeElement)) line?.focus({ preventScroll: true });
     };
-  }, [form, errorId]);
+  }, [form, errorId, besideName]);
 }
 
 export function DetailWindow({
@@ -252,6 +273,8 @@ export function DetailWindow({
   dirty,
   error,
   errorId,
+  action = "Done",
+  besideName,
   done,
   close,
   children,
@@ -260,6 +283,8 @@ export function DetailWindow({
   dirty: boolean;
   error?: ReactNode;
   errorId?: string;
+  action?: string | null;
+  besideName?: boolean;
   done: (form: HTMLFormElement, leaving: boolean) => void | Promise<void>;
   close: () => void;
   children: ReactNode;
@@ -277,7 +302,12 @@ export function DetailWindow({
     if (!own?.contains(target) && !target.closest("dialog, .hint")) finish(true);
   }
   useListener("document", "pointerdown", (event) => leave(event.target), { capture: true });
-  useOpenedWindow(form, errorId);
+  useListener("document", "keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || dialogInFront()) return;
+    event.preventDefault();
+    close();
+  });
+  useOpenedWindow(form, errorId, besideName);
   useTyping(dirty);
   return (
     <form
@@ -292,12 +322,6 @@ export function DetailWindow({
         event.preventDefault();
         finish(false);
       }}
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || event.defaultPrevented) return;
-        if ((event.target as Element).closest("dialog")) return;
-        event.preventDefault();
-        close();
-      }}
       onBlur={(event) => leave(event.relatedTarget)}
     >
       {children}
@@ -306,9 +330,11 @@ export function DetailWindow({
           {error}
         </p>
       )}
-      <footer>
-        <button className="primary">Done</button>
-      </footer>
+      {action && (
+        <footer>
+          <button className="primary">{action}</button>
+        </footer>
+      )}
     </form>
   );
 }

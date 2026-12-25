@@ -12,10 +12,16 @@ import { TimeFields } from "./TimeFields";
 
 type WindowProps = VisitFormProps & { close: () => void };
 
-export function TimeWindow({ close, ...props }: WindowProps) {
+export function TimeWindow({
+  close,
+  place,
+  ...props
+}: WindowProps & {
+  place?: VisitFormProps["onSave"];
+}) {
   const form = useVisitForm(props);
   return (
-    <VisitWindow form={form} label="Day and time" close={close}>
+    <VisitWindow form={form} label="Day and time" place={place} close={close}>
       <TimeFields form={form} />
     </VisitWindow>
   );

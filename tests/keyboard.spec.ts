@@ -27,7 +27,9 @@ test("the keyboard follows the header and the sidebar in the order they are seen
     await action.focus();
     if (section === "Activities") {
       await action.press("Enter");
-      await sidebar.getByLabel("Activity name", { exact: true }).press("Escape");
+      await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
       await expect(action).toBeFocused();
     }
     await page.keyboard.press("Tab");
@@ -98,10 +100,12 @@ test("the focus is never hidden, and returns to where a panel or question was op
   await page.keyboard.press("Enter");
   await expect(row).toBeFocused();
   await page.getByRole("button", { name: "New activity" }).click();
-  const name = page.locator(".quick-activity input");
+  const name = page.getByRole("textbox", { name: "Name", exact: true });
   await name.fill("Temple garden");
   await name.press("Enter");
-  await expect(page.locator(".activity-title").filter({ hasText: "Temple garden" })).toBeFocused();
+  const added = page.locator(".activity-title").filter({ hasText: "Temple garden" });
+  await expect(added).toBeFocused();
+  await added.press("Enter");
   await button(page, "Edit name").press("Enter");
   await panel.getByLabel("Name", { exact: true }).clear();
   await page.keyboard.press("Enter");

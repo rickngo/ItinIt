@@ -12,7 +12,7 @@ function draftKind({ initial: { category, date } }: VisitEditor) {
       return "transport";
     case "activity":
     case "food":
-      return "visit";
+      return date ? "visit" : "activity";
   }
 }
 

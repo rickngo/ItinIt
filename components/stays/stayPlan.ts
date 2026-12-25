@@ -5,7 +5,7 @@ import type { VisitWindowName } from "../visits/VisitLines";
 export type StayPlan = { stay: HotelStay; added: ItemDraft[] };
 
 export type StayWindowName =
-  | Extract<VisitWindowName, "address" | "website" | "kind" | "booking" | "notes">
+  | Extract<VisitWindowName, "address" | "website" | "type" | "booking" | "notes">
   | "dates"
   | "price"
   | "times"

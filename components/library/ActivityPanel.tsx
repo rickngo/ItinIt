@@ -5,14 +5,7 @@ import { formatDate, isPlacedActivity } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { useOpenWindow } from "../ui/windows/DetailLine";
 import { savedDetails } from "./activityDetails";
-import {
-  type ActivityWindow,
-  AddressLine,
-  KindLine,
-  NotesLine,
-  WebsiteLine,
-  windowOf,
-} from "./ActivityLines";
+import { type ActivityWindow, IdeaLines, windowOf } from "./ActivityLines";
 import { bookedActivity, mismatchedActivity, placedActivityIds, placementTime } from "./activityRows";
 import type { SavedPanelProps } from "./HotelPanel";
 import { useSavedFocus } from "./useSavedFocus";
@@ -32,6 +25,7 @@ export default function ActivityPanel({
   edit,
   view,
   interest,
+  status,
 }: SavedPanelProps) {
   const { edits } = actions;
   const { id } = activity;
@@ -45,7 +39,7 @@ export default function ActivityPanel({
   const body = useSavedFocus({ focusField, focusVisits }, !!invalid);
   return (
     <SavedPanelFrame
-      {...{ actions, activity, details, colors, busy, body, close, remove }}
+      {...{ actions, activity, details, colors, busy, body, close, remove, status }}
       naming={focusField === "name" || invalid === "title"}
       inUse={visits.length ? "visits" : undefined}
     >
@@ -91,10 +85,7 @@ export default function ActivityPanel({
           })}
         </ul>
       )}
-      <AddressLine details={details} window={window} disabled={busy} />
-      <NotesLine details={details} window={window} disabled={busy} />
-      <WebsiteLine details={details} window={window} disabled={busy} />
-      <KindLine details={details} window={window} disabled={busy} />
+      <IdeaLines details={details} window={window} disabled={busy} />
       <div className="detail-actions">{interest}</div>
     </SavedPanelFrame>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatDate, type ItemDraft } from "@/lib/model";
+import type { ItemDraft } from "@/lib/model";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewNameHeading } from "../../library/NameHeading";
@@ -9,6 +9,7 @@ import { useOpenWindow } from "../../ui/windows/DetailLine";
 import { lookOf } from "../../ui/items";
 import { SuggestField } from "../../ui/fields/SuggestField";
 import { useNewVisit } from "../../visits/useNewVisit";
+import { addTo } from "../../visits/visitLabels";
 import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
 import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
 
@@ -19,8 +20,12 @@ export function NewVisitPanel(props: DraftPanelProps) {
   const quick = !!draft.itineraryOnly;
   const [hasName] = useState(!!draft.activityId || (quick && !!draft.title));
   const revise = (change: (item: ItemDraft) => ItemDraft) => panels.revise(editor, change);
-  const window = useOpenWindow<VisitWindowName>(editor.open);
-  const form = useDraftSave(planner, editor, "visit", window.name);
+  const [placing, setPlacing] = useState(editor.open === "when");
+  const window = useOpenWindow<VisitWindowName>(
+    editor.open ?? (hasName || quick || draft.options ? undefined : "type"),
+    () => setPlacing(false),
+  );
+  const form = useDraftSave(planner, editor, "visit", window.name === "type" ? undefined : window.name);
   const { busy } = form;
   const visit = useNewVisit(trip, draft, revise);
   const [opened, openOption] = useState<string>();
@@ -35,15 +40,18 @@ export function NewVisitPanel(props: DraftPanelProps) {
         ? undefined
         : visit.details;
 
-  const submit = () => {
-    const item = visit.settle(draft);
+  const send = (save: typeof form.submit, next = draft) => {
+    const item = visit.settle(next);
     const title = item.title.trim();
-    void form.submit(
+    void save(
       () => (!title ? "Enter a name." : visit.unclear ? "Choose the saved activity you mean." : ""),
       () =>
-        saveItem({ ...item, title, kind: item.time ? "visit" : "idea" }, editor, () => window.open("when")),
+        saveItem({ ...item, title, kind: item.time ? "visit" : "idea" }, editor, {
+          adjust: () => window.open("when"),
+        }),
     );
   };
+  const submit = () => send(form.submit);
   return (
     <DraftPanel
       {...props}
@@ -68,7 +76,7 @@ export function NewVisitPanel(props: DraftPanelProps) {
             }}
           />
         ) : (
-          <NewNameHeading quick={quick}>
+          <NewNameHeading draft={draft} colors={colors}>
             <NameForm submit={submit}>
               <SuggestField
                 label="Name"
@@ -80,7 +88,10 @@ export function NewVisitPanel(props: DraftPanelProps) {
                   form.clearError();
                   visit.rename(name);
                 }}
-                onPick={visit.pick}
+                onPick={(id) => {
+                  visit.pick(id);
+                  if (window.name === "type") window.close();
+                }}
                 onLeave={() => {
                   if (visit.settle(draft) !== draft) revise(visit.settle);
                 }}
@@ -90,7 +101,8 @@ export function NewVisitPanel(props: DraftPanelProps) {
         )
       }
       state={form}
-      action={"Add to " + formatDate(draft.date!, { weekday: "long" })}
+      action={addTo(draft.date!)}
+      placing={placing}
       submit={submit}
       problem={activity && <EditProblem activity={activity} edits={edits} busy={busy} />}
     >
@@ -110,6 +122,15 @@ export function NewVisitPanel(props: DraftPanelProps) {
           revise(() => item);
           window.close();
         }}
+        place={
+          placing
+            ? (item) => {
+                revise(() => item);
+                window.close();
+                send(form.save, item);
+              }
+            : undefined
+        }
         act={(item) => revise(() => item)}
         changeHolds={(holds) =>
           revise((item) => ({

@@ -14,7 +14,7 @@ const places = (page: Page) =>
           ".topbar button, .tabs button, .board-heading :is(button, select), #planning-sidebar, .ag-scroll, [data-ag-header], .ag-event, .ag-chip, .activity-row, .collection-view :is(h2, .primary)",
         ),
       )
-        .filter((el) => !el.closest(".selection-bar, .quick-activity") && el.getBoundingClientRect().width)
+        .filter((el) => !el.closest(".selection-bar") && el.getBoundingClientRect().width)
         .map((el, i) => {
           const { x, y } = el.getBoundingClientRect();
           return [
@@ -80,6 +80,7 @@ for (const [width, theme] of [
       await button(page, name).click();
       expect(await places(page)).toEqual(list);
       await page.keyboard.press("Escape");
+      if (name === "New activity") await page.keyboard.press("Escape");
     }
   });
 

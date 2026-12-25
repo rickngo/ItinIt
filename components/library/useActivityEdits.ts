@@ -66,7 +66,7 @@ type Draft = {
 };
 
 export function problemWith(kind: Category, v: Values, changes: Partial<Values> = v): FieldError | undefined {
-  if (!v.title.trim())
+  if (changes.title !== undefined && !v.title.trim())
     return new FieldError("title", kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.");
   const duration = v.duration ? Number(v.duration) : undefined;
   if (

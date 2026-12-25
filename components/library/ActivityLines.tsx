@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Clock3, ExternalLink, Globe, MapPin, StickyNote } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { Clock3, ExternalLink, Globe, MapPin, Shapes, StickyNote } from "lucide-react";
 import { areaLabel, type Category, formatTime } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
 import { DetailLine, DetailWindow, type OpenWindow } from "../ui/windows/DetailLine";
@@ -10,12 +10,14 @@ import { ItemIcon } from "../ui/marks/ItemIcon";
 import { categoryNames } from "../ui/items";
 import { type ActivityDetails, useDetailsDraft } from "./activityDetails";
 import { ActivityField } from "./ActivityFields";
+import { type ActivityType, TypePicker } from "./TypePicker";
 import type { Field } from "./useActivityEdits";
+import { focusNewName } from "../planner/pageFocus";
 
-export type ActivityWindow = "address" | "website" | "kind";
+export type ActivityWindow = "address" | "website" | "type";
 
 export const windowOf = (field?: Field): ActivityWindow | "notes" | undefined =>
-  field === "duration" ? "kind" : field === "url" ? "website" : undefined;
+  field === "duration" ? "type" : field === "url" ? "website" : undefined;
 
 export type LineProps<Name extends string> = {
   details: ActivityDetails;
@@ -53,15 +55,15 @@ export function PolicyLine({ details, window, disabled }: LineProps<"times">) {
   );
 }
 
+type WindowFormProps = { details: ActivityDetails; close: () => void };
+
 function ActivityWindowForm({
   details,
   label,
   close,
   children,
-}: {
-  details: ActivityDetails;
+}: WindowFormProps & {
   label: string;
-  close: () => void;
   children: (field: (name: Field) => ReactNode) => ReactNode;
 }) {
   const draft = useDetailsDraft(details);
@@ -153,36 +155,70 @@ export function WebsiteLine({ details, window, disabled }: LineProps<"website">)
   );
 }
 
-export function KindLine({ details, window, disabled }: LineProps<"kind">) {
+function TypeWindow({
+  details,
+  close,
+  untyped,
+  chose,
+}: WindowFormProps & { untyped: boolean; chose: () => void }) {
+  const draft = useDetailsDraft(details);
+  const { activity, isNew, trip, values } = details;
+  const hotel = values.category === "hotel";
+  const pick = (type: ActivityType) => {
+    if (!draft.commit(false, type)) return;
+    chose();
+    close();
+    if (isNew && !values.title.trim()) focusNewName();
+  };
+  return (
+    <DetailWindow
+      label="Type"
+      dirty={draft.dirty}
+      error={draft.error}
+      errorId={"field-error-" + activity.id}
+      action={isNew || hotel ? null : undefined}
+      besideName={isNew}
+      close={close}
+      done={(_, leaving) => {
+        if (draft.commit(leaving)) close();
+      }}
+    >
+      <TypePicker
+        among={hotel ? ["hotel"] : ["activity", "food"]}
+        chosen={
+          untyped ? undefined : { category: values.category as Category, subcategory: values.subcategory }
+        }
+        pick={pick}
+      />
+      {!isNew && !hotel && (
+        <ActivityField trip={trip} activity={activity} field="duration" edits={draft.source} />
+      )}
+    </DetailWindow>
+  );
+}
+
+export function TypeLine({ details, window, disabled }: LineProps<"type">) {
   const { category, subcategory } = details.values;
-  const hotel = category === "hotel";
-  const label = hotel ? "Kind of stay" : "Kind of activity";
+  const [chosen, setChosen] = useState(false);
+  const untyped = details.isNew && !chosen && !subcategory && category !== "food";
   return (
     <DetailLine
-      label={label}
-      icon={<ItemIcon kind={category as Category} subcategory={subcategory} size={16} />}
-      title={subcategory || "General"}
-      text={hotel ? "Stay" : categoryNames[category as Category]}
-      expanded={window.name === "kind"}
+      label="Type"
+      icon={
+        untyped ? (
+          <Shapes size={16} />
+        ) : (
+          <ItemIcon kind={category as Category} subcategory={subcategory} size={16} />
+        )
+      }
+      title={untyped ? undefined : subcategory || "General"}
+      text={untyped ? undefined : categoryNames[category as Category]}
+      expanded={window.name === "type"}
       disabled={disabled}
-      onOpen={() => window.open("kind")}
+      onOpen={() => window.open("type")}
     >
-      {window.name === "kind" && (
-        <ActivityWindowForm details={details} label={label} close={window.close}>
-          {(field) =>
-            hotel ? (
-              field("subcategory")
-            ) : (
-              <>
-                <div className="fields">
-                  {field("category")}
-                  {field("subcategory")}
-                </div>
-                {field("duration")}
-              </>
-            )
-          }
-        </ActivityWindowForm>
+      {window.name === "type" && (
+        <TypeWindow details={details} close={window.close} untyped={untyped} chose={() => setChosen(true)} />
       )}
     </DetailLine>
   );
@@ -203,6 +239,17 @@ export function NotesLine({ details, window, disabled }: LineProps<"notes">) {
   );
 }
 
+export function IdeaLines(props: LineProps<ActivityWindow | "notes">) {
+  return (
+    <>
+      <TypeLine {...props} />
+      <AddressLine {...props} />
+      <NotesLine {...props} />
+      <WebsiteLine {...props} />
+    </>
+  );
+}
+
 export function HotelLines(props: LineProps<ActivityWindow | "notes" | "times">) {
   return (
     <>
@@ -210,7 +257,7 @@ export function HotelLines(props: LineProps<ActivityWindow | "notes" | "times">)
       <PolicyLine {...props} />
       <NotesLine {...props} />
       <WebsiteLine {...props} />
-      <KindLine {...props} />
+      <TypeLine {...props} />
     </>
   );
 }

@@ -3,10 +3,15 @@ import type { ActivityView } from "./activityRows";
 
 type Scroller = RefObject<HTMLElement | null>;
 
-export function useTopAfter(scroller: Scroller, query: string, filters: ActivityView["filters"]) {
+export function useTopAfter(
+  scroller: Scroller,
+  query: string,
+  filters: ActivityView["filters"],
+  added?: string,
+) {
   useLayoutEffect(() => {
     scroller.current?.scrollTo(0, 0);
-  }, [scroller, query, filters]);
+  }, [scroller, query, filters, added]);
 }
 
 export const focusDetails = () => document.querySelector<HTMLElement>(".activity-panel .detail-box")?.focus();

@@ -169,13 +169,14 @@ test("removing a visit shows at once, and a failure brings it back", async () =>
 test("a new name that fails to save stays, and is never called saved", async () => {
   await open();
   await click("New activity");
-  await user.keyboard("Kyoto gardens");
+  await fill("Name", "Kyoto gardens", await panel());
   failNextSave("The server is full");
-  await click("Add");
+  await click("Save activity");
   await screen.findByText("The server is full");
   await says(state, /^Not saved$/);
-  expect((await field("Activity name")).value).toBe("Kyoto gardens");
-  await click("Retry");
+  expect((await field("Name", await panel())).value).toBe("Kyoto gardens");
+  await click("Save activity");
+  await noPanel();
   await says(state, /^Saved$/);
   expect((await read()).activities.filter((a) => a.name === "Kyoto gardens")).toHaveLength(1);
 });

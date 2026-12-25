@@ -15,7 +15,7 @@ export type ActivityDetails = {
   activity: SavedActivity;
   values: Values;
   change: (changes: Partial<Values>) => void;
-  keepsMistakes: boolean;
+  isNew: boolean;
   wrong?: Field;
 };
 
@@ -24,7 +24,7 @@ export function savedDetails(trip: Trip, activity: SavedActivity, edits: Activit
     trip,
     activity,
     values: edits.values(activity),
-    keepsMistakes: true,
+    isNew: false,
     wrong: edits.draft(activity.id)?.invalid,
     change: (changes) => {
       const { category, ...rest } = changes;
@@ -43,7 +43,7 @@ export function draftDetails(
     trip,
     activity: { ...newRow(trip, draft.id), name: draft.title, regionId: null, kind: draft.category },
     values: itemValues(draft),
-    keepsMistakes: false,
+    isNew: true,
     change: (changes) =>
       revise((item) => ({ ...item, ...valuesToItem({ ...itemValues(item), ...changes }) })),
   };
@@ -64,14 +64,15 @@ export function useDetailsDraft(details?: ActivityDetails) {
     },
     draft: () => ({ invalid: problem?.field ?? details!.wrong }),
   };
-  function commit(leaving: boolean) {
-    if (!details || !Object.keys(changes).length) return true;
-    const wrong = problemWith(details.activity.kind, { ...details.values, ...changes }, changes);
-    if (wrong && !(leaving && details.keepsMistakes)) {
+  function commit(leaving: boolean, last: Partial<Values> = {}) {
+    const all = { ...changes, ...last };
+    if (!details || !Object.keys(all).length) return true;
+    const wrong = problemWith(details.activity.kind, { ...details.values, ...all }, all);
+    if (wrong && !(leaving && !details.isNew)) {
       setProblem(wrong);
       return false;
     }
-    details.change(changes);
+    details.change(all);
     return true;
   }
   return { source, commit, error: problem?.message, dirty: Object.keys(changes).length > 0 };

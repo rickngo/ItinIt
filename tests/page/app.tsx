@@ -227,8 +227,9 @@ export const openRow = async (name: string) =>
   user.click((await row(name)).querySelector<HTMLElement>(".activity-title")!);
 export async function quick(name: string) {
   await click("New activity");
-  await user.keyboard(name + "{Enter}");
-  await gone(() => document.querySelector(".quick-activity"));
+  await fill("Name", name, await panel());
+  await user.keyboard("{Enter}");
+  await noPanel();
 }
 
 type Line =
@@ -238,7 +239,7 @@ type Line =
   | "Booking"
   | "Notes"
   | "Website"
-  | "Kind of activity"
+  | "Type"
   | "Options"
   | "Attending"
   | "Dates"
@@ -246,7 +247,6 @@ type Line =
   | "Arrival and departure"
   | "Staying"
   | "Hotel hours"
-  | "Kind of stay"
   | "From and to"
   | "Kind of transport"
   | "Traveling";
@@ -258,6 +258,8 @@ export async function openLine(name: Line) {
   return waitFor(() => detail() ?? Promise.reject(Error("No window for " + name)));
 }
 export const done = async () => click("Done", detail()!);
+export const chooseType = async (name: string, category = "Activity") =>
+  click(name, within(await openLine("Type")).getByRole("group", { name: category }));
 export const noWindow = () => gone(detail);
 export async function change(name: Line, values: Record<string, string>) {
   const window = await openLine(name);

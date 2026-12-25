@@ -69,6 +69,10 @@ export function ActivityChoices({
     onClose();
     onQuick?.(day, time, name || undefined);
   }
+  function create() {
+    onClose();
+    onAdd?.(day, time, undefined, undefined, name);
+  }
   function plan(id: string) {
     onClose();
     void onMove?.(id, day, time, undefined, "drag");
@@ -101,8 +105,9 @@ export function ActivityChoices({
           onKeyDown={(event) => {
             const first = groups[0]?.activities[0];
             if (event.key !== "Enter" || !name) return;
+            event.preventDefault();
             if (first) plan(first.id);
-            else quick();
+            else create();
           }}
         />
       </label>
@@ -129,20 +134,14 @@ export function ActivityChoices({
         {!groups.length && <p className="shelf-caption">No matching activities.</p>}
       </div>
       <div className="activity-choice-new">
-        <button type="button" aria-label={name ? undefined : "Quick item"} onClick={quick}>
-          <CircleDot size={16} />
-          <span>{name ? `Add “${name}”` : "Quick item"}</span>
-          <small>Itinerary only</small>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            onAdd?.(day, time, undefined, undefined, name);
-          }}
-        >
+        <button type="button" onClick={create}>
           <MapPinPlus size={16} />
-          <span>New activity</span>
+          <span>{name ? `New activity “${name}”` : "New activity"}</span>
+        </button>
+        <button type="button" aria-label="Quick item" onClick={quick}>
+          <CircleDot size={16} />
+          <span>Quick item</span>
+          <small>Itinerary only</small>
         </button>
       </div>
     </div>

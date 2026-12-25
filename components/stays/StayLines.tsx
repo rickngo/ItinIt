@@ -25,7 +25,7 @@ import {
 } from "@/lib/model";
 import { chooseHotel, dropHotel } from "@/lib/planning";
 import type { ActivityDetails } from "../library/activityDetails";
-import { AddressLine, KindLine, policyLabel, PolicyLine, WebsiteLine } from "../library/ActivityLines";
+import { AddressLine, policyLabel, PolicyLine, TypeLine, WebsiteLine } from "../library/ActivityLines";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ChoiceList } from "../ui/fields/ChoiceList";
@@ -139,7 +139,7 @@ export function StayLines(props: StayLinesProps) {
       {details && (
         <>
           <WebsiteLine details={details} window={window} disabled={disabled} />
-          <KindLine details={details} window={window} disabled={disabled} />
+          <TypeLine details={details} window={window} disabled={disabled} />
         </>
       )}
       <div className="detail-actions">

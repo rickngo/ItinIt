@@ -2,23 +2,19 @@ import { FilePen } from "lucide-react";
 import type { Planner } from "../usePlanner";
 
 export function ResumeDraft({ planner }: { planner: Planner }) {
-  const { compact, draftLabel, navigate, paused, resumable, resume, sideOpen, unfinished } = planner;
-  const canResume = Boolean(resumable || (unfinished && !sideOpen));
-  if (compact && !canResume) return null;
-  const label = !resumable
-    ? "Unfinished activity"
-    : paused.length > 1
-      ? paused.length + " unsaved drafts"
-      : "Unsaved " + draftLabel(resumable);
+  const { compact, draftLabel, paused, resumable, resume } = planner;
+  if (compact && !resumable) return null;
+  const label =
+    paused.length > 1 ? paused.length + " unsaved drafts" : resumable && "Unsaved " + draftLabel(resumable);
   return (
     <button
       type="button"
       className="icon resume-draft"
-      style={canResume ? undefined : { visibility: "hidden" }}
+      style={resumable ? undefined : { visibility: "hidden" }}
       aria-label="Resume"
       aria-description={label}
       data-hint={label}
-      onClick={() => (resumable ? resume(resumable) : navigate("activity"))}
+      onClick={() => resumable && resume(resumable)}
     >
       <FilePen size={16} aria-hidden="true" />
     </button>

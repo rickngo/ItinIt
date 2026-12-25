@@ -1,7 +1,6 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react";
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
@@ -35,8 +34,7 @@ import {
   sortChoices,
 } from "./activityRows";
 import { CollectionRow, type InlineEdit } from "./CollectionRow";
-import { focusRow, useTopAfter } from "./listEffects";
-import { QuickActivity } from "./QuickActivity";
+import { useTopAfter } from "./listEffects";
 
 const sizes = {
   name: "minmax(165px,1.7fr)",
@@ -63,6 +61,9 @@ export default function ActivityCollection({
   toggle,
   interestDisabled,
   disabled,
+  recent,
+  dismissRecent,
+  onCreate,
   search,
   layout,
   filters,
@@ -80,13 +81,13 @@ export default function ActivityCollection({
   toggle: (id: string) => void;
   interestDisabled: boolean;
   disabled: boolean;
+  recent: string[];
+  dismissRecent: () => void;
+  onCreate: () => void;
   search: ReactNode;
   layout: ReactNode;
   filters: ReactNode;
 }) {
-  const creating = !!actions.entry;
-  const createButton = useRef<HTMLButtonElement>(null);
-  const [recent, setRecent] = useState<string[]>([]);
   const [editing, setEditing] = useState<InlineEdit>();
   const scroller = useRef<HTMLDivElement>(null);
   const { edits, selected } = actions;
@@ -116,7 +117,7 @@ export default function ActivityCollection({
   const [folded, setFolded] = useState(new Set<string>());
   const [searchFolded, setSearchFolded] = useScoped(JSON.stringify([query, settings.filters]), nothing);
   const searching = !!query.trim() || Object.values(settings.filters ?? {}).some((v) => v.length);
-  useTopAfter(scroller, query, settings.filters);
+  useTopAfter(scroller, query, settings.filters, recent[0]);
   const collapsed = searching ? searchFolded : folded;
   function fold(keys: string[], close: boolean) {
     const next = new Set(collapsed);
@@ -170,33 +171,13 @@ export default function ActivityCollection({
         <CollectionHeading
           title="Activities"
           action="New activity"
-          buttonRef={createButton}
-          disabled={disabled || creating || selection.active}
-          onCreate={() => actions.setEntry({ name: "" })}
+          disabled={disabled || selection.active}
+          onCreate={onCreate}
         >
           <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length} />
         </CollectionHeading>
         <div className="activity-toolbar">
-          {creating ? (
-            <QuickActivity
-              actions={actions}
-              disabled={disabled}
-              cancel={() => {
-                flushSync(() => actions.setEntry());
-                createButton.current?.focus();
-              }}
-              added={(id) => {
-                flushSync(() => {
-                  actions.setEntry();
-                  setRecent((prev) => [id, ...prev]);
-                });
-                scroller.current?.scrollTo(0, 0);
-                focusRow(scroller, id);
-              }}
-            />
-          ) : (
-            search
-          )}
+          {search}
           {filters}
           <GroupMenu
             choices={groupFields
@@ -254,7 +235,7 @@ export default function ActivityCollection({
           <div className="activity-head">
             {visible.map((k) => (
               <div key={k} className={"head-" + k}>
-                {k === "name" && <SelectButton selection={selection} disabled={disabled || creating} />}
+                {k === "name" && <SelectButton selection={selection} disabled={disabled} />}
                 <button aria-label={"Sort by " + headers[k]} onClick={() => sort(k)}>
                   {headers[k]}
                   {order === k &&
@@ -273,7 +254,7 @@ export default function ActivityCollection({
               <div className="recent-heading">
                 <Check size={16} />
                 <h3>Recently added · {pinned.length}</h3>
-                <button className="activity-link" onClick={() => setRecent([])}>
+                <button className="activity-link" onClick={dismissRecent}>
                   Dismiss
                 </button>
               </div>

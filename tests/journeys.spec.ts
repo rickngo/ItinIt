@@ -80,10 +80,12 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
   await open(page);
   await createTrip(page, "Lisbon museums");
   await page.getByRole("button", { name: "New activity", exact: true }).click();
-  await page.getByLabel("Activity name").fill("Tile museum");
-  await page.getByLabel("Activity name").press("Enter");
+  await page.getByRole("button", { name: "Museum", exact: true }).click();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Tile museum");
   await change(page, "Address", { Address: "Rua da Madre de Deus" });
-  await change(page, "Kind of activity", { "Usual duration (min)": "75" });
+  await page.getByRole("button", { name: "Save activity" }).click();
+  await page.locator("aside .idea-card").filter({ hasText: "Tile museum" }).click();
+  await change(page, "Type", { "Usual duration (min)": "75" });
   await page.getByRole("button", { name: "Close panel" }).click();
 
   const idea = page.locator("aside .idea-card").filter({ hasText: "Tile museum" });

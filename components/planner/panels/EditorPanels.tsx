@@ -2,7 +2,7 @@
 
 import { DraftNotice } from "../drafts/DraftNotice";
 import { NewJourneyPanel } from "./NewJourneyPanel";
-import { NewHotelPanel } from "./NewHotelPanel";
+import { NewSavedPanel } from "./NewSavedPanel";
 import { NewStayPanel } from "./NewStayPanel";
 import { NewVisitPanel } from "./NewVisitPanel";
 import { PausedDrafts } from "../drafts/PausedDrafts";
@@ -15,11 +15,11 @@ export function EditorPanels({ planner }: { planner: Planner }) {
     const Panel =
       initial.category === "transport"
         ? NewJourneyPanel
-        : initial.category === "hotel"
-          ? initial.date
+        : !initial.date
+          ? NewSavedPanel
+          : initial.category === "hotel"
             ? NewStayPanel
-            : NewHotelPanel
-          : NewVisitPanel;
+            : NewVisitPanel;
     return (
       <PausedDrafts.Provider
         key={base.id + "/" + initial.id + "/" + editor.serial}

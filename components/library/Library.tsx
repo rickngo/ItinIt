@@ -1,7 +1,6 @@
 "use client";
 
-import { type ReactNode, useRef } from "react";
-import { flushSync } from "react-dom";
+import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
 import {
@@ -30,7 +29,6 @@ import type { HotelOrder } from "./hotelRows";
 import { QuickItemRow } from "./QuickItemRow";
 import { type HotelFilters, hotelFits, libraryLists } from "./libraryLists";
 import { LibraryEntry, type LibraryRow, type Occurrence } from "./LibraryEntry";
-import { QuickActivity } from "./QuickActivity";
 
 export type LibrarySection = "activity" | "hotel" | "transport";
 
@@ -75,6 +73,8 @@ export default function Library({
   onEdit,
   onQuick,
   onAdd,
+  recent,
+  onDismissRecent,
   disabled,
   full,
   colors,
@@ -104,6 +104,8 @@ export default function Library({
   onEdit: (id: string) => void;
   onQuick: () => void;
   onAdd: (kind: Category) => void;
+  recent: string[];
+  onDismissRecent: () => void;
   colors: Palette;
   disabled: boolean;
   full?: boolean;
@@ -120,8 +122,6 @@ export default function Library({
     sortOrder,
   } = remembered;
   const search = (query: string) => remember({ query });
-  const creating = section === "activity" && !!actions.entry;
-  const createButton = useRef<HTMLButtonElement>(null);
   const groupActivities = section === "activity";
   const sidebarTitle = section === "hotel" ? "Stays" : "Activities";
   const rows = groupActivities ? activityRows(trip, entries, interestByActivity) : [];
@@ -264,6 +264,9 @@ export default function Library({
         toggle={onToggleInterest}
         interestDisabled={interestDisabled}
         disabled={disabled}
+        recent={recent}
+        dismissRecent={onDismissRecent}
+        onCreate={() => onAdd("activity")}
         search={searchField}
         layout={layoutToggle}
         filters={filterMenu}
@@ -320,7 +323,7 @@ export default function Library({
             <div popover="auto" id="library-create">
               {(
                 [
-                  ["New activity", () => actions.setEntry({ name: "" })],
+                  ["New activity", () => onAdd("activity")],
                   ["New hotel", () => onAdd("hotel")],
                   ["Add transport", () => onAddJourney()],
                 ] as const
@@ -332,23 +335,8 @@ export default function Library({
             </div>
           )
         }
-        entry={
-          creating && (
-            <QuickActivity
-              actions={actions}
-              disabled={disabled}
-              cancel={() => {
-                flushSync(() => actions.setEntry());
-                createButton.current?.focus();
-              }}
-              added={() => actions.setEntry()}
-            />
-          )
-        }
-        buttonRef={createButton}
-        creating={creating}
         disabled={disabled}
-        onCreate={() => (groupActivities ? actions.setEntry({ name: "" }) : onAddStay())}
+        onCreate={() => (groupActivities ? onAdd("activity") : onAddStay())}
       />
       <div className="idea-list view-list">
         {unplanned.length > 0 && (
