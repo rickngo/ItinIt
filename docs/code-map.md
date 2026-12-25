@@ -60,6 +60,7 @@ The three largest folders are grouped:
 | agenda/cards | The cards of visits and parent activities |
 | agenda/controls | The toolbar, the date in view and View settings |
 | agenda/dragging | Moving and resizing by mouse, finger and keyboard |
+| agenda/motion | Showing which plans moved or changed |
 | agenda/scrolling | Which day and hour are in view |
 | agenda/separatePlans | Separate plans on the calendar |
 | ui/hooks | Listening for keys and presses, timers, measuring, loading, and what is kept on the device |

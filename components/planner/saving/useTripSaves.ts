@@ -22,6 +22,7 @@ import {
 import { changeReview } from "../../selection/changeReview";
 import type { TripsStore } from "../../trips/useTrips";
 import { useEditQuestions } from "../dialogs/EditQuestions";
+import type { OwnEdit } from "../../agenda/motion/changedPlans";
 import { usePersonalHistory } from "./Recovery";
 import type { Overlay } from "../dialogs/overlay";
 import { EarlierEditError, useSaveQueue } from "./useSaveQueue";
@@ -71,6 +72,7 @@ export function useTripSaves({
   identity?: string;
   starting: () => void;
 }) {
+  const [ownEdit, setOwnEdit] = useState<OwnEdit>();
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
   const { asking, ask, answer } = useEditQuestions();
   const [clash, setClash] = useState<{ theirs: string[]; resolve: (choice?: "mine" | "theirs") => void }>();
@@ -94,20 +96,24 @@ export function useTripSaves({
     const saving = saves.run(trip.id, write, background, plan);
     setFailedEdit(null);
     starting();
-    const shown = () => {
+    const shown = (trip: Trip) => {
+      setOwnEdit({ trip, kind: options.recovery ? "returned" : "edited" });
       if (step) history.record(step);
       options.afterShown?.();
     };
     if (editor) panels.send(editor);
-    if (plan) shown();
+    if (plan) shown(plan);
     try {
       const saved = await saving;
       failed.current.delete(editName({ base, next }));
-      if (!plan) shown();
+      if (!plan) shown(saved.trip);
       return saved.trip;
     } catch (e) {
       if (!(e instanceof EarlierEditError)) {
-        if (plan) restoreHistory();
+        if (plan) {
+          restoreHistory();
+          setOwnEdit({ trip: store.latest(trip.id) ?? trip, kind: "returned" });
+        }
         if (!create && !traveler) failed.current.set(editName({ base, next }), { base, next });
       }
       if (editor) panels.bringBack(editor);
@@ -195,6 +201,17 @@ export function useTripSaves({
   const skipParentWarning = async () =>
     store.keepSettings(await saveAccountSettings({ skipParentWarning: true }));
 
-  return { persist, repeated, settle, commitEdit, asking, answer, skipParentWarning, clash, failedEdit };
+  return {
+    persist,
+    repeated,
+    settle,
+    commitEdit,
+    asking,
+    answer,
+    skipParentWarning,
+    clash,
+    failedEdit,
+    ownEdit,
+  };
 }
 export type TripSaves = ReturnType<typeof useTripSaves>;

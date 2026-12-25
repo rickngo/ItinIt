@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useExpandingCardNames } from "../../ui/marks/ExpandingNames";
+import { PlanMotion } from "../motion/PlanMotion";
 import type { AgendaState } from "../useAgenda";
 
 type Scroll = {
@@ -41,6 +42,9 @@ export function AgendaBoard({
     stopPaging,
     swallowTap,
     trip,
+    items,
+    travelerId,
+    ownEdit,
   } = agenda;
   return (
     <section
@@ -98,6 +102,7 @@ export function AgendaBoard({
         <div className="ag-ghost-card" />
       </div>
       {cardNames.window}
+      <PlanMotion trip={trip} items={items} travelerId={travelerId} ownEdit={ownEdit} board={scrollRef} />
     </section>
   );
 }

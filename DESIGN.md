@@ -99,7 +99,7 @@ Let the user complete a common task without configuring the workspace. Use one-s
 
 ## Elevation & Depth
 
-Use thin dividers and changes of surface color. Keep the grid flat. Reserve raised surfaces for menus, pickers and the details panel. Use a visible focus ring and distinct selected state in every theme. Limit motion to showing an interaction’s result and respect reduced motion. Controls that only show on hover in free time wait 0.1 seconds and then fade in quickly. Taps and the keyboard show them at once.
+Use thin dividers and changes of surface color. Keep the grid flat. Reserve raised surfaces for menus, pickers and the details panel. Use a visible focus ring and distinct selected state in every theme. Limit motion to showing an interaction’s result and respect reduced motion. On the calendar, [a plan that was added, moved or changed by a friend](components/agenda/motion/PlanMotion.tsx) turns a stronger shade of its own color and fades back. In Calm it only gets a ring, so that its text keeps its contrast. What Undo, Redo or a failed save puts back glides there first. Never use another animation for the same thing. Controls that only show on hover in free time wait 0.1 seconds and then fade in quickly. Taps and the keyboard show them at once.
 
 ## Shapes
 
