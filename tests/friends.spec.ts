@@ -1,4 +1,6 @@
 import { expect, type Page } from "@playwright/test";
+import { newRow } from "../lib/model";
+import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { account, copyTrip, open, read, test, write } from "./app";
 import { invite, rpc } from "./cloudFixture";
@@ -31,4 +33,29 @@ test("a friend's change and an invitation never move the calendar, also not unde
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByText("“Porto” is now in My trips")).toBeVisible();
   expect(await page.locator(".ag-scroll").boundingBox()).toEqual(calendar);
+});
+
+test("a line follows every name when a friend chooses who they are", async ({ page }) => {
+  await open(page);
+  const owner = account(page) + 500_000;
+  const copy = copyTrip(sampleTrip);
+  const trip = addTravelers(
+    copy,
+    ["Alexis", "Amy"].map((name) => ({ ...newRow(copy), name })),
+  );
+  await rpc(owner, "save_trip", trip, null);
+  await invite(owner, trip.id, account(page));
+  await page.goto("/trips/" + trip.id);
+  const names = page
+    .getByRole("dialog", { name: "Which traveler are you?" })
+    .locator(".traveler-choices button");
+  await expect(names.first()).toBeVisible();
+  const lines = await names.evaluateAll((all) =>
+    all.map((name) => {
+      const { borderBottomStyle, borderBottomWidth, borderTopWidth } = getComputedStyle(name);
+      return [borderTopWidth, borderBottomWidth, borderBottomStyle].join(" ");
+    }),
+  );
+  expect(lines.length).toBeGreaterThan(1);
+  expect(new Set(lines)).toEqual(new Set(["0px 1px solid"]));
 });

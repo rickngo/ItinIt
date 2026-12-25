@@ -11,6 +11,7 @@ import {
 } from "../../lib/model";
 import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { timeZoneNames } from "../../lib/timeZones";
 import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
 import { allApart, copyTrip, plan } from "../trips";
 
@@ -421,4 +422,22 @@ test("the database refuses what the app would not open", async () => {
     await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
   }
   expect(await row(owner, id)).toMatchObject({ revision, trip });
+});
+
+test("the database takes every time zone the app offers", async () => {
+  const { id } = await shared();
+  const { trip, revision } = await row(owner, id);
+  const plain = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId && !v.route)!;
+  const names = timeZoneNames();
+  expect(names).toContain("GMT+0");
+  const visits = names.map((zone) => ({
+    ...plain,
+    ...newRow(trip),
+    bookings: [],
+    time: { ...plain.time, end: { ...plain.time.end, zone } },
+  }));
+  const next = { ...trip, visits: [...trip.visits, ...visits] };
+  validateTrip(structuredClone(next));
+  await rpc(owner, "save_trip", next, revision);
+  expect((await row(owner, id)).trip.visits).toHaveLength(next.visits.length);
 });

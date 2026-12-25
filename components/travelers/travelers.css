@@ -78,7 +78,7 @@
   text-align: left;
   background: transparent;
   color: var(--action);
-  border: 0;
+  border-width: 0 0 1px;
 }
 .traveler-choices button:hover,
 .traveler-choices button:focus-visible {
