@@ -4,11 +4,12 @@ Only what is still open. Take an item out when it is built.
 
 ## To fix
 
-- Light or dark should follow the device until somebody chooses. The first sign-in stores what the device showed at that moment, so it stops following.
+- When a friend deletes a trip while you are offline, coming back shows only **No trips yet**. It should say that the trip was deleted.
+- Opening another trip’s address while offline shows the last opened trip, the only one kept on the device, without saying so.
+- View links have no offline copy, so reloading one offline shows the browser’s own page.
 
 ## Waiting for a decision
 
-- Sort saved hotels from A to Z at first, like activities. They start in the order they were saved.
 - Show who is editing an activity, without locking it.
 - Give a trip a cost total.
 - Add a map beside the agenda, with numbered stops and grouping by area, hidden by default. The provider is open.
@@ -24,6 +25,7 @@ Only what is still open. Take an item out when it is built.
 - Notifications outside the app, such as for cancellation deadlines.
 - Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, and sharing links for one traveler.
 - More filters for research details, once a map is designed.
+- Let the database refuse the last kinds of damage that only the app checks, such as an address that is empty instead of left out. The app never writes them, so only somebody who may edit the trip could, outside the app.
 
 ## The live site
 

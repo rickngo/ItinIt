@@ -46,7 +46,7 @@ export type LibraryMemory = {
 
 const initial: LibraryMemory = {
   activities: {},
-  hotelOrder: "saved",
+  hotelOrder: "name",
   hotelsDescending: false,
   query: "",
   hotels: { region: [], category: [] },

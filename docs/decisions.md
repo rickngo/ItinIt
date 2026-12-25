@@ -12,6 +12,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Nothing gets lost.** What somebody typed survives a failed save, a closed panel and a friend's edit. Undo covers only your own changes in the open page.
 - **Desktop first for planning, the phone for the trip itself.** The phone is for checking what comes next, finding the way and small changes. It has [its own layout](../DESIGN.md#phones).
 - **What works today stays** unless Rick agrees to remove it.
+- **Lists start sorted from A to Z, and light or dark follows the device,** until somebody chooses otherwise, so that nothing depends on the order things were saved.
 - **No photos of destinations in the planner.** Dates, times and activities come first.
 - **Categories are fixed.** Travelers can't add their own. Temples, castles and other heritage are Sightseeing. Custom ways to travel are allowed.
 - **Places have two flexible levels, Region and Subregion.** Not country, city and district. Never guess the order of a trip from its regions.

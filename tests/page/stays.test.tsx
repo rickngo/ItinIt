@@ -312,6 +312,15 @@ test("Departure goes to the calendar", async () => {
   await screen.findByRole("region", { name: /daily agenda/ });
 });
 
+test("saved hotels start sorted from A to Z", async () => {
+  const t = structuredClone(bare);
+  const hotel = t.activities.find((a) => a.kind === "hotel")!;
+  for (const name of ["River House", "Inn", "Garden"]) t.activities.push({ ...hotel, ...newRow(t), name });
+  await start(t);
+  const names = [...document.querySelectorAll(".hotel-name")].map((name) => name.textContent);
+  expect(names).toEqual(["Garden", "Hana House", "Inn", "River House"]);
+});
+
 test("saved hotels can be grouped, searched and compared together for one stay", async () => {
   const t = manyRegions(bare);
   const hotel = t.activities.find((a) => a.kind === "hotel")!;

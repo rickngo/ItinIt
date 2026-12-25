@@ -3,10 +3,10 @@ import { type HotelStay, type SavedActivity, stayOptions } from "@/lib/model";
 import { compare } from "./activityRows";
 
 export const hotelOrders = [
-  { value: "saved", label: "Saved order" },
   { value: "name", label: "Name" },
   { value: "price", label: "Price" },
   { value: "area", label: "Subregion" },
+  { value: "saved", label: "Saved order" },
 ] as const satisfies { value: string; label: string }[];
 export type HotelOrder = (typeof hotelOrders)[number]["value"];
 export type HotelRow = { a: SavedActivity; regionName: string; stays: HotelStay[] };

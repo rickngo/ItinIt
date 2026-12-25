@@ -169,7 +169,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 
 | | What must always work | Proved by |
 |---|---|---|
-| 11.1 | Search, filters, sorting and grouping give the right rows. Missing values come last. | Rule |
+| 11.1 | Search, filters, sorting and grouping give the right rows. Missing values come last. Lists start sorted from A to Z. | Rule, page |
 | 11.2 | Search and filters stay when switching tabs. A new activity stays visible even if it doesn’t match. | Page |
 | 11.3 | Select all takes only what is shown. Closed groups and hidden rows are left out. | Page |
 | 11.4 | Interest shows the right hearts and names, the same in the row and the panel. | Page |
@@ -214,7 +214,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 14.4 | Every icon has a name, and shows it on hover and keyboard focus without moving anything. | Browser |
 | 14.5 | Shortened names expand where they are. | Browser |
 | 14.6 | The same thing looks the same everywhere: the Booked mark, toggles, category colors, written times, toolbar icons and panel width. | Browser |
-| 14.7 | A new device starts in its own light or dark. | Page |
+| 14.7 | A new device starts in its own light or dark, and follows it until somebody chooses. | Page |
 
 ## 15. The browser itself
 

@@ -19,4 +19,5 @@ function useMedia(query: string) {
 
 export const useTouchOnly = () => useMedia("(hover: none)");
 export const usePhone = () => useMedia(phoneQuery);
+export const useDarkDevice = () => useMedia("(prefers-color-scheme: dark)");
 export const useWide = () => useMedia("(min-width: 851px)");

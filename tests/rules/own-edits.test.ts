@@ -54,3 +54,16 @@ test("the same addition has one name each time, and another addition has its own
   expect(editName(add("Lantern shop"))).toBe(editName(add("Lantern shop")));
   expect(editName(add("Lantern shop"))).not.toBe(editName(add("Lantern shops")));
 });
+
+test("trip details have a name of their own, and follow the traveler’s own earlier ones", () => {
+  const titled = (title: string) => ({ base: sampleTrip, next: { ...sampleTrip, title } });
+  expect(editName(titled("Spring trip"))).not.toBe(editName(titled("Kyoto with friends")));
+  const latest = titled("Spring trip").next;
+  const own = afterOwnEdits(
+    titled("Kyoto with friends"),
+    latest,
+    new Set(sentVersions(titled("Spring trip"))),
+  )!;
+  expect(mergeEdit(own.base, own.next, latest).title).toBe("Kyoto with friends");
+  expect(afterOwnEdits(titled("Kyoto with friends"), latest, new Set())).toBeUndefined();
+});

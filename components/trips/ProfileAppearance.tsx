@@ -14,12 +14,12 @@ export function ProfileAppearance({
   appearance: ReturnType<typeof useAppearance>;
   saved: (settings: AccountSettings) => void;
 }) {
-  const { design, dark, illustration, unsaved, change } = appearance;
+  const { design, dark, illustration, chosen, unsaved, change } = appearance;
   const [failed, setFailed] = useState(false);
   const last = useRef(Promise.resolve());
   function choose(update: Look = {}) {
     if (Object.keys(update).length) change(update);
-    const look = { design, dark, illustration, ...update };
+    const look = { ...chosen, ...update };
     last.current = last.current.then(() =>
       saveAccountSettings(look).then(
         (settings) => {

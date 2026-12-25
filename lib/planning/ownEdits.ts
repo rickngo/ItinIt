@@ -1,9 +1,12 @@
 import { type Collection, collections, type Trip, validateTrip } from "../model";
+import { tripDetailKeys } from "./clocks";
 import { type RecordRow, changedRecords, sameRecord, stable } from "./records";
 
 export type Edit = { base: Trip; next: Trip };
 
 const version = (row: RecordRow) => stable({ ...row, revision: 0 });
+const detailVersion = (trip: Trip, key: (typeof tripDetailKeys)[number]) => stable([key, trip[key]]);
+const changedDetails = ({ base, next }: Edit) => tripDetailKeys.filter((key) => base[key] !== next[key]);
 
 function changedRows({ base, next }: Edit) {
   return collections.flatMap((key) =>
@@ -16,21 +19,24 @@ function changedRows({ base, next }: Edit) {
   );
 }
 
-export const sentVersions = (edit: Edit) =>
-  changedRows(edit).flatMap(({ after }) => (after ? [version(after)] : []));
+export const sentVersions = (edit: Edit) => [
+  ...changedDetails(edit).map((key) => detailVersion(edit.next, key)),
+  ...changedRows(edit).flatMap(({ after }) => (after ? [version(after)] : [])),
+];
 
 const idsIn = (text: string) => [...text.matchAll(/"id":("[^"]+")/g)].map(([, id]) => id!);
 
 /** Making the same edit twice gives new records other IDs, so those are left out. */
 export function editName(edit: Edit) {
-  const text = stable(
+  const text = stable([
+    changedDetails(edit).map((key) => [key, edit.base[key], edit.next[key]]),
     changedRows(edit).map(({ key, id, before, after }) => [
       key,
       { id },
       before,
       after && { ...after, revision: 0 },
     ]),
-  );
+  ]);
   const known = new Set(idsIn(stable(edit.base)));
   const added = [...new Set(idsIn(text))].filter((id) => !known.has(id));
   return added.reduce((name, id, i) => name.replaceAll(id, '"new ' + i + '"'), text);
@@ -51,12 +57,12 @@ export function afterOwnEdits(
   sent: ReadonlySet<string>,
 ): Edit | undefined {
   const edit = { base: structuredClone(base), next: structuredClone(next) };
-  const followed: RecordRow[] = [];
+  let followed = false;
   function follow(key: Collection, theirs: RecordRow) {
     const [before, after] = [edit.base, edit.next].map((trip) => trip[key] as RecordRow[]);
     const old = before!.findIndex((row) => row.id === theirs.id);
     if (!sent.has(version(theirs)) || (old >= 0 && sameRecord(before![old]!, theirs))) return;
-    followed.push(theirs);
+    followed = true;
     const mine = after!.findIndex((row) => row.id === theirs.id);
     if (mine >= 0)
       after![mine] =
@@ -67,8 +73,14 @@ export function afterOwnEdits(
     if (old >= 0) before![old] = theirs;
     else before!.push(theirs);
   }
+  for (const key of tripDetailKeys) {
+    if (base[key] === latest[key] || !sent.has(detailVersion(latest, key))) continue;
+    followed = true;
+    if (base[key] === next[key]) edit.next[key] = latest[key];
+    edit.base[key] = latest[key];
+  }
   for (const key of collections) for (const row of latest[key]) follow(key, row);
-  if (!followed.length) return;
+  if (!followed) return;
   try {
     validateTrip(edit.base);
     validateTrip(edit.next);

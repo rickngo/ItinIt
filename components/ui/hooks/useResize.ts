@@ -1,5 +1,12 @@
 import { type RefObject, useEffectEvent, useLayoutEffect } from "react";
 
+export function watchSize(elements: Iterable<Element>, changed: () => void) {
+  // eslint-disable-next-line no-restricted-globals -- This is the shared one.
+  const observer = new ResizeObserver(changed);
+  for (const element of elements) observer.observe(element);
+  return () => observer.disconnect();
+}
+
 export function useResize<T extends HTMLElement>(
   ref: RefObject<T | null>,
   measure: (element: T) => void,
@@ -10,8 +17,6 @@ export function useResize<T extends HTMLElement>(
     const element = ref.current;
     if (!element) return;
     changed(element);
-    const observer = new ResizeObserver(() => changed(element));
-    observer.observe(element);
-    return () => observer.disconnect();
+    return watchSize([element], () => changed(element));
   }, [ref, again]);
 }

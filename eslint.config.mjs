@@ -96,6 +96,10 @@ export default defineConfig([
           message: timer,
         },
         {
+          selector: "CallExpression[callee.name='start'] > Literal.arguments[value=0]",
+          message: timer,
+        },
+        {
           selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
           message: "Use data-hint, which shows on hover and focus.",
         },
@@ -142,6 +146,7 @@ export default defineConfig([
           message: "A browser can block it. Use lib/storage, which copes with that.",
         })),
         ...timers.map((name) => ({ name, message: timer })),
+        { name: "ResizeObserver", message: "Use useResize or watchSize." },
       ],
       "no-restricted-properties": [
         "error",

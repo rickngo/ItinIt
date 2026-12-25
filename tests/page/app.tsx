@@ -89,10 +89,14 @@ export async function open(trip: Trip = sampleTrip) {
   await reload();
 }
 
+/** React runs effects a moment after drawing, but always before it draws anything else. */
+const finishDrawing = () => render(null).unmount();
+
 export async function reload() {
   await saved();
   await load();
   await screen.findByRole("heading", { name: person.trip!.title });
+  finishDrawing();
 }
 
 type Name = string | RegExp;

@@ -3,15 +3,12 @@ import { isCalendarDate } from "@/lib/model";
 import { parseStored, record } from "@/lib/storage";
 import type { LibrarySection } from "../../library/Library";
 import { usePhone } from "../../ui/hooks/useMedia";
+import { watchSize } from "../../ui/hooks/useResize";
 import { useScoped } from "../../ui/hooks/useScoped";
 import { useStored } from "../../ui/hooks/useStored";
 import { libraryWidth, navigation, railWidth, timeGutter } from "./workspaceLayout";
 
-function watchPage(changed: () => void) {
-  const observer = new ResizeObserver(changed);
-  observer.observe(document.documentElement);
-  return () => observer.disconnect();
-}
+const watchPage = (changed: () => void) => watchSize([document.documentElement], changed);
 
 export function useWorkspaceLayout() {
   const phone = usePhone();

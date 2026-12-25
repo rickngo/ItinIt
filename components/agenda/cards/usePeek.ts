@@ -1,5 +1,6 @@
 import { type PointerEvent, useCallback, useRef, useState } from "react";
 import { useEscape, useOutsidePress } from "../../ui/hooks/useListener";
+import { watchSize } from "../../ui/hooks/useResize";
 import { useTimer } from "../../ui/hooks/useTimer";
 import { useLiftScroll } from "../dragging/useLiftScroll";
 
@@ -33,11 +34,10 @@ export function usePeek({
     const content = node.firstElementChild as HTMLElement;
     const measure = () => setMeasured(content.offsetHeight);
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(content);
+    const stop = watchSize([content], measure);
     return () => {
       heading.current = null;
-      observer.disconnect();
+      stop();
     };
   }, []);
 

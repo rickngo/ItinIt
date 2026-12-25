@@ -94,7 +94,10 @@ async function writeCloud(method: "POST" | "PATCH", body: unknown): Promise<Clou
     throw new ConnectionError({ cause });
   });
   // A server that is down answers with a page instead.
-  const result: unknown = await response.json().catch(() => ({}));
+  const result: unknown = await response.json().catch((cause: unknown) => {
+    if (cause instanceof SyntaxError) return {};
+    throw new ConnectionError({ cause });
+  });
   const problem = refusal.safeParse(result).data?.error;
   if (response.status === 403 && method === "POST") throw new TripAccessError();
   if (response.status === 409) throw new CloudConflictError(method === "PATCH" ? problem : undefined);

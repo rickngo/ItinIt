@@ -1,6 +1,7 @@
 import { type MouseEvent, type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { onPhone, readableDays, timeGutter } from "../../planner/layout/workspaceLayout";
 import { dayHeaders, dayVisible, nearestDay, panelCover } from "./agendaViewport";
+import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaPlan } from "../useAgendaPlan";
 
 export function useAgendaScroll(
@@ -123,15 +124,19 @@ export function useAgendaScroll(
       update();
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    if (pinned.current) observer.observe(pinned.current);
-    box.querySelectorAll(".ag-anytime,.ag-clocks").forEach((row) => observer.observe(row));
-    const surface = box.firstElementChild;
-    if (surface) observer.observe(surface);
+    const parts = [
+      box,
+      pinned.current,
+      box.firstElementChild,
+      ...box.querySelectorAll(".ag-anytime,.ag-clocks"),
+    ];
+    const stop = watchSize(
+      parts.filter((part) => part !== null),
+      measure,
+    );
     box.addEventListener("scroll", update, { passive: true });
     return () => {
-      observer.disconnect();
+      stop();
       box.removeEventListener("scroll", update);
     };
   }, [

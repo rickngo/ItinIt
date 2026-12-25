@@ -1,4 +1,5 @@
 import { type RefObject, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaPlan } from "../useAgendaPlan";
 
 const sections = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>("[data-ag-section]")];
@@ -31,9 +32,7 @@ export function useTripListScroll(plan: AgendaPlan, scrollRef: RefObject<HTMLDiv
     };
     measure();
     open(box);
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    return () => observer.disconnect();
+    return watchSize([box], measure);
   }, [scrollRef]);
 
   const shown = useRef(reveal);

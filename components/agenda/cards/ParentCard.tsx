@@ -151,7 +151,7 @@ export function ParentCard({
     </div>
   );
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- Its Add button does the same.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- The button with its name does the same.
     <article
       data-ag-entry={item.id}
       data-minute={start}

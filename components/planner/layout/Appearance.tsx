@@ -2,34 +2,33 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useState, useSyncE
 import { type Design, designs } from "@/lib/accountSettings";
 import type { Account } from "@/lib/cloud";
 import { useListener } from "../../ui/hooks/useListener";
-import { keepStored, readStored } from "@/lib/storage";
+import { useDarkDevice } from "../../ui/hooks/useMedia";
+import { eraseStored, keepStored, readStored } from "@/lib/storage";
 
-type Preferences = { design: Design; dark: boolean; illustration: boolean };
+type Preferences = { design: Design; dark?: boolean; illustration: boolean };
 const keys = {
   design: "itinit.design",
-  dark: "itinit.appearance",
+  dark: "itinit.color-mode",
   illustration: "itinit.illustration",
 };
 const initial: Preferences = {
   design: "daybreak",
-  dark: false,
   illustration: true,
 };
 
 function readAppearance(): Preferences {
-  const systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
   const mode = readStored(keys.dark);
   const design = readStored(keys.design);
   return {
     design: design && Object.hasOwn(designs, design) ? (design as Design) : initial.design,
-    dark: mode === "dark" || (mode !== "light" && systemDark),
+    dark: mode ? mode === "dark" : undefined,
     illustration: readStored(keys.illustration) !== "hidden",
   };
 }
 
 const keepOnDevice = ({ design, dark, illustration }: Preferences) =>
   keepStored(keys.design, design) &&
-  keepStored(keys.dark, dark ? "dark" : "light") &&
+  (dark === undefined ? eraseStored(keys.dark) : keepStored(keys.dark, dark ? "dark" : "light")) &&
   keepStored(keys.illustration, illustration ? "shown" : "hidden");
 
 const never = () => () => {};
@@ -43,16 +42,18 @@ export function useAppearance(account: Account | null) {
     () => false,
   );
   const value = useMemo(() => chosen ?? (onDevice ? readAppearance() : initial), [chosen, onDevice]);
+  const deviceDark = useDarkDevice();
+  const dark = value.dark ?? deviceDark;
   const [unsaved, setUnsaved] = useState(false);
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = value.dark ? "dark" : "light";
+    root.dataset.theme = dark ? "dark" : "light";
     root.dataset.design = value.design;
     return () => {
       delete root.dataset.theme;
       delete root.dataset.design;
     };
-  }, [value.design, value.dark]);
+  }, [value.design, dark]);
 
   useListener("window", "storage", (e) => {
     if (!unsaved && (e.key === null || Object.values(keys).includes(e.key))) setValue(readAppearance());
@@ -75,5 +76,5 @@ export function useAppearance(account: Account | null) {
     setValue(next);
     setUnsaved(!keepOnDevice(next));
   }
-  return { ...value, unsaved, change };
+  return { ...value, dark, chosen: value, unsaved, change };
 }

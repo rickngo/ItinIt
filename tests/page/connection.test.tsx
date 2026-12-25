@@ -1,8 +1,9 @@
 import { expect, test, vi } from "vitest";
 import { agendaItems } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { rpc } from "../cloudFixture";
+import { row as cloudRow, rpc } from "../cloudFixture";
 import {
+  act,
   button,
   card,
   change,
@@ -32,6 +33,7 @@ import {
 } from "./app";
 
 const [monday, thursday] = ["2027-04-05", "2027-04-08"];
+const noDialog = () => gone(() => document.querySelector("dialog[open]"));
 const alert = () => within(screen.getByRole("main")).queryByRole("alert");
 const noConnection = () => Promise.reject(new TypeError("Failed to fetch"));
 const cutOff = (path: string) => intercept((asked) => (asked === path ? noConnection() : undefined));
@@ -195,4 +197,68 @@ test("a view link gives up on a database that never answers, and speaks to its v
   await screen.findByRole("heading", { name: "The itinerary didn’t load" });
   await button("Try again");
   vi.restoreAllMocks();
+});
+
+async function rename(title: string) {
+  const form = await dialog();
+  await fill(/^Trip name/, title, form);
+  await click("Save changes", form);
+}
+
+test("a new trip name after a failed one is the one that is saved", async () => {
+  await open();
+  await click("Edit trip");
+  cutOff("/api/trips");
+  await rename("Spring trip");
+  await says(() => document.querySelector("dialog[open]"), /Couldn’t connect/);
+  intercept();
+  await rename("Kyoto with friends");
+  await noDialog();
+  expect((await read()).title).toBe("Kyoto with friends");
+});
+
+test("a trip name that arrived without an answer can be saved again or changed, without a question", async () => {
+  await open();
+  for (const again of ["Spring trip", "Kyoto with friends"]) {
+    await click("Edit trip");
+    loseAnswer("/api/trips");
+    await rename("Spring trip");
+    await says(() => document.querySelector("dialog[open]"), /Couldn’t connect/);
+    await rename(again);
+    await noDialog();
+    expect((await read()).title).toBe(again);
+  }
+});
+
+test("a change keeps its Retry when a friend changed the same thing and the connection fails again", async () => {
+  await open();
+  cutOff("/api/trips");
+  await note("Morning coffee", "By the window");
+  await says(alert, "Couldn’t change Morning coffee.");
+  const { trip, revision } = await cloudRow(person.n, person.id);
+  const { id } = agendaItems(trip).find((item) => item.title === "Morning coffee")!;
+  const visits = trip.visits.map((v) => (v.id === id ? { ...v, notes: "From a friend" } : v));
+  await act(() => rpc(person.n, "save_trip", { ...trip, visits }, revision));
+  await act(() => void window.dispatchEvent(new Event("focus")));
+  await screen.findByText("From a friend");
+  await click("Retry");
+  await says(alert, "Couldn’t change Morning coffee.");
+  expect(closing()).toBe(true);
+  intercept();
+  await click("Retry");
+  await click("Keep mine");
+  await gone(alert);
+  await waitFor(async () => expect(await notesOf("Morning coffee")).toBe("By the window"));
+});
+
+test("an answer that stops halfway counts as a lost connection", async () => {
+  await open();
+  intercept((asked) => {
+    if (asked !== "/api/trips") return;
+    const body = new ReadableStream({ start: (stream) => stream.error(new TypeError("Failed to fetch")) });
+    return Promise.resolve(new Response(body));
+  });
+  await note("Morning coffee", "By the window");
+  await says(alert, "Couldn’t change Morning coffee. Check your connection.");
+  intercept();
 });

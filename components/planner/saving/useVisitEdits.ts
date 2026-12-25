@@ -151,11 +151,11 @@ export function useVisitEdits({
     } catch (e) {
       if (!progress.seen) throw e;
       if (e instanceof TripAccessError) reopen?.();
-      report("change " + name, e, () =>
+      const retry: Retry = () =>
         keepChange(next, base, { name, reveal, saved: finish }).catch((again: unknown) =>
-          report("change " + name, again),
-        ),
-      );
+          report("change " + name, again, retry),
+        );
+      report("change " + name, e, retry);
     } finally {
       setKeeping(false);
     }
