@@ -2,10 +2,17 @@
 
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CalendarDays, CircleDot, MapPinPlus, Search } from "lucide-react";
-import { type AgendaItem, formatDate, type SavedActivity, savedActivities, type Trip } from "@/lib/model";
+import {
+  type AgendaItem,
+  formatDate,
+  type SavedActivity,
+  savedActivities,
+  type Trip,
+  clockLabel,
+  minuteTime,
+} from "@/lib/model";
 import { categoryColor, colorStyle } from "../../ui/marks/CategoryColors";
 import { ItemIcon } from "../../ui/marks/ItemIcon";
-import { clockLabel, minuteTime } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 
 type Group = { name: string; activities: SavedActivity[] };

@@ -1,9 +1,9 @@
 "use client";
 
 import { UserPlus } from "lucide-react";
-import { fitsSplit, localEndpoint, newRow, pathFor, timeOverlaps } from "@/lib/model";
+import { fitsSplit, localEndpoint, newRow, pathFor, periodLabel, timeOverlaps } from "@/lib/model";
 import { affectedVisits, planSeparately, type VisitAction } from "@/lib/planning";
-import { GuestEntry, People, PeriodFields, periodLabel, PlanDialog } from "./SplitParts";
+import { GuestEntry, People, PeriodFields, PlanDialog } from "./SplitParts";
 import type { SplitFormState } from "./useSplitForm";
 
 const actions = {

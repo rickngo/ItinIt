@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import {
   agendaScale,
   dayGaps,
-  rangeLabel,
   type Span,
   splitSpans,
   transportSpans,
@@ -12,6 +11,7 @@ import {
   isTimed,
   makeRange,
   newRow,
+  rangeLabel,
   ticketEndpoint,
   timeMinutes,
   type Trip,

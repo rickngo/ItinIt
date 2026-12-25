@@ -420,6 +420,18 @@ test("separate plans move by their edge or free time, also while open, and carry
   );
 });
 
+test("the line that resizes separate plans stays at their left edge, away from what is in free time", async ({
+  page,
+}) => {
+  await open(page, resizeSplit(apart, apart.splits[0].id, "12:00"));
+  const handle = button(page, "Resize separate plans");
+  await handle.scrollIntoViewIfNeeded();
+  const edge = (await page.locator(".ag-split > .ag-split-edge").boundingBox())!;
+  const line = (await handle.boundingBox())!;
+  expect(line.x).toBeGreaterThanOrEqual(edge.x);
+  expect(line.x + line.width).toBeLessThanOrEqual(edge.x + edge.width);
+});
+
 test("a press on free time in separate plans adds an activity there, for that side only", async ({
   page,
 }) => {

@@ -1,10 +1,18 @@
 "use client";
 
 import { X } from "lucide-react";
-import { clockFields, formatDate, formatTime, localEndpoint, type Path, travelerNames } from "@/lib/model";
+import {
+  clockFields,
+  formatDate,
+  formatTime,
+  localEndpoint,
+  type Path,
+  travelerNames,
+  rangeLabel,
+} from "@/lib/model";
 import { Avatar } from "../../ui/marks/Avatar";
 import { SplitDown } from "../../ui/marks/toolIcons";
-import { rangeLabel, type SplitSpan } from "../agendaLayout";
+import type { SplitSpan } from "../agendaLayout";
 import { Initials } from "../cards/Initials";
 import type { AgendaState } from "../useAgenda";
 

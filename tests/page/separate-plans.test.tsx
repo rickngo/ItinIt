@@ -127,7 +127,7 @@ test("each group sees its own day, and Everyone shows all of it without changing
   await openPlans();
   await click("Activities in Plan A");
   const inside = await screen.findByRole("group", { name: "Activities in Plan A" });
-  expect(inside.textContent).toMatch(/Riverside walk.*10:00 AM – 11:00 AM/);
+  expect(inside.textContent).toMatch(/Riverside walk.*10:00–11:00 AM/);
   expect(inside.textContent).not.toContain("Tile museum");
   await click("Cancel", await dialog());
   await viewAs("Jonah");

@@ -9,11 +9,13 @@ import {
   travelerNames,
   zoneBefore,
   zoneForClock,
+  clockLabel,
+  rangeLabel,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { lookName, lookOf } from "../../ui/items";
 import { visitBookingLabel } from "./AgendaCard";
-import { clockLabel, type Positioned, rangeLabel, type Span } from "../agendaLayout";
+import type { Positioned, Span } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 
 export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {

@@ -60,6 +60,7 @@ export {
   clockFields,
   localEndpoint,
   endpointLabel,
+  periodLabel,
   elapsedTime,
   ticketEndpoint,
   shiftRange,
@@ -94,4 +95,16 @@ export {
 } from "./items";
 export { SplitWindowError, validateTrip } from "./validate";
 export { decodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
-export { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes, tripDays } from "./dates";
+export {
+  addDays,
+  daysBetween,
+  formatDate,
+  formatTime,
+  isCalendarDate,
+  timeMinutes,
+  tripDays,
+  minuteTime,
+  clockLabel,
+  rangeLabel,
+  hoursLabel,
+} from "./dates";

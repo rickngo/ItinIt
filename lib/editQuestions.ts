@@ -3,10 +3,11 @@ import {
   addDays,
   agendaItems,
   clockFields,
-  endpointLabel,
   formatDate,
   formatTime,
+  hoursLabel,
   isTimed,
+  periodLabel,
   samePeople,
   type Split,
   timeMinutes,
@@ -53,12 +54,14 @@ export const commitmentName = (item: AgendaItem) =>
   item.kind === "visit" && item.route ? item.route.from + " → " + item.route.to : item.title;
 
 export function visitTime(item: VisitItem) {
-  if (item.departure && item.arrival)
-    return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
+  if (item.departure && item.arrival) return periodLabel({ start: item.departure, end: item.arrival }, true);
   const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
   const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
-  const endDate = startDay === endDay ? "" : formatDate(endDay) + " · ";
-  return `${formatDate(startDay)} · ${formatTime(item.time)} – ${endDate}${formatTime(item.endTime)}`;
+  if (startDay === endDay) return `${formatDate(startDay)} · ${hoursLabel(item.time, item.endTime)}`;
+  return [
+    `${formatDate(startDay)} · ${formatTime(item.time)}`,
+    `${formatDate(endDay)} · ${formatTime(item.endTime)}`,
+  ].join(" – ");
 }
 
 const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row) => row.id === id);

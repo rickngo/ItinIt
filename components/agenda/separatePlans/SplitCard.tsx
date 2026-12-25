@@ -34,12 +34,10 @@ export function SplitCard({
   agenda,
   span,
   topMinute,
-  covered,
 }: {
   agenda: AgendaState;
   span: SplitSpan;
   topMinute: number;
-  covered: boolean;
 }) {
   const { from, hourHeight, isOpen, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
   const { canResize, dragProps, held, lifted } = agenda;
@@ -102,7 +100,6 @@ export function SplitCard({
       data-side={side}
       data-held={held === split.id}
       data-lifted={lifted === split.id}
-      data-covered={covered}
       style={
         {
           top: (top / 60 - from) * hourHeight + 2,

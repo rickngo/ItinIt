@@ -7,6 +7,7 @@ import {
   endpointLabel,
   formatDate,
   formatTime,
+  hoursLabel,
   type AgendaItem,
   type ItemDraft,
   type Journey,
@@ -371,10 +372,7 @@ export function useVisitEdits({
       const placed = agendaItems(next).find((i) => i.id === id);
       const notice = attendanceNotice(item);
       if (saved && compact && placed?.time && "endTime" in placed)
-        setResult(
-          placed.title + " · " + formatTime(placed.time) + " – " + formatTime(placed.endTime!) + notice,
-          true,
-        );
+        setResult(placed.title + " · " + hoursLabel(placed.time, placed.endTime!) + notice, true);
       else if (saved && notice) setResult(item.title + notice);
     } catch (e) {
       report("change " + commitmentName(item), e, retry, subject);

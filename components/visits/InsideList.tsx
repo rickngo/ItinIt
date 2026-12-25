@@ -1,5 +1,4 @@
-import { type PlacedActivity, timeMinutes } from "@/lib/model";
-import { rangeLabel } from "../agenda/agendaLayout";
+import { hoursLabel, type PlacedActivity } from "@/lib/model";
 import { ListHeading } from "../ui/windows/DetailLine";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
@@ -25,11 +24,7 @@ export function InsideList({
               <button type="button" className="detail-entry" onClick={() => open(item.id)}>
                 <ItemIcon kind={lookOf(item)} subcategory={item.subcategory} size={16} />
                 <strong>{item.title}</strong>
-                <span>
-                  {item.time
-                    ? rangeLabel(timeMinutes(item.time), timeMinutes(item.endTime))
-                    : "Possible stop"}
-                </span>
+                <span>{item.time ? hoursLabel(item.time, item.endTime) : "Possible stop"}</span>
               </button>
             </li>
           ))}

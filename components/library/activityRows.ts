@@ -6,11 +6,10 @@ import {
   isPlacedActivity,
   type PlacedActivity,
   savedActivities,
-  timeMinutes,
   type Trip,
+  hoursLabel,
 } from "@/lib/model";
 import type { ActivityInterest } from "@/lib/cloud";
-import { rangeLabel } from "../agenda/agendaLayout";
 import { categoryNames } from "../ui/items";
 
 export const columns = {
@@ -59,7 +58,7 @@ export function durationLabel(minutes: number | "") {
 }
 export function placementTime(visit: PlacedActivity, range = false) {
   if (!visit.time) return visit.parentId ? "Possible stop" : "Anytime";
-  return range ? rangeLabel(timeMinutes(visit.time), timeMinutes(visit.endTime)) : formatTime(visit.time);
+  return range ? hoursLabel(visit.time, visit.endTime) : formatTime(visit.time);
 }
 
 export const placementLabel = (visit: PlacedActivity) =>

@@ -44,7 +44,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A heart that couldn't be saved** says so and offers Reload interest, not Retry. The traveler taps the heart again.
 - **A new activity stays at the top of the list until dismissed,** even when it doesn't match the filters. It never disappears on a timer.
 - **Every plus opens the same panel with one save button.** Nothing is saved before that. Afterwards changes save by themselves and the panel says Saved, because it wasn’t clear when something was saved.
-- **A new activity or stay asks for its type first,** with all types in view. It can be skipped.
+- **A new activity or stay asks for its type first,** with all types in view. It can be skipped. Saved hotels and activities are suggested only once somebody types, so that they don’t cover the types.
 - **Enter on a name that isn’t saved yet starts a new activity.** A quick item is the second choice, because it never reaches the list of activities.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
 

@@ -62,7 +62,7 @@ button.ag-split-edge:hover {
   --ag-accent: var(--split-ink);
   z-index: 3;
 }
-.ag-split[data-covered="true"]:not([data-held="true"]) > .ag-resize {
+.ag-split:not([data-held="true"]) > .ag-resize {
   left: 0;
   width: 24px;
   transform: none;

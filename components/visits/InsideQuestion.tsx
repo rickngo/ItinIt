@@ -1,4 +1,4 @@
-import { formatDate, formatTime, type ItemDraft, type PlacedActivity } from "@/lib/model";
+import { formatDate, hoursLabel, type ItemDraft, type PlacedActivity } from "@/lib/model";
 import { canUnplan } from "@/lib/planning";
 import { Dialog } from "../ui/windows/Dialog";
 
@@ -21,9 +21,7 @@ export function InsideQuestion({
               <strong>{item.title}</strong>
               <span>
                 {formatDate(item.date)} ·{" "}
-                {item.kind === "visit"
-                  ? formatTime(item.time) + " – " + formatTime(item.endTime)
-                  : "Possible stop"}
+                {item.kind === "visit" ? hoursLabel(item.time, item.endTime) : "Possible stop"}
               </span>
             </li>
           ))}

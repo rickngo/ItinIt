@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { defaultGuests, nightInfo } from "@/lib/accommodation";
-import { addDays, type HotelStay, newRow, type SavedActivity, stayOptions } from "@/lib/model";
+import { addDays, type HotelStay, newRow, stayOptions } from "@/lib/model";
 import { chooseHotel } from "@/lib/planning";
 import { type ActivityDetails, draftDetails } from "../library/activityDetails";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
@@ -89,9 +89,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     },
     newDetails,
     name: unsaved ? unsaved.title : hotels.find((hotel) => hotel.id === activityId)?.name,
-    matches: (unsaved ? hotels : []).filter((hotel: SavedActivity) =>
-      hotel.name.toLowerCase().includes(query),
-    ),
+    matches: query ? hotels.filter((hotel) => hotel.name.toLowerCase().includes(query)) : [],
     unclear: called.length > 1,
     pick,
     rename,

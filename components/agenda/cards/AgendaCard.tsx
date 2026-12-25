@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Heart, type LucideIcon, TriangleAlert, Users } from "lucide-react";
 import { z } from "zod";
-import { endpointLabel, type VisitItem } from "@/lib/model";
+import { periodLabel, type VisitItem } from "@/lib/model";
 import { BookingMark } from "../../ui/marks/BookingMark";
 import { categoryColor, colorStyle, type Palette } from "../../ui/marks/CategoryColors";
 import { itemIcon } from "../../ui/marks/itemIcons";
@@ -47,13 +47,7 @@ export function visitBookingLabel(item: VisitItem) {
   const changes = item.mismatchedBookings.flatMap(({ activityId, ticketTime }) => {
     if (!ticketTime) return [];
     const name = optionName(activityId);
-    return [
-      (name ? name + " · " : "") +
-        "Booked for " +
-        endpointLabel(ticketTime.start) +
-        " – " +
-        endpointLabel(ticketTime.end),
-    ];
+    return [(name ? name + " · " : "") + "Booked for " + periodLabel(ticketTime, true)];
   });
   if (changes.length) return "Check booking · " + changes.join(", ");
   const booked = item.optionBookings?.map((b) => optionName(b.activityId)).filter(Boolean);

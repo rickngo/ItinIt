@@ -6,8 +6,8 @@ import { Check, Plus } from "lucide-react";
 import {
   agendaItems,
   attendees,
-  formatDate,
-  formatTime,
+  hoursLabel,
+  periodLabel,
   localEndpoint,
   type Path,
   type Split,
@@ -23,9 +23,9 @@ import "./plan-grid.css";
 
 const planName = (index: number) => "Plan " + String.fromCharCode(65 + index);
 
-function clockLabel({ start, end }: TimeRange, dated: boolean) {
+function visitHours({ start, end }: TimeRange, dated: boolean) {
   const [from, to] = [localEndpoint(start), localEndpoint(end)];
-  return `${dated ? formatDate(from.date) + " · " : ""}${formatTime(from.time)} – ${formatTime(to.time)}`;
+  return dated || from.date !== to.date ? periodLabel({ start, end }) : hoursLabel(from.time, to.time);
 }
 
 function PlanActivities({
@@ -66,7 +66,7 @@ function PlanActivities({
             <span>
               {label(visit.id)}
               <small>
-                {clockLabel(visit.time, dated)}
+                {visitHours(visit.time, dated)}
                 {going.some((id) => !path!.travelerIds.includes(id)) && " · Shared"}
               </small>
             </span>

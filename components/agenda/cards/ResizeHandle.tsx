@@ -1,8 +1,8 @@
 "use client";
 
-import { clockFields, itemTitle, timeMinutes } from "@/lib/model";
+import { clockFields, itemTitle, timeMinutes, minuteTime } from "@/lib/model";
 import { splitVisits } from "@/lib/planning";
-import { minuteTime, type Span, type SplitSpan } from "../agendaLayout";
+import type { Span, SplitSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 
 const lastEnd = 47 * 60 + 59;

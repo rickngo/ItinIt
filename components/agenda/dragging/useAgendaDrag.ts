@@ -1,5 +1,5 @@
 import { type DragEvent, useRef, useState } from "react";
-import { addDays, daysBetween, type AgendaItem, type Split, timeMinutes } from "@/lib/model";
+import { addDays, daysBetween, type AgendaItem, type Split, timeMinutes, minuteTime } from "@/lib/model";
 import {
   ACTIVITY_DRAG_TYPE,
   DRAFT_DRAG_TYPE,
@@ -12,7 +12,6 @@ import {
 } from "../agendaDrag";
 import { useListener } from "../../ui/hooks/useListener";
 import { useTouchOnly } from "../../ui/hooks/useMedia";
-import { minuteTime } from "../agendaLayout";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
 import { showDragged, splitCard } from "./cardCopy";

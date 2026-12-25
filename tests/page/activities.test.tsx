@@ -533,7 +533,7 @@ test("a moved booking is marked everywhere the visit shows", async () => {
   await click("Confirm move");
   await title();
   await says(() => document.querySelector(".saved-feedback"), /Apr 8.*Reserved for Apr 7/);
-  const changed = /Check booking.*Apr 7.*2:00 PM.*3:30 PM/;
+  const changed = /Check booking.*Apr 7.*2:00–3:30 PM/;
   expect((await title()).getAttribute("aria-label")).toMatch(changed);
   await click("List");
   expect((await title()).getAttribute("aria-label")).toMatch(changed);

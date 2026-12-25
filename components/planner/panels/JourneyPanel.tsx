@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { endpointLabel, type Journey, transportLeg, type Trip } from "@/lib/model";
+import { type Journey, periodLabel, transportLeg, type Trip } from "@/lib/model";
 import { saveJourney } from "@/lib/planning";
 import { NameHeading } from "../../library/NameHeading";
 import { inspectLegs } from "../../transport/inspectLegs";
@@ -90,11 +90,7 @@ export function JourneyPanel({
                 return (
                   booking && (
                     <strong key={link.id}>
-                      {[
-                        label,
-                        booking.reference,
-                        ticket && endpointLabel(ticket.start) + " – " + endpointLabel(ticket.end),
-                      ]
+                      {[label, booking.reference, ticket && periodLabel(ticket, true)]
                         .filter(Boolean)
                         .join(" · ")}{" "}
                       · Your booking won’t be canceled.

@@ -11,10 +11,11 @@ import {
   validateTrip,
   travelClock,
   zoneForClock,
+  minuteTime,
+  rangeLabel,
 } from "@/lib/model";
 import { applyItem, moveEntry, moveSplit, resizeSplit, splitVisits, startEntry } from "@/lib/planning";
 import { message } from "../ui/message";
-import { minuteTime, rangeLabel } from "./agendaLayout";
 import { quickItem } from "../visits/quickItems";
 import { durationLabel } from "./cards/AgendaCard";
 import { QUICK_ITEM } from "./agendaDrag";

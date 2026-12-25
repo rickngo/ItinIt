@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { ChevronUp } from "lucide-react";
-import { agendaItems, areaLabel, formatDate, formatTime, itemTitle, type VisitItem } from "@/lib/model";
+import {
+  agendaItems,
+  areaLabel,
+  formatDate,
+  formatTime,
+  hoursLabel,
+  itemTitle,
+  type VisitItem,
+} from "@/lib/model";
 import { durationLabel } from "../agenda/cards/AgendaCard";
 import type { Planner } from "../planner/usePlanner";
 import { BookingMark } from "../ui/marks/BookingMark";
@@ -63,7 +71,7 @@ export function NextUp({ planner }: { planner: Planner }) {
                 <small>{lead === current ? "Now" : when}</small>
                 <h3>{itemTitle(lead)}</h3>
                 <p>
-                  {formatTime(lead.time)} – {formatTime(lead.endTime)}
+                  {hoursLabel(lead.time, lead.endTime)}
                   {lead.booked && <BookingMark label="Booked" />}
                 </p>
                 <p>{lead.route ? lead.location : areaLabel(lead.region, lead.subRegion)}</p>

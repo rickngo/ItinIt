@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { type BookingChange, commitmentName, type EditQuestion, visitTime } from "@/lib/editQuestions";
-import { formatDate, formatTime, localEndpoint } from "@/lib/model";
+import { localEndpoint, periodLabel } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { Dialog } from "../../ui/windows/Dialog";
 
@@ -31,11 +31,7 @@ function BookingComparison({ change }: { change: BookingChange }) {
     <div className="booking-comparison">
       <strong>{name}</strong>
       <div>
-        <b>Reserved for</b> {formatDate(start.date)} · {formatTime(start.time)}
-        {start.zone !== end.zone && " · " + zoneName(start.zone)} –{" "}
-        {start.date !== end.date && formatDate(end.date) + " · "}
-        {formatTime(end.time)}
-        {!sameZone && " · " + zoneName(end.zone)}
+        <b>Reserved for</b> {periodLabel(reservation, !sameZone)}
       </div>
       <div>
         <b>New plan</b> {visitTime(plan)}

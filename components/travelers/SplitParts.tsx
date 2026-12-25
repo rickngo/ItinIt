@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
-import { addDays, formatDate, formatTime, localEndpoint, type TimeRange, type Traveler } from "@/lib/model";
+import { addDays, type Traveler } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
 import type { SplitFormState } from "./useSplitForm";
 
@@ -84,19 +84,6 @@ export function GuestEntry({
         name.trim() && <small>Press Enter or Add traveler to include them.</small>
       )}
     </div>
-  );
-}
-
-export function periodLabel(time: TimeRange) {
-  const start = localEndpoint(time.start);
-  const end = localEndpoint(time.end);
-  return (
-    formatDate(start.date) +
-    " · " +
-    formatTime(start.time) +
-    " – " +
-    (start.date === end.date ? "" : formatDate(end.date) + " · ") +
-    formatTime(end.time)
   );
 }
 

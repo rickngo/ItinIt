@@ -1,8 +1,8 @@
 "use client";
 
-import { fitsSplit, samePeople, type Split, type TimedVisit } from "@/lib/model";
+import { fitsSplit, periodLabel, samePeople, type Split, type TimedVisit } from "@/lib/model";
 import { changeAttendance, isQuickItem, removePlan } from "@/lib/planning";
-import { People, periodLabel, PlanDialog } from "./SplitParts";
+import { People, PlanDialog } from "./SplitParts";
 import type { SplitFormState } from "./useSplitForm";
 
 export function AttendanceDialog({

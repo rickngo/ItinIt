@@ -2,7 +2,7 @@
 
 import type { DragEvent, MouseEvent } from "react";
 import { type LucideIcon, Sparkles } from "lucide-react";
-import type { IdeaItem } from "@/lib/model";
+import { type IdeaItem, rangeLabel } from "@/lib/model";
 import { itemIcon } from "../../ui/marks/itemIcons";
 import { iconLabel } from "../../ui/items";
 import { CardMarks, visitBookingLabel } from "./AgendaCard";
@@ -11,7 +11,7 @@ import { ParentHeader } from "./ParentHeader";
 import { PossibleStops } from "../days/PossibleStops";
 import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
-import { type Positioned, rangeLabel, type RegionLayout, type Span } from "../agendaLayout";
+import type { Positioned, RegionLayout, Span } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { usePeek } from "./usePeek";
 

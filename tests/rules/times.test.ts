@@ -9,6 +9,7 @@ import {
   inZone,
   makeRange,
   newRow,
+  periodLabel,
   ticketEndpoint,
   travelClock,
   type Trip,
@@ -100,7 +101,7 @@ test("only a flight has a landing", () => {
 test("transport shows where it leaves and arrives, and a visit its hours", () => {
   const flight = visit(travel(empty(), "Flight", ["09:00", tokyo], ["12:00", taipei]), "Flight09:00");
   expect(visitTime(flight)).toMatch(/9:00.* – .*12:00/);
-  expect(visitTime(named(sampleTrip, "Morning coffee"))).toMatch(/8:00.* – .*9:00/);
+  expect(visitTime(named(sampleTrip, "Morning coffee"))).toMatch(/8:00–9:00 AM/);
 });
 
 test("a shared plan follows the zone where most of its people are", () => {
@@ -199,4 +200,21 @@ test("transport for everyone moves later plans to the new zone, at the same hour
   )!;
   expect(time.start.zone).toBe(taipei);
   expect(clockFields(time).time).toBe("19:00");
+});
+
+test("times on one day in one zone are written as on the cards, and others say what differs", () => {
+  const label = (start: string, end: string, zone: string = tokyo, zoned = false) =>
+    periodLabel(
+      { start: ticketEndpoint("2027-04-07", start, tokyo), end: ticketEndpoint("2027-04-07", end, zone) },
+      zoned,
+    );
+  expect(label("09:30", "11:45")).toBe("Apr 7 · 9:30–11:45 AM");
+  expect(label("10:00", "13:00")).toBe("Apr 7 · 10:00 AM–1:00 PM");
+  expect(label("09:30", "11:45", tokyo, true)).toBe("Apr 7 · 9:30–11:45 AM · Tokyo time");
+  expect(label("09:00", "12:00", taipei, true)).toBe(
+    "Apr 7 · 9:00 AM · Tokyo time – Apr 7 · 12:00 PM · Taipei time",
+  );
+  expect(periodLabel(makeRange("2027-04-07", "23:00", "25:00", tokyo))).toBe(
+    "Apr 7 · 11:00 PM – Apr 8 · 1:00 AM",
+  );
 });

@@ -50,3 +50,23 @@ export function formatTime(time: string): string {
   const hour = Math.floor(minutes / 60) % 24;
   return (hour % 12 || 12) + ":" + String(minutes % 60).padStart(2, "0") + (hour < 12 ? " AM" : " PM");
 }
+
+export function minuteTime(minutes: number) {
+  return [Math.floor(minutes / 60), minutes % 60].map((value) => String(value).padStart(2, "0")).join(":");
+}
+
+export function clockLabel(minutes: number) {
+  const time = formatTime(minuteTime(minutes));
+  const dayOffset = Math.floor(minutes / 1440);
+  return dayOffset > 0 ? time + " +" + dayOffset : time;
+}
+
+export function rangeLabel(start: number, end: number) {
+  const first = clockLabel(start);
+  const last = clockLabel(end);
+  return end < 1440 && first.slice(-2) === last.slice(-2)
+    ? first.slice(0, -3) + "–" + last
+    : first + "–" + last;
+}
+
+export const hoursLabel = (start: string, end: string) => rangeLabel(timeMinutes(start), timeMinutes(end));

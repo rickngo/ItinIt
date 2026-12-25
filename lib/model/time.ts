@@ -1,6 +1,14 @@
 import { Temporal } from "@js-temporal/polyfill";
 import { zoneName } from "../timeZones";
-import { addDays, daysBetween, formatDate, formatTime, isCalendarDate, timeMinutes } from "./dates";
+import {
+  addDays,
+  daysBetween,
+  formatDate,
+  formatTime,
+  hoursLabel,
+  isCalendarDate,
+  timeMinutes,
+} from "./dates";
 import { DEFAULT_VISIT_DURATION, type TimeRange } from "./schema";
 
 export function differentTicketTime(ticket: TimeRange, plan: TimeRange) {
@@ -79,6 +87,19 @@ export function localEndpoint(endpoint: TimeRange["start"]) {
 export function endpointLabel(endpoint: TimeRange["start"]) {
   const { date, time, zone } = localEndpoint(endpoint);
   return `${formatDate(date)} · ${formatTime(time)} · ${zoneName(zone)}`;
+}
+
+export function periodLabel({ start, end }: TimeRange, zoned = false) {
+  const [from, to] = [localEndpoint(start), localEndpoint(end)];
+  if (from.date === to.date && from.zone === to.zone && from.time <= to.time)
+    return [formatDate(from.date), hoursLabel(from.time, to.time), zoned && zoneName(from.zone)]
+      .filter(Boolean)
+      .join(" · ");
+  if (zoned) return [start, end].map(endpointLabel).join(" – ");
+  return [
+    `${formatDate(from.date)} · ${formatTime(from.time)}`,
+    (from.date === to.date ? "" : formatDate(to.date) + " · ") + formatTime(to.time),
+  ].join(" – ");
 }
 
 export function elapsedTime(start: TimeRange["start"], end: TimeRange["end"]) {

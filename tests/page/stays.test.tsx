@@ -43,8 +43,10 @@ const openNight = async (n = 0) => user.click(within(nights(n)[0]).getAllByRole(
 const next = () => document.querySelector<HTMLButtonElement>(".gap-link");
 const said = async (name: Parameters<typeof line>[0]) =>
   (await line(name)).getAttribute("aria-label")!.replace(/^[^:]*: /, "");
-const pickSaved = async (name: string) =>
-  user.click(await within(await panel()).findByRole("option", { name }));
+const pickSaved = async (name: string) => {
+  await user.type(await field("Name", await panel()), name);
+  await user.click(await within(await panel()).findByRole("option", { name }));
+};
 const openHotel = async (name: string) =>
   user.click(
     within(await screen.findByRole("list", { name: "Hotels" })).getByRole("button", {
@@ -77,6 +79,17 @@ test("a new stay asks for its type first, like an activity", async () => {
     kind: "hotel",
     subcategory: "Apartment",
   });
+});
+
+test("saved hotels are suggested only once you type, so they never cover the types", async () => {
+  await start(bare);
+  await openNight();
+  const name = await field("Name", await panel());
+  await user.click(name);
+  await user.keyboard("{ArrowDown}");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await user.keyboard("hana");
+  await screen.findByRole("option", { name: "Hana House" });
 });
 
 test("three hotels can be compared, and choosing one keeps the others and confirms nothing", async () => {

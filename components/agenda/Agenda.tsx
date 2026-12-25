@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { formatTime } from "@/lib/model";
+import { formatTime, minuteTime } from "@/lib/model";
 import { AgendaBoard } from "./days/AgendaBoard";
 import { cardSettings } from "./cards/AgendaCard";
 import { AgendaHeader } from "./controls/AgendaHeader";
@@ -9,7 +9,6 @@ import { initialSettings } from "./controls/AgendaSettings";
 import { AnytimeRow, ClockRow } from "./days/AgendaStrips";
 import { DayColumn } from "./days/DayColumn";
 import { TripList } from "./TripList";
-import { minuteTime } from "./agendaLayout";
 import type { AgendaOptions, AgendaProps } from "./agendaProps";
 import { useCalendar } from "./useAgenda";
 import "./styles/agenda.css";

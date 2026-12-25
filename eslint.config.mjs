@@ -16,6 +16,16 @@ const wording = {
   message: "Travelers read “separate plans”.",
 };
 
+const clock = "CallExpression[callee.name=/^(formatTime|clockLabel|endpointLabel)$/]";
+const hours = {
+  selector: [
+    `BinaryExpression[left.right.value=' – '] > ${clock}.right`,
+    `TemplateLiteral:has(> TemplateElement[value.raw=' – ']) > ${clock}`,
+    `JSXElement:has(> JSXText[value=/^\\s*–\\s*$/]) > JSXExpressionContainer > ${clock}`,
+  ].join(", "),
+  message: "Write times from and to with hoursLabel or periodLabel, as on the cards.",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
@@ -110,10 +120,11 @@ export default defineConfig([
           message: "Use data-hint, which shows on hover and focus.",
         },
         wording,
+        hours,
       ],
     },
   },
-  { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording] } },
+  { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording, hours] } },
   {
     // Only the app's own files: following imports into the test database's build overflows the parser.
     files: ["app/**", "components/**", "lib/**"],

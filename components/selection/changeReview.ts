@@ -1,6 +1,6 @@
 import {
   agendaItems,
-  endpointLabel,
+  periodLabel,
   formatDate,
   type AgendaItem,
   transportLeg,
@@ -49,7 +49,7 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
   for (const id of periods) {
     const range = (t: Trip) => {
       const split = t.splits.find((s) => s.id === id);
-      return split && endpointLabel(split.time.start) + " – " + endpointLabel(split.time.end);
+      return split && periodLabel(split.time, true);
     };
     const start = range(base),
       end = range(next);
@@ -85,7 +85,7 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
     for (const booking of visit?.bookings ?? stay?.bookings ?? []) {
       const ticket = booking.ticketTime ?? visit?.flightTime ?? visit?.time;
       const original = ticket
-        ? endpointLabel(ticket.start) + " – " + endpointLabel(ticket.end)
+        ? periodLabel(ticket, true)
         : dateRange(stay!.bookings.find((b) => b.activityId === booking.activityId)?.reserved ?? stay!);
       const title =
         old?.kind === "visit" && old.route

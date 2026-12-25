@@ -8,8 +8,8 @@ import {
   localEndpoint,
   type PlacedActivity,
   timeMinutes,
+  clockLabel,
 } from "@/lib/model";
-import { clockLabel } from "../agendaLayout";
 import { visitBookingLabel } from "../cards/AgendaCard";
 import { useDayWindow } from "../scrolling/useDayWindow";
 

@@ -3,11 +3,11 @@ import {
   addDays,
   clockFields,
   daysBetween,
-  formatTime,
   localEndpoint,
   type Split,
   timeMinutes,
   type VisitItem,
+  clockLabel,
 } from "@/lib/model";
 
 export type MinuteSpan = { start: number; end: number };
@@ -111,24 +111,6 @@ export function transportSpans(item: VisitItem): Span[] {
     });
   }
   return spans;
-}
-
-export function minuteTime(minutes: number) {
-  return [Math.floor(minutes / 60), minutes % 60].map((value) => String(value).padStart(2, "0")).join(":");
-}
-
-export function clockLabel(minutes: number) {
-  const time = formatTime(minuteTime(minutes));
-  const dayOffset = Math.floor(minutes / 1440);
-  return dayOffset > 0 ? time + " +" + dayOffset : time;
-}
-
-export function rangeLabel(start: number, end: number) {
-  const first = clockLabel(start);
-  const last = clockLabel(end);
-  return end < 1440 && first.slice(-2) === last.slice(-2)
-    ? first.slice(0, -3) + "–" + last
-    : first + "–" + last;
 }
 
 export function agendaScale(hourHeight: number) {

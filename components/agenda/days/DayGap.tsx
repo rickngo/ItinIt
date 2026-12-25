@@ -1,11 +1,12 @@
 "use client";
 
+import { clockLabel, minuteTime } from "@/lib/model";
 import { type CSSProperties, type MouseEvent, useState } from "react";
 import { MapPinPlus } from "lucide-react";
 import { TrainPlus } from "../../ui/marks/toolIcons";
 import { ActivityChoices } from "./ActivityChoices";
 import { durationLabel } from "../cards/AgendaCard";
-import { clockLabel, type Gap, gapLocation, minuteTime, openLabel, type SplitSpan } from "../agendaLayout";
+import { type Gap, gapLocation, openLabel, type SplitSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { useGapTouch } from "../dragging/useGapTouch";
 import { useAnchor } from "../../ui/hooks/useAnchor";

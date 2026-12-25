@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { ArrowRightLeft, CalendarDays, Ticket } from "lucide-react";
-import { elapsedTime, formatDate, formatTime, localEndpoint } from "@/lib/model";
+import { elapsedTime, formatDate, formatTime, localEndpoint, periodLabel } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -152,11 +152,7 @@ export function JourneyDeparture({ row, zones }: { row: JourneyRow; zones: boole
                 <span>
                   {warning} · Original ticket ·{" "}
                   {leg.reservedRoute ? leg.reservedRoute.from + " → " + leg.reservedRoute.to : leg.label}
-                  {leg.ticket &&
-                    " · " +
-                      localClock(leg.ticket.start, undefined, true) +
-                      " – " +
-                      localClock(leg.ticket.end, localEndpoint(leg.ticket.start).date, true)}
+                  {leg.ticket && " · " + periodLabel(leg.ticket, true)}
                 </span>
               </span>
             )}

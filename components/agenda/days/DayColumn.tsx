@@ -1,12 +1,13 @@
 "use client";
 
+import { clockLabel, minuteTime } from "@/lib/model";
 import { Fragment } from "react";
 import { DayGap } from "./DayGap";
 import { ParentCard } from "../cards/ParentCard";
 import { SplitCard } from "../separatePlans/SplitCard";
 import { SplitList } from "../separatePlans/SplitList";
 import { VisitCard } from "../cards/VisitCard";
-import { clockLabel, dayGaps, during, isParent, isVisit, minuteTime, type SplitSpan } from "../agendaLayout";
+import { dayGaps, during, isParent, isVisit, type SplitSpan } from "../agendaLayout";
 import { readOnlyPlan } from "../readOnlyPlan";
 import type { AgendaState } from "../useAgenda";
 import type { AgendaPlan } from "../useAgendaPlan";
@@ -146,7 +147,6 @@ export function DayColumn({
             key={w.split.id}
             agenda={agenda}
             span={w}
-            covered={visible.some((row) => during(row, w) && row.end >= w.end)}
             topMinute={Math.min(w.start, ...visible.filter((row) => during(row, w)).map((row) => row.start))}
           />
         ))}

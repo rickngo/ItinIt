@@ -14,19 +14,18 @@ import {
 import {
   differentTicketTime,
   elapsedTime,
-  endpointLabel,
+  periodLabel,
   formatDate,
   formatTime,
   localEndpoint,
   type Route,
   samePeople,
-  timeMinutes,
   transportLeg,
   travelerNames,
   type Trip,
+  hoursLabel,
 } from "@/lib/model";
 import { isTimeZone, zoneName } from "@/lib/timeZones";
-import { rangeLabel } from "../agenda/agendaLayout";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
 import {
@@ -75,7 +74,7 @@ const longDate = (day: string) => formatDate(day, { weekday: "short", month: "sh
 
 function hours(start: LegDraft["start"], end: LegDraft["end"]) {
   return start.date === end.date && start.zone === end.zone && start.time < end.time
-    ? rangeLabel(timeMinutes(start.time), timeMinutes(end.time))
+    ? hoursLabel(start.time, end.time)
     : formatTime(start.time) + "–" + formatTime(end.time);
 }
 function localHours(start: LegDraft["start"], end: LegDraft["end"]) {
@@ -336,9 +335,7 @@ function reservation(trip: Trip, one: LegDraft, { time }: LegCheck) {
   const { ticket } = transportLeg(trip, link);
   const route = link.reservedRoute;
   return [
-    ticket &&
-      (!time || differentTicketTime(ticket, time)) &&
-      "Booked for " + endpointLabel(ticket.start) + " – " + endpointLabel(ticket.end),
+    ticket && (!time || differentTicketTime(ticket, time)) && "Booked for " + periodLabel(ticket, true),
     route &&
       (route.from !== one.from || route.to !== one.to) &&
       "Reserved route · " + route.from + " → " + route.to,
