@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { type ItemDraft, type PlacedActivity, timeOverlaps, travelerNames } from "@/lib/model";
+import { type ItemDraft, itemTitle, type PlacedActivity, timeOverlaps, travelerNames } from "@/lib/model";
 import { canUnplan } from "@/lib/planning";
 import { savedDetails } from "../library/activityDetails";
 import { EditProblem } from "../library/ActivityFields";
@@ -43,14 +43,19 @@ export function PlacedPanel({
     travelerId,
     trip,
   } = planner;
-  const { id, title } = entry;
+  const { id } = entry;
   const window = useOpenWindow<VisitWindowName>(target.open, panels.settled);
   const [removing, setRemoving] = useState(false);
   const [emptying, setEmptying] = useState(false);
   const { inside } = useParents(trip, id);
   const quick = !!entry.itineraryOnly;
-  const choice = entry.kind === "visit" && !!entry.options;
-  const activity = choice ? undefined : edits.find(entry.activityId);
+  const [opened, openOption] = useState<string>();
+  const options = entry.kind === "visit" ? entry.options : undefined;
+  const option = options?.find((o) => o.id === opened);
+  const title = option?.title ?? itemTitle(entry);
+  // A choice that is made has the name of what was chosen, which has a page of its own.
+  const named = entry.kind !== "visit" || !entry.primaryOptionId || option;
+  const activity = options && !option ? undefined : edits.find(option?.id ?? entry.activityId);
   const details = activity && savedDetails(trip, activity, edits);
 
   /** Saves a change that has no window of its own to show an error in. */
@@ -79,15 +84,20 @@ export function PlacedPanel({
       <PanelHeader
         title={
           <NameHeading
+            key={option?.id}
             name={details?.values.title.trim() || title}
-            kind={lookOf(entry)}
-            subcategory={entry.subcategory}
+            kind={activity && !quick ? activity.kind : lookOf(entry)}
+            subcategory={activity?.subcategory}
             colors={colors}
             disabled={disabled}
-            rename={(name) => {
-              if (details) details.change({ title: name });
-              else if (name.trim()) change({ ...entry, title: name });
-            }}
+            rename={
+              named
+                ? (name) => {
+                    if (details) details.change({ title: name });
+                    else if (name.trim()) change({ ...entry, title: name });
+                  }
+                : undefined
+            }
           />
         }
         close={() => panels.switchTo()}
@@ -100,6 +110,11 @@ export function PlacedPanel({
             item={entry}
             placed={entry}
             details={quick ? undefined : details}
+            option={option?.id}
+            openOption={(next) => {
+              window.close();
+              openOption(next);
+            }}
             travelerId={travelerId}
             window={window}
             unsaved={target.unsaved}
@@ -111,6 +126,7 @@ export function PlacedPanel({
                 reopen: () => panels.switchTo({ kind: "placed", id, open: window.name, unsaved: item, base }),
               })
             }
+            act={change}
             changeHolds={changeHolds}
             renderInterest={renderInterest}
             openEntry={edit}
@@ -139,7 +155,7 @@ export function PlacedPanel({
       )}
       {removing && (
         <RemoveDialog
-          name={title}
+          name={itemTitle(entry)}
           verb={quick ? "Delete" : "Remove"}
           busy={disabled}
           close={() => setRemoving(false)}

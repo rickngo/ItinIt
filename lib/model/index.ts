@@ -33,6 +33,7 @@ export {
   type Place,
   type Journey,
   type JourneyLeg,
+  type Option,
   type StayOption,
   type NightOverride,
   type Split,

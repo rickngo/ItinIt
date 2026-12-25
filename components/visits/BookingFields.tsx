@@ -7,46 +7,27 @@ import type { VisitFormState } from "./useVisitForm";
 
 /** Whether it is booked, the reference and the times on the confirmation. */
 export function BookingFields({ form }: { form: VisitFormState }) {
-  const { booked, change, changeBooked, choice, chooseBooked, initial, item } = form;
+  const { booked, change, changeBooked, initial, item } = form;
   return (
     <>
-      {choice ? (
-        <label>
-          Booked option
-          <select
-            value={item.bookedActivityId ?? ""}
-            onChange={(event) => chooseBooked(event.target.value || undefined)}
-          >
-            <option value="">None</option>
-            {item.options?.map((option, index) => (
-              <option key={option.id} value={option.id}>
-                {option.title || "Option " + (index + 1)}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={item.booked}
-            onChange={(event) => changeBooked(event.target.checked)}
-          />
-          Booked
-        </label>
-      )}
+      <label className="check">
+        <input type="checkbox" checked={booked} onChange={(event) => changeBooked(event.target.checked)} />
+        Booked
+      </label>
       <label>
         Confirmation number
         <input
           placeholder="Optional"
-          disabled={!booked}
           value={(booked && item.bookingReference) || ""}
-          onChange={(event) => change("bookingReference", event.target.value)}
+          onChange={(event) => {
+            if (!booked) changeBooked(true);
+            change("bookingReference", event.target.value);
+          }}
         />
       </label>
       {booked && !initial.time && <ClockTimes form={form} />}
       {booked && <TicketTimes form={form} />}
-      {initial.booked && (!booked || (choice && item.bookedActivityId !== initial.bookedActivityId)) && (
+      {initial.booked && !booked && (
         <small className="booking-warning">
           Removes the original booking
           {initial.bookingReference ? " · " + initial.bookingReference : ""} from this trip only.

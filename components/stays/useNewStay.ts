@@ -2,8 +2,7 @@ import { useState } from "react";
 import { defaultGuests, nightInfo } from "@/lib/accommodation";
 import { addDays, type HotelStay, newRow, type SavedActivity, stayOptions } from "@/lib/model";
 import { chooseHotel } from "@/lib/planning";
-import type { ActivityDetails } from "../library/activityDetails";
-import { itemValues, valuesToItem } from "../library/useActivityEdits";
+import { type ActivityDetails, draftDetails } from "../library/activityDetails";
 import type { VisitEditor } from "../planner/useVisitPanels";
 import { blankItem } from "../ui/items";
 import type { StayPlan } from "./stayPlan";
@@ -72,19 +71,13 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   function newDetails(id: string): ActivityDetails | undefined {
     const hotel = plan.added.find((item) => item.id === id);
     return (
-      hotel && {
-        trip,
-        activity: { ...newRow(trip, id), name: hotel.title, kind: "hotel", regionId: null },
-        values: itemValues(hotel),
-        keepsMistakes: false,
-        change: (changes) =>
-          update((now) => ({
-            ...now,
-            added: now.added.map((item) =>
-              item.id === id ? { ...item, ...valuesToItem({ ...itemValues(item), ...changes }) } : item,
-            ),
-          })),
-      }
+      hotel &&
+      draftDetails(trip, hotel, (revise) =>
+        update((now) => ({
+          ...now,
+          added: now.added.map((item) => (item.id === id ? revise(item) : item)),
+        })),
+      )
     );
   }
   return {

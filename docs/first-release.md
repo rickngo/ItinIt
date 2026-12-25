@@ -91,7 +91,7 @@ Offer visible **Undo** and **Redo** controls and keyboard shortcuts for the curr
 
 ## Planning and changing a trip
 
-- **Save an idea.** Use **New activity** for activities and meals or **New hotel** for a property. A name is enough in either list or card view. In the itinerary sidebar, a plus opposite the heading adds an activity, stay or journey to match the selected type. A stay starts on the working day. The panel of a saved item has **Add to itinerary** in the footer. **Delete from library** is the last line of an activity.
+- **Save an idea.** Use **New activity** for activities and meals or **New hotel** for a property, both in the side panel. A name is enough in either list or card view. In the itinerary sidebar, a plus opposite the heading adds an activity, stay or journey to match the selected type. A stay starts on the working day. The panel of a saved item has **Add to itinerary** in the footer. **Delete from library** is the last line of an activity.
 - **Find an idea.** Keep search, filters, sorting and list/card controls available in collections. In the itinerary sidebar, two buttons inside search open the filters, with the layout, and the sorting. The filter button shows how many filters are active. Sort A to Z by default. Keep filters when switching tabs. For activities, the itinerary sidebar starts with **Unplanned** open and **Scheduled** collapsed.
 - **Schedule a visit.** A day’s plus button starts an anytime idea. Selecting a grid time starts a timed visit. Both let travelers pick a saved activity or enter a new name. A new activity opens in the panel with its name as a field, and typing offers saved activities. The other lines are optional. **Add to itinerary** from another tab starts on the working day. Every timed visit has a start and end, using the activity’s usual duration, or one hour when it has none.
 - **Start a split or add transport.** Click **Plan separately** to start parallel planning on the working day or **Add transport** to start a journey. Drag either onto the timed agenda to use the dropped day and start time. Save a leg once the required details are complete.
@@ -168,7 +168,7 @@ A shortcut starts a stay at the earliest uncovered night. Each use advances to t
 
 Label each night **Booked**, **Planned**, **Comparing · X options**, **In transit**, **No stay yet** or **No stay needed**. A Friday check-in and Sunday checkout covers Friday and Saturday. Editing or moving the stay updates every affected night. Count through the night before the trip ends. Include the final night if a stay checks out after the trip’s end date. On the final day, show scheduled stays and omit the missing-accommodation prompt.
 
-Save accommodation with a name alone. To plan a stay, select or name the property and set the dates. Optional details include region, subregion, address, check-in and checkout times, notes, booking link, price, currency, cancellation deadline and confirmation number. Highlight cancellation deadlines in the app from seven days before the deadline through the deadline day. Defer external notifications. Allow concurrent stays and defer room management.
+Save accommodation with a name alone. To plan a stay, select or name the property and set the dates. Optional details include region, subregion, address, check-in and checkout times, notes, booking link, price, currency, cancellation deadline and confirmation number. A new booking starts ticked as **Booked**, and only **Done** or a change keeps it. Highlight cancellation deadlines in the app from seven days before the deadline through the deadline day. Defer external notifications. Allow concurrent stays and defer room management.
 
 When travelers choose to compare hotels, show the options side by side beneath the selected date range, with no limit on how many. While undecided, show **Comparing · X options** on each affected night. Count these nights separately from planned and booked nights, even if a candidate has a reservation. Choosing one sets the plan and automatically keeps the others as backups. A choice alone does not confirm a booking.
 
@@ -239,7 +239,7 @@ After automatic joining, **I'm just helping plan → Help plan only** unlinks th
 
 ### Same-time options
 
-Options share one calendar entry and its start and end. Moving or resizing the slot affects every option. A slot can stay undecided indefinitely, and any editor can mark an option **Chosen**. Ask the editor which remaining options to **Keep as backup** or **Remove**, with a separate choice for each. Show any booking before confirming removal. A booking stays with its original option. Removing an option affects only that slot and preserves its saved activity, interest and other visits.
+Options share one calendar entry and its start and end. Moving or resizing the slot affects every option. A slot can stay undecided indefinitely, and any editor can mark an option **Chosen**. Options are a list like compared hotels: the circle chooses one and keeps the others as backups, and the name opens it in the same panel. Remove an option on its own page, and ask first when it is booked. The last one left becomes an ordinary visit. Each option has its own booking. Removing an option affects only that slot and preserves its saved activity, interest and other visits.
 
 ### Interest in an activity
 

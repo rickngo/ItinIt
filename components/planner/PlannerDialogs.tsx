@@ -7,7 +7,6 @@ import { eraseOffline } from "@/lib/offline";
 import { Profile } from "../trips/Profile";
 import { ColorEditor } from "../ui/CategoryColors";
 import { Dialog } from "../ui/Dialog";
-import { HotelForm } from "../stays/HotelForm";
 import { TripForm } from "../trips/TripForm";
 import { GroupEdits } from "../selection/GroupEdits";
 import { RemoveTrip } from "../trips/RemoveTrip";
@@ -48,7 +47,6 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
     personalColors,
     planningFor,
     saveColors,
-    saveItem,
     setActive,
     setError,
     setResult,
@@ -83,9 +81,6 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
             saveColors(next);
           }}
         />
-      )}
-      {overlay?.kind === "hotel" && (
-        <HotelForm trip={trip} busy={busy} close={() => open(null)} save={saveItem} />
       )}
       {overlay?.kind === "travelers" && (
         <Travelers
@@ -174,7 +169,6 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
       {overlay &&
         overlay.kind !== "account" &&
         overlay.kind !== "remove" &&
-        overlay.kind !== "hotel" &&
         overlay.kind !== "split" &&
         overlay.kind !== "travelers" && (
           <Dialog

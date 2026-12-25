@@ -1,12 +1,5 @@
-import {
-  type ItemDraft,
-  libraryItem,
-  newRow,
-  savedActivities,
-  type SavedActivity,
-  type Trip,
-} from "@/lib/model";
-import type { ActivityDetails } from "../library/activityDetails";
+import { type ItemDraft, libraryItem, savedActivities, type SavedActivity, type Trip } from "@/lib/model";
+import { draftDetails } from "../library/activityDetails";
 import { itemValues, valuesToItem } from "../library/useActivityEdits";
 import { blankItem } from "../ui/items";
 import { named, usualQuickItems } from "./quickItems";
@@ -44,20 +37,6 @@ export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
   const settle = (item: ItemDraft) =>
     !item.activityId && !item.options && called.length === 1 ? visitTo(item, called[0]!) : item;
 
-  /** What is entered about an activity that doesn't exist yet stays in the draft. */
-  const details: ActivityDetails = {
-    trip,
-    activity: {
-      ...newRow(trip, draft.id),
-      name: draft.title,
-      regionId: null,
-      kind: draft.category === "food" ? "food" : "activity",
-    },
-    values: itemValues(draft),
-    keepsMistakes: false,
-    change: (changes) =>
-      revise((item) => ({ ...item, ...valuesToItem({ ...itemValues(item), ...changes }) })),
-  };
   if (quick)
     return {
       matches: usualQuickItems
@@ -75,7 +54,7 @@ export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
     })),
     /** Several saved activities have this name, and one has to be chosen. */
     unclear: !draft.activityId && !draft.options && called.length > 1,
-    details,
+    details: draftDetails(trip, draft, revise),
     settle,
     pick: (id: string) =>
       revise((item) =>

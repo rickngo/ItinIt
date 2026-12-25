@@ -133,7 +133,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
     });
     return finishTravelEdit(trip, t);
   }
-  for (const o of [...(draft.options ?? []), ...(draft.libraryOnlyOptions ?? [])]) {
+  for (const o of draft.options ?? []) {
     if (!o.title.trim()) throw Error("Name each option.");
     const existing = t.activities.find((a) => a.id === o.id);
     if (!existing)

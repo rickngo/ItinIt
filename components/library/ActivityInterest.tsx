@@ -252,6 +252,7 @@ export function InterestGroup({
       <InterestButton
         people={interest.byActivity.get(activityId) ?? []}
         viewer={interest.viewer}
+        name={name}
         disabled={disabled || interest.disabled}
         onToggle={onToggle}
       />

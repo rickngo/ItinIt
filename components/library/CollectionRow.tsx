@@ -75,7 +75,6 @@ export function CollectionRow({
   const editingField = editing?.id === a.id ? editing.field : undefined;
   function start(field: Field) {
     setEditing({ id: a.id, field, original: edits.values(a)[field] });
-    details(a.id);
   }
   function inline(field: Field, value: ReactNode) {
     return editingField === field ? (
@@ -229,7 +228,7 @@ export function CollectionRow({
       data-selecting={selection.active}
       {...(!creating && !disabled ? selection.handlers(a.id, () => bulkIds) : {})}
       onClick={(e) => {
-        if (!(e.target as Element).closest("button,input,select")) details(a.id);
+        if (!(e.target as Element).closest("button,input,select,.editing-cell")) details(a.id);
       }}
     >
       {visible.map((k) => (

@@ -275,7 +275,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     editingColors ||
     !!asking ||
     edits.drafts.some((d) => !d.error) ||
-    (!!overlay && ["hotel", "split", "trip-settings", "travelers"].includes(overlay.kind));
+    (!!overlay && ["split", "trip-settings", "travelers"].includes(overlay.kind));
   const gone = useIncomingTrips({
     store,
     account,
@@ -322,7 +322,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     asking ||
     unsaved ||
     panels.active ||
-    (overlay && ["new", "hotel", "split", "trip-settings", "travelers"].includes(overlay.kind));
+    (overlay && ["new", "split", "trip-settings", "travelers"].includes(overlay.kind));
   // Overview is a temporary review mode, never a traveler or a saved profile.
   const overview = agenda.everyone && profiles.length > 1 && tab === "agenda";
   function review(mode: boolean | "everyone") {

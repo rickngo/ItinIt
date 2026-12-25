@@ -20,6 +20,7 @@ export class FieldProblem extends Error {
 export function EntryWindow({
   label,
   dirty,
+  ready,
   shared,
   wrong,
   close,
@@ -28,6 +29,8 @@ export function EntryWindow({
 }: {
   label: string;
   dirty: boolean;
+  /** Opened filled in: Done keeps that as it is, and a click elsewhere doesn’t. */
+  ready?: boolean;
   /** What the window also changes about the saved place itself. */
   shared?: ReturnType<typeof useDetailsDraft>;
   /** Something to correct that is known as it opens. */
@@ -55,7 +58,7 @@ export function EntryWindow({
         clearMarks(form, errorId);
         setError("");
         try {
-          if (dirty) await keep();
+          if (dirty || (ready && !leaving)) await keep();
           else close();
           shared?.commit(leaving);
         } catch (e) {

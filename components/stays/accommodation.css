@@ -149,6 +149,25 @@
 .hotel-results svg {
   flex: none;
 }
+/* One row for each stay, on a phone. What it is stands at the left, and how it stands at the right. */
+.stay-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stay-rows .night-copy {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 12px;
+  min-height: 0;
+  padding: 12px 14px;
+  font-size: 0.8125rem;
+}
+.stay-rows .night-copy > :is(span:nth-of-type(odd), strong) {
+  justify-self: end;
+  text-align: right;
+}
 .night-handle {
   position: absolute;
   display: grid;

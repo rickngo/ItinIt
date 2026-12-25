@@ -1,14 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { type Category, type ItemDraft, savedActivities } from "@/lib/model";
+import { useState } from "react";
+import { bookingFor } from "@/lib/planning";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
 import { DetailWindow } from "../ui/DetailLine";
-import { Dialog } from "../ui/Dialog";
-import { RequiredLabel } from "../ui/RequiredLabel";
-import { categoryNames } from "../ui/items";
-import Options, { OptionReview } from "./Options";
 import { useVisitForm, type VisitFormProps } from "./useVisitForm";
 import { VisitWindow } from "./VisitWindow";
 import { BookingFields } from "./BookingFields";
@@ -25,10 +21,20 @@ export function TimeWindow({ close, ...props }: WindowProps) {
   );
 }
 
-export function BookingWindow({ close, ...props }: WindowProps) {
-  const form = useVisitForm(props);
+export function BookingWindow({
+  close,
+  option,
+  ...props
+}: WindowProps & {
+  /** Which of several options the booking is for. */
+  option?: string;
+}) {
+  const initial = option ? bookingFor(props.initial, option) : props.initial;
+  // Whoever adds a booking has one, so it starts ticked.
+  const [adding] = useState(!props.unsaved && !initial.booked);
+  const form = useVisitForm({ ...props, initial, option, adding });
   return (
-    <VisitWindow form={form} label="Booking" close={close}>
+    <VisitWindow form={form} label="Booking" ready={adding} close={close}>
       <BookingFields form={form} />
     </VisitWindow>
   );
@@ -78,82 +84,4 @@ export function NotesWindow({
       </label>
     </DetailWindow>
   );
-}
-
-/** What a group is choosing between. It opens on a single activity to add others beside it. */
-export function OptionsWindow({
-  renderInterest,
-  close,
-  ...props
-}: WindowProps & { renderInterest: (id: string, name?: string) => ReactNode }) {
-  const form = useVisitForm({ ...props, initial: withOptions(props) });
-  const { applyOptionDecision, change, chooseOption, item, optionDecision, removeOption, setItem } = form;
-  return (
-    <VisitWindow form={form} label="Options" close={close}>
-      <label>
-        <RequiredLabel>Name</RequiredLabel>
-        <input
-          data-field="title"
-          aria-label="Name"
-          placeholder="Group lunch"
-          value={item.title}
-          onChange={(event) => change("title", event.target.value)}
-        />
-      </label>
-      <Options
-        item={item}
-        activities={savedActivities(form.trip)}
-        onChange={setItem}
-        renderInterest={renderInterest}
-        onChoose={chooseOption}
-        onRemove={removeOption}
-      />
-      <label>
-        Category
-        <select
-          value={item.category === "food" ? "food" : "activity"}
-          onChange={(event) => {
-            change("category", event.target.value as Category);
-            change("subcategory", undefined);
-          }}
-        >
-          <option value="activity">{categoryNames.activity}</option>
-          <option value="food">{categoryNames.food}</option>
-        </select>
-      </label>
-      {optionDecision && (
-        <Dialog
-          title={optionDecision.kind === "choose" ? "Review backups" : "Remove option"}
-          onClose={() => form.setOptionDecision(null)}
-        >
-          <OptionReview
-            decision={optionDecision}
-            item={item}
-            onCancel={() => form.setOptionDecision(null)}
-            onConfirm={(removeIds) =>
-              applyOptionDecision(
-                removeIds,
-                optionDecision.kind === "choose" ? optionDecision.chosenId : (item.primaryOptionId ?? null),
-                optionDecision.kind === "choose",
-              )
-            }
-          />
-        </Dialog>
-      )}
-    </VisitWindow>
-  );
-}
-
-/** A single activity becomes the first of its options, at the time that a choice needs. */
-function withOptions({ initial, trip }: VisitFormProps): ItemDraft {
-  if (initial.options) return initial;
-  const activity = trip.activities.find((entry) => entry.id === initial.activityId);
-  return {
-    ...initial,
-    options: activity ? [{ id: activity.id, title: activity.name }] : [],
-    primaryOptionId: null,
-    bookedActivityId: initial.booked ? activity?.id : undefined,
-    time: initial.time ?? "09:00",
-    endTime: initial.time ? initial.endTime : "10:00",
-  };
 }

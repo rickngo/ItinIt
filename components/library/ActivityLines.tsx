@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Clock3, ExternalLink, Globe, MapPin } from "lucide-react";
+import { Clock3, ExternalLink, Globe, MapPin, StickyNote } from "lucide-react";
 import { areaLabel, type Category, formatTime } from "@/lib/model";
 import { DetailLine, DetailWindow, type OpenWindow } from "../ui/DetailLine";
 import { Directions } from "../ui/Directions";
@@ -192,7 +192,36 @@ export function KindLine({ details, window, disabled }: LineProps<"kind">) {
   );
 }
 
-export function ActivityNotesWindow({ details, close }: { details: ActivityDetails; close: () => void }) {
+/** The notes that every visit or stay shares. */
+export function NotesLine({ details, window, disabled }: LineProps<"notes">) {
+  return (
+    <DetailLine
+      label="Notes"
+      icon={<StickyNote size={16} />}
+      text={details.values.activityNotes.trim()}
+      expanded={window.name === "notes"}
+      disabled={disabled}
+      onOpen={() => window.open("notes")}
+    >
+      {window.name === "notes" && <ActivityNotesWindow details={details} close={window.close} />}
+    </DetailLine>
+  );
+}
+
+/** Every detail of a hotel itself, whether it is saved or new. */
+export function HotelLines(props: LineProps<ActivityWindow | "notes" | "times">) {
+  return (
+    <>
+      <AddressLine {...props} />
+      <PolicyLine {...props} />
+      <NotesLine {...props} />
+      <WebsiteLine {...props} />
+      <KindLine {...props} />
+    </>
+  );
+}
+
+function ActivityNotesWindow({ details, close }: { details: ActivityDetails; close: () => void }) {
   return (
     <ActivityWindowForm details={details} label="Notes" close={close}>
       {(field) => field("activityNotes")}

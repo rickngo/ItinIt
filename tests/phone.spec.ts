@@ -107,6 +107,20 @@ test("visits and stays change in a sheet with their lines", async ({ page }) => 
   await expect(nights).toHaveCount(4);
 });
 
+test("every stay is one row, with the nights that still need one", async ({ page }) => {
+  await open(page);
+  await button(page, "Stays").tap();
+  const rows = page.getByRole("list", { name: "Nights" }).getByRole("button");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(/Hana House.*Apr 5 – Apr 10 · 5 nights/);
+  await rows.tap();
+  await change(page, "Dates", { Checkout: "2027-04-08" });
+  await page.getByRole("button", { name: /^(Confirm|Keep)/ }).tap();
+  await button(page, "Close panel").tap();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.last()).toContainText(/Add stay.*Apr 8 – Apr 10 · 2 nights/);
+});
+
 test("a swipe scrolls the plan and moves nothing", async ({ page }) => {
   await open(page);
   await choose(page, "One day");

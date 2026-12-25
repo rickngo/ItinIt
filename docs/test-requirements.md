@@ -57,7 +57,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.9 | Wrong input puts the cursor in the field at fault and keeps what was typed. | Page |
 | 3.10 | The parent activity warning can be turned off, but never for bookings. | Page |
 | 3.11 | Everything dragging can do, a form or the keyboard can do too. | Page |
-| 3.12 | Options can stay undecided. Choosing one keeps or removes the others, and warns about their bookings. | Page |
+| 3.12 | Options can stay undecided. Choosing one keeps the others. Removing a booked one asks first, and the last one left becomes an ordinary visit. | Page |
 | 3.13 | An overlap is named before saving. Adjust time returns to the same draft, and Keep overlap marks both. | Page |
 | 3.14 | Each option keeps its own confirmation while somebody looks at the others, and the calendar names the booked one. | Page |
 | 3.15 | Typing another name for a visit leaves the saved idea alone. | Page |

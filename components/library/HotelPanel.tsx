@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { CalendarPlus, StickyNote } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
 import {
   type AgendaItem,
@@ -13,20 +13,12 @@ import {
 } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
 import type { Palette } from "../ui/CategoryColors";
-import { DetailLine, RemoveLine, useOpenWindow } from "../ui/DetailLine";
+import { RemoveLine, useOpenWindow } from "../ui/DetailLine";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import type { ActivityActions } from "./activityActions";
 import { savedDetails } from "./activityDetails";
 import { EditProblem } from "./ActivityFields";
-import {
-  ActivityNotesWindow,
-  type ActivityWindow,
-  AddressLine,
-  KindLine,
-  PolicyLine,
-  WebsiteLine,
-  windowOf,
-} from "./ActivityLines";
+import { type ActivityWindow, HotelLines, windowOf } from "./ActivityLines";
 import { NameHeading } from "./NameHeading";
 import { PanelHeader } from "./PanelHeader";
 
@@ -120,20 +112,7 @@ export function HotelPanel({
                 })}
               </ul>
             )}
-            <AddressLine details={details} window={window} disabled={busy} />
-            <PolicyLine details={details} window={window} disabled={busy} />
-            <DetailLine
-              label="Notes"
-              icon={<StickyNote size={16} />}
-              text={values.activityNotes.trim()}
-              expanded={window.name === "notes"}
-              disabled={busy}
-              onOpen={() => window.open("notes")}
-            >
-              {window.name === "notes" && <ActivityNotesWindow details={details} close={window.close} />}
-            </DetailLine>
-            <WebsiteLine details={details} window={window} disabled={busy} />
-            <KindLine details={details} window={window} disabled={busy} />
+            <HotelLines details={details} window={window} disabled={busy} />
             <RemoveLine words="Delete from library" disabled={busy} remove={() => setDeleting(true)} />
           </div>
         </div>

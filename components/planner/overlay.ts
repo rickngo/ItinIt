@@ -13,4 +13,4 @@ export type Overlay =
     }
   | { kind: "trip-settings"; base: Trip }
   | { kind: "travelers"; joining?: boolean; helping?: boolean }
-  | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" | "hotel" };
+  | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" };

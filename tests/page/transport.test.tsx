@@ -83,7 +83,6 @@ async function connect(to: string, departure?: string, arrival?: string) {
 }
 async function book(reference: string) {
   const window = await openLine("Booking");
-  await tick("Booked", window);
   await fill("Confirmation number", reference, window);
   await done();
   await noWindow();
@@ -486,9 +485,9 @@ test("a connection waiting for its time is found in the Library, and keeps its l
   await select("Library type", "transport");
   await fill("Search transport", "local express");
   const row = () => journey(/Tokyo → Hakone/);
-  await says(row, /Set time/);
+  await says(row, /Times pending/);
   await user.click(await row());
-  await openPart(/Odawara → Hakone.*Set time/);
+  await openPart(/Odawara → Hakone.*Times pending/);
   await change("Day and time", { Depart: "10:00", Arrive: "10:30" });
   await noWindow();
   const saved = await read();

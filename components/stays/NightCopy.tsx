@@ -33,6 +33,23 @@ export function CheckOuts({ names }: { names: string[] }) {
   ));
 }
 
+/** Whether a stay is booked, planned or still being compared. */
+export function StayStatus({ stay }: { stay: HotelStay }) {
+  const status = stayStatus(stay);
+  return (
+    <>
+      {stay.comparing ? (
+        <Columns2 size={16} />
+      ) : status === "Booked" ? (
+        <BookingMark mismatch={!!differentStayDates(stay)} />
+      ) : (
+        <CalendarDays size={16} />
+      )}
+      {status}
+    </>
+  );
+}
+
 /** One night of a stay. Every night names the hotel, and the first one marks check-in. */
 export function NightCopy({
   trip,
@@ -48,7 +65,6 @@ export function NightCopy({
   const { title, area } = stayTitle(trip, stay);
   const first = stay.checkIn === day;
   const { warning, total } = first ? checkInNotes(stay) : {};
-  const status = stayStatus(stay);
   return (
     <span className="night-copy">
       <CheckOuts names={checkOuts} />
@@ -58,14 +74,7 @@ export function NightCopy({
         {area && <small>{area}</small>}
       </b>
       <span>
-        {stay.comparing ? (
-          <Columns2 size={16} />
-        ) : status === "Booked" ? (
-          <BookingMark mismatch={!!differentStayDates(stay)} />
-        ) : (
-          <CalendarDays size={16} />
-        )}
-        {status}
+        <StayStatus stay={stay} />
       </span>
       {warning && <strong className="booking-warning">{warning}</strong>}
       {total && <span>{total}</span>}

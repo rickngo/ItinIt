@@ -203,6 +203,43 @@
   font-size: 0.75rem;
   text-align: right;
 }
+/* Alternatives: the circle stands with the icons, outside the box, and chooses. */
+.detail-list.choice-list li {
+  grid-template-columns: 26px minmax(0, 1fr) 34px;
+  padding-left: 0;
+}
+.choice {
+  position: relative;
+  display: grid;
+  width: 26px;
+  height: 36px;
+  padding: 0;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+/* Easier to press than its circle is large. */
+.choice::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -10px;
+}
+.choice:is(:enabled:hover, [aria-pressed="true"]) {
+  color: var(--action);
+}
+.choice-list .interest-button {
+  position: static;
+  transform: none;
+  justify-self: end;
+}
+/* The names of all of them are in its hint, so the hearts take the room of one icon. */
+.choice-list .interest-heart + .interest-heart {
+  margin-inline-start: -19px;
+}
+.choice-list .interest-extra {
+  display: none;
+}
 
 /* What else can be done, without boxes, because nothing is entered here. */
 .detail-actions {
@@ -316,6 +353,12 @@
   }
   .detail-list li {
     grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .detail-list.choice-list li {
+    grid-template-columns: 26px minmax(0, 1fr) 44px;
+  }
+  .choice {
+    height: 44px;
   }
   :is(.detail-end, .detail-list) .icon {
     width: 44px;

@@ -2,6 +2,7 @@
 
 import { DraftNotice } from "./DraftNotice";
 import { NewJourneyPanel } from "./NewJourneyPanel";
+import { NewHotelPanel } from "./NewHotelPanel";
 import { NewStayPanel } from "./NewStayPanel";
 import { NewVisitPanel } from "./NewVisitPanel";
 import { PausedDrafts } from "./PausedDrafts";
@@ -26,7 +27,9 @@ export function EditorPanels({ planner }: { planner: Planner }) {
       initial.category === "transport"
         ? NewJourneyPanel
         : initial.category === "hotel"
-          ? NewStayPanel
+          ? initial.date
+            ? NewStayPanel
+            : NewHotelPanel
           : NewVisitPanel;
     return (
       <PausedDrafts.Provider

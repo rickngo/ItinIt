@@ -2,7 +2,6 @@ import { Check, Pencil } from "lucide-react";
 import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
 import { subcategories } from "../ui/itemIcons";
-import { WebsiteLink } from "../ui/WebsiteLink";
 import { AreaField } from "./AreaField";
 import { type ActivityEdits, type Field, labels, type Values } from "./useActivityEdits";
 
@@ -109,29 +108,6 @@ export function ActivityField({
       </span>
       {control}
     </label>
-  );
-}
-
-/** Every field a hotel has besides its name, in one order everywhere. */
-export function HotelFieldSet({ trip, activity, edits }: FieldProps) {
-  const field = (field: Field) => <ActivityField {...{ field, trip, activity, edits }} />;
-  return (
-    <>
-      <div className="fields">
-        {field("region")}
-        {field("subRegion")}
-      </div>
-      {field("subcategory")}
-      <div className="fields">
-        {field("policyIn")}
-        {field("policyOut")}
-      </div>
-      <small>Hotel’s policy, not your times</small>
-      {field("location")}
-      {field("activityNotes")}
-      {field("url")}
-      <WebsiteLink url={edits.values(activity).url} />
-    </>
   );
 }
 

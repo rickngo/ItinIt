@@ -9,11 +9,14 @@ import { splitInterval } from "./visitLabels";
 export function VisitWindow({
   form,
   label,
+  ready,
   close,
   children,
 }: {
   form: VisitFormState;
   label: string;
+  /** Opened filled in: Done keeps that as it is, and a click elsewhere doesn’t. */
+  ready?: boolean;
   close: () => void;
   children: ReactNode;
 }) {
@@ -23,7 +26,7 @@ export function VisitWindow({
       label={label}
       dirty={dirty}
       close={close}
-      done={(fields) => (dirty ? submit(fields) : close())}
+      done={(fields, leaving) => (dirty || (ready && !leaving) ? submit(fields) : close())}
       errorId={errorId}
       error={
         outsideSplit && period && item.pathId ? (

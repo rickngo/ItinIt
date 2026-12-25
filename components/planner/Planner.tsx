@@ -11,7 +11,6 @@ import "../transport/transport.css";
 import "../ui/search-field.css";
 import "../ui/details.css";
 import "../stays/accommodation.css";
-import "../visits/options.css";
 import "../trips/welcome.css";
 
 import { useMemo, useState } from "react";

@@ -20,7 +20,6 @@ import { defaultEnd, timeString } from "../ui/items";
 import { clearMarks, markField } from "../ui/markField";
 import { message } from "../ui/message";
 import { readTicket, ticketInput, ticketProblem } from "./TicketTimes";
-import { useOptionChoices } from "./useOptionChoices";
 
 type Placement = "anytime" | "timed";
 
@@ -37,25 +36,31 @@ export type VisitFormProps = {
   travelerId?: string;
   /** Holds values from elsewhere that were never saved, such as a time to adjust. */
   unsaved?: boolean;
+  /** The option that a booking is for, while a group is choosing. */
+  option?: string;
+  /** Starts with a booking filled in, which counts once the window is done. */
+  adding?: boolean;
   onSave: (item: ItemDraft, base: Trip) => Promise<void> | void;
 };
 
 /** What one window changes about a visit or idea, and what keeping it does. */
 export function useVisitForm(props: VisitFormProps) {
-  const { isNew, travelerId, onSave } = props;
+  const { isNew, travelerId, onSave, option, adding } = props;
   // Whatever arrives meanwhile, the window keeps the plan it opened on.
   const [{ initial, trip }] = useState(props);
-  const [item, update] = useState(initial);
+  const [item, update] = useState<ItemDraft>(
+    adding ? { ...initial, booked: true, bookedActivityId: option } : initial,
+  );
   const [dirty, setDirty] = useState(!!props.unsaved);
   const setItem: typeof update = (next) => {
     setDirty(true);
     update(next);
   };
   const choice = !!item.options;
-  const [placement, setPlacement] = useState<Placement>(initial.time ? "timed" : "anytime");
-  const [start, setStart] = useState(clockTime(initial.time));
+  const [placement, setPlacement] = useState<Placement>(initial.time || adding ? "timed" : "anytime");
+  const [start, setStart] = useState(clockTime(initial.time) || (adding ? "09:00" : ""));
   const [savedEnd, setEnd] = useState(
-    clockTime(initial.endTime || (initial.time ? defaultEnd(initial.time) : null)),
+    clockTime(initial.endTime || (initial.time ? defaultEnd(initial.time) : null)) || (adding ? "10:00" : ""),
   );
   const [endEdited, setEndEdited] = useState(false);
   const [late, setLate] = useState(Boolean(initial.time && timeMinutes(initial.time) >= 1440));
@@ -143,9 +148,6 @@ export function useVisitForm(props: VisitFormProps) {
     setItem((current) => ({ ...current, [key]: value }));
   }
 
-  const optionChoices = useOptionChoices({ initial, item, setItem, trip, ticket, setEditTicket });
-  const { optionDecision } = optionChoices;
-
   function changeDay(day: string) {
     setItem((current) => ({
       ...current,
@@ -195,7 +197,7 @@ export function useVisitForm(props: VisitFormProps) {
   }
 
   function changeBooked(next: boolean) {
-    change("booked", next);
+    setItem((current) => ({ ...current, booked: next, bookedActivityId: next ? option : undefined }));
     if (next) needTimes();
   }
 
@@ -223,7 +225,6 @@ export function useVisitForm(props: VisitFormProps) {
 
   /** Keeps the draft, or says in the form what has to be corrected first. */
   async function submit(fields: HTMLFormElement) {
-    if (optionDecision) return;
     const fail = (field: string, text: string) => {
       setError(text);
       markField(fields, field, errorId);
@@ -232,8 +233,6 @@ export function useVisitForm(props: VisitFormProps) {
     setError("");
     setOutsideSplit(false);
 
-    const title = item.title.trim();
-    if (choice && !title) return fail("title", "Enter a name.");
     if (timed && !enteringTicket && !start) return fail("time", "Enter a start time for this visit.");
     if (enteringTicket && !ticket) return fail(ticketProblem(localStart, localEnd), ticketError);
     if (!isCalendarDate(itineraryDay) || itineraryDay < trip.startDate || itineraryDay > trip.endDate) {
@@ -273,18 +272,9 @@ export function useVisitForm(props: VisitFormProps) {
       endTime = timeString(finish);
     }
 
-    const options = choice
-      ? (item.options ?? []).map((option) => ({
-          ...option,
-          title: option.title.trim(),
-        }))
-      : undefined;
-    if (options && !options.length) return fail("options", "Add an option.");
-    const unnamed = options?.find((option) => !option.title);
-    if (unnamed) return fail("option-" + unnamed.id, "Name each option.");
     const draft: ItemDraft = {
       ...item,
-      title,
+      title: item.title.trim(),
       kind: timed ? "visit" : "idea",
       route: undefined,
       category: choice && item.category === "hotel" ? "activity" : item.category,
@@ -299,8 +289,6 @@ export function useVisitForm(props: VisitFormProps) {
       booked,
       bookedActivityId: choice && booked ? item.bookedActivityId : undefined,
       bookingReference: booked ? item.bookingReference?.trim() || undefined : undefined,
-      options,
-      libraryOnlyOptions: choice ? item.libraryOnlyOptions : undefined,
       optionBookings: choice ? item.optionBookings : undefined,
       primaryOptionId: choice ? (item.primaryOptionId ?? null) : undefined,
     };
@@ -313,7 +301,6 @@ export function useVisitForm(props: VisitFormProps) {
   }
 
   return {
-    ...optionChoices,
     initial,
     trip,
     dirty,

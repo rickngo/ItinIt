@@ -1,7 +1,14 @@
 import { useState } from "react";
-import type { SavedActivity, Trip } from "@/lib/model";
+import { type ItemDraft, newRow, type SavedActivity, type Trip } from "@/lib/model";
 import type { FieldSource } from "./ActivityFields";
-import { type ActivityEdits, type Field, problemWith, type Values } from "./useActivityEdits";
+import {
+  type ActivityEdits,
+  type Field,
+  itemValues,
+  problemWith,
+  type Values,
+  valuesToItem,
+} from "./useActivityEdits";
 
 /** What is known about an activity itself, whichever visit it is looked at from. */
 export type ActivityDetails = {
@@ -28,6 +35,22 @@ export function savedDetails(trip: Trip, activity: SavedActivity, edits: Activit
       if (category !== undefined) edits.change(activity, "category", category, true);
       for (const [field, value] of Object.entries(rest)) edits.change(activity, field as Field, value, true);
     },
+  };
+}
+
+/** What is entered about an activity that doesn’t exist yet, which stays in its draft. */
+export function draftDetails(
+  trip: Trip,
+  draft: ItemDraft,
+  revise: (change: (draft: ItemDraft) => ItemDraft) => void,
+): ActivityDetails {
+  return {
+    trip,
+    activity: { ...newRow(trip, draft.id), name: draft.title, regionId: null, kind: draft.category },
+    values: itemValues(draft),
+    keepsMistakes: false,
+    change: (changes) =>
+      revise((item) => ({ ...item, ...valuesToItem({ ...itemValues(item), ...changes }) })),
   };
 }
 

@@ -51,11 +51,12 @@ const pickSaved = async (name: string) =>
 /** One of several hotels, from their list in the panel. */
 const openHotel = async (name: string) =>
   user.click(
-    within(await screen.findByRole("list", { name: "Hotels" })).getByRole("button", { name: RegExp(name) }),
+    within(await screen.findByRole("list", { name: "Hotels" })).getByRole("button", {
+      name: RegExp("^" + name),
+    }),
   );
 const book = async (reference: string) => {
   const window = await openLine("Booking");
-  await tick("Booked", window);
   await fill("Confirmation number", reference, window);
   await done();
   await noWindow();
@@ -95,7 +96,7 @@ test("three hotels can be compared, and choosing one keeps the others and confir
   expect(night().textContent).not.toContain("Booked");
 
   await openNight();
-  await click("Choose Garden Hotel");
+  await click("Choose Garden Hotel", await panel());
   await says(() => dialog("Change a booked stay?"), /Your booking won’t change/);
   await click("Confirm move");
   await says(() => night(), /Garden Hotel/);

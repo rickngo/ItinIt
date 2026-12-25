@@ -13,7 +13,6 @@ import {
   field,
   fill,
   focused,
-  gone,
   line,
   newActivity,
   noPanel,
@@ -234,9 +233,10 @@ test("hotels are saved by name, open their details and are deleted after a quest
   const listed = () => document.querySelector(".ideas.full")!.textContent;
   for (const button of ["Cancel", "Save hotel"]) {
     await click("New hotel");
-    await fill("Name", "City inn", await dialog("Save a hotel"));
-    await click(button, await dialog("Save a hotel"));
-    await gone(() => screen.queryByRole("dialog"));
+    await fill("Name", "City inn", await panel());
+    await change("Address", { Address: "Main street 1" });
+    await click(button, await panel());
+    await noPanel();
     expect(listed()!.includes("City inn")).toBe(button !== "Cancel");
   }
   await user.click(await screen.findByText("City inn"));
@@ -269,7 +269,6 @@ test("wrong input puts the cursor in the field at fault and keeps what was typed
   expect((await field("Day")).getAttribute("aria-describedby")).toBeNull();
   await user.keyboard("{Escape}");
   await openLine("Booking");
-  await tick("Booked");
   await fill("Confirmation number", "SEAT-1");
   await tick("The booking has other times");
   await fill("Booking start time zone", "Nowhere");
@@ -391,8 +390,8 @@ test("the Library searches across types and offers what each type can create", a
   expect(screen.queryByRole("button", { name: "New hotel" })).toBeNull();
   await user.click(create);
   await click("New hotel", library);
-  await field("Name", await dialog());
-  await click("Cancel", await dialog());
+  await field("Name", await panel());
+  await click("Cancel", await panel());
   await select("Library type", "transport");
   await click("Add transport", library);
   await dialog("Add transport");
@@ -482,4 +481,40 @@ test("a moved booking is marked everywhere the visit shows", async () => {
   expect((await title()).getAttribute("aria-label")).toMatch(changed);
   await click("Activities");
   await says(() => row("Pottery studio visit"), /Apr 8.*Check booking/);
+});
+
+test("a new booking starts ticked, and only Done keeps it", async () => {
+  await open();
+  await user.click(await card("2027-04-05", "Morning coffee,"));
+  const booked = async () =>
+    (await read()).visits.some((v) => v.id === visit && v.bookings.some((b) => b.reference === undefined));
+  const visit = (await panel()).dataset.entry!;
+  await openLine("Booking");
+  expect(((await field("Booked")) as HTMLInputElement).checked).toBe(true);
+  // Looking and pressing elsewhere books nothing.
+  await user.click((await panel()).querySelector("h2")!);
+  await noWindow();
+  expect((await line("Booking")).textContent).toBe("Add booking");
+  await openLine("Booking");
+  await user.click(await field("Booked"));
+  await fill("Confirmation number", "x");
+  // Typing the number says that it is booked.
+  expect(((await field("Booked")) as HTMLInputElement).checked).toBe(true);
+  await fill("Confirmation number", "");
+  await done();
+  await noWindow();
+  await says(() => line("Booking"), /^Booked$/);
+  await waitFor(async () => expect(await booked()).toBe(true));
+});
+
+test("changing a value in the list leaves the panel closed, and pressing the name opens it", async () => {
+  await open();
+  await click("Activities");
+  const name = "Kyoto Railway Museum";
+  await click("Edit category for " + name);
+  expect(document.querySelector(".editing-cell")).toBeTruthy();
+  expect(document.querySelector(".activity-panel")).toBeNull();
+  await user.keyboard("{Escape}");
+  await user.click(document.querySelector(".activity-title")!);
+  await panel();
 });

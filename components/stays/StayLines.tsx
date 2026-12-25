@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import {
   BadgeCheck,
   CalendarDays,
-  Circle,
   CircleCheck,
   CircleDashed,
   Clock3,
@@ -29,6 +28,7 @@ import type { ActivityDetails } from "../library/activityDetails";
 import { AddressLine, KindLine, policyLabel, PolicyLine, WebsiteLine } from "../library/ActivityLines";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/BookingMark";
+import { ChoiceList } from "../ui/ChoiceList";
 import {
   BackLine,
   DetailAction,
@@ -37,6 +37,7 @@ import {
   type OpenWindow,
   RemoveLine,
 } from "../ui/DetailLine";
+import { RemoveChoice } from "../ui/RemoveChoice";
 import { CompareWindow, StayNotesWindow, TimesWindow } from "./HotelWindows";
 import type { StayPlan, StayWindowName, StayWindowProps } from "./stayPlan";
 import { BookingWindow, DatesWindow, GuestsWindow, PriceWindow } from "./StayWindows";
@@ -124,7 +125,7 @@ export function StayLines(props: StayLinesProps) {
           <PriceLine {...props} hotel={one.activityId} form={form} />
         </>
       )}
-      {whole && !stay.comparing && <TimesLine {...props} form={form} />}
+      {!several && <TimesLine {...props} form={form} />}
       {several && details && <PolicyLine details={details} window={window} disabled={disabled} />}
       {whole && trip.travelers.length > 1 && (
         <DetailLine
@@ -142,6 +143,8 @@ export function StayLines(props: StayLinesProps) {
           <StayNotesWindow {...form} details={details} hotel={one?.activityId} whole={whole} />
         )}
       </DetailLine>
+      {/* It comes and goes with the choice, so it stands under what stays. */}
+      {several && whole && !stay.comparing && <TimesLine {...props} form={form} />}
       {details && (
         <>
           <WebsiteLine details={details} window={window} disabled={disabled} />
@@ -171,8 +174,10 @@ export function StayLines(props: StayLinesProps) {
         {props.children}
       </div>
       {several && one ? (
-        <RemoveLine
+        <RemoveChoice
           words="Remove from comparison"
+          name={details!.values.title}
+          booking={stay.bookings.find((b) => b.activityId === one.activityId)}
           disabled={disabled}
           remove={() => {
             const { activityId } = one;
@@ -189,7 +194,8 @@ export function StayLines(props: StayLinesProps) {
   );
 }
 
-function HotelList({ plan, detailsOf, window, disabled, openHotel, save, trip, hotels }: StayLinesProps) {
+function HotelList(props: StayLinesProps) {
+  const { act, detailsOf, disabled, hotels, openHotel, plan, save, trip, window } = props;
   const { stay } = plan;
   return (
     <>
@@ -206,25 +212,23 @@ function HotelList({ plan, detailsOf, window, disabled, openHotel, save, trip, h
           <CompareWindow trip={trip} plan={plan} save={save} close={window.close} hotels={hotels} />
         )}
       </ListHeading>
-      <ul className="detail-list" aria-label="Hotels">
-        {stayOptions(stay).map(({ activityId, quote }) => {
-          const chosen = !stay.comparing && stay.activityId === activityId;
-          const booked = stay.bookings.some((b) => b.activityId === activityId);
-          const Icon = chosen ? CircleCheck : Circle;
-          return (
-            <li key={activityId}>
-              <button type="button" className="detail-entry" onClick={() => openHotel(activityId)}>
-                <Icon size={16} role="img" aria-label={chosen ? "Chosen" : "Not chosen"} />
-                <strong>{detailsOf(activityId).values.title}</strong>
-                <span>
-                  {quote ? quoteAmounts(quote, stay).total : "No price"}
-                  {booked && <small>Booked</small>}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <ChoiceList
+        label="Hotels"
+        rows={stayOptions(stay).map(({ activityId, quote }) => ({
+          id: activityId,
+          name: detailsOf(activityId).values.title,
+          note: (
+            <>
+              {quote ? quoteAmounts(quote, stay).total : "No price"}
+              {stay.bookings.some((b) => b.activityId === activityId) && <small>Booked</small>}
+            </>
+          ),
+        }))}
+        chosen={stay.comparing ? undefined : stay.activityId}
+        disabled={disabled}
+        choose={(id) => act({ ...plan, stay: chooseHotel(stay, id) })}
+        open={openHotel}
+      />
     </>
   );
 }

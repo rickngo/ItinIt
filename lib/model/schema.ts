@@ -41,7 +41,7 @@ interface OnTheClock {
   conflictIds: string[];
 }
 
-type Option = { id: string; title: string };
+export type Option = { id: string; title: string };
 
 /** An activity in the Library, without a day. */
 export interface ActivityItem extends Entry, FromActivity, Untimed {
@@ -138,8 +138,6 @@ export type ItemDraft = Omit<Entry, "region"> &
     options?: Option[];
     primaryOptionId?: string | null;
     optionBookings?: TimedVisit["bookings"];
-    /** Named candidates removed from a new draft still belong to the library. */
-    libraryOnlyOptions?: Option[];
     booked: boolean;
     bookedActivityId?: string;
     bookingReference?: string;

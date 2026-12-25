@@ -32,8 +32,9 @@ export function useDrafts({
   const otherDraft = paused.find((d) => d.initial.id === resumeId) ?? paused[0];
   function draftLabel(d: VisitEditor) {
     const { category, title, date } = d.initial;
-    const kind = category === "hotel" ? "stay" : category === "transport" ? "transport" : "visit";
-    const person = profiles.length > 1 && d.travelerId && labels.get(d.travelerId);
+    const kind =
+      category === "hotel" ? (date ? "stay" : "hotel") : category === "transport" ? "transport" : "visit";
+    const person = date && profiles.length > 1 && d.travelerId && labels.get(d.travelerId);
     return [kind, title, date && formatDate(date), person].filter(Boolean).join(" · ");
   }
   function resume(draft: VisitEditor) {

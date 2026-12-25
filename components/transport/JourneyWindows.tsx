@@ -217,11 +217,20 @@ export function KindWindow({ leg: id, home, ...props }: PartWindowProps & { home
 }
 
 export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
-  const draft = useLegDraft(props, id);
+  const [before] = useState(() => props.legs.find((l) => l.id === id)!);
+  // Whoever adds a booking has one, so it starts ticked.
+  const adding = !before.booked && !props.unsaved;
+  const legs = adding ? props.legs.map((l) => (l.id === id ? { ...l, booked: true } : l)) : props.legs;
+  const draft = useLegDraft({ ...props, legs }, id);
   const { leg, change } = draft;
-  const [before] = useState(leg);
   return (
-    <EntryWindow label="Booking" dirty={draft.dirty} close={props.close} keep={() => draft.keep()}>
+    <EntryWindow
+      label="Booking"
+      dirty={draft.dirty}
+      ready={adding}
+      close={props.close}
+      keep={() => draft.keep()}
+    >
       <label className="check">
         <input
           type="checkbox"
@@ -234,9 +243,8 @@ export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
         Confirmation number
         <input
           placeholder="Optional"
-          disabled={!leg.booked}
           value={leg.booked ? leg.reference : ""}
-          onChange={(e) => change((now) => ({ ...now, reference: e.target.value }))}
+          onChange={(e) => change((now) => ({ ...now, booked: true, reference: e.target.value }))}
         />
       </label>
       {props.placed && before.booked && !leg.booked && <BookingWarning reference={before.reference} />}

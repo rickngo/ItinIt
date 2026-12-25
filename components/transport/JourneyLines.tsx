@@ -256,7 +256,7 @@ function PartList({
               <ItemIcon kind="transport" subcategory={l.mode.subcategory} size={16} />
               <strong>{routeName(l) || l.mode.name}</strong>
               <span>
-                {time ? hours(start, end) : "Set time"}
+                {time ? hours(start, end) : "Times pending"}
                 {l.booked && <small>Booked</small>}
               </span>
             </button>

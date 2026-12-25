@@ -30,11 +30,12 @@ import { BookingMark } from "../ui/BookingMark";
 import { DetailAction, DetailLine, type OpenWindow, RemoveLine } from "../ui/DetailLine";
 import { SplitDown } from "../ui/toolIcons";
 import { InsideList } from "./InsideList";
+import { AddOptionWindow, OptionLines, OptionList } from "./OptionLines";
 import { AttendingWindow, ParentWindow } from "./PlaceWindows";
 import { useParents } from "./useParents";
 import type { VisitFormProps } from "./useVisitForm";
 import { whenLabel } from "./visitLabels";
-import { BookingWindow, NotesWindow, OptionsWindow, TimeWindow } from "./VisitWindows";
+import { BookingWindow, NotesWindow, TimeWindow } from "./VisitWindows";
 
 export type VisitWindowName =
   ActivityWindow | "when" | "booking" | "notes" | "options" | "parent" | "attending";
@@ -45,8 +46,11 @@ export type VisitLinesProps = {
   item: ItemDraft;
   /** The entry on the itinerary. Missing on something new. */
   placed?: PlacedActivity;
-  /** The activity it is a visit to. Missing while a group is choosing. */
+  /** The activity it is a visit to, or the option that is looked at. Missing on the list of options. */
   details?: ActivityDetails;
+  /** The one of several options that is looked at. */
+  option?: string;
+  openOption: (id?: string) => void;
   travelerId: string;
   window: OpenWindow<VisitWindowName>;
   /** Values for the open window that were never saved. */
@@ -55,6 +59,8 @@ export type VisitLinesProps = {
   base?: Trip;
   disabled: boolean;
   save: VisitFormProps["onSave"];
+  /** Saves a change that has no window of its own to show an error in. */
+  act: (item: ItemDraft) => void;
   changeHolds: (holds: boolean) => void;
   renderInterest: (id: string, name?: string) => ReactNode;
   openEntry: (id: string) => void;
@@ -76,8 +82,6 @@ export function VisitLines(props: VisitLinesProps) {
   const parent = parents.find((entry) => entry.id === item.parentId);
   const canJoin = !holds && !(item.time && item.pathId) && parents.some((entry) => entry.date === item.date);
   const booking = placed?.kind === "visit" ? placed.mismatchedBookings[0] : undefined;
-  const bookedOption = item.options?.find((option) => option.id === item.bookedActivityId)?.title;
-  const chosen = item.options?.find((option) => option.id === item.primaryOptionId)?.title;
   const notes = [details?.values.activityNotes, item.notes].map((text) => text?.trim()).filter(Boolean);
 
   const planned = trip.visits.find((visit) => visit.id === item.id)?.time;
@@ -100,6 +104,7 @@ export function VisitLines(props: VisitLinesProps) {
     onSave: save,
     close: window.close,
   };
+  if (props.option) return <OptionLines {...props} option={props.option} form={form} />;
   const saved = !item.options && trip.activities.some((a) => a.id === item.activityId);
   return (
     <div className="detail-lines">
@@ -135,33 +140,17 @@ export function VisitLines(props: VisitLinesProps) {
       >
         {window.name === "when" && <TimeWindow {...form} />}
       </DetailLine>
-      {item.options && (
-        <DetailLine
-          label="Options"
-          icon={<Shuffle size={16} />}
-          title={chosen ? "Chosen · " + chosen : "Undecided"}
-          text={item.options.map((option) => option.title).join(", ")}
-          {...line("options")}
-        >
-          {window.name === "options" && <OptionsWindow {...form} renderInterest={props.renderInterest} />}
-        </DetailLine>
-      )}
+      {item.options && <OptionList {...props} form={form} />}
       {details && <AddressLine details={details} window={window} disabled={disabled} />}
       {holds && (
         <InsideList inside={inside} disabled={disabled} open={props.openEntry} add={props.addInside} />
       )}
-      {!quick && (
+      {!quick && !item.options && (
         <DetailLine
           label="Booking"
-          icon={
-            item.booked || item.bookedActivityId ? (
-              <BookingMark mismatch={!!booking} />
-            ) : (
-              <BadgeCheck size={16} />
-            )
-          }
-          title={item.booked || item.bookedActivityId ? "Booked" : undefined}
-          text={[bookedOption, item.bookingReference].filter(Boolean).join(" · ")}
+          icon={item.booked ? <BookingMark mismatch={!!booking} /> : <BadgeCheck size={16} />}
+          title={item.booked ? "Booked" : undefined}
+          text={item.bookingReference}
           warning={booking?.ticketTime && "Reserved for " + endpointLabel(booking.ticketTime.start)}
           {...line("booking")}
         >
@@ -213,7 +202,7 @@ export function VisitLines(props: VisitLinesProps) {
             expanded={window.name === "options"}
             onClick={() => window.open("options")}
           >
-            {window.name === "options" && <OptionsWindow {...form} renderInterest={props.renderInterest} />}
+            {window.name === "options" && <AddOptionWindow {...form} />}
           </DetailAction>
         )}
         {canJoin && !parent && !quick && (

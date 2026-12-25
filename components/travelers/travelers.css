@@ -23,8 +23,7 @@
   margin-top: 3px;
   font-size: 0.75rem;
 }
-.traveler-body li small,
-.traveler-body .plan-remove {
+.traveler-body li small {
   color: var(--alert);
 }
 .traveler-body .plan-add {
@@ -67,6 +66,12 @@
   min-width: 0;
   font-size: 0.875rem;
 }
+.traveler-row > div {
+  overflow-wrap: anywhere;
+}
+.traveler-row .icon {
+  flex: none;
+}
 .traveler-row .outline-new {
   min-height: 36px;
   padding: 6px 10px;
@@ -91,15 +96,6 @@
   .traveler-body,
   .traveler-form footer {
     padding: 12px 14px;
-  }
-  .traveler-row {
-    flex-wrap: wrap;
-  }
-  .traveler-row > div {
-    flex-basis: 100%;
-  }
-  .traveler-row .plan-remove {
-    margin-left: auto;
   }
 }
 @media (pointer: coarse) {

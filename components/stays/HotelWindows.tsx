@@ -1,15 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { type SavedActivity, stayOptions } from "@/lib/model";
 import { changeHotel, compareWith } from "@/lib/planning";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
+import { usePlacePick } from "../library/usePlacePick";
 import { DetailAction } from "../ui/DetailLine";
-import { EntryWindow, FieldProblem } from "../ui/EntryWindow";
+import { EntryWindow } from "../ui/EntryWindow";
 import { blankItem } from "../ui/items";
-import { SuggestField } from "../ui/SuggestField";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
 /** When the travelers come and go, beside the hours that the hotel keeps. */
@@ -148,46 +147,30 @@ export function CompareWindow({
   /** The saved ones. */
   hotels: SavedActivity[];
 }) {
-  const [name, setName] = useState("");
-  const [picked, pick] = useState<string>();
   const { plan, trip } = props;
   const taken = new Set(stayOptions(plan.stay).map((o) => o.activityId));
-  const free = hotels.filter((hotel) => !taken.has(hotel.id));
-  const query = picked ? "" : name.trim().toLowerCase();
+  const place = usePlacePick(
+    hotels.filter((hotel) => !taken.has(hotel.id)),
+    {
+      label: "Hotel",
+      placeholder: "Name or saved hotel",
+      missing: "Name a hotel or choose a saved one.",
+    },
+  );
   function keep() {
-    const words = name.trim();
-    if (!words) throw new FieldProblem("hotel", "Name a hotel or choose a saved one.");
-    const same = free.filter((hotel) => hotel.name.toLowerCase() === words.toLowerCase());
-    const saved = free.find((hotel) => hotel.id === picked) ?? (same.length === 1 ? same[0] : undefined);
-    const hotel = saved ?? { ...blankItem(null, null, "hotel"), title: words };
+    const { saved, name } = place.read();
+    const added = saved ? undefined : { ...blankItem(null, null, "hotel"), title: name };
     return props.save(
       {
-        stay: compareWith(plan.stay, hotel.id),
-        added: "title" in hotel ? [...plan.added, hotel] : plan.added,
+        stay: compareWith(plan.stay, (saved ?? added)!.id),
+        added: added ? [...plan.added, added] : plan.added,
       },
       trip,
     );
   }
   return (
-    <EntryWindow label="Compare hotels" dirty={!!name} close={props.close} keep={keep}>
-      <SuggestField
-        label="Hotel"
-        field="hotel"
-        dropdown
-        placeholder="Name or saved hotel"
-        value={name}
-        options={free
-          .filter((hotel) => hotel.name.toLowerCase().includes(query))
-          .map((hotel) => ({ id: hotel.id, text: hotel.name }))}
-        onType={(value) => {
-          pick(undefined);
-          setName(value);
-        }}
-        onPick={(id) => {
-          pick(id);
-          setName(free.find((hotel) => hotel.id === id)!.name);
-        }}
-      />
+    <EntryWindow label="Compare hotels" dirty={place.dirty} close={props.close} keep={keep}>
+      {place.field}
     </EntryWindow>
   );
 }

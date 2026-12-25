@@ -106,8 +106,20 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
 }
 
 export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
-  const draft = useStayDraft(props);
-  const { original, stay } = draft;
+  // Whoever adds a booking has one, so it starts ticked.
+  const [adding] = useState(() => {
+    const { stay } = props.plan;
+    const { deadline, link } = stayOptions(stay).find((o) => o.activityId === hotel)!;
+    return !props.unsaved && !deadline && !link && !stay.bookings.some((b) => b.activityId === hotel);
+  });
+  const [original] = useState(props.plan.stay);
+  const draft = useStayDraft({
+    ...props,
+    plan: adding
+      ? { ...props.plan, stay: changeHotel(original, hotel, { booking: { activityId: hotel } }) }
+      : props.plan,
+  });
+  const { stay } = draft;
   const option = stayOptions(stay).find((o) => o.activityId === hotel)!;
   const booking = stay.bookings.find((b) => b.activityId === hotel);
   const before = original.bookings.find((b) => b.activityId === hotel);
@@ -119,7 +131,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
     return draft.keep();
   }
   return (
-    <EntryWindow label="Booking" dirty={draft.dirty} close={props.close} keep={keep}>
+    <EntryWindow label="Booking" dirty={draft.dirty} ready={adding} close={props.close} keep={keep}>
       <label className="check">
         <input
           type="checkbox"
@@ -134,10 +146,14 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
         Confirmation number
         <input
           placeholder="Optional"
-          disabled={!booking}
           value={booking?.reference ?? ""}
           onChange={(event) =>
-            update({ booking: { ...booking!, reference: event.target.value || undefined } })
+            update({
+              booking: {
+                ...(booking ?? before ?? { activityId: hotel }),
+                reference: event.target.value || undefined,
+              },
+            })
           }
         />
       </label>

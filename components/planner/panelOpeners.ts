@@ -65,10 +65,8 @@ export function panelOpeners({
       open({ kind: "travelers" });
       return;
     }
-    if (m.kind === "item" && m.initial.category === "hotel") {
-      if (m.initial.date) return addStay(m.initial.date, m.initial.activityId);
-      return open({ kind: "hotel" });
-    }
+    if (m.kind === "item" && m.initial.category === "hotel" && m.initial.date)
+      return addStay(m.initial.date, m.initial.activityId);
     if (m.kind === "item") return panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
     open(m);
   };

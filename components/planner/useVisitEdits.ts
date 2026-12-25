@@ -88,10 +88,10 @@ export function useVisitEdits({
     if (item.kind !== "visit" || !item.unusualAttendance || !item.attendeeIds.length) return "";
     return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
   }
-  /** Adds something new, from its panel or from the form for a hotel. */
-  const saveItem = async (item: ItemDraft, editor?: VisitEditor, adjust?: () => void) => {
-    const base = editor?.base ?? trip;
-    const next = applyItem(base, item, editor?.travelerId ?? travelerId);
+  /** Adds something new from its panel. */
+  const saveItem = async (item: ItemDraft, editor: VisitEditor, adjust?: () => void) => {
+    const { base } = editor;
+    const next = applyItem(base, item, editor.travelerId ?? travelerId);
     const previous = new Set([...base.visits, ...base.dayIdeas].map((row) => row.id));
     const occurrence = agendaItems(next).find((row) => row.kind !== "stay" && !previous.has(row.id));
     const reveal = () => {
@@ -101,12 +101,11 @@ export function useVisitEdits({
     const saved = await commitEdit(next, base, {
       editor,
       adjust,
-      shown: editor && reveal,
-      theirs: () => (editor ? panels.discard(editor) : open(null)),
+      shown: reveal,
+      theirs: () => panels.discard(editor),
     });
     if (!saved) return;
-    if (editor) sentForm(editor);
-    else reveal();
+    sentForm(editor);
     if (occurrence) setResult(placement(occurrence));
   };
   /** Where an entry is now, and what is no longer the same for its booking or for others. */

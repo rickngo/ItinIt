@@ -540,12 +540,6 @@ button:disabled {
   display: grid;
   gap: 10px;
 }
-.form section.extra .fields {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.form section.extra > .outline-new {
-  justify-self: start;
-}
 .form footer {
   display: flex;
   justify-content: flex-end;

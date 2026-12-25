@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarPlus, CalendarSearch, StickyNote } from "lucide-react";
+import { CalendarPlus, CalendarSearch } from "lucide-react";
 import { formatDate, isPlacedActivity } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
-import { DetailLine, RemoveLine, useOpenWindow } from "../ui/DetailLine";
+import { RemoveLine, useOpenWindow } from "../ui/DetailLine";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { savedDetails } from "./activityDetails";
 import { EditProblem } from "./ActivityFields";
 import {
-  ActivityNotesWindow,
   type ActivityWindow,
   AddressLine,
   KindLine,
+  NotesLine,
   WebsiteLine,
   windowOf,
 } from "./ActivityLines";
@@ -116,16 +116,7 @@ export default function ActivityPanel({
               </ul>
             )}
             <AddressLine details={details} window={window} disabled={busy} />
-            <DetailLine
-              label="Notes"
-              icon={<StickyNote size={16} />}
-              text={values.activityNotes.trim()}
-              expanded={window.name === "notes"}
-              disabled={busy}
-              onOpen={() => window.open("notes")}
-            >
-              {window.name === "notes" && <ActivityNotesWindow details={details} close={window.close} />}
-            </DetailLine>
+            <NotesLine details={details} window={window} disabled={busy} />
             <WebsiteLine details={details} window={window} disabled={busy} />
             <KindLine details={details} window={window} disabled={busy} />
             <div className="detail-actions">{interest}</div>

@@ -37,7 +37,10 @@ export function NewVisitPanel({
   const revise = (change: (item: ItemDraft) => ItemDraft) => panels.revise(editor, change);
   const window = useOpenWindow<VisitWindowName>(editor.open);
   const visit = useNewVisit(trip, draft, revise);
-  const activity = draft.activityId && !draft.options ? edits.find(draft.activityId) : undefined;
+  const [opened, openOption] = useState<string>();
+  const option = draft.options?.find((o) => o.id === opened);
+  const about = draft.options ? option?.id : draft.activityId;
+  const activity = about ? edits.find(about) : undefined;
   const details = quick
     ? undefined
     : activity
@@ -78,16 +81,24 @@ export function NewVisitPanel({
     >
       <PanelHeader
         title={
-          hasName ? (
+          hasName || option ? (
             <NameHeading
-              name={details?.values.title.trim() || draft.title}
-              kind={lookOf(draft)}
-              subcategory={draft.subcategory}
+              key={option?.id}
+              name={details?.values.title.trim() || option?.title || draft.title}
+              kind={activity && !quick ? activity.kind : lookOf(draft)}
+              subcategory={activity ? activity.subcategory : draft.subcategory}
               colors={colors}
               disabled={busy}
               rename={(name) => {
                 if (activity) edits.change(activity, "title", name, true);
-                revise((item) => ({ ...item, title: name.trim() || item.title }));
+                if (!option) revise((item) => ({ ...item, title: name.trim() || item.title }));
+                else if (name.trim())
+                  revise((item) => ({
+                    ...item,
+                    options: item.options!.map((o) =>
+                      o.id === option.id ? { ...o, title: name.trim() } : o,
+                    ),
+                  }));
               }}
             />
           ) : (
@@ -128,6 +139,11 @@ export function NewVisitPanel({
             trip={base}
             item={draft}
             details={details}
+            option={option?.id}
+            openOption={(next) => {
+              window.close();
+              openOption(next);
+            }}
             travelerId={editor.travelerId ?? travelerId}
             window={window}
             disabled={busy}
@@ -135,6 +151,7 @@ export function NewVisitPanel({
               revise(() => item);
               window.close();
             }}
+            act={(item) => revise(() => item)}
             changeHolds={(holds) =>
               revise((item) => ({
                 ...item,

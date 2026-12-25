@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, UserPlus } from "lucide-react";
+import { ChevronRight, Trash2, UserPlus } from "lucide-react";
 import { CloudConflictError, type CloudTrip } from "@/lib/cloud";
 import { newRow, type Traveler, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers, EditConflict, travelerPlans } from "@/lib/planning";
@@ -346,15 +346,9 @@ export function Travelers({
                 <Avatar name={labels.get(t.id) ?? t.name} photo={photos.get(t.id)} />
                 <div>
                   <strong>{t.name}</strong>
-                  <small>
-                    {draft
-                      ? "Ready to add"
-                      : t === me
-                        ? "Your account"
-                        : claimed
-                          ? "Account linked"
-                          : "Unlinked"}
-                  </small>
+                  {(draft || claimed) && (
+                    <small>{draft ? "Ready to add" : t === me ? "Your account" : "Account linked"}</small>
+                  )}
                   {claimed && labels.has(t.id) && labels.get(t.id) !== t.name && (
                     <small>On itinerary · {labels.get(t.id)}</small>
                   )}
@@ -392,12 +386,14 @@ export function Travelers({
                       This is me
                     </button>
                     <button
-                      className="activity-link plan-remove"
+                      className="icon"
+                      aria-label="Delete traveler"
+                      data-hint="Delete traveler"
                       disabled={locked || editing}
                       data-autofocus={returnTo === "delete" + t.id || undefined}
                       onClick={() => show("delete", t)}
                     >
-                      Delete traveler
+                      <Trash2 size={16} aria-hidden="true" />
                     </button>
                   </>
                 )}

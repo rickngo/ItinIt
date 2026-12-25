@@ -11,8 +11,10 @@ import {
 } from "@/lib/model";
 import { coverage, type Dates, stayWord } from "@/lib/accommodation";
 import { CollectionHeading } from "../ui/CollectionHeading";
+import { usePhone } from "../ui/useMedia";
 import { type Night, NightCell, type NightDrag } from "./NightCell";
 import { CheckOuts, stayTitle } from "./NightCopy";
+import { StayRows } from "./StayRows";
 
 // Each stay occupies a separate grid item, even when two reservations share
 // a property. Overlapping items flow onto additional tracks within the week.
@@ -60,6 +62,7 @@ export function Accommodation({
     staysFor(trip, person)
       .filter((s) => !s.comparing && s.checkOut === day)
       .map((s) => stayTitle(trip, s).title ?? "");
+  const phone = usePhone();
   const strip = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(7);
   useLayoutEffect(() => {
@@ -75,7 +78,7 @@ export function Accommodation({
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [selected]);
+  }, [selected, phone]);
   const nightsByDay = new Map(nights.map((n) => [n.day, n]));
   const [lastGap, setLastGap] = useState("");
   const gaps = nights.filter((n) => n.status === "Needs accommodation");
@@ -151,68 +154,72 @@ export function Accommodation({
         )}
       </div>
       {!!deadlines.length && <div className="deadlines">Upcoming cancellation deadlines {deadlines}</div>}
-      <div ref={strip} className="night-strip" aria-label="Nights" role="group">
-        {Array.from({ length: Math.ceil(length / columns) }, (_, i) => {
-          const week = nights.slice(i * columns, (i + 1) * columns);
-          return (
-            <ol key={i} style={{ gridTemplateColumns: "repeat(" + width + ", minmax(0, 1fr))" }}>
-              {segments(week).map(({ column, dates, stay }) => {
-                const night = week[column]!;
-                const status = stay ? stayStatus(stay) : night.status;
-                return (
-                  <li
-                    key={stay?.id ?? night.day}
-                    className="night-segment"
-                    data-stay={stay?.id}
-                    data-status={status}
-                    data-selected={!!stay && selected === stay.id}
-                    style={{ gridColumn: column + 1 + " / span " + dates.length }}
-                  >
-                    <div
-                      className="night-cells"
-                      style={{ gridTemplateColumns: "repeat(" + dates.length + ", minmax(0, 1fr))" }}
+      {phone ? (
+        <StayRows {...{ trip, nights, selected, disabled, onAdd, onEdit }} />
+      ) : (
+        <div ref={strip} className="night-strip" aria-label="Nights" role="group">
+          {Array.from({ length: Math.ceil(length / columns) }, (_, i) => {
+            const week = nights.slice(i * columns, (i + 1) * columns);
+            return (
+              <ol key={i} style={{ gridTemplateColumns: "repeat(" + width + ", minmax(0, 1fr))" }}>
+                {segments(week).map(({ column, dates, stay }) => {
+                  const night = week[column]!;
+                  const status = stay ? stayStatus(stay) : night.status;
+                  return (
+                    <li
+                      key={stay?.id ?? night.day}
+                      className="night-segment"
+                      data-stay={stay?.id}
+                      data-status={status}
+                      data-selected={!!stay && selected === stay.id}
+                      style={{ gridColumn: column + 1 + " / span " + dates.length }}
                     >
-                      {dates.map((day) => (
-                        <NightCell
-                          key={day}
-                          day={day}
-                          night={nightsByDay.get(day)!}
-                          stay={stay}
-                          checkOuts={stay && stay !== nightsByDay.get(day)?.stays[0] ? [] : checkOuts(day)}
-                          trip={trip}
-                          disabled={disabled}
-                          dragRef={drag}
-                          target={target}
-                          setTarget={setTarget}
-                          onAdd={onAdd}
-                          onEdit={onEdit}
-                          onDates={onDates}
-                        />
-                      ))}
-                    </div>
-                  </li>
-                );
-              })}
-              {departure && (i + 1) * columns >= length && (
-                <li className="night-segment departure" style={{ gridColumn: week.length + 1 }}>
-                  <button onClick={onDeparture}>
-                    <time dateTime={trip.endDate}>
-                      {formatDate(trip.endDate, { weekday: "short", month: "short", day: "numeric" })}
-                    </time>
-                    <span className="night-copy">
-                      <CheckOuts names={checkOuts(trip.endDate)} />
-                      <b>Departure</b>
-                      <span>
-                        Itinerary <ChevronRight size={14} />
+                      <div
+                        className="night-cells"
+                        style={{ gridTemplateColumns: "repeat(" + dates.length + ", minmax(0, 1fr))" }}
+                      >
+                        {dates.map((day) => (
+                          <NightCell
+                            key={day}
+                            day={day}
+                            night={nightsByDay.get(day)!}
+                            stay={stay}
+                            checkOuts={stay && stay !== nightsByDay.get(day)?.stays[0] ? [] : checkOuts(day)}
+                            trip={trip}
+                            disabled={disabled}
+                            dragRef={drag}
+                            target={target}
+                            setTarget={setTarget}
+                            onAdd={onAdd}
+                            onEdit={onEdit}
+                            onDates={onDates}
+                          />
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+                {departure && (i + 1) * columns >= length && (
+                  <li className="night-segment departure" style={{ gridColumn: week.length + 1 }}>
+                    <button onClick={onDeparture}>
+                      <time dateTime={trip.endDate}>
+                        {formatDate(trip.endDate, { weekday: "short", month: "short", day: "numeric" })}
+                      </time>
+                      <span className="night-copy">
+                        <CheckOuts names={checkOuts(trip.endDate)} />
+                        <b>Departure</b>
+                        <span>
+                          Itinerary <ChevronRight size={14} />
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                </li>
-              )}
-            </ol>
-          );
-        })}
-      </div>
+                    </button>
+                  </li>
+                )}
+              </ol>
+            );
+          })}
+        </div>
+      )}
       <div ref={comparisonRef} />
     </section>
   );

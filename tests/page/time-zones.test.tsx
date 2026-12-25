@@ -147,7 +147,6 @@ test("a booking in another time zone lands on the local day, and keeps its own t
   await click("New activity", await popup());
   await fill("Name", "Gallery opening", await panel());
   await openLine("Booking");
-  await tick("Booked");
   await tick("The booking has other times");
   await fill("Booking start date", "2027-04-04");
   await fill("Booking start time", "18:30");

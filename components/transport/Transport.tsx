@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRightLeft, CalendarDays, Clock3, GripVertical, Pencil, Search, Ticket } from "lucide-react";
+import { ArrowRightLeft, CalendarDays, Clock3, GripVertical, Search, Ticket } from "lucide-react";
 import {
   differentTicketTime,
   elapsedTime,
@@ -64,7 +64,7 @@ export function journeyRow(trip: Trip, journey: Journey) {
   const when = [
     formatDate(first.date),
     start && (timed && end ? formatTime(start.time) + " → " + formatTime(end.time) : formatTime(start.time)),
-    !timed && "Set time",
+    !timed && remaining,
     status !== "Planned" && status,
   ]
     .filter(Boolean)
@@ -341,7 +341,7 @@ function Connection({ previous, next, adjacent }: { previous: Leg; next: Leg; ad
 }
 
 function Departure({ row, zones }: { row: Row; zones: boolean }) {
-  const { first, legs, title, modes, timed, status, elapsed, remaining, adjacent } = row;
+  const { first, legs, title, modes, status, elapsed, remaining, adjacent } = row;
   const last = legs.at(-1)!;
   const booked = status === "Booked";
   const warn = row.warning;
@@ -385,10 +385,6 @@ function Departure({ row, zones }: { row: Row; zones: boolean }) {
       <span className="journey-status" data-state={warn ? "warning" : booked ? "booked" : "planned"}>
         {booked || warn ? <BookingMark mismatch={!!warn} /> : <CalendarDays size={16} aria-hidden="true" />}
         {status}
-      </span>
-      <span className="journey-action">
-        {timed ? <Pencil size={14} aria-hidden="true" /> : <Clock3 size={16} aria-hidden="true" />}
-        {timed ? "Edit" : "Set time"}
       </span>
       {legs.map((leg, i) => {
         const warning = bookingWarning([leg]);
