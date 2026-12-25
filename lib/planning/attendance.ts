@@ -27,8 +27,6 @@ export function setVisitPath(t: Trip, visitId: string, pathId?: string | null) {
   }
 }
 
-// A visit has one host plan. Guests and exceptions reference that same row.
-// No host means the whole trip attends, including travelers added later.
 export function assignVisit(
   t: Trip,
   visit: TimedVisit,

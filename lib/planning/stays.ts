@@ -9,7 +9,6 @@ import {
 } from "../model";
 import { activityFields } from "./records";
 
-// Keep an existing confirmation anchored to the original dates across all moves.
 export function preserveReservations(before: HotelStay, after: HotelStay) {
   for (const booking of after.bookings) {
     const old = before.bookings.find((b) => b.activityId === booking.activityId);

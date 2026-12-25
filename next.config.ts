@@ -4,7 +4,6 @@ const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   reactCompiler: true,
-  // No other site can show this one inside itself, and browsers don't guess file types.
   headers: () => [
     {
       source: "/:path*",
@@ -27,7 +26,6 @@ const config: NextConfig = {
       ],
     },
   ],
-  // One page shows every trip and section and opens invite links, and reads the address itself. See lib/address.ts.
   rewrites: () => [
     { source: "/trips/:trip", destination: "/" },
     { source: "/trips/:trip/:section(activities|stays|transport)", destination: "/" },

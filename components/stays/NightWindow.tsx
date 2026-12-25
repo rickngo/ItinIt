@@ -34,7 +34,6 @@ export function NightWindow({
       error={error}
       close={close}
       done={async (_, leaving) => {
-        // The answer it suggests only counts once somebody agrees to it.
         if (leaving && !dirty) return close();
         setError("");
         try {

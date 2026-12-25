@@ -18,8 +18,6 @@ import { type Night, NightCell, type NightDrag } from "./NightCell";
 import { CheckOuts, stayTitle } from "./NightCopy";
 import { StayRows } from "./StayRows";
 
-// Each stay occupies a separate grid item, even when two reservations share
-// a property. Overlapping items flow onto additional tracks within the week.
 function segments(week: Night[]) {
   return week.flatMap<{ column: number; dates: string[]; stay?: HotelStay }>(({ day, stays }, column) => {
     if (!stays.length) return [{ column, dates: [day], stay: undefined }];
@@ -33,7 +31,6 @@ function segments(week: Night[]) {
   });
 }
 
-/** Narrower than this breaks words apart. */
 const narrowestNight = 104;
 
 export function Accommodation({
@@ -80,7 +77,6 @@ export function Accommodation({
   const [lastGap, setLastGap] = useState("");
   const gaps = nights.filter((n) => n.status === "Needs accommodation");
   const next = gaps.find((n) => n.day > lastGap) ?? gaps[0];
-  // The last day has no night of its own, but it is when people check out.
   const departure = !!nights.length && nights.at(-1)?.day !== trip.endDate;
   const length = nights.length + Number(departure);
   const width = Math.min(length, columns);

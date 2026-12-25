@@ -15,12 +15,10 @@ export default defineConfig([
     files: ["**/*.ts", "**/*.tsx"],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
-      // A forgotten promise hides its error. Event handlers and timers may be async.
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: false }],
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "react-hooks/exhaustive-deps": "error",
-      // Without a default, a switch must name every choice, so a new one fails wherever it is forgotten.
       "@typescript-eslint/switch-exhaustiveness-check": [
         "error",
         { considerDefaultExhaustiveForUnions: false, requireDefaultForNonUnion: true },
@@ -86,18 +84,39 @@ export default defineConfig([
     rules: { "import/no-cycle": "error" },
   },
   {
-    // A longer file is doing more than one job. Tests may be longer.
     files: ["**/*.{ts,tsx,js,mjs}"],
     ignores: ["tests/**"],
     rules: { "max-lines": ["error", 500] },
   },
   {
-    // Trip rules stay independent of the screens that use them.
     files: ["lib/**"],
     rules: {
       "no-restricted-imports": [
         "error",
         { patterns: ["@/components/*", "**/components/*", "@/app/*", "**/app/*"] },
+      ],
+    },
+  },
+  {
+    files: ["app/**", "components/**", "lib/**"],
+    ignores: ["app/api/**"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        { paths: [{ name: "@/lib/places", message: "The list of places is large. Ask /api/places." }] },
+      ],
+    },
+  },
+  {
+    files: ["app/**", "components/**", "lib/**"],
+    ignores: ["lib/storage.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        ...["localStorage", "sessionStorage"].map((name) => ({
+          name,
+          message: "A browser can block it. Use lib/storage, which copes with that.",
+        })),
       ],
     },
   },

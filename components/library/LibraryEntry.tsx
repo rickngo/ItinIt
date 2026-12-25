@@ -53,7 +53,6 @@ export function LibraryEntry({
   onEdit: (id: string) => void;
 }) {
   const sidebarDrag = useSidebarDrag("activity");
-  // A heart that was just taken away stays until the pointer or keyboard leaves its row, so nothing moves.
   const [pressed, setPressed] = useState(false);
   const groupActivities = section === "activity";
   const canLike = a.kind !== "hotel";

@@ -11,5 +11,4 @@ function subscribe(changed: () => void) {
   };
 }
 
-/** The current minute since 1970, or 0 before the page runs in the browser. */
 export const useMinute = () => useSyncExternalStore(subscribe, minute, () => 0);

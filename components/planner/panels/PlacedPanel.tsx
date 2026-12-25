@@ -114,7 +114,6 @@ export function PlacedPanel({
               busy={disabled}
               close={() => setRemoving(false)}
               remove={async () => {
-                // The panel leaves the screen while this saves, so its question goes first.
                 setRemoving(false);
                 await removeVisit(entry);
               }}

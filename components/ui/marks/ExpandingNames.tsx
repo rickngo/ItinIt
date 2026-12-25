@@ -6,12 +6,7 @@ export function matchType(name: HTMLElement, panel: HTMLElement) {
   Object.assign(panel.style, { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing });
 }
 
-/**
- * Expands every shortened `[data-name]` on the board's cards in place, on hover and
- * keyboard focus. The window opens exactly over the name and nothing else moves. One
- * window serves them all. It closes on a press, so it never covers a drag. The card
- * needs an accessible name with the full text, because the window is only visual.
- */
+/** Only visual: each card needs an accessible name with the full text. */
 export function useExpandingCardNames() {
   const element = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);

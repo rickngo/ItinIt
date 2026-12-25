@@ -115,10 +115,6 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     });
   }
 
-  /**
-   * Saves after a pause in typing, or right away when the value is complete. Half a region's name
-   * would become a region of its own, so that waits until it is complete.
-   */
   function change(a: SavedActivity, field: Field, value: string, complete = false) {
     const area = field === "region" || field === "subRegion";
     const due = complete ? Date.now() : area ? Infinity : Date.now() + 480;
@@ -135,7 +131,6 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     }));
   }
 
-  // Only one writer at a time. Keep keystrokes made while a cloud write was in flight.
   const send = useEffectEvent(async (sent: Draft) => {
     const { id, changes } = sent;
     sending.current = true;

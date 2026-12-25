@@ -5,7 +5,6 @@ type Entry = { value: string | null; failed: boolean };
 type Update = string | null | ((current: string | null) => string | null);
 
 const empty: Entry = { value: null, failed: false };
-// Read once, so another tab's choices don't move this one.
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 

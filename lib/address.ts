@@ -1,14 +1,11 @@
 import { eraseStored, keepStored, readStored } from "./storage";
 
-// Each trip and section has its own address, such as /trips/<trip id>/activities.
-// The address gives no access. The database decides which trips an account can open.
 const sections = { agenda: "", activity: "/activities", hotel: "/stays", transport: "/transport" };
 
 export type TripSection = keyof typeof sections;
 export type Place = { trip: string; section: TripSection };
 
-const addressOf = ({ trip, section }: Place) =>
-  "/trips/" + encodeURIComponent(trip) + sections[section];
+const addressOf = ({ trip, section }: Place) => "/trips/" + encodeURIComponent(trip) + sections[section];
 
 export function placeAt(path: string): Place | undefined {
   const [, trip, rest = ""] = /^\/trips\/([^/]+)(\/[^/]+)?\/?$/.exec(path) ?? [];

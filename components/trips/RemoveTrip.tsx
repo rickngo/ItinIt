@@ -16,7 +16,6 @@ export function RemoveTrip({
 }) {
   const { trip, members = [] } = entry;
   const owner = entry.role === "owner";
-  // Name everyone who loses access before the button can be used.
   const link = useLoaded(() => getViewLink(trip.id), owner);
   const { busy, error, run } = useTask();
   const problem = link.error || error;

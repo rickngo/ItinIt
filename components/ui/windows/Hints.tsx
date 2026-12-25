@@ -12,7 +12,6 @@ function findHint(target: EventTarget | null) {
     const icon =
       node.matches("svg, [role=img]") ||
       (node.matches("button, a") && !!node.querySelector("svg") && !node.textContent?.trim());
-    // A description is a richer window of its own, such as the names behind a heart.
     if (label && icon && !node.hasAttribute("aria-describedby")) return { node, text: label };
   }
   return null;
@@ -71,9 +70,7 @@ function useHints(box: RefObject<HTMLDivElement | null>) {
     document.addEventListener("pointerover", over);
     document.addEventListener("focusin", focus);
     const away = ["pointerdown", "focusout", "keydown", "dragstart"] as const;
-    // Capture, so that Escape reaches the panel or menu behind a hint.
     for (const type of away) window.addEventListener(type, hide, true);
-    // A scroll that ends under the pointer still leads to its hint.
     const scroll = () => {
       if (hint.matches(":popover-open")) hide();
     };

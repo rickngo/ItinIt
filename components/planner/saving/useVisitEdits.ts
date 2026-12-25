@@ -274,7 +274,6 @@ export function useVisitEdits({
       const applied = await commitEdit(next, trip, {
         adjust: () => adjust(item),
         background: true,
-        // The new card is already in view, so the calendar stays where it is.
         afterShown: () => {
           if (!time && !agenda.anytime) agenda.change({ anytime: true });
         },
@@ -338,7 +337,6 @@ export function useVisitEdits({
       });
       const placed = agendaItems(next).find((i) => i.id === id);
       const notice = attendanceNotice(item);
-      // Undo is always in view on desktop. A phone offers it with the news.
       if (saved && compact && placed?.time && "endTime" in placed)
         setResult(
           placed.title + " · " + formatTime(placed.time) + " – " + formatTime(placed.endTime!) + notice,

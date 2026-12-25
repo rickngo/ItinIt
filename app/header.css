@@ -186,7 +186,6 @@ textarea::placeholder {
   .planner .wordmark {
     color: var(--frame-action);
   }
-  /* Popovers opened from the header keep the page's own focus color. */
   :is(.tabs, .topbar) :is(a, button):focus-visible:not([popover] *) {
     outline-color: var(--frame-action);
   }
@@ -289,7 +288,6 @@ textarea::placeholder {
   .trip-view-tools {
     gap: 8px;
   }
-  /* The spinner's place stays open, so saving never squeezes the banner. */
   .trip-view-tools .save-state {
     min-width: 16px;
     min-height: 16px;

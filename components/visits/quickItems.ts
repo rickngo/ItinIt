@@ -16,5 +16,4 @@ export const named = (item: ItemDraft, title: string): ItemDraft => ({
 });
 
 export const quickItem = (day: string, time?: string, name = "", parentId?: string): ItemDraft =>
-  // Its end follows from its length, until somebody chooses one.
   named({ ...blankItem(day, time ?? null, "activity"), endTime: null, itineraryOnly: true, parentId }, name);

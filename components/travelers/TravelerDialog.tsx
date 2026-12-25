@@ -11,7 +11,6 @@ export type TravelerScreen = {
   me?: Traveler;
   locked: boolean;
   error: string;
-  /** The button that opened the screen before this one, which gets the focus back. */
   returnTo?: string;
   show: (view: TravelerView, person?: Traveler) => void;
   submit: (action: TravelerAction) => void;

@@ -27,7 +27,6 @@ export function decodeSharedTrip(value: unknown) {
   const { plans, legs } = z
     .object({ plans: z.array(sharedPlan), legs: z.array(z.array(sharedLeg)) })
     .parse(value);
-  // Never pass on names, even if the database would send them. Rides are in legs, not in journeys.
   const trip = tripSchema.parse({ ...(value as object), travelers: [], splits: [], journeys: [] });
   return { trip, plans, clock: sharedClock(trip, legs) };
 }

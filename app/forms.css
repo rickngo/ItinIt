@@ -165,7 +165,6 @@
   display: block;
   color: var(--muted);
 }
-/* Keeps its line while empty, so a message never moves the centered dialog. */
 .share-status {
   min-height: 1lh;
 }

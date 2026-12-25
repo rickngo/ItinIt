@@ -40,7 +40,6 @@ export function JoinedTrip({
   );
 }
 
-/** A button that was switched off while it saved has lost the focus. */
 function useRetryFocus(failed: boolean) {
   const button = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {

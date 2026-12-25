@@ -8,11 +8,6 @@ const signal = z.discriminatedUnion("event", [
 ]);
 export type TripSignal = z.infer<typeof signal>;
 
-/**
- * Listen on the account's own private topic. The database addresses signals to
- * current trip members, so a signal only says what to load. `connected` runs on
- * every (re)connection, since anything sent in between was missed.
- */
 export function watchTrips(accountId: string, receive: (signal: TripSignal) => void, connected: () => void) {
   const db = browserClient();
   let stopped = false;

@@ -32,8 +32,6 @@ export function addTravelers(trip: Trip, people: Traveler[]) {
   return t;
 }
 
-// Snapshot participation before touching the roster. Ordinary shared plans also
-// belong to future travelers. Only explicit assignments can become exclusive.
 export function travelerPlans(trip: Trip, id: string) {
   const items = new Map(agendaItems(trip).map((item) => [item.id, item]));
   const names = new Map(trip.activities.map((a) => [a.id, a.name]));
@@ -122,8 +120,6 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
     const remaining = (v: TimedVisit) => without(attendees(base, v));
     const rebuilding = split.paths.length === 1;
     if (rebuilding) {
-      // A remaining exception can still separate two people in the last group.
-      // Reuse the vacated path for that subset so nobody gains another visit.
       const subset = visits.map(remaining).find((ids) => ids.length && ids.length < next.travelers.length);
       if (subset) {
         split.paths[0]!.travelerIds = split.paths[0]!.travelerIds.filter((i) => !subset.includes(i));
@@ -136,8 +132,6 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
     }
     for (const v of visits) {
       if (!rebuilding && !emptied?.visitIds.includes(v.id)) {
-        // Preserve the original host and explicit exceptions, even for a
-        // visit attended entirely by guests from another path.
         if (v.attendance) {
           v.attendance.include = without(v.attendance.include);
           v.attendance.exclude = without(v.attendance.exclude);

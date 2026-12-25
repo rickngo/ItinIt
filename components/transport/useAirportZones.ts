@@ -7,9 +7,7 @@ let zones: Record<string, string> | undefined;
 async function load() {
   try {
     zones ??= (await import("@/lib/data/airport-zones.json")).default;
-  } catch {
-    // The time zones can still be chosen by hand.
-  }
+  } catch {}
 }
 
 const code = (location: string) => location.trim().toUpperCase();
@@ -19,7 +17,6 @@ export function airportZone(location: string) {
 }
 export const unknownAirport = (location: string) => !zones && airportCode(location);
 
-/** Codes entered before the list arrived left their time zone empty. */
 function withZones(l: LegDraft): LegDraft {
   if (l.mode.subcategory !== "Flight") return l;
   const start = l.start.zone || airportZone(l.from);

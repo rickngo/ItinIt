@@ -54,7 +54,6 @@ function moveStay(stay: HotelStay, date: string) {
   stay.checkOut = addDays(date, nights);
 }
 
-/** A visit without a length of its own ends with the separate plan it is dropped into. */
 function endWithin(trip: Trip, { date, time, pathId }: Placement) {
   const split = pathId && trip.splits.find((s) => s.paths.some((p) => p.id === pathId));
   if (!split || !time) return null;

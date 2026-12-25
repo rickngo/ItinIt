@@ -1,5 +1,3 @@
-// Everything the app keeps on the device or in the tab. A browser can block or empty it, so nothing
-// may depend on it: a read then finds nothing, and a write says that it failed.
 export type StorageArea = "local" | "session";
 
 const open = (area: StorageArea) => (area === "local" ? localStorage : sessionStorage);

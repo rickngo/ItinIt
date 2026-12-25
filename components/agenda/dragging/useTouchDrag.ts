@@ -63,7 +63,6 @@ export function useTouchDrag(
     const bounds = box.getBoundingClientRect();
     carry(state);
     if (what.kind !== "plan") {
-      // Over the sidebar it lands nowhere, and the way across says nothing about where it is headed.
       if (x < bounds.left) {
         state.from = { x, y };
         state.side = undefined;
@@ -140,7 +139,6 @@ export function useTouchDrag(
     const saved = target.closest<HTMLElement>("[data-lift]");
     const card = saved ?? target.closest<HTMLElement>("[data-ag-entry]");
     if (!canMove || !card || resizeRef.current || target.closest(".ag-resize, .ag-stay-checkout")) return;
-    // A journey over several days moves by its departure.
     if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
     const plan = items.find((i) => i.id === card.dataset.agEntry);
     if (!saved && (!plan || guests.has(plan.id))) return;
@@ -177,7 +175,6 @@ export function useTouchDrag(
   const end = useEffectEvent((event: TouchEvent) => {
     const state = grab.current;
     if (!state?.lifted) return release();
-    // Letting go is no tap on the card.
     event.preventDefault();
     const { what, night, moved } = state;
     const target = moved ? landing() : null;
@@ -193,7 +190,6 @@ export function useTouchDrag(
       if (grab.current) event.preventDefault();
     };
     box.addEventListener("touchstart", start, { passive: true });
-    // Only a lifted plan takes the movement. Otherwise the page scrolls as usual.
     box.addEventListener("touchmove", move, { passive: false });
     box.addEventListener("touchend", end, { passive: false });
     box.addEventListener("touchcancel", release);

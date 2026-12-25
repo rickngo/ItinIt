@@ -8,8 +8,6 @@ import { designColors } from "../ui/marks/CategoryColors";
 import { usePhone } from "../ui/hooks/useMedia";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
-// Choices apply only to their own period. The server sends anonymous schedules,
-// never profiles. Shared visits fall through to every view.
 export default function SharedAgenda({
   trip,
   plans,

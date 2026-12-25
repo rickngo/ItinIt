@@ -31,7 +31,6 @@ export function updateTripDetails(trip: Trip, details: TripDetails): Trip {
   return next;
 }
 
-/** Plans keep their day and hours. Transport and bookings with a zone of their own keep their moment. */
 function applyTravelClock(trip: Trip) {
   const clock = travelClock(trip);
   for (const record of [...trip.visits, ...trip.splits]) {

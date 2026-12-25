@@ -44,7 +44,6 @@ export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDr
       if (l.id === id && field && fields.includes(field)) {
         if (placed || !missing) throw new FieldProblem(field, error);
       }
-      // Something new can wait until it is added. So can what was wrong already, unless its time would be lost.
       const old = before.some((c) => c.plan.id === plan.id && c.error === error);
       if (placed && (missing || !(old && (time || !l.start.time))))
         throw new FieldProblem(undefined, (next.length > 1 ? routeName(l) + " · " : "") + error);

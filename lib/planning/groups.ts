@@ -32,7 +32,6 @@ import {
 } from "./records";
 import { preserveReservations } from "./stays";
 
-// A missing property means leave that field alone. Empty text or null clears it.
 export type ActivityChanges = {
   category?: "activity" | "food";
   subcategory?: string;
@@ -77,8 +76,6 @@ export type GroupAction =
   | { kind: "shift"; minutes: number }
   | { kind: "remove"; unschedule?: boolean };
 
-// Resolve parents before computing offsets or allocating any copies. A shared
-// occurrence, a multi-day leg and a stay each have just one identity.
 export function selectionScope(trip: Trip, selection: string[]) {
   const ids = new Set(selection);
   for (const split of trip.splits)
@@ -89,8 +86,6 @@ export function selectionScope(trip: Trip, selection: string[]) {
   return scopeForIds(trip, ids);
 }
 
-// Never expand copies a second time. Until moved, a copied split occupies
-// the original interval and would pick up the original shared visits too.
 function scopeForIds(trip: Trip, ids: Set<string>) {
   const selected = (row: { id: string }) => ids.has(row.id);
   const splits = trip.splits.filter(selected);
@@ -119,7 +114,6 @@ function scopeForIds(trip: Trip, ids: Set<string>) {
 
 function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unschedule = false) {
   const { ids, splits } = scope;
-  // Ending separate plans keeps visits shared by default, just as in the split editor.
   for (const split of splits) {
     for (const v of splitVisits(t, split)) {
       const host = visitPath(t, v.id);
@@ -224,8 +218,6 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
     const copies = action.kind === "duplicate" ? duplicateSelection(next, scope) : undefined;
     const moving = copies ? scopeForIds(next, new Set(copies.values())) : scope;
     const clock = travelClock(next, undefined, new Set(moving.visits.map((v) => v.id)));
-    // Anchor to the first local start, then use a single elapsed offset across
-    // all paths, clocks and nights. Never snap each child independently.
     let offset = action.kind === "shift" ? action.minutes * 60000 : 0;
     if (days && moving.timed.length) {
       const { start } = moving.timed[0]!.time;
@@ -253,7 +245,6 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
       row.time = shiftRange(original, offset);
       if (original.displayDay && action.kind === "shift") {
         const date = localEndpoint(row.time.start).date;
-        // A shift back across midnight returns the visit to the same evening.
         if (date <= original.displayDay) delete row.time.displayDay;
       }
       if ("route" in row && row.route) {

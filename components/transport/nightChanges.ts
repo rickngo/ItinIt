@@ -8,7 +8,6 @@ export function nightChanges(trip: Trip, original: Journey | undefined, plans: L
     const next = saveJourney(
       trip,
       original,
-      // The places can still be missing, and say nothing about the nights.
       plans.map((plan) => ({ ...plan, route: { from: plan.route.from || "-", to: plan.route.to || "-" } })),
     );
     for (const person of trip.travelers.length ? trip.travelers : [undefined]) {
@@ -23,8 +22,6 @@ export function nightChanges(trip: Trip, original: Journey | undefined, plans: L
           );
       }
     }
-  } catch {
-    // The window says what is wrong when it is done.
-  }
+  } catch {}
   return nights;
 }

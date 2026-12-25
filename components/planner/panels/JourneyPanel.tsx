@@ -73,7 +73,6 @@ export function JourneyPanel({
               busy={disabled}
               close={() => setRemoving(undefined)}
               remove={async () => {
-                // The panel leaves the screen while this saves, so its question goes first.
                 setRemoving(undefined);
                 if (left.length) {
                   openPart(undefined);

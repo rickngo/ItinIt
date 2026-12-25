@@ -27,7 +27,6 @@ export function moveInside(t: Trip, id: string, before: TimeRange, after: TimeRa
   }
 }
 
-/** Whether something inside a parent activity can go back to being unplanned. Bookings, options and quick items would be lost. */
 export const canUnplan = (item: PlacedActivity) =>
   !item.booked && !item.itineraryOnly && !(item.kind === "visit" && item.options);
 

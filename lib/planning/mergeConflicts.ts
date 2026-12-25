@@ -10,14 +10,11 @@ import {
 import { splitVisits } from "./attendance";
 import { changedRecords, stable, timedCollections } from "./records";
 
-// Two edits of different records can still disagree. Each of these finds one way in which they do.
-
 type Edits = { base: Trip; next: Trip; latest: Trip };
 
 const differs = (a: Trip, b: Trip, key: keyof Trip) => stable(a[key]) !== stable(b[key]);
 const timesDiffer = (a: Trip, b: Trip) => timedCollections.some((key) => differs(a, b, key));
 
-/** Copies and carried records can depend on rows that the edit itself doesn't write. */
 export function reviewIsStale({ base, latest }: Edits, reviewed: string[]) {
   const ids = new Set(reviewed);
   const snapshot = (trip: Trip) => {
@@ -63,13 +60,11 @@ function regroups(base: Trip, groups: Trip, edits: Trip) {
   );
 }
 
-/** One edit changes who goes where, and the other changes something that depends on it. */
 export function peopleConflict({ base, next, latest }: Edits) {
   const grouped = [base, next, latest].some((t) => t.journeys.length || t.splits.length || t.stays.length);
   return grouped && (regroups(base, next, latest) || regroups(base, latest, next));
 }
 
-/** Both edits touch one journey, where a change at either end makes the other's connection stale. */
 export function journeyConflict({ base, next, latest }: Edits) {
   return base.journeys.some((journey) => {
     const snapshot = (trip: Trip) =>
@@ -82,7 +77,6 @@ export function journeyConflict({ base, next, latest }: Edits) {
   });
 }
 
-/** One edit changes which time zone a day is in, and the other changes times. */
 export function clockConflict({ base, next, latest }: Edits) {
   const original = stable(travelClock(base));
   const added = (key: Collection) =>
@@ -95,7 +89,6 @@ export function clockConflict({ base, next, latest }: Edits) {
   );
 }
 
-/** A parent activity moves or goes while somebody else changes what is inside it. */
 export function parentConflict({ base, next, latest }: Edits) {
   return base.visits.some((parent) => {
     if (!parent.holds) return false;
@@ -110,7 +103,6 @@ export function parentConflict({ base, next, latest }: Edits) {
   });
 }
 
-/** Together the edits overlap where neither did alone, so somebody has to decide about it. */
 export function newOverlap({ base, next, latest }: Edits, merged: Trip) {
   if (!timesDiffer(base, latest) || !timesDiffer(base, next)) return false;
   const moved = changedRecords(base.visits, next.visits);

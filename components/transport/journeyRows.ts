@@ -22,7 +22,6 @@ export function journeyRow(trip: Trip, journey: Journey) {
   const modes = [...new Set(legs.map((l) => l.mode.name))].join(" + ");
   const bookings = legs.filter((l) => l.booking).length;
   const warning = bookingWarning(legs);
-  // A personal view can skip a middle leg. Never turn that absence into a layover.
   const original = trip.journeys.find((j) => j.id === journey.id)?.legs ?? journey.legs;
   const adjacent = legs
     .slice(1)

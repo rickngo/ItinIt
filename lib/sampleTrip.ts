@@ -11,7 +11,6 @@ import {
 } from "./model";
 import { addTravelers, planSeparately } from "./planning";
 
-/** Fictional plans for a sample trip. Fixed IDs keep them the same in every test and on every reload. */
 export const sampleTrip = emptyTrip({
   id: "b7ab7fb3-46bb-4099-966d-dd915124d10d",
   title: "Kyoto in Spring",
@@ -280,7 +279,6 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
   return next;
 }
 
-/** The sample as a new trip of your own. Every record names its trip, so replace the ID throughout. */
 export function newSampleTrip(you: { id: string; name: string }): Trip {
   const copy: Trip = JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId()));
   return withCompany(copy, you);

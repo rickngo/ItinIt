@@ -50,10 +50,6 @@ function watchGestures() {
   };
 }
 
-/**
- * Whether the pointer is idle. Redrawing the agenda under a drag or a resize
- * would move the target. `waiting` limits re-renders to when somebody cares.
- */
 export function useQuiet(waiting: boolean) {
   const [gestures] = useState(watchGestures);
   return useSyncExternalStore(

@@ -39,12 +39,10 @@ export function useTrips() {
   const [offline, setOffline] = useState<OfflineCopy | null>(null);
   const [error, setError] = useState("");
   const [loadedAt, setLoadedAt] = useState(0);
-  // A list from the server waits here until no edit would be disturbed.
   const [incoming, setIncoming] = useState<CloudTrip[]>();
   const [interestSignal, setInterestSignal] = useState(0);
   const [photoSignal, setPhotoSignal] = useState(0);
   const photos = usePhotos(account?.id, trips, photoSignal);
-  // What the server is known to have, also between two draws.
   const known = useRef<CloudTrip[]>([]);
   const setTrips = useCallback((change: CloudTrip[] | ((current: CloudTrip[]) => CloudTrip[])) => {
     known.current = typeof change === "function" ? change(known.current) : change;
@@ -56,7 +54,6 @@ export function useTrips() {
   const loading = useRef(false);
   const wanted = useRef(false);
   const wake = useRef<(() => void) | undefined>(undefined);
-  // Signals that arrived while the planner was writing, by trip. Most are about its own saves.
   const heard = useRef(new Map<string, number>());
 
   const refresh = useCallback(async () => {
@@ -74,8 +71,6 @@ export function useTrips() {
         if (lock.current || writes.current !== before) wanted.current = true;
         else setIncoming(rows);
       } catch {
-        // Try again after a second, then less and less often. After a minute, the next
-        // signal, focus or reconnection starts over. A save reports its own failure.
         if (pause > 32_000) break;
         wanted.current = true;
         await new Promise<void>((resolve) => {
@@ -133,7 +128,6 @@ export function useTrips() {
         if (signal.event === "photo") return setPhotoSignal((n) => n + 1);
         if (signal.event === "interest") return setInterestSignal((n) => n + 1);
         const { trip, revision } = signal;
-        // Our own saves come back too. Only load what we don't have.
         if (lock.current && revision !== null)
           return void heard.current.set(trip, Math.max(revision, heard.current.get(trip) ?? 0));
         const entry = known.current.find((c) => c.trip.id === trip);
@@ -186,11 +180,9 @@ export function useTrips() {
     interestSignal,
     photos,
     latest: (id: string) => known.current.find((c) => c.trip.id === id)?.trip,
-    /** Record a finished write, so that an older list can't replace it. */
     wrote: (saved?: CloudTrip) => {
       writes.current++;
       if (saved) known.current = known.current.map((c) => (c.trip.id === saved.trip.id ? saved : c));
-      // The waiting list may hold news about another trip.
       if (incoming) wanted.current = true;
       setIncoming(undefined);
     },
@@ -209,8 +201,6 @@ export function useTrips() {
     apply: (rows: CloudTrip[]) => {
       setTrips((current) => adopt(current, rows));
       setLoadedAt(Date.now());
-      // While the waiting list is shown, a newer one can arrive. That one waits for its own turn.
-      // A list that was asked for just now, as after joining a trip, replaces whatever waits.
       setIncoming((waiting) => (rows === incoming && waiting !== rows ? waiting : undefined));
     },
     hold: setIncoming,

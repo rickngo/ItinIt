@@ -22,7 +22,6 @@ export class ConnectionError extends Error {
   }
 }
 
-/** What to say about a failed database call. Only our own functions use these codes, with a reason to pass on. */
 export function databaseMessage({ code, message }: { code?: string; message: string }) {
   return code && ["22023", "40001", "42501"].includes(code)
     ? message

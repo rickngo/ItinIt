@@ -111,7 +111,6 @@ export default function ActivityCollection({
   }
   rest.sort((a, b) => compareColumn(sortValue(a), sortValue(b), descending) || compare(a.name, b.name));
   const groups = activityGroups(rest, field);
-  // Searching exposes matches without changing which sections were open before.
   const [folded, setFolded] = useState(new Set<string>());
   const [searchFolded, setSearchFolded] = useScoped(JSON.stringify([query, settings.filters]), nothing);
   const searching = !!query.trim() || Object.values(settings.filters ?? {}).some((v) => v.length);
@@ -136,7 +135,6 @@ export default function ActivityCollection({
     category: field === "category" ? "Subcategory" : "Category",
   };
   const selection = actions.group;
-  // Recent exceptions remain individually selectable but are outside filtered bulk operations.
   const orderIds = [...pinned, ...groups.flatMap((g) => (collapsed.has(g.key) ? [] : g.items))].map(
     (row) => row.a.id,
   );

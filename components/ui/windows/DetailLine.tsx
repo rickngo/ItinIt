@@ -36,7 +36,6 @@ export type OpenWindow<Name extends string> = {
 
 export function useOpenWindow<Name extends string>(first?: Name, closed?: () => void): OpenWindow<Name> {
   const [name, show] = useState(first);
-  // Also right between a click elsewhere, which closes one, and what the click opens.
   const now = useRef(first);
   const change = (next?: Name) => {
     now.current = next;
@@ -227,7 +226,6 @@ export function RemoveLine({
   );
 }
 
-/** Opens the window at its first field. Closing gives the focus back to its line. */
 function useOpenedWindow(form: RefObject<HTMLFormElement | null>) {
   useLayoutEffect(() => {
     const element = form.current!;
@@ -273,7 +271,6 @@ export function DetailWindow({
   }
   function leave(target: EventTarget | null) {
     if (!(target instanceof Element) || form.current!.contains(target)) return;
-    // Its own line closes it with a click. A question in front of it is still about it.
     const own = form.current!.closest(".detail-line")!.querySelector("button");
     if (!own?.contains(target) && !target.closest("dialog, .hint")) finish(true);
   }

@@ -1,6 +1,5 @@
 import { type RefObject, useEffectEvent, useLayoutEffect } from "react";
 
-/** Measures before the first paint and again whenever the element changes size. `again` starts over. */
 export function useResize<T extends HTMLElement>(
   ref: RefObject<T | null>,
   measure: (element: T) => void,

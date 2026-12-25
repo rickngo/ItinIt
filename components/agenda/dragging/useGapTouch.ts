@@ -3,10 +3,6 @@ import { useOutsidePress } from "../../ui/hooks/useListener";
 
 const controlReach = 22;
 
-/**
- * A finger can't hover, so its first tap in free time shows the controls there and the next one uses them.
- * A mouse on the same screen keeps hovering.
- */
 export function useGapTouch({
   list,
   opensChoices,

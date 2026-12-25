@@ -4,13 +4,11 @@ import type { AgendaPlan } from "../useAgendaPlan";
 
 export function usePossibleStops({ reveal, settings }: AgendaPlan) {
   const [openRegion, setOpenRegion] = useState<string | null>(null);
-  // The trip list opens on a day, with its stops closed.
   const [revealed, setRevealed] = useState(settings.phone && settings.list ? reveal : undefined);
   if (reveal !== revealed) {
     setRevealed(reveal);
     if (reveal?.region) setOpenRegion(reveal.region);
   }
-  // A click on free time that closes the stops shouldn't also add an activity there.
   const closing = useRef(false);
   function notePress(event: PointerEvent<HTMLElement>) {
     closing.current = Boolean(

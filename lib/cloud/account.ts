@@ -7,8 +7,7 @@ import { browserClient, failure, rpc } from "./client";
 import { cloudConfigured } from "./config";
 import { loadTripList, type TripList } from "./trips";
 
-const authFailure = (error: AuthError) =>
-  failure(error, isAuthRetryableFetchError(error) ? 0 : error.status);
+const authFailure = (error: AuthError) => failure(error, isAuthRetryableFetchError(error) ? 0 : error.status);
 
 export type Account = AccountName & { id: string; email: string; settings: AccountSettings };
 
@@ -26,7 +25,6 @@ async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; 
   if (!session) return null;
   const settings = rpc("itinit_account_settings", accountSettings).catch(() => ({}));
   const rest = Promise.all([rpc("itinit_account_name", accountName), settings, load()]);
-  // Whether the account still exists comes first. Its answer explains a failure here.
   rest.catch(() => {});
   const { data, error } = await auth.getUser();
   if (error) {
@@ -88,7 +86,6 @@ export async function savePhoto(photo: string | null): Promise<void> {
 
 export async function deleteAccount(heirs: Record<string, string>): Promise<void> {
   await rpc("itinit_delete_account", z.unknown(), { p_heirs: heirs });
-  // The account is gone, so only this device still has to forget it.
   await browserClient()
     .auth.signOut({ scope: "local" })
     .catch(() => {});

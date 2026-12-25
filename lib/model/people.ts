@@ -7,8 +7,6 @@ import {
   travelerAccess,
 } from "./schema";
 
-// Keep presentation out of the trip snapshot. Reserve guest names before
-// adding initials, then distinguish identical initials and single names.
 export function itineraryNames(trip: Trip, labels: WorkspaceIdentity["labels"] = []) {
   const names = new Map<string, string>();
   const used = new Set(

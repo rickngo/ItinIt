@@ -21,8 +21,6 @@ const people = (item: AgendaItem) =>
   item.kind === "visit" || item.kind === "stay" ? (item.attendeeIds ?? []) : [];
 const pathOf = (item: AgendaItem) => (item.kind === "visit" ? item.pathId : undefined);
 
-// Build both the group confirmation and personal recovery warnings from the
-// actual proposed trip, including other travelers' paths and backup bookings.
 export function changeReview(base: Trip, next: Trip, labels?: Map<string, string>) {
   const before = new Map(agendaItems(base).map((i) => [i.id, i]));
   const after = new Map(agendaItems(next).map((i) => [i.id, i]));
@@ -68,7 +66,6 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
     const from = old && when(old);
     const to = planned ? when(planned) : "Remove";
     const detail = from && from !== to ? from + " → " + to : to;
-    // Without this, a change to the notes alone would look like no change at all.
     const notes = old && planned && old.notes !== planned.notes && "Notes: " + (planned.notes || "none");
     rows.push([commitmentName(item), detail, guests, notes].filter(Boolean).join(" · "));
     if (planned && "conflictIds" in planned) {

@@ -9,7 +9,6 @@ import { useQuiet } from "../../ui/hooks/useQuiet";
 import type { TripsStore } from "../../trips/useTrips";
 import { useVisitPanels } from "../panels/useVisitPanels";
 
-/** Tells what the trip was before, except for a form's own save, which ends with closing it. */
 function useTripChange(trip: Trip, saving: boolean, changed: (before: Trip) => void) {
   const shown = useRef(trip);
   const tell = useEffectEvent(changed);
@@ -54,11 +53,8 @@ export function useIncomingTrips({
   setResult: (text: string) => void;
 }) {
   const { incoming, loadedAt } = store;
-  // Friends' changes wait while they could move or replace something in use.
-  // Open visit, stay and journey forms are safe: each keeps the plan it started from.
   const quiet = useQuiet(!!incoming);
   const gone = !!incoming && !incoming.some((c) => c.trip.id === trip.id);
-  // A draft for a trip that is gone stays readable until it is discarded.
   const waits = inUse || (gone && unsaved) || !quiet;
   useWaitingTrips(incoming, waits, (rows) => {
     if (gone) {
@@ -76,7 +72,6 @@ export function useIncomingTrips({
     }
     store.apply(rows);
   });
-  // An untouched panel follows the plan it shows. Leave it alone once a field is in use.
   useTripChange(trip, busy, (before) => {
     const panel = panels.active;
     if (before.id !== trip.id || !panel || panel.dirty || panel.fresh) return;

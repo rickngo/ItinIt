@@ -11,7 +11,6 @@ import { Opening, OtherAccount, SignIn, Unavailable, Welcome } from "./Welcome";
 export function Invited({ store, children }: { store: TripsStore; children: ReactNode }) {
   const [token, setToken] = useState(askedInvite);
   if (!token) return children;
-  // Whether somebody is already on the trip depends on the account.
   return <Invitation key={store.account?.id} token={token} store={store} leave={() => setToken(undefined)} />;
 }
 

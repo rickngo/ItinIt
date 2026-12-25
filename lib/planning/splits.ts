@@ -69,7 +69,6 @@ export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
   do {
     path.name = "Plan " + number++;
   } while (split.paths.some((p) => p.name.toLowerCase() === path.name.toLowerCase()));
-  // Take the old attendance snapshot before the two plans change membership.
   const rows = affected.map((visit) => ({
     visit,
     before: attendees(t, visit),
@@ -102,7 +101,6 @@ export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
       (id) => !joining.includes(id) || (action === "fresh" && pinned.includes(id)),
     );
     if (!others.length) {
-      // Keep a sole attendee's original occurrence, including its booking.
       assignVisit(t, visit, split, path, joining, crossing, pinned);
       continue;
     }

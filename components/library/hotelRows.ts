@@ -28,7 +28,6 @@ export function reservations({ a, stays }: HotelRow) {
 }
 export type Reservation = ReturnType<typeof reservations>[number];
 
-// Keep currencies separate. Only compare amounts quoted for the current dates.
 function lowestRate(row: HotelRow) {
   return reservations(row)
     .flatMap(({ quote, stay }) => {
@@ -47,7 +46,6 @@ export function sortHotels(rows: HotelRow[], order: HotelOrder, descending: bool
     const a = lowestRate(x);
     const b = lowestRate(y);
     if (a && b) return compare(a.currency, b.currency) || direction * (a.amount - b.amount);
-    // Hotels without a price stay last in both directions.
     if (a) return -1;
     return b ? 1 : direction * byName(x, y);
   }

@@ -1,4 +1,3 @@
-/** Finding a place and its time zone by name. The list is large, so it stays on the server. */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Place } from "./model";

@@ -82,7 +82,6 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     [days, layoutDay, timed, trip.splits, from, until],
   );
   const widths = dayAgenda.map(({ columns, regions }) => {
-    // On a phone a day is always a whole share of the screen, so a swipe ends on a day.
     if (settings.phone) return "var(--ag-day-min)";
     const lane = regions.size ? "--ag-region-lane-min" : "--ag-lane-min";
     return !list && columns > 1 ? `max(var(--ag-day-min), ${columns} * var(${lane}))` : "var(--ag-day-min)";
@@ -96,8 +95,6 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     return {
       "aria-pressed": selecting ? selection.ids.includes(id) : undefined,
       ...selection.handlers(id, () => {
-        // Range order follows visible dates and local times. A stay or
-        // collapsed suggestion must never slip into a timed range.
         const source = items.find((i) => i.id === id);
         const rows =
           source?.kind === "stay"
@@ -111,7 +108,6 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
       }),
     };
   }
-  // Selecting plans turns the add buttons off without taking them away.
   const showAdd = !readOnly && Boolean(onAdd);
   const canAdd = showAdd && !selecting;
   const canEdit = !readOnly && Boolean(onEdit);

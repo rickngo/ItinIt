@@ -7,7 +7,6 @@ const kind = (name: string, more = {}) => ({
   extends: true as const,
   test: { name, include: [`tests/${name}/**/*.test.{ts,tsx}`], ...more },
 });
-/** Its own made-up cloud, on another port than the browser tests use. */
 const cloud = (port: number) => ({
   globalSetup: ["tests/globalSetup.ts"],
   env: { FIXTURE_PORT: String(port), NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + port },
@@ -20,7 +19,6 @@ export default defineConfig({
     exclude: configDefaults.exclude,
     env,
     testTimeout: 20_000,
-    // The runner itself is idle most of the time, so every processor can run tests.
     maxWorkers: "100%",
     // A page that loads again makes a new Supabase client, which it warns about. jsdom can't load another page.
     onConsoleLog: (text) => !/Multiple GoTrueClient instances|Not implemented: navigation/.test(text),

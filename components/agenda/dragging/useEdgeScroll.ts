@@ -22,7 +22,6 @@ export function useEdgeScroll(canMove: boolean) {
     const right = bounds.left + box.clientLeft + box.clientWidth - panelCover(box);
     const edge = Math.min(72, (right - left) / 3);
     const state = edgeScroll.current;
-    // The left edge of the days starts after the pinned time gutter.
     const direction = event.clientX < left + edge ? -1 : 1;
     const distance = direction < 0 ? event.clientX - left : right - event.clientX;
     const strength = edge > 0 ? Math.max(0, Math.min(1, 1 - distance / edge)) : 0;

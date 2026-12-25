@@ -42,15 +42,15 @@ test("Escape while typing a region leaves it as it was", async () => {
   expect(await regions()).toEqual(before);
 });
 
-test("a region is saved when its field is left with Enter, Tab or a click elsewhere", async () => {
+test("a region is saved when its field is left with Enter, Tab, a click elsewhere or Back", async () => {
   for (const [text, leave] of [
     ["Uji", () => user.keyboard("{Enter}")],
     ["Ohara", () => user.tab()],
     ["Kurama", async () => user.click(await screen.findByRole("heading", { name: "Activities" }))],
+    ["Arashiyama", async () => history.back()],
   ] as const) {
     await typeRegion(text);
     await leave();
     await waitFor(async () => expect(await region()).toBe(text));
   }
-  await button(RegExp(`^Edit region for ${name}`));
 });

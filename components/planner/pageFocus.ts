@@ -1,6 +1,3 @@
-// The parts of the page that take the keyboard next, found by what they are. Forms, rows and
-// calendar cards are drawn by components that don't know each other, so refs can't reach them.
-
 const find = (selector: string) => document.querySelector<HTMLElement>(selector);
 const named = (attribute: string, value: string) => `[data-${attribute}="${CSS.escape(value)}"]`;
 const openVisit = ".visit-panel:not([hidden])";

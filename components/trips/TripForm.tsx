@@ -28,7 +28,6 @@ export function TripForm({
   const [start, setStart] = useState(initial?.startDate ?? "");
   const [end, setEnd] = useState(initial?.endDate ?? "");
   const [zone, setZone] = useState(initial?.timeZone ?? "");
-  // A country can have several, and only the traveler knows which one counts.
   const [choices, setChoices] = useState<string[]>([]);
   const [error, setError] = useState("");
   const tripId = useRef<string | null>(null);

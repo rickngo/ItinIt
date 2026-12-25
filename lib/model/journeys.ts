@@ -42,9 +42,6 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
   };
 }
 
-// A pending leg has a window, never an agenda instant. Propagate the
-// earliest feasible arrival only to reject impossible date sequences.
-// Use local midnights, since travel days do not all last 24 hours.
 export function pendingArrival(
   previous: number,
   leg: Pick<NonNullable<JourneyLeg["pending"]>, "date" | "arrivalDate" | "departureZone" | "arrivalZone">,

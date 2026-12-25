@@ -9,7 +9,6 @@ import { useAnchor } from "../../ui/hooks/useAnchor";
 export function DayAdd({ agenda, day }: { agenda: AgendaState; day: string }) {
   const anchor = useAnchor("--day");
   const [open, setOpen] = useState(false);
-  // A press outside the window closes it, so a press on the plus must not open it again.
   const closing = useRef(false);
   return (
     <>

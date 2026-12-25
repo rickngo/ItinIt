@@ -71,7 +71,6 @@ export function ActivityChoices({
   }
   function plan(id: string) {
     onClose();
-    // The new card is already in view, so the calendar stays where it is.
     void onMove?.(id, day, time, undefined, "drag");
   }
   function move(event: KeyboardEvent<HTMLDivElement>) {

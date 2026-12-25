@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 
-/** Friends' changes wait in `incoming` until showing them disturbs nobody. */
 export function useWaitingTrips(
   incoming: CloudTrip[] | undefined,
   waits: boolean,

@@ -56,7 +56,6 @@ function FilterPanes({ facets, clear }: Filters) {
         </div>
         {current && (
           <div
-            // A new field starts at the top of its list.
             key={current.key}
             className="filter-choices"
             role="tabpanel"

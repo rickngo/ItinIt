@@ -22,7 +22,6 @@ export function usePlace(cloud: CloudTrip[]) {
     keepStored(lastTrip, place.trip);
   }, [place]);
   function go(next: Partial<Place>, replace = false) {
-    // An edit can finish after the page has moved on, so start from the address.
     const target = { ...(askedPlace() ?? place), ...next };
     setAddress(target, replace);
     setPlace(target);

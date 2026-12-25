@@ -1,6 +1,5 @@
 const DAY_MS = 86_400_000;
 
-// UTC arithmetic keeps a calendar day independent of DST and the viewer's zone.
 function calendarDay(date: string): Date {
   return new Date(date + "T00:00:00.000Z");
 }

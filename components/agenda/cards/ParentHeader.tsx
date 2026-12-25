@@ -44,7 +44,6 @@ export function ParentHeader({
             aria-expanded={lifted}
             aria-controls={id}
             onFocus={(event) => {
-              // A press opens the activity, so the card only grows for the keyboard and the mouse.
               if (event.target.matches(":focus-visible")) preview();
             }}
           >

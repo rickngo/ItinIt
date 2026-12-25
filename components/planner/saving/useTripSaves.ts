@@ -67,9 +67,7 @@ export function useTripSaves({
     if (background)
       try {
         plan = foreseeEdit(base, next, saves.current(cloudEntry.trip), options.reviewed);
-      } catch {
-        // The server has the last word, and its answer explains the conflict.
-      }
+      } catch {}
     const step = !create && !options.recovery && !traveler && personalEdit(base, next, options.label);
     const restoreHistory = history.snapshot();
     const sent = saves.run(trip.id, write, background, plan);
@@ -86,7 +84,6 @@ export function useTripSaves({
       if (!plan) shown();
       return saved.trip;
     } catch (e) {
-      // An edit that was waiting is already gone from the history that the failed one restored.
       if (plan && !(e instanceof EarlierEditError)) restoreHistory();
       if (editor) panels.bringBack(editor);
       setFailedEdit(overlay);
@@ -103,7 +100,6 @@ export function useTripSaves({
               create ? undefined : base,
               options.reviewed,
             );
-        // Keep the plan on screen when the server agrees, so that nothing is drawn again.
         if (plan && sameTrip(plan, saved.trip)) saved.trip = plan;
         store.wrote(saved);
         store.setTrips((prev) => [saved, ...prev.filter((c) => c.trip.id !== next.id)]);
@@ -112,13 +108,11 @@ export function useTripSaves({
         if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) {
           const latest = await store.reload();
           const refreshed = latest.find((row) => row.trip.id === trip.id);
-          // Without the trip, wait for any draft to be copied or discarded.
           if (!refreshed) {
             store.hold(latest);
             throw new TripAccessError();
           }
           store.apply(latest);
-          // Never carry an override or a switch confirmation onto a newer review.
           if (traveler && refreshed.revision !== cloudEntry.revision) throw new CloudConflictError();
           if (e instanceof CloudConflictError) e.latest = refreshed.trip;
         }

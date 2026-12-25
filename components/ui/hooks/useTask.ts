@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { message } from "../message";
 
-/** One request at a time: whether it is running, and what went wrong. */
 export function useTask() {
   const running = useRef(false);
   const [busy, setBusy] = useState(false);

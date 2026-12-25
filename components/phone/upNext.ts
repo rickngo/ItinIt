@@ -8,7 +8,6 @@ export function upNext(items: AgendaItem[], now: { day: string; time: string }) 
       (a, b) => timeMinutes(a.time) - timeMinutes(b.time) || timeMinutes(b.endTime) - timeMinutes(a.endTime),
     );
   const later = visits.filter((visit) => timeMinutes(visit.time) > minute);
-  // A plan that ends after midnight has an end past 24:00.
   const current = visits.findLast(
     (visit) => timeMinutes(visit.time) <= minute && timeMinutes(visit.endTime) > minute,
   );

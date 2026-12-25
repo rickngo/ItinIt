@@ -1,5 +1,3 @@
-// Keeps the planner page and its scripts for opening without a connection.
-// Trips stay in browser storage, where sign-out erases them. Nothing here is personal.
 const CACHE = "itinit-shell-1";
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -12,7 +10,6 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// An open page lists the files it runs on, which covers the first visit too.
 self.addEventListener("message", (event) => {
   const keep = event.data?.keep;
   if (!Array.isArray(keep)) return;

@@ -18,7 +18,7 @@ For interface work, follow the [implementation guide](docs/implementation.md). R
 - **Reuse before writing.** Look for a component, hook or rule that already does it, and extend that.
 - **Remove what you replace.** Old code, styles and tests go in the same change.
 - **No comments by default.** Use clear names, and a test where one can catch the mistake. Comment only to warn about something the code can’t show. Fix causes, and ask Rick before any workaround.
-- **No `useEffect` directly in screens.** Use it only inside small named hooks that connect to the browser or the server, never to copy data or react to a click. The linter checks this. Look in `components/ui` for the hook first: `useListener`, `useEscape`, `useOutsidePress`, `useTimer`, `useResize`, `useLoaded` and `useInView`.
+- **No `useEffect` directly in screens.** Use it only inside small named hooks that connect to the browser or the server, never to copy data or react to a click. The linter checks this. Look in `components/ui/hooks` for the hook first: `useListener`, `useEscape`, `useOutsidePress`, `useTimer`, `useResize`, `useLoaded` and `useInView`.
 - **Exceptions need a reason.** Every `eslint-disable`, `stylelint-disable` and `@ts-expect-error` says why.
 - **Test each bug fix.** Add a test that fails without the fix.
 

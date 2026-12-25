@@ -64,7 +64,6 @@ export function useAppearance(account: Account | null) {
     setAdopted(account.id);
     setValue({ design, dark, illustration });
   }
-  // The device's copy only covers the moment before the account loads.
   const keep = useEffectEvent(() => void keepOnDevice(value));
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Signing in finishes on the server, not in an event of this page.

@@ -12,7 +12,6 @@ export function useTopAfter(scroller: Scroller, query: string, filters: Filter["
   }, [scroller, query, filters]);
 }
 
-/** Plans that a filter hides, or that a friend deletes, leave the selection. */
 export function useVisibleSelection(
   selection: Selection,
   { query, filters }: Filter,
@@ -30,7 +29,6 @@ export function useVisibleSelection(
   }, [query, filters, selection, shown, matching]);
 }
 
-/** The row that gets the focus may only just be appearing, or still hold an input. */
 export function useRowFocus(scroller: Scroller) {
   const [focus, setFocus] = useState<{ target: FocusTarget }>();
   useLayoutEffect(() => {

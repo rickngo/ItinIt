@@ -115,7 +115,6 @@ export function panelOpeners({
   ) =>
     show({
       kind: "item",
-      // It ends after its usual duration, which isn't known yet.
       initial: { ...blankItem(date, time || null, category), title, endTime: null, parentId },
       fresh: true,
       dirty: !!title,

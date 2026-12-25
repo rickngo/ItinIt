@@ -5,7 +5,6 @@ import { endActivityDrag, JOURNEY_DRAG_TYPE, startActivityDrag, startDraftDrag }
 export function useSidebarDrag(kind: "activity" | "journey") {
   const touchOnly = useTouchOnly();
   return (id: string, enabled: boolean) => ({
-    // A touch screen lifts it by holding it instead. See useTouchDrag.
     draggable: enabled && !touchOnly,
     "data-lift": enabled ? kind : undefined,
     "data-lift-id": enabled ? id : undefined,

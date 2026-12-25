@@ -90,7 +90,6 @@ button + .day-places .day-areas {
   display: flex;
   gap: 3px;
 }
-/* Only holds the arrow where it is in the label. */
 .day-areas small {
   visibility: hidden;
   font: 510 0.6875rem var(--sans);

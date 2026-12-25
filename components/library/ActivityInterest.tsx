@@ -42,7 +42,6 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
   }
   const start = useEffectEvent(load);
   useEffect(() => drop, [scope, drop]);
-  // Unlike asking again by hand, this leaves a write in progress alone.
   useEffect(() => void start(), [scope, signal]);
   useListener("window", "focus", () => void load());
 

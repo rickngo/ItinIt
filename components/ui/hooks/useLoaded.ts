@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { message } from "../message";
 
-/** What a part of the page needs when it opens. An answer that comes after a newer one is ignored. */
 export function useLoaded<T>(load: () => Promise<T>, active = true) {
   const [state, show] = useState<{ value?: T; error?: string }>({});
   const latest = useRef(0);

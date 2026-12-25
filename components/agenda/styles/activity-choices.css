@@ -2,7 +2,6 @@
   inset: calc(anchor(bottom) + 6px) auto 12px anchor(left);
   align-self: start;
   width: min(300px, calc(100vw - 24px));
-  /* At most half the screen, so it always fits on one side. */
   height: min(400px, calc(50dvh - 40px));
   max-height: none;
   padding: 10px 0 0;

@@ -5,7 +5,6 @@ import { useLiftScroll } from "../dragging/useLiftScroll";
 
 const hoverDelay = 240;
 
-/** Lifts a parent's heading over its first visit when there is no room above it. */
 export function usePeek({
   space,
   expanded,

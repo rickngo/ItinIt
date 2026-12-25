@@ -9,10 +9,8 @@ export function useAgendaResize(hourHeight: number) {
   const resizedRef = useRef(false);
   const [preview, setPreview] = useState<{ id: string; start?: number; end: number } | null>(null);
 
-  // Escape puts the edge back, as it does for a plan being moved. Nothing else may use that key press.
   useEscapeFirst(() => {
     resizeRef.current = null;
-    // Letting go is no click on the plan.
     resizedRef.current = true;
     setPreview(null);
   }, !!preview);

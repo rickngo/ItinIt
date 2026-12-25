@@ -23,8 +23,6 @@ type Change =
   | { id: string; start?: number; end: number }
   | { id?: string; day: string; minute: number; parentId?: string };
 
-// Project the same edit that will be committed, once per snapped position.
-// This keeps path membership, shifted children and flight clocks in sync.
 export function placementPreview(trip: Trip, items: AgendaItem[], change: Change, travelerId?: string) {
   const { id } = change;
   const source = items.find((item) => item.id === id);

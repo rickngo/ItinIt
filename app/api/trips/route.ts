@@ -26,12 +26,9 @@ function failed(error: PostgrestError, status: number) {
 function read<T>(schema: z.ZodType<T>, value: unknown) {
   try {
     return schema.safeParse(value).data;
-  } catch {
-    // Decoding a trip throws when its records don't fit together.
-  }
+  } catch {}
 }
 
-/** The database for whoever sent the request, or the response that turns them away. */
 function open(request: Request) {
   if (!cloudConfigured) return refuse(503, "Cloud storage is not configured.");
   const authorization = request.headers.get("authorization");
@@ -69,7 +66,6 @@ export async function POST(request: Request) {
 
 type Change = { traveler: string | null; trip?: Trip };
 
-/** What the change does to the trip itself, worked out here and never taken from the request. */
 function applyChange(current: Trip, change: TravelerAction, linkedIds: string[]): Change {
   if (change.action === "delete")
     return {

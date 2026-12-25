@@ -76,7 +76,6 @@ export function zoneAtInstant({ first, changes }: TravelClock, instant: string) 
 }
 
 export function zoneForClock({ first, changes }: TravelClock, date: string, time: string) {
-  // On a repeated local date, the most recent applicable arrival owns the clock.
   for (let i = changes.length - 1; i >= 0; i--) {
     const { zone, instant } = changes[i]!;
     if (Date.parse(instantAt(date, time, zone)) >= Date.parse(instant)) return zone;
@@ -117,7 +116,6 @@ export function clocksDiffer(instant: string, a: string, b: string) {
   return one!.date !== other!.date || one!.time !== other!.time;
 }
 
-/** Whether a reservation holds on to its own zone, chosen or left behind when its visit moved to another. */
 export function bookingZoneKept(
   visit: TimedVisit,
   { zoneChosen, ticketTime }: TimedVisit["bookings"][number],

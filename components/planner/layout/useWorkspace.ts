@@ -53,7 +53,6 @@ function read(value: string | null): Preferences {
   };
 }
 
-/** A phone opens each trip on today, while it lasts. After that, and elsewhere, on the last day shown. */
 export function useWorkspace(key: string, today?: string) {
   const stored = useStored(key);
   const [opening, moveOn] = useScoped(key, today);

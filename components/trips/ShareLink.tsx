@@ -16,7 +16,6 @@ export function ShareLink({
 }: {
   name: string;
   note: string;
-  /** Empty while the link is off, and undefined until that is known. */
   url: string | undefined;
   pending: boolean;
   run: (action: () => Promise<string | void>) => Promise<void>;

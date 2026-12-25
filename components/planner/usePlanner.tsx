@@ -283,8 +283,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setResult,
   });
   useBackButton({ trip: selection, section: tab }, (next) => {
-    // Like a click, Back leaves the field somebody is typing in and doesn't reach behind a dialog.
-    // It closes a dialog that holds no answers.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     if (typing) return false;
     if (overlay || asking || group.review || editingColors) {
@@ -307,7 +305,6 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     unsaved ||
     panels.active ||
     (overlay && ["new", "split", "trip-settings", "travelers"].includes(overlay.kind));
-  // Overview is a temporary review mode, never a traveler or a saved profile.
   const overview = agenda.everyone && trip.travelers.length > 1 && tab === "agenda";
   function review(mode: boolean | "everyone") {
     panels.switchTo();

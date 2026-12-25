@@ -124,7 +124,6 @@ export function NoTrips({
   const [profile, openProfile] = useState(false);
   const [creating, create] = useState(false);
   const [busy, setBusy] = useState(false);
-  // An invitation can arrive while this page is open, but never under a half-filled form.
   const invited = !creating && store.incoming?.length ? store.incoming : undefined;
   const invitation = invited && (invited.find((c) => c.trip.id === askedPlace()?.trip) ?? invited[0]!).trip;
   return (

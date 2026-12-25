@@ -47,7 +47,6 @@
   --shadow-lifted: 0 8px 24px rgb(10 25 35 / 30%);
 }
 
-/* Render Daybreak before hydration. View links stay in Daybreak. */
 :root:has(.planner) {
   --paper: light-dark(#fff, #14202b);
   --canvas: light-dark(#f3f5f4, #1b2935);

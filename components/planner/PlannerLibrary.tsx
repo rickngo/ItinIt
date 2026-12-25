@@ -45,7 +45,6 @@ export function PlannerLibrary({
       value={workspace.section}
       onChange={(event) => {
         workspace.select(event.target.value as typeof workspace.section);
-        // Each collection owns its filters and remounts with its saved search.
         requestAnimationFrame(focusLibraryType);
       }}
     >

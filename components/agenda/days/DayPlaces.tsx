@@ -95,7 +95,6 @@ export function DayPlaces({
         aria-label={"Places on " + formatDate(day)}
         aria-hidden={!agenda}
       >
-        {/* The label again, in the same place. The keyboard and screen readers use the label itself. */}
         <div
           className="day-areas"
           aria-hidden="true"

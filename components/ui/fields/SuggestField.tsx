@@ -16,7 +16,6 @@ import { scrollIntoView, showPopover } from "../hooks/drawn";
 
 export type Suggestion = { id: string; text: ReactNode; note?: string };
 
-/** A value that arrives while somebody is about to type is selected, so that typing replaces it. */
 function useReplaceable(
   input: RefObject<HTMLInputElement | null>,
   typed: RefObject<boolean>,
@@ -61,7 +60,6 @@ export function SuggestField({
   whole?: { best?: Suggestion };
   onOpen?: () => void;
   onLeave?: () => void;
-  /** Enter without a suggestion to choose. */
   onEnter?: () => void;
   onType: (value: string) => void;
   onPick: (id: string) => void;

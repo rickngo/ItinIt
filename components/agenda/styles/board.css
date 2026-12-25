@@ -44,7 +44,6 @@
   position: relative;
   min-width: var(--ag-grid-min);
 }
-/* Room to scroll the last days out from under an open side panel. */
 .ag-surface::after {
   content: "";
   position: absolute;

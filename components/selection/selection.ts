@@ -6,7 +6,6 @@ import { useEscape } from "../ui/hooks/useListener";
 export type Task = GroupAction["kind"] | "edit";
 export type Selection = ReturnType<typeof useSelection>;
 
-/** Gives the focus back once React has removed the review dialog. */
 function useFocusAfter(active: boolean) {
   useEffect(() => {
     if (!active) return;

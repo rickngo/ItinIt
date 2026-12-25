@@ -17,7 +17,6 @@ function ViewTools({ planner, recovery }: Props) {
   const { colors, overlay, show } = planner;
   return (
     <div className="trip-view-tools">
-      {/* These come and go. Each keeps its place, so nothing beside them moves. */}
       <SaveState planner={planner} />
       <ResumeDraft planner={planner} />
       <RecoveryButtons recovery={recovery} />

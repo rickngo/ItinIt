@@ -18,7 +18,6 @@ const cloudTrip = workspaceIdentity.extend({
 });
 export type CloudTrip = z.infer<typeof cloudTrip>;
 
-/** A trip as its members get it. Only the owner is told who the members are. */
 export function decodeCloudTrip(value: unknown): CloudTrip {
   try {
     const entry = cloudTrip.parse(value);
@@ -39,10 +38,6 @@ const damagedTrip = z.object({ trip: z.object({ id: z.string(), title: z.string(
 export type DamagedTrip = z.infer<typeof damagedTrip>["trip"];
 export type TripList = { trips: CloudTrip[]; unreadable: DamagedTrip[] };
 
-/**
- * One trip that can't be read never keeps the others from opening. It isn't gone, so a
- * trip that is already in `known` stays as it was.
- */
 export async function loadTripList(known: CloudTrip[] = []): Promise<TripList> {
   const rows = await rpc("itinit_load_trips", z.array(z.unknown()));
   const list: TripList = { trips: [], unreadable: [] };
@@ -58,7 +53,6 @@ export async function loadTripList(known: CloudTrip[] = []): Promise<TripList> {
       else list.unreadable.push(damaged);
     }
   }
-  // An empty list would say that there are no trips.
   if (!list.trips.length && list.unreadable.length)
     throw new Error("The shared trip data could not be read.");
   return list;

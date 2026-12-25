@@ -18,7 +18,6 @@ function TravelerRow({
   screen: TravelerScreen;
   person: Traveler;
   disabled: boolean;
-  /** Only for somebody who isn't saved yet. */
   remove?: () => void;
 }) {
   const { entry, locked, me, returnTo, show, submit } = screen;

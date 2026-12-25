@@ -9,7 +9,6 @@ export const designs = {
 export type Design = keyof typeof designs;
 
 export const accountSettings = z.object({
-  // A theme that no longer exists counts as no choice.
   design: z
     .enum(Object.keys(designs) as [Design, ...Design[]])
     .optional()

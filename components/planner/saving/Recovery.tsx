@@ -111,7 +111,6 @@ export function useRecovery(planner: Planner) {
         },
       );
     } catch (e) {
-      // The change to reverse was never saved, so there is nothing left to do.
       if (e instanceof EarlierEditError) return;
       if (e instanceof EditConflict || e instanceof CloudConflictError) block(direction);
       else show({ ...proposal, error: saveError(e) });

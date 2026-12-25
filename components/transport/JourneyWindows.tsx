@@ -92,7 +92,6 @@ function ModeField({
   manage: (mode?: SavedActivity) => void;
 }) {
   const { leg, trip, check, change } = draft;
-  // A mode that isn't saved yet gets a new ID each time, so keep the list for as long as the trip.
   const [known, setKnown] = useState({ trip, choices: modeChoices(trip) });
   if (known.trip !== trip) setKnown({ trip, choices: modeChoices(trip) });
   const all = (list: SavedActivity[]) =>
@@ -165,7 +164,6 @@ export function KindWindow({ leg: id, home, ...props }: PartWindowProps & { home
   const { leg, change } = draft;
   const type = leg.mode.subcategory ?? "";
   const [before] = useState(leg);
-  // Airports are written as codes, so going by plane or no longer changes where it starts and ends.
   const places = (type === "Flight") !== (before.mode.subcategory === "Flight");
   return (
     <>

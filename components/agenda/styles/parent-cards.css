@@ -45,7 +45,6 @@
 }
 .ag-parent-heading {
   position: absolute;
-  /* Keep the measured width identical on both sides of the fit threshold. */
   inset: 0 0 auto;
 }
 .ag-parent-heading .ag-activity-title > span {

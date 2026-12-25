@@ -5,7 +5,6 @@ const sections = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>("[d
 
 export function useTripListScroll(plan: AgendaPlan, scrollRef: RefObject<HTMLDivElement | null>) {
   const { focusDay, onVisibleDay, reveal } = plan;
-  // While the list glides to a chosen day, the days it passes are not chosen.
   const gliding = useRef<number>(undefined);
 
   function glide(box: HTMLElement, top: number, smooth: boolean) {
@@ -24,7 +23,6 @@ export function useTripListScroll(plan: AgendaPlan, scrollRef: RefObject<HTMLDiv
   });
   useLayoutEffect(() => {
     const box = scrollRef.current!;
-    // Room below the last day lets it reach the top, like every other day.
     const measure = () => {
       if (!box.clientHeight) return;
       box.style.setProperty("--ag-list-height", box.clientHeight + "px");
@@ -41,7 +39,6 @@ export function useTripListScroll(plan: AgendaPlan, scrollRef: RefObject<HTMLDiv
   const shown = useRef(reveal);
   useLayoutEffect(() => {
     const box = scrollRef.current;
-    // Opening the list already goes to the day. Only a later choice moves it.
     if (!box || !reveal || shown.current === reveal) return;
     shown.current = reveal;
     const { day, entry, region } = reveal;

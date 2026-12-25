@@ -55,13 +55,11 @@ export interface IdeaItem extends Entry, FromActivity, Untimed {
 export interface StayItem extends Entry, FromActivity, Untimed {
   kind: "stay";
   date: string;
-  /** Checkout, which isn't a night. */
   endDate: string;
   comparing: boolean;
   booked: boolean;
   bookingReference?: string;
   reservedStay?: Pick<HotelStay, "checkIn" | "checkOut">;
-  /** Missing when everyone stays. */
   attendeeIds?: string[];
 }
 
@@ -82,7 +80,6 @@ export interface VisitItem extends Entry, FromActivity, OnTheClock {
   bookingReference?: string;
   ticketTime?: TimeRange;
   ticketZoneChosen?: boolean;
-  /** Reservations that outlived a change of plan. Private editors only. */
   mismatchedBookings: TimedVisit["bookings"];
   departure?: TimeRange["start"];
   arrival?: TimeRange["end"];
@@ -151,7 +148,6 @@ export const workspaceIdentity = z.object({
 
 export type WorkspaceIdentity = z.infer<typeof workspaceIdentity>;
 
-// Returned alongside a private trip, never part of its editable document.
 export const travelerAccess = z.object({
   selfId: id.nullable(),
   linkedIds: z.array(id),
@@ -172,7 +168,6 @@ export const travelerAction = z.discriminatedUnion("action", [
 
 export type TravelerAction = z.infer<typeof travelerAction>;
 
-/** A suggestion for a destination or a stop. More than one zone means that somebody has to choose. */
 export type Place = { name: string; area: string; zones: string[] };
 
 const date = z.iso.date();
@@ -248,7 +243,6 @@ const booking = z.object({
   activityId: id,
   reference: text.optional(),
   ticketTime: range.optional(),
-  // Somebody chose the zone of these times. Otherwise they follow the clock like any other plan.
   zoneChosen: z.literal(true).optional(),
 });
 
@@ -256,15 +250,12 @@ const route = z.object({ from: text.trim().min(1), to: text.trim().min(1) });
 
 export type Route = z.infer<typeof route>;
 
-// Timed legs refer to the existing visit by ID. Before scheduling, the same
-// ID and its private details live here, without a placeholder calendar event.
 const journey = row.extend({
   legs: z
     .array(
       z.object({
         travelerIds: z.array(id).min(1).optional(),
         id,
-        // Nobody chose a place or a zone, so both ends follow the clock of that day.
         zoneAssumed: z.literal(true).optional(),
         service: text.optional(),
         seat: text.optional(),
@@ -292,7 +283,6 @@ export type Journey = z.infer<typeof journey>;
 export type JourneyLeg = Journey["legs"][number];
 
 const visit = row.extend({
-  // Membership stays dynamic. Only explicit departures from the host plan live here.
   attendance: z
     .object({
       include: z.array(id),

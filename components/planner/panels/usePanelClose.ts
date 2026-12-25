@@ -8,7 +8,6 @@ export function cancelDraft({ edits, panelFocus, panels }: Planner, editor: Visi
   panelFocus.leave(editor, activityId && edits.find(activityId)?.id);
 }
 
-/** Closes the side panel that is open, whatever it shows. A new item with changes stays as a draft. */
 export function closePanel(planner: Planner) {
   const { disabled, panel, panelFocus, panels, setResumeId, tab } = planner;
   const editor = panels.active;

@@ -56,7 +56,6 @@ export function SplitCard({
 
   function close(focus: boolean) {
     openSplit(undefined);
-    // Another plan never stays on screen unannounced.
     if (!onPublicGroup) showPath(split);
     if (focus) edge.current?.focus({ preventScroll: true });
   }

@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import type { Trip } from "@/lib/model";
 import type { TripsStore } from "../../trips/useTrips";
 
-/** An edit made while an earlier one was still saving. It built on that edit, so it isn't sent without it. */
 export class EarlierEditError extends Error {
   constructor() {
     super("An earlier change wasn’t saved.");
@@ -10,11 +9,6 @@ export class EarlierEditError extends Error {
   }
 }
 
-/**
- * Sends one write at a time, in the order they were made. A background write shows its plan
- * right away and leaves the planner usable. When one fails, the trip goes back to what was
- * last saved, and the edits waiting behind it fail with an EarlierEditError.
- */
 export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin" | "latest" | "settle">) {
   const [ahead, setAhead] = useState<Record<string, Trip>>({});
   const [busy, setBusy] = useState(false);
@@ -79,7 +73,6 @@ export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin"
     busy,
     writing,
     shown: (trip: Trip) => ahead[trip.id] ?? trip,
-    /** What the next edit builds on, also between an edit and the next render. */
     current: (trip: Trip) => queue.current.ahead[trip.id] ?? latest(trip.id) ?? trip,
   };
 }

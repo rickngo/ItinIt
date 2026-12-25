@@ -36,8 +36,6 @@ export type SplitSpan = MinuteSpan & {
   minimumEnd: number;
 };
 
-// A multi-day split is one interval. Only the actual endpoints extend the
-// planning hours. Continuation days fill the visible grid.
 export function splitSpans(splits: Split[], day: string, from: number, until: number) {
   return splits
     .flatMap((split): SplitSpan[] => {
@@ -85,8 +83,6 @@ export function transportSpans(item: VisitItem): Span[] {
   const arrival = localEndpoint(item.arrival);
   const start = timeMinutes(departure.time);
   const localEnd = daysBetween(departure.date, arrival.date) * 1440 + timeMinutes(arrival.time);
-  // If the local clock goes backward across the route, draw the elapsed span
-  // on the departure clock and mark the arrival on its own local date.
   const backwards = localEnd <= start;
   const end = backwards
     ? start + Math.round((Date.parse(item.arrival.instant) - Date.parse(item.departure.instant)) / 60_000)
@@ -165,7 +161,6 @@ export function agendaScale(hourHeight: number) {
         starts.push(total);
         total += width;
       }
-      // Overlapping cards share one indent, so that they stay side by side.
       const indent = group.some((span) => periods.some((p) => during(span, p))) ? splitEdge : 0;
       group.forEach((span) => {
         span.indent = indent;
@@ -259,8 +254,6 @@ export function gapLocation(plan: Plan, side: "from" | "to") {
   return (item.kind === "visit" && item.route?.[side]) || item.location || item.region || item.title;
 }
 
-// Merge occupied intervals, including overlaps. A region
-// occupies its whole window, so its children never create extra openings.
 export function dayGaps(plans: Plan[], start: number, end: number, periods: MinuteSpan[] = []) {
   const gaps: Gap[] = [];
   let cursor = start;
@@ -273,8 +266,6 @@ export function dayGaps(plans: Plan[], start: number, end: number, periods: Minu
     }
   }
   if (cursor < end) gaps.push({ start: cursor, end, before });
-  // List and keyboard users start at the beginning of an opening. A split
-  // boundary needs its own opening even if nobody scheduled anything yet.
   if (!periods.length) return gaps;
   const boundaries = periods.flatMap((p) => [p.start, p.end]);
   return gaps.flatMap((gap) => {

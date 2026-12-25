@@ -3,7 +3,6 @@ import type { SavedPanelProps } from "./HotelPanel";
 
 type Start = Pick<SavedPanelProps, "focusField"> & Partial<Pick<SavedPanelProps, "focusVisits">>;
 
-/** A panel opens at its visits when asked to, or at the problem of a failed save with no field open. */
 export function useSavedFocus({ focusField, focusVisits }: Start, fieldOpen: boolean) {
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {

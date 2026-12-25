@@ -33,8 +33,6 @@ export function usePlacementFeedback(
       travelerId,
     );
   }, [dropTarget, preview, trip, items, travelerId, dayAgenda]);
-  // Keep the live range on screen even when the pointer is against the
-  // pinned header or the bottom edge of the scrollport.
   const proposal = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = scrollRef.current;

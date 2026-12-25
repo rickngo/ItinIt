@@ -4,7 +4,6 @@ import { rpc } from "./client";
 const token = z.string().nullable();
 export type LinkChange = "create" | "reset" | "off";
 
-/** A link that is off has no address. */
 const address = (path: string, value: string | null) => (value ? window.location.origin + path + value : "");
 
 export const getViewLink = async (tripId: string) =>

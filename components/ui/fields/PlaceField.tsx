@@ -8,7 +8,6 @@ export const placeName = ({ name, area }: Place) => (area ? name + ", " + area :
 
 type Found = { query: string; places: Place[] };
 
-/** Only what is typed gets suggestions, never the text a form opens with. */
 function usePlaces(query: string, receive: (found: Found) => void) {
   const [found, setFound] = useState<Found>();
   const arrived = useEffectEvent(receive);
@@ -22,9 +21,7 @@ function usePlaces(query: string, receive: (found: Found) => void) {
         const result = { query, places: (await answer.json()) as Place[] };
         setFound(result);
         arrived(result);
-      } catch {
-        // The text stands on its own, and the time zone can be chosen by hand.
-      }
+      } catch {}
     }, 120);
     return () => {
       window.clearTimeout(timer);

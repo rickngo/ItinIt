@@ -45,7 +45,6 @@ export function foreseeEdit(base: Trip, next: Trip, latest: Trip, reviewed?: str
 export const sameTrip = (a: Trip, b: Trip) => stable(a) === stable(b);
 
 export function mergeEdit(base: Trip, next: Trip, latest: Trip, reviewed: string[] = []): Trip {
-  // Ordinary saves may append guests. Deletion requires its own fresh review.
   if (
     base.travelers.some((t) => !next.travelers.some((n) => n.id === t.id && sameRecord(t, n))) ||
     (stable(base.travelers) !== stable(next.travelers) && stable(base.travelers) !== stable(latest.travelers))

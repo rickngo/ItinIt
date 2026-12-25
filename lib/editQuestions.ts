@@ -46,7 +46,6 @@ type Edit = Context & {
 export const commitmentName = (item: AgendaItem) =>
   item.kind === "visit" && item.route ? item.route.from + " → " + item.route.to : item.title;
 
-/** When a visit happens, with the second date only when it ends on another one. */
 export function visitTime(item: VisitItem) {
   if (item.departure && item.arrival)
     return endpointLabel(item.departure) + " – " + endpointLabel(item.arrival);
@@ -60,10 +59,6 @@ const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row
 
 const visitsIn = (items: AgendaItem[]) => items.filter((item) => item.kind === "visit");
 
-/**
- * New entries, and those whose start or end changed. A plan at the same hours after transport
- * changed the time zone is where it was, unlike transport itself.
- */
 function retimed<T extends Timed>(before: T[], after: T[]) {
   const old = new Map(before.map((row) => [row.id, row.time]));
   return after.filter(({ id, time }) => {
@@ -93,7 +88,6 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       return !samePeople(attended, item.attendeeIds);
     }),
   };
-  // The visits inside move with it, unless only its start was dragged.
   const parent = base.visits.find((visit) => {
     const after = byId(next.visits, visit.id);
     return (
@@ -131,7 +125,6 @@ function bookingChanges({ base, planned, movedVisits }: Edit): BookingChange[] {
 function stayQuestions({ base, next, before, planned, labels }: Edit): EditQuestion[] {
   return base.stays.flatMap((stay) => {
     const after = byId(next.stays, stay.id);
-    // Removal has its own confirmation with every reference.
     if (!stay.bookings.length || !after) return [];
     const reservationKept = stay.bookings.every((b) =>
       after.bookings.some((a) => a.activityId === b.activityId && a.reference === b.reference),
@@ -172,7 +165,6 @@ function attendanceQuestions({ base, next, regrouped, labels, selfId }: Edit): E
   const bookings = regrouped
     .filter((item) => item.booked)
     .map((item) => item.title + " · " + travelerNames(next, item.attendeeIds, selfId, labels));
-  // A new traveler joins every stay and journey that is planned for everyone.
   if (base.travelers.length && next.travelers.length > base.travelers.length) {
     for (const stay of next.stays.filter((s) => !s.travelerIds))
       for (const b of stay.bookings)
@@ -196,7 +188,6 @@ function parentQuestion({ base }: Edit, parentId: string, changes: BookingChange
 
 function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {
   const { before, planned, movedVisits, regrouped } = edit;
-  // A change of travelers can make a visit overlap without moving it.
   const newlyOverlapping = regrouped.filter(
     (item) =>
       !byId(movedVisits, item.id) &&
@@ -207,8 +198,6 @@ function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {
   const questions: EditQuestion[] = [];
   for (const { id } of [...movedVisits, ...newlyOverlapping]) {
     const visit = byId(planned.filter(isTimed), id);
-    // A parent activity and the visits it carries can overlap the same commitment.
-    // Ask about it once, and still ask about what only the parent overlaps.
     const conflictIds = (visit?.conflictIds ?? []).filter((other) => {
       const pair = JSON.stringify([other, id].sort());
       if (askedPairs.has(pair) || (visit?.holds && askedForParent.has(other))) return false;

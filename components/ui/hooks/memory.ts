@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-/** Choices that outlive the part of the page they belong to, until the page is loaded again. */
 export function createMemory<T>() {
   const values = new Map<string, T>();
   const listeners = new Set<() => void>();

@@ -6,7 +6,6 @@ import { BookingMark } from "../ui/marks/BookingMark";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { bookingWarning, type JourneyRow, type Leg } from "./journeyRows";
 
-// Use the offset in effect at this endpoint, including changes during a journey.
 function offset(point: NonNullable<Leg["departure"]>) {
   return new Intl.DateTimeFormat("en", { timeZone: point.zone, timeZoneName: "shortOffset" })
     .formatToParts(new Date(point.instant))

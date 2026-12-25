@@ -201,7 +201,6 @@ export function PriceWindow({ hotel, ...props }: HotelWindowProps) {
     if (amount && !(price >= 0)) throw new FieldProblem("price", "Enter a price.");
     if (amount && !/^[A-Z]{3}$/.test(currency))
       throw new FieldProblem("currency", "Enter a three-letter currency, such as JPY.");
-    // Another price is for the nights as they are now. Its taxes don't say anything about them.
     const dates = quote && !confirmed && price === quote.amount ? quote.dates : datesOf(stay);
     const next = amount ? { amount: price, currency, basis, fees, dates } : undefined;
     return draft.keep(changeHotel(stay, hotel, { quote: next }));

@@ -42,12 +42,10 @@ export function useAgendaScroll(
     const header = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(day)}"]`);
     if (!first || !header) return;
     setHorizontal(box, header.offsetLeft - first.offsetLeft);
-    // A calendar with room for later days can't scroll this far. Remember the day for when it narrows.
     firstDay.current = day;
     return header;
   });
 
-  // The day the traveler clicked. A stay or journey can also start on another one.
   const clickedDay = useRef<string>(undefined);
   function rememberClickedDay(event: MouseEvent<HTMLElement>) {
     const { left, width } = (event.target as Element).getBoundingClientRect();
@@ -55,20 +53,16 @@ export function useAgendaScroll(
       const column = header.getBoundingClientRect();
       return column.left <= left + width / 2 && left + width / 2 < column.right;
     })?.dataset.agHeader;
-    // Only a panel opened by this same click uses it.
     setTimeout(() => {
       clickedDay.current = undefined;
     });
   }
 
-  // A side panel covers the last days. Scroll by the fewest whole days that bring
-  // the item out from under it, and go back when the panel closes.
   const shifted = useRef<{ from: number; to: number }>(undefined);
   const clearPanel = useEffectEvent((box: HTMLElement) => {
     if (!box.clientWidth || onPhone()) return;
     const limit = (left: number) => Math.min(left, box.scrollWidth - box.clientWidth);
     const last = shifted.current;
-    // Scrolling by hand gives up the earlier position.
     const from = last && Math.abs(box.scrollLeft - limit(last.to)) < 2 ? last.from : undefined;
     if (!panelOpen) {
       shifted.current = undefined;
@@ -101,8 +95,6 @@ export function useAgendaScroll(
     const box = scrollRef.current;
     if (!box) return;
     const update = () => updateLimits(box);
-    // Day columns change width when the Library opens or the viewport changes.
-    // Ignore a hidden tab so returning at the same width preserves free scrolling.
     let width = box.clientWidth;
     const sizeDays = () => {
       if (workspaceAgenda && width) box.style.setProperty("--auto-days", String(readableDays(width)));
@@ -157,16 +149,12 @@ export function useAgendaScroll(
     setAvailable,
   ]);
 
-  // Only align on initial preference load or an explicit jump. Observing a
-  // different day during a pan must never snap the user back to a column.
   const hasDay = Boolean(focusDay);
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (box && hasDay) alignDay(box);
   }, [hasDay, settings.days, list, travelerId, overview, scrollRef]);
 
-  // Preserve the top working time across zoom levels and separate scroll
-  // positions for the proportional and chronological views.
   const previous = useRef({ list, hourHeight, gridTop: 0, listTop: 0 });
   useLayoutEffect(() => {
     const box = scrollRef.current;
@@ -181,7 +169,6 @@ export function useAgendaScroll(
     last.hourHeight = hourHeight;
   }, [hourHeight, list, scrollRef]);
 
-  // Runs before a reveal, so that saving returns to the earlier position first.
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
@@ -217,7 +204,6 @@ export function useAgendaScroll(
     if (!box) return;
     const headers = dayHeaders(box);
     const starts = headers.map((header) => header.offsetLeft - headers[0]!.offsetLeft);
-    // Quick clicks count from the day the calendar is still moving to.
     const from = paging.current ?? box.scrollLeft;
     const next =
       direction > 0 ? starts.find((start) => start > from + 3) : starts.findLast((start) => start < from - 3);

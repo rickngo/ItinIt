@@ -8,7 +8,6 @@ export default defineConfig({
   testMatch: "*.spec.ts",
   globalSetup: "./tests/globalSetup.ts",
   forbidOnly: Boolean(process.env.CI),
-  // Each test plans as somebody new, so any of them can run side by side.
   fullyParallel: true,
   // GitHub's machines are slower with one worker per core, so they keep the default of half.
   workers: process.env.CI ? undefined : "100%",

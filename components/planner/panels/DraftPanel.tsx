@@ -22,7 +22,6 @@ export function useDraftSave(
   const [error, setError] = useState("");
   const busy = disabled || !!editor.saving;
   async function submit(check: () => string, send: () => Promise<void>) {
-    // A window that is still open has something to correct.
     if (busy || openWindow) return;
     const wrong = check();
     setError(wrong);

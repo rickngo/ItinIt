@@ -25,7 +25,6 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const photos = useTravelerPhotos();
-  // The database lists the owner first.
   const [me, ...editors] = members;
   const photo = (person: { travelerId: string | null }) => photos.get(person.travelerId ?? "");
   async function run(action: () => Promise<string | void>) {
@@ -103,7 +102,6 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
             setPending(true);
             try {
               await removeEditor(trip.id, removing.id);
-              // A working link was replaced with it.
               invite.set(await getInviteLink(trip.id));
               await onRevoke();
               setRemoving(undefined);

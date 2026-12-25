@@ -4,7 +4,6 @@ import type { Planner } from "../usePlanner";
 export function ResumeDraft({ planner }: { planner: Planner }) {
   const { compact, draftLabel, navigate, paused, resumable, resume, sideOpen, unfinished } = planner;
   const canResume = Boolean(resumable || (unfinished && !sideOpen));
-  // Desktop keeps its place open, so that nothing beside it moves.
   if (compact && !canResume) return null;
   const label = !resumable
     ? "Unfinished activity"

@@ -39,7 +39,6 @@ function checkDraft(draft: ItemDraft) {
     throw Error("Share this visit with everyone before making it a parent activity.");
 }
 
-/** Scheduling a saved activity never writes to it, and a choice only names the slot. */
 function activityOf(t: Trip, draft: ItemDraft): SavedActivity {
   const choice = !!draft.options?.length;
   const saved = t.activities.find((a) => a.id === (draft.activityId ?? draft.id));
@@ -99,7 +98,6 @@ function visitPlan(t: Trip, draft: ItemDraft, source: SavedActivity): TimedVisit
 function enteredTicket(clock: TravelClock, draft: ItemDraft) {
   const ticket = draft.useTicketTime ? draft.ticketTime : undefined;
   if (!ticket || draft.ticketZoneChosen) return ticket;
-  // Entered in the writer's own zone, without choosing it. The day and hours are what counts.
   const { date, time } = clockFields(ticket);
   return inZone(ticket, zoneForClock(clock, date, time));
 }
@@ -140,7 +138,6 @@ function visitBookings(
   const bookings: TimedVisit["bookings"] = [];
   if (edited) {
     const previous = before(edited);
-    // Unless it was entered again, a confirmation stays exactly as it was saved.
     bookings.push({
       activityId: edited,
       reference: draft.bookingReference,
@@ -148,7 +145,6 @@ function visitBookings(
       zoneChosen: (previous && !ticket ? previous.zoneChosen : draft.ticketZoneChosen) || undefined,
     });
   }
-  // The booking editor edits the first reservation. The other candidates keep theirs.
   if (choice)
     for (const booking of draft.optionBookings ?? item?.optionBookings?.slice(1) ?? [])
       if (plan.candidateActivityIds.includes(booking.activityId) && booking.activityId !== edited)

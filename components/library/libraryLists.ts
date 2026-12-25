@@ -38,7 +38,6 @@ export function libraryLists({
       plan.kind === "activity" ? plan.activityId === a.id : plan.candidateActivityIds.includes(a.id),
     );
     const ideas = trip.dayIdeas.filter((idea) => idea.activityId === a.id);
-    // The sidebar lists what is planned for a day without a time on its own.
     const days = full
       ? []
       : ideas.flatMap(({ id, placement }) => (placement.kind === "day" ? [{ id, day: placement.date }] : []));

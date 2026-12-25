@@ -75,7 +75,6 @@
   background: transparent;
   color: var(--action);
 }
-/* Hidden, not removed, so names keep their width. */
 .activity-row[data-selecting="true"] :is(.rename, .schedule) {
   visibility: hidden;
 }

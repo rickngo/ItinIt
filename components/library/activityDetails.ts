@@ -27,7 +27,6 @@ export function savedDetails(trip: Trip, activity: SavedActivity, edits: Activit
     keepsMistakes: true,
     wrong: edits.draft(activity.id)?.invalid,
     change: (changes) => {
-      // A new category clears the subcategory, so that one comes first.
       const { category, ...rest } = changes;
       if (category !== undefined) edits.change(activity, "category", category, true);
       for (const [field, value] of Object.entries(rest)) edits.change(activity, field as Field, value, true);

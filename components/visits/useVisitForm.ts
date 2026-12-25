@@ -54,7 +54,6 @@ export type VisitFormProps = {
 
 export function useVisitForm(props: VisitFormProps) {
   const { isNew, travelerId, onSave, option, adding } = props;
-  // Whatever arrives meanwhile, the window keeps the plan it opened on.
   const [{ initial, trip }] = useState(props);
   const [item, update] = useState<ItemDraft>(
     adding ? { ...initial, booked: true, bookedActivityId: option } : initial,
@@ -100,7 +99,6 @@ export function useVisitForm(props: VisitFormProps) {
   );
   const enteringTicket = timed && booked && editTicket;
   const [ticketZoneChosen, setTicketZoneChosen] = useState(!!initial.ticketZoneChosen);
-  // Until someone chooses a zone, the booking is in the time of that day like any other plan.
   const localStart =
     !ticketZoneChosen && isCalendarDate(ticketStart.date) && ticketStart.time
       ? { ...ticketStart, zone: zoneForClock(travel, ticketStart.date, ticketStart.time) }

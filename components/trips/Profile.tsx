@@ -29,7 +29,6 @@ export function Profile({
   const [last, setLast] = useState(account.last);
   const [preferred, setPreferred] = useState(account.preferred);
   const [airport, setAirport] = useState(settings.homeAirport ?? "");
-  // Undefined leaves the photo alone, and null removes it.
   const [picked, pick] = useState<string | null>();
   const photo = picked === undefined ? store.photos.own : (picked ?? undefined);
   const file = useRef<HTMLInputElement>(null);
@@ -165,7 +164,6 @@ export function Profile({
               onClick={() =>
                 void run("Signing out…", async () => {
                   await signOut();
-                  // Whoever signs in next starts at their own trips.
                   window.location.replace("/");
                 })
               }

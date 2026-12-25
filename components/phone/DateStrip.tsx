@@ -1,7 +1,6 @@
 import { formatDate, tripDays } from "@/lib/model";
 import type { Planner } from "../planner/usePlanner";
 
-/** Moves only the row itself. */
 function center(day: HTMLElement | null) {
   const row = day?.parentElement;
   row?.scrollTo({ left: day!.offsetLeft - (row.clientWidth - day!.offsetWidth) / 2 });

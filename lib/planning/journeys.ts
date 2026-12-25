@@ -53,8 +53,6 @@ export type LegPlan = {
   duration?: number;
 };
 
-// A journey and all its agenda placements are edited in one transaction.
-// Unscheduled legs never need an invented instant, including during migration.
 export function saveJourney(trip: Trip, original: Journey | undefined, plans: LegPlan[]) {
   const t = structuredClone(trip);
   const old = new Map(original?.legs.map((l) => [l.id, transportLeg(trip, l)]));
@@ -105,8 +103,6 @@ export function saveJourney(trip: Trip, original: Journey | undefined, plans: Le
       previous.arrival?.zone === end.zone &&
       Date.parse(previous.departure.instant) === Date.parse(start.instant) &&
       Date.parse(previous.arrival.instant) === Date.parse(end.instant);
-    // A neighboring leg or passenger edit must not rewrite the actual
-    // placement, confirmation or revision of a leg left as entered.
     if (
       existing &&
       unchangedTime &&

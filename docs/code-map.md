@@ -10,7 +10,7 @@ supabase/     database migrations
 tests/        automated tests, one folder per kind (see test-requirements.md)
 ```
 
-Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code files under 500 lines.
+Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code and style files under 500 lines.
 
 ## Trip rules
 
@@ -32,8 +32,8 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 
 | Folder | What |
 | --- | --- |
-| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels. `DraftPanel` is the side panel for something new, and `EntryPanel` for something saved |
-| [agenda](../components/agenda/Agenda.tsx) | The calendar. `useAgenda` puts together its layout, dragging, resizing and scrolling |
+| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels |
+| [agenda](../components/agenda/Agenda.tsx) | The calendar and the list. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
 | [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |
 | [visits](../components/visits/VisitLines.tsx) | The details of a visit or idea, a line each, and the small windows that change them |
@@ -42,7 +42,29 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link and the offline page |
-| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces, and hooks for settings kept on the device. Look here before writing a new one |
+| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces. Look here before writing a new one |
+
+The three largest folders are grouped:
+
+| Folder | What |
+| --- | --- |
+| planner/panels | The side panels. `DraftPanel` is for something new, and `EntryPanel` for something saved |
+| planner/drafts | Unfinished forms that wait to be resumed |
+| planner/dialogs | The questions and windows in front of the page |
+| planner/saving | Sending edits, showing friends' changes, and Undo |
+| planner/header | The trip's header, its messages and the traveler's pill |
+| planner/layout | Tabs, sidebar, widths and theme |
+| agenda/days | The day columns, with their heads, free time, stays and places |
+| agenda/cards | The cards of visits and parent activities |
+| agenda/controls | The toolbar, the date in view and View settings |
+| agenda/dragging | Moving and resizing by mouse, finger and keyboard |
+| agenda/scrolling | Which day and hour are in view |
+| agenda/separatePlans | Separate plans on the calendar |
+| ui/hooks | Listening for keys and presses, timers, measuring, loading, and what is kept on the device |
+| ui/windows | Dialogs, small windows, removals and hints |
+| ui/fields | Fields with suggestions, places, people and time zones |
+| ui/lists | Headings, filters, sorting and menus of lists |
+| ui/marks | Icons, colors, booking badges, avatars and links |
 
 A large form or screen has one hook that holds its state, such as `useStayForm`. Its sections receive what the hook returns as one property.
 
@@ -55,4 +77,4 @@ A large form or screen has one hook that holds its state, such as `useStayForm`.
 
 ## Styles
 
-[Planner.tsx](../components/planner/Planner.tsx) imports the planner's styles in one list. Their order decides which rule wins, so add a new file there and keep the order.
+[Planner.tsx](../components/planner/Planner.tsx) imports the planner's styles in one list, and a long style file is a list of its parts, such as [agenda.css](../components/agenda/styles/agenda.css). Their order decides which rule wins, so add a new file there and keep the order. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.

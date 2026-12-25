@@ -56,8 +56,6 @@ type Panel = PlacedTarget | StayTarget | JourneyTarget | DetailsTarget | { kind:
 const saving = (panel: Panel): panel is PlacedTarget | StayTarget | JourneyTarget =>
   ["placed", "stay", "journey"].includes(panel.kind);
 
-// Keep a changed form mounted when another row or tab is selected. Each form
-// keeps the exact revision it opened against for conflict detection on save.
 export function useVisitPanels(tripId: string) {
   const [panel, select] = useState<Panel>();
   const [sessions, setSessions] = useState<VisitEditor[]>([]);
@@ -90,7 +88,6 @@ export function useVisitPanels(tripId: string) {
     setSessions((all) => [...all.filter((s) => s.dirty), { ...editor, serial: ++opened.current }]);
     select({ kind: "visit", id });
   }
-  // The same visit can be opened again while its earlier form is saving.
   const same = (s: VisitEditor, editor: VisitEditor) =>
     belongs(s, editor.initial.id) && s.serial === editor.serial;
   function update(editor: VisitEditor, changes: Partial<VisitEditor>) {
@@ -111,7 +108,6 @@ export function useVisitPanels(tripId: string) {
     sent(editor);
     deselect(editor);
   }
-  // Its form is already out of sight, so whatever opened since stays open.
   function sent(editor: VisitEditor) {
     setSessions((all) => all.filter((s) => !same(s, editor)));
   }

@@ -91,7 +91,6 @@ function dayAndTime(range: TimeRange): [string, string] {
   return [date, time];
 }
 
-/** The same day and hours in another zone, for reading only. */
 function onClock(range: TimeRange, zone: string): TimeRange {
   if (range.start.zone === zone) return range;
   const { date, time, endTime } = clockFields(range);
@@ -121,9 +120,6 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
         (v) => (!visitPaths.has(v.id) && !individual.has(v.id)) || attendance.get(v.id)!.includes(travelerId),
       )
     : t.visits;
-  // Transport of their own changes the instant of a flexible local visit for
-  // that passenger alone. Compare connections against that same clock,
-  // including when an editor checks conflicts for the group as a whole.
   const shared = own ?? travelClock(t);
   const sharedKey = JSON.stringify(shared);
   const clocks = new Map(

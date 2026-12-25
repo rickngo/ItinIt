@@ -21,7 +21,6 @@ export function failure(error: Failure, status?: number) {
     : new Error(databaseMessage(error), { cause: error });
 }
 
-/** Call a database function. Its answer has to fit `answer`. */
 export async function rpc<T>(name: string, answer: z.ZodType<T>, args?: Record<string, unknown>): Promise<T> {
   const { data, error, status } = await browserClient().rpc(name, args);
   if (error) throw error.code === "42501" && args ? new TripAccessError() : failure(error, status);

@@ -16,7 +16,6 @@ export function ProfileAppearance({
 }) {
   const { design, dark, illustration, unsaved, change } = appearance;
   const [failed, setFailed] = useState(false);
-  // One at a time, so that the last choice is also the last to arrive.
   const last = useRef(Promise.resolve());
   function choose(update: Look = {}) {
     if (Object.keys(update).length) change(update);
