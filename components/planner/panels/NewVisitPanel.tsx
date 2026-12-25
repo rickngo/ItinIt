@@ -12,6 +12,7 @@ import { useNewVisit } from "../../visits/useNewVisit";
 import { addTo } from "../../visits/visitLabels";
 import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
 import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
+import { useTypesAfterName } from "./useTypesAfterName";
 
 export function NewVisitPanel(props: DraftPanelProps) {
   const { planner, editor } = props;
@@ -22,12 +23,13 @@ export function NewVisitPanel(props: DraftPanelProps) {
   const revise = (change: (item: ItemDraft) => ItemDraft) => panels.revise(editor, change);
   const [placing, setPlacing] = useState(editor.open === "when");
   const window = useOpenWindow<VisitWindowName>(
-    editor.open ?? (hasName || quick || draft.options ? undefined : "type"),
+    editor.open ?? (hasName || quick || draft.options || !draft.title.trim() ? undefined : "type"),
     () => setPlacing(false),
   );
   const form = useDraftSave(planner, editor, "visit", window.name === "type" ? undefined : window.name);
   const { busy } = form;
   const visit = useNewVisit(trip, draft, revise);
+  const types = useTypesAfterName(window);
   const [opened, openOption] = useState<string>();
   const option = draft.options?.find((o) => o.id === opened);
   const about = draft.options ? option?.id : draft.activityId;
@@ -39,6 +41,9 @@ export function NewVisitPanel(props: DraftPanelProps) {
       : draft.options
         ? undefined
         : visit.details;
+
+  const settled = visit.settle(draft);
+  const newName = !quick && !draft.options && !settled.activityId && !visit.unclear && !!settled.title.trim();
 
   const send = (save: typeof form.submit, next = draft) => {
     const item = visit.settle(next);
@@ -77,7 +82,7 @@ export function NewVisitPanel(props: DraftPanelProps) {
           />
         ) : (
           <NewNameHeading draft={draft} colors={colors}>
-            <NameForm submit={submit}>
+            <NameForm submit={() => types.entered(newName, submit)}>
               <SuggestField
                 label="Name"
                 placeholder={draft.options ? "Group lunch" : quick ? "Quick item name" : "Activity name"}
@@ -93,7 +98,8 @@ export function NewVisitPanel(props: DraftPanelProps) {
                   if (window.name === "type") window.close();
                 }}
                 onLeave={() => {
-                  if (visit.settle(draft) !== draft) revise(visit.settle);
+                  if (settled !== draft) revise(visit.settle);
+                  types.left(newName);
                 }}
               />
             </NameForm>

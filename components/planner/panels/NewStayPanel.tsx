@@ -16,6 +16,7 @@ import { useNewStay } from "../../stays/useNewStay";
 import { DetailAction, useOpenWindow } from "../../ui/windows/DetailLine";
 import { SuggestField } from "../../ui/fields/SuggestField";
 import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
+import { useTypesAfterName } from "./useTypesAfterName";
 
 export function NewStayPanel(props: DraftPanelProps) {
   const { planner, editor } = props;
@@ -26,8 +27,9 @@ export function NewStayPanel(props: DraftPanelProps) {
   const [fromSaved] = useState(!!initial.activityId);
   const [hotel, openHotel] = useState<string>();
   const window = useOpenWindow<StayWindowName>(
-    initial.activityId || editor.stayCandidates ? undefined : "type",
+    initial.activityId || editor.stayCandidates || !initial.title.trim() ? undefined : "type",
   );
+  const types = useTypesAfterName(window);
   const form = useDraftSave(planner, editor, "stay", window.name === "type" ? undefined : window.name);
   const { busy } = form;
   const draft = useNewStay(editor, () => {
@@ -41,6 +43,8 @@ export function NewStayPanel(props: DraftPanelProps) {
   const activity = about ? edits.find(about) : undefined;
   const detailsOf = (id: string) => draft.newDetails(id) ?? savedDetails(base, edits.find(id)!, edits);
   const details = about ? detailsOf(about) : undefined;
+
+  const newName = !several && !draft.unclear && !!draft.settled().added[0]?.title.trim();
 
   async function send(next: Trip, from: string) {
     const saved = await commitEdit(next, base, {
@@ -90,7 +94,7 @@ export function NewStayPanel(props: DraftPanelProps) {
           />
         ) : (
           <NewStayHeading subcategory={details?.values.subcategory} colors={colors}>
-            <NameForm submit={submit}>
+            <NameForm submit={() => types.entered(newName, submit)}>
               <SuggestField
                 label="Name"
                 placeholder="Hotel or place to stay"
@@ -107,7 +111,10 @@ export function NewStayPanel(props: DraftPanelProps) {
                   draft.pick(id);
                   if (window.name === "type") window.close();
                 }}
-                onLeave={draft.settle}
+                onLeave={() => {
+                  draft.settle();
+                  types.left(newName);
+                }}
               />
             </NameForm>
           </NewStayHeading>
