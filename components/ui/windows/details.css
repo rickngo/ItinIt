@@ -355,6 +355,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   column-gap: 4px;
+  margin-inline: -6px;
 }
 .type-group h4 {
   grid-column: 1 / -1;
