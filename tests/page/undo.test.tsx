@@ -3,12 +3,14 @@ import { agendaItems, emptyTrip, makeRange, newId, newRow, type Trip } from "../
 import { addTravelers, applyItem, planSeparately } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { rpc } from "../cloudFixture";
+import { apart } from "../trips";
 import {
   button,
   card,
   click,
   closed,
   dialog,
+  drag,
   failNextSave,
   field,
   fill,
@@ -20,6 +22,7 @@ import {
   read,
   reload,
   row,
+  saved,
   says,
   screen,
   select,
@@ -55,6 +58,22 @@ async function moved(id: string, time: string, endTime: string) {
   const trip = await read();
   await write(applyItem(trip, { ...at(trip, id), time, endTime }));
 }
+
+test("a plan dropped where it was says nothing, so its Undo can't take back an earlier edit", async () => {
+  await open(apart);
+  const message = () => document.querySelector(".saved-feedback")?.textContent ?? "";
+  await drag(await card(monday, "Morning coffee,"), wednesday, "06:00");
+  await waitFor(() => expect(message()).toMatch("Morning coffee"));
+  await saved();
+  await drag(await card("2027-04-06", "Riverside soba,"), "2027-04-06", "12:00");
+  await saved();
+  expect(message()).toMatch("Morning coffee");
+  await drag(await button(/^Separate plans for/), "2027-04-06", "10:00");
+  await saved();
+  expect(message()).toMatch("Morning coffee");
+  await undo();
+  await card(monday, "Morning coffee,");
+});
 
 test("edits unwind in order, by button and by keyboard, and text fields keep their own Undo", async () => {
   await open();

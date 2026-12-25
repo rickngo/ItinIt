@@ -24,6 +24,7 @@ import {
   keepQuickItem,
   moveEntry,
   moveSplit,
+  personalEdit,
   resizeSplit,
   saveJourney,
   saveMode,
@@ -326,6 +327,7 @@ export function useVisitEdits({
         next: moveEntry(trip, id, { date: day, time, parentId, travelerId }),
       });
       validateTrip(next);
+      if (!personalEdit(trip, next)) return;
       retry = () => move(id, day, time, parentId, origin);
       const placed = agendaItems(next).find(
         (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
@@ -384,6 +386,7 @@ export function useVisitEdits({
     try {
       const next = change(trip);
       validateTrip(next);
+      if (!personalEdit(trip, next)) return;
       retry = () => changePlans(change, failed, saved);
       if (await commitEdit(next, trip, { background: true })) saved?.();
     } catch (e) {

@@ -320,3 +320,27 @@ button.ag-split-edge:hover {
     --mark-space: 18px;
   }
 }
+@container (width < 130px) and (height >= 100px) {
+  .ag-event-title > .ag-marks:has(.avatar) {
+    position: static;
+    order: 1;
+    align-self: flex-end;
+    margin-top: auto;
+    margin-right: 1px;
+  }
+  .ag-event-title > .ag-marks:has(.avatar) + .ag-card-copy {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .planner .ag-event .ag-marks:has(.avatar) + .ag-card-copy .ag-event-name span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+@container (width < 130px) and (height >= 130px) {
+  .planner .ag-event .ag-marks:has(.avatar) + .ag-card-copy .ag-event-name span {
+    -webkit-line-clamp: 4;
+  }
+}

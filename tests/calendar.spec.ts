@@ -3,7 +3,7 @@ import { newRow } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { change, clickDay, open, test, viewAs, viewer, visitNotes } from "./app";
-import { manyRegions, plan } from "./trips";
+import { apart, manyRegions, plan } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -426,4 +426,26 @@ test("a day's window follows its day and stays inside the screen", async ({ page
     await expect(last).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
   }
+});
+
+test("initials never cover a long name or its time, and pointing at the card shows the whole name", async ({
+  page,
+}) => {
+  const name = "Museum of digital art on the island in the bay";
+  const trip = plan(apart, name, "2027-04-06", "10:00", { endTime: "11:30" });
+  const [split] = trip.splits;
+  const visit = trip.visits.at(-1)!;
+  split!.paths[1]!.visitIds.push(visit.id);
+  split!.time.end.instant = visit.time.end.instant = "2027-04-06T03:00:00Z";
+  await open(page, trip);
+  await viewAs(page, "Everyone");
+  const card = page.locator(".ag-event").filter({ hasText: name });
+  const initials = (await card.locator(".avatar").boundingBox())!;
+  const time = (await card.locator(".ag-event-time").boundingBox())!;
+  expect(time.y + time.height).toBeLessThanOrEqual(initials.y);
+  const whole = page.locator(".expanding-names");
+  await card.hover();
+  await expect(whole).toHaveText(name);
+  await page.locator(".ag-event").filter({ hasText: "Morning coffee" }).hover();
+  await expect(whole).toBeHidden();
 });
