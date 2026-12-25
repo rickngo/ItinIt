@@ -81,7 +81,7 @@ export function AttendanceDialog({
       )}
       {booked && <small>Your booking won’t change.</small>}
       {!fitsSplit(initial.time, visit.time) && (
-        <small>This visit crosses the split. Your choice applies to the entire visit.</small>
+        <small>This visit crosses separate plans. Your choice applies to the entire visit.</small>
       )}
       {!copy && attending.length > 1 && !samePeople(attending, selected) && (
         <small>Save your attendance changes before making a separate copy.</small>
@@ -117,7 +117,7 @@ export function PlansPreview({ form, initial }: { form: SplitFormState; initial:
           Edit plans
         </button>
         <button className="outline-new" onClick={() => setMode("move")}>
-          Move split
+          Move plans
         </button>
         {current && current.travelerIds.length > 1 && (
           <button className="outline-new" onClick={() => setMode("new")}>
@@ -174,15 +174,14 @@ export function MovePlans({ form, initial }: { form: SplitFormState; initial: Sp
   return (
     <PlanDialog
       form={form}
-      title="Move split"
-      confirm="Move split"
+      title="Move separate plans"
+      confirm="Move plans"
       submit={saving(() => moveSplit(trip, initial.id, start.date, start.time), "Separate plans moved")}
       disabled={!start.time || !start.date}
     >
       <PeriodFields form={form} />
       <p>
-        {rows.length} {rows.length === 1 ? "visit moves" : "visits move"} with the split. Each keeps its
-        duration.
+        {rows.length} {rows.length === 1 ? "visit moves" : "visits move"} with them. Each keeps its duration.
       </p>
       {rows.some((v) => v.bookings.length) && <small>Your bookings won’t change.</small>}
     </PlanDialog>

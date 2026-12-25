@@ -132,7 +132,7 @@ test("everyone is in exactly one plan per period", () => {
   expect(() => planSeparately(third, { ...plan, forId: "Lee", joining: ["Lee"] })).toThrow(/at least one/);
   const twice = structuredClone(apart);
   twice.splits[0].paths[0].travelerIds.push(ids[0]);
-  expect(() => validateTrip(twice)).toThrow(/one path per split/);
+  expect(() => validateTrip(twice)).toThrow(/only one of the separate plans/);
   expect(() => planSeparately(apart, { ...plan, time: time("12:00", "16:00") })).toThrow(/don’t overlap/);
 });
 
@@ -150,7 +150,7 @@ test("changing a period's end keeps its visits inside", () => {
   const apart = planSeparately(trip, plan);
   const longer = resizeSplit(apart, apart.splits[0].id, "16:00");
   expect(longer.visits).toEqual(apart.visits);
-  expect(() => resizeSplit(apart, apart.splits[0].id, "11:00")).toThrow(/split window/);
+  expect(() => resizeSplit(apart, apart.splits[0].id, "11:00")).toThrow(/within its separate plans/);
 });
 
 test("changing a period's start keeps its end and the visits inside", () => {

@@ -164,7 +164,9 @@ export function VisitLines(props: VisitLinesProps) {
               : "Everyone"
           }
           text="Attending"
-          warning={!holds && planned && !fitsSplit(period.time, planned) ? "Crosses the split" : undefined}
+          warning={
+            !holds && planned && !fitsSplit(period.time, planned) ? "Crosses separate plans" : undefined
+          }
           {...line("attending")}
         >
           {window.name === "attending" && (

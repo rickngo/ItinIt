@@ -232,11 +232,11 @@ test("moving separate plans asks about bookings, and carries each visit along", 
   await start(["Maya"]);
   await period(wednesday, "13:00", "16:00");
   await create();
-  await plans("Move split");
-  await says(() => dialog("Move split"), "1 visit moves");
+  await plans("Move plans");
+  await says(() => dialog("Move separate plans"), "1 visit moves");
   await fill("Start date", "2027-04-09");
   await fill("Start time", "14:00");
-  await click("Move split", await dialog("Move split"));
+  await click("Move plans", await dialog("Move separate plans"));
   await says(() => dialog("Move a booked visit?"), /Apr 7.*Apr 9/);
   await click("Confirm move");
   await closed();

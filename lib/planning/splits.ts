@@ -46,7 +46,7 @@ export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
     split &&
     (split.time.start.instant !== time.start.instant || split.time.end.instant !== time.end.instant)
   )
-    throw Error("Use the existing period to split again, or choose times that don’t overlap.");
+    throw Error("Use the existing period to plan separately again, or choose times that don’t overlap.");
   if (!split) {
     split = {
       ...newRow(t),
@@ -172,7 +172,7 @@ export function removePlan(trip: Trip, splitId: string, pathId: string, unschedu
 export function moveSplit(trip: Trip, id: string, day: string, time: string) {
   const next = structuredClone(trip);
   const split = next.splits.find((entry) => entry.id === id);
-  if (!split) throw Error("This split is no longer available.");
+  if (!split) throw Error("These separate plans are no longer available.");
 
   const visitIds = new Set(splitVisits(next, split).map((v) => v.id));
   const visits = next.visits.filter((visit) => visitIds.has(visit.id));
@@ -202,7 +202,7 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
 
 export function resizeSplit(trip: Trip, id: string, clock: string, edge: "start" | "end" = "end"): Trip {
   const split = trip.splits.find((entry) => entry.id === id);
-  if (!split) throw Error("This split is no longer available.");
+  if (!split) throw Error("These separate plans are no longer available.");
 
   const shown = (range: TimeRange) => clockFields(range)[edge === "start" ? "time" : "endTime"];
   if (clock === shown(split.time)) return trip;

@@ -10,6 +10,12 @@ const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "requestId
 const timer = "Act when the page has changed, not after a guess. For a real pause, use useTimer.";
 const effect = "CallExpression[callee.name=/^use(Layout|Insertion)?Effect$/]";
 
+const splitWord = String.raw`/(^|\s)splits?(?=[\s.,:;·]|$)/i`;
+const wording = {
+  selector: `:matches(JSXText[value=${splitWord}], Literal[value=${splitWord}][value=/\\s/], TemplateElement[value.raw=${splitWord}][value.raw=/\\s/])`,
+  message: "Travelers read “separate plans”.",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
@@ -103,9 +109,11 @@ export default defineConfig([
           selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
           message: "Use data-hint, which shows on hover and focus.",
         },
+        wording,
       ],
     },
   },
+  { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording] } },
   {
     // Only the app's own files: following imports into the test database's build overflows the parser.
     files: ["app/**", "components/**", "lib/**"],

@@ -38,7 +38,7 @@ export function assignVisit(
 ) {
   if (!ids.length) throw Error("Choose at least one traveler.");
   if (!fitsSplit(split.time, visit.time) && !crossing)
-    throw Error("Adjust the split or explicitly assign this crossing visit.");
+    throw Error("Change the time of the separate plans or choose who goes to this visit.");
   const include = ids.filter((id) => !host.travelerIds.includes(id) || pinned.includes(id));
   const exclude = host.travelerIds.filter((id) => !ids.includes(id));
   setVisitPath(t, visit.id, host.id);
@@ -82,7 +82,7 @@ export function changeAttendance(
   const v = t.visits.find((v) => v.id === visitId);
   const split = t.splits.find((s) => s.id === splitId);
   if (!split || !v || !activityVisit(t, v) || !timeOverlaps(split.time, v.time) || !ids.length)
-    throw Error("Choose attendees for a visit during this split.");
+    throw Error("Choose attendees for a visit during these separate plans.");
   const host = visitPath(t, visitId);
   const crossing = !fitsSplit(split.time, v.time);
   const bestPlan = (people: string[]) =>
