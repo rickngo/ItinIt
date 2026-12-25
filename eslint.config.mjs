@@ -70,7 +70,7 @@ export default defineConfig([
           message: "Put it in a small named hook that connects to the browser or the server.",
         },
         {
-          selector: `${effect} > :matches(Identifier, ArrowFunctionExpression[body.type=/^(Chain|Call)Expression$/])`,
+          selector: `${effect} > :matches(Identifier, ArrowFunctionExpression[body.type=/^(Chain|Call)Expression$/]).arguments`,
           message: "Give the effect a body. React would take what the call returns for its cleanup.",
         },
         {
