@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { DetailWindow } from "../ui/windows/DetailLine";
 import type { VisitFormProps, VisitFormState } from "./useVisitForm";
-import { addTo, splitInterval } from "./visitLabels";
+import { addTo } from "./visitLabels";
 
 export function VisitWindow({
   form,
@@ -20,7 +20,7 @@ export function VisitWindow({
   close: () => void;
   children: ReactNode;
 }) {
-  const { date, dirty, error, errorId, item, outsideSplit, period, restoreVisitTime, submit } = form;
+  const { date, dirty, error, errorId, submit } = form;
   return (
     <DetailWindow
       label={label}
@@ -32,18 +32,7 @@ export function VisitWindow({
         return dirty || (prefilled && !leaving) ? submit(fields) : close();
       }}
       errorId={errorId}
-      error={
-        outsideSplit && period && item.pathId ? (
-          <>
-            Keep this visit within the separate plan on {splitInterval(period.time)}.{" "}
-            <button type="button" className="activity-link" onClick={restoreVisitTime}>
-              Restore original time
-            </button>
-          </>
-        ) : (
-          error
-        )
-      }
+      error={error}
     >
       {children}
     </DetailWindow>
