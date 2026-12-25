@@ -29,6 +29,7 @@ import {
   visitLink,
   waitFor,
   within,
+  pickType,
 } from "./app";
 
 const value = (label: string, text: string | RegExp) =>
@@ -143,6 +144,7 @@ test("a booking in another time zone lands on the local day, and keeps its own t
   await click("Add an activity on 2027-04-05");
   await click("New activity", await popup());
   await fill("Name", "Gallery opening", await panel());
+  await pickType();
   await openLine("Booking");
   await tick("The booking has other times");
   await fill("Booking start date", "2027-04-04");

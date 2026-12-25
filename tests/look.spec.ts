@@ -218,6 +218,7 @@ test("toggles, written times and toolbar icons look the same everywhere", async 
   const agenda = await look("Agenda view");
   expect(agenda.chosen[0]).not.toBe(agenda.track[0]);
   await newActivity(page, "2027-04-05");
+  await line(page, "Type").click();
   const types = await page
     .locator(".type-group button")
     .evaluateAll((all) => all.map((type) => type.getBoundingClientRect().height));

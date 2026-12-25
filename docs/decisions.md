@@ -6,7 +6,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## The whole app
 
-- **A name is enough to start.** Every other detail is optional and can wait. Comparing, customizing and group controls appear only when somebody asks for them. A weekend trip must stay as easy as a two-week trip for six.
+- **A name and a type are enough to start.** Every other detail is optional and can wait. Comparing, customizing and group controls appear only when somebody asks for them. A weekend trip must stay as easy as a two-week trip for six.
 - **Travelers decide what moves.** Never rearrange the day or later days automatically, even when a gap shrinks or plans overlap. Show the overlap and let people keep it.
 - **ItinIt never changes a real reservation.** Moving or removing a booked plan asks first, always, and keeps the original date and time. Copies carry no booking.
 - **Nothing gets lost.** What somebody typed survives a failed save, a closed panel and a friend's edit. Undo covers only your own changes in the open page.
@@ -44,7 +44,8 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A heart that couldn't be saved** says so and offers Reload interest, not Retry. The traveler taps the heart again.
 - **A new activity stays at the top of the list until dismissed,** even when it doesn't match the filters. It never disappears on a timer.
 - **Every plus opens the same panel with one save button.** Nothing is saved before that. Afterwards changes save by themselves and the panel says Saved, because it wasn’t clear when something was saved.
-- **A new activity or stay asks for its type first,** with all types in view. It can be skipped. Saved hotels and activities are suggested only once somebody types, so that they don’t cover the types.
+- **A new activity or stay shows the types once it is named,** all in view, so that nothing covers the panel while somebody types. No timer guesses when typing has stopped.
+- **A new activity or stay needs a type to be saved.** General counts. Quick items and saved activities don’t ask.
 - **Enter on a name that isn’t saved yet starts a new activity.** A quick item is the second choice, because it never reaches the list of activities.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
 

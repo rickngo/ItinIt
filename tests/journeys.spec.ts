@@ -80,8 +80,9 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
   await open(page);
   await createTrip(page, "Lisbon museums");
   await page.getByRole("button", { name: "New activity", exact: true }).click();
-  await page.getByRole("button", { name: "Museum", exact: true }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Tile museum");
+  await page.getByRole("textbox", { name: "Name", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Museum", exact: true }).click();
   await change(page, "Address", { Address: "Rua da Madre de Deus" });
   await page.getByRole("button", { name: "Save activity" }).click();
   await page.locator("aside .idea-card").filter({ hasText: "Tile museum" }).click();
@@ -129,9 +130,10 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
 
   await button(page, "Stays").click();
   await button(page, "Add stay").click();
-  await button(page, "Guesthouse").click();
   const stay = page.locator(".visit-panel:visible");
   await stay.getByLabel("Name", { exact: true }).fill("Alfama Guesthouse");
+  await stay.getByLabel("Name", { exact: true }).press("Enter");
+  await button(page, "Guesthouse").click();
   await change(page, "Dates", { "Check-in": firstDay, Checkout: thirdDay });
   await stay.getByRole("button", { name: "Add stay" }).click();
   await button(page, "Itinerary").click();

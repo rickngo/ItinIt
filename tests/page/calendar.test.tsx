@@ -34,6 +34,7 @@ import {
   user,
   waitFor,
   within,
+  pickType,
 } from "./app";
 
 const [monday, tuesday, wednesday] = ["2027-04-05", "2027-04-06", "2027-04-07"];
@@ -112,6 +113,7 @@ test("early trains and late visits show in both views, whatever the planning hou
   await noPanel();
   await newActivity(monday);
   await fill("Name", "Midnight lantern walk", await panel());
+  await pickType();
   await openLine("Day and time");
   await fill("Start time", "00:30");
   await fill("End time", "00:45");
@@ -337,6 +339,7 @@ test("a new parent activity appears on the calendar at its time, without a regio
   await open();
   await newActivity(tuesday);
   await fill("Name", "Tea fields", await panel());
+  await pickType();
   await click("Parent activity", await panel());
   await change("Day and time", { "Start time": "18:00", "End time": "20:00" });
   await click(/^Add/, (await panel()).querySelector("footer")!);

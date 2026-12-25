@@ -228,7 +228,8 @@ export const openRow = async (name: string) =>
 export async function quick(name: string) {
   await click("New activity");
   await fill("Name", name, await panel());
-  await user.keyboard("{Enter}");
+  await pickType();
+  await press(await field("Name", await panel()), "{Enter}");
   await noPanel();
 }
 
@@ -261,6 +262,11 @@ export const done = async () => click("Done", detail()!);
 export const chooseType = async (name: string, category = "Activity") =>
   click(name, within(await openLine("Type")).getByRole("group", { name: category }));
 export const noWindow = () => gone(detail);
+/** Something new is saved only once it has a type. */
+export async function pickType(name = "General", category = "Activity") {
+  const shown = detail()?.querySelector(".type-group") ? detail()! : await openLine("Type");
+  await click(name, within(shown).getByRole("group", { name: category }));
+}
 export async function change(name: Line, values: Record<string, string>) {
   const window = await openLine(name);
   for (const [label, value] of Object.entries(values)) await fill(label, value, window);

@@ -5,6 +5,7 @@ import { MoonStar } from "lucide-react";
 import { stayWord } from "@/lib/accommodation";
 import { formatDate, type Trip } from "@/lib/model";
 import { changeNight, chooseHotel, saveStay } from "@/lib/planning";
+import { typeMissing } from "../../ui/items";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewStayHeading } from "../../library/NameHeading";
@@ -15,7 +16,7 @@ import type { StayWindowName } from "../../stays/stayPlan";
 import { useNewStay } from "../../stays/useNewStay";
 import { DetailAction, useOpenWindow } from "../../ui/windows/DetailLine";
 import { SuggestField } from "../../ui/fields/SuggestField";
-import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
+import { DraftPanel, type DraftPanelProps, NameForm, requireType, useDraftSave } from "./DraftPanel";
 import { useTypesAfterName } from "./useTypesAfterName";
 
 export function NewStayPanel(props: DraftPanelProps) {
@@ -30,10 +31,9 @@ export function NewStayPanel(props: DraftPanelProps) {
     initial.activityId || editor.stayCandidates || !initial.title.trim() ? undefined : "type",
   );
   const types = useTypesAfterName(window);
-  const form = useDraftSave(planner, editor, "stay", window.name === "type" ? undefined : window.name);
-  const { busy } = form;
+  const saving = useDraftSave(planner, editor, "stay", window.name === "type" ? undefined : window.name);
   const draft = useNewStay(editor, () => {
-    form.clearError();
+    saving.clearError();
     panels.touch(editor);
   });
   const { plan, several, night } = draft;
@@ -45,6 +45,17 @@ export function NewStayPanel(props: DraftPanelProps) {
   const details = about ? detailsOf(about) : undefined;
 
   const newName = !several && !draft.unclear && !!draft.settled().added[0]?.title.trim();
+  const untyped = draft.settled().added.find(typeMissing);
+  const form = requireType(
+    saving,
+    untyped
+      ? () => {
+          if (several) openHotel(untyped.id);
+          window.open("type");
+        }
+      : undefined,
+  );
+  const { busy } = saving;
 
   async function send(next: Trip, from: string) {
     const saved = await commitEdit(next, base, {

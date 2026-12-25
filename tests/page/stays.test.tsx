@@ -33,6 +33,7 @@ import {
   viewAs,
   waitFor,
   within,
+  pickType,
 } from "./app";
 
 const day = sampleTrip.startDate;
@@ -66,12 +67,14 @@ async function start(trip?: Trip) {
 }
 const add = async () => click("Add stay", await panel());
 
-test("a new stay asks for its type first, like an activity", async () => {
+test("a new stay shows the types once it is named, and needs one to be saved", async () => {
   await start(bare);
   await openNight();
+  expect(document.querySelector(".type-group")).toBeNull();
+  await fill("Name", "River flat", await panel());
+  await add();
+  await says(async () => within(await panel()).findByRole("alert"), "Choose a type to save.");
   await click("Apartment", await panel());
-  await focused(await field("Name", await panel()));
-  await user.keyboard("River flat");
   expect(await said("Type")).toMatch(/^Apartment/);
   await add();
   await noPanel();
@@ -96,6 +99,7 @@ test("three hotels can be compared, and choosing one keeps the others and confir
   await start(bare);
   await openNight();
   await fill("Name", "Kamo House", await panel());
+  await pickType("General", "Stay");
   await change("Dates", { Checkout: "2027-04-07" });
   await change("Price", { Price: "40000", Currency: "JPY" });
   await book("KEEP-123");
@@ -104,6 +108,7 @@ test("three hotels can be compared, and choosing one keeps the others and confir
     await fill("Hotel", name);
     await done();
     await openHotel(name);
+    await pickType("General", "Stay");
     const price = await openLine("Price");
     expect((await field("Currency", price)).value).toBe("JPY");
     await fill("Price", i ? "21000" : "18000", price);
@@ -154,6 +159,7 @@ test("each traveler sees their own hotel and missing nights, and can say a night
   for (const [i, name] of ["Kyoto Inn", "Nara Lodge"].entries()) {
     await openNight();
     await fill("Name", name, await panel());
+    await pickType("General", "Stay");
     if (!i) await change("Dates", { Checkout: "2027-04-07" });
     await tick(i ? "Alex" : "Maya", await openLine("Staying"));
     await done();
@@ -227,6 +233,7 @@ test("a booking and price follow the hotel, a fee keeps the price's dates, and a
   await start(bare);
   await openNight();
   await fill("Name", "Lodge", await panel());
+  await pickType("General", "Stay");
   await change("Price", { Price: "82000", Currency: "JPY" });
   await change("Dates", { Checkout: "2027-04-08" });
   await select("Taxes and fees", "included", await openLine("Price"));

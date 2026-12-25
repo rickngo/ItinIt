@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Clock3, ExternalLink, Globe, MapPin, Shapes, StickyNote } from "lucide-react";
 import { areaLabel, type Category, formatTime } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
@@ -155,18 +155,12 @@ export function WebsiteLine({ details, window, disabled }: LineProps<"website">)
   );
 }
 
-function TypeWindow({
-  details,
-  close,
-  untyped,
-  chose,
-}: WindowFormProps & { untyped: boolean; chose: () => void }) {
+function TypeWindow({ details, close }: WindowFormProps) {
   const draft = useDetailsDraft(details);
-  const { activity, isNew, trip, values } = details;
+  const { activity, isNew, trip, values, untyped } = details;
   const hotel = values.category === "hotel";
   const pick = (type: ActivityType) => {
     if (!draft.commit(false, type)) return;
-    chose();
     close();
     if (isNew && !values.title.trim()) focusNewName();
   };
@@ -199,8 +193,7 @@ function TypeWindow({
 
 export function TypeLine({ details, window, disabled }: LineProps<"type">) {
   const { category, subcategory } = details.values;
-  const [chosen, setChosen] = useState(false);
-  const untyped = details.isNew && !chosen && !subcategory && category !== "food";
+  const { untyped } = details;
   return (
     <DetailLine
       label="Type"
@@ -217,9 +210,7 @@ export function TypeLine({ details, window, disabled }: LineProps<"type">) {
       disabled={disabled}
       onOpen={() => window.open("type")}
     >
-      {window.name === "type" && (
-        <TypeWindow details={details} close={window.close} untyped={untyped} chose={() => setChosen(true)} />
-      )}
+      {window.name === "type" && <TypeWindow details={details} close={window.close} />}
     </DetailLine>
   );
 }

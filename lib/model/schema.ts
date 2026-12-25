@@ -103,6 +103,7 @@ export type ItemDraft = Omit<Entry, "region"> &
     endTime: string | null;
     endDate?: string | null;
     holds?: boolean;
+    typed?: true;
     inside?: "keep" | "unplan";
     parentId?: string;
     pathId?: string | null;

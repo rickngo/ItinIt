@@ -30,6 +30,7 @@ import {
   visitNotes,
   waitFor,
   within,
+  pickType,
 } from "./app";
 
 const [monday, thursday] = ["2027-04-05", "2027-04-08"];
@@ -129,6 +130,7 @@ test("an activity that arrived without an answer is added once", async () => {
   await open();
   await newActivity(thursday);
   await user.keyboard("Lantern shop");
+  await pickType();
   loseAnswer("/api/trips");
   await click(/^Add to /, await panel());
   await says(panel, /Couldn’t connect/);

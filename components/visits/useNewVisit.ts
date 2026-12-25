@@ -65,6 +65,7 @@ export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
               ...item,
               ...valuesToItem(itemValues(blankItem(null, null, "activity"))),
               activityId: undefined,
+              typed: undefined,
               title,
             }
           : { ...item, title },

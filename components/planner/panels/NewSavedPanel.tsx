@@ -3,8 +3,9 @@
 import { draftDetails } from "../../library/activityDetails";
 import { type ActivityWindow, HotelLines, IdeaLines } from "../../library/ActivityLines";
 import { NewNameHeading, NewStayHeading } from "../../library/NameHeading";
+import { typeMissing } from "../../ui/items";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
-import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
+import { DraftPanel, type DraftPanelProps, NameForm, requireType, useDraftSave } from "./DraftPanel";
 import { useTypesAfterName } from "./useTypesAfterName";
 
 export function NewSavedPanel(props: DraftPanelProps) {
@@ -15,7 +16,10 @@ export function NewSavedPanel(props: DraftPanelProps) {
   const noun = hotel ? "hotel" : "activity";
   const window = useOpenWindow<ActivityWindow | "notes" | "times">(draft.title.trim() ? "type" : undefined);
   const types = useTypesAfterName(window);
-  const form = useDraftSave(planner, editor, noun, window.name === "type" ? undefined : window.name);
+  const form = requireType(
+    useDraftSave(planner, editor, noun, window.name === "type" ? undefined : window.name),
+    typeMissing(draft) ? () => window.open("type") : undefined,
+  );
   const { busy } = form;
   const details = draftDetails(base, draft, (change) => panels.revise(editor, change));
   const title = draft.title.trim();

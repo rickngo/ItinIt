@@ -6,12 +6,12 @@ import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewNameHeading } from "../../library/NameHeading";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
-import { lookOf } from "../../ui/items";
+import { lookOf, typeMissing } from "../../ui/items";
 import { SuggestField } from "../../ui/fields/SuggestField";
 import { useNewVisit } from "../../visits/useNewVisit";
 import { addTo } from "../../visits/visitLabels";
 import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
-import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
+import { DraftPanel, type DraftPanelProps, NameForm, requireType, useDraftSave } from "./DraftPanel";
 import { useTypesAfterName } from "./useTypesAfterName";
 
 export function NewVisitPanel(props: DraftPanelProps) {
@@ -26,9 +26,14 @@ export function NewVisitPanel(props: DraftPanelProps) {
     editor.open ?? (hasName || quick || draft.options || !draft.title.trim() ? undefined : "type"),
     () => setPlacing(false),
   );
-  const form = useDraftSave(planner, editor, "visit", window.name === "type" ? undefined : window.name);
-  const { busy } = form;
   const visit = useNewVisit(trip, draft, revise);
+  const settled = visit.settle(draft);
+  const untyped = !quick && !draft.options && !settled.activityId && typeMissing(settled);
+  const form = requireType(
+    useDraftSave(planner, editor, "visit", window.name === "type" ? undefined : window.name),
+    untyped ? () => window.open("type") : undefined,
+  );
+  const { busy } = form;
   const types = useTypesAfterName(window);
   const [opened, openOption] = useState<string>();
   const option = draft.options?.find((o) => o.id === opened);
@@ -42,7 +47,6 @@ export function NewVisitPanel(props: DraftPanelProps) {
         ? undefined
         : visit.details;
 
-  const settled = visit.settle(draft);
   const newName = !quick && !draft.options && !settled.activityId && !visit.unclear && !!settled.title.trim();
 
   const send = (save: typeof form.submit, next = draft) => {

@@ -96,6 +96,9 @@ test("a window that opens with its sheet sits below its line", async ({ page }) 
   };
   await button(page, "Stays").tap();
   await button(page, "New hotel").tap();
+  const name = page.getByRole("textbox", { name: "Name", exact: true });
+  await name.fill("River inn");
+  await name.press("Enter");
   await below();
   await button(page, "Cancel").tap();
   await button(page, "Activities").tap();

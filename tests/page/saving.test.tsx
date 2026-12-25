@@ -39,6 +39,7 @@ import {
   waitFor,
   within,
   write,
+  pickType,
 } from "./app";
 
 const [monday, wednesday, thursday] = ["2027-04-05", "2027-04-07", "2027-04-08"];
@@ -170,6 +171,7 @@ test("a new name that fails to save stays, and is never called saved", async () 
   await open();
   await click("New activity");
   await fill("Name", "Kyoto gardens", await panel());
+  await pickType();
   failNextSave("The server is full");
   await click("Save activity");
   await screen.findByText("The server is full");
@@ -266,6 +268,7 @@ const drafts = ["Morning market", "Fan museum", "Picnic lunch"];
 async function draft(day: string, name: string) {
   await newActivity(day);
   await fill("Name", name, await panel());
+  await pickType();
   await change("Notes", { [visitNotes]: "Bring cash for " + name });
   await change("Day and time", { "Start time": "20:30" });
   await noWindow();

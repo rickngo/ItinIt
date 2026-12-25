@@ -37,6 +37,7 @@ import {
   visitNotes,
   waitFor,
   within,
+  pickType,
 } from "./app";
 
 const state = () => document.querySelector(".save-state");
@@ -81,6 +82,7 @@ test("typing another name for a visit leaves the saved idea alone", async () => 
   await fill("Name", "Kyoto Railway Museum", await panel());
   await within(await panel()).findByText("Kyoto Railway Museum");
   await fill("Name", "Garden visit", await panel());
+  await pickType();
   await click("Add to Monday");
   await noPanel();
   const names = (await read()).activities.map((a) => a.name);
@@ -107,17 +109,19 @@ test("a failed field stays available when switching rows, and retries what was t
   await says(notes, "Meet at the entrance");
 });
 
-test("a new activity asks for its type first, and nothing is saved before its button", async () => {
+test("a new activity shows the types once it is named, and nothing is saved before its button", async () => {
   await open();
   const before = (await read()).activities.length;
   await click("Activities");
   await click("New activity");
-  await button("Sports", await panel());
-  await click("Sports", await panel());
+  expect(document.querySelector(".type-group")).toBeNull();
   const name = await field("Name", await panel());
-  await focused(name);
-  await says(() => line("Type"), "Sports");
   await user.keyboard("Morning surf lesson");
+  expect(document.querySelector(".type-group")).toBeNull();
+  await user.keyboard("{Enter}");
+  await click("Sports", await panel());
+  await says(() => line("Type"), "Sports");
+  expect(name.isConnected).toBe(true);
   expect((await read()).activities).toHaveLength(before);
   await click("Save activity");
   await noPanel();
@@ -128,15 +132,22 @@ test("a new activity asks for its type first, and nothing is saved before its bu
   });
 });
 
-test("the type can be skipped, and is chosen the same way for something on the itinerary", async () => {
+test("something new needs a type to be saved, chosen the same way as on the itinerary", async () => {
   await open();
-  const saved = async (name: string) => (await read()).activities.find((a) => a.name === name)!;
+  const saved = async (name: string) => (await read()).activities.find((a) => a.name === name);
   await newActivity("2027-04-05");
   await fill("Name", "Lantern walk", await panel());
+  const save = await button("Add to Monday", await panel());
+  expect(save.getAttribute("aria-disabled")).toBe("true");
+  await user.click(save);
+  await says(async () => within(await panel()).findByRole("alert"), "Choose a type to save.");
+  expect(await saved("Lantern walk")).toBeUndefined();
+  await pickType();
+  await waitFor(() => expect(save.getAttribute("aria-disabled")).toBeNull());
+  expect((await panel()).querySelector("[role=alert]")).toBeNull();
   await click("Add to Monday");
   await noPanel();
-  expect((await saved("Lantern walk")).kind).toBe("activity");
-  expect((await saved("Lantern walk")).subcategory).toBeUndefined();
+  expect(await saved("Lantern walk")).toMatchObject({ kind: "activity" });
   await user.click(await card("2027-04-05", "Morning coffee,"));
   await chooseType("Dessert", "Food & drink");
   await says(() => line("Type"), "Dessert");
@@ -288,6 +299,7 @@ test("hotels are saved by name, open their details and are deleted after a quest
   for (const button of ["Cancel", "Save hotel"]) {
     await click("New hotel");
     await fill("Name", "City inn", await panel());
+    await pickType("General", "Stay");
     await change("Address", { Address: "Main street 1" });
     await click(button, await panel());
     await noPanel();
@@ -333,6 +345,7 @@ test("an overlap is named before saving, and Adjust time returns to the same dra
   await open();
   await newActivity("2027-04-05");
   await fill("Name", "Market tasting", await panel());
+  await pickType();
   await change("Day and time", { "Start time": "13:15", "End time": "15:15" });
   await click("Add to Monday");
   const overlaps = async () =>

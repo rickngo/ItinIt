@@ -40,6 +40,27 @@ export function useDraftSave(
   return { busy, error, clearError: () => setError(""), save, submit };
 }
 
+const typeNeeded = "Choose a type to save.";
+
+export function requireType(form: ReturnType<typeof useDraftSave>, askType?: () => void) {
+  const requiring =
+    (save: typeof form.save): typeof form.save =>
+    (check, send) =>
+      save(() => {
+        const wrong = check();
+        if (wrong || !askType) return wrong;
+        askType();
+        return typeNeeded;
+      }, send);
+  return {
+    ...form,
+    error: form.error === typeNeeded && !askType ? "" : form.error,
+    inactive: !!askType,
+    save: requiring(form.save),
+    submit: requiring(form.submit),
+  };
+}
+
 export function useFirstField() {
   useEffect(() => {
     focusVisitField();
@@ -65,7 +86,7 @@ export function DraftPanel({
   editor,
   label,
   title,
-  state: { busy, error },
+  state: { busy, error, inactive },
   action,
   placing,
   submit,
@@ -75,7 +96,7 @@ export function DraftPanel({
 }: DraftPanelProps & {
   label: string;
   title: ReactNode;
-  state: { busy: boolean; error: string };
+  state: { busy: boolean; error: string; inactive?: boolean };
   action: string;
   placing?: boolean;
   submit: () => void;
@@ -115,6 +136,7 @@ export function DraftPanel({
             className="primary"
             style={placing ? { visibility: "hidden" } : undefined}
             disabled={busy}
+            aria-disabled={inactive || undefined}
             onClick={submit}
           >
             {editor.saving ? "Saving…" : action}
