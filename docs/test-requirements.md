@@ -132,6 +132,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 8.6 | Same names are told apart with an initial, then a number. | Rule |
 | 8.7 | Switching travelers shows their plans and clock, keeps the day and zoom, and never changes who is signed in. Everyone is read-only. | Page |
 | 8.8 | Joining offers only free travelers. Decide later is remembered, and later visits don’t ask again. | Page |
+| 8.9 | A trip with fewer than two travelers offers nobody to switch to. | Page |
 
 ## 9. Accounts and access
 
@@ -213,6 +214,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 14.4 | Every icon has a name, and shows it on hover and keyboard focus without moving anything. | Browser |
 | 14.5 | Shortened names expand where they are. | Browser |
 | 14.6 | The same thing looks the same everywhere: the Booked mark, toggles, category colors, written times, toolbar icons and panel width. | Browser |
+| 14.7 | A new device starts in its own light or dark. | Page |
 
 ## 15. The browser itself
 
@@ -239,6 +241,12 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 16.10 | What comes next shows only during the trip, with the way there, the rest of today and tonight’s stay. | Browser and rule |
 | 16.11 | A phone on its side keeps the phone layout, the view and the day. A tablet and a short window on a computer get the desktop one. | Browser |
 | 16.12 | On a phone: separate plans switch between the groups in every view, and closing them brings your own plan back. Names that don’t fit become a menu. | Browser |
+
+## 17. The documents
+
+| | What must always work | Proved by |
+|---|---|---|
+| 17.1 | Links between the documents and to the code lead somewhere, and the guide names only what the app shows. | Rule |
 
 ## Not tested on purpose
 

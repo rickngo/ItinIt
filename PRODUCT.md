@@ -24,7 +24,7 @@ Design desktop planning first. Travelers compare dates, collect suggestions, coo
 
 ## Capabilities and Constraints
 
-Trip data stays separate. Protect confirmed reservations and never silently rearrange later plans. The shared plan excludes private notes, confirmation details, unscheduled ideas and traveler assignments. Preserve editing rights at the data boundary. The [brief](docs/first-release.md) records intended behavior and what is open. The [glossary](GLOSSARY.md) distinguishes saved ideas from individual occurrences.
+Trip data stays separate. Protect confirmed reservations and never silently rearrange later plans. The shared plan excludes private notes, confirmation details, unscheduled ideas and traveler assignments. Preserve editing rights at the data boundary. The [decisions](docs/decisions.md) record what was chosen on purpose, and the [backlog](docs/backlog.md) what is open. The [glossary](GLOSSARY.md) distinguishes saved ideas from individual occurrences.
 
 ## Brand Commitments
 

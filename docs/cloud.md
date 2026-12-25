@@ -1,6 +1,6 @@
 # Google sign-in and shared trips
 
-This page covers setup and database rules. [How sign-in and sharing work](sharing.md) explains the design in plain terms, including its limits, decisions and plan.
+This page covers setup and database rules. [How sign-in and sharing work](sharing.md) explains the design in plain terms, including its limits.
 
 Planning needs this setup, because trips live only in the cloud. Use a Supabase project and credentials for a Google OAuth web client.
 
@@ -54,16 +54,15 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
 4. **Vercel.** Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for **Preview** only, limited to the `codex/beta` branch. Leave **Production** unticked. Redeploy, because these values are fixed when the site is built. `regions` in `vercel.json` runs saves in Portland, next to beta's database in Oregon. Keep the two together, because each save asks the database twice.
 5. **Check.** Sign in, create a trip and reload. Invite a second account and change the trip in both browsers. Open the view link signed out, turn it off and check that it stops working.
 
-## Production order
+## Production
 
-Production went live on December 25, 2026, with its own Supabase project and Google client, as [decided](sharing.md#decisions). It was set up in the order below. For a later release, apply any new migrations to the live database first. Every production step needs the user's approval.
+Production has its own Supabase project and Google client, as [decided](decisions.md#sites-and-services). It is set up like beta, with these differences:
 
-1. Check the [sharing plan](sharing.md#plan) on beta.
-2. Create a second Supabase project in the same region (West US, Oregon) and apply the same migrations.
-3. Create a second client in the same Google Cloud project, with the production origin and the new project's callback address.
-4. Set the production Site URL and redirect URL in the new Supabase project. Enable Google only. Do not add localhost or beta addresses.
-5. Add the two variables in Vercel for **Production** only, then release.
-6. Repeat the checks on the live site, then share the site address. Accounts and trips do not carry over from beta.
+- The Supabase project is in the same region (West US, Oregon). Enable Google only, and add no localhost or beta addresses.
+- The Google client is a second one in the same Google Cloud project, with the production origin and the live project’s callback address.
+- The two variables in Vercel are for **Production** only.
+
+Accounts and trips do not carry over from beta. For each release, back up the live database and apply the new migrations first, then release the app. Where the [list](#migrations) says to apply a migration once the app is live, apply it after. Repeat the checks on the live site. Every step needs [Rick’s approval](../AGENTS.md#release-workflow).
 
 ## Collaboration and database rules
 

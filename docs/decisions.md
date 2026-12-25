@@ -1,0 +1,102 @@
+# Decisions
+
+What was chosen on purpose, and why. The app and its [tests](test-requirements.md) show how things work. This page holds what they can't show, so that nobody “improves” a choice by accident. Sizes, colors and controls are in [DESIGN.md](../DESIGN.md), and what is still open is in the [backlog](backlog.md).
+
+Ask Rick before changing anything here. Add a decision when Rick makes one, with its reason. Leave out how it is built.
+
+## The whole app
+
+- **A name is enough to start.** Every other detail is optional and can wait. Comparing, customizing and group controls appear only when somebody asks for them. A weekend trip must stay as easy as a two-week trip for six.
+- **Travelers decide what moves.** Never rearrange the day or later days automatically, even when a gap shrinks or plans overlap. Show the overlap and let people keep it.
+- **ItinIt never changes a real reservation.** Moving or removing a booked plan asks first, always, and keeps the original date and time. Copies carry no booking.
+- **Nothing gets lost.** What somebody typed survives a failed save, a closed panel and a friend's edit. Undo covers only your own changes in the open page.
+- **Desktop first for planning, the phone for the trip itself.** The phone is for checking what comes next, finding the way and small changes. It has [its own layout](../DESIGN.md#phones).
+- **What works today stays** unless Rick agrees to remove it.
+- **No photos of destinations in the planner.** Dates, times and activities come first.
+- **Categories are fixed.** Travelers can't add their own. Temples, castles and other heritage are Sightseeing. Custom ways to travel are allowed.
+- **Places have two flexible levels, Region and Subregion.** Not country, city and district. Never guess the order of a trip from its regions.
+- **Four themes that differ only in colors, fonts and artwork.** Calm is the accessible one. The look belongs to the account, not to the trip, and category colors belong to one trip on one device. **Profile** stays a pop-up.
+
+## Calendar
+
+- **The trip opens on the itinerary,** with days side by side and time from top to bottom, so openings can be compared.
+- **Auto changes the number of days, not their width.** Big screens show more days instead of wider ones.
+- **The menu's place depends only on the window's width,** so opening a panel never moves it or the calendar.
+- **The Stay row is split by day,** with check-in and checkout marked, however many hotels there are. No bar across several days.
+- **Free time stays quiet** until somebody points at it. On a touch screen the first tap shows the controls and the next one uses them, because otherwise they fill every gap.
+- **On a phone the whole trip opens first,** and today during the trip. Holding a plan lifts it, so that scrolling never moves or resizes anything by accident.
+- **The calendar never scrolls by itself while somebody plans,** also not to the current time.
+- **A stop after midnight belongs to the evening before.**
+- **View settings belong to the person and the device.** They never change what friends see.
+
+## Activities and visits
+
+- **An activity is saved once and can be visited many times.** Name, address and research belong to the activity. Times, booking and visit notes belong to the visit. Removing a visit keeps the activity.
+- **A visit lasts an hour unless the activity has a usual duration.** That duration is optional and starts empty.
+- **One panel for everything on the itinerary.** Each detail is a line that saves by itself, outlined like a field so that people see it can be edited.
+- **Quick items are only on the itinerary.** They are for small things such as a walk or picking up a rental car, and replaced reusable activities. Removing one deletes it. Anything that changes the time zone is transport instead.
+- **A parent activity is an ordinary activity that holds others.** It needs no region. A parent can't go inside a parent and can't have options or a separate plan. Going back to a single activity asks what happens to what is inside, and booked visits always stay on the calendar.
+- **The question before moving a parent can be turned off, but never for bookings.**
+- **Options can stay undecided for as long as people like.** Any editor can choose, and the others stay as backups. Choosing never confirms a booking. The same goes for compared hotels.
+- **Interest is the only way to set priorities.** There are no priority levels.
+- **A new activity stays at the top of the list until dismissed,** even when it doesn't match the filters. It never disappears on a timer.
+- **Adding many activities at once stays out of the way.** One name at a time is the main way.
+
+## Stays
+
+- **Every night shows its hotel.** Never one wide block for the whole stay.
+- **A night counts as In transit only when one leg covers midnight to 5 am** where it leaves. Layovers and shorter legs added together don't count. Travelers can overrule it.
+- **Several stays on one night are allowed.** Rooms within a stay are not planned yet.
+- **Cancellation deadlines are flagged in the app from seven days ahead.** There are no notifications outside it.
+
+## Transport and time zones
+
+- **Times are local to where people are.** Before the first change of time zone, the trip shows the zone people leave from, so they see home time.
+- **Only transport changes the time zone.** Any kind can, also without times. Days have no time zone setting of their own.
+- **Plans keep their clock times.** Adding or changing transport never moves another plan to a different day or hour. The one exception is a booking whose zone somebody chose by hand.
+- **Everyone's calendar and the view link follow the owner's clock.** View settings can follow another traveler. That row is always there, so that it doesn't come and go.
+- **A place sets the time zone and nothing else.** An unknown place, or one with several zones, leaves the choice to the traveler. Free text is always allowed.
+- **Each part of a journey has its own travelers and its own booking.** Transport can be saved for a day before anybody knows the times.
+
+## Separate plans
+
+- **Start from one traveler's itinerary.** Use people's names, not names for groups. Everyone is an overview for reading only.
+- **The card around separate plans is gray,** because a color on the calendar says what kind of plan it is. It shows everyone's initials and opens to the others' plans beside your own.
+- **Nobody is left over.** Whoever doesn't join stays together in the original plan, and a new traveler joins that one.
+- **Whoever leaves starts with an empty plan** unless they choose to share or copy the visits.
+- **Bookings stay shared by default** when plans separate, and are never copied.
+- **A visit that crosses the boundary stays shared and is flagged.** Never split or move it automatically.
+- **Ending separate plans keeps every visit** unless somebody chooses otherwise.
+- **Different people at one visit is also a separate plan.** Outside of one, activities are for everyone. Stays and transport can have their own travelers at any time.
+
+## Travelers and accounts
+
+- **A name never proves who somebody is.** A person links an account by choosing it, joining or creating the trip, or the owner corrects it. The likely match comes first and is never chosen automatically.
+- **Linking changes no plans and no access.** Switching, unlinking or removing access keeps the traveler and their plans.
+- **Somebody can help plan without being a traveler,** and travelers don't need an account.
+- **Everyone who can edit can delete a traveler without an account.** Plans that were only theirs go, and shared ones stay. This can't be undone, so it asks first and names the bookings.
+
+## Sharing
+
+[How sign-in and sharing work](sharing.md) has the details.
+
+- **Every invited friend can edit the whole trip.** The group is small and plans together. Somebody who should only look gets the view link. A view-only role and approving each change were considered and set aside.
+- **The invite link is the only way to invite.** Two ways were confusing, and an email invitation put a trip on somebody's list without asking. An invitation therefore can't be limited to one Google account, so removing a person also replaces the link.
+- **One lasting invite link and one lasting view link per trip.** The owner can copy them again at any time, and only resetting replaces them. The database stores the links themselves, so anybody with full access to it could read them.
+- **The view link shows the hotel's name and address,** so family knows where the group is. It never shows names, notes, prices, bookings or unplanned ideas.
+- **Anyone with a Google account can sign in.** A stranger sees only their own trips.
+- **Trips live only in the cloud.** Signed-out visitors see no sample trip. An account without trips shows which Google address is in use, so that a friend notices a wrong one. On beta, **Use sample trip** fills in the fictional one.
+- **Friends' changes appear live, but never disturb an edit in progress.**
+- **Without a connection, the last trip can only be read.** Its page is simpler than the planner, which is an approved special case that the view link shares. Signing out erases the copy.
+- **Owners delete a trip for good, right away,** after a warning that names who loses it. Editors can only leave.
+- **Deleting an account passes shared trips to a friend the person picks.** Deleting them for everybody, or refusing until they are gone, were considered and set aside.
+- **No restore points.** Undo works until the page reloads. Daily copies of each trip inside the app were considered and set aside.
+
+## Sites and services
+
+- **Beta and the live site are fully separate,** each with its own database and Google client, so that a mistake on beta can't reach a real trip.
+- **The app is stable before friends are invited.** There is no trial with one friend first.
+- **The free Supabase plan for now.** Accepted risks: a project pauses after a week without activity, and Supabase makes no backups.
+- **Google's sign-in screen names the Supabase address.** Changing that needs a custom domain. Tell friends to expect it.
+- **Keep the built-in date polyfill.** Swapping it was considered and turned down.
+- **Browser tests only where a browser is needed,** and every test proves a line in the [requirements](test-requirements.md).
