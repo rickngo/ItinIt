@@ -12,8 +12,15 @@ export function planNames({ labels, selfId, trip }: AgendaState, path: Path) {
   return travelerNames(trip, path.travelerIds, selfId, labels) || path.name;
 }
 
-export function periodLabel({ preview }: AgendaState, { split, start, end, last }: SplitSpan) {
-  if (last) return rangeLabel(start, preview?.id === split.id ? preview.end : end);
+export function shownHours({ preview }: AgendaState, { split, start, end, last, offset }: SplitSpan) {
+  if (preview?.id !== split.id) return { start, end };
+  return { start: offset ? start : (preview.start ?? start), end: last ? preview.end : end };
+}
+
+export function periodLabel(agenda: AgendaState, span: SplitSpan) {
+  const { split, last } = span;
+  const { start, end } = shownHours(agenda, span);
+  if (last) return rangeLabel(start, end);
   return `until ${formatDate(localEndpoint(split.time.end).date)} · ${formatTime(clockFields(split.time).endTime)}`;
 }
 

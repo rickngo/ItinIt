@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+import { makeRange } from "../../lib/model";
+import { planSeparately } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { allApart, apart, lisbon, plan } from "../trips";
 import {
@@ -364,12 +366,46 @@ test("the other plan chosen in the list doesn't stay behind in the grid", async 
   await visit("Bamboo grove walk");
 });
 
-test("a visit can't leave its separate plan by dragging, and the message offers no useless Retry", async () => {
+test("a visit leaves its separate plan by dragging only after agreeing to share it", async () => {
   await open(apart);
   await drag(await visit("Bamboo grove walk"), wednesday, "18:00");
-  await screen.findByText(/^Couldn’t move Bamboo grove walk/);
-  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  const ask = () => dialog("Share Bamboo grove walk with everyone?");
+  await click("Cancel", await ask());
+  await closed();
   expect(await named("Bamboo grove walk")).toMatch(/10:00–11:30 AM/);
+  await drag(await visit("Bamboo grove walk"), wednesday, "18:00");
+  await click("Share", await ask());
+  await closed();
+  await viewAs("Maya");
+  expect(await named("Bamboo grove walk")).toMatch(/6:00–7:30 PM/);
+});
+
+test("separate plans dragged onto others stay put, and the message offers no useless Retry", async () => {
+  const twice = planSeparately(apart, {
+    time: makeRange(wednesday, "18:00", "20:00", apart.timeZone),
+    forId: "Maya",
+    joining: ["Maya"],
+    guests: [],
+    action: "fresh",
+    choices: {},
+    keepBookings: true,
+  });
+  await open(twice);
+  await drag(await header(), wednesday, "18:00");
+  await screen.findByText(/^Couldn’t move the separate plans/);
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  expect((await read()).splits[0]!.time).toEqual(apart.splits[0]!.time);
+});
+
+test("ending separate plans can be cancelled without losing the people and plans just changed", async () => {
+  await open(plan(allApart("Maya", "Kai"), "Tea ceremony", "2027-04-10", "11:30"));
+  await openPlans();
+  await place("Maya", "Plan A");
+  await user.click(await field("Move what’s inside along"));
+  await click("End separate plans", await dialog());
+  await click("Cancel", await dialog("End separate plans?"));
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Maya, Plan A" }).checked).toBe(true);
+  expect((await field("Move what’s inside along")).checked).toBe(false);
 });
 
 test("without moving what is inside, a new start only changes when separate plans begin", async () => {

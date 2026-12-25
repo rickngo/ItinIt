@@ -3,7 +3,7 @@
 import { type CSSProperties, useRef } from "react";
 import { OtherPlans } from "./OtherPlans";
 import { ResizeHandle } from "../cards/ResizeHandle";
-import { CloseSplit, periodLabel, planNames, SplitMark } from "./SplitParts";
+import { CloseSplit, periodLabel, planNames, shownHours, SplitMark } from "./SplitParts";
 import { SplitSwitch } from "./SplitSwitch";
 import { type SplitSpan, splitEdge } from "../agendaLayout";
 import { panelCover } from "../scrolling/agendaViewport";
@@ -43,14 +43,13 @@ export function SplitCard({
 }) {
   const { from, hourHeight, isOpen, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
   const { canResize, dragProps, held, lifted } = agenda;
-  const { overview, pick, preview, readOnly, selecting, settings, shownPath, showPath } = agenda;
+  const { overview, pick, readOnly, selecting, settings, shownPath, showPath } = agenda;
   const { split, start, day, last } = span;
   const card = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLDivElement>(null);
   const open = isOpen(span);
-  const end = preview?.id === split.id && last ? preview.end : span.end;
-  const top = preview?.id === split.id && !span.offset ? (preview.start ?? start) : start;
+  const { start: top, end } = shownHours(agenda, span);
   const height = ((end - top) / 60) * hourHeight - 4;
   const drag = span.offset ? {} : dragProps(split);
   const resizes = canResize && !!onResizeSplit;

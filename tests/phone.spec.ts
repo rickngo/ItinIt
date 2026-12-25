@@ -211,6 +211,7 @@ test("holding separate plans lifts them with what is inside, and their edges cha
   const grip = await middle(button(page, "Change start of separate plans"));
   await touch.press(grip);
   await touch.slide({ x: grip.x, y: grip.y - height / 2 });
+  await expect(edge).toHaveAccessibleName(/9:30–11:30 AM/);
   await touch.lift();
   await expect(page.getByRole("button", { name: /^Separate plans for.*9:30–11:30 AM/ })).toBeVisible();
   await touch.press(from);
