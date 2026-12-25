@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffectEvent, useLayoutEffect } from "react";
 import { windowInFront } from "../windows/openWindows";
 
 type Events = DocumentEventMap & WindowEventMap;
@@ -12,7 +12,7 @@ export function useListener<Type extends keyof Events>(
 ) {
   const heard = useEffectEvent((event: Event) => listen(event as Events[Type]));
   const names = [types].flat().join(" ");
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     const source = target === "window" ? window : document;
     for (const name of names.split(" ")) source.addEventListener(name, heard, capture);

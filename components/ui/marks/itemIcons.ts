@@ -28,6 +28,7 @@ import {
   TreePalm,
   Trees,
   Utensils,
+  Volleyball,
   Wine,
 } from "lucide-react";
 import type { Category } from "@/lib/model";
@@ -44,6 +45,7 @@ const types = {
     Workshop: Brush,
     Entertainment: Ticket,
     Wellness: Bath,
+    Sports: Volleyball,
   },
   food: { Restaurant: Utensils, Café: Coffee, Dessert: IceCreamCone, Bar: Wine, Market: Soup },
   hotel: { Hotel, Guesthouse: House, Apartment: Building2, Camping: Tent },
