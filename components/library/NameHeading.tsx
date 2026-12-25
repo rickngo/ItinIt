@@ -100,6 +100,14 @@ export function NewNameHeading({
   return <Heading icon={<Icon size={20} aria-hidden="true" />}>{children}</Heading>;
 }
 
-export function NewStayHeading({ colors, children }: { colors: Palette; children: ReactNode }) {
-  return <Heading icon={<KindIcon kind="hotel" colors={colors} />}>{children}</Heading>;
+export function NewStayHeading({
+  subcategory,
+  colors,
+  children,
+}: {
+  subcategory?: string;
+  colors: Palette;
+  children: ReactNode;
+}) {
+  return <Heading icon={<KindIcon kind="hotel" {...{ subcategory, colors }} />}>{children}</Heading>;
 }

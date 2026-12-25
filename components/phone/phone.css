@@ -267,6 +267,11 @@
   }
 }
 @keyframes sheet-up {
+  /* A window that opens with the sheet would flip while its line is still off the screen, and stay there. */
+  from,
+  to {
+    --window-flip: none;
+  }
   from {
     transform: translateY(100%);
   }

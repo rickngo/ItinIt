@@ -25,8 +25,10 @@ export function NewStayPanel(props: DraftPanelProps) {
   const day = initial.date!;
   const [fromSaved] = useState(!!initial.activityId);
   const [hotel, openHotel] = useState<string>();
-  const window = useOpenWindow<StayWindowName>();
-  const form = useDraftSave(planner, editor, "stay", window.name);
+  const window = useOpenWindow<StayWindowName>(
+    initial.activityId || editor.stayCandidates ? undefined : "type",
+  );
+  const form = useDraftSave(planner, editor, "stay", window.name === "type" ? undefined : window.name);
   const { busy } = form;
   const draft = useNewStay(editor, () => {
     form.clearError();
@@ -87,7 +89,7 @@ export function NewStayPanel(props: DraftPanelProps) {
             rename={details && ((title) => details.change({ title }))}
           />
         ) : (
-          <NewStayHeading colors={colors}>
+          <NewStayHeading subcategory={details?.values.subcategory} colors={colors}>
             <NameForm submit={submit}>
               <SuggestField
                 label="Name"
@@ -101,7 +103,10 @@ export function NewStayPanel(props: DraftPanelProps) {
                 }))}
                 autoFocus
                 onType={draft.rename}
-                onPick={draft.pick}
+                onPick={(id) => {
+                  draft.pick(id);
+                  if (window.name === "type") window.close();
+                }}
                 onLeave={draft.settle}
               />
             </NameForm>

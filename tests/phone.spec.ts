@@ -85,6 +85,24 @@ test("visits and stays change in a sheet with their lines", async ({ page }) => 
   await expect(nights).toHaveCount(4);
 });
 
+test("a window that opens with its sheet sits below its line", async ({ page }) => {
+  await open(page);
+  const window = page.locator(".detail-window");
+  const line = page.locator(".detail-line").filter({ has: window }).locator(".detail-box");
+  const below = async () => {
+    await expect
+      .poll(async () => (await window.boundingBox())!.y - (await line.boundingBox())!.y)
+      .toBeGreaterThan(40);
+  };
+  await button(page, "Stays").tap();
+  await button(page, "New hotel").tap();
+  await below();
+  await button(page, "Cancel").tap();
+  await button(page, "Activities").tap();
+  await button(page, "Schedule Kyoto Railway Museum").tap();
+  await below();
+});
+
 test("every stay is one row, with the nights that still need one", async ({ page }) => {
   await open(page);
   await button(page, "Stays").tap();

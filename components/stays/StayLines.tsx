@@ -98,6 +98,7 @@ export function StayLines(props: StayLinesProps) {
           open={() => openHotel()}
         />
       )}
+      {details && <TypeLine details={details} window={window} disabled={disabled} />}
       {whole && (
         <DetailLine
           label="Dates"
@@ -136,12 +137,7 @@ export function StayLines(props: StayLinesProps) {
         )}
       </DetailLine>
       {several && whole && !stay.comparing && <TimesLine {...props} form={form} />}
-      {details && (
-        <>
-          <WebsiteLine details={details} window={window} disabled={disabled} />
-          <TypeLine details={details} window={window} disabled={disabled} />
-        </>
-      )}
+      {details && <WebsiteLine details={details} window={window} disabled={disabled} />}
       <div className="detail-actions">
         {!several && !!details?.values.title.trim() && (
           <DetailAction

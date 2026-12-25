@@ -79,7 +79,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 4.3 | Shared activity details save themselves. A failed field stays available when switching rows. | Page |
 | 4.4 | Escape closes one thing at a time: a menu, the search, then the panel. Never the Library. | Page |
 | 4.5 | Something that just closed no longer reacts to a press. | Page |
-| 4.6 | A new activity asks for its type first, which can be skipped, and nothing is saved before its button. | Page |
+| 4.6 | A new activity or stay asks for its type first, which can be skipped, and nothing is saved before its button. | Page |
 | 4.7 | A panel says Saved only when everything is, and marks the line that was just saved. | Page |
 | 4.8 | Enter on a name that matches nothing starts a new activity with that name. | Page |
 

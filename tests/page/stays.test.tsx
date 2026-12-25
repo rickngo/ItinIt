@@ -64,6 +64,21 @@ async function start(trip?: Trip) {
 }
 const add = async () => click("Add stay", await panel());
 
+test("a new stay asks for its type first, like an activity", async () => {
+  await start(bare);
+  await openNight();
+  await click("Apartment", await panel());
+  await focused(await field("Name", await panel()));
+  await user.keyboard("River flat");
+  expect(await said("Type")).toMatch(/^Apartment/);
+  await add();
+  await noPanel();
+  expect((await read()).activities.find((a) => a.name === "River flat")).toMatchObject({
+    kind: "hotel",
+    subcategory: "Apartment",
+  });
+});
+
 test("three hotels can be compared, and choosing one keeps the others and confirms nothing", async () => {
   await start(bare);
   await openNight();

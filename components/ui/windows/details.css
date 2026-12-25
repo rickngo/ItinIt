@@ -311,7 +311,7 @@
   inset: auto;
   top: calc(anchor(bottom) + 6px);
   left: anchor(left);
-  position-try-fallbacks: flip-block;
+  position-try-fallbacks: var(--window-flip, flip-block);
   box-sizing: border-box;
   width: calc(var(--panel-width) - 88px);
   max-height: min(560px, calc(100dvh - 24px));

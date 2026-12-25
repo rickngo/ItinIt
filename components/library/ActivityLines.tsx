@@ -253,11 +253,11 @@ export function IdeaLines(props: LineProps<ActivityWindow | "notes">) {
 export function HotelLines(props: LineProps<ActivityWindow | "notes" | "times">) {
   return (
     <>
+      <TypeLine {...props} />
       <AddressLine {...props} />
       <PolicyLine {...props} />
       <NotesLine {...props} />
       <WebsiteLine {...props} />
-      <TypeLine {...props} />
     </>
   );
 }

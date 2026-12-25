@@ -132,6 +132,10 @@
   }
 }
 @keyframes sheet-in {
+  from,
+  to {
+    --window-flip: none;
+  }
   from {
     transform: translateX(100%);
   }
