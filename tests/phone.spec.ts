@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { finger, type Point } from "./finger";
 import { change, copyTrip, line, open, read, test } from "./app";
 import { allApart, apart } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
@@ -21,26 +22,6 @@ async function choose(page: Page, view: "Whole trip" | "One day" | "Three days")
   await page.getByRole("button", { name: /^View:/ }).tap();
   await button(page, view).tap();
   await expect(button(page, "View: " + view)).toBeVisible();
-}
-
-type Point = { x: number; y: number };
-
-async function finger(page: Page) {
-  const client = await page.context().newCDPSession(page);
-  const send = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: Point[]) =>
-    client.send("Input.dispatchTouchEvent", { type, touchPoints });
-  let at: Point;
-  return {
-    press: (point: Point) => send("touchStart", [(at = point)]),
-    async slide(to: Point) {
-      const from = at;
-      for (let step = 1; step <= 8; step++) {
-        at = { x: from.x + ((to.x - from.x) * step) / 8, y: from.y + ((to.y - from.y) * step) / 8 };
-        await send("touchMove", [at]);
-      }
-    },
-    lift: () => send("touchEnd", []),
-  };
 }
 
 async function middle(target: Locator): Promise<Point> {
@@ -118,7 +99,8 @@ test("every stay is one row, with the nights that still need one", async ({ page
   await expect(rows.last()).toContainText(/Add stay.*Apr 8 – Apr 10 · 2 nights/);
 });
 
-test("a swipe scrolls the plan and moves nothing", async ({ page }) => {
+test("a swipe scrolls the plan and moves nothing", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Playwright can swipe only in Chrome.");
   await open(page);
   await choose(page, "One day");
   const from = await middle(card(page, "Lunch at Nishiki Market"));
