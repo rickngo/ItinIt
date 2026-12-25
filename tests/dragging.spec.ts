@@ -4,7 +4,7 @@ import { addDays, emptyTrip, makeRange, newRow } from "../lib/model";
 import { addTravelers, planSeparately, resizeSplit, saveJourney } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { change, line, open, read, test } from "./app";
-import { apart } from "./trips";
+import { apart, lisbon } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -389,4 +389,36 @@ test("separate plans move by their edge or free time, also while open, and carry
   expect((await read(page)).splits[0].time.start.instant).toBe(
     makeRange("2027-04-06", "17:00", "19:00", apart.timeZone).start.instant,
   );
+});
+
+test("a press on free time in separate plans adds an activity there, for that side only", async ({
+  page,
+}) => {
+  const trip = lisbon("Friends in Lisbon");
+  const friends = ["local-traveler", "Maya"].map((id) => ({ ...newRow(trip, id), name: id }));
+  const separate = {
+    time: makeRange("2027-05-05", "10:00", "16:00", trip.timeZone),
+    forId: "Maya",
+    joining: ["Maya"],
+    guests: [],
+    action: "fresh" as const,
+    choices: {},
+    keepBookings: true,
+  };
+  await open(page, planSeparately(addTravelers(trip, friends), separate));
+  const card = page.locator(".ag-split");
+  await card.scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: /^Separate plans for/ }).click();
+  const box = (await card.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const choices = page.getByRole("group", { name: /^Choose activity for/ });
+  await choices.getByRole("textbox").fill("Tea tasting");
+  await choices.getByRole("button", { name: /Add “Tea tasting”/ }).click();
+  await expect(visit(page, "Tea tasting")).toBeVisible();
+  await saved(page);
+  const { activities, visits, splits } = await read(page);
+  const activity = activities.find(({ name }) => name === "Tea tasting")!;
+  const added = visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === activity.id)!;
+  const sides = splits[0].paths.filter(({ visitIds }) => visitIds.includes(added.id));
+  expect(sides.map(({ travelerIds }) => travelerIds)).toEqual([["local-traveler"]]);
 });
