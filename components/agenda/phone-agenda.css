@@ -160,7 +160,6 @@
   pointer-events: none;
 }
 .ag-ghost-card > * {
-  position: relative !important;
   overflow: hidden;
   box-shadow: 0 8px 24px rgb(10 25 35 / 30%);
 }

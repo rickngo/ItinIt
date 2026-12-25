@@ -129,7 +129,13 @@ export function useTouchDrag(
     copy.removeAttribute("data-ag-entry");
     copy.removeAttribute("data-held");
     copy.removeAttribute("data-journey");
-    Object.assign(copy.style, { inset: "0", width: width + "px", height: height + "px", margin: "0" });
+    Object.assign(copy.style, {
+      position: "relative",
+      inset: "0",
+      width: width + "px",
+      height: height + "px",
+      margin: "0",
+    });
     room.replaceChildren(copy);
     carry(state);
     ghost.current!.showPopover();

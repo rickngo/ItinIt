@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react";
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/CategoryColors";
@@ -278,7 +278,7 @@ export default function ActivityCollection({
         </div>
       </div>
       <div className={"activity-scroll " + view} ref={scroller}>
-        <div className="activity-table" style={{ gridTemplateColumns: tracks }}>
+        <div className="activity-table" style={{ "--columns": tracks } as CSSProperties}>
           <div className="activity-head">
             {visible.map((k) => (
               <div key={k} className={"head-" + k}>

@@ -350,6 +350,7 @@ button.activity-link,
 }
 .activity-table {
   display: grid;
+  grid-template-columns: var(--columns);
 }
 .activity-table > * {
   grid-column: 1/-1;
@@ -531,7 +532,7 @@ button.activity-link,
   display: none;
 }
 .cards .activity-table {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)) !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
   gap: 10px;
   padding: 12px;
 }
@@ -697,7 +698,7 @@ button.activity-link,
     display: none;
   }
   .list .activity-table {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
   .list .activity-row {
     grid-template-columns: minmax(0, 1fr) 90px 45px;
@@ -876,7 +877,7 @@ button.activity-link,
     background: var(--selected);
   }
   .cards .activity-table {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
     padding: 0;
     gap: 14px;
   }
