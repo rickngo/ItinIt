@@ -1,0 +1,24 @@
+# GitHub reads this file from main only.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: codex/beta
+    schedule: { interval: weekly, day: monday }
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint has to accept a version first.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Follows the oldest Node version in package.json.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: codex/beta
+    schedule: { interval: weekly, day: monday }
+    groups:
+      actions:
+        patterns: ["*"]
