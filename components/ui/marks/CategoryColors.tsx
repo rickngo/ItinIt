@@ -1,10 +1,11 @@
 "use client";
-import { type CSSProperties, useState } from "react";
+import { createContext, type CSSProperties, useState } from "react";
 import type { Category } from "@/lib/model";
 import { Dialog } from "../windows/Dialog";
 import { categoryNames, type Look } from "../items";
 
 export type Palette = Record<string, string>;
+export const TripPalette = createContext<Palette>({});
 const defaults: Record<Category, string> = {
   activity: "#76a081",
   food: "#ce9b61",

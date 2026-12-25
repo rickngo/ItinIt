@@ -23,6 +23,7 @@ export function PlannerLibrary({
     addQuick,
     colors,
     busy,
+    dismissRecent,
     edit,
     entries,
     interest,
@@ -33,6 +34,7 @@ export function PlannerLibrary({
     openJourney,
     addStay,
     panels,
+    recent,
     toggleInterest,
     travelerId,
     trip,
@@ -100,6 +102,8 @@ export function PlannerLibrary({
       onToggleInterest={toggleInterest}
       interestDisabled={busy || interest.disabled}
       onAdd={(kind) => add(null, undefined, kind)}
+      recent={recent}
+      onDismissRecent={dismissRecent}
       onEdit={edit}
       onQuick={() => void addQuick(workingDay)}
     />

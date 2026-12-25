@@ -5,6 +5,7 @@ import {
   button,
   card,
   change,
+  chooseType,
   click,
   closed,
   dialog,
@@ -47,12 +48,13 @@ test("an idea found on another day keeps its details when it is planned, moved a
   await click("Activities");
   await fill("Search activities", "studio");
   await quick("Textile studio");
+  await openRow("Textile studio");
   await click("Add to itinerary");
   await fill("Day", "2027-04-06", await panel());
   await fill("Start time", "16:30", await panel());
   expect((await field("End time", await panel())).value).toBe("17:30");
-  await done();
   await click("Add to Tuesday");
+  await noPanel();
   await user.click(await card("2027-04-06", "Textile studio,"));
   await change("Day and time", { Day: "2027-04-09" });
   await card("2027-04-09", "Textile studio,");
@@ -105,13 +107,69 @@ test("a failed field stays available when switching rows, and retries what was t
   await says(notes, "Meet at the entrance");
 });
 
+test("a new activity asks for its type first, and nothing is saved before its button", async () => {
+  await open();
+  const before = (await read()).activities.length;
+  await click("Activities");
+  await click("New activity");
+  await button("Sports", await panel());
+  await click("Sports", await panel());
+  const name = await field("Name", await panel());
+  await focused(name);
+  await says(() => line("Type"), "Sports");
+  await user.keyboard("Morning surf lesson");
+  expect((await read()).activities).toHaveLength(before);
+  await click("Save activity");
+  await noPanel();
+  await row("Morning surf lesson");
+  expect((await read()).activities.find((a) => a.name === "Morning surf lesson")).toMatchObject({
+    kind: "activity",
+    subcategory: "Sports",
+  });
+});
+
+test("the type can be skipped, and is chosen the same way for something on the itinerary", async () => {
+  await open();
+  const saved = async (name: string) => (await read()).activities.find((a) => a.name === name)!;
+  await newActivity("2027-04-05");
+  await fill("Name", "Lantern walk", await panel());
+  await click("Add to Monday");
+  await noPanel();
+  expect((await saved("Lantern walk")).kind).toBe("activity");
+  expect((await saved("Lantern walk")).subcategory).toBeUndefined();
+  await user.click(await card("2027-04-05", "Morning coffee,"));
+  await chooseType("Dessert", "Food & drink");
+  await says(() => line("Type"), "Dessert");
+  await waitFor(async () =>
+    expect(await saved("Morning coffee")).toMatchObject({ kind: "food", subcategory: "Dessert" }),
+  );
+});
+
+test("a panel says Saved, and never while its change is pending or failed", async () => {
+  await open();
+  await user.click(await card("2027-04-05", "Morning coffee,"));
+  const status = async () => (await panel()).querySelector(".panel-status");
+  const marked = () =>
+    [...document.querySelectorAll(".detail-line:has(.detail-saved)")].map((line) => line.textContent);
+  await says(status, /^Saved$/);
+  await openLine("Notes");
+  await user.keyboard("{Escape}");
+  failNextSave("Device full");
+  await change("Notes", { [visitNotes]: "Window seat" });
+  await says(status, /^Not saved$/);
+  expect(marked()).toEqual([]);
+  await click("Retry");
+  await says(status, /^Saved$/);
+  await waitFor(() => expect(marked()).toEqual([expect.stringMatching(/Window seat/)]));
+});
+
 test("two visits to one activity keep their own dates, notes, bookings and times", async () => {
   await open();
   await click("Activities");
   await click("Add another visit to Pottery studio visit");
   await fill("Day", "2027-04-09");
   await fill("Start time", "17:00");
-  await done();
+  await user.click(await panel());
   await change("Notes", { [visitNotes]: "Second visit" });
   await openRow("Morning coffee");
   await click("Resume");
@@ -121,7 +179,7 @@ test("two visits to one activity keep their own dates, notes, bookings and times
   await click("Activities");
   await says(() => row("Pottery studio visit"), /1 booked.*2 visits|2 visits.*1 booked/);
   await openRow("Pottery studio visit");
-  await change("Kind of activity", { "Usual duration (min)": "90" });
+  await change("Type", { "Usual duration (min)": "90" });
   await change("Notes", { Notes: "Research" });
   const both = [/Apr 7.*2:00.*3:30 PM.*Booked/, /Apr 9.*5:00.*6:00 PM/];
   expect(await visits()).toEqual(both.map((text) => expect.stringMatching(text)));
@@ -161,8 +219,8 @@ test("a usual duration can be cleared, and new visits last an hour again", async
   await open();
   await click("Activities");
   await openRow("Kyoto Railway Museum");
-  await change("Kind of activity", { "Usual duration (min)": "45" });
-  await change("Kind of activity", { "Usual duration (min)": "" });
+  await change("Type", { "Usual duration (min)": "45" });
+  await change("Type", { "Usual duration (min)": "" });
   await waitFor(async () =>
     expect(
       (await read()).activities.find((a) => a.name === "Kyoto Railway Museum")!.suggestedDuration,
@@ -178,7 +236,7 @@ test("a visit that fails to save keeps its form, and Undo takes back only that v
   const ideas = sampleTrip.dayIdeas.length;
   await click("Schedule Kyoto Railway Museum");
   expect((await field("Start time")).value).toBe("");
-  await done();
+  await user.keyboard("{Escape}");
   await change("Notes", { [visitNotes]: "Bring sketchbook" });
   failNextSave("Device full");
   await click(/^Add to /);
@@ -198,10 +256,11 @@ test("an activity can be named and canceled, and deleting it asks first", async 
   await open();
   await click("Activities");
   await click("New activity");
-  await user.keyboard("Garden tour");
+  await fill("Name", "Garden tour", await panel());
   await click("Cancel");
   expect(document.querySelector(".activity-collection")!.textContent).not.toContain("Garden tour");
   await quick("Garden tour");
+  await openRow("Garden tour");
   await rename("");
   await says(async () => within(await panel()).findByRole("alert"), /Enter an activity name/);
   await rename("Garden tour");
@@ -409,17 +468,15 @@ test("groups in the Library open and close on their own", async () => {
 
 test("the plus schedules the activity that was clicked, also when another has its name", async () => {
   await open();
-  for (let i = 0; i < 2; i++) {
-    await quick("Print studio");
-    await click("Close panel");
-  }
+  await quick("Print studio");
+  await quick("Print studio");
   const twins = (await read()).activities.filter((a) => a.name === "Print studio");
   expect(twins).toHaveLength(2);
   for (const twin of twins.toReversed()) {
     const entry = document.querySelector<HTMLElement>(`#planning-sidebar [data-activity="${twin.id}"]`)!;
     await click("Schedule Print studio", entry);
     await fill("Day", "2027-04-06");
-    await done();
+    await user.click(await panel());
     await change("Notes", { [visitNotes]: twin.id });
     await click("Add to Tuesday");
     await noPanel();
@@ -445,7 +502,12 @@ test("a visit moves by keyboard, with its fields", async () => {
 test("a wrong value stays in its field while looking at other tabs, and isn't saved", async () => {
   await open();
   await quick("Kyoto evening market");
-  await openLine("Kind of activity");
+  await user.click(
+    await within(document.querySelector<HTMLElement>("#planning-sidebar")!).findByText(
+      "Kyoto evening market",
+    ),
+  );
+  await openLine("Type");
   await fill("Usual duration (min)", "0");
   await done();
   await within(await panel()).findByText(/Usual duration must be/);

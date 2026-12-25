@@ -23,6 +23,7 @@ import { useAppearance } from "./layout/Appearance";
 import { DraftNotice } from "./drafts/DraftNotice";
 import { EditorPanels } from "./panels/EditorPanels";
 import { Typing } from "../ui/windows/DetailLine";
+import { TripPalette } from "../ui/marks/CategoryColors";
 import { ItineraryNames } from "../travelers/ItineraryNames";
 import { JourneyPanel } from "./panels/JourneyPanel";
 import { OfflineTrip } from "../trips/OfflineTrip";
@@ -111,84 +112,86 @@ function Planning(props: PlannerProps) {
   const photos = useMemo(() => on(trip.id), [on, trip.id]);
   return (
     <ItineraryNames.Provider value={labels}>
-      <TravelerPhotos.Provider value={photos}>
-        <Typing.Provider value={setTyping}>
-          <div className="planner" data-navigation={layout.navigation} style={layout.style}>
-            {compact ? (
-              <PhoneHeader planner={planner} recovery={recovery} />
-            ) : (
-              <TripHeader planner={planner} recovery={recovery} />
-            )}
-            <main className="workspace">
-              <TripMessages planner={planner} recovery={recovery} />
-              <PausedDrafts.Provider value={<DraftNotice planner={planner} />}>
-                <div className="activity-stage">
-                  {tab !== "agenda" && (
-                    <div
-                      className="collection-view"
-                      onClickCapture={(event) => {
-                        if (tab !== "hotel") return;
-                        panelFocus.rememberStay(event.target as Element);
-                      }}
-                    >
-                      {tab === "hotel" && (
-                        <Accommodation
-                          key={trip.id + "/" + travelerId}
-                          onDeparture={() => {
-                            navigate("agenda");
-                            jump(trip.endDate);
-                          }}
-                          workingDay={workingDay}
-                          trip={trip}
-                          disabled={busy}
-                          person={travelerId}
-                          profiles={<ProfileSwitch planner={planner} />}
-                          selected={stay?.id ?? panels.active?.initial.id}
-                          comparisonRef={setComparison}
-                          onEdit={(id) => panels.switchTo({ kind: "stay", id })}
-                          onDates={(id, dates) => {
-                            const moved = trip.stays.find((s) => s.id === id)!;
-                            changeStay(saveStay(trip, { ...moved, ...dates }), trip, id).catch((e: unknown) =>
-                              report("move this stay", e),
-                            );
-                          }}
-                          onAdd={addStay}
-                        />
-                      )}
-                      <PlannerLibrary planner={planner} full section={tab} />
-                    </div>
-                  )}
-                  <AgendaView planner={planner} />
-                  {compact && sideOpen && (
-                    <div className="panel-scrim" aria-hidden="true" onClick={() => closePanel(planner)} />
-                  )}
-                  {selected && panel?.kind === "details" && (
-                    <SavedPanel key={selected.id} planner={planner} activity={selected} target={panel} />
-                  )}
-                  {placed && panel?.kind === "placed" && (
-                    <PlacedPanel key={panel.serial} planner={planner} target={panel} entry={placed} />
-                  )}
-                  {stay && panel?.kind === "stay" && (
-                    <StayPanel key={panel.serial} planner={planner} target={panel} entry={stay} />
-                  )}
-                  {journey && panel?.kind === "journey" && (
-                    <JourneyPanel key={panel.serial} planner={planner} target={panel} journey={journey} />
-                  )}
-                  <EditorPanels planner={planner} />
-                </div>
-              </PausedDrafts.Provider>
-            </main>
-            {compact && (
-              <>
-                <NextUp planner={planner} />
-                <TripSections planner={planner} />
-              </>
-            )}
-          </div>
-          <RecoveryDialogs recovery={recovery} />
-          <PlannerDialogs planner={planner} />
-        </Typing.Provider>
-      </TravelerPhotos.Provider>
+      <TripPalette.Provider value={planner.colors}>
+        <TravelerPhotos.Provider value={photos}>
+          <Typing.Provider value={setTyping}>
+            <div className="planner" data-navigation={layout.navigation} style={layout.style}>
+              {compact ? (
+                <PhoneHeader planner={planner} recovery={recovery} />
+              ) : (
+                <TripHeader planner={planner} recovery={recovery} />
+              )}
+              <main className="workspace">
+                <TripMessages planner={planner} recovery={recovery} />
+                <PausedDrafts.Provider value={<DraftNotice planner={planner} />}>
+                  <div className="activity-stage">
+                    {tab !== "agenda" && (
+                      <div
+                        className="collection-view"
+                        onClickCapture={(event) => {
+                          if (tab !== "hotel") return;
+                          panelFocus.rememberStay(event.target as Element);
+                        }}
+                      >
+                        {tab === "hotel" && (
+                          <Accommodation
+                            key={trip.id + "/" + travelerId}
+                            onDeparture={() => {
+                              navigate("agenda");
+                              jump(trip.endDate);
+                            }}
+                            workingDay={workingDay}
+                            trip={trip}
+                            disabled={busy}
+                            person={travelerId}
+                            profiles={<ProfileSwitch planner={planner} />}
+                            selected={stay?.id ?? panels.active?.initial.id}
+                            comparisonRef={setComparison}
+                            onEdit={(id) => panels.switchTo({ kind: "stay", id })}
+                            onDates={(id, dates) => {
+                              const moved = trip.stays.find((s) => s.id === id)!;
+                              changeStay(saveStay(trip, { ...moved, ...dates }), trip, id).catch(
+                                (e: unknown) => report("move this stay", e),
+                              );
+                            }}
+                            onAdd={addStay}
+                          />
+                        )}
+                        <PlannerLibrary planner={planner} full section={tab} />
+                      </div>
+                    )}
+                    <AgendaView planner={planner} />
+                    {compact && sideOpen && (
+                      <div className="panel-scrim" aria-hidden="true" onClick={() => closePanel(planner)} />
+                    )}
+                    {selected && panel?.kind === "details" && (
+                      <SavedPanel key={selected.id} planner={planner} activity={selected} target={panel} />
+                    )}
+                    {placed && panel?.kind === "placed" && (
+                      <PlacedPanel key={panel.serial} planner={planner} target={panel} entry={placed} />
+                    )}
+                    {stay && panel?.kind === "stay" && (
+                      <StayPanel key={panel.serial} planner={planner} target={panel} entry={stay} />
+                    )}
+                    {journey && panel?.kind === "journey" && (
+                      <JourneyPanel key={panel.serial} planner={planner} target={panel} journey={journey} />
+                    )}
+                    <EditorPanels planner={planner} />
+                  </div>
+                </PausedDrafts.Provider>
+              </main>
+              {compact && (
+                <>
+                  <NextUp planner={planner} />
+                  <TripSections planner={planner} />
+                </>
+              )}
+            </div>
+            <RecoveryDialogs recovery={recovery} />
+            <PlannerDialogs planner={planner} />
+          </Typing.Provider>
+        </TravelerPhotos.Provider>
+      </TripPalette.Provider>
     </ItineraryNames.Provider>
   );
 }

@@ -56,7 +56,7 @@
 .activity-toolbar .search-input {
   margin: 0;
 }
-.activity-toolbar > :is(.search-input, .quick-activity) {
+.activity-toolbar > .search-input {
   flex: 0 1 350px;
 }
 .editing-cell :is(input, select) {
@@ -72,37 +72,6 @@
 .editing-cell select,
 .activity-panel .form select:not([type="checkbox"]) {
   padding-right: 25px;
-}
-.quick-activity {
-  position: relative;
-}
-.quick-activity .search-input {
-  height: 36px;
-  padding-block: 0;
-}
-.quick-activity .icon {
-  flex: none;
-  width: 28px;
-  min-width: 0;
-  height: 28px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--action);
-}
-.quick-activity .icon:enabled:hover {
-  background: var(--selected);
-}
-.quick-activity .activity-problem {
-  position: absolute;
-  z-index: 5;
-  inset: calc(100% + 4px) 0 auto;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-popup);
-  background: var(--paper);
-  box-shadow: var(--shadow-window);
 }
 
 .view-menu-button.outline-new {

@@ -59,7 +59,6 @@ export function CollectionRow({
   scroller: RefObject<HTMLDivElement | null>;
 }) {
   const { edits, selected, details, schedule, group: selection } = actions;
-  const creating = !!actions.entry;
   const { a, visits, booked, people } = row;
   const scheduleAction = visits.length ? "Add another visit" : "Schedule";
   const scheduleLabel = (visits.length ? "Add another visit to " : "Schedule ") + a.name;
@@ -224,7 +223,7 @@ export function CollectionRow({
       data-activity={a.id}
       data-selected={active}
       data-selecting={selection.active}
-      {...(!creating && !disabled ? selection.handlers(a.id, () => bulkIds) : {})}
+      {...(!disabled ? selection.handlers(a.id, () => bulkIds) : {})}
       onClick={(e) => {
         if (!(e.target as Element).closest("button,input,select,.editing-cell,.interest-tooltip"))
           details(a.id);

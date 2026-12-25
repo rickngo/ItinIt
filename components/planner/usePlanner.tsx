@@ -20,7 +20,7 @@ import { useAppearance } from "./layout/Appearance";
 import { type Decision, usePersonalHistory } from "./saving/Recovery";
 import { useOverlay } from "./dialogs/useOverlay";
 import { panelOpeners } from "./panels/panelOpeners";
-import { useActivityActions } from "./saving/useActivityActions";
+import { activityActions } from "./panels/activityActions";
 import { useDrafts } from "./drafts/useDrafts";
 import { useIncomingTrips } from "./saving/useIncomingTrips";
 import { useNotices } from "./header/useNotices";
@@ -200,9 +200,8 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
       ? entries.find((e): e is StayItem => e.kind === "stay" && e.id === panel.id)
       : undefined;
   const journey = panel?.kind === "journey" ? trip.journeys.find((j) => j.id === panel.id) : undefined;
-  const { actions, entry, anyEntry } = useActivityActions({
+  const actions = activityActions({
     trip,
-    tab,
     travelerId,
     workingDay,
     group,
@@ -210,21 +209,10 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     edits,
     selected,
     placed: placed ?? stay,
-    persist,
-    repeated: saves.repeated,
     addStay: openers.addStay,
   });
   const sideOpen =
     !!panels.active || !!placed || !!stay || !!journey || (panel?.kind === "details" && !!selected);
-  const unfinished =
-    !!entry?.name &&
-    !(
-      tab === "activity" ||
-      (tab === "agenda" &&
-        !compact &&
-        workspace.open &&
-        (workspace.section === "activity" || workspace.section === "all"))
-    );
   const panelFocus = usePanelFocus({
     tab,
     busy,
@@ -232,6 +220,11 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panels,
     sideOpen,
   });
+  const [recent, setRecent] = useScoped<string[]>(trip.id, []);
+  function added(id: string) {
+    if (tab === "activity") setRecent([id, ...recent]);
+    panelFocus.focusNext({ activity: id });
+  }
   const drafts = useDrafts({
     tab,
     travelerId,
@@ -246,15 +239,14 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const resumable = sideOpen ? undefined : drafts.otherDraft;
   const [typing, setTyping] = useState(false);
   const entered = typing || visits.keeping || (!!panel && "unsaved" in panel && !!panel.unsaved);
-  const unsaved = entered || !!(edits.drafts.length || panels.drafts.length || entry?.name);
+  const unsaved = entered || !!(edits.drafts.length || panels.drafts.length);
   const unsavedAnywhere =
     entered ||
     pending ||
     notices.failing ||
     !!group.review ||
     edits.hasPending ||
-    panels.sessions.some((s) => s.dirty) ||
-    anyEntry;
+    panels.sessions.some((s) => s.dirty);
   useListener("window", "beforeunload", (event) => event.preventDefault(), { active: unsavedAnywhere });
   const inUse =
     pending ||
@@ -360,14 +352,16 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     sideOpen,
     panelFocus,
     resumable,
-    unfinished,
+    entered,
     unsaved,
     editing,
     gone,
     group,
     edits,
     actions,
-    entry,
+    added,
+    recent,
+    dismissRecent: () => setRecent([]),
     interest,
     toggleInterest,
     renderInterest,

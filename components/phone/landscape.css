@@ -93,7 +93,6 @@
     box-shadow: var(--shadow-side-sheet);
   }
   .activity-controls .activity-toolbar > .search-input,
-  .activity-controls .activity-toolbar > .quick-activity,
   .collection-view .list-tools > .search-input {
     flex: 1 1 150px;
   }

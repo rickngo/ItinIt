@@ -93,7 +93,6 @@ test("a drop on other plans names them, and can become a form with that time", a
   expect((await field("Start time", await panel())).value).toBe("10:00");
   await fill("Start time", "11:30", await panel());
   await fill("End time", "12:30", await panel());
-  await done();
   await click("Add to Monday");
   await noPanel();
   expect(await label(monday, "Kyoto Railway Museum")).toMatch(/11:30 AM–12:30 PM/);

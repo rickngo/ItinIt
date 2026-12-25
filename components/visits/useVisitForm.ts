@@ -243,7 +243,7 @@ export function useVisitForm(props: VisitFormProps) {
     return unchanged ? { time: initial.time, endTime: initial.endTime } : readTimes(start, end, late);
   }
 
-  async function submit(fields: HTMLFormElement) {
+  async function submit(fields: HTMLFormElement, save = onSave) {
     const fail = (field: string, text: string) => {
       flushSync(() => setError(text));
       markField(fields, field, errorId);
@@ -286,7 +286,7 @@ export function useVisitForm(props: VisitFormProps) {
       primaryOptionId: choice ? (item.primaryOptionId ?? null) : undefined,
     };
     try {
-      await onSave(draft, trip);
+      await save(draft, trip);
     } catch (failure) {
       setError(message(failure, "Couldn’t save this visit. Try again."));
       setOutsideSplit(failure instanceof SplitWindowError);

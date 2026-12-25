@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PanelHeader } from "../../library/PanelHeader";
+import { MarksSaved, PanelStatus } from "../saving/SaveState";
 import { closePanel } from "./usePanelClose";
 import type { Planner } from "../usePlanner";
 
@@ -30,8 +31,13 @@ export function EntryPanel({
     >
       <PanelHeader title={title} close={() => closePanel(planner)} disabled={planner.busy} />
       <div className="form">
-        <div className="panel-inputs">{children}</div>
-        {problem}
+        <div className="panel-inputs">
+          <MarksSaved planner={planner}>{children}</MarksSaved>
+        </div>
+        <footer>
+          {problem}
+          <PanelStatus planner={planner} />
+        </footer>
       </div>
       {beside}
     </section>

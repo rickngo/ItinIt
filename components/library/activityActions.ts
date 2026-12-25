@@ -8,7 +8,4 @@ export type ActivityActions = {
   selected?: string;
   details: (id: string, visits?: boolean) => void;
   schedule: (activity: SavedActivity) => void;
-  create: (name: string, added: (id: string) => void) => Promise<void>;
-  entry?: { name: string; error?: string };
-  setEntry: (entry?: { name: string; error?: string }) => void;
 };

@@ -21,8 +21,8 @@ export function useDraftSave(
 ) {
   const [error, setError] = useState("");
   const busy = planning || !!editor.saving;
-  async function submit(check: () => string, send: () => Promise<void>) {
-    if (busy || openWindow) return;
+  async function save(check: () => string, send: () => Promise<void>) {
+    if (busy) return;
     const wrong = check();
     setError(wrong);
     if (wrong) return focusNewName();
@@ -34,7 +34,10 @@ export function useDraftSave(
       panels.update(editor, { failed: true });
     }
   }
-  return { busy, error, clearError: () => setError(""), submit };
+  const submit: typeof save = async (check, send) => {
+    if (!openWindow) await save(check, send);
+  };
+  return { busy, error, clearError: () => setError(""), save, submit };
 }
 
 export function useFirstField() {
@@ -64,6 +67,7 @@ export function DraftPanel({
   title,
   state: { busy, error },
   action,
+  placing,
   submit,
   problem,
   beside,
@@ -73,6 +77,7 @@ export function DraftPanel({
   title: ReactNode;
   state: { busy: boolean; error: string };
   action: string;
+  placing?: boolean;
   submit: () => void;
   problem?: ReactNode;
   beside?: ReactNode;
@@ -105,7 +110,13 @@ export function DraftPanel({
           >
             Cancel
           </button>
-          <button type="button" className="primary" disabled={busy} onClick={submit}>
+          <button
+            type="button"
+            className="primary"
+            style={placing ? { visibility: "hidden" } : undefined}
+            disabled={busy}
+            onClick={submit}
+          >
             {editor.saving ? "Saving…" : action}
           </button>
         </footer>

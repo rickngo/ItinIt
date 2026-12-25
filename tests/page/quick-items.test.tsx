@@ -30,11 +30,12 @@ import {
 const day = "2027-04-07";
 const quick = async (name: string) => (await read()).activities.filter((a) => a.name === name);
 
-test("New activity keeps the name typed in the search", async () => {
+test("Enter on a name that matches nothing starts a new activity with it", async () => {
   await open();
   await click(`Add an activity on ${day}`);
   await fill("Search saved activities", "Tram 28", await popup());
-  await click("New activity", await popup());
+  await button("New activity “Tram 28”", await popup());
+  await user.keyboard("{Enter}");
   expect((await field("Name", await panel())).value).toBe("Tram 28");
 });
 
@@ -42,18 +43,17 @@ async function add(name: string) {
   await click(`Add an activity on ${day}`);
   const choices = await popup();
   await fill("Search saved activities", name, choices);
-  await within(choices).findByRole("button", { name: RegExp(`^Add “${name}”`) });
-  await user.keyboard("{Enter}");
+  await click("Quick item", choices);
 }
 
-test("a name that matches nothing becomes a quick item, which no list shows", async () => {
+test("a quick item takes the name typed in the search, and no list shows it", async () => {
   await open();
   await add("Pick up rental");
   await click(/^Pick up rental/);
   const form = within(await panel());
   await says(() => line("Day and time"), /Apr 7.*Anytime/);
   expect(
-    form.queryByRole("button", { name: /^(Booking|Address|Website|Kind of|Add (booking|address))/ }),
+    form.queryByRole("button", { name: /^(Booking|Address|Website|Type|Add (booking|address))/ }),
   ).toBeNull();
   expect(form.queryByRole("group", { name: "Single or parent" })).toBeNull();
   await openLine("Notes");

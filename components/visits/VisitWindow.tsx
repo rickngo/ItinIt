@@ -2,29 +2,35 @@
 
 import type { ReactNode } from "react";
 import { DetailWindow } from "../ui/windows/DetailLine";
-import type { VisitFormState } from "./useVisitForm";
-import { splitInterval } from "./visitLabels";
+import type { VisitFormProps, VisitFormState } from "./useVisitForm";
+import { addTo, splitInterval } from "./visitLabels";
 
 export function VisitWindow({
   form,
   label,
   prefilled,
+  place,
   close,
   children,
 }: {
   form: VisitFormState;
   label: string;
   prefilled?: boolean;
+  place?: VisitFormProps["onSave"];
   close: () => void;
   children: ReactNode;
 }) {
-  const { dirty, error, errorId, item, outsideSplit, period, restoreVisitTime, submit } = form;
+  const { date, dirty, error, errorId, item, outsideSplit, period, restoreVisitTime, submit } = form;
   return (
     <DetailWindow
       label={label}
       dirty={dirty}
       close={close}
-      done={(fields, leaving) => (dirty || (prefilled && !leaving) ? submit(fields) : close())}
+      action={place && addTo(date)}
+      done={(fields, leaving) => {
+        if (place && !leaving) return submit(fields, place);
+        return dirty || (prefilled && !leaving) ? submit(fields) : close();
+      }}
       errorId={errorId}
       error={
         outsideSplit && period && item.pathId ? (

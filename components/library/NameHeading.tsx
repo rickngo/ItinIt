@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 import { CircleDot, MapPinPlus, Pencil } from "lucide-react";
+import type { ItemDraft } from "@/lib/model";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { useTyping } from "../ui/windows/DetailLine";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -84,7 +85,17 @@ export function NameHeading({
   );
 }
 
-export function NewNameHeading({ quick, children }: { quick?: boolean; children: ReactNode }) {
+export function NewNameHeading({
+  draft: { category, itineraryOnly: quick, subcategory },
+  colors,
+  children,
+}: {
+  draft: Pick<ItemDraft, "category" | "itineraryOnly" | "subcategory">;
+  colors: Palette;
+  children: ReactNode;
+}) {
+  if (!quick && (subcategory || category === "food"))
+    return <Heading icon={<KindIcon kind={category} {...{ subcategory, colors }} />}>{children}</Heading>;
   const Icon = quick ? CircleDot : MapPinPlus;
   return <Heading icon={<Icon size={20} aria-hidden="true" />}>{children}</Heading>;
 }

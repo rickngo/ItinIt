@@ -24,7 +24,7 @@ import {
   type Trip,
 } from "@/lib/model";
 import type { ActivityDetails } from "../library/activityDetails";
-import { type ActivityWindow, AddressLine, KindLine, WebsiteLine } from "../library/ActivityLines";
+import { type ActivityWindow, AddressLine, TypeLine, WebsiteLine } from "../library/ActivityLines";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { DetailAction, DetailLine, type OpenWindow, RemoveLine } from "../ui/windows/DetailLine";
@@ -53,6 +53,7 @@ export type VisitLinesProps = {
   base?: Trip;
   disabled: boolean;
   save: VisitFormProps["onSave"];
+  place?: VisitFormProps["onSave"];
   act: (item: ItemDraft) => void;
   changeHolds: (holds: boolean) => void;
   renderInterest: (id: string, name?: string) => ReactNode;
@@ -121,6 +122,7 @@ export function VisitLines(props: VisitLinesProps) {
           {window.name === "parent" && <ParentWindow {...form} parents={parents} />}
         </DetailLine>
       )}
+      {details && <TypeLine details={details} window={window} disabled={disabled} />}
       {!parent && !item.options && !quick && <HoldsToggle {...props} />}
       <DetailLine
         label="Day and time"
@@ -129,7 +131,7 @@ export function VisitLines(props: VisitLinesProps) {
         text={time}
         {...line("when")}
       >
-        {window.name === "when" && <TimeWindow {...form} />}
+        {window.name === "when" && <TimeWindow {...form} place={props.place} />}
       </DetailLine>
       {item.options && <OptionList {...props} form={form} />}
       {details && <AddressLine details={details} window={window} disabled={disabled} />}
@@ -151,12 +153,7 @@ export function VisitLines(props: VisitLinesProps) {
       <DetailLine label="Notes" icon={<StickyNote size={16} />} text={notes.join("\n")} {...line("notes")}>
         {window.name === "notes" && <NotesWindow {...form} details={details} />}
       </DetailLine>
-      {details && (
-        <>
-          <WebsiteLine details={details} window={window} disabled={disabled} />
-          <KindLine details={details} window={window} disabled={disabled} />
-        </>
-      )}
+      {details && <WebsiteLine details={details} window={window} disabled={disabled} />}
       {period && separate && (
         <DetailLine
           label="Attending"

@@ -3,6 +3,7 @@ import {
   endpointLabel,
   formatDate,
   formatTime,
+  isCalendarDate,
   type ItemDraft,
   localEndpoint,
   makeRange,
@@ -35,3 +36,6 @@ export function splitInterval(time: TimeRange) {
     formatDate(start.date) + " · " + formatTime(start.time) + "–" + formatTime(end.time) + " · " + start.zone
   );
 }
+
+export const addTo = (day: string) =>
+  "Add to " + (isCalendarDate(day) ? formatDate(day, { weekday: "long" }) : "itinerary");

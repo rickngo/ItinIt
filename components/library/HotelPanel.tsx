@@ -33,6 +33,7 @@ export type SavedPanelProps = {
   edit: (entry: AgendaItem) => void;
   view: (entry: AgendaItem) => void;
   interest: ReactNode;
+  status: ReactNode;
 };
 
 export function HotelPanel({
@@ -46,6 +47,7 @@ export function HotelPanel({
   close,
   remove,
   edit,
+  status,
 }: SavedPanelProps) {
   const { edits } = actions;
   const { id } = activity;
@@ -58,7 +60,7 @@ export function HotelPanel({
   const body = useSavedFocus({ focusField }, !!invalid);
   return (
     <SavedPanelFrame
-      {...{ actions, activity, details, colors, busy, body, close, remove }}
+      {...{ actions, activity, details, colors, busy, body, close, remove, status }}
       naming={focusField === "name" || invalid === "title"}
       inUse={stays.length ? "stays" : undefined}
     >

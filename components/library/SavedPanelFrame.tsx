@@ -23,6 +23,7 @@ export function SavedPanelFrame({
   body,
   close,
   remove,
+  status,
   children,
 }: {
   actions: ActivityActions;
@@ -35,6 +36,7 @@ export function SavedPanelFrame({
   body: RefObject<HTMLDivElement | null>;
   close: () => void;
   remove: () => Promise<void>;
+  status: ReactNode;
   children: ReactNode;
 }) {
   const [deleting, setDeleting] = useState(false);
@@ -65,6 +67,7 @@ export function SavedPanelFrame({
         </div>
         <footer>
           <EditProblem activity={activity} edits={edits} busy={busy} />
+          {status}
           <button
             className="primary"
             disabled={busy || !!edits.draft(activity.id)?.error}

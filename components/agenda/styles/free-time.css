@@ -39,6 +39,15 @@
   :is(.ag-add-gap > span, .ag-gap-tool) {
   opacity: 1;
 }
+.ag-gap:hover:not(:has(:focus-visible), [data-open="true"], [data-shown="true"])
+  :is(.ag-add-gap > span, .ag-gap-tool) {
+  transition: opacity 0.12s 0.1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-gap:hover :is(.ag-add-gap > span, .ag-gap-tool) {
+    transition-duration: 0s;
+  }
+}
 .ag-gap button:is(:hover, :focus-visible) {
   color: var(--action);
 }
