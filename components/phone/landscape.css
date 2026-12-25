@@ -132,11 +132,11 @@
   }
 }
 @keyframes sheet-in {
-  from,
+  from {
+    --window-flip: none;
+    transform: translateX(100%);
+  }
   to {
     --window-flip: none;
-  }
-  from {
-    transform: translateX(100%);
   }
 }

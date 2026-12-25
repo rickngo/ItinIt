@@ -129,6 +129,7 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
 
   await button(page, "Stays").click();
   await button(page, "Add stay").click();
+  await button(page, "Guesthouse").click();
   const stay = page.locator(".visit-panel:visible");
   await stay.getByLabel("Name", { exact: true }).fill("Alfama Guesthouse");
   await change(page, "Dates", { "Check-in": firstDay, Checkout: thirdDay });
