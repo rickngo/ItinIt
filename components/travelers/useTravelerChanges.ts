@@ -1,38 +1,25 @@
-import { useEffect } from "react";
-import type { CloudTrip } from "@/lib/cloud";
 import { newRow, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers } from "@/lib/planning";
-import type { Overlay } from "../planner/overlay";
 import type { TripSaves } from "../planner/useTripSaves";
-import { useStored } from "../ui/useStored";
+import type { useStored } from "../ui/useStored";
 
 export function useTravelerChanges({
   trip,
-  cloudEntry,
-  historyKey,
   travelerId,
-  overlay,
+  deferral,
   open,
   saves: { persist, commitEdit },
   switchProfile,
   setResult,
 }: {
   trip: Trip;
-  cloudEntry: CloudTrip;
-  historyKey: string;
   travelerId: string;
-  overlay: Overlay | null;
-  open: (overlay: Overlay | null) => void;
+  deferral: ReturnType<typeof useStored>;
+  open: (overlay: null) => void;
   saves: TripSaves;
   switchProfile: (id: string) => void;
   setResult: (text: string) => void;
 }) {
-  const deferral = useStored("itinit.defer." + historyKey, "session");
-  const deferred = deferral.value !== null;
-  useEffect(() => {
-    if (!cloudEntry.access.prompt || overlay || deferred) return;
-    open({ kind: "travelers", joining: true });
-  }, [cloudEntry, overlay, deferred, open]);
   async function changeTraveler(action: TravelerAction) {
     if (action.action === "dismiss") {
       try {
@@ -71,5 +58,5 @@ export function useTravelerChanges({
     } else setResult(name + (action.action === "unlink" ? " · Account unlinked" : " · Traveler deleted"));
   }
 
-  return { changeTraveler, choiceDeferred: cloudEntry.access.prompt && deferred };
+  return { changeTraveler };
 }

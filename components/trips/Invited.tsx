@@ -1,9 +1,9 @@
 "use client";
 
-import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { askedInvite, leaveAddress, setAddress } from "@/lib/address";
-import { type InvitedTrip, joinTrip, readInvitation } from "@/lib/cloud";
-import { message } from "../ui/message";
+import { joinTrip, readInvitation } from "@/lib/cloud";
+import { useLoaded } from "../ui/useLoaded";
 import { useTask } from "../ui/useTask";
 import type { TripsStore } from "./useTrips";
 import { Opening, OtherAccount, SignIn, Unavailable, Welcome } from "./Welcome";
@@ -17,8 +17,6 @@ export function Invited({ store, children }: { store: TripsStore; children: Reac
 
 function Invitation({ token, store, leave }: { token: string; store: TripsStore; leave: () => void }) {
   const { account } = store;
-  const [invited, setInvited] = useState<InvitedTrip | null>();
-  const [failed, setFailed] = useState("");
   const { busy, error, run } = useTask();
   async function enter(trip: string) {
     const rows = await store.reload();
@@ -26,24 +24,17 @@ function Invitation({ token, store, leave }: { token: string; store: TripsStore;
     store.apply(rows);
     leave();
   }
-  const load = () =>
-    readInvitation(token)
-      .then((found) => (found?.trip ? enter(found.trip) : setInvited(found)))
-      .catch((e) => setFailed(message(e)));
-  const start = useEffectEvent(load);
-  useEffect(() => void start(), []);
+  const {
+    value: invited,
+    error: failed,
+    again,
+  } = useLoaded(async () => {
+    const found = await readInvitation(token);
+    if (!found?.trip) return found;
+    await enter(found.trip);
+  });
   const join = () => run(async () => enter(await joinTrip(token)));
-  if (failed)
-    return (
-      <Unavailable
-        title="The invitation didn’t load"
-        message={failed}
-        retry={() => {
-          setFailed("");
-          void load();
-        }}
-      />
-    );
+  if (failed) return <Unavailable title="The invitation didn’t load" message={failed} retry={again} />;
   if (invited === undefined) return <Opening />;
   if (!invited)
     return (

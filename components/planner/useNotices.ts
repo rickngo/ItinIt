@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { DamagedTrip } from "@/lib/cloud";
 import { message } from "../ui/message";
+import { useTimer } from "../ui/useTimer";
 import { EarlierEditError } from "./useSaveQueue";
 
 const failure = (what: string, e: unknown, retry?: () => void) => ({
@@ -15,15 +16,15 @@ export function useNotices(unreadable: DamagedTrip[]) {
       : null,
   );
   const [{ text: result, undoable }, showResult] = useState({ text: "", undoable: false });
+  const { start, stop } = useTimer();
   const setResult = useCallback(
-    (text: string, undoable = false) => showResult({ text, undoable: !!text && undoable }),
-    [],
+    (text: string, undoable = false) => {
+      showResult({ text, undoable: !!text && undoable });
+      if (text) start(() => showResult({ text: "", undoable: false }), 6000);
+      else stop();
+    },
+    [start, stop],
   );
-  useEffect(() => {
-    if (!result) return;
-    const timeout = window.setTimeout(() => setResult(""), 6000);
-    return () => window.clearTimeout(timeout);
-  }, [result, setResult]);
   function report(what: string, e: unknown, retry?: () => void) {
     const problem = failure(what, e, retry);
     setError((shown) =>

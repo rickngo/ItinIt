@@ -30,7 +30,7 @@ export default defineConfig([
   {
     plugins: { comments },
     rules: {
-      "comments/require-description": "error",
+      "comments/require-description": ["error", { ignore: ["eslint-enable"] }],
       "comments/no-unlimited-disable": "error",
     },
     linterOptions: { reportUnusedDisableDirectives: "error" },

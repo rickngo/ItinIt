@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type Design, designs } from "@/lib/accountSettings";
 import type { Account } from "@/lib/cloud";
+import { useListener } from "../ui/useListener";
 import { keepStored, readStored } from "@/lib/storage";
 
 type Preferences = { design: Design; dark: boolean; illustration: boolean };
@@ -53,15 +54,9 @@ export function useAppearance(account: Account | null) {
     };
   }, [value.design, value.dark]);
 
-  useEffect(() => {
-    function sync(e: StorageEvent) {
-      if (!unsaved && (e.key === null || Object.values(keys).includes(e.key))) {
-        setValue(readAppearance());
-      }
-    }
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, [unsaved]);
+  useListener("window", "storage", (e) => {
+    if (!unsaved && (e.key === null || Object.values(keys).includes(e.key))) setValue(readAppearance());
+  });
 
   const [adopted, setAdopted] = useState<string>();
   if (account && adopted !== account.id) {
@@ -72,6 +67,7 @@ export function useAppearance(account: Account | null) {
   // The device's copy only covers the moment before the account loads.
   const keep = useEffectEvent(() => void keepOnDevice(value));
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Signing in finishes on the server, not in an event of this page.
     if (adopted) keep();
   }, [adopted]);
 

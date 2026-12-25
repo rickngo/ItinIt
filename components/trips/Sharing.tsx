@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import {
   changeInviteLink,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/cloud";
 import { message } from "../ui/message";
 import { Avatar, useTravelerPhotos } from "../ui/Avatar";
+import { useLoaded } from "../ui/useLoaded";
 import { RemoveDialog } from "../ui/RemoveDialog";
 import { ShareLink } from "./ShareLink";
 
@@ -19,20 +20,14 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
   const { trip, members = [] } = entry;
   const owner = entry.role === "owner";
   const [removing, setRemoving] = useState<(typeof members)[number]>();
-  const [url, setUrl] = useState<string>();
-  const [inviteUrl, setInviteUrl] = useState<string>();
+  const view = useLoaded(() => getViewLink(trip.id), owner);
+  const invite = useLoaded(() => getInviteLink(trip.id), owner);
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const photos = useTravelerPhotos();
   // The database lists the owner first.
   const [me, ...editors] = members;
   const photo = (person: { travelerId: string | null }) => photos.get(person.travelerId ?? "");
-  useEffect(() => {
-    if (owner)
-      Promise.all([getViewLink(trip.id).then(setUrl), getInviteLink(trip.id).then(setInviteUrl)]).catch((e) =>
-        setStatus(message(e)),
-      );
-  }, [owner, trip.id]);
   async function run(action: () => Promise<string | void>) {
     if (pending) return;
     setPending(true);
@@ -62,11 +57,11 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
       <ShareLink
         name="Invite link"
         note="Anyone with the link can sign in and edit."
-        url={inviteUrl}
+        url={invite.value}
         {...links}
-        create={async () => setInviteUrl(await changeInviteLink(trip.id, "create"))}
-        reset={async () => setInviteUrl(await changeInviteLink(trip.id, "reset"))}
-        turnOff={async () => setInviteUrl(await changeInviteLink(trip.id, "off"))}
+        create={async () => invite.set(await changeInviteLink(trip.id, "create"))}
+        reset={async () => invite.set(await changeInviteLink(trip.id, "reset"))}
+        turnOff={async () => invite.set(await changeInviteLink(trip.id, "off"))}
       />
       <hr />
       <section className="share-people" aria-label="People">
@@ -109,7 +104,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
             try {
               await removeEditor(trip.id, removing.id);
               // A working link was replaced with it.
-              setInviteUrl(await getInviteLink(trip.id));
+              invite.set(await getInviteLink(trip.id));
               await onRevoke();
               setRemoving(undefined);
             } finally {
@@ -119,7 +114,7 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
         >
           <p>
             They can no longer open the trip. Their plans stay.
-            {inviteUrl && " The invite link changes too, so they can’t come back with it."}
+            {invite.value && " The invite link changes too, so they can’t come back with it."}
           </p>
         </RemoveDialog>
       )}
@@ -127,14 +122,14 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
       <ShareLink
         name="View link"
         note="Anyone with the link can look, hotel address included."
-        url={url}
+        url={view.value}
         {...links}
-        create={async () => setUrl(await changeViewLink(trip.id, "create"))}
-        reset={async () => setUrl(await changeViewLink(trip.id, "reset"))}
-        turnOff={async () => setUrl(await changeViewLink(trip.id, "off"))}
+        create={async () => view.set(await changeViewLink(trip.id, "create"))}
+        reset={async () => view.set(await changeViewLink(trip.id, "reset"))}
+        turnOff={async () => view.set(await changeViewLink(trip.id, "off"))}
       />
       <p role="status" className="share-status">
-        {status}
+        {status || view.error || invite.error}
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ import {
   type ComponentProps,
   type CSSProperties,
   type ReactNode,
-  useEffect,
+  type RefObject,
   useId,
   useLayoutEffect,
   useRef,
@@ -12,8 +12,21 @@ import {
 } from "react";
 import { ChevronDown } from "lucide-react";
 import { RequiredLabel } from "./RequiredLabel";
+import { scrollIntoView, showPopover } from "./drawn";
 
 export type Suggestion = { id: string; text: ReactNode; note?: string };
+
+/** A value that arrives while somebody is about to type is selected, so that typing replaces it. */
+function useReplaceable(
+  input: RefObject<HTMLInputElement | null>,
+  typed: RefObject<boolean>,
+  value: string,
+  replaceable: boolean,
+) {
+  useLayoutEffect(() => {
+    if (replaceable && !typed.current && document.activeElement === input.current) input.current?.select();
+  }, [input, typed, replaceable, value]);
+}
 
 export function SuggestField({
   label,
@@ -30,6 +43,7 @@ export function SuggestField({
   whole,
   onOpen,
   onLeave,
+  onEnter,
   onType,
   onPick,
 }: {
@@ -47,6 +61,8 @@ export function SuggestField({
   whole?: { best?: Suggestion };
   onOpen?: () => void;
   onLeave?: () => void;
+  /** Enter without a suggestion to choose. */
+  onEnter?: () => void;
   onType: (value: string) => void;
   onPick: (id: string) => void;
 }) {
@@ -56,24 +72,11 @@ export function SuggestField({
   const [active, setActive] = useState(-1);
   const shown = open && (options.length > 0 || !!empty);
   const input = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLUListElement>(null);
   const anchor = { "--suggest": "--suggest-" + id.replace(/\W/g, "") } as CSSProperties;
   const typed = useRef(false);
   const activeId = shown && options[active] ? `${listId}-${active}` : undefined;
 
-  // Over everything, so that no panel, window or table cuts it off.
-  useLayoutEffect(() => {
-    if (shown) list.current?.showPopover();
-  }, [shown]);
-  useEffect(() => {
-    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
-  }, [activeId]);
-
-  // A value that arrives while somebody is about to type is selected, so that typing replaces it.
-  const replaceable = !!whole;
-  useLayoutEffect(() => {
-    if (replaceable && !typed.current && document.activeElement === input.current) input.current?.select();
-  }, [replaceable, value]);
+  useReplaceable(input, typed, value, !!whole);
 
   function start() {
     onOpen?.();
@@ -137,12 +140,11 @@ export function SuggestField({
               event.preventDefault();
               event.stopPropagation();
               setOpen(false);
-            } else if (shown && event.key === "Enter") {
-              const selected = options[active] ?? whole?.best;
-              if (selected) {
-                event.preventDefault();
-                pick(selected);
-              }
+            } else if (event.key === "Enter") {
+              const selected = shown && (options[active] ?? whole?.best);
+              if (!selected) return onEnter?.();
+              event.preventDefault();
+              pick(selected);
             }
           }}
         />
@@ -150,7 +152,7 @@ export function SuggestField({
       {dropdown && <ChevronDown size={16} aria-hidden="true" />}
       {shown && (
         <ul
-          ref={list}
+          ref={showPopover}
           popover="manual"
           className="search-field-list"
           id={listId}
@@ -164,6 +166,7 @@ export function SuggestField({
               key={option.id}
               id={`${listId}-${index}`}
               role="option"
+              ref={index === active ? scrollIntoView : undefined}
               aria-selected={index === active}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(option)}

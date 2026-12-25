@@ -57,7 +57,7 @@ export function Profile({
   }
   function rename(updated: Account) {
     store.setAccount(updated);
-    store.setTrips((rows = []) =>
+    store.setTrips((rows) =>
       rows.map((row) => ({
         ...row,
         labels: row.labels.map((l) =>

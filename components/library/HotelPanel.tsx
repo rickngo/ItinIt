@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
 import {
@@ -20,6 +20,7 @@ import { savedDetails } from "./activityDetails";
 import { EditProblem } from "./ActivityFields";
 import { type ActivityWindow, HotelLines, windowOf } from "./ActivityLines";
 import { NameHeading } from "./NameHeading";
+import { useSavedFocus } from "./useSavedFocus";
 import { PanelHeader } from "./PanelHeader";
 
 export type SavedPanelProps = {
@@ -60,11 +61,7 @@ export function HotelPanel({
   const stays = trip.stays
     .filter((s) => stayOptions(s).some((o) => o.activityId === id))
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
-  const body = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (focusField === "error" && !invalid)
-      body.current?.querySelector<HTMLElement>(".activity-problem button")?.focus();
-  }, [focusField, invalid]);
+  const body = useSavedFocus({ focusField }, !!invalid);
   return (
     <>
       <PanelHeader

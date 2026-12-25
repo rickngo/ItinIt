@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useId, useState } from "react";
 import type { useDetailsDraft } from "../library/activityDetails";
 import { DetailWindow } from "./DetailLine";
 import { clearMarks, markField } from "./markField";
@@ -37,10 +37,12 @@ export function EntryWindow({
   const [error, setError] = useState(wrong?.error ?? "");
   const errorId = useId();
   const [opened] = useState(wrong);
-  const start = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (opened) markField(start.current?.closest("form"), opened.field, errorId);
-  }, [opened, errorId]);
+  const mark = useCallback(
+    (start: HTMLElement | null) => {
+      if (start) markField(start.closest("form"), opened?.field, errorId);
+    },
+    [opened, errorId],
+  );
   return (
     <DetailWindow
       label={label}
@@ -61,7 +63,7 @@ export function EntryWindow({
         }
       }}
     >
-      {opened && <div ref={start} hidden />}
+      {opened && <div ref={mark} hidden />}
       {children}
     </DetailWindow>
   );

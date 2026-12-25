@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { dateRange, nightsLabel, quoteAmounts, sameDates } from "@/lib/accommodation";
 import { areaLabel, formatDate, stayOptions } from "@/lib/model";
 import type { ActivityDetails } from "../library/activityDetails";
 import { policyLabel } from "../library/ActivityLines";
+import { scrollIntoView } from "../ui/drawn";
 import { useWide } from "../ui/useMedia";
 import type { StayPlan } from "./stayPlan";
 
@@ -29,14 +29,9 @@ export function StayComparison({
 }) {
   const chosen = stay.comparing ? undefined : stay.activityId;
   const wide = useWide();
-  const section = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: "nearest" }));
-    return () => cancelAnimationFrame(frame);
-  }, [wide]);
   if (!wide) return null;
   return createPortal(
-    <section ref={section} className="stay-comparison" aria-label="Compare hotels">
+    <section ref={scrollIntoView} className="stay-comparison" aria-label="Compare hotels">
       <div className="buttons">
         <h3>{dateRange(stay) + " · " + nightsLabel(stay)}</h3>
         {chosen && (

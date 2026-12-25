@@ -1,9 +1,9 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { PanelHeader } from "../library/PanelHeader";
 import { message } from "../ui/message";
-import { focusNewName } from "./pageFocus";
+import { focusNewName, focusVisitField } from "./pageFocus";
 import { cancelDraft, closePanel } from "./usePanelClose";
 import type { Planner } from "./usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
@@ -36,6 +36,10 @@ export function useDraftSave(
     }
   }
   return { busy, error, clearError: () => setError(""), submit };
+}
+
+export function useFirstField() {
+  useEffect(focusVisitField, []);
 }
 
 export function NameForm({ submit, children }: { submit: () => void; children: ReactNode }) {

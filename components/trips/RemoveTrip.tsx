@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
 import { type CloudTrip, deleteTrip, getViewLink, leaveTrip } from "@/lib/cloud";
 import { Dialog } from "../ui/Dialog";
+import { useLoaded } from "../ui/useLoaded";
 import { useTask } from "../ui/useTask";
 
 export function RemoveTrip({
@@ -17,18 +17,12 @@ export function RemoveTrip({
   const { trip, members = [] } = entry;
   const owner = entry.role === "owner";
   // Name everyone who loses access before the button can be used.
-  const [link, setLink] = useState<string | undefined>(owner ? undefined : "");
-  const checking = useTask();
+  const link = useLoaded(() => getViewLink(trip.id), owner);
   const { busy, error, run } = useTask();
-  const problem = checking.error || error;
-  const check = () => checking.run(async () => setLink(await getViewLink(trip.id)));
-  const start = useEffectEvent(check);
-  useEffect(() => {
-    if (owner) void start();
-  }, [owner]);
-  const known = link !== undefined;
+  const problem = link.error || error;
+  const known = !owner || link.value !== undefined;
   const people = members.slice(1).map(({ name, email }) => name + " (" + email + ")");
-  if (link) people.push("Anyone with the view link");
+  if (link.value) people.push("Anyone with the view link");
   const remove = () =>
     run(async () => {
       await (owner ? deleteTrip : leaveTrip)(trip.id);
@@ -72,7 +66,7 @@ export function RemoveTrip({
             Cancel
           </button>
           {!known && problem ? (
-            <button className="primary" onClick={() => void check()}>
+            <button className="primary" onClick={link.again}>
               Try again
             </button>
           ) : (

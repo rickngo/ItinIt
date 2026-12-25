@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useListener } from "../ui/useListener";
 import {
   focusActivity,
   focusBefore,
@@ -34,10 +35,10 @@ export function usePanelFocus({
   useEffect(() => {
     const target = next.current;
     if (!target) return;
-    // A question and disabled journey rows can outlive the next animation frame.
+    /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- What gets the focus is switched off until the save is drawn. */
     if (typeof target === "object" && (busy || panels.active || asking)) return;
-    // Wait for React to re-enable submit after a failed write.
     if (target === "retry" && busy) return;
+    /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
     next.current = null;
     if (typeof target === "object") focusJourney(target.journeyId);
     else if (target === "resume") focusResume();
@@ -46,20 +47,18 @@ export function usePanelFocus({
   }, [panels.active, busy, asking]);
   const beforePanel = useRef<HTMLElement | null>(null);
   const panelWasOpen = useRef(false);
+  useListener("document", "focusin", (event) => {
+    const target = event.target as HTMLElement;
+    if (!target.closest(".activity-panel, dialog, [popover]")) beforePanel.current = target;
+  });
   useEffect(() => {
-    const remember = (event: FocusEvent) => {
-      const target = event.target as HTMLElement;
-      if (!target.closest(".activity-panel, dialog, [popover]")) beforePanel.current = target;
-    };
-    document.addEventListener("focusin", remember);
-    return () => document.removeEventListener("focusin", remember);
-  }, []);
-  useEffect(() => {
+    /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- The panel must be gone before what was behind it can get the focus. */
     if (sideOpen) {
       panelWasOpen.current = true;
       return;
     }
     if (!panelWasOpen.current || busy) return;
+    /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
     panelWasOpen.current = false;
     // Two frames, so that a panel's own choice of focus wins.
     requestAnimationFrame(() => requestAnimationFrame(() => focusBefore(beforePanel.current)));

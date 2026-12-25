@@ -1,11 +1,12 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react";
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/CategoryColors";
 import { ColumnGrip } from "./ColumnGrip";
 import { CollectionHeading } from "../ui/CollectionHeading";
+import { useInView } from "../ui/useInView";
 import { usePreference } from "../ui/usePreference";
 import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
@@ -31,7 +32,8 @@ import {
   matches,
   sortChoices,
 } from "./activityRows";
-import { CollectionRow, type FocusTarget, type InlineEdit } from "./CollectionRow";
+import { CollectionRow, type InlineEdit } from "./CollectionRow";
+import { useRowFocus, useTopAfter, useVisibleSelection } from "./listEffects";
 import { QuickActivity } from "./QuickActivity";
 
 const sizes = {
@@ -86,12 +88,7 @@ export default function ActivityCollection({
   const [editing, setEditing] = useState<InlineEdit>();
   const scroller = useRef<HTMLDivElement>(null);
   const { edits, selected } = actions;
-  // Opening the panel can reflow the list into taller, compact rows.
-  useLayoutEffect(() => {
-    if (!selected) return;
-    const row = scroller.current?.querySelector<HTMLElement>('[data-selected="true"]');
-    if (row?.offsetWidth) row.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selected, view]);
+  useInView(() => scroller.current?.querySelector<HTMLElement>('[data-selected="true"]'), selected, view);
   const { sort: order = "name" } = settings;
   const columnView = usePreference("itinit.columns.activities." + viewer, columnSettings, initialColumns);
   const { widths, hidden } = columnView.value;
@@ -118,9 +115,7 @@ export default function ActivityCollection({
   const [folded, setFolded] = useState(new Set<string>());
   const [searchFolded, setSearchFolded] = useScoped(JSON.stringify([query, settings.filters]), nothing);
   const searching = !!query.trim() || Object.values(settings.filters ?? {}).some((v) => v.length);
-  useLayoutEffect(() => {
-    scroller.current?.scrollTo(0, 0);
-  }, [query, settings.filters]);
+  useTopAfter(scroller, query, settings.filters);
   const collapsed = searching ? searchFolded : folded;
   function fold(keys: string[], close: boolean) {
     const next = new Set(collapsed);
@@ -146,31 +141,9 @@ export default function ActivityCollection({
     (row) => row.a.id,
   );
   const bulkIds = orderIds.filter((id) => matching.has(id));
-  const previousFilter = useRef({ query, filters: settings.filters });
-  useLayoutEffect(() => {
-    const changed =
-      previousFilter.current.query !== query || previousFilter.current.filters !== settings.filters;
-    previousFilter.current = { query, filters: settings.filters };
-    if (!selection.active || selection.review) return;
-    const allowed = new Set(changed ? bulkIds : orderIds);
-    const kept = selection.ids.filter((id) => allowed.has(id));
-    if (kept.length !== selection.ids.length) selection.selectAll(kept);
-  }, [query, settings.filters, selection, orderIds, bulkIds]);
+  useVisibleSelection(selection, { query, filters: settings.filters }, orderIds, bulkIds);
   const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 44px";
-  // A frame can arrive before React mounts the new row or replaces an inline input.
-  const [focus, setFocus] = useState<{ target: FocusTarget }>();
-  const requestFocus = (target: FocusTarget) => setFocus({ target });
-  useLayoutEffect(() => {
-    if (!focus) return;
-    const { target } = focus;
-    const button =
-      target !== "details" &&
-      scroller.current?.querySelector<HTMLButtonElement>(
-        `[data-activity="${CSS.escape(target.row)}"] .activity-title`,
-      );
-    if (button && button.offsetWidth) button.focus();
-    else document.querySelector<HTMLElement>(".activity-panel .detail-box")?.focus();
-  }, [focus]);
+  const requestFocus = useRowFocus(scroller);
   function resize(key: Column, value: number) {
     columnView.save({
       hidden,

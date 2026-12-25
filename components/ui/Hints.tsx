@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 export const hintDelayMs = 300;
 
@@ -18,8 +18,7 @@ function findHint(target: EventTarget | null) {
   return null;
 }
 
-export function Hints() {
-  const box = useRef<HTMLDivElement>(null);
+function useHints(box: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const hint = box.current;
     if (!hint?.showPopover) return;
@@ -86,6 +85,11 @@ export function Hints() {
       document.removeEventListener("focusin", focus);
       for (const type of away) window.removeEventListener(type, hide, true);
     };
-  }, []);
+  }, [box]);
+}
+
+export function Hints() {
+  const box = useRef<HTMLDivElement>(null);
+  useHints(box);
   return <div ref={box} popover="manual" className="hint" aria-hidden="true" />;
 }

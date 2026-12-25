@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useMemo, useRef } from "react";
 import { ArrowRightLeft, CalendarDays, Clock3, GripVertical, Search, Ticket } from "lucide-react";
 import {
   differentTicketTime,
@@ -17,6 +17,8 @@ import { BookingMark } from "../ui/BookingMark";
 import { CollectionHeading, SidebarHeading } from "../ui/CollectionHeading";
 import { startDraftDrag } from "../agenda/agendaDrag";
 import { useSidebarDrag } from "../agenda/useSidebarDrag";
+import { useInView } from "../ui/useInView";
+import { type Memory, useMemory } from "../ui/memory";
 import { categoryColor, colorStyle, type Palette } from "../ui/CategoryColors";
 import { ItemIcon } from "../ui/ItemIcon";
 
@@ -130,6 +132,8 @@ function JourneySummary({ rows }: { rows: Row[] }) {
   );
 }
 
+const noSearch = { query: "" };
+
 export default function Transport({
   trip,
   person,
@@ -153,9 +157,9 @@ export default function Transport({
   selected?: string;
   onAdd: () => void;
   onOpen: (journey: Journey) => void;
-  searches: Map<string, string>;
+  searches: Memory<{ query: string }>;
 }) {
-  const [query, search] = useState(searches.get(trip.id) ?? "");
+  const [{ query }, search] = useMemory(searches, trip.id, noSearch);
   const rows = useMemo(
     () =>
       journeysFor(trip, person)
@@ -178,14 +182,12 @@ export default function Transport({
         placeholder={full ? "Search routes or modes" : "Search transport"}
         value={query}
         onChange={(e) => {
-          search(e.target.value);
-          searches.set(trip.id, e.target.value);
+          search({ query: e.target.value });
         }}
         onKeyDown={(e) => {
           if (e.key !== "Escape" || !query) return;
           e.preventDefault();
-          search("");
-          searches.set(trip.id, "");
+          search({ query: "" });
         }}
       />
     </label>
@@ -422,11 +424,9 @@ export function JourneyList({
   disabled: boolean;
   onOpen: (journey: Journey) => void;
 }) {
-  const current = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    current.current?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
   const sidebarDrag = useSidebarDrag("journey");
+  const current = useRef<HTMLButtonElement>(null);
+  useInView(() => current.current, selected);
   const zones = full && journeyZones(rows).size > 1;
   return (
     <ol aria-label="Transport" className={full ? "leg-list" : "idea-list view-list"}>

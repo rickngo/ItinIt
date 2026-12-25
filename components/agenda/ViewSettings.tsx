@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, CircleQuestionMark, Settings, X } fro
 import { formatTime, timeMinutes } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import type { Palette } from "../ui/CategoryColors";
-import { scrollIntoView } from "../ui/scrollIntoView";
+import { scrollIntoView } from "../ui/drawn";
 import { timeString } from "../ui/items";
 import { CardSample, cardSettings, type CardSettings } from "./AgendaCard";
 import { type AgendaSettings, type Controls, densities, zooms } from "./AgendaSettings";

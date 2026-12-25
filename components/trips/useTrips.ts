@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type Account,
   cloudConfigured,
@@ -12,6 +12,7 @@ import {
 import type { AccountSettings } from "@/lib/accountSettings";
 import { eraseOffline, type OfflineCopy, readOffline } from "@/lib/offline";
 import { message } from "../ui/message";
+import { useListener } from "../ui/useListener";
 import { usePhotos } from "./usePhotos";
 
 export type TripsStore = ReturnType<typeof useTrips>;
@@ -33,7 +34,7 @@ function adopt(current: CloudTrip[], rows: CloudTrip[]) {
 
 export function useTrips() {
   const [account, setAccount] = useState<Account | null>(null);
-  const [trips, setTrips] = useState<CloudTrip[]>();
+  const [trips, showTrips] = useState<CloudTrip[]>();
   const [unreadable, setUnreadable] = useState<DamagedTrip[]>([]);
   const [offline, setOffline] = useState<OfflineCopy | null>(null);
   const [error, setError] = useState("");
@@ -43,10 +44,12 @@ export function useTrips() {
   const [interestSignal, setInterestSignal] = useState(0);
   const [photoSignal, setPhotoSignal] = useState(0);
   const photos = usePhotos(account?.id, trips, photoSignal);
+  // What the server is known to have, also between two draws.
   const known = useRef<CloudTrip[]>([]);
-  useLayoutEffect(() => {
-    known.current = trips ?? [];
-  }, [trips]);
+  const setTrips = useCallback((change: CloudTrip[] | ((current: CloudTrip[]) => CloudTrip[])) => {
+    known.current = typeof change === "function" ? change(known.current) : change;
+    showTrips(known.current);
+  }, []);
 
   const lock = useRef(false);
   const writes = useRef(0);
@@ -108,7 +111,7 @@ export function useTrips() {
       .finally(() => {
         if (waiting) window.clearTimeout(waiting);
       });
-  }, []);
+  }, [setTrips]);
 
   useEffect(() => {
     if (!cloudConfigured) return;
@@ -119,7 +122,7 @@ export function useTrips() {
       setAccount(null);
       setTrips([]);
     });
-  }, [open]);
+  }, [open, setTrips]);
 
   const accountId = account?.id;
   useEffect(() => {
@@ -143,34 +146,26 @@ export function useTrips() {
         setPhotoSignal((n) => n + 1);
       },
     );
-    const returned = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    window.addEventListener("focus", returned);
-    window.addEventListener("online", returned);
-    document.addEventListener("visibilitychange", returned);
     return () => {
       stop();
       wanted.current = false;
       wake.current?.();
-      window.removeEventListener("focus", returned);
-      window.removeEventListener("online", returned);
-      document.removeEventListener("visibilitychange", returned);
     };
   }, [accountId, refresh]);
+  const returned = () => {
+    if (document.visibilityState === "visible") void refresh();
+  };
+  useListener("window", ["focus", "online"], returned, { active: !!accountId });
+  useListener("document", "visibilitychange", returned, { active: !!accountId });
 
   useEffect(() => {
     if (!offline) return;
-    const retry = () => void open();
-    window.addEventListener("online", retry);
     const timer = window.setInterval(() => {
-      if (navigator.onLine) retry();
+      if (navigator.onLine) void open();
     }, 30_000);
-    return () => {
-      window.removeEventListener("online", retry);
-      window.clearInterval(timer);
-    };
+    return () => window.clearInterval(timer);
   }, [offline, open]);
+  useListener("window", "online", () => void open(), { active: !!offline });
 
   return {
     account,
@@ -212,7 +207,7 @@ export function useTrips() {
       if (wanted.current) void refresh();
     },
     apply: (rows: CloudTrip[]) => {
-      setTrips((current) => adopt(current ?? [], rows));
+      setTrips((current) => adopt(current, rows));
       setLoadedAt(Date.now());
       // While the waiting list is shown, a newer one can arrive. That one waits for its own turn.
       // A list that was asked for just now, as after joining a trip, replaces whatever waits.

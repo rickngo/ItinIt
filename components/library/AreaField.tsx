@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import { leavesSubRegion, regionNames, subRegionNames, type Trip } from "@/lib/model";
 import { SuggestField } from "../ui/SuggestField";
 
@@ -35,18 +35,11 @@ export function AreaField({
     before.current = name;
     onChange({ region: name, ...(leaves ? { subRegion: "" } : {}) }, true);
   }
-  // A field that disappears, as when its panel closes, is never left.
-  const finish = useEffectEvent(() => {
+  const finish = () => {
     if (typing) complete(value);
-  });
-  useEffect(() => () => finish(), []);
+  };
   return (
-    <div
-      className="area-field"
-      onKeyDown={(event) => {
-        if (typing && (event.key === "Enter" || event.key === "Tab")) complete(value);
-      }}
-    >
+    <div className="area-field">
       <SuggestField
         {...props}
         dropdown
@@ -60,9 +53,8 @@ export function AreaField({
         onOpen={() => {
           if (!typing) before.current = region;
         }}
-        onLeave={() => {
-          if (typing) complete(value);
-        }}
+        onLeave={finish}
+        onEnter={finish}
         onType={(name) => {
           setTyping(true);
           onChange({ [field]: name }, false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
 import { agendaItems, type AgendaItem, isPlacedActivity, type StayItem } from "@/lib/model";
@@ -9,12 +9,16 @@ import { useAgendaSettings } from "../agenda/AgendaSettings";
 import type { LibraryMemory } from "../library/Library";
 import { useSelection } from "../selection/selection";
 import { useActivityEdits } from "../library/useActivityEdits";
+import { createMemory } from "../ui/memory";
+import { useListener } from "../ui/useListener";
 import { useOnline } from "../ui/useOnline";
+import { usePageTitle } from "../ui/usePageTitle";
+import { useScoped } from "../ui/useScoped";
 import { useTravelerChanges } from "../travelers/useTravelerChanges";
 import type { TripsStore } from "../trips/useTrips";
 import { useAppearance } from "./Appearance";
-import { usePersonalHistory } from "./Recovery";
-import type { Overlay } from "./overlay";
+import { type Decision, usePersonalHistory } from "./Recovery";
+import { useOverlay } from "./useOverlay";
 import { panelOpeners } from "./panelOpeners";
 import { useActivityActions } from "./useActivityActions";
 import { useDrafts } from "./useDrafts";
@@ -44,19 +48,19 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const queue = useSaveQueue(store);
   const { busy, writing } = queue;
   const online = useOnline();
-  const [overlay, open] = useState<Overlay | null>(null);
   const notices = useNotices(store.unreadable);
   const { setError, setResult } = notices;
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0]!;
   const trip = queue.shown(cloudEntry.trip);
-  const [reveal, setReveal] = useState<{ day: string; entry?: string; region?: string }>();
   const historyKey = account.id + "/" + trip.id;
+  const { overlay, open, deferral } = useOverlay(cloudEntry, historyKey);
+  const [reveal, setReveal] = useState<{ day: string; entry?: string; region?: string }>();
   const history = usePersonalHistory(historyKey);
-  const [recoveryFailed, setRecoveryFailed] = useState(false);
+  const recoveryDecision = useScoped<Decision | undefined>(historyKey, undefined);
   const panels = useVisitPanels(trip.id);
   const { panel } = panels;
-  const [libraryMemory] = useState(() => new Map<string, LibraryMemory>());
+  const [libraryMemory] = useState(createMemory<LibraryMemory>);
   function jump(day: string, entry?: string, region?: string) {
     workspace.focus(day);
     setReveal({ day, entry, region });
@@ -79,24 +83,18 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     person: travelerId,
     owner: cloudEntry.clockTraveler ?? (cloudEntry.role === "owner" ? cloudEntry.access.selfId : undefined),
   });
-  const workspace = useWorkspace("itinit.workspace." + account.id + "." + trip.id);
+  const workspace = useWorkspace(
+    "itinit.workspace." + account.id + "." + trip.id,
+    compact ? agenda.now?.day : undefined,
+  );
   const group = useSelection(trip, () => {
     panels.switchTo();
     agenda.setPanel(undefined);
     setResult("");
   });
-  const [journeySearches] = useState(() => new Map<string, string>());
+  const [journeySearches] = useState(createMemory<{ query: string }>);
   const focusDay = workspace.day;
   const workingDay = focusDay >= trip.startDate && focusDay <= trip.endDate ? focusDay : trip.startDate;
-
-  const today = compact ? agenda.now?.day : undefined;
-  const opened = useRef("");
-  const openToday = useEffectEvent((day: string) => jump(day));
-  useEffect(() => {
-    if (!today || opened.current === trip.id) return;
-    opened.current = trip.id;
-    openToday(today);
-  }, [today, trip.id]);
 
   function switchProfile(id: string) {
     group.cancel();
@@ -124,10 +122,8 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { persist, asking } = saves;
   const travelers = useTravelerChanges({
     trip,
-    cloudEntry,
-    historyKey,
     travelerId,
-    overlay,
+    deferral,
     open,
     saves,
     switchProfile,
@@ -257,12 +253,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     edits.hasPending ||
     panels.sessions.some((s) => s.dirty) ||
     anyEntry;
-  useEffect(() => {
-    if (!unsavedAnywhere) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsavedAnywhere]);
+  useListener("window", "beforeunload", (event) => event.preventDefault(), { active: unsavedAnywhere });
   const inUse =
     writing ||
     entered ||
@@ -292,7 +283,9 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setResult,
   });
   useBackButton({ trip: selection, section: tab }, (next) => {
-    // Like a click, Back doesn't reach behind a dialog. It closes one that holds no answers.
+    // Like a click, Back leaves the field somebody is typing in and doesn't reach behind a dialog.
+    // It closes a dialog that holds no answers.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     if (typing) return false;
     if (overlay || asking || group.review || editingColors) {
       if (overlay && ["trips", "legend", "share"].includes(overlay.kind) && !editingColors) open(null);
@@ -306,11 +299,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     }
     return true;
   });
-  useEffect(() => {
-    const before = document.title;
-    document.title = [trip.title, sectionNames[tab], "ItinIt"].filter(Boolean).join(" · ");
-    return () => void (document.title = before);
-  }, [trip.title, tab]);
+  usePageTitle([trip.title, sectionNames[tab], "ItinIt"].filter(Boolean).join(" · "));
   const editing =
     group.review ||
     editingColors ||
@@ -341,6 +330,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     ...colors,
     ...saves,
     ...travelers,
+    choiceDeferred: cloudEntry.access.prompt && deferral.value !== null,
     ...openers,
     ...visits,
     ...drafts,
@@ -388,8 +378,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setComparison,
     libraryMemory,
     journeySearches,
-    recoveryFailed,
-    setRecoveryFailed,
+    recoveryDecision,
     online,
     busy,
     disabled,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { formatDate, journeysFor, transportLeg, type Trip } from "@/lib/model";
 import { saveJourney } from "@/lib/planning";
 import { NameHeading } from "../library/NameHeading";
@@ -10,8 +10,7 @@ import { homeRoute, journeyName, type LegDraft, newLeg, routeName } from "../tra
 import { windowFor } from "../transport/JourneyWindows";
 import type { JourneyWindowName } from "../transport/useLegDraft";
 import { useOpenWindow } from "../ui/DetailLine";
-import { focusVisitField } from "./pageFocus";
-import { DraftPanel, type DraftPanelProps, useDraftSave } from "./DraftPanel";
+import { DraftPanel, type DraftPanelProps, useDraftSave, useFirstField } from "./DraftPanel";
 
 export function NewJourneyPanel(props: DraftPanelProps) {
   const { planner, editor } = props;
@@ -26,7 +25,7 @@ export function NewJourneyPanel(props: DraftPanelProps) {
   const { busy } = form;
   const one = legs.length > 1 ? legs.find((l) => l.id === part) : legs[0]!;
   const name = one ? routeName(one) || "New transport" : journeyName(legs);
-  useEffect(focusVisitField, []);
+  useFirstField();
 
   function change(next: LegDraft[]) {
     setLegs(next);

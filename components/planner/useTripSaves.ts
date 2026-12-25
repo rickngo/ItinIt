@@ -106,7 +106,7 @@ export function useTripSaves({
         // Keep the plan on screen when the server agrees, so that nothing is drawn again.
         if (plan && sameTrip(plan, saved.trip)) saved.trip = plan;
         store.wrote(saved);
-        store.setTrips((prev = []) => [saved, ...prev.filter((c) => c.trip.id !== next.id)]);
+        store.setTrips((prev) => [saved, ...prev.filter((c) => c.trip.id !== next.id)]);
         return saved;
       } catch (e) {
         if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) {

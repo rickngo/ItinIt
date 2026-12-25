@@ -1,7 +1,14 @@
 "use client";
 
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { X } from "lucide-react";
+
+function openDialog(dialog: HTMLDialogElement | null) {
+  if (!dialog) return;
+  dialog.showModal();
+  dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+  return () => dialog.close();
+}
 
 export function Dialog({
   title,
@@ -14,17 +21,8 @@ export function Dialog({
   headerActions?: ReactNode;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const backdropPressed = useRef(false);
   const heading = useId();
-
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    element.showModal();
-    element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => element.close();
-  }, []);
 
   function outsideDialog(event: {
     target: EventTarget;
@@ -40,7 +38,7 @@ export function Dialog({
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape and the close button do the same.
     <dialog
-      ref={dialog}
+      ref={openDialog}
       className="dialog"
       aria-labelledby={heading}
       onCancel={(event) => {

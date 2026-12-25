@@ -1,21 +1,24 @@
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { isCalendarDate } from "@/lib/model";
 import type { LibrarySection } from "../library/Library";
 import { usePhone } from "../ui/useMedia";
+import { useScoped } from "../ui/useScoped";
 import { useStored } from "../ui/useStored";
 import { libraryWidth, navigation, railWidth, timeGutter } from "./workspaceLayout";
 
+function watchPage(changed: () => void) {
+  const observer = new ResizeObserver(changed);
+  observer.observe(document.documentElement);
+  return () => observer.disconnect();
+}
+
 export function useWorkspaceLayout() {
   const phone = usePhone();
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const page = document.documentElement;
-    const measure = () => setWidth(page.clientWidth);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(page);
-    return () => observer.disconnect();
-  }, []);
+  const width = useSyncExternalStore(
+    watchPage,
+    () => document.documentElement.clientWidth,
+    () => 0,
+  );
   return {
     navigation: navigation(width, phone),
     style: {
@@ -50,8 +53,10 @@ function read(value: string | null): Preferences {
   };
 }
 
-export function useWorkspace(key: string) {
+/** A phone opens each trip on today, while it lasts. After that, and elsewhere, on the last day shown. */
+export function useWorkspace(key: string, today?: string) {
   const stored = useStored(key);
+  const [opening, moveOn] = useScoped(key, today);
   const current = useMemo(() => read(stored.value), [stored.value]);
   const change = (update: (current: Preferences) => Partial<Preferences>) =>
     stored.save((value) => {
@@ -60,10 +65,13 @@ export function useWorkspace(key: string) {
     });
 
   return {
-    day: current.day,
+    day: opening ?? current.day,
     section: current.section,
     open: !current.collapsed,
-    focus: (day: string) => void change(() => ({ day })),
+    focus: (day: string) => {
+      moveOn(undefined);
+      change(() => ({ day }));
+    },
     select: (section: LibraryType) => void change(() => ({ section })),
     toggle: () => void change(({ collapsed }) => ({ collapsed: !collapsed })),
   };

@@ -40,6 +40,15 @@ export function JoinedTrip({
   );
 }
 
+/** A button that was switched off while it saved has lost the focus. */
+function useRetryFocus(failed: boolean) {
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (failed && document.activeElement === document.body) button.current?.focus();
+  }, [failed]);
+  return button;
+}
+
 export function AccountLinks({
   entry,
   busy,
@@ -57,10 +66,7 @@ export function AccountLinks({
 }) {
   const [personId, selectPerson] = useState("");
   const [accountId, selectAccount] = useState("");
-  const confirm = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    if (error && !busy && document.activeElement === document.body) confirm.current?.focus();
-  }, [error, busy]);
+  const confirm = useRetryFocus(!!error && !busy);
   const profiles = entry.trip.travelers;
   const members = entry.members ?? [];
   const person = profiles.find((p) => p.id === personId);

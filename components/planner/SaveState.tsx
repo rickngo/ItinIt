@@ -15,11 +15,11 @@ export function SaveState({ planner }: { planner: Planner }) {
     online,
     overlay,
     panels,
-    recoveryFailed,
+    recoveryDecision: [decision],
     saving,
   } = planner;
   const unsent =
-    recoveryFailed ||
+    decision?.error ||
     group.review?.error ||
     entry?.error ||
     edits.drafts.some((draft) => draft.error) ||

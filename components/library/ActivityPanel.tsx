@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { CalendarPlus, CalendarSearch } from "lucide-react";
 import { formatDate, isPlacedActivity } from "@/lib/model";
 import { BookingMark } from "../ui/BookingMark";
@@ -19,6 +19,7 @@ import {
 import { bookedActivity, mismatchedActivity, placedActivityIds, placementTime } from "./activityRows";
 import type { SavedPanelProps } from "./HotelPanel";
 import { NameHeading } from "./NameHeading";
+import { useSavedFocus } from "./useSavedFocus";
 import { PanelHeader } from "./PanelHeader";
 
 export default function ActivityPanel({
@@ -47,12 +48,7 @@ export default function ActivityPanel({
     .filter(isPlacedActivity)
     .filter((v) => placedActivityIds(v).includes(id))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  const body = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (focusVisits) body.current?.querySelector<HTMLElement>(".detail-entry")?.focus();
-    if (focusField === "error" && !invalid)
-      body.current?.querySelector<HTMLElement>(".activity-problem button")?.focus();
-  }, [focusVisits, focusField, invalid]);
+  const body = useSavedFocus({ focusField, focusVisits }, !!invalid);
   return (
     <>
       <PanelHeader

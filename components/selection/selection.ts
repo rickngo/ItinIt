@@ -1,15 +1,25 @@
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, useEffect, useState } from "react";
 import type { Trip } from "@/lib/model";
 import type { GroupAction } from "@/lib/planning";
+import { useEscape } from "../ui/useListener";
 
 export type Task = GroupAction["kind"] | "edit";
 export type Selection = ReturnType<typeof useSelection>;
+
+/** Gives the focus back once React has removed the review dialog. */
+function useFocusAfter(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    return () => {
+      if (document.activeElement !== document.body) return;
+      document
+        .querySelector<HTMLButtonElement>(
+          ".collection-view .select-plans, .itinerary:not([hidden]) .select-plans",
+        )
+        ?.focus();
+    };
+  }, [active]);
+}
 
 export function useSelection(trip: Trip, start: () => void) {
   const [chosen, setChosen] = useState<string[]>();
@@ -17,38 +27,14 @@ export function useSelection(trip: Trip, start: () => void) {
   const [review, setReview] = useState<{ task: Task; base: Trip; error?: string; conflict?: boolean }>();
   const active = !!chosen;
   const ids = chosen ?? [];
-  // Wait for React to remove the review dialog before handing focus back.
-  const wasActive = useRef(active);
-  useEffect(() => {
-    if (wasActive.current && !active && document.activeElement === document.body) {
-      document
-        .querySelector<HTMLButtonElement>(
-          ".collection-view .select-plans, .itinerary:not([hidden]) .select-plans",
-        )
-        ?.focus();
-    }
-    wasActive.current = active;
-  }, [active]);
+  useFocusAfter(active);
 
   function cancel() {
     setChosen(undefined);
     setAnchor(undefined);
     setReview(undefined);
   }
-  useEffect(() => {
-    if (!active || review) return;
-    function escape(event: KeyboardEvent) {
-      if (
-        event.key !== "Escape" ||
-        event.defaultPrevented ||
-        document.querySelector("dialog[open], .ag-suggestions")
-      )
-        return;
-      cancel();
-    }
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [active, review]);
+  useEscape(cancel, active && !review, "window");
   function begin() {
     start();
     setAnchor(undefined);

@@ -39,10 +39,13 @@ export function useOutsidePress(
   );
 }
 
-/** Escape reaches a dialog, menu or window in front of the page first. */
-export function useEscape(close: () => void, active = true) {
+/**
+ * Escape reaches a dialog, menu or window in front of the page first, then what is open on the
+ * page (`document`), and last what fills it, such as the side panel (`window`).
+ */
+export function useEscape(close: () => void, active: boolean, target: "document" | "window" = "document") {
   useListener(
-    "document",
+    target,
     "keydown",
     (event) => {
       if (event.key !== "Escape" || event.defaultPrevented || windowInFront()) return;

@@ -1,7 +1,8 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import { askedPlace, type Place, setAddress } from "@/lib/address";
 import { keepStored, readStored } from "@/lib/storage";
+import { useListener } from "../ui/useListener";
 
 const lastTrip = "itinit.active";
 
@@ -30,15 +31,10 @@ export function usePlace(cloud: CloudTrip[]) {
 }
 
 export function useBackButton(place: Place, arrive: (next: Place) => boolean) {
-  const moved = useEffectEvent(() => {
+  // Next.js hears Back first and can draw the page again before this does. A listener that
+  // was replaced by then would never be called, and this one stays the same.
+  useListener("window", "popstate", () => {
     const next = askedPlace();
     if (!next || !arrive(next)) setAddress(place);
   });
-  // Next.js hears Back first and can draw the page again before this does. A listener that
-  // was replaced by then would never be called, so it stays the same one.
-  useEffect(() => {
-    const listen = () => moved();
-    window.addEventListener("popstate", listen);
-    return () => window.removeEventListener("popstate", listen);
-  }, []);
 }

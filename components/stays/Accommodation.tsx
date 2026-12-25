@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import {
   daysBetween,
@@ -13,6 +13,7 @@ import {
 import { coverage, type Dates, stayWord } from "@/lib/accommodation";
 import { CollectionHeading } from "../ui/CollectionHeading";
 import { usePhone } from "../ui/useMedia";
+import { useResize } from "../ui/useResize";
 import { type Night, NightCell, type NightDrag } from "./NightCell";
 import { CheckOuts, stayTitle } from "./NightCopy";
 import { StayRows } from "./StayRows";
@@ -31,6 +32,9 @@ function segments(week: Night[]) {
       }));
   });
 }
+
+/** Narrower than this breaks words apart. */
+const narrowestNight = 104;
 
 export function Accommodation({
   trip,
@@ -65,20 +69,13 @@ export function Accommodation({
   const phone = usePhone();
   const strip = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(7);
-  useLayoutEffect(() => {
-    if (!strip.current) return;
-    const element = strip.current;
-    function measure() {
-      const width = element.clientWidth;
-      // A night narrower than this breaks words apart.
-      if (width) setColumns(Math.max(1, Math.min(7, Math.floor(width / 104))));
-    }
-    // Settle the new week layout before returning focus from a closing editor.
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [selected, phone]);
+  useResize(
+    strip,
+    ({ clientWidth }) => {
+      if (clientWidth) setColumns(Math.max(1, Math.min(7, Math.floor(clientWidth / narrowestNight))));
+    },
+    (selected ?? "") + phone,
+  );
   const nightsByDay = new Map(nights.map((n) => [n.day, n]));
   const [lastGap, setLastGap] = useState("");
   const gaps = nights.filter((n) => n.status === "Needs accommodation");

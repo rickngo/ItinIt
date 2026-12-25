@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Redo2, Undo2 } from "lucide-react";
 import { CloudConflictError } from "@/lib/cloud";
 import { EditConflict, type PersonalEdit, reverseEdit } from "@/lib/planning";
@@ -11,6 +11,7 @@ import { useScoped } from "../ui/useScoped";
 import type { Planner } from "./usePlanner";
 import { EarlierEditError } from "./useSaveQueue";
 import { dialogInFront } from "../ui/openWindows";
+import { useListener } from "../ui/useListener";
 
 type Direction = "Undo" | "Redo";
 type History = Record<Direction, PersonalEdit[]>;
@@ -49,7 +50,7 @@ export function usePersonalHistory(key: string) {
   return { history, record, finish, snapshot };
 }
 
-type Decision = { base: Trip; direction: Direction; next: Trip; review: Review; error?: string };
+export type Decision = { base: Trip; direction: Direction; next: Trip; review: Review; error?: string };
 export function useRecovery(planner: Planner) {
   const {
     agenda,
@@ -65,7 +66,7 @@ export function useRecovery(planner: Planner) {
     panels,
     persist,
     selected,
-    setRecoveryFailed,
+    recoveryDecision: [decision, show],
     setResult,
     trip,
   } = planner;
@@ -78,11 +79,7 @@ export function useRecovery(planner: Planner) {
     !!asking ||
     editingColors ||
     agenda.review;
-  const [decision, show] = useScoped<Decision | undefined>(historyKey, undefined);
   const [conflict, block] = useScoped<Direction | undefined>(historyKey, undefined);
-  useEffect(() => {
-    setRecoveryFailed(!!decision?.error);
-  }, [setRecoveryFailed, decision?.error]);
   async function save(next: Trip, notice: string, base: Trip, afterShown: () => void) {
     await persist(next, false, base, {
       recovery: true,
@@ -133,27 +130,22 @@ export function useRecovery(planner: Planner) {
       block(direction);
     }
   }
-  // Before the paint, so that a key pressed as the buttons turn on is not lost.
-  useLayoutEffect(() => {
-    function shortcut(e: KeyboardEvent) {
-      if (
-        e.defaultPrevented ||
-        e.isComposing ||
-        e.altKey ||
-        !(e.ctrlKey || e.metaKey) ||
-        !(e.target instanceof HTMLElement) ||
-        e.target.isContentEditable ||
-        e.target.closest("input,textarea,select,[role=textbox]") ||
-        dialogInFront()
-      )
-        return;
-      const key = e.key.toLowerCase();
-      if (key !== "z" && !(key === "y" && e.ctrlKey)) return;
-      e.preventDefault();
-      if (!e.repeat) perform(key === "y" || e.shiftKey ? "Redo" : "Undo");
-    }
-    document.addEventListener("keydown", shortcut);
-    return () => document.removeEventListener("keydown", shortcut);
+  useListener("document", "keydown", (e) => {
+    if (
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.altKey ||
+      !(e.ctrlKey || e.metaKey) ||
+      !(e.target instanceof HTMLElement) ||
+      e.target.isContentEditable ||
+      e.target.closest("input,textarea,select,[role=textbox]") ||
+      dialogInFront()
+    )
+      return;
+    const key = e.key.toLowerCase();
+    if (key !== "z" && !(key === "y" && e.ctrlKey)) return;
+    e.preventDefault();
+    if (!e.repeat) perform(key === "y" || e.shiftKey ? "Redo" : "Undo");
   });
   return { label, perform, commit, disabled, decision, show, conflict, block, finish };
 }

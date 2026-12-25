@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
+import { useWaitingTrips } from "../trips/useWaitingTrips";
 import type { Account, CloudTrip } from "@/lib/cloud";
 import type { Trip } from "@/lib/model";
 import { eraseOffline, keepOffline } from "@/lib/offline";
@@ -7,6 +8,19 @@ import type { ActivityEdits } from "../library/useActivityEdits";
 import { useQuiet } from "../ui/useQuiet";
 import type { TripsStore } from "../trips/useTrips";
 import { useVisitPanels } from "./useVisitPanels";
+
+/** Tells what the trip was before, except for a form's own save, which ends with closing it. */
+function useTripChange(trip: Trip, saving: boolean, changed: (before: Trip) => void) {
+  const shown = useRef(trip);
+  const tell = useEffectEvent(changed);
+  useEffect(() => {
+    const before = shown.current;
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The trip can also change on the server.
+    if (saving || before === trip) return;
+    shown.current = trip;
+    tell(before);
+  }, [trip, saving]);
+}
 
 export function useIncomingTrips({
   store,
@@ -45,35 +59,27 @@ export function useIncomingTrips({
   const quiet = useQuiet(!!incoming);
   const gone = !!incoming && !incoming.some((c) => c.trip.id === trip.id);
   // A draft for a trip that is gone stays readable until it is discarded.
-  const held = inUse || (gone && unsaved);
-  useEffect(() => {
-    if (!incoming || held || !quiet()) return;
+  const waits = inUse || (gone && unsaved) || !quiet;
+  useWaitingTrips(incoming, waits, (rows) => {
     if (gone) {
       const title = trip.title;
       edits.forget(trip.id);
       panels.forget(trip.id);
       open(null);
-      if (incoming[0]) {
-        openTrip(incoming[0].trip.id);
+      if (rows[0]) {
+        openTrip(rows[0].trip.id);
         setResult("“" + title + "” was deleted or is no longer shared with you");
       } else eraseOffline();
     } else {
-      const added = incoming.find(
-        (c) => c.role === "editor" && !cloud.some((old) => old.trip.id === c.trip.id),
-      );
+      const added = rows.find((c) => c.role === "editor" && !cloud.some((old) => old.trip.id === c.trip.id));
       if (added) setResult("“" + added.trip.title + "” is now in My trips");
     }
-    store.apply(incoming);
+    store.apply(rows);
   });
   // An untouched panel follows the plan it shows. Leave it alone once a field is in use.
-  const shown = useRef(trip);
-  useEffect(() => {
-    // A form's own save ends with closing it.
-    if (busy) return;
-    const before = shown.current;
-    shown.current = trip;
+  useTripChange(trip, busy, (before) => {
     const panel = panels.active;
-    if (before === trip || before.id !== trip.id || !panel || panel.dirty || panel.fresh) return;
+    if (before.id !== trip.id || !panel || panel.dirty || panel.fresh) return;
     const { id } = panel.initial;
     if (sameRecord(before, trip, id)) return;
     if (!hasRecord(trip, id)) return panels.discard(panel);

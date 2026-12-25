@@ -1,5 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
-import { windowInFront } from "../ui/openWindows";
+import { useEscape } from "../ui/useListener";
 import type { Planner } from "./usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
@@ -24,13 +23,5 @@ export function closePanel(planner: Planner) {
 }
 
 export function usePanelEscape(planner: Planner) {
-  const escape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.defaultPrevented) return;
-    if (planner.sideOpen && !planner.group.active && !windowInFront()) closePanel(planner);
-  });
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => escape(event);
-    window.addEventListener("keydown", listen);
-    return () => window.removeEventListener("keydown", listen);
-  }, []);
+  useEscape(() => closePanel(planner), planner.sideOpen && !planner.group.active, "window");
 }

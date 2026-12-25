@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef } from "react";
 import { Search } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
 import {
@@ -17,6 +17,7 @@ import { subcategories } from "../ui/itemIcons";
 import { JourneyList, journeyRow } from "../transport/Transport";
 import { type FacetList, FilterMenu } from "../ui/FilterMenu";
 import { LayoutToggle } from "../ui/ViewMenu";
+import { type Memory, useMemory } from "../ui/memory";
 import { SortMenu } from "../ui/ListMenus";
 import ActivityCollection from "./ActivityCollection";
 import type { ActivityActions } from "./activityActions";
@@ -32,13 +33,23 @@ import { QuickActivity } from "./QuickActivity";
 export type LibrarySection = "activity" | "hotel" | "transport";
 
 export type LibraryMemory = {
-  activities?: ActivityView;
-  hotelOrder?: HotelOrder;
-  hotelsDescending?: boolean;
+  activities: ActivityView;
+  hotelOrder: HotelOrder;
+  hotelsDescending: boolean;
   query: string;
   hotels: HotelFilters;
   view: "list" | "cards";
   sortOrder: "az" | "za";
+};
+
+const initial: LibraryMemory = {
+  activities: {},
+  hotelOrder: "saved",
+  hotelsDescending: false,
+  query: "",
+  hotels: { region: [], category: [] },
+  view: "list",
+  sortOrder: "az",
 };
 
 const sectionTitles = {
@@ -82,7 +93,7 @@ export default function Library({
   onCompareHotels: (ids: string[]) => void;
   onAddStay: (id?: string) => void;
   travelerId: string;
-  memory: Map<string, LibraryMemory>;
+  memory: Memory<LibraryMemory>;
   interestByActivity: Map<string, ActivityInterest[]>;
   viewer: string;
   onToggleInterest: (id: string) => void;
@@ -96,26 +107,18 @@ export default function Library({
   full?: boolean;
 }) {
   const memoryKey = trip.id + "/" + (mixed ? "all" : section);
-  const previous = memory.get(memoryKey);
-  const [query, search] = useState(previous?.query || ""),
-    [hotelFilters, chooseHotels] = useState(previous?.hotels ?? { region: [], category: [] });
+  const [remembered, remember] = useMemory(memory, memoryKey, initial);
+  const {
+    query,
+    hotels: hotelFilters,
+    activities,
+    view,
+    hotelOrder,
+    hotelsDescending,
+    sortOrder,
+  } = remembered;
+  const search = (query: string) => remember({ query });
   const creating = section === "activity" && !!actions.entry;
-  const [activities, setActivities] = useState<ActivityView>(previous?.activities ?? {});
-  const [view, setView] = useState<"list" | "cards">(previous?.view || "list");
-  const [hotelOrder, setHotelOrder] = useState<HotelOrder>(previous?.hotelOrder ?? "saved");
-  const [hotelsDescending, setHotelsDescending] = useState(previous?.hotelsDescending ?? false);
-  const [sortOrder, setSortOrder] = useState<"az" | "za">(previous?.sortOrder || "az");
-  useEffect(() => {
-    memory.set(memoryKey, {
-      query,
-      hotels: hotelFilters,
-      view,
-      sortOrder,
-      hotelOrder,
-      hotelsDescending,
-      activities,
-    });
-  }, [memory, memoryKey, query, hotelFilters, view, sortOrder, hotelOrder, hotelsDescending, activities]);
   const createButton = useRef<HTMLButtonElement>(null);
   const groupActivities = section === "activity";
   const sidebarTitle = section === "hotel" ? "Stays" : "Activities";
@@ -186,13 +189,15 @@ export default function Library({
       />
     </label>
   );
-  const layoutToggle = <LayoutToggle view={view} change={setView} />;
+  const layoutToggle = <LayoutToggle view={view} change={(view) => remember({ view })} />;
   const toggle = (key: keyof HotelFilters) => (value: string) =>
-    chooseHotels({
-      ...hotelFilters,
-      [key]: hotelFilters[key].includes(value)
-        ? hotelFilters[key].filter((v) => v !== value)
-        : [...hotelFilters[key], value],
+    remember({
+      hotels: {
+        ...hotelFilters,
+        [key]: hotelFilters[key].includes(value)
+          ? hotelFilters[key].filter((v) => v !== value)
+          : [...hotelFilters[key], value],
+      },
     });
   const areas = trip.regions.filter((r) => sectionItems.some((a) => a.regionId === r.id));
   const hotelFacets: FacetList = [
@@ -220,8 +225,7 @@ export default function Library({
     value: groupActivities ? sort : "name",
     descending: sortOrder === "za",
     change: (key: Column, descending: boolean) => {
-      setSortOrder(descending ? "za" : "az");
-      setActivities({ ...activities, sort: key });
+      remember({ sortOrder: descending ? "za" : "az", activities: { ...activities, sort: key } });
     },
   } as const;
 
@@ -230,7 +234,7 @@ export default function Library({
         rows,
         viewer,
         filters: filters ?? {},
-        update: (filters) => setActivities({ ...activities, filters }),
+        update: (filters) => remember({ activities: { ...activities, filters } }),
       })
     : mixed
       ? []
@@ -239,8 +243,7 @@ export default function Library({
     facets: list,
     clear: () => {
       search("");
-      chooseHotels({ region: [], category: [] });
-      setActivities({ ...activities, filters: {} });
+      remember({ hotels: initial.hotels, activities: { ...activities, filters: {} } });
     },
   };
   const filterMenu = <FilterMenu {...filterProps} />;
@@ -263,8 +266,10 @@ export default function Library({
         layout={layoutToggle}
         filters={filterMenu}
         sort={(key, descending) => {
-          setSortOrder((descending ?? (sort === key && sortOrder === "az")) ? "za" : "az");
-          setActivities({ ...activities, sort: key });
+          remember({
+            sortOrder: (descending ?? (sort === key && sortOrder === "az")) ? "za" : "az",
+            activities: { ...activities, sort: key },
+          });
         }}
       />
     );
@@ -286,8 +291,7 @@ export default function Library({
         order={hotelOrder}
         descending={hotelsDescending}
         sort={(order, descending) => {
-          setHotelOrder(order);
-          setHotelsDescending(descending);
+          remember({ hotelOrder: order, hotelsDescending: descending });
         }}
         onCreate={() => onAdd("hotel")}
         onEdit={onEdit}

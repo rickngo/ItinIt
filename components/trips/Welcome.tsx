@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { LoaderCircle, Plus } from "lucide-react";
 import { askedPlace, setAddress } from "@/lib/address";
 import { type Account, cloudConfigured, saveCloudTrip, signInGoogle, signOut } from "@/lib/cloud";
@@ -11,6 +11,7 @@ import { Profile } from "./Profile";
 import { TripForm } from "./TripForm";
 import { Swallow } from "./TripArtwork";
 import type { TripsStore } from "./useTrips";
+import { useWaitingTrips } from "./useWaitingTrips";
 import "./welcome.css";
 
 export function Welcome({ children }: { children: ReactNode }) {
@@ -96,11 +97,7 @@ export function MissingTrip({
   leave: () => void;
 }) {
   const { incoming, apply } = store;
-  useEffect(() => {
-    if (!incoming) return;
-    apply(incoming);
-    if (incoming.some((c) => c.trip.id === askedPlace()?.trip)) leave();
-  }, [incoming, apply, leave]);
+  useWaitingTrips(incoming, false, apply);
   return (
     <Welcome>
       <h1>You can’t open this trip</h1>

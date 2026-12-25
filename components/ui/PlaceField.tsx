@@ -6,38 +6,12 @@ import { SuggestField } from "./SuggestField";
 
 export const placeName = ({ name, area }: Place) => (area ? name + ", " + area : name);
 
-export function PlaceField({
-  label,
-  field,
-  value,
-  placeholder,
-  onType,
-  onPick,
-  onRecognize,
-}: {
-  label: string;
-  field?: string;
-  value: string;
-  placeholder?: string;
-  onType: (value: string) => void;
-  onPick: (place: Place) => void;
-  onRecognize: (place: Place) => void;
-}) {
-  // Only what is typed gets suggestions, never the text a form opens with.
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ query: string; places: Place[] }>();
-  const [focused, setFocused] = useState(false);
-  const places = query && found ? found.places : [];
+type Found = { query: string; places: Place[] };
 
-  function recognize(result = found) {
-    const text = value.trim().toLowerCase();
-    const [first] = result?.query === value.trim() ? result.places : [];
-    if (first && [first.name, placeName(first)].some((name) => name.toLowerCase() === text))
-      onRecognize(first);
-  }
-  const arrived = useEffectEvent((result: { query: string; places: Place[] }) => {
-    if (!focused) recognize(result);
-  });
+/** Only what is typed gets suggestions, never the text a form opens with. */
+function usePlaces(query: string, receive: (found: Found) => void) {
+  const [found, setFound] = useState<Found>();
+  const arrived = useEffectEvent(receive);
   useEffect(() => {
     if (!query) return;
     const request = new AbortController();
@@ -57,6 +31,39 @@ export function PlaceField({
       request.abort();
     };
   }, [query]);
+  return found;
+}
+
+export function PlaceField({
+  label,
+  field,
+  value,
+  placeholder,
+  onType,
+  onPick,
+  onRecognize,
+}: {
+  label: string;
+  field?: string;
+  value: string;
+  placeholder?: string;
+  onType: (value: string) => void;
+  onPick: (place: Place) => void;
+  onRecognize: (place: Place) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+
+  function recognize(result?: Found) {
+    const text = value.trim().toLowerCase();
+    const [first] = result?.query === value.trim() ? result.places : [];
+    if (first && [first.name, placeName(first)].some((name) => name.toLowerCase() === text))
+      onRecognize(first);
+  }
+  const found = usePlaces(query, (result) => {
+    if (!focused) recognize(result);
+  });
+  const places = query && found ? found.places : [];
 
   return (
     <SuggestField
@@ -78,7 +85,7 @@ export function PlaceField({
       }}
       onLeave={() => {
         setFocused(false);
-        recognize();
+        recognize(found);
       }}
       onType={(text) => {
         onType(text);

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Repeat, Trash2, UserCheck } from "lucide-react";
 import { newRow, type Traveler, type Trip } from "@/lib/model";
 import { addTravelers } from "@/lib/planning";
@@ -95,13 +96,13 @@ export function ManageTravelers({
   const editing = !!pending.trim() || !!guests.length;
   const roster = [...trip.travelers, ...guests];
   const guestArea = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
+  function invite(next: Traveler[]) {
+    flushSync(() => setGuests(next));
     const field = guestArea.current?.querySelector("input");
-    if (field && guests.length) {
-      field.focus({ preventScroll: true });
-      field.scrollIntoView({ block: "nearest" });
-    }
-  }, [guests]);
+    if (!field || !next.length) return;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: "nearest" });
+  }
   return (
     <TravelerDialog
       screen={screen}
@@ -143,7 +144,7 @@ export function ManageTravelers({
               screen={screen}
               person={t}
               disabled={locked || editing}
-              remove={guests.includes(t) ? () => setGuests(guests.filter((p) => p !== t)) : undefined}
+              remove={guests.includes(t) ? () => invite(guests.filter((p) => p !== t)) : undefined}
             />
           ))}
         </div>
@@ -155,7 +156,7 @@ export function ManageTravelers({
           people={roster}
           name={pending}
           setName={setPending}
-          add={(name) => setGuests([...guests, { ...newRow(trip), name }])}
+          add={(name) => invite([...guests, { ...newRow(trip), name }])}
         />
       </div>
     </TravelerDialog>

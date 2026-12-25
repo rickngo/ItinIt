@@ -4,17 +4,18 @@ import {
   type CSSProperties,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
   type SubmitEvent,
   createContext,
   use,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react";
 import { useAnchor } from "./useAnchor";
+import { useListener } from "./useListener";
 
 export const Typing = createContext<(typing: boolean) => void>(() => {});
 
@@ -226,6 +227,26 @@ export function RemoveLine({
   );
 }
 
+/** Opens the window at its first field. Closing gives the focus back to its line. */
+function useOpenedWindow(form: RefObject<HTMLFormElement | null>) {
+  useLayoutEffect(() => {
+    const element = form.current!;
+    element.showPopover();
+    const touch = window.matchMedia("(hover: none)").matches;
+    const first =
+      element.querySelector<HTMLElement>("[aria-invalid=true]") ??
+      element.querySelector<HTMLElement>("[data-autofocus]") ??
+      element.querySelector<HTMLElement>("input, select, textarea") ??
+      element.querySelector<HTMLElement>("button");
+    // On a touch screen the keyboard would cover the line.
+    (touch ? element : first)?.focus({ preventScroll: true });
+    const line = element.closest(".detail-line")?.querySelector<HTMLElement>("button");
+    return () => {
+      if (element.contains(document.activeElement)) line?.focus({ preventScroll: true });
+    };
+  }, [form]);
+}
+
 export function DetailWindow({
   label,
   dirty,
@@ -250,33 +271,14 @@ export function DetailWindow({
     answering.current = true;
     void Promise.resolve(done(form.current!, leaving)).finally(() => (answering.current = false));
   }
-  useLayoutEffect(() => {
-    const element = form.current!;
-    element.showPopover();
-    const touch = window.matchMedia("(hover: none)").matches;
-    const first =
-      element.querySelector<HTMLElement>("[aria-invalid=true]") ??
-      element.querySelector<HTMLElement>("[data-autofocus]") ??
-      element.querySelector<HTMLElement>("input, select, textarea") ??
-      element.querySelector<HTMLElement>("button");
-    // On a touch screen the keyboard would cover the line.
-    (touch ? element : first)?.focus({ preventScroll: true });
-    const line = element.closest(".detail-line")?.querySelector<HTMLElement>("button");
-    return () => {
-      if (element.contains(document.activeElement)) line?.focus({ preventScroll: true });
-    };
-  }, []);
   function leave(target: EventTarget | null) {
     if (!(target instanceof Element) || form.current!.contains(target)) return;
     // Its own line closes it with a click. A question in front of it is still about it.
     const own = form.current!.closest(".detail-line")!.querySelector("button");
     if (!own?.contains(target) && !target.closest("dialog, .hint")) finish(true);
   }
-  const press = useEffectEvent((event: Event) => leave(event.target));
-  useEffect(() => {
-    document.addEventListener("pointerdown", press, true);
-    return () => document.removeEventListener("pointerdown", press, true);
-  }, []);
+  useListener("document", "pointerdown", (event) => leave(event.target), { capture: true });
+  useOpenedWindow(form);
   useTyping(dirty);
   return (
     <form

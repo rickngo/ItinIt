@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { type ActivityInterest, loadActivityInterests, setActivityInterest } from "@/lib/cloud";
 import { message } from "../ui/message";
 import { hintDelayMs } from "../ui/Hints";
+import { useListener } from "../ui/useListener";
+import { useTimer } from "../ui/useTimer";
 import { useTooltip } from "../ui/useTooltip";
 
 export function useActivityInterest(tripId: string, viewer: string, signal: number) {
@@ -14,44 +16,35 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
     rows: ActivityInterest[];
     error?: string;
   } | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [writing, setWriting] = useState(false);
   const writeLock = useRef(false);
   const generation = useRef(0);
-  const reload = useRef<() => Promise<void>>(undefined);
 
-  useEffect(() => {
-    let mounted = true;
-    async function refresh() {
-      if (writeLock.current) return;
-      const request = ++generation.current;
-      try {
-        const rows = await loadActivityInterests(tripId);
-        if (mounted && request === generation.current) setState({ scope, rows });
-      } catch (err) {
-        if (mounted && request === generation.current) {
-          setState((previous) => ({
-            scope,
-            rows: previous?.scope === scope ? previous.rows : [],
-            error: message(err, "Couldn’t load activity interest."),
-          }));
-        }
-      }
+  const drop = useCallback(() => {
+    generation.current++;
+    writeLock.current = false;
+    setWriting(false);
+  }, []);
+  async function load() {
+    if (writeLock.current) return;
+    const request = ++generation.current;
+    try {
+      const rows = await loadActivityInterests(tripId);
+      if (request === generation.current) setState({ scope, rows });
+    } catch (err) {
+      if (request === generation.current)
+        setState((previous) => ({
+          scope,
+          rows: previous?.scope === scope ? previous.rows : [],
+          error: message(err, "Couldn’t load activity interest."),
+        }));
     }
-    reload.current = refresh;
-    void refresh();
-    window.addEventListener("focus", refresh);
-    return () => {
-      mounted = false;
-      writeLock.current = false;
-      setWriting(false);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [tripId, viewer, scope, refreshKey]);
-  // Unlike a manual refresh, this leaves a write in progress alone.
-  useEffect(() => {
-    if (signal) void reload.current?.();
-  }, [signal]);
+  }
+  const start = useEffectEvent(load);
+  useEffect(() => drop, [scope, drop]);
+  // Unlike asking again by hand, this leaves a write in progress alone.
+  useEffect(() => void start(), [scope, signal]);
+  useListener("window", "focus", () => void load());
 
   const rows = useMemo(() => (state?.scope === scope ? state.rows : []), [state, scope]);
   async function toggle(activityId: string) {
@@ -93,7 +86,10 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
     viewer,
     toggle,
     writing,
-    refresh: () => setRefreshKey((key) => key + 1),
+    refresh: () => {
+      drop();
+      void load();
+    },
     disabled: writing || state?.scope !== scope,
     error: state?.scope === scope ? state.error : undefined,
   };
@@ -123,7 +119,7 @@ export function InterestButton({
   const button = useRef<HTMLButtonElement>(null);
   const tooltip = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
-  const timer = useRef(0);
+  const timer = useTimer();
   const [open, setOpen] = useState(false);
   const current = people.find((p) => p.userId === viewer);
   const others = people.filter((p) => p.userId !== viewer);
@@ -132,15 +128,11 @@ export function InterestButton({
   const visibleOthers = others.slice(0, 3);
   const hiddenCount = others.length - visibleOthers.length;
 
-  const wait = () => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setOpen(true), hintDelayMs);
-  };
+  const wait = () => timer.start(() => setOpen(true), hintDelayMs);
   const close = () => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setOpen(false);
   };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   useTooltip(button, tooltip, open && hasInterest, close, "below", people.length);
 
   return (
