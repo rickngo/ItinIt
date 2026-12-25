@@ -26,6 +26,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **The Stay row is split by day,** with check-in and checkout marked, however many hotels there are. No bar across several days.
 - **Free time stays quiet** until somebody points at it. On a touch screen the first tap shows the controls and the next one uses them, because otherwise they fill every gap.
 - **On a phone the whole trip opens first,** and today during the trip. Holding a plan lifts it, so that scrolling never moves or resizes anything by accident.
+- **Only a change you could miss is animated:** where a plan went, what Undo did and what a friend changed. Nothing bounces, and no animation makes anybody wait.
 - **The calendar never scrolls by itself while somebody plans,** also not to the current time.
 - **A stop after midnight belongs to the evening before.**
 - **View settings belong to the person and the device.** They never change what friends see.

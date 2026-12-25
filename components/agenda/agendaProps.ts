@@ -4,10 +4,12 @@ import type { Palette } from "../ui/marks/CategoryColors";
 import type { CardSettings } from "./cards/AgendaCard";
 import type { AgendaSettings } from "./controls/AgendaSettings";
 import type { DraftKind } from "./agendaDrag";
+import type { OwnEdit } from "./motion/changedPlans";
 
 export type AgendaProps = {
   selection?: Selection;
   trip: Trip;
+  ownEdit?: OwnEdit;
   colors?: Palette;
   readOnly?: boolean;
   saving?: boolean;

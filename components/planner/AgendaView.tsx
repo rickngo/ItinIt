@@ -29,6 +29,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
     move,
     addJourney,
     openJourney,
+    ownEdit,
     overview,
     panel,
     panels,
@@ -133,6 +134,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
             key={trip.id}
             workspaceAgenda
             trip={trip}
+            ownEdit={ownEdit}
             selection={tab === "agenda" && !agenda.review ? group : undefined}
             readOnly={agenda.review}
             saving={busy}

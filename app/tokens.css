@@ -68,6 +68,8 @@
   --grid: color-mix(in srgb, var(--ink) 9%, var(--paper));
   --sidebar: var(--canvas);
   --tint-strength: 17%;
+  --moved-fill: 35%;
+  --moved-ring: 55%;
   --sans: var(--dm-sans), system-ui, sans-serif;
   --serif: var(--fraunces), Georgia, serif;
   --place: 640 0.875rem/1.2 var(--sans);
@@ -146,6 +148,8 @@
   --line: light-dark(#cfc3a8, #565047);
   --grid: light-dark(#e2d8c1, #3d3934);
   --tint-strength: 28%;
+  --moved-fill: 0%;
+  --moved-ring: 100%;
   --outline-strength: 62%;
   --detail-strength: 15%;
   --sans: var(--lexend), system-ui, sans-serif;

@@ -168,6 +168,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 10.4 | Signing out erases the copy. | Browser |
 | 10.5 | After a lost signal or a failed load, the page catches up without a reload. | Page |
 | 10.6 | A friend’s change never redraws the calendar under a drag. | Browser |
+| 10.7 | What a friend added, moved or changed lights up, and nothing else does. | Rule, browser |
 
 ## 11. Finding and listing
 
@@ -208,6 +209,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 13.1 | Opening and closing panels, menus, filters, selection, Undo, saving and messages moves no other control. | Browser |
 | 13.2 | At half screen, laptop and large sizes everything fits, days keep their width, menus stay inside the screen, Save is reachable and navigation changes only at 1200. | Browser |
 | 13.3 | A drop, a save or reopening the sidebar leaves the calendar at the same day and time. | Browser |
+| 13.4 | A moved plan lights up where it lands. After Undo or a failed save it glides back from where it was. With motion turned off on the device, neither happens. | Browser |
 
 ## 14. The look
 
