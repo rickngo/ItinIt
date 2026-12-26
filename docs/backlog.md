@@ -7,6 +7,7 @@ Only what is still open. Take an item out when it is built.
 - When a friend deletes a trip while you are offline, coming back shows only **No trips yet**. It should say that the trip was deleted.
 - Opening another trip’s address while offline shows the last opened trip, the only one kept on the device, without saying so.
 - View links have no offline copy, so reloading one offline shows the browser’s own page.
+- In **Add transport**, a message such as “Enter both times” can vanish right after it appears. The app recognizes the place a moment later, and that change clears the message too. Only a change by the traveler should. It also makes the transport window’s test fail now and then.
 
 ## Waiting for a decision
 
