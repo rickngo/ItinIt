@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Hints } from "@/components/ui/windows/Hints";
+import { TapsBesideMenus } from "@/components/ui/windows/TapsBesideMenus";
 import "./globals.css";
 
 const sans = localFont({
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <Hints />
+        <TapsBesideMenus />
       </body>
     </html>
   );

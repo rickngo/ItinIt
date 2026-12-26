@@ -1,0 +1,29 @@
+"use client";
+
+import { useRef } from "react";
+import { useListener } from "../hooks/useListener";
+import { usePhone } from "../hooks/useMedia";
+
+function besideMenu(target: EventTarget | null) {
+  const open = [...document.querySelectorAll("[popover=auto]:popover-open")];
+  if (!open.length || !(target instanceof Element)) return false;
+  return !open.some((menu) => menu.contains(target));
+}
+
+export function TapsBesideMenus() {
+  const closing = useRef(false);
+  const phone = { active: usePhone(), capture: true };
+  useListener("window", "pointerdown", ({ target }) => (closing.current = besideMenu(target)), phone);
+  useListener(
+    "window",
+    "click",
+    (event) => {
+      if (!closing.current || !event.detail) return;
+      closing.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    phone,
+  );
+  return null;
+}

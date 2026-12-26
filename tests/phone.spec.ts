@@ -115,6 +115,28 @@ test("a tap beside a new stay closes it and presses nothing behind it", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("a tap beside an open menu closes it and presses nothing behind it", async ({ page }) => {
+  await open(page);
+  const menu = page.locator(".view-menu:popover-open");
+  await button(page, "More").tap();
+  await expect(menu).toBeVisible();
+  const card = (await visit(page, "Morning coffee").boundingBox())!;
+  await page.touchscreen.tap(card.x + 30, card.y + card.height / 2);
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator(".activity-panel:visible")).toHaveCount(0);
+  await visit(page, "Morning coffee").tap();
+  await expect(page.locator(".activity-panel:visible")).toBeVisible();
+  await button(page, "Close panel").tap();
+  await button(page, "Activities").tap();
+  await page.getByRole("button", { name: /^Sort/ }).tap();
+  await expect(menu).toBeVisible();
+  const row = page.getByRole("button", { name: "Schedule Kyoto Railway Museum", exact: true });
+  const box = (await row.boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator(".activity-panel:visible")).toHaveCount(0);
+});
+
 test("every stay is one row, with the nights that still need one", async ({ page }) => {
   await open(page);
   await button(page, "Stays").tap();
