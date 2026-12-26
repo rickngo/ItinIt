@@ -247,11 +247,7 @@ export function RemoveLine({
   );
 }
 
-function useOpenedWindow(
-  form: RefObject<HTMLFormElement | null>,
-  errorId: string | undefined,
-  besideName: boolean | undefined,
-) {
+function useOpenedWindow(form: RefObject<HTMLFormElement | null>, errorId: string | undefined) {
   useLayoutEffect(() => {
     const element = form.current!;
     element.showPopover();
@@ -262,14 +258,12 @@ function useOpenedWindow(
       element.querySelector<HTMLElement>("input, select, textarea") ??
       element.querySelector<HTMLElement>("button");
     // On a touch screen the keyboard would cover the line.
-    const start = markedField(element, errorId) ?? (touch ? element : first);
-    const naming = besideName && !touch && document.activeElement?.closest(".name-heading");
-    if (!naming) start?.focus({ preventScroll: true });
+    (markedField(element, errorId) ?? (touch ? element : first))?.focus({ preventScroll: true });
     const line = element.closest(".detail-line")?.querySelector<HTMLElement>("button");
     return () => {
       if (element.contains(document.activeElement)) line?.focus({ preventScroll: true });
     };
-  }, [form, errorId, besideName]);
+  }, [form, errorId]);
 }
 
 export function DetailWindow({
@@ -278,7 +272,6 @@ export function DetailWindow({
   error,
   errorId,
   action = "Done",
-  besideName,
   done,
   close,
   children,
@@ -288,7 +281,6 @@ export function DetailWindow({
   error?: ReactNode;
   errorId?: string;
   action?: string | null;
-  besideName?: boolean;
   done: (form: HTMLFormElement, leaving: boolean) => void | Promise<void>;
   close: () => void;
   children: ReactNode;
@@ -311,7 +303,7 @@ export function DetailWindow({
     event.preventDefault();
     close();
   });
-  useOpenedWindow(form, errorId, besideName);
+  useOpenedWindow(form, errorId);
   useTyping(dirty);
   return (
     <form

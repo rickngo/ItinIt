@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatDate, journeysFor, transportLeg, type Trip } from "@/lib/model";
-import { saveJourney } from "@/lib/planning";
+import { formatDate } from "@/lib/model";
 import { NameHeading } from "../../library/NameHeading";
 import { inspectLegs, type LegCheck } from "../../transport/inspectLegs";
 import { JourneyLines } from "../../transport/JourneyLines";
@@ -14,13 +13,14 @@ import { DraftPanel, type DraftPanelProps, useDraftSave, useFirstField } from ".
 
 export function NewJourneyPanel(props: DraftPanelProps) {
   const { planner, editor } = props;
-  const { account, colors, commitEdit, jump, keepMode, panelFocus, panels } = planner;
-  const { setResult, tab, travelerId } = planner;
+  const { account, colors, keepMode, panels, saveNewJourney } = planner;
   const { base, travelerId: person } = editor;
-  const [legs, setLegs] = useState(() => [newLeg(editor)]);
-  const [part, openPart] = useState<string>();
-  const [wrong, setWrong] = useState<LegCheck>();
-  const window = useOpenWindow<JourneyWindowName>(undefined, () => setWrong(undefined));
+  const [legs, setLegs] = useState(() => editor.journey?.legs ?? [newLeg(editor)]);
+  const [part, openPart] = useState(editor.journey?.part);
+  const [wrong, setWrong] = useState<LegCheck | undefined>(
+    () => editor.journey?.open && inspectLegs(base, legs, person).find((c) => c.error),
+  );
+  const window = useOpenWindow<JourneyWindowName>(editor.journey?.open, () => setWrong(undefined));
   const form = useDraftSave(planner, editor, "transport", window.name);
   const { busy } = form;
   const one = legs.length > 1 ? legs.find((l) => l.id === part) : legs[0]!;
@@ -32,42 +32,20 @@ export function NewJourneyPanel(props: DraftPanelProps) {
     form.clearError();
     panels.touch(editor);
   }
-  async function save(next: Trip) {
-    const journey = next.journeys.find((j) => !base.journeys.some((old) => old.id === j.id))!;
-    const day = legs[0]!.start.date;
-    const reveal = () => {
-      if (tab === "transport") panelFocus.focusNext({ journey: journey.id });
-      if (tab !== "agenda") return;
-      const visible = journeysFor(next, travelerId).find((j) => j.id === journey.id);
-      const timed = visible?.legs.find((l) => !l.pending);
-      jump(timed ? transportLeg(next, timed).date : day, timed?.id);
-    };
-    const saved = await commitEdit(next, base, {
-      editor,
-      adjust: ({ id }) => {
-        openPart(id);
-        window.open("when");
-      },
-      afterShown: reveal,
-      theirs: () => panels.discard(editor),
-    });
-    if (!saved) return;
-    panels.sent(editor);
-    setResult(journeyName(legs) + " · " + formatDate(day));
-  }
   const submit = () =>
     void form.submit(
       () => "",
       async () => {
-        const checks = inspectLegs(base, legs, person);
-        const invalid = checks.find((c) => c.error);
+        const invalid = inspectLegs(base, legs, person).find((c) => c.error);
         if (invalid) {
           openPart(invalid.plan.id);
           setWrong(invalid);
           return window.open(windowFor(invalid.field));
         }
-        const plans = checks.map((c) => c.plan);
-        await save(saveJourney(base, undefined, plans));
+        await saveNewJourney(editor, legs, (part) => {
+          openPart(part);
+          window.open("when");
+        });
       },
     );
   return (

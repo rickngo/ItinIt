@@ -133,11 +133,10 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
 
   await button(page, "Stays").click();
   await button(page, "Add stay").click();
-  const stay = page.locator(".visit-panel:visible");
+  const stay = page.locator(".add-window");
   await stay.getByLabel("Name", { exact: true }).fill("Alfama Guesthouse");
-  await stay.getByLabel("Name", { exact: true }).press("Enter");
-  await button(page, "Guesthouse").click();
-  await change(page, "Dates", { "Check-in": firstDay, Checkout: thirdDay });
+  await stay.getByLabel("Check-in").fill(firstDay);
+  await stay.getByLabel("Checkout").fill(thirdDay);
   await stay.getByRole("button", { name: "Add stay" }).click();
   await button(page, "Itinerary").click();
   const nights = page.getByRole("button", { name: /^(Check in )?Alfama Guesthouse$/ });
@@ -167,6 +166,7 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
   await open(page);
   await page.getByRole("button", { name: "Transport", exact: true }).click();
   await page.getByRole("button", { name: "Add transport", exact: true }).click();
+  await page.getByRole("button", { name: "More details" }).click();
   const form = page.locator(".visit-panel:visible");
   const window = page.locator(".detail-window");
   const done = async () => {

@@ -1,3 +1,10 @@
+.add-spot {
+  position: fixed;
+  pointer-events: none;
+}
+.add-scrim {
+  display: none;
+}
 .view-menu.add-window {
   inset: calc(anchor(bottom) + 6px) auto 12px anchor(left);
   position-try-fallbacks:
@@ -21,7 +28,7 @@
   inset: auto calc(anchor(left) + 6px) 12px auto;
   align-self: end;
 }
-.view-menu.add-window[data-for="list"] {
+.view-menu.add-window[data-steady="false"] {
   height: auto;
 }
 .add-window:popover-open {
@@ -156,6 +163,10 @@
     font-size: 0.75rem;
   }
 }
+.add-transport > .fields:first-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
 .add-when > .fields {
   display: contents;
 }
@@ -183,7 +194,7 @@
 }
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
   .view-menu.add-window,
-  .view-menu.add-window[data-for="list"] {
+  .view-menu.add-window[data-steady="false"] {
     position-anchor: auto;
     position-try-fallbacks: none;
     inset: auto 0 0;
@@ -194,7 +205,7 @@
     border-radius: var(--radius-popup) var(--radius-popup) 0 0;
     box-shadow: var(--shadow-sheet);
   }
-  .view-menu.add-window[data-for="list"] {
+  .view-menu.add-window[data-steady="false"] {
     height: auto;
     max-height: 86dvh;
   }
@@ -204,7 +215,12 @@
   .add-when > :first-child {
     grid-column: 1 / -1;
   }
-  .add-window::backdrop {
+  .add-scrim:popover-open {
+    display: block;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
     background: var(--backdrop);
   }
   .add-window > .add-new {
@@ -246,7 +262,7 @@
 }
 @media (hover: none) and (max-height: 500px) and (orientation: landscape) {
   .view-menu.add-window,
-  .view-menu.add-window[data-for="list"] {
+  .view-menu.add-window[data-steady="false"] {
     inset: 0 0 0 auto;
     width: min(380px, 100%);
     height: 100dvh;

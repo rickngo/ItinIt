@@ -22,6 +22,7 @@ type FocusTarget =
   | "retry"
   | { journey: string | undefined }
   | { card: string }
+  | { added: string }
   | { activity: string; visit?: string }
   | { stay: StayTrigger | undefined };
 
@@ -32,7 +33,9 @@ function moveFocus(target: FocusTarget) {
     if (focusIsLost()) focusSave();
   } else if ("journey" in target) focusJourney(target.journey);
   else if ("card" in target) focusCard(target.card);
-  else if ("activity" in target) focusActivity(target.activity, target.visit);
+  else if ("added" in target) {
+    if (focusIsLost()) focusCard(target.added);
+  } else if ("activity" in target) focusActivity(target.activity, target.visit);
   else focusStay(target.stay);
 }
 
@@ -86,18 +89,17 @@ export function usePanelFocus({
     else if (tab === "hotel" && initial.category === "hotel") leaveStay();
     else if (activityId) next.current = { activity: activityId, visit: fresh ? undefined : initial.id };
   }
-  function leaveStay() {
-    next.current = { stay: openedStay.current };
+  function focusNext(target: FocusTarget) {
+    next.current = target;
+    askAgain((times) => times + 1);
   }
+  const leaveStay = () => focusNext({ stay: openedStay.current });
   return {
     leave,
     leaveStay,
     rememberStay: (target: Element) => {
       openedStay.current = stayTrigger(target) ?? openedStay.current;
     },
-    focusNext: (target: FocusTarget) => {
-      next.current = target;
-      askAgain((times) => times + 1);
-    },
+    focusNext,
   };
 }

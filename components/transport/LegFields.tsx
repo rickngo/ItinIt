@@ -60,69 +60,102 @@ function ZoneField({ draft, end }: { draft: LegDraftState; end: "start" | "end" 
   );
 }
 
+const arrivesLater = ({ start, end }: LegDraft) =>
+  start.date !== end.date || !!(start.time && end.time && end.time <= start.time && start.zone === end.zone);
+
+export const needsArrivalDay = (l: LegDraft) => l.mode.subcategory !== "Walking" && arrivesLater(l);
+
+const updating =
+  ({ change }: LegDraftState) =>
+  (patch: Partial<LegDraft>) =>
+    change((now) => ({ ...now, ...patch }));
+
+export function DepartureDay({ draft: { leg, change } }: { draft: LegDraftState }) {
+  return (
+    <label>
+      Day
+      <input
+        type="date"
+        data-field="date"
+        required
+        value={leg.start.date}
+        onChange={(e) => {
+          const day = e.target.value;
+          change((now) => ({ ...now, ...changeDay(now, day) }));
+        }}
+      />
+    </label>
+  );
+}
+
+export function LegClocks({ draft }: { draft: LegDraftState }) {
+  const { leg: l } = draft;
+  const update = updating(draft);
+  return (
+    <div className="fields">
+      <label>
+        Depart
+        <input
+          data-field="time"
+          type="time"
+          value={l.start.time}
+          onChange={(e) => update({ start: { ...l.start, time: e.target.value } })}
+        />
+      </label>
+      {l.mode.subcategory === "Walking" ? (
+        <label>
+          Duration (min)
+          <input
+            type="number"
+            data-field="duration"
+            min={1}
+            inputMode="numeric"
+            value={l.duration}
+            onChange={(e) => update({ duration: e.target.value })}
+          />
+        </label>
+      ) : (
+        <label>
+          Arrive
+          <input
+            data-field="arrivalTime"
+            type="time"
+            value={l.end.time}
+            onChange={(e) => update({ end: { ...l.end, time: e.target.value } })}
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
+export function ArrivalDay({ draft }: { draft: LegDraftState }) {
+  const { end } = draft.leg;
+  return (
+    <label>
+      Arrival day
+      <input
+        type="date"
+        data-field="arrivalDate"
+        value={end.date}
+        onChange={(e) => updating(draft)({ end: { ...end, date: e.target.value } })}
+      />
+    </label>
+  );
+}
+
 export function TimeFields({ draft }: { draft: LegDraftState }) {
-  const { leg: l, change } = draft;
+  const { leg: l } = draft;
   const { time, connection } = draft.check;
   const walk = l.mode.subcategory === "Walking";
-  const overnight = !!(
-    l.start.time &&
-    l.end.time &&
-    l.end.time <= l.start.time &&
-    l.start.zone === l.end.zone
-  );
   const [open, setOpen] = useState(l.start.date !== l.end.date);
-  const another = !walk && (open || overnight || l.start.date !== l.end.date);
-  const update = (patch: Partial<LegDraft>) => change((now) => ({ ...now, ...patch }));
+  const another = !walk && (open || arrivesLater(l));
+  const update = updating(draft);
   const end = time && localEndpoint(time.end);
   return (
     <>
-      <label>
-        Day
-        <input
-          type="date"
-          data-field="date"
-          required
-          value={l.start.date}
-          onChange={(e) => {
-            const day = e.target.value;
-            change((now) => ({ ...now, ...changeDay(now, day) }));
-          }}
-        />
-      </label>
-      <div className="fields">
-        <label>
-          Depart
-          <input
-            data-field="time"
-            type="time"
-            value={l.start.time}
-            onChange={(e) => update({ start: { ...l.start, time: e.target.value } })}
-          />
-        </label>
-        {walk ? (
-          <label>
-            Duration (min)
-            <input
-              type="number"
-              data-field="duration"
-              min={1}
-              inputMode="numeric"
-              value={l.duration}
-              onChange={(e) => update({ duration: e.target.value })}
-            />
-          </label>
-        ) : (
-          <label>
-            Arrive
-            <input
-              data-field="arrivalTime"
-              type="time"
-              value={l.end.time}
-              onChange={(e) => update({ end: { ...l.end, time: e.target.value } })}
-            />
-          </label>
-        )}
-      </div>
+      <DepartureDay draft={draft} />
+      <LegClocks draft={draft} />
       {!walk && (
         <label className="check">
           <input
@@ -136,17 +169,7 @@ export function TimeFields({ draft }: { draft: LegDraftState }) {
           Arrives on another day
         </label>
       )}
-      {another && (
-        <label>
-          Arrival day
-          <input
-            type="date"
-            data-field="arrivalDate"
-            value={l.end.date}
-            onChange={(e) => update({ end: { ...l.end, date: e.target.value } })}
-          />
-        </label>
-      )}
+      {another && <ArrivalDay draft={draft} />}
       <Repeated value={l.start} label="Departure" onChange={(start) => update({ start })} />
       {!walk && <Repeated value={l.end} label="Arrival" onChange={(end) => update({ end })} />}
       <div className="fields">

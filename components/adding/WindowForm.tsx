@@ -1,0 +1,104 @@
+"use client";
+
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+} from "react";
+import { type AddWindowState, firstField } from "./useAddWindow";
+
+function moveInList(event: KeyboardEvent<HTMLFormElement>) {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  const stops = [
+    ...event.currentTarget.querySelectorAll<HTMLElement>(".add-new, .add-saved + label input, .add-choice"),
+  ];
+  const at = stops.indexOf(event.target as HTMLElement);
+  if (!step || at < 0) return;
+  event.preventDefault();
+  stops[at + step]?.focus();
+}
+
+function useShownAtOnce(form: RefObject<HTMLFormElement | null>, choosing: boolean) {
+  const scrim = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    scrim.current!.showPopover();
+    form.current!.showPopover();
+  }, [form]);
+  useLayoutEffect(() => {
+    firstField(form.current!).focus({ preventScroll: true });
+  }, [form, choosing]);
+  return scrim;
+}
+
+export function WindowForm({
+  state,
+  anchor,
+  label,
+  choosing = false,
+  steady = false,
+  error,
+  errorId,
+  other,
+  leave,
+  submit,
+  children,
+}: {
+  state: AddWindowState;
+  anchor: string;
+  label: string;
+  choosing?: boolean;
+  steady?: boolean;
+  error: string;
+  errorId?: string;
+  other?: ReactNode;
+  leave: () => void;
+  submit: () => void;
+  children: ReactNode;
+}) {
+  const { form } = state;
+  const scrim = useShownAtOnce(form, choosing);
+  return (
+    <>
+      <div ref={scrim} popover="manual" className="add-scrim" aria-hidden="true" />
+      <form
+        ref={form}
+        popover="auto"
+        className="view-menu add-window"
+        data-steady={steady}
+        style={{ "--menu-anchor": anchor } as CSSProperties}
+        role="group"
+        aria-label={label}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        onKeyDown={moveInList}
+        onToggle={(event) => event.newState === "closed" && state.closed(leave)}
+      >
+        {children}
+        {error ? (
+          <p id={errorId} className="error" role="alert">
+            {error}
+          </p>
+        ) : (
+          other && <div className="add-other">{other}</div>
+        )}
+      </form>
+    </>
+  );
+}
+
+export function WindowActions({ words, openDetails }: { words: string; openDetails: () => void }) {
+  return (
+    <footer>
+      <button type="button" className="outline-new" onClick={openDetails}>
+        More details
+      </button>
+      <button className="primary">{words}</button>
+    </footer>
+  );
+}

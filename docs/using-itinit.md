@@ -46,14 +46,14 @@ Start with **Plan separately**. The card around that time shows the initials of 
 
 ## Stays
 
-Open **Stays** to save a place by name or pick a night to plan a stay. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The dates in its panel offer the same changes by keyboard or touch. Review the affected nights before saving.
+Open **Stays** and press the plus or a night to plan a stay. Choose **New stay**, or a hotel you saved, and set the checkout. The plus beside **Saved hotels** saves a place without dates. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The dates in its panel offer the same changes by keyboard or touch. Review the affected nights before saving.
 
 The button with a plus and a date above the nights starts a stay on the next uncovered night. In **Saved hotels**, select **Booked** to reopen a reservation by check-in date. Choose **Compare**, pick two or more hotels and select **Compare hotels** to start a dated comparison. The region grouping preference is separate from Activities.
 
-Use **Staying** to select guests independently of separate plans. **Compare hotels** keeps quotes and confirmations with each property. A comparison can stay undecided. Choosing an unbooked hotel leaves it planned. Open a night without a hotel to override automatic overnight coverage or add an explanation.
+Use **Staying** to select guests independently of separate plans. **Compare hotels** keeps quotes and confirmations with each property. A comparison can stay undecided. Choosing an unbooked hotel leaves it planned. For a night without a hotel, press **No stay needed this night**. Press the night again to add an explanation or change it back.
 
 ## Transport
 
-Open **Transport → Add transport** to save a route on the working day. Leave both times blank for an undecided schedule. Reopen the journey or drag it from the sidebar to set a time. Press the line with the mode to change it. Use **Add connection** to continue from the last stop. The journey then lists its parts with the time between them, and each part opens to its own details.
+Open **Transport** and press the plus to save a route on the working day. **More details** opens every other field. Leave both times blank for an undecided schedule. Reopen the journey or drag it from the sidebar to set a time. Use **Add connection** to continue from the last stop. The journey then lists its parts with the time between them, and each part opens to its own details.
 
 On group trips, use **Traveling** on the journey or on one of its parts to change who goes. Switch travelers to see their journeys, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.

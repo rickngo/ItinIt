@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { type ReactNode, use } from "react";
 import type { Category } from "@/lib/model";
 import type { ActivityType } from "@/lib/suggestedType";
 import { categoryNames } from "../ui/items";
@@ -8,18 +8,51 @@ import { categoryColor, colorStyle, TripPalette } from "../ui/marks/CategoryColo
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { subcategories } from "../ui/marks/itemIcons";
 
+export function TypeChip({
+  category,
+  subcategory,
+  pressed,
+  disabled,
+  pick,
+  children,
+}: {
+  category: Category;
+  subcategory?: string;
+  pressed: boolean;
+  disabled?: boolean;
+  pick: () => void;
+  children: ReactNode;
+}) {
+  const colors = use(TripPalette);
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      disabled={disabled}
+      data-autofocus={pressed || undefined}
+      onClick={pick}
+    >
+      <span className="category-icon library-swatch" style={colorStyle(categoryColor(category, colors))}>
+        <ItemIcon kind={category} subcategory={subcategory} size={16} />
+      </span>
+      {children}
+    </button>
+  );
+}
+
 export function TypePicker({
   among,
   chosen,
   change,
   pick,
+  disabled = false,
 }: {
   among: Category[];
   chosen?: ActivityType;
   change?: (type: ActivityType) => void;
   pick: (type: ActivityType) => void;
+  disabled?: boolean;
 }) {
-  const colors = use(TripPalette);
   const shown = chosen?.category ?? among[0]!;
   return (
     <div className="type-picker">
@@ -50,21 +83,16 @@ export function TypePicker({
             {["", ...subcategories[category]].map((subcategory) => {
               const pressed = chosen?.category === category && chosen.subcategory === subcategory;
               return (
-                <button
+                <TypeChip
                   key={subcategory}
-                  type="button"
-                  aria-pressed={pressed}
-                  data-autofocus={pressed || undefined}
-                  onClick={() => pick({ category, subcategory })}
+                  category={category}
+                  subcategory={subcategory}
+                  pressed={pressed}
+                  disabled={disabled}
+                  pick={() => pick({ category, subcategory })}
                 >
-                  <span
-                    className="category-icon library-swatch"
-                    style={colorStyle(categoryColor(category, colors))}
-                  >
-                    <ItemIcon kind={category} subcategory={subcategory} size={16} />
-                  </span>
                   {subcategory || "General"}
-                </button>
+                </TypeChip>
               );
             })}
           </div>

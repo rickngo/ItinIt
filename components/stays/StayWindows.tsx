@@ -2,13 +2,15 @@
 
 import { useId, useState } from "react";
 import { dateRange, datesOf, nightCount, nightsLabel, sameDates } from "@/lib/accommodation";
-import { addDays, formatDate, stayOptions } from "@/lib/model";
+import { stayOptions } from "@/lib/model";
 import { changeHotel } from "@/lib/planning";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EntryWindow, FieldProblem } from "../ui/windows/EntryWindow";
 import { PeopleField } from "../ui/fields/PeopleField";
+import { moveCheckIn, wrongDates } from "./checkDates";
 import { missingNights } from "./missingNights";
+import { StayDates } from "./StayDates";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
 type HotelWindowProps = StayWindowProps & { hotel: string };
@@ -28,54 +30,21 @@ export function DatesWindow({ placed, ...props }: StayWindowProps & { placed: bo
   const draft = useStayDraft(props);
   const { trip, original, stay, change } = draft;
   const [together, setTogether] = useState(true);
-  const latest = addDays(trip.endDate, 1);
-  function changeCheckIn(day: string) {
-    const nights = nightCount(original);
-    change((now) => ({
-      ...now,
-      checkIn: day,
-      checkOut:
-        day && (together || !now.checkOut || day >= now.checkOut)
-          ? addDays(day, together ? nights : 1)
-          : now.checkOut,
-    }));
-  }
   function keep() {
-    if (!stay.checkIn || stay.checkIn < trip.startDate || stay.checkIn > trip.endDate)
-      throw new FieldProblem("checkIn", "Choose a check-in during the trip.");
-    if (!stay.checkOut || stay.checkOut <= stay.checkIn || stay.checkOut > latest)
-      throw new FieldProblem(
-        "checkOut",
-        "Choose a checkout after check-in, by " + formatDate(latest) + " at the latest.",
-      );
+    const wrong = wrongDates(trip, stay);
+    if (wrong) throw new FieldProblem(wrong.field, wrong.problem);
     return draft.keep();
   }
   return (
     <EntryWindow label="Dates" dirty={draft.dirty} close={props.close} keep={keep}>
-      <div className="fields">
-        <label>
-          Check-in
-          <input
-            type="date"
-            data-field="checkIn"
-            min={trip.startDate}
-            max={trip.endDate}
-            value={stay.checkIn}
-            onChange={(event) => changeCheckIn(event.target.value)}
-          />
-        </label>
-        <label>
-          Checkout
-          <input
-            type="date"
-            data-field="checkOut"
-            min={stay.checkIn && addDays(stay.checkIn, 1)}
-            max={latest}
-            value={stay.checkOut}
-            onChange={(event) => change((now) => ({ ...now, checkOut: event.target.value }))}
-          />
-        </label>
-      </div>
+      <StayDates
+        trip={trip}
+        stay={stay}
+        changeCheckIn={(day) =>
+          change((now) => moveCheckIn(now, day, together ? nightCount(original) : undefined))
+        }
+        changeCheckOut={(checkOut) => change((now) => ({ ...now, checkOut }))}
+      />
       <label className="check">
         <input type="checkbox" checked={together} onChange={(event) => setTogether(event.target.checked)} />
         Keep {nightsLabel(original)} when check-in moves

@@ -8,17 +8,19 @@ import type { ChoiceGroup } from "./savedChoices";
 
 export function SavedChoices({
   groups,
+  noun,
   planned,
   choose,
 }: {
   groups: ChoiceGroup[];
+  noun: string;
   planned: Set<string>;
   choose: (id: string) => void;
 }) {
   const colors = use(TripPalette);
   return (
     <div className="add-choices">
-      {groups.length === 0 && <p>No matching activities.</p>}
+      {groups.length === 0 && <p>{"No matching " + noun + "."}</p>}
       {groups.map((group) => (
         <section key={group.name} aria-label={group.name}>
           <h3>{group.name}</h3>

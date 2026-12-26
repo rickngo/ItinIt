@@ -70,13 +70,13 @@ export const subcategories: Record<Category, string[]> = {
   transport: Object.keys(types.transport),
 };
 export const transportPresets = [
-  ["Flight", "Flight"],
   ["Train", "Train"],
+  ["Flight", "Flight"],
   ["Bus", "Bus"],
   ["Car", "Car"],
   ["Ferry", "Ferry"],
-  ["Walk", "Walking"],
   ["Taxi", "Taxi"],
+  ["Walk", "Walking"],
 ] as const satisfies [string, keyof typeof types.transport][];
 const generalIcons: Record<Look, LucideIcon> = {
   activity: Compass,

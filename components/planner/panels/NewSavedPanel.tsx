@@ -3,10 +3,8 @@
 import { draftDetails } from "../../library/activityDetails";
 import { type ActivityWindow, HotelLines, IdeaLines } from "../../library/ActivityLines";
 import { NewNameHeading, NewStayHeading } from "../../library/NameHeading";
-import { typeMissing } from "../../ui/items";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
-import { DraftPanel, type DraftPanelProps, NameForm, requireType, useDraftSave } from "./DraftPanel";
-import { useTypesAfterName } from "./useTypesAfterName";
+import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
 
 export function NewSavedPanel(props: DraftPanelProps) {
   const { planner, editor } = props;
@@ -14,14 +12,8 @@ export function NewSavedPanel(props: DraftPanelProps) {
   const { initial: draft, base } = editor;
   const hotel = draft.category === "hotel";
   const noun = hotel ? "hotel" : "activity";
-  const window = useOpenWindow<ActivityWindow | "notes" | "times">(
-    typeMissing(draft) && draft.title.trim() ? "type" : undefined,
-  );
-  const types = useTypesAfterName(window);
-  const form = requireType(
-    useDraftSave(planner, editor, noun, window.name === "type" ? undefined : window.name),
-    typeMissing(draft) ? () => window.open("type") : undefined,
-  );
+  const window = useOpenWindow<ActivityWindow | "notes" | "times">();
+  const form = useDraftSave(planner, editor, noun, window.name);
   const { busy } = form;
   const details = draftDetails(base, draft, (change) => panels.revise(editor, change));
   const title = draft.title.trim();
@@ -33,7 +25,7 @@ export function NewSavedPanel(props: DraftPanelProps) {
       () => saveItem({ ...draft, title }, editor, { shown: hotel ? undefined : added }),
     );
   const name = (
-    <NameForm submit={() => types.entered(!!title && typeMissing(draft), submit)}>
+    <NameForm submit={submit}>
       <input
         autoFocus
         required
@@ -41,7 +33,6 @@ export function NewSavedPanel(props: DraftPanelProps) {
         placeholder={hotel ? "Hotel or place to stay" : "Activity name"}
         autoComplete="off"
         value={draft.title}
-        onBlur={() => types.left(!!title && typeMissing(draft))}
         onChange={(event) => {
           form.clearError();
           details.change({ title: event.target.value });

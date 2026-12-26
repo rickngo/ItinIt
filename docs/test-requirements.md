@@ -79,7 +79,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 4.3 | Shared activity details save themselves. A failed field stays available when switching rows. | Page |
 | 4.4 | Escape closes one thing at a time: a menu, the search, then the panel. Never the Library. | Page |
 | 4.5 | Something that just closed no longer reacts to a press. | Page |
-| 4.6 | A new activity suggests a type from its name until one is picked. A new stay shows the types once it is named and needs one to be saved. Nothing is saved before its button. | Rule, page |
+| 4.6 | A new activity or hotel suggests a type from its name until one is picked. Nothing is saved before its button. | Rule, page |
 | 4.7 | A panel says Saved only when everything is, and marks the line that was just saved. | Page |
 | 4.8 | Enter on a name that matches nothing starts a new activity with that name. | Page |
 
@@ -122,6 +122,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 7.4 | Nightly and total prices convert correctly, and an old quote is flagged after new dates. | Rule |
 | 7.5 | Comparing hotels can stay undecided. Choosing one keeps the others and never confirms a booking. | Page |
 | 7.6 | Next uncovered night advances, wraps, skips nights that need nothing and disappears when all are covered. | Page |
+| 7.6a | A saved hotel fills in a new stay, which is added only by its button. A closed or failed window keeps what was entered. | Page |
 | 7.7 | Two reservations at one hotel stay separate, and cancellation deadlines are flagged seven days ahead. | Rule |
 
 ## 8. Travelers and separate plans

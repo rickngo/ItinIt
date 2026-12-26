@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { subcategories } from "../../components/ui/marks/itemIcons";
-import { suggestedType } from "../../lib/suggestedType";
+import { suggestedStay, suggestedType } from "../../lib/suggestedType";
 
 const type = (name: string) => {
   const { category, subcategory } = suggestedType(name);
@@ -26,4 +26,20 @@ test("only types that can be picked are suggested", () => {
     expect(subcategories[category]).toContain(subcategory);
   }
   expect(new Set(suggested.map((type) => type.subcategory)).size).toBe(names.length);
+});
+
+test("a hotel's name suggests its type, and never one for an activity", () => {
+  const types = Object.fromEntries(
+    ["Kamo Riverside Inn", "Harbor hostel", "Apartment by the museum", "Lake campsite", "Ramen House"].map(
+      (name) => [name, suggestedStay(name)],
+    ),
+  );
+  expect(types).toEqual({
+    "Kamo Riverside Inn": "Hotel",
+    "Harbor hostel": "Guesthouse",
+    "Apartment by the museum": "Apartment",
+    "Lake campsite": "Camping",
+    "Ramen House": "",
+  });
+  expect(suggestedType("Hotel bar")).toEqual({ category: "food", subcategory: "Bar" });
 });

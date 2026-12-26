@@ -6,7 +6,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## The whole app
 
-- **A name and a type are enough to start.** Every other detail is optional and can wait. Comparing, customizing and group controls appear only when somebody asks for them. A weekend trip must stay as easy as a two-week trip for six.
+- **A name is enough to start.** Every other detail is optional and can wait. Comparing, customizing and group controls appear only when somebody asks for them. A weekend trip must stay as easy as a two-week trip for six.
 - **Travelers decide what moves.** Never rearrange the day or later days automatically, even when a gap shrinks or plans overlap. Show the overlap and let people keep it.
 - **ItinIt never changes a real reservation.** Moving or removing a booked plan asks first, always, and keeps the original date and time. Copies carry no booking.
 - **Nothing gets lost.** What somebody typed survives a failed save, a closed panel and a friend's edit. Undo covers only your own changes in the open page.
@@ -44,11 +44,10 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A heart that couldn't be saved** says so and offers Reload interest, not Retry. The traveler taps the heart again.
 - **A new activity stays at the top of the list until dismissed,** even when it doesn't match the filters. It never disappears on a timer.
 - **Something new has one button that saves it.** Nothing is saved before that. Afterwards changes save by themselves and the panel says Saved, because it wasn’t clear when something was saved.
-- **A new activity is added in one small window where the plus was pressed,** with its name, time and type. More details opens the side panel. The panel far from the plus, with types that opened by themselves, held travelers by the hand and covered the other details.
-- **The plus on a day keeps new and saved apart:** a New activity button, and below it the saved ones with their own search. One box for both looked like a search only.
-- **A new activity gets a type suggested from words in its name,** and is General when none fits. It can be added without choosing one, and a type somebody picks is never replaced. The words are a list in the app, so the name isn’t sent anywhere.
-- **A new stay shows the types once it is named,** all in view, so that nothing covers the panel while somebody types. No timer guesses when typing has stopped.
-- **A new stay needs a type to be saved.** General counts.
+- **Everything new is added in one small window where the plus was pressed:** activities, stays, saved hotels and transport, with only what is needed to start. More details opens the side panel. The panel far from the plus, with types that opened by themselves, held travelers by the hand and covered the other details.
+- **A plus keeps new and saved apart:** a New activity or New stay button, and below it the saved ones with their own search. One box for both looked like a search only.
+- **A new activity or hotel gets a type suggested from words in its name,** and is General when none fits. It can be added without choosing one, and a type somebody picks is never replaced. The words are a list in the app, so the name isn’t sent anywhere.
+- **A saved hotel fills in a new stay but doesn’t add it,** because a stay needs a checkout and a guess could give the wrong nights.
 - **Enter on a name that isn’t saved yet starts a new activity.** A quick item is the second choice, because it never reaches the list of activities.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
 

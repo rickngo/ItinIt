@@ -31,6 +31,7 @@ import { OfflineTrip } from "../trips/OfflineTrip";
 import { PausedDrafts } from "./drafts/PausedDrafts";
 import { PlacedPanel } from "./panels/PlacedPanel";
 import { StayPanel } from "./panels/StayPanel";
+import { PlannerAddWindow } from "./panels/PlannerAddWindow";
 import { PlannerDialogs } from "./dialogs/PlannerDialogs";
 import { PlannerLibrary } from "./PlannerLibrary";
 import { ProfileSwitch } from "./header/ProfileSwitch";
@@ -179,6 +180,7 @@ function Planning(props: PlannerProps) {
                         <JourneyPanel key={panel.serial} planner={planner} target={panel} journey={journey} />
                       )}
                       <EditorPanels planner={planner} />
+                      <PlannerAddWindow planner={planner} />
                     </div>
                   </PausedDrafts.Provider>
                 </main>

@@ -186,10 +186,11 @@ export async function press(target: HTMLElement, keys: string) {
   await user.keyboard(keys);
 }
 
+export const moreDetails = async () => click("More details", await popup());
 export async function newActivity(day: string) {
   await click(`Add an activity on ${day}`);
   await click("New activity", await popup());
-  await click("More details", await popup());
+  await moreDetails();
 }
 
 export const card = (day: string, name: string) =>
@@ -267,7 +268,6 @@ async function pickFrom(window: HTMLElement, name: string, category: string) {
 export const chooseType = async (name: string, category = "Activity") =>
   pickFrom(await openLine("Type"), name, category);
 export const noWindow = () => gone(detail);
-/** Something new is saved only once it has a type. */
 export async function pickType(name = "General", category = "Activity") {
   const shown = detail()?.querySelector(".type-group") ? detail()! : await openLine("Type");
   await pickFrom(shown, name, category);

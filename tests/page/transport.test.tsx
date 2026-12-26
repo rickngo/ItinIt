@@ -16,6 +16,7 @@ import {
   gone,
   line,
   me,
+  moreDetails,
   noPanel,
   noWindow,
   open,
@@ -62,7 +63,10 @@ async function start(trip = connections()) {
   await open(trip);
   await click("Transport");
 }
-const add = () => click("Add transport");
+async function add() {
+  await click("Add transport");
+  await moreDetails();
+}
 async function save() {
   await click(/^Add to /, await panel());
 }
@@ -110,6 +114,55 @@ test("a train without times keeps its details and its day, and leaves the night 
   await change("Notes", { Notes: "Meet at south gate" });
   await noWindow();
   expect((await read()).journeys[0].legs[0].pending?.notes).toBe("Meet at south gate");
+});
+
+test("transport is added in its window, which names what is missing and keeps what was entered", async () => {
+  await start();
+  await click("Add transport");
+  await click("Add transport", await popup());
+  await says(popup, /Enter both the departure and arrival locations/);
+  await focused(await field("From"));
+  await fill("From", "North gate");
+  await fill("To", "South gate");
+  await fill("Depart", "09:00");
+  await click("Add transport", await popup());
+  await says(popup, /Enter both times/);
+  await focused(await field("Arrive"));
+  await user.keyboard("{Escape}");
+  await click("Resume");
+  await says(() => line("From and to"), /North gate.*South gate/);
+  await click("Cancel", await panel());
+
+  await click("Add transport");
+  await fill("From", "North gate");
+  await fill("To", "South gate");
+  await click("Walk", await popup());
+  await fill("Depart", "09:00");
+  await fill("Duration (min)", "20");
+  await user.keyboard("{Enter}");
+  await journey(/North gate → South gate/);
+  await click("Add transport");
+  await fill("From", "South gate");
+  await fill("To", "East gate");
+  await fill("Depart", "09:10");
+  await fill("Arrive", "09:30");
+  await user.keyboard("{Enter}");
+  await click("Adjust time", await dialog(/overlaps/));
+  await fill("Depart", "09:20");
+  await done();
+  await noWindow();
+  await save();
+  await noPanel();
+  expect((await read()).visits).toHaveLength(2);
+});
+
+test("Other opens the kinds of transport beside what was entered", async () => {
+  await start();
+  await click("Add transport");
+  await fill("From", "North gate");
+  await click("Other", await popup());
+  await field("Mode", await popup());
+  await says(() => line("From and to"), /North gate/);
 });
 
 test("an error opens the window at fault and puts the cursor in the field", async () => {

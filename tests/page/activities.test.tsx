@@ -19,6 +19,7 @@ import {
   noPanel,
   noWindow,
   open,
+  moreDetails,
   openLine,
   openRow,
   panel,
@@ -295,6 +296,7 @@ test("hotels are saved by name, open their details and are deleted after a quest
   const listed = () => document.querySelector(".ideas.full")!.textContent;
   for (const button of ["Cancel", "Save hotel"]) {
     await click("New hotel");
+    await moreDetails();
     await fill("Name", "City inn", await panel());
     await pickType("General", "Stay");
     await change("Address", { Address: "Main street 1" });
@@ -309,6 +311,18 @@ test("hotels are saved by name, open their details and are deleted after a quest
   await click("Delete", await dialog(/^Delete /));
   await waitFor(() => expect(listed()).not.toContain("City inn"));
   expect((await read()).stays).toHaveLength(1);
+});
+
+test("a saved hotel needs only a name, and its type is suggested", async () => {
+  await open();
+  await click("Stays");
+  await click("New hotel");
+  await click("Save hotel", await popup());
+  await says(popup, /Enter a name/);
+  await fill("Name", "Harbor hostel");
+  await user.keyboard("{Enter}");
+  await screen.findByText("Harbor hostel");
+  expect((await read()).activities.at(-1)).toMatchObject({ kind: "hotel", subcategory: "Guesthouse" });
 });
 
 test("wrong input puts the cursor in the field at fault and keeps what was typed", async () => {
@@ -409,6 +423,7 @@ test("transport in free time suggests the places before and after it, and they c
   await open();
   await click("List");
   await click("Add transport on 2027-04-05 at 11:30 AM");
+  await moreDetails();
   await says(() => line("Day and time"), /11:30 AM/);
   await says(() => line("From and to"), /Higashiyama.*Downtown Kyoto/);
   await travelBy("Walk");
@@ -453,11 +468,11 @@ test("the Library searches across types and offers what each type can create", a
   expect(screen.queryByRole("button", { name: "New hotel" })).toBeNull();
   await user.click(create);
   await click("New hotel", library);
-  await field("Name", await panel());
-  await click("Cancel", await panel());
+  await field("Name", await popup());
+  await user.keyboard("{Escape}");
   await select("Library type", "transport");
   await click("Add transport", library);
-  await dialog("Add transport");
+  await field("From", await popup());
 });
 
 test("groups in the Library open and close on their own", async () => {

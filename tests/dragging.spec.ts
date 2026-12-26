@@ -3,7 +3,7 @@ import { coverage } from "../lib/accommodation";
 import { addDays, emptyTrip, makeRange, newRow } from "../lib/model";
 import { addTravelers, planSeparately, resizeSplit, saveJourney } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
-import { change, line, open, read, test } from "./app";
+import { line, open, read, test } from "./app";
 import { apart, lisbon } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
@@ -233,13 +233,13 @@ test("a parent activity never goes inside another, and none lights up for it", a
 test("a hotel is dropped on its first night, and both of its ends can be dragged", async ({ page }) => {
   await open(page, { ...sampleTrip, stays: [] });
   await button(page, "Stays").click();
-  const edit = page.locator(".visit-panel:visible");
+  const edit = page.locator(".add-window");
   const night = (n: number) => page.locator(`[data-night="${addDays(sampleTrip.startDate, n)}"]`);
   await idea(page, "Hana House")
     .or(page.locator(".full .idea-card").filter({ hasText: "Hana House" }))
     .filter({ visible: true })
     .dragTo(night(0));
-  await change(page, "Dates", { Checkout: "2027-04-07" });
+  await edit.getByLabel("Checkout").fill("2027-04-07");
   await edit.getByRole("button", { name: "Add stay" }).click();
   // A stay can't be dragged while an earlier change is still saving.
   await saved(page);

@@ -23,8 +23,10 @@ import { addingTo } from "./panels/addingTo";
 import { panelOpeners } from "./panels/panelOpeners";
 import { activityActions } from "./panels/activityActions";
 import { useDrafts } from "./drafts/useDrafts";
+import { newPlans } from "./saving/newPlans";
 import { useIncomingTrips } from "./saving/useIncomingTrips";
 import { useNotices } from "./header/useNotices";
+import { useAddWindows } from "./panels/useAddWindows";
 import { usePanelFocus } from "./panels/usePanelFocus";
 import { useBackButton, usePlace } from "./usePlace";
 import { useSaveQueue } from "./saving/useSaveQueue";
@@ -138,6 +140,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     go({ trip: id, section }, instead);
   };
   const edits = useActivityEdits(trip, pending, (next) => persist(next, false, trip, { background: true }));
+  const addWindows = useAddWindows();
   const openers = panelOpeners({
     trip,
     entries,
@@ -147,6 +150,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     workingDay,
     group,
     panels,
+    addWindows,
     open,
     setNotice,
     setResult,
@@ -237,6 +241,17 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     switchProfile,
     resumed: () => panelFocus.focusNext("visit"),
   });
+  const plans = newPlans({
+    trip,
+    tab,
+    travelerId,
+    panels,
+    panelFocus,
+    commitEdit: saves.commitEdit,
+    jump,
+    report: notices.report,
+    setResult,
+  });
   const adding = addingTo({
     trip,
     entries,
@@ -246,6 +261,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panelFocus,
     openers,
     visits,
+    plans,
     added,
     paused: drafts.setResumeId,
   });
@@ -372,7 +388,9 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     group,
     edits,
     actions,
-    adding,
+    addWindows,
+    ...plans,
+    ...adding,
     added,
     recent,
     dismissRecent: () => setRecent([]),

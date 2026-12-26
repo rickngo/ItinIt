@@ -11,6 +11,7 @@ import { placeLeg, savedLegs } from "../../transport/journeyDraft";
 import { blankItem } from "../../ui/items";
 import type { Overlay } from "../dialogs/overlay";
 import type { PlannerTab } from "../usePlanner";
+import type { AddWindows } from "./useAddWindows";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 
 export function panelOpeners({
@@ -22,6 +23,7 @@ export function panelOpeners({
   workingDay,
   group,
   panels,
+  addWindows,
   open,
   setNotice,
   setResult,
@@ -34,40 +36,52 @@ export function panelOpeners({
   workingDay: string;
   group: Selection;
   panels: ReturnType<typeof useVisitPanels>;
+  addWindows: AddWindows;
   open: (overlay: Overlay) => void;
   setNotice: (text: string) => void;
   setResult: (text: string) => void;
 }) {
-  function addStay(day: string, hotel?: string, candidates?: string[]) {
-    panels.visit({
-      kind: "item",
-      base: trip,
-      fresh: true,
-      initial: {
+  function ready() {
+    if (group.active) group.cancel();
+    setNotice("");
+  }
+  function openDraft(editor: VisitEditor) {
+    ready();
+    panels.visit(editor);
+  }
+  function openWindow(editor: VisitEditor) {
+    if (panels.draftOf(editor)) return openDraft(editor);
+    ready();
+    addWindows.open(editor);
+  }
+  const editorOf = (initial: ItemDraft): VisitEditor => ({
+    kind: "item",
+    base: trip,
+    fresh: true,
+    initial,
+    travelerId,
+    fromAgenda: tab === "agenda",
+  });
+  const addStay = (day: string, hotel?: string) =>
+    openWindow(
+      editorOf({
         ...blankItem(day, null, "hotel"),
         activityId: hotel,
         title: trip.activities.find((a) => a.id === hotel)?.name ?? "",
-      },
-      travelerId,
-      stayCandidates: candidates,
-      dirty: !!candidates,
-    });
-  }
+      }),
+    );
+  const compareStays = (day: string, stayCandidates: string[]) =>
+    openDraft({ ...editorOf(blankItem(day, null, "hotel")), stayCandidates, dirty: true });
+  const addHotel = () => openWindow(editorOf(blankItem(null, null, "hotel")));
   const show = (m: Overlay | VisitEditor) => {
-    if (group.active) group.cancel();
-    setNotice("");
-    if (m.kind === "split" && !trip.travelers.length && (!m.mode || m.mode === "new")) {
-      open({ kind: "travelers" });
-      return;
-    }
-    if (m.kind === "item" && m.initial.category === "hotel" && m.initial.date)
-      return addStay(m.initial.date, m.initial.activityId);
-    if (m.kind === "item") return panels.visit({ ...m, travelerId, fromAgenda: tab === "agenda" });
+    if (m.kind === "item") return openDraft({ ...m, travelerId, fromAgenda: tab === "agenda" });
+    ready();
+    if (m.kind === "split" && !trip.travelers.length && (!m.mode || m.mode === "new"))
+      return open({ kind: "travelers" });
     open(m);
   };
   function openJourney(journey: Journey, part?: string, drop?: { day: string; time: string }, day?: string) {
-    if (group.active) group.cancel();
-    setNotice("");
+    ready();
     const target = { kind: "journey" as const, id: journey.id, part, clicked: day ? { day } : undefined };
     if (!drop) return panels.switchTo(target);
     const legs = savedLegs(trip, journey, travelerId).map((leg) =>
@@ -76,16 +90,10 @@ export function panelOpeners({
     panels.switchTo({ ...target, open: "when", unsaved: legs, base: trip });
   }
   function addJourney(day = workingDay, time?: string, route?: Route) {
-    if (group.active) group.cancel();
-    setNotice("");
     setResult("");
-    panels.visit({
-      kind: "item",
-      base: trip,
-      fresh: true,
+    openWindow({
+      ...editorOf({ ...blankItem(day, time ?? null, "transport"), route }),
       travelerId: planningFor.id,
-      initial: { ...blankItem(day, time ?? null, "transport"), route },
-      dirty: !!time || !!route,
     });
   }
   const edit = (id: string, day?: string) => {
@@ -94,8 +102,7 @@ export function panelOpeners({
     const activity = trip.activities.find((a) => a.id === id);
     const item = activity ? libraryItem(trip, activity) : entries.find((i) => i.id === id);
     if (!item) return;
-    if (group.active) group.cancel();
-    setNotice("");
+    ready();
     if (activity) return panels.switchTo({ kind: "details", id, visits: false });
     const clicked = day ? { day, itemDate: item.date } : undefined;
     panels.switchTo({ kind: item.kind === "stay" ? "stay" : "placed", id, clicked });
@@ -105,8 +112,6 @@ export function panelOpeners({
       panels.switchTo({ kind: "placed", id: visit.id, open: "when", unsaved: visit });
     else show({ kind: "item", initial: visit, fresh: true, base: trip, open: "when" });
   };
-  const addHotel = () =>
-    show({ kind: "item", initial: blankItem(null, null, "hotel"), fresh: true, base: trip });
 
-  return { addStay, show, openJourney, addJourney, edit, adjust, addHotel };
+  return { addStay, compareStays, show, openDraft, openJourney, addJourney, edit, adjust, addHotel };
 }

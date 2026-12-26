@@ -13,6 +13,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     .filter((a) => a.kind === "hotel")
     .sort((a, b) => a.name.localeCompare(b.name));
   const [plan, setPlan] = useState<StayPlan>(() => {
+    if (editor.stay) return editor.stay.plan;
     const hotel = { ...blankItem(null, null, "hotel"), title: initial.title };
     const first = stayCandidates?.[0] ?? initial.activityId;
     const stay: HotelStay = {
@@ -33,7 +34,8 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const hours = plan.added.find((h) => h.id === activityId) ?? hotels.find((h) => h.id === activityId);
   const guests = chosen
     ? plan.stay.travelerIds
-    : defaultGuests(trip, travelerId, plan.stay.checkIn, plan.stay.arrival || hours?.policyIn);
+    : plan.stay.checkIn &&
+      defaultGuests(trip, travelerId, plan.stay.checkIn, plan.stay.arrival || hours?.policyIn);
   const stay = {
     ...plan.stay,
     travelerIds: guests && guests.length < trip.travelers.length ? guests : undefined,

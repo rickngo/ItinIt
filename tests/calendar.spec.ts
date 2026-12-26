@@ -402,6 +402,18 @@ test("a day's areas show on hover and grow into its plans without moving", async
   await expect(page.locator(".activity-panel:not([hidden])")).toContainText("Kiyomizu-dera");
 });
 
+test("a new plan opens beside what was pressed, and a second press closes it", async ({ page }) => {
+  await open(page);
+  const tool = page.locator(".tool[aria-label='Add transport']");
+  const window = page.locator(".add-window");
+  await tool.click();
+  const [pressed, opened] = [(await tool.boundingBox())!, (await window.boundingBox())!];
+  expect(Math.abs(opened.x - pressed.x)).toBeLessThan(2);
+  expect(opened.y - pressed.y - pressed.height).toBeLessThan(10);
+  await tool.click();
+  await expect(window).toHaveCount(0);
+});
+
 test("a day's window follows its day and stays inside the screen", async ({ page }) => {
   await open(page);
   const list = dayWindow(page);

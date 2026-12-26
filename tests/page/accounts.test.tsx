@@ -19,6 +19,7 @@ import {
   load,
   noWindow,
   open,
+  moreDetails,
   openLine,
   person,
   reload,
@@ -193,6 +194,7 @@ test("the home airport starts new flights, but never replaces something typed", 
   await closed();
   await reload();
   await click("Add transport");
+  await moreDetails();
   await openLine("Kind of transport");
   await select("Mode", "Flight");
   expect((await field("From airport")).value).toBe("YVR");

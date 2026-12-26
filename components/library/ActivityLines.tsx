@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Clock3, ExternalLink, Globe, MapPin, Shapes, StickyNote } from "lucide-react";
+import { Clock3, ExternalLink, Globe, MapPin, StickyNote } from "lucide-react";
 import { areaLabel, type Category, formatTime } from "@/lib/model";
 import type { ActivityType } from "@/lib/suggestedType";
 import { isWebsite } from "@/lib/website";
@@ -158,7 +158,7 @@ export function WebsiteLine({ details, window, disabled }: LineProps<"website">)
 
 function TypeWindow({ details, close }: WindowFormProps) {
   const draft = useDetailsDraft(details);
-  const { activity, isNew, trip, values, untyped } = details;
+  const { activity, isNew, trip, values } = details;
   const hotel = values.category === "hotel";
   const { category, subcategory } = draft.source.values(activity);
   const pick = (type: ActivityType) => {
@@ -173,7 +173,6 @@ function TypeWindow({ details, close }: WindowFormProps) {
       error={draft.error}
       errorId={"field-error-" + activity.id}
       action={hotel ? null : undefined}
-      besideName={isNew}
       close={close}
       done={(_, leaving) => {
         if (draft.commit(leaving)) close();
@@ -181,7 +180,7 @@ function TypeWindow({ details, close }: WindowFormProps) {
     >
       <TypePicker
         among={hotel ? ["hotel"] : ["activity", "food"]}
-        chosen={untyped ? undefined : { category: category as Category, subcategory }}
+        chosen={{ category: category as Category, subcategory }}
         change={hotel ? undefined : (type) => draft.source.change(activity, "category", type.category, false)}
         pick={pick}
       />
@@ -194,19 +193,12 @@ function TypeWindow({ details, close }: WindowFormProps) {
 
 export function TypeLine({ details, window, disabled }: LineProps<"type">) {
   const { category, subcategory } = details.values;
-  const { untyped } = details;
   return (
     <DetailLine
       label="Type"
-      icon={
-        untyped ? (
-          <Shapes size={16} />
-        ) : (
-          <ItemIcon kind={category as Category} subcategory={subcategory} size={16} />
-        )
-      }
-      title={untyped ? undefined : subcategory || "General"}
-      text={untyped ? undefined : categoryNames[category as Category]}
+      icon={<ItemIcon kind={category as Category} subcategory={subcategory} size={16} />}
+      title={subcategory || "General"}
+      text={categoryNames[category as Category]}
       expanded={window.name === "type"}
       disabled={disabled}
       onOpen={() => window.open("type")}

@@ -170,6 +170,7 @@ test("a long form keeps Save in reach, and long names inside it", async ({ page 
   await open(page);
   await button(page, "Transport").click();
   await button(page, "Add transport").click();
+  await button(page, "More details").click();
   const form = page.locator(".visit-panel:visible");
   await change(page, "From and to", {
     From: "North terminal " + "Concourse".repeat(12),

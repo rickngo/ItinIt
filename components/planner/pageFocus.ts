@@ -6,6 +6,7 @@ export const focusSave = () => find(openVisit + " > .form > footer .primary")?.f
 export const focusNewName = () => find(openVisit + " .name-heading input")?.focus();
 export const focusVisitField = () =>
   find(openVisit + " .name-heading input")?.focus() ?? find(openVisit + " .detail-box:enabled")?.focus();
+export const detailWindowOpen = () => !!find(openVisit + " .detail-window");
 export const focusResume = () => find(".resume-draft")?.focus();
 export const focusLibraryType = () => find("#planning-sidebar .library-type")?.focus();
 
@@ -15,7 +16,7 @@ export function focusJourney(id?: string) {
 }
 
 export function focusCard(id: string) {
-  const card = find(`.ag-board ${named("ag-entry", id)} .ag-event-title`);
+  const card = find(`.ag-board ${named("ag-entry", id)} :is(.ag-event-title, .ag-chip-title)`);
   (card ?? find(".ag-scroll"))?.focus({ preventScroll: true });
 }
 

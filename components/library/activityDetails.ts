@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { type ItemDraft, newRow, type SavedActivity, type Trip } from "@/lib/model";
-import { typeMissing } from "../ui/items";
 import type { FieldSource } from "./ActivityFields";
 import {
   type ActivityEdits,
@@ -17,7 +16,6 @@ export type ActivityDetails = {
   values: Values;
   change: (changes: Partial<Values>) => void;
   isNew: boolean;
-  untyped: boolean;
   wrong?: Field;
 };
 
@@ -27,7 +25,6 @@ export function savedDetails(trip: Trip, activity: SavedActivity, edits: Activit
     activity,
     values: edits.values(activity),
     isNew: false,
-    untyped: false,
     wrong: edits.draft(activity.id)?.invalid,
     change: (changes) => {
       const { category, ...rest } = changes;
@@ -47,7 +44,6 @@ export function draftDetails(
     activity: { ...newRow(trip, draft.id), name: draft.title, regionId: null, kind: draft.category },
     values: itemValues(draft),
     isNew: true,
-    untyped: typeMissing(draft),
     change: (changes) =>
       revise((item) => ({
         ...item,

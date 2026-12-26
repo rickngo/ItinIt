@@ -1,5 +1,11 @@
 import { createContext } from "react";
 import type { AgendaItem, ItemDraft, Trip } from "@/lib/model";
+import type { StayPlan, StayWindowName } from "../stays/stayPlan";
+import type { LegDraft } from "../transport/journeyDraft";
+import type { JourneyWindowName } from "../transport/useLegDraft";
+
+export type StartedStay = { entered: boolean; name: string; plan: StayPlan; window?: StayWindowName };
+export type StartedJourney = { entered: boolean; legs: LegDraft[]; window?: JourneyWindowName };
 
 export type Adding = {
   trip: Trip;

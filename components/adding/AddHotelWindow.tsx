@@ -1,0 +1,70 @@
+"use client";
+
+import { useState } from "react";
+import { BedDouble } from "lucide-react";
+import type { ItemDraft } from "@/lib/model";
+import { suggestedStay } from "@/lib/suggestedType";
+import { TypePicker } from "../library/TypePicker";
+import { useTyping } from "../ui/windows/DetailLine";
+import type { Adding } from "./adding";
+import { NameField } from "./NameField";
+import { useAddWindow } from "./useAddWindow";
+import { WindowActions, WindowForm } from "./WindowForm";
+
+export function AddHotelWindow({
+  initial,
+  adding,
+  anchor,
+  onClose,
+}: {
+  initial: ItemDraft;
+  adding: Adding;
+  anchor: string;
+  onClose: () => void;
+}) {
+  const [trip] = useState(adding.trip);
+  const state = useAddWindow(onClose);
+  const [title, setTitle] = useState("");
+  const [picked, pick] = useState<string>();
+  const [nameMissing, setNameMissing] = useState(false);
+  const name = title.trim();
+  const entered = !!name || picked !== undefined;
+  useTyping(entered);
+  const subcategory = picked ?? suggestedStay(name);
+  const draft: ItemDraft = { ...initial, title: name, subcategory, typed: true };
+  return (
+    <WindowForm
+      state={state}
+      anchor={anchor}
+      label="New hotel"
+      error={nameMissing ? "Enter a name." : ""}
+      leave={() => entered && adding.pause(draft, trip)}
+      submit={() => {
+        setNameMissing(!name);
+        if (name) state.finish(() => adding.save(draft, trip));
+        else state.focusFirst();
+      }}
+    >
+      <NameField
+        icon={BedDouble}
+        placeholder="Hotel or place to stay"
+        value={title}
+        change={(value) => {
+          setTitle(value);
+          setNameMissing(false);
+        }}
+      />
+      <div className="form add-fields">
+        <TypePicker
+          among={["hotel"]}
+          chosen={{ category: "hotel", subcategory }}
+          pick={(type) => pick(type.subcategory)}
+        />
+        <WindowActions
+          words="Save hotel"
+          openDetails={() => state.finish(() => adding.openDetails(draft, trip, entered))}
+        />
+      </div>
+    </WindowForm>
+  );
+}

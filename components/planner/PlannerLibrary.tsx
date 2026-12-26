@@ -22,6 +22,7 @@ export function PlannerLibrary({
     addHotel,
     addQuick,
     colors,
+    compareStays,
     busy,
     dismissRecent,
     edit,
@@ -90,7 +91,7 @@ export function PlannerLibrary({
       onCompareHotels={(stayCandidates) => {
         const day =
           coverage(trip, travelerId).find((n) => n.status === "Needs accommodation")?.day ?? workingDay;
-        addStay(day, undefined, stayCandidates);
+        compareStays(day, stayCandidates);
       }}
       memory={libraryMemory}
       trip={trip}

@@ -15,6 +15,7 @@ import {
   me,
   noWindow,
   open,
+  moreDetails,
   openLine,
   panel,
   person,
@@ -126,6 +127,7 @@ test("airports entered before their list arrives get their time zones afterwards
   await open();
   await click("Transport");
   await click("Add transport");
+  await moreDetails();
   await travelBy("Flight");
   await openLine("From and to");
   await fill("From airport", "HND");
@@ -270,6 +272,7 @@ test("picked places set the time zones of a train", async () => {
   t = plan(t, "Louvre", "2027-06-13", "10:00");
   await open(t);
   await click("Add transport");
+  await moreDetails();
   const form = await openLine("From and to");
   await fill("From", "london", form);
   await user.click(await within(form).findByRole("option", { name: "London United Kingdom" }));

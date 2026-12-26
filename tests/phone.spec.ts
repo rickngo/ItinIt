@@ -94,16 +94,25 @@ test("a window that opens with its sheet sits below its line", async ({ page }) 
       .poll(async () => (await window.boundingBox())!.y - (await line.boundingBox())!.y)
       .toBeGreaterThan(40);
   };
-  await button(page, "Stays").tap();
-  await button(page, "New hotel").tap();
-  const name = page.getByRole("textbox", { name: "Name", exact: true });
-  await name.fill("River inn");
-  await name.press("Enter");
+  await button(page, "Transport").tap();
+  await button(page, "Add transport").tap();
+  await button(page, "Other").tap();
   await below();
   await button(page, "Cancel").tap();
   await button(page, "Activities").tap();
   await button(page, "Schedule Kyoto Railway Museum").tap();
   await below();
+});
+
+test("a tap beside a new stay closes it and presses nothing behind it", async ({ page }) => {
+  await open(page);
+  await button(page, "Stays").tap();
+  await button(page, "Add stay").first().tap();
+  const window = page.locator(".add-window");
+  await expect(window).toBeVisible();
+  await page.touchscreen.tap(100, 30);
+  await expect(window).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("every stay is one row, with the nights that still need one", async ({ page }) => {

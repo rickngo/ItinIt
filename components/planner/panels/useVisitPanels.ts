@@ -15,6 +15,8 @@ export type VisitEditor = {
   stayCandidates?: string[];
   dirty?: boolean;
   open?: VisitWindowName;
+  stay?: { plan: StayPlan; open?: StayWindowName };
+  journey?: { legs: LegDraft[]; part?: string; open?: JourneyWindowName };
   failed?: boolean;
   problem?: string;
   saving?: boolean;
@@ -82,11 +84,10 @@ export function useVisitPanels(tripId: string) {
   function settled() {
     select((now) => (now && saving(now) ? { ...now, unsaved: undefined, base: undefined } : now));
   }
-  function visit(editor: VisitEditor) {
-    const id = editor.initial.id;
-    const existing = drafts.find(
+  const draftOf = (editor: VisitEditor) =>
+    drafts.find(
       (s) =>
-        s.initial.id === id ||
+        s.initial.id === editor.initial.id ||
         (editor.fresh &&
           s.fresh &&
           s.travelerId === editor.travelerId &&
@@ -94,6 +95,9 @@ export function useVisitPanels(tripId: string) {
           editor.initial.activityId &&
           editor.initial.activityId === s.initial.activityId),
     );
+  function visit(editor: VisitEditor) {
+    const id = editor.initial.id;
+    const existing = draftOf(editor);
     if (existing) return switchTo({ kind: "visit", id: existing.initial.id });
     setSessions((all) => [...all.filter((s) => s.dirty), { ...editor, serial: ++opened.current }]);
     select({ kind: "visit", id });
@@ -146,6 +150,7 @@ export function useVisitPanels(tripId: string) {
     sessions,
     switchTo,
     settled,
+    draftOf,
     visit,
     keep,
     update,

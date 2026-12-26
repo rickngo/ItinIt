@@ -21,8 +21,6 @@ export const lookName = (look: Look) => (look === "quick" ? "Quick item" : categ
 
 export const iconLabel = (look: Look, subcategory?: string) => subcategory || lookName(look);
 
-export const typeMissing = (item: ItemDraft) => item.category === "hotel" && !item.typed && !item.subcategory;
-
 export function timeString(minutes: number): string {
   return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
 }

@@ -5,6 +5,7 @@ import { TypePicker } from "../library/TypePicker";
 import { ClockTimes, DayField } from "../visits/TimeFields";
 import type { VisitFormState } from "../visits/useVisitForm";
 import { addTo } from "../visits/visitLabels";
+import { WindowActions } from "./WindowForm";
 
 export function NewActivityFields({
   form,
@@ -28,12 +29,7 @@ export function NewActivityFields({
         </div>
       )}
       <TypePicker among={["activity", "food"]} chosen={type} change={changeType} pick={changeType} />
-      <footer>
-        <button type="button" className="outline-new" onClick={openDetails}>
-          More details
-        </button>
-        <button className="primary">{planned ? addTo(form.date) : "Save activity"}</button>
-      </footer>
+      <WindowActions words={planned ? addTo(form.date) : "Save activity"} openDetails={openDetails} />
     </div>
   );
 }

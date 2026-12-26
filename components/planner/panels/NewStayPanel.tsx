@@ -3,9 +3,7 @@
 import { useState } from "react";
 import { MoonStar } from "lucide-react";
 import { stayWord } from "@/lib/accommodation";
-import { formatDate, type Trip } from "@/lib/model";
-import { changeNight, chooseHotel, saveStay } from "@/lib/planning";
-import { typeMissing } from "../../ui/items";
+import { changeNight, chooseHotel } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewStayHeading } from "../../library/NameHeading";
@@ -16,24 +14,19 @@ import type { StayWindowName } from "../../stays/stayPlan";
 import { useNewStay } from "../../stays/useNewStay";
 import { DetailAction, useOpenWindow } from "../../ui/windows/DetailLine";
 import { SuggestField } from "../../ui/fields/SuggestField";
-import { DraftPanel, type DraftPanelProps, NameForm, requireType, useDraftSave } from "./DraftPanel";
-import { useTypesAfterName } from "./useTypesAfterName";
+import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
 
 export function NewStayPanel(props: DraftPanelProps) {
   const { planner, editor } = props;
-  const { colors, commitEdit, comparison, edits, jump, labels, panels } = planner;
-  const { setResult, travelerId } = planner;
+  const { colors, comparison, edits, labels, panels, saveNewStay, saveNights, travelerId } = planner;
   const { base, initial } = editor;
   const day = initial.date!;
   const [fromSaved] = useState(!!initial.activityId);
   const [hotel, openHotel] = useState<string>();
-  const window = useOpenWindow<StayWindowName>(
-    initial.activityId || editor.stayCandidates || !initial.title.trim() ? undefined : "type",
-  );
-  const types = useTypesAfterName(window);
-  const saving = useDraftSave(planner, editor, "stay", window.name === "type" ? undefined : window.name);
+  const window = useOpenWindow<StayWindowName>(editor.stay?.open);
+  const form = useDraftSave(planner, editor, "stay", window.name);
   const draft = useNewStay(editor, () => {
-    saving.clearError();
+    form.clearError();
     panels.touch(editor);
   });
   const { plan, several, night } = draft;
@@ -44,45 +37,21 @@ export function NewStayPanel(props: DraftPanelProps) {
   const detailsOf = (id: string) => draft.newDetails(id) ?? savedDetails(base, edits.find(id)!, edits);
   const details = about ? detailsOf(about) : undefined;
 
-  const newName = !several && !draft.unclear && !!draft.settled().added[0]?.title.trim();
-  const untyped = draft.settled().added.find(typeMissing);
-  const form = requireType(
-    saving,
-    untyped
-      ? () => {
-          if (several) openHotel(untyped.id);
-          window.open("type");
-        }
-      : undefined,
-  );
-  const { busy } = saving;
-
-  async function send(next: Trip, from: string) {
-    const saved = await commitEdit(next, base, {
-      editor,
-      afterShown: () => jump(from),
-      theirs: () => panels.discard(editor),
-    });
-    if (!saved) return;
-    panels.sent(editor);
-    setResult("Stay saved · " + formatDate(from));
-  }
+  const { busy } = form;
   const submit = () =>
     void form.submit(
       () => {
         if (draft.unclear) return "Choose the saved hotel you mean.";
         return several || draft.name?.trim() ? "" : "Enter a name.";
       },
-      async () => {
-        const { stay, added } = draft.settled();
-        await send(saveStay(base, stay, added), stay.checkIn);
-      },
+      () => saveNewStay(editor, draft.settled()),
     );
   const person = base.travelers.find((t) => t.id === travelerId);
   const everyone = !!night.override && !night.override.travelerId;
   async function saveNight(status: NightStatus, reason: string) {
     try {
-      await send(changeNight(base, day, everyone ? undefined : person?.id, status || undefined, reason), day);
+      const whose = everyone ? undefined : person?.id;
+      await saveNights(editor, changeNight(base, day, whose, status || undefined, reason), day);
     } catch (e) {
       panels.update(editor, { failed: true });
       throw e;
@@ -105,7 +74,7 @@ export function NewStayPanel(props: DraftPanelProps) {
           />
         ) : (
           <NewStayHeading subcategory={details?.values.subcategory} colors={colors}>
-            <NameForm submit={() => types.entered(newName, submit)}>
+            <NameForm submit={submit}>
               <SuggestField
                 label="Name"
                 placeholder="Hotel or place to stay"
@@ -118,14 +87,8 @@ export function NewStayPanel(props: DraftPanelProps) {
                 }))}
                 autoFocus
                 onType={draft.rename}
-                onPick={(id) => {
-                  draft.pick(id);
-                  if (window.name === "type") window.close();
-                }}
-                onLeave={() => {
-                  draft.settle();
-                  types.left(newName);
-                }}
+                onPick={draft.pick}
+                onLeave={draft.settle}
               />
             </NameForm>
           </NewStayHeading>

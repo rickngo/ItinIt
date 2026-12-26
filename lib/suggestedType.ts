@@ -2,7 +2,7 @@ import type { Category } from "./model";
 
 export type ActivityType = { category: Category; subcategory: string };
 
-const words: Record<"activity" | "food", Record<string, string>> = {
+const words: Record<"activity" | "food" | "hotel", Record<string, string>> = {
   activity: {
     Museum: "museum museums gallery galleries exhibition exhibit aquarium planetarium",
     Sightseeing:
@@ -30,30 +30,36 @@ const words: Record<"activity" | "food", Record<string, string>> = {
     Bar: "bar bars pub pubs cocktail cocktails brewery taproom beer beer-garden wine winery sake whisky whiskey drinks",
     Market: "market markets street-food food-hall",
   },
+  hotel: {
+    Hotel: "hotel hotels inn ryokan resort motel lodge",
+    Guesthouse: "guesthouse guest-house hostel hostels minshuku homestay pension",
+    Apartment: "apartment apartments flat condo studio loft airbnb",
+    Camping: "camping campsite campground glamping camp tent",
+  },
 };
 
-const types = new Map(
-  Object.entries(words).flatMap(([category, subcategories]) =>
-    Object.entries(subcategories).flatMap(([subcategory, list]) =>
-      list
-        .split(" ")
-        .map((word): [string, ActivityType] => [
-          word.replaceAll("-", " "),
-          { category: category as Category, subcategory },
-        ]),
+const typesIn = (...categories: (keyof typeof words)[]) =>
+  new Map(
+    categories.flatMap((category) =>
+      Object.entries(words[category]).flatMap(([subcategory, list]) =>
+        list
+          .split(" ")
+          .map((word): [string, ActivityType] => [word.replaceAll("-", " "), { category, subcategory }]),
+      ),
     ),
-  ),
-);
+  );
+const toDo = typesIn("activity", "food");
+const toStay = typesIn("hotel");
 const beforePlace = /^(at|in|on|near|by|with|through|to|from|around|along|before|after|and|&)$/;
 
-function lastMatch(name: string[]) {
+function lastMatch(name: string[], types: Map<string, ActivityType>) {
   for (let at = name.length - 1; at >= 0; at--) {
     const type = types.get(name.slice(Math.max(0, at - 1), at + 1).join(" ")) ?? types.get(name[at]!);
     if (type) return type;
   }
 }
 
-export function suggestedType(name: string): ActivityType {
+function suggested(name: string, types: Map<string, ActivityType>) {
   const spoken =
     name
       .toLowerCase()
@@ -65,8 +71,12 @@ export function suggestedType(name: string): ActivityType {
     else parts.at(-1)!.push(word);
   }
   for (const part of parts) {
-    const type = lastMatch(part);
+    const type = lastMatch(part, types);
     if (type) return type;
   }
-  return { category: "activity", subcategory: "" };
 }
+
+export const suggestedType = (name: string): ActivityType =>
+  suggested(name, toDo) ?? { category: "activity", subcategory: "" };
+
+export const suggestedStay = (name: string) => suggested(name, toStay)?.subcategory ?? "";

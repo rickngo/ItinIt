@@ -20,6 +20,7 @@ import {
   noPanel,
   noWindow,
   open,
+  moreDetails,
   openLine,
   panel,
   press,
@@ -60,6 +61,7 @@ const areas = (day: string) =>
 test("a tool dropped on the calendar starts its form at that time, and saves only when complete", async () => {
   await open();
   await drag(await button("Add transport"), tuesday, "07:15");
+  await moreDetails();
   const form = panel;
   await says(() => line("Day and time"), /Apr 6.*7:15–8:15 AM/);
   await travelBy("Walk");
@@ -107,6 +109,7 @@ test("early trains and late visits show in both views, whatever the planning hou
   });
   await waitFor(() => expect([hours().at(0), hours().at(-1)]).toEqual(["8 AM", "7 PM"]));
   await click("Add transport");
+  await moreDetails();
   await change("From and to", { From: "Kyoto", To: "Nara" });
   await change("Day and time", { Depart: "05:00", Arrive: "06:00" });
   await click("Add to Monday");
@@ -136,6 +139,7 @@ test("early trains and late visits show in both views, whatever the planning hou
 test("an overnight journey shows on both days, and opens from either", async () => {
   await open();
   await click("Add transport");
+  await moreDetails();
   await travelBy("Walk");
   await change("From and to", { From: "North station", To: "South station" });
   await change("Day and time", { Day: friday, Depart: "23:00", "Duration (min)": "180" });
