@@ -228,7 +228,7 @@ test("everyone's calendar follows the owner until someone else is chosen", async
   await says("Hike", /9:00–10:00 AM, .*Taipei time/);
   await viewAs("Everyone");
   await says("Museum", /10:00–11:00 AM · Tokyo time/);
-  await screen.findByText("Tokyo → Taipei time");
+  await screen.findByRole("separator", { name: "Taipei time" });
 
   await click("View settings");
   const follows = await field("Itinerary time");
@@ -236,7 +236,7 @@ test("everyone's calendar follows the owner until someone else is chosen", async
   await select("Itinerary time", "Maya");
   await says("Hike", /9:00–10:00 AM · Taipei time/);
   expect(card("Museum")!.getAttribute("aria-label")).not.toMatch(/· Tokyo time/);
-  expect(screen.queryByText("Tokyo → Taipei time")).toBeNull();
+  expect(screen.queryByRole("separator")).toBeNull();
   await reload();
   await viewAs("Everyone");
   await says("Hike", /· Taipei time/);
@@ -254,10 +254,8 @@ test("a view link shows the owner's clock without saying whose it is", async () 
   const token = (await rpc(person.n, "change_view_link", person.id, "create"))!;
   expect(JSON.stringify(await rpc(0, "read_link", token))).not.toMatch(/maya|member-/i);
   await visitLink(token);
-  const clocks = (await screen.findByLabelText("Itinerary clock changes")).textContent;
-  expect(clocks).toContain("Tokyo → Taipei time");
-  expect(clocks).toContain("Tokyo → Bangkok time");
-  expect(clocks).not.toContain("Manila");
+  const lines = (await screen.findAllByRole("separator")).map((line) => line.getAttribute("aria-label"));
+  expect(lines).toEqual(["Taipei time", "Tokyo time", "Bangkok time"]);
 });
 
 test("picked places set the time zones of a train", async () => {
@@ -289,8 +287,7 @@ test("picked places set the time zones of a train", async () => {
   await noWindow();
   await click("Add to Saturday");
   await gone(() => screen.queryByRole("dialog"));
-  const clocks = await screen.findByLabelText("Itinerary clock changes");
-  expect(clocks.textContent).toMatch(/Arrival.*London → Paris time/);
+  await screen.findByRole("separator", { name: "Paris time" });
   const louvre = (await screen.findAllByRole("button", { name: /^Louvre/ }))[0];
   expect(louvre.getAttribute("aria-label")).toMatch(/10:00–11:00 AM, .*Paris time/);
 });

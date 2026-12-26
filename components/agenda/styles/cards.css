@@ -236,15 +236,6 @@
   white-space: nowrap;
 }
 
-.ag-clock-changes {
-  display: grid;
-  align-content: center;
-  gap: 0.3rem;
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
-  color: var(--action);
-}
-
 .ag-stays .ag-chip {
   border: none;
   background: transparent;
@@ -379,6 +370,9 @@ button.ag-count:hover {
   gap: 2px;
   line-height: 1.1;
 }
+.ag-leg .ag-event-meta {
+  display: block;
+}
 .ag-leg .ag-activity-title span {
   overflow: hidden;
   white-space: nowrap;
@@ -409,6 +403,15 @@ button.ag-count:hover {
 .ag-list .ag-leg-times {
   flex-wrap: wrap;
 }
+.ag-new-zone {
+  flex: none;
+  align-self: end;
+  margin-top: auto;
+  color: var(--ag-detail);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .ag-landing-time {
   display: none;
 }
@@ -429,7 +432,7 @@ button.ag-count:hover {
     display: none;
   }
 }
-@container (height < 100px) {
+@container (height < 104px) or ((height < 134px) and (width < 230px)) or ((height < 200px) and (width < 130px)) {
   .ag-leg-endpoints {
     display: none;
   }

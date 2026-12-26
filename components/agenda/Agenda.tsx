@@ -6,7 +6,7 @@ import { AgendaBoard } from "./days/AgendaBoard";
 import { cardSettings } from "./cards/AgendaCard";
 import { AgendaHeader } from "./controls/AgendaHeader";
 import { initialSettings } from "./controls/AgendaSettings";
-import { AnytimeRow, ClockRow } from "./days/AgendaStrips";
+import { AnytimeRow } from "./days/AgendaStrips";
 import { DayColumn } from "./days/DayColumn";
 import { TripList } from "./TripList";
 import type { AgendaOptions, AgendaProps } from "./agendaProps";
@@ -29,7 +29,7 @@ export default function Agenda({
 
 function Calendar(props: AgendaOptions) {
   const agenda = useCalendar(props);
-  const { clockChanges, dayAgenda, hasFlexible, hourHeight, hours, list, settings, widths } = agenda;
+  const { dayAgenda, hasFlexible, hourHeight, hours, list, settings, widths } = agenda;
   return (
     <AgendaBoard
       agenda={agenda}
@@ -44,7 +44,6 @@ function Calendar(props: AgendaOptions) {
       }
     >
       <AgendaHeader agenda={agenda} />
-      {clockChanges.length > 0 && <ClockRow agenda={agenda} />}
       {hasFlexible && <AnytimeRow agenda={agenda} />}
       <div className="ag-row ag-timeline" style={list ? undefined : { height: hours.length * hourHeight }}>
         <div className="ag-gutter ag-axis">

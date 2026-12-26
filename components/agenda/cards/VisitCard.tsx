@@ -64,7 +64,8 @@ function LegContent({
           Arrives · {leg.arrival}
         </span>
       )}
-      {!list && landing && span.legSegment === "last" && (
+      {!list && span.newZone && <span className="ag-new-zone">{span.newZone}</span>}
+      {!list && !span.newZone && landing && span.legSegment === "last" && (
         <span className="ag-landing-time" aria-hidden="true">
           {item.route?.to} · {formatTime(localEndpoint(item.arrival!).time)}
         </span>

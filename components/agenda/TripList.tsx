@@ -1,10 +1,9 @@
 "use client";
 
 import { ClockFading } from "lucide-react";
-import { localEndpoint } from "@/lib/model";
 import { AgendaBoard } from "./days/AgendaBoard";
 import type { AgendaOptions } from "./agendaProps";
-import { AnytimeCell, anytimeIdeas, ClockCell } from "./days/AgendaStrips";
+import { AnytimeCell, anytimeIdeas } from "./days/AgendaStrips";
 import { DayColumn } from "./days/DayColumn";
 import { DayHead } from "./days/DayHead";
 import { StayCell } from "./days/StayRow";
@@ -22,11 +21,6 @@ export function TripList(props: AgendaOptions) {
             <div className="ag-strip ag-stays">
               <StayCell agenda={agenda} day={day} />
             </div>
-            {agenda.clockChanges.some((change) => localEndpoint(change).date === day) && (
-              <div className="ag-strip ag-clocks">
-                <ClockCell agenda={agenda} day={day} />
-              </div>
-            )}
             {anytimeIdeas(agenda, day).length > 0 && (
               <div className="ag-strip ag-anytime">
                 <span className="ag-label">

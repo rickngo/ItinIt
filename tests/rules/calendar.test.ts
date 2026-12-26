@@ -6,6 +6,7 @@ import {
   splitSpans,
   transportSpans,
 } from "../../components/agenda/agendaLayout";
+import { withNewZone, zoneLines } from "../../components/agenda/zoneLines";
 import {
   agendaItems,
   isTimed,
@@ -14,6 +15,7 @@ import {
   rangeLabel,
   ticketEndpoint,
   timeMinutes,
+  travelClock,
   type Trip,
 } from "../../lib/model";
 import { saveJourney } from "../../lib/planning";
@@ -81,9 +83,9 @@ test("separate plans over two days fill both", () => {
   expect(on("2027-05-07")).toEqual([]);
 });
 
-function drawn([date, time, from]: string[], [arrivalDate, until, to]: string[]) {
+function flown([date, time, from]: string[], [arrivalDate, until, to]: string[]) {
   const trip = { ...lisbon("Flight"), timeZone: from };
-  const flown = saveJourney(trip, undefined, [
+  return saveJourney(trip, undefined, [
     {
       id: "flight",
       mode: { ...newRow(trip), kind: "transport", name: "Flight", subcategory: "Flight", regionId: null },
@@ -92,12 +94,15 @@ function drawn([date, time, from]: string[], [arrivalDate, until, to]: string[])
       arrivalDate,
       departureZone: from,
       arrivalZone: to,
-      time: { start: ticketEndpoint(date, time, from), end: ticketEndpoint(arrivalDate, until, to) },
+      time: time
+        ? { start: ticketEndpoint(date, time, from), end: ticketEndpoint(arrivalDate, until, to) }
+        : undefined,
       booked: false,
     },
   ]);
-  return spans(flown).map((s: Span) => [s.item.date, s.start, s.end, s.legSegment]);
 }
+const drawn = (from: string[], to: string[]) =>
+  spans(flown(from, to)).map((s: Span) => [s.item.date, s.start, s.end, s.legSegment]);
 
 test("overnight transport is drawn on every day it touches", () => {
   const lisbonTime = "Europe/Lisbon";
@@ -114,4 +119,33 @@ test("a flight whose clock goes backward shows its real length and marks the lan
     ["2027-05-06", 30, 570, "only"],
     [day, 1050, 1050, "marker"],
   ]);
+});
+
+test("only the card where transport ends names the new time zone", () => {
+  const [tokyo, la, seoul] = ["Asia/Tokyo", "America/Los_Angeles", "Asia/Seoul"];
+  const named = (from: string[], to: string[]) => {
+    const trip = flown(from, to);
+    const lines = zoneLines(travelClock(trip));
+    return spans(trip).map((span) => [span.legSegment, withNewZone(span, lines).newZone]);
+  };
+  expect(named([day, "13:00", la], ["2027-05-06", "16:00", tokyo])).toEqual([
+    ["first", undefined],
+    ["last", "Tokyo time"],
+  ]);
+  expect(named([day, "09:00", la], ["2027-05-07", "00:00", tokyo])).toEqual([
+    ["first", undefined],
+    ["last", undefined],
+    ["marker", "Tokyo time"],
+  ]);
+  expect(named(["2027-05-06", "00:30", tokyo], [day, "17:30", la])).toEqual([
+    ["only", undefined],
+    ["marker", "Los Angeles time"],
+  ]);
+  expect(named([day, "09:00", tokyo], [day, "11:30", seoul])).toEqual([["only", "Seoul time"]]);
+  expect(named([day, "09:00", tokyo], [day, "10:00", tokyo])).toEqual([["only", undefined]]);
+});
+
+test("transport without times changes the zone from the start of its arrival day", () => {
+  const trip = flown([day, "", "Europe/London"], ["2027-05-06", "", "Europe/Paris"]);
+  expect(zoneLines(travelClock(trip))).toEqual([{ name: "Paris time", day: "2027-05-06", minute: 0 }]);
 });

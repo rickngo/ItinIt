@@ -65,6 +65,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Only transport changes the time zone.** Any kind can, also without times. Days have no time zone setting of their own.
 - **Plans keep their clock times.** Adding or changing transport never moves another plan to a different day or hour. The one exception is a booking whose zone somebody chose by hand.
 - **Everyone's calendar and the view link follow the owner's clock.** View settings can follow another traveler. That row is always there, so that it doesn't come and go.
+- **A line on the calendar shows where the time zone changes,** at the end of the transport that changes it, with the new zone’s name just above it on the transport’s card. It replaced a row above the hours that said the same thing far from where it happens. The name is on the card so that it stays in place when a plan starts right at the landing.
 - **A place sets the time zone and nothing else.** An unknown place, or one with several zones, leaves the choice to the traveler. Free text is always allowed.
 - **Each part of a journey has its own travelers and its own booking.** Transport can be saved for a day before anybody knows the times.
 
