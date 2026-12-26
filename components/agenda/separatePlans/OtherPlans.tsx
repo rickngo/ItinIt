@@ -49,7 +49,7 @@ export function OtherPlans({
           </div>
           <div className="ag-split-plan">
             {!rows.length && <p className="shelf-caption">Nothing planned</p>}
-            <div style={{ top: -(topMinute / 60 - from) * hourHeight - 2 }}>
+            <div style={{ top: -(topMinute / 60 - from) * hourHeight }}>
               {rows.map((row) => {
                 const key = row.item.id + (row.legSegment ?? "");
                 if (isParent(row))

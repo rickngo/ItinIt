@@ -140,7 +140,7 @@
   position: absolute;
   inset-inline: 0;
   bottom: calc(var(--cards-around) * 9px - 4px);
-  height: 9px;
+  height: 11px;
   pointer-events: auto;
 }
 
@@ -364,10 +364,12 @@ button.ag-count:hover {
 .ag-marks + :is(.ag-event-meta, .ag-activity-title) {
   padding-right: var(--mark-space, 0);
 }
-:is(.ag-event, .ag-region, .ag-split):is(:hover, :focus-within) > .ag-resize span {
+:is(.ag-event, .ag-region, .ag-split):is(:hover, :has(:focus-visible)) > .ag-resize span {
   opacity: 1;
 }
-.ag-region:has(.ag-region-visit:is(:hover, :focus-within)) > .ag-resize:not(:hover, :focus-visible) span {
+.ag-region:has(.ag-region-visit:hover, .ag-region-visit :focus-visible)
+  > .ag-resize:not(:hover, :focus-visible)
+  span {
   opacity: 0;
 }
 .ag-region-header .ag-event-time {

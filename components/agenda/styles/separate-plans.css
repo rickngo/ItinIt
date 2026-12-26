@@ -31,7 +31,7 @@
   align-items: center;
   gap: 3px;
   width: 24px;
-  padding: 5px 0 0;
+  padding: 7px 0 0;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -265,7 +265,7 @@ button.ag-split-edge:hover {
   left: 28px;
 }
 .ag-board:not(.ag-list) .ag-gap[data-separate="true"] :is(.ag-add-gap > span, .ag-gap-tool svg) {
-  top: clamp(9px, var(--ag-pointer, 50%), 100% - 16px);
+  top: clamp(9px, var(--ag-pointer, 50%), 100% - 14px);
 }
 .ag-board:not(.ag-list) .ag-gap[data-separate="true"][data-raised="true"] {
   z-index: 9;

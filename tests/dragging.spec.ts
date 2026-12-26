@@ -478,6 +478,9 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
   const walk = page.locator(".ag-region-visit").filter({ hasText: "Walk through Gion" });
   await walk.scrollIntoViewIfNeeded();
   const box = (await walk.boundingBox())!;
+  const plans = (await page.locator(".ag-split").boundingBox())!;
+  const parent = (await page.locator('[data-ag-entry="explore-gion"]').boundingBox())!;
+  expect([parent.y, parent.height]).toEqual([plans.y, plans.height]);
   const x = box.x + box.width / 2 - 8;
   const bottom = box.y + box.height;
   for (const [up, name] of [

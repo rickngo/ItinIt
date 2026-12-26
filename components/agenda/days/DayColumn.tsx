@@ -12,7 +12,7 @@ import { readOnlyPlan } from "../readOnlyPlan";
 import type { AgendaState } from "../useAgenda";
 import type { AgendaPlan } from "../useAgendaPlan";
 
-const wordsAndLine = 26;
+const wordsAndLine = 24;
 
 function plansUnder({ target, pointerType }: PointerEvent) {
   const gap = pointerType !== "touch" && (target as Element).closest<HTMLElement>(".ag-gap[data-split]");

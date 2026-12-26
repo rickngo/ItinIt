@@ -50,7 +50,7 @@ export function SplitCard({
   const header = useRef<HTMLDivElement>(null);
   const open = isOpen(span);
   const { start: top, end } = shownHours(agenda, span);
-  const height = ((end - top) / 60) * hourHeight - 4;
+  const height = ((end - top) / 60) * hourHeight;
   const drag = span.offset ? {} : dragProps(split);
   const resizes = canResize && !!onResizeSplit;
   const names = overview ? "Everyone" : planNames(agenda, shownPath(split));
@@ -105,7 +105,7 @@ export function SplitCard({
       data-lifted={lifted === split.id}
       style={
         {
-          top: (top / 60 - from) * hourHeight + 2,
+          top: (top / 60 - from) * hourHeight,
           height,
           "--rise": ((start - topMinute) / 60) * hourHeight + "px",
           "--share": 100 / split.paths.length + "%",
