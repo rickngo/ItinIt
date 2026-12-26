@@ -1,7 +1,7 @@
 "use client";
 
 import { clockLabel, minuteTime } from "@/lib/model";
-import { Fragment } from "react";
+import { Fragment, type PointerEvent, useState } from "react";
 import { DayGap } from "./DayGap";
 import { ParentCard } from "../cards/ParentCard";
 import { SplitCard } from "../separatePlans/SplitCard";
@@ -11,6 +11,13 @@ import { dayGaps, during, isParent, isVisit, type SplitSpan } from "../agendaLay
 import { readOnlyPlan } from "../readOnlyPlan";
 import type { AgendaState } from "../useAgenda";
 import type { AgendaPlan } from "../useAgendaPlan";
+
+const wordsAndLine = 26;
+
+function plansUnder({ target, pointerType }: PointerEvent) {
+  const gap = pointerType !== "touch" && (target as Element).closest<HTMLElement>(".ag-gap[data-split]");
+  return gap && gap.clientHeight >= wordsAndLine ? gap.dataset.split : undefined;
+}
 
 export function DayColumn({
   agenda,
@@ -49,6 +56,7 @@ export function DayColumn({
     trip,
   } = agenda;
   const { day, regions, visible, windows: periods } = layout;
+  const [aimedPlans, aimAt] = useState<string>();
   const gaps = dayGaps(visible, planningStart, planningEnd, periods);
   const rows = [...visible, ...gaps].sort((a, b) => a.start - b.start);
   const current = today !== undefined && now?.day === day ? today : undefined;
@@ -132,6 +140,8 @@ export function DayColumn({
         })
       }
       onPointerDownCapture={notePress}
+      onPointerOver={(event) => aimAt(plansUnder(event))}
+      onPointerLeave={() => aimAt(undefined)}
       onClick={(event) => {
         if (pressClosesStops()) {
           endPress();
@@ -147,6 +157,7 @@ export function DayColumn({
             key={w.split.id}
             agenda={agenda}
             span={w}
+            aimed={aimedPlans === w.split.id}
             topMinute={Math.min(w.start, ...visible.filter((row) => during(row, w)).map((row) => row.start))}
           />
         ))}

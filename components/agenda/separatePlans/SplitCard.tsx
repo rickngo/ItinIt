@@ -33,10 +33,12 @@ function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" |
 export function SplitCard({
   agenda,
   span,
+  aimed,
   topMinute,
 }: {
   agenda: AgendaState;
   span: SplitSpan;
+  aimed: boolean;
   topMinute: number;
 }) {
   const { from, hourHeight, isOpen, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
@@ -98,6 +100,7 @@ export function SplitCard({
       data-ag-entry={split.id}
       data-minute={start}
       data-side={side}
+      data-aimed={aimed}
       data-held={held === split.id}
       data-lifted={lifted === split.id}
       style={

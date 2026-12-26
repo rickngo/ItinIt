@@ -60,12 +60,9 @@ button.ag-split-edge:hover {
 }
 .ag-split > .ag-resize {
   --ag-accent: var(--split-ink);
-  z-index: 3;
+  z-index: 6;
 }
-.ag-split:not([data-held="true"]) > .ag-resize {
-  bottom: -5px;
-}
-.ag-column:hover > .ag-split > .ag-resize span {
+.ag-split[data-aimed="true"] > .ag-resize span {
   opacity: 1;
 }
 .ag-split[data-held="true"] > .ag-resize {
@@ -268,7 +265,7 @@ button.ag-split-edge:hover {
   left: 28px;
 }
 .ag-board:not(.ag-list) .ag-gap[data-separate="true"] :is(.ag-add-gap > span, .ag-gap-tool svg) {
-  top: clamp(9px, var(--ag-pointer, 50%), 100% - 13px);
+  top: clamp(9px, var(--ag-pointer, 50%), 100% - 16px);
 }
 .ag-board:not(.ag-list) .ag-gap[data-separate="true"][data-raised="true"] {
   z-index: 9;

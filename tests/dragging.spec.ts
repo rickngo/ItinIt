@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { coverage } from "../lib/accommodation";
 import { addDays, emptyTrip, makeRange, newRow } from "../lib/model";
 import { addTravelers, planSeparately, resizeSplit, saveJourney } from "../lib/planning";
@@ -420,32 +420,76 @@ test("separate plans move by their edge or free time, also while open, and carry
   );
 });
 
-test("the line that resizes separate plans is centered under free time and under what ends with it", async ({
+const shownLines = (page: Page) =>
+  page
+    .locator(".ag-resize")
+    .evaluateAll((handles) =>
+      handles
+        .filter((handle) => getComputedStyle(handle.firstElementChild!).opacity !== "0")
+        .map((handle) => handle.getAttribute("aria-label")),
+    );
+
+test("separate plans show the same resize line as other cards, clear of the words in free time", async ({
   page,
 }) => {
   await open(page, resizeSplit(apart, apart.splits[0].id, "12:00"));
+  const place = async (card: Locator, name: string) => {
+    const box = (await card.boundingBox())!;
+    const line = (await button(page, name).locator("span").boundingBox())!;
+    return { center: line.x + line.width / 2 - box.x - box.width / 2, up: box.y + box.height - line.y };
+  };
   const card = page.locator(".ag-split");
-  const handle = button(page, "Resize separate plans");
-  await handle.scrollIntoViewIfNeeded();
+  await card.scrollIntoViewIfNeeded();
+  const plans = await place(card, "Resize separate plans");
+  expect(plans).toEqual(await place(visit(page, "Riverside soba"), "Resize Riverside soba"));
   const box = (await card.boundingBox())!;
-  const line = (await handle.locator("span").boundingBox())!;
-  expect(line.x + line.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
-  await page.mouse.move(box.x + box.width / 2, line.y - 5, { steps: 3 });
+  const middle = box.x + box.width / 2;
+  await page.mouse.move(middle, box.y + box.height - plans.up - 5, { steps: 3 });
+  await expect.poll(() => shownLines(page)).toEqual(["Resize separate plans"]);
   const choose = (await page.locator('.ag-gap[data-separate="true"] .ag-gap-choose').boundingBox())!;
-  expect(choose.y + choose.height).toBeLessThanOrEqual(line.y);
+  expect(choose.y + choose.height).toBeLessThanOrEqual(box.y + box.height - plans.up);
+  await page.mouse.move(middle, box.y + 40, { steps: 3 });
+  await expect.poll(() => shownLines(page)).toEqual(["Resize Bamboo grove walk"]);
 });
 
-test("a visit that ends with separate plans keeps its own resize line", async ({ page }) => {
-  await open(page, resizeSplit(apart, apart.splits[0].id, "11:30"));
-  const own = button(page, "Resize Bamboo grove walk");
-  await own.scrollIntoViewIfNeeded();
-  await own.locator("span").hover({ force: true });
-  const line = (await own.locator("span").boundingBox())!;
-  const hit = await page.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
-    [line.x + line.width / 2, line.y],
+test("where cards end together, the lowest cursor resizes the outer one and a higher one the card inside", async ({
+  page,
+}) => {
+  const time = makeRange("2027-04-05", "15:00", "18:00", apart.timeZone);
+  const trip = planSeparately(
+    {
+      ...apart,
+      splits: [],
+      visits: apart.visits.map((v) =>
+        v.parentId === "explore-gion" ? { ...v, time: { ...v.time, end: time.end } } : v,
+      ),
+    },
+    {
+      time,
+      forId: "Maya",
+      joining: ["Maya"],
+      guests: [],
+      action: "fresh",
+      choices: {},
+      keepBookings: true,
+    },
   );
-  expect(hit).toBe("Resize Bamboo grove walk");
+  await open(page, trip);
+  const walk = page.locator(".ag-region-visit").filter({ hasText: "Walk through Gion" });
+  await walk.scrollIntoViewIfNeeded();
+  const box = (await walk.boundingBox())!;
+  const x = box.x + box.width / 2 - 8;
+  const bottom = box.y + box.height;
+  for (const [up, name] of [
+    [30, "Resize Walk through Gion"],
+    [18, "Resize Walk through Gion"],
+    [9, "Resize Explore Gion"],
+    [1, "Resize separate plans"],
+  ] as const) {
+    await page.mouse.move(x, bottom - up, { steps: 3 });
+    await expect.poll(() => shownLines(page)).toEqual([name]);
+    if (up < 30) await expect(page.locator(".ag-resize:hover")).toHaveAccessibleName(name);
+  }
 });
 
 test("a press on free time in separate plans adds an activity there, for that side only", async ({

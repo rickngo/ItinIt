@@ -1,9 +1,11 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { clockFields, itemTitle, timeMinutes, minuteTime } from "@/lib/model";
 import { splitVisits } from "@/lib/planning";
 import type { Span, SplitSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
+import { cardsEndingTogether } from "./sharedEnd";
 
 const lastEnd = 47 * 60 + 59;
 
@@ -60,12 +62,15 @@ export function ResizeHandle({
     else if (edge === "start") onResizeStart?.(id, minuteTime(minute));
     else onResize?.(id, minuteTime(minute));
   }
+  const { around, inside } = cardsEndingTogether(agenda, span);
   const edit = split ? onEditSplit : onEdit;
   return (
     <button
       className="ag-resize"
       type="button"
       data-edge={edge}
+      data-shared={agenda.held !== id && (inside || around > 0)}
+      style={{ "--cards-around": around } as CSSProperties}
       aria-label={edge === "start" ? `Change start of ${title}` : `Resize ${title}`}
       onDragStart={(event) => event.preventDefault()}
       onPointerDown={(event) => beginResize(event, grip)}

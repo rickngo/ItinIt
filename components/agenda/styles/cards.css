@@ -131,6 +131,18 @@
 .ag-resize:focus-visible {
   background: var(--control-hover);
 }
+.ag-resize[data-shared="true"] {
+  z-index: calc(6 - var(--cards-around));
+  pointer-events: none;
+}
+.ag-resize[data-shared="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--cards-around) * 9px - 4px);
+  height: 9px;
+  pointer-events: auto;
+}
 
 .ag-region {
   --ag-tint: light-dark(#f0f5ed, #263531);
@@ -354,6 +366,9 @@ button.ag-count:hover {
 }
 :is(.ag-event, .ag-region, .ag-split):is(:hover, :focus-within) > .ag-resize span {
   opacity: 1;
+}
+.ag-region:has(.ag-region-visit:is(:hover, :focus-within)) > .ag-resize:not(:hover, :focus-visible) span {
+  opacity: 0;
 }
 .ag-region-header .ag-event-time {
   margin-left: 17px;
