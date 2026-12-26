@@ -16,7 +16,6 @@ export function useAgendaScroll(
     focusDay,
     hasFlexible,
     hourHeight,
-    clockChanges,
     list,
     onEdit,
     onVisibleDay,
@@ -109,7 +108,7 @@ export function useAgendaScroll(
         const height = anytime?.offsetHeight ?? 0;
         const pin = workspaceAgenda && !onPhone() && height <= Math.min(90, box.clientHeight / 5);
         anytime?.style.setProperty("top", pin ? header + "px" : "auto");
-        const reserved = header + height + (box.querySelector(".ag-clocks")?.clientHeight ?? 0);
+        const reserved = header + height;
         setAvailable(Math.max(120, box.clientHeight - reserved - 3));
         box.style.setProperty("--ag-pinned-height", header + (pin ? height : 0) + "px");
         box.style.scrollPaddingTop = header + (pin ? height : 0) + "px";
@@ -124,12 +123,7 @@ export function useAgendaScroll(
       update();
     };
     measure();
-    const parts = [
-      box,
-      pinned.current,
-      box.firstElementChild,
-      ...box.querySelectorAll(".ag-anytime,.ag-clocks"),
-    ];
+    const parts = [box, pinned.current, box.firstElementChild, ...box.querySelectorAll(".ag-anytime")];
     const stop = watchSize(
       parts.filter((part) => part !== null),
       measure,
@@ -143,7 +137,6 @@ export function useAgendaScroll(
     days.length,
     settings.anytime,
     hasFlexible,
-    clockChanges.length,
     workspaceAgenda,
     overview,
     list,

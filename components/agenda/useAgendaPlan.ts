@@ -14,6 +14,7 @@ import { dayPlaces } from "./days/DayPlaces";
 import { agendaScale, splitSpans, transportSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
+import { withNewZone, zoneLines } from "./zoneLines";
 
 export function useAgendaPlan(options: AgendaOptions, available: number) {
   const { now, onAddStay, onEdit, onMove, onResize, readOnly, selection, settings, travelerId, trip } =
@@ -32,7 +33,15 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     [trip, travelerId, follows, ownClock],
   );
   const changes = useMemo(() => clockChanges(clock), [clock]);
-  const timed = useMemo(() => items.filter(isTimed).flatMap(transportSpans), [items]);
+  const zones = useMemo(() => zoneLines(clock), [clock]);
+  const timed = useMemo(
+    () =>
+      items
+        .filter(isTimed)
+        .flatMap(transportSpans)
+        .map((span) => withNewZone(span, zones)),
+    [items, zones],
+  );
   const stays = items.filter((item) => item.kind === "stay");
   const places = useMemo(() => dayPlaces(own), [own]);
   const days = useMemo(() => {
@@ -121,6 +130,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     layoutDay,
     clock,
     clockChanges: changes,
+    zones,
     timed,
     stays,
     places,

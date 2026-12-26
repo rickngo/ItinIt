@@ -3,13 +3,14 @@
 import { clockLabel } from "@/lib/model";
 import { type CSSProperties, Fragment, type PointerEvent, useState } from "react";
 import { DayGap } from "./DayGap";
+import { ZoneLine } from "./ZoneLine";
 import { AddWindow } from "../../adding/AddWindow";
 import { useAnchor } from "../../ui/hooks/useAnchor";
 import { ParentCard } from "../cards/ParentCard";
 import { SplitCard } from "../separatePlans/SplitCard";
 import { SplitList } from "../separatePlans/SplitList";
 import { VisitCard } from "../cards/VisitCard";
-import { dayGaps, during, isParent, isVisit, type SplitSpan } from "../agendaLayout";
+import { dayGaps, during, isParent, isVisit, type Positioned, type SplitSpan } from "../agendaLayout";
 import { readOnlyPlan } from "../readOnlyPlan";
 import type { AgendaState } from "../useAgenda";
 import type { AgendaPlan } from "../useAgendaPlan";
@@ -55,6 +56,9 @@ export function DayColumn({
     timed,
     today,
     trip,
+    zones,
+    placement,
+    cardMinimum,
   } = agenda;
   const { day, regions, visible, windows: periods } = layout;
   const [aimedPlans, aimAt] = useState<string>();
@@ -83,6 +87,11 @@ export function DayColumn({
       ? dropTarget.minute
       : undefined;
   const reading = readOnlyPlan(agenda);
+  const withoutCard = zones.filter((line) => line.day === day && !line.leg);
+  function below(span: Positioned) {
+    const { top, height } = placement(span, from * 60, cardMinimum(span));
+    return Number(top) + Number(height) + 2;
+  }
   function draw(row: (typeof rows)[number]) {
     const key = "item" in row ? row.item.id + (row.legSegment ?? "") : "gap" + row.start;
     const period = periods.find((w) => during(row, w));
@@ -96,6 +105,9 @@ export function DayColumn({
         {active === row && nowLine}
         {isParent(span) && <ParentCard agenda={shown} span={span} layout={regions.get(span.item.id)!} />}
         {isVisit(span) && <VisitCard agenda={shown} span={span} baseline={from * 60} />}
+        {isVisit(span) && span.newZone && (
+          <ZoneLine name={span.newZone} top={list ? undefined : below(span)} labeled={list} />
+        )}
         {!("item" in span) && (
           <DayGap
             agenda={period && guestPlan(period.split) ? reading : agenda}
@@ -111,6 +123,10 @@ export function DayColumn({
   function listed() {
     const inside = (row: { start: number }, w: SplitSpan) => row.start >= w.start && row.start < w.end;
     const blocks = [
+      ...withoutCard.map(({ name, minute }) => ({
+        start: minute,
+        content: <ZoneLine key={name + minute} name={name} labeled />,
+      })),
       ...rows
         .filter((row) => !periods.some((w) => inside(row, w)))
         .map((row) => ({ start: row.start, content: draw(row) })),
@@ -178,6 +194,15 @@ export function DayColumn({
           </div>
         </div>
       )}
+      {!list &&
+        withoutCard.map(({ name, minute }) => (
+          <ZoneLine
+            key={name + minute}
+            name={name}
+            top={Math.max(0, minute / 60 - from) * hourHeight}
+            labeled
+          />
+        ))}
       {list ? listed() : rows.map(draw)}
       {!active && nowLine}
       {adding !== undefined && (

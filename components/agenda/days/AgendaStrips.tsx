@@ -1,52 +1,11 @@
 "use client";
 
-import { Clock3, ClockFading } from "lucide-react";
-import { formatDate, formatTime, type IdeaItem, localEndpoint, zoneBefore } from "@/lib/model";
-import { zoneName, zonePlace } from "@/lib/timeZones";
+import { ClockFading } from "lucide-react";
+import { formatDate, type IdeaItem } from "@/lib/model";
 import { CompactItem } from "../cards/CompactItem";
 import type { AgendaState } from "../useAgenda";
 
 type CellProps = { agenda: AgendaState; day: string };
-
-export function ClockCell({ agenda, day }: CellProps) {
-  const { clock, clockChanges } = agenda;
-  const changes = clockChanges.filter((change) => localEndpoint(change).date === day);
-  return (
-    <div className="ag-strip-cell ag-clock-changes">
-      {changes.map((change) => {
-        const { departs, flight, leg, timed, zone } = change;
-        const before = zoneBefore(clock, change);
-        return (
-          <div key={leg + zone}>
-            {!departs && (
-              <>
-                <strong>
-                  {timed && formatTime(localEndpoint(change).time) + " "}
-                  {flight ? (timed ? "landing" : "Landing") : timed ? "arrival" : "Arrival"}
-                </strong>
-                <br />
-              </>
-            )}
-            {before === zone ? zoneName(zone) : zonePlace(before) + " → " + zoneName(zone)}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-export function ClockRow({ agenda }: { agenda: AgendaState }) {
-  return (
-    <div className="ag-row ag-strip ag-clocks" aria-label="Itinerary clock changes">
-      <div className="ag-gutter ag-label">
-        <Clock3 size={16} role="img" aria-label="Clock" />
-      </div>
-      {agenda.days.map((day) => (
-        <ClockCell key={day} agenda={agenda} day={day} />
-      ))}
-    </div>
-  );
-}
 
 export const anytimeIdeas = ({ items }: Pick<AgendaState, "items">, day: string) =>
   items.filter((item): item is IdeaItem => item.kind === "idea" && item.date === day && !item.parentId);

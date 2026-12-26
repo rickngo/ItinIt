@@ -111,6 +111,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 6.8 | Transport shows the fields of its mode, suggests the next connection and home airport, and opens the part and field that is wrong. | Page |
 | 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
+| 6.11 | A line with the new time zone stands right below the transport that changes it, and only for its passengers. | Rule, page, browser |
 
 ## 7. Stays
 

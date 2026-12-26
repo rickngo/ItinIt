@@ -189,6 +189,45 @@
   position: relative;
   height: 22px;
 }
+.ag-zone {
+  position: absolute;
+  inset-inline: 0;
+  margin-top: -1px;
+  border-top: 1px solid var(--field);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.ag-zone span {
+  position: absolute;
+  right: 11px;
+  bottom: 4px;
+}
+.ag-zone[data-first="true"] {
+  margin-top: 0;
+}
+.ag-zone[data-first="true"] span {
+  top: 4px;
+  bottom: auto;
+}
+.ag-list .ag-zone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+  border: 0;
+}
+.ag-list .ag-zone::before,
+.ag-list .ag-zone::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--field);
+}
+.ag-list .ag-zone span {
+  position: static;
+}
 .ag-proposal {
   z-index: 8;
 }

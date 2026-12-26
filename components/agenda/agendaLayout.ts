@@ -15,6 +15,7 @@ export type Span = MinuteSpan & {
   item: VisitItem;
   endpoint?: "departure" | "arrival";
   legSegment?: "first" | "middle" | "last" | "only" | "marker";
+  newZone?: string;
 };
 export type Positioned<T extends MinuteSpan = Span> = T & {
   lane: number;
@@ -113,11 +114,17 @@ export function transportSpans(item: VisitItem): Span[] {
   return spans;
 }
 
+export function endsLeg({ item, legSegment, end }: Span) {
+  if (!item.arrival || !legSegment) return false;
+  const { date, time } = localEndpoint(item.arrival);
+  return legSegment === "marker" || (date === item.date && timeMinutes(time) === end);
+}
+
 export function agendaScale(hourHeight: number) {
   const minEvent = 19;
   function cardMinimum(span: Span) {
-    if (span.endpoint) return 49;
-    return minEvent;
+    if (span.endpoint) return span.newZone ? 70 : 49;
+    return span.newZone ? 49 : minEvent;
   }
 
   function occupiedEnd(span: Span) {

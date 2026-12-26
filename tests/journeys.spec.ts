@@ -206,8 +206,20 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
   await expect(tuesday.getByText("Departs LAX")).toBeVisible();
   await expect(wednesday.getByText("Departs HND")).toBeVisible();
   await expect(wednesday.getByText("Lands at JFK")).toBeVisible();
-  await expect(page.getByText("Tokyo → Los Angeles time")).toBeVisible();
-  await expect(page.getByText("Los Angeles → New York time")).toBeVisible();
+  for (const [day, name, title] of [
+    [tuesday, "Los Angeles time", "Lands at LAX"],
+    [wednesday, "New York time", "Lands at JFK"],
+  ] as const) {
+    const landing = page.locator(".ag-event", { hasText: title });
+    await landing.scrollIntoViewIfNeeded();
+    await expect(landing.getByText(name, { exact: true })).toBeInViewport({ ratio: 1 });
+    const card = (await landing.boundingBox())!;
+    const line = (await day.getByRole("separator", { name }).boundingBox())!;
+    const label = (await landing.getByText(name, { exact: true }).boundingBox())!;
+    expect(label.y + label.height).toBeLessThanOrEqual(card.y + card.height);
+    expect(line.y - card.y - card.height).toBeGreaterThanOrEqual(0);
+    expect(line.y - card.y - card.height).toBeLessThanOrEqual(3);
+  }
   await expect(wednesday.getByRole("button", { name: /^Fushimi Inari hike/ })).toHaveAccessibleName(
     /8:00–10:00 AM.*New York time/,
   );
