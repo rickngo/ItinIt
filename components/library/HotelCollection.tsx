@@ -28,7 +28,7 @@ export function HotelCollection({
   order,
   descending,
   sort,
-  onCreate,
+  create,
   onEdit,
   onAdd,
   onOpen,
@@ -48,7 +48,7 @@ export function HotelCollection({
   order: HotelOrder;
   descending: boolean;
   sort: (order: HotelOrder, descending: boolean) => void;
-  onCreate: () => void;
+  create: () => void;
   onEdit: (id: string) => void;
   onAdd: (id: string) => void;
   onOpen: (id: string, property: string) => void;
@@ -85,7 +85,7 @@ export function HotelCollection({
         title="Saved hotels"
         action="New hotel"
         disabled={disabled || comparing}
-        onCreate={onCreate}
+        create={create}
       >
         {comparing && (
           <div className="selection-bar" role="group" aria-label="Hotels to compare">

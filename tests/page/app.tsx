@@ -189,6 +189,7 @@ export async function press(target: HTMLElement, keys: string) {
 export async function newActivity(day: string) {
   await click(`Add an activity on ${day}`);
   await click("New activity", await popup());
+  await click("More details", await popup());
 }
 
 export const card = (day: string, name: string) =>
@@ -227,10 +228,9 @@ export const openRow = async (name: string) =>
   user.click((await row(name)).querySelector<HTMLElement>(".activity-title")!);
 export async function quick(name: string) {
   await click("New activity");
-  await fill("Name", name, await panel());
-  await pickType();
-  await press(await field("Name", await panel()), "{Enter}");
-  await noPanel();
+  const window = await popup();
+  await press(await field("Name", window), name + "{Enter}");
+  await waitFor(() => expect(window.isConnected).toBe(false));
 }
 
 type Line =
@@ -259,13 +259,18 @@ export async function openLine(name: Line) {
   return waitFor(() => detail() ?? Promise.reject(Error("No window for " + name)));
 }
 export const done = async () => click("Done", detail()!);
+async function pickFrom(window: HTMLElement, name: string, category: string) {
+  const toggle = within(window).queryByRole("group", { name: "Category" });
+  if (toggle) await click(category, toggle);
+  await click(name, await within(window).findByRole("group", { name: category }));
+}
 export const chooseType = async (name: string, category = "Activity") =>
-  click(name, within(await openLine("Type")).getByRole("group", { name: category }));
+  pickFrom(await openLine("Type"), name, category);
 export const noWindow = () => gone(detail);
 /** Something new is saved only once it has a type. */
 export async function pickType(name = "General", category = "Activity") {
   const shown = detail()?.querySelector(".type-group") ? detail()! : await openLine("Type");
-  await click(name, within(shown).getByRole("group", { name: category }));
+  await pickFrom(shown, name, category);
 }
 export async function change(name: Line, values: Record<string, string>) {
   const window = await openLine(name);

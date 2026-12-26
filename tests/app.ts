@@ -121,4 +121,5 @@ export async function newActivity(page: Page, day: string) {
     .getByRole("group", { name: /^Choose activity for/ })
     .getByRole("button", { name: "New activity", exact: true })
     .click();
+  await page.getByRole("button", { name: "More details" }).click();
 }

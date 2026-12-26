@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Clock3, ExternalLink, Globe, MapPin, Shapes, StickyNote } from "lucide-react";
 import { areaLabel, type Category, formatTime } from "@/lib/model";
+import type { ActivityType } from "@/lib/suggestedType";
 import { isWebsite } from "@/lib/website";
 import { DetailLine, DetailWindow, type OpenWindow } from "../ui/windows/DetailLine";
 import { Directions } from "../ui/marks/Directions";
@@ -10,7 +11,7 @@ import { ItemIcon } from "../ui/marks/ItemIcon";
 import { categoryNames } from "../ui/items";
 import { type ActivityDetails, useDetailsDraft } from "./activityDetails";
 import { ActivityField } from "./ActivityFields";
-import { type ActivityType, TypePicker } from "./TypePicker";
+import { TypePicker } from "./TypePicker";
 import type { Field } from "./useActivityEdits";
 import { focusNewName } from "../planner/pageFocus";
 
@@ -159,6 +160,7 @@ function TypeWindow({ details, close }: WindowFormProps) {
   const draft = useDetailsDraft(details);
   const { activity, isNew, trip, values, untyped } = details;
   const hotel = values.category === "hotel";
+  const { category, subcategory } = draft.source.values(activity);
   const pick = (type: ActivityType) => {
     if (!draft.commit(false, type)) return;
     close();
@@ -170,7 +172,7 @@ function TypeWindow({ details, close }: WindowFormProps) {
       dirty={draft.dirty}
       error={draft.error}
       errorId={"field-error-" + activity.id}
-      action={isNew || hotel ? null : undefined}
+      action={hotel ? null : undefined}
       besideName={isNew}
       close={close}
       done={(_, leaving) => {
@@ -179,9 +181,8 @@ function TypeWindow({ details, close }: WindowFormProps) {
     >
       <TypePicker
         among={hotel ? ["hotel"] : ["activity", "food"]}
-        chosen={
-          untyped ? undefined : { category: values.category as Category, subcategory: values.subcategory }
-        }
+        chosen={untyped ? undefined : { category: category as Category, subcategory }}
+        change={hotel ? undefined : (type) => draft.source.change(activity, "category", type.category, false)}
         pick={pick}
       />
       {!isNew && !hotel && (

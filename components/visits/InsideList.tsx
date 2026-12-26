@@ -1,3 +1,5 @@
+import { AddWindow } from "../adding/AddWindow";
+import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
 import { hoursLabel, type PlacedActivity } from "@/lib/model";
 import { ListHeading } from "../ui/windows/DetailLine";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -7,16 +9,32 @@ export function InsideList({
   inside,
   disabled,
   open,
-  add,
+  parent,
 }: {
   inside: PlacedActivity[];
   disabled: boolean;
   open: (id: string) => void;
-  add?: () => void;
+  parent?: { id: string; date: string };
 }) {
+  const { anchor, button, close, open: adding } = useAnchoredWindow("--inside");
   return (
     <>
-      <ListHeading words="Inside" add={add && { label: "Add an activity inside", disabled, onClick: add }} />
+      <ListHeading
+        words="Inside"
+        add={
+          parent && {
+            label: "Add an activity inside",
+            disabled,
+            anchor,
+            expanded: adding,
+            onPointerDown: button.onPointerDown,
+            onClick: button.onClick,
+          }
+        }
+      />
+      {parent && adding && (
+        <AddWindow day={parent.date} parentId={parent.id} anchor={anchor} onClose={close} />
+      )}
       {inside.length > 0 && (
         <ul className="detail-list">
           {inside.map((item) => (

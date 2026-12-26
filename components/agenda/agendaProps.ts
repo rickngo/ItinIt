@@ -1,4 +1,4 @@
-import type { Category, TravelClock, Trip } from "@/lib/model";
+import type { TravelClock, Trip } from "@/lib/model";
 import type { Selection } from "../selection/selection";
 import type { Palette } from "../ui/marks/CategoryColors";
 import type { CardSettings } from "./cards/AgendaCard";
@@ -34,7 +34,7 @@ export type AgendaProps = {
   publicGroups?: Record<string, number>;
   onPublicGroup?: (id: string, group: number) => void;
   onAddDraft?: (kind: DraftKind, day: string, time: string, journeyId?: string) => void;
-  onAdd?: (day: string, time?: string, category?: Category, parentId?: string, title?: string) => void;
+  onAddStay?: (day: string) => void;
   onQuick?: (day: string, time?: string, name?: string, parentId?: string) => void;
   onMove?: (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => void;
   onResize?: (id: string, endTime: string) => void;

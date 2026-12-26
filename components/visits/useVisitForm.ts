@@ -28,9 +28,9 @@ function clockTime(time: string | null): string {
 }
 
 type Times = { time: string | null; endTime: string | null };
-type TimeProblem = { field: string; problem: string };
+type FieldProblem = { field: string; problem: string };
 
-function readTimes(start: string, end: string, late: boolean): Times | TimeProblem {
+function readTimes(start: string, end: string, late: boolean): Times | FieldProblem {
   if (!start || !end)
     return { field: start ? "endTime" : "time", problem: "Enter both a start and an end time." };
   const day = 1440;
@@ -217,7 +217,7 @@ export function useVisitForm(props: VisitFormProps) {
     }
   }
 
-  function visitTimes(): Times | TimeProblem {
+  function visitTimes(): Times | FieldProblem {
     if (ticket) {
       const { time, endTime } = clockFields({
         start: { ...ticket.start, zone: agendaZone },
@@ -232,29 +232,24 @@ export function useVisitForm(props: VisitFormProps) {
     return unchanged ? { time: initial.time, endTime: initial.endTime } : readTimes(start, end, late);
   }
 
-  async function submit(fields: HTMLFormElement, save = onSave) {
-    const fail = (field: string, text: string) => {
-      flushSync(() => setError(text));
-      markField(fields, field, errorId);
-    };
-    clearMarks(fields, errorId);
-    setError("");
-
-    if (timed && !enteringTicket && !start) return fail("time", "Enter a start time for this visit.");
-    if (enteringTicket && !ticket) return fail(ticketProblem(localStart, localEnd), ticketError);
+  function entered(): ItemDraft | FieldProblem {
+    if (timed && !enteringTicket && !start)
+      return { field: "time", problem: "Enter a start time for this visit." };
+    if (enteringTicket && !ticket)
+      return { field: ticketProblem(localStart, localEnd), problem: ticketError };
     if (!isCalendarDate(itineraryDay) || itineraryDay < trip.startDate || itineraryDay > trip.endDate) {
-      return fail(
-        enteringTicket ? "ticketStartDate" : "date",
-        enteringTicket
+      return {
+        field: enteringTicket ? "ticketStartDate" : "date",
+        problem: enteringTicket
           ? "The converted start falls outside this trip. Check the dates and time zones."
           : "Choose a day within this trip.",
-      );
+      };
     }
 
     const times = visitTimes();
-    if ("problem" in times) return fail(times.field, times.problem);
+    if ("problem" in times) return times;
 
-    const draft: ItemDraft = {
+    return {
       ...item,
       title: item.title.trim(),
       kind: timed ? "visit" : "idea",
@@ -273,6 +268,17 @@ export function useVisitForm(props: VisitFormProps) {
       optionBookings: choice ? item.optionBookings : undefined,
       primaryOptionId: choice ? (item.primaryOptionId ?? null) : undefined,
     };
+  }
+
+  async function submit(fields: HTMLFormElement, save = onSave) {
+    clearMarks(fields, errorId);
+    setError("");
+    const draft = entered();
+    if ("problem" in draft) {
+      flushSync(() => setError(draft.problem));
+      markField(fields, draft.field, errorId);
+      return;
+    }
     try {
       await save(draft, trip);
     } catch (failure) {
@@ -297,6 +303,7 @@ export function useVisitForm(props: VisitFormProps) {
     date,
     editTicket,
     end,
+    entered,
     enteringTicket,
     error,
     errorId,

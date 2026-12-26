@@ -4,7 +4,7 @@ import { clockLabel, minuteTime } from "@/lib/model";
 import { type CSSProperties, type MouseEvent, useState } from "react";
 import { MapPinPlus } from "lucide-react";
 import { TrainPlus } from "../../ui/marks/toolIcons";
-import { ActivityChoices } from "./ActivityChoices";
+import { AddWindow } from "../../adding/AddWindow";
 import { durationLabel } from "../cards/AgendaCard";
 import { type Gap, gapLocation, openLabel, type SplitSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
@@ -33,7 +33,6 @@ export function DayGap({
     from,
     hourHeight,
     list,
-    onAdd,
     onTransport,
     settings,
     showAdd,
@@ -41,8 +40,8 @@ export function DayGap({
     trip,
   } = agenda;
   const anchor = useAnchor("--gap");
-  const [choosing, choose] = useState<number>();
-  const open = choosing !== undefined;
+  const [adding, add] = useState<{ minute: number; startNaming?: boolean }>();
+  const open = !!adding;
   const {
     gap: box,
     touch,
@@ -115,7 +114,7 @@ export function DayGap({
               disabled={!canAdd}
               aria-label={`Choose activity on ${day} at ${clockLabel(start)} · ${duration} gap`}
               onClick={(event) => {
-                if (!pressClosesStops()) choose(pressed(event));
+                if (!pressClosesStops()) add({ minute: pressed(event) });
               }}
             >
               {list ? (
@@ -135,7 +134,7 @@ export function DayGap({
               disabled={!canAdd}
               data-hint="New activity"
               aria-label={`New activity on ${day} at ${clockLabel(start)}`}
-              onClick={(event) => onAdd?.(day, minuteTime(pressed(event)))}
+              onClick={(event) => add({ minute: pressed(event), startNaming: true })}
             >
               <MapPinPlus size={14} />
               <span>New activity</span>
@@ -161,13 +160,12 @@ export function DayGap({
         )}
       </div>
       {open && (
-        <ActivityChoices
-          agenda={agenda}
+        <AddWindow
           day={day}
-          minute={choosing}
+          {...adding}
           near={[before?.item, after?.item]}
           anchor={anchor}
-          onClose={() => choose(undefined)}
+          onClose={() => add(undefined)}
         />
       )}
     </>

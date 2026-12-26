@@ -19,6 +19,7 @@ import type { TripsStore } from "../trips/useTrips";
 import { useAppearance } from "./layout/Appearance";
 import { type Decision, usePersonalHistory } from "./saving/Recovery";
 import { useOverlay } from "./dialogs/useOverlay";
+import { addingTo } from "./panels/addingTo";
 import { panelOpeners } from "./panels/panelOpeners";
 import { activityActions } from "./panels/activityActions";
 import { useDrafts } from "./drafts/useDrafts";
@@ -236,6 +237,18 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     switchProfile,
     resumed: () => panelFocus.focusNext("visit"),
   });
+  const adding = addingTo({
+    trip,
+    entries,
+    travelerId,
+    tab,
+    panels,
+    panelFocus,
+    openers,
+    visits,
+    added,
+    paused: drafts.setResumeId,
+  });
   const resumable = sideOpen ? undefined : drafts.otherDraft;
   const [typing, setTyping] = useState(false);
   const entered = typing || visits.keeping || (!!panel && "unsaved" in panel && !!panel.unsaved);
@@ -359,6 +372,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     group,
     edits,
     actions,
+    adding,
     added,
     recent,
     dismissRecent: () => setRecent([]),

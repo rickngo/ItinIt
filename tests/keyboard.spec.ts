@@ -103,8 +103,6 @@ test("the focus is never hidden, and returns to where a panel or question was op
   const name = page.getByRole("textbox", { name: "Name", exact: true });
   await name.fill("Temple garden");
   await name.press("Enter");
-  await page.getByRole("group", { name: "Activity" }).getByRole("button", { name: "General" }).press("Enter");
-  await name.press("Enter");
   const added = page.locator(".activity-title").filter({ hasText: "Temple garden" });
   await expect(added).toBeFocused();
   await added.press("Enter");

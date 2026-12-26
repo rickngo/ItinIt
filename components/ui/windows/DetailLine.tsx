@@ -161,6 +161,8 @@ export function ListHeading({
     label: string;
     expanded?: boolean;
     disabled: boolean;
+    anchor?: string;
+    onPointerDown?: () => void;
     onClick: () => void;
   };
   children?: ReactNode;
@@ -174,11 +176,13 @@ export function ListHeading({
           <button
             type="button"
             className="icon"
+            style={{ anchorName: add.anchor } as CSSProperties}
             aria-label={add.label}
             data-hint={add.label}
             aria-haspopup={add.expanded === undefined ? undefined : "dialog"}
             aria-expanded={add.expanded}
             disabled={add.disabled}
+            onPointerDown={add.onPointerDown}
             onClick={pressed(add.onClick)}
           >
             <Plus size={18} aria-hidden="true" />

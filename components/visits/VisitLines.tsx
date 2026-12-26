@@ -58,7 +58,6 @@ export type VisitLinesProps = {
   changeHolds: (holds: boolean) => void;
   renderInterest: (id: string, name?: string) => ReactNode;
   openEntry: (id: string) => void;
-  addInside?: () => void;
   separate?: (mode: "new" | "attendance") => void;
   keepQuick?: () => void;
   remove?: () => void;
@@ -135,9 +134,7 @@ export function VisitLines(props: VisitLinesProps) {
       </DetailLine>
       {item.options && <OptionList {...props} form={form} />}
       {details && <AddressLine details={details} window={window} disabled={disabled} />}
-      {holds && (
-        <InsideList inside={inside} disabled={disabled} open={props.openEntry} add={props.addInside} />
-      )}
+      {holds && <InsideList inside={inside} disabled={disabled} open={props.openEntry} parent={placed} />}
       {!quick && !item.options && (
         <DetailLine
           label="Booking"

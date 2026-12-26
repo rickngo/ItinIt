@@ -14,7 +14,9 @@ export function NewSavedPanel(props: DraftPanelProps) {
   const { initial: draft, base } = editor;
   const hotel = draft.category === "hotel";
   const noun = hotel ? "hotel" : "activity";
-  const window = useOpenWindow<ActivityWindow | "notes" | "times">(draft.title.trim() ? "type" : undefined);
+  const window = useOpenWindow<ActivityWindow | "notes" | "times">(
+    typeMissing(draft) && draft.title.trim() ? "type" : undefined,
+  );
   const types = useTypesAfterName(window);
   const form = requireType(
     useDraftSave(planner, editor, noun, window.name === "type" ? undefined : window.name),
@@ -31,7 +33,7 @@ export function NewSavedPanel(props: DraftPanelProps) {
       () => saveItem({ ...draft, title }, editor, { shown: hotel ? undefined : added }),
     );
   const name = (
-    <NameForm submit={() => types.entered(!!title, submit)}>
+    <NameForm submit={() => types.entered(!!title && typeMissing(draft), submit)}>
       <input
         autoFocus
         required
@@ -39,7 +41,7 @@ export function NewSavedPanel(props: DraftPanelProps) {
         placeholder={hotel ? "Hotel or place to stay" : "Activity name"}
         autoComplete="off"
         value={draft.title}
-        onBlur={() => types.left(!!title)}
+        onBlur={() => types.left(!!title && typeMissing(draft))}
         onChange={(event) => {
           form.clearError();
           details.change({ title: event.target.value });

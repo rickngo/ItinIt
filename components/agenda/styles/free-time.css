@@ -75,6 +75,12 @@
 .ag-board:not(.ag-list) .ag-gap-tool svg {
   box-sizing: content-box;
 }
+.ag-board:not(.ag-list) .ag-gap .ag-gap-tool:focus-visible {
+  outline: none;
+}
+.ag-board:not(.ag-list) .ag-gap .ag-gap-tool:focus-visible svg {
+  outline: 2px solid var(--action);
+}
 .ag-board:not(.ag-list) .ag-gap {
   container: ag-gap / inline-size;
 }
@@ -207,4 +213,9 @@
 .ag-list .ag-proposal {
   position: sticky;
   top: 140px;
+}
+.ag-add-here {
+  position: absolute;
+  left: 0;
+  width: 100%;
 }

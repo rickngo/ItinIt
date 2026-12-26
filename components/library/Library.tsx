@@ -3,15 +3,10 @@
 import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
-import {
-  type Category,
-  type AgendaItem,
-  type Journey,
-  journeysFor,
-  savedActivities,
-  type Trip,
-} from "@/lib/model";
+import { type AgendaItem, type Journey, journeysFor, savedActivities, type Trip } from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
+import { AddWindow } from "../adding/AddWindow";
+import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
 import { SidebarHeading } from "../ui/lists/CollectionHeading";
 import { subcategories } from "../ui/marks/itemIcons";
 import { JourneyList } from "../transport/JourneyList";
@@ -72,7 +67,7 @@ export default function Library({
   memory,
   onEdit,
   onQuick,
-  onAdd,
+  onAddHotel,
   recent,
   onDismissRecent,
   disabled,
@@ -103,13 +98,14 @@ export default function Library({
   trip: Trip;
   onEdit: (id: string) => void;
   onQuick: () => void;
-  onAdd: (kind: Category) => void;
+  onAddHotel: () => void;
   recent: string[];
   onDismissRecent: () => void;
   colors: Palette;
   disabled: boolean;
   full?: boolean;
 }) {
+  const adding = useAnchoredWindow("--new");
   const memoryKey = trip.id + "/" + (mixed ? "all" : section);
   const [remembered, remember] = useMemory(memory, memoryKey, initial);
   const {
@@ -266,7 +262,7 @@ export default function Library({
         disabled={disabled}
         recent={recent}
         dismissRecent={onDismissRecent}
-        onCreate={() => onAdd("activity")}
+        create={adding}
         search={searchField}
         layout={layoutToggle}
         filters={filterMenu}
@@ -298,7 +294,7 @@ export default function Library({
         sort={(order, descending) => {
           remember({ hotelOrder: order, hotelsDescending: descending });
         }}
-        onCreate={() => onAdd("hotel")}
+        create={onAddHotel}
         onEdit={onEdit}
         onAdd={onAddStay}
         onOpen={onOpenStay}
@@ -323,8 +319,8 @@ export default function Library({
             <div popover="auto" id="library-create">
               {(
                 [
-                  ["New activity", () => onAdd("activity")],
-                  ["New hotel", () => onAdd("hotel")],
+                  ["New activity", adding.show],
+                  ["New hotel", onAddHotel],
                   ["Add transport", () => onAddJourney()],
                 ] as const
               ).map(([name, create]) => (
@@ -336,8 +332,9 @@ export default function Library({
           )
         }
         disabled={disabled}
-        onCreate={() => (groupActivities ? onAdd("activity") : onAddStay())}
+        create={mixed || groupActivities ? adding : () => onAddStay()}
       />
+      {adding.open && <AddWindow anchor={adding.anchor} onClose={adding.close} />}
       <div className="idea-list view-list">
         {unplanned.length > 0 && (
           <details className="activity-submenu" open>

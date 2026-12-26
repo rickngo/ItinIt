@@ -19,6 +19,7 @@ import {
   open,
   openLine,
   panel,
+  popup,
   press,
   read,
   reload,
@@ -325,6 +326,7 @@ test("an empty separate plan can be filled by keyboard from List", async () => {
   await click("List");
   const add = `New activity on ${day} at 10:00 AM`;
   await press(await button(add), "{Enter}");
+  await click("More details", await popup());
   await says(() => line("Day and time"), /10:00/);
   await click("Cancel", await panel());
   await viewAs("Maya");

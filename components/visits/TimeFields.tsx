@@ -10,7 +10,7 @@ const placements = [
 ] as const;
 
 export function TimeFields({ form }: { form: VisitFormState }) {
-  const { booked, changeDay, changePlacement, choice, date, holds, initial, item, timed, trip } = form;
+  const { booked, changePlacement, choice, holds, initial, item, timed } = form;
   const needsTime = holds || choice || booked || initial.booked;
   return (
     <>
@@ -28,20 +28,26 @@ export function TimeFields({ form }: { form: VisitFormState }) {
           </button>
         ))}
       </div>
-      <label>
-        Day
-        <input
-          type="date"
-          data-field="date"
-          data-autofocus
-          min={trip.startDate}
-          max={trip.endDate}
-          value={date}
-          onChange={(event) => changeDay(event.target.value)}
-        />
-      </label>
+      <DayField form={form} />
       <ClockTimes form={form} />
     </>
+  );
+}
+
+export function DayField({ form: { changeDay, date, trip } }: { form: VisitFormState }) {
+  return (
+    <label>
+      Day
+      <input
+        type="date"
+        data-field="date"
+        data-autofocus
+        min={trip.startDate}
+        max={trip.endDate}
+        value={date}
+        onChange={(event) => changeDay(event.target.value)}
+      />
+    </label>
   );
 }
 

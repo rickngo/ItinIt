@@ -1,35 +1,26 @@
 "use client";
 
-import { type CSSProperties, useRef, useState } from "react";
 import { Plus } from "lucide-react";
-import { ActivityChoices } from "./ActivityChoices";
+import { AddWindow } from "../../adding/AddWindow";
+import { useAnchoredWindow } from "../../ui/hooks/useAnchoredWindow";
 import type { AgendaState } from "../useAgenda";
-import { useAnchor } from "../../ui/hooks/useAnchor";
 
 export function DayAdd({ agenda, day }: { agenda: AgendaState; day: string }) {
-  const anchor = useAnchor("--day");
-  const [open, setOpen] = useState(false);
-  const closing = useRef(false);
+  const { anchor, button, close, open, style } = useAnchoredWindow("--day");
   return (
     <>
       <button
         type="button"
-        className="ag-add view-menu-button"
-        style={{ "--menu-anchor": anchor } as CSSProperties}
+        className="ag-add"
+        style={style}
         disabled={!agenda.canAdd}
         aria-label={`Add an activity on ${day}`}
-        aria-haspopup="true"
-        aria-expanded={open}
         data-hint="Add activity"
-        onPointerDown={() => (closing.current = open)}
-        onClick={() => {
-          setOpen(!closing.current);
-          closing.current = false;
-        }}
+        {...button}
       >
         <Plus size={16} />
       </button>
-      {open && <ActivityChoices agenda={agenda} day={day} anchor={anchor} onClose={() => setOpen(false)} />}
+      {open && <AddWindow day={day} anchor={anchor} onClose={close} />}
     </>
   );
 }

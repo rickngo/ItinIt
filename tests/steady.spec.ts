@@ -14,7 +14,7 @@ const places = (page: Page) =>
           ".topbar button, .tabs button, .board-heading :is(button, select), #planning-sidebar, .ag-scroll, [data-ag-header], .ag-event, .ag-chip, .activity-row, .collection-view :is(h2, .primary)",
         ),
       )
-        .filter((el) => !el.closest(".selection-bar") && el.getBoundingClientRect().width)
+        .filter((el) => !el.closest(".selection-bar, :popover-open") && el.getBoundingClientRect().width)
         .map((el, i) => {
           const { x, y } = el.getBoundingClientRect();
           return [

@@ -113,7 +113,7 @@ export function useVisitEdits({
       afterShown: reveal,
       theirs: () => panels.discard(editor),
     });
-    if (!saved) return;
+    if (!saved) return saved;
     panels.sent(editor);
     setResult(occurrence ? placement(occurrence) : item.title + " · Saved");
   };

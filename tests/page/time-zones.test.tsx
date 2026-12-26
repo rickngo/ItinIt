@@ -18,7 +18,7 @@ import {
   openLine,
   panel,
   person,
-  popup,
+  newActivity,
   reload,
   screen,
   select,
@@ -141,8 +141,7 @@ test("airports entered before their list arrives get their time zones afterwards
 
 test("a booking in another time zone lands on the local day, and keeps its own time when the visit moves", async () => {
   await open();
-  await click("Add an activity on 2027-04-05");
-  await click("New activity", await popup());
+  await newActivity("2027-04-05");
   await fill("Name", "Gallery opening", await panel());
   await pickType();
   await openLine("Booking");

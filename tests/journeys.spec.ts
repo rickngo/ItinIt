@@ -81,8 +81,11 @@ test("an idea becomes a plan in one of two trips, moves by drag and keyboard, an
   await createTrip(page, "Lisbon museums");
   await page.getByRole("button", { name: "New activity", exact: true }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Tile museum");
-  await page.getByRole("textbox", { name: "Name", exact: true }).press("Enter");
-  await page.getByRole("button", { name: "Museum", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Museum", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "More details" }).click();
   await change(page, "Address", { Address: "Rua da Madre de Deus" });
   await page.getByRole("button", { name: "Save activity" }).click();
   await page.locator("aside .idea-card").filter({ hasText: "Tile museum" }).click();

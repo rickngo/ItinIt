@@ -16,6 +16,7 @@ export type VisitEditor = {
   dirty?: boolean;
   open?: VisitWindowName;
   failed?: boolean;
+  problem?: string;
   saving?: boolean;
   serial?: number;
 };
@@ -97,6 +98,11 @@ export function useVisitPanels(tripId: string) {
     setSessions((all) => [...all.filter((s) => s.dirty), { ...editor, serial: ++opened.current }]);
     select({ kind: "visit", id });
   }
+  function keep(editor: VisitEditor) {
+    const kept = { ...editor, dirty: true, serial: ++opened.current };
+    setSessions((all) => [...all, kept]);
+    return kept;
+  }
   const same = (s: VisitEditor, editor: VisitEditor) =>
     belongs(s, editor.initial.id) && s.serial === editor.serial;
   function update(editor: VisitEditor, changes: Partial<VisitEditor>) {
@@ -121,7 +127,7 @@ export function useVisitPanels(tripId: string) {
     setSessions((all) => all.filter((s) => !same(s, editor)));
   }
   function send(editor: VisitEditor) {
-    update(editor, { saving: true, failed: false });
+    update(editor, { saving: true, failed: false, problem: undefined });
     deselect(editor);
   }
   function bringBack(editor: VisitEditor) {
@@ -141,6 +147,7 @@ export function useVisitPanels(tripId: string) {
     switchTo,
     settled,
     visit,
+    keep,
     update,
     touch,
     revise,

@@ -6,7 +6,7 @@ import { CompactItem } from "../cards/CompactItem";
 import type { AgendaState } from "../useAgenda";
 
 export function StayCell({ agenda, day }: { agenda: AgendaState; day: string }) {
-  const { allowDrop, canAdd, drop, dropTarget, onAdd, overnights, showAdd, stays, trip } = agenda;
+  const { allowDrop, canAdd, drop, dropTarget, onAddStay, overnights, showAdd, stays, trip } = agenda;
   const night = overnights.get(day);
   const checkouts = stays.filter((stay) => !stay.comparing && stay.endDate === day);
   const checkins = stays.filter((stay) => !stay.comparing && stay.date === day);
@@ -53,12 +53,7 @@ export function StayCell({ agenda, day }: { agenda: AgendaState; day: string }) 
       {!checkins.length && !hasOngoing && night && day >= trip.startDate && (
         <div className={"ag-stay-group " + (hasTransition ? "ag-stay-checkin" : "ag-stay-ongoing")}>
           {showAdd ? (
-            <button
-              className="ag-empty"
-              type="button"
-              disabled={!canAdd}
-              onClick={() => onAdd?.(day, undefined, "hotel")}
-            >
+            <button className="ag-empty" type="button" disabled={!canAdd} onClick={() => onAddStay?.(day)}>
               {night.status === "Needs accommodation" ? (
                 <>
                   <Plus size={14} aria-hidden="true" /> Add stay

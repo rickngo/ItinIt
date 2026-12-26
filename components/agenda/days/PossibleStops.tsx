@@ -1,5 +1,7 @@
 "use client";
 
+import { AddWindow } from "../../adding/AddWindow";
+import { useAnchoredWindow } from "../../ui/hooks/useAnchoredWindow";
 import { Plus, X } from "lucide-react";
 import type { IdeaItem, VisitItem } from "@/lib/model";
 import { CompactItem } from "../cards/CompactItem";
@@ -16,7 +18,8 @@ export function PossibleStops({
   id: string;
   suggestions: IdeaItem[];
 }) {
-  const { allowDrop, canAdd, closeStops, drop, onAdd, panel, showAdd } = agenda;
+  const { allowDrop, canAdd, closeStops, drop, panel, showAdd } = agenda;
+  const { anchor, button, close, open, style } = useAnchoredWindow("--stop");
   return (
     <div
       className="ag-suggestions"
@@ -35,18 +38,11 @@ export function PossibleStops({
         <CompactItem key={suggestion.id} agenda={agenda} item={suggestion} />
       ))}
       {showAdd && (
-        <button
-          type="button"
-          className="ag-empty"
-          disabled={!canAdd}
-          onClick={() => {
-            closeStops();
-            onAdd?.(item.date, undefined, undefined, item.id);
-          }}
-        >
+        <button type="button" className="ag-empty" style={style} disabled={!canAdd} {...button}>
           <Plus size={14} aria-hidden="true" /> Add suggestion
         </button>
       )}
+      {open && <AddWindow day={item.date} parentId={item.id} anchor={anchor} onClose={close} />}
     </div>
   );
 }

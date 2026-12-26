@@ -26,7 +26,6 @@ export function PlacedPanel({
   entry: PlacedActivity;
 }) {
   const {
-    add,
     changeVisit,
     colors,
     busy,
@@ -156,7 +155,6 @@ export function PlacedPanel({
         changeHolds={changeHolds}
         renderInterest={renderInterest}
         openEntry={edit}
-        addInside={() => add(entry.date, undefined, "activity", id)}
         separate={(mode) => {
           const split = trip.splits.find((s) =>
             trip.visits.some((v) => v.id === id && timeOverlaps(s.time, v.time)),

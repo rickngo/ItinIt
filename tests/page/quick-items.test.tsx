@@ -34,9 +34,8 @@ test("Enter on a name that matches nothing starts a new activity with it", async
   await open();
   await click(`Add an activity on ${day}`);
   await fill("Search saved activities", "Tram 28", await popup());
-  await button("New activity “Tram 28”", await popup());
   await user.keyboard("{Enter}");
-  expect((await field("Name", await panel())).value).toBe("Tram 28");
+  expect((await field("Name", await popup())).value).toBe("Tram 28");
 });
 
 async function add(name: string) {

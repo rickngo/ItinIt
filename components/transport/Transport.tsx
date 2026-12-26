@@ -69,7 +69,7 @@ export default function Transport({
     title: "Transport",
     action: "Add transport",
     disabled,
-    onCreate: onAdd,
+    create: onAdd,
   };
   const field = (
     <label className="search-input">

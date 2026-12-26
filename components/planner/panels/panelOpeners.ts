@@ -1,5 +1,4 @@
 import {
-  type Category,
   type ItemDraft,
   type AgendaItem,
   type Route,
@@ -106,20 +105,8 @@ export function panelOpeners({
       panels.switchTo({ kind: "placed", id: visit.id, open: "when", unsaved: visit });
     else show({ kind: "item", initial: visit, fresh: true, base: trip, open: "when" });
   };
-  const add = (
-    date: string | null,
-    time?: string,
-    category: Category = "activity",
-    parentId?: string,
-    title = "",
-  ) =>
-    show({
-      kind: "item",
-      initial: { ...blankItem(date, time || null, category), title, endTime: null, parentId },
-      fresh: true,
-      dirty: !!title,
-      base: trip,
-    });
+  const addHotel = () =>
+    show({ kind: "item", initial: blankItem(null, null, "hotel"), fresh: true, base: trip });
 
-  return { addStay, show, openJourney, addJourney, edit, adjust, add };
+  return { addStay, show, openJourney, addJourney, edit, adjust, addHotel };
 }

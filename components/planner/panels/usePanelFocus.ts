@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useListener } from "../../ui/hooks/useListener";
 import {
   focusActivity,
@@ -50,6 +50,7 @@ export function usePanelFocus({
   sideOpen: boolean;
 }) {
   const next = useRef<FocusTarget | null>(null);
+  const [asked, askAgain] = useState(0);
   const openedStay = useRef<StayTrigger>(undefined);
   useEffect(() => {
     const target = next.current;
@@ -60,7 +61,7 @@ export function usePanelFocus({
     /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
     next.current = null;
     moveFocus(target);
-  }, [panels.active, panels.panel, busy, asking]);
+  }, [panels.active, panels.panel, busy, asking, asked]);
   const beforePanel = useRef<HTMLElement | null>(null);
   const panelWasOpen = useRef(false);
   useListener("document", "focusin", (event) => {
@@ -96,6 +97,7 @@ export function usePanelFocus({
     },
     focusNext: (target: FocusTarget) => {
       next.current = target;
+      askAgain((times) => times + 1);
     },
   };
 }

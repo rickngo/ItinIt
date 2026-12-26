@@ -6,6 +6,8 @@ import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
 import { ColumnGrip } from "./ColumnGrip";
 import { CollectionHeading } from "../ui/lists/CollectionHeading";
+import type { AnchoredWindow } from "../ui/hooks/useAnchoredWindow";
+import { AddWindow } from "../adding/AddWindow";
 import { useInView } from "../ui/hooks/useInView";
 import { usePreference } from "../ui/hooks/usePreference";
 import { useScoped } from "../ui/hooks/useScoped";
@@ -63,7 +65,7 @@ export default function ActivityCollection({
   disabled,
   recent,
   dismissRecent,
-  onCreate,
+  create,
   search,
   layout,
   filters,
@@ -83,7 +85,7 @@ export default function ActivityCollection({
   disabled: boolean;
   recent: string[];
   dismissRecent: () => void;
-  onCreate: () => void;
+  create: AnchoredWindow;
   search: ReactNode;
   layout: ReactNode;
   filters: ReactNode;
@@ -172,10 +174,11 @@ export default function ActivityCollection({
           title="Activities"
           action="New activity"
           disabled={disabled || selection.active}
-          onCreate={onCreate}
+          create={create}
         >
           <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length} />
         </CollectionHeading>
+        {create.open && <AddWindow anchor={create.anchor} onClose={create.close} />}
         <div className="activity-toolbar">
           {search}
           {filters}

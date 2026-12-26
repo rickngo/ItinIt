@@ -27,6 +27,7 @@ import {
   open,
   openLine,
   panel,
+  popup,
   read,
   reload,
   render,
@@ -170,10 +171,9 @@ test("removing a visit shows at once, and a failure brings it back", async () =>
 test("a new name that fails to save stays, and is never called saved", async () => {
   await open();
   await click("New activity");
-  await fill("Name", "Kyoto gardens", await panel());
-  await pickType();
+  await fill("Name", "Kyoto gardens", await popup());
   failNextSave("The server is full");
-  await click("Save activity");
+  await click("Save activity", await popup());
   await screen.findByText("The server is full");
   await says(state, /^Not saved$/);
   expect((await field("Name", await panel())).value).toBe("Kyoto gardens");

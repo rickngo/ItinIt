@@ -6,13 +6,12 @@ import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewNameHeading } from "../../library/NameHeading";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
-import { lookOf, typeMissing } from "../../ui/items";
+import { lookOf } from "../../ui/items";
 import { SuggestField } from "../../ui/fields/SuggestField";
 import { useNewVisit } from "../../visits/useNewVisit";
 import { addTo } from "../../visits/visitLabels";
 import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
-import { DraftPanel, type DraftPanelProps, NameForm, requireType, useDraftSave } from "./DraftPanel";
-import { useTypesAfterName } from "./useTypesAfterName";
+import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
 
 export function NewVisitPanel(props: DraftPanelProps) {
   const { planner, editor } = props;
@@ -22,19 +21,11 @@ export function NewVisitPanel(props: DraftPanelProps) {
   const [hasName] = useState(!!draft.activityId || (quick && !!draft.title));
   const revise = (change: (item: ItemDraft) => ItemDraft) => panels.revise(editor, change);
   const [placing, setPlacing] = useState(editor.open === "when");
-  const window = useOpenWindow<VisitWindowName>(
-    editor.open ?? (hasName || quick || draft.options || !draft.title.trim() ? undefined : "type"),
-    () => setPlacing(false),
-  );
+  const window = useOpenWindow<VisitWindowName>(editor.open, () => setPlacing(false));
   const visit = useNewVisit(trip, draft, revise);
   const settled = visit.settle(draft);
-  const untyped = !quick && !draft.options && !settled.activityId && typeMissing(settled);
-  const form = requireType(
-    useDraftSave(planner, editor, "visit", window.name === "type" ? undefined : window.name),
-    untyped ? () => window.open("type") : undefined,
-  );
+  const form = useDraftSave(planner, editor, "visit", window.name);
   const { busy } = form;
-  const types = useTypesAfterName(window);
   const [opened, openOption] = useState<string>();
   const option = draft.options?.find((o) => o.id === opened);
   const about = draft.options ? option?.id : draft.activityId;
@@ -46,8 +37,6 @@ export function NewVisitPanel(props: DraftPanelProps) {
       : draft.options
         ? undefined
         : visit.details;
-
-  const newName = !quick && !draft.options && !settled.activityId && !visit.unclear && !!settled.title.trim();
 
   const send = (save: typeof form.submit, next = draft) => {
     const item = visit.settle(next);
@@ -86,7 +75,7 @@ export function NewVisitPanel(props: DraftPanelProps) {
           />
         ) : (
           <NewNameHeading draft={draft} colors={colors}>
-            <NameForm submit={() => types.entered(newName, submit)}>
+            <NameForm submit={submit}>
               <SuggestField
                 label="Name"
                 placeholder={draft.options ? "Group lunch" : quick ? "Quick item name" : "Activity name"}
@@ -97,13 +86,9 @@ export function NewVisitPanel(props: DraftPanelProps) {
                   form.clearError();
                   visit.rename(name);
                 }}
-                onPick={(id) => {
-                  visit.pick(id);
-                  if (window.name === "type") window.close();
-                }}
+                onPick={visit.pick}
                 onLeave={() => {
                   if (settled !== draft) revise(visit.settle);
-                  types.left(newName);
                 }}
               />
             </NameForm>

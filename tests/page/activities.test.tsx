@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { manyRegions } from "../trips";
+import { lisbon, manyRegions } from "../trips";
 import {
   button,
   card,
@@ -109,42 +109,38 @@ test("a failed field stays available when switching rows, and retries what was t
   await says(notes, "Meet at the entrance");
 });
 
-test("a new activity shows the types once it is named, and nothing is saved before its button", async () => {
+test("a new activity suggests a type from its name until one is picked, and is saved by its button", async () => {
   await open();
   const before = (await read()).activities.length;
   await click("Activities");
   await click("New activity");
-  expect(document.querySelector(".type-group")).toBeNull();
-  const name = await field("Name", await panel());
-  await user.keyboard("Morning surf lesson");
-  expect(document.querySelector(".type-group")).toBeNull();
-  await user.keyboard("{Enter}");
-  await click("Sports", await panel());
-  await says(() => line("Type"), "Sports");
-  expect(name.isConnected).toBe(true);
+  const window = await popup();
+  const name = await field("Name", window);
+  const chosen = (type: string) =>
+    waitFor(async () => expect((await button(type, window)).getAttribute("aria-pressed")).toBe("true"));
+  await fill("Name", "Morning at the museum", window);
+  await chosen("Museum");
+  await fill("Name", "Ramen by the museum", window);
+  await chosen("Restaurant");
+  await click("Activity", window);
+  await click("Sports", window);
+  await fill("Name", "Morning surf lesson and ramen", window);
+  await chosen("Sports");
   expect((await read()).activities).toHaveLength(before);
-  await click("Save activity");
-  await noPanel();
-  await row("Morning surf lesson");
-  expect((await read()).activities.find((a) => a.name === "Morning surf lesson")).toMatchObject({
+  await press(name, "{Enter}");
+  await waitFor(() => expect(window.isConnected).toBe(false));
+  await row("Morning surf lesson and ramen");
+  expect((await read()).activities.find((a) => a.name === "Morning surf lesson and ramen")).toMatchObject({
     kind: "activity",
     subcategory: "Sports",
   });
 });
 
-test("something new needs a type to be saved, chosen the same way as on the itinerary", async () => {
+test("something new is General unless another type is chosen, the same way as on the itinerary", async () => {
   await open();
   const saved = async (name: string) => (await read()).activities.find((a) => a.name === name);
   await newActivity("2027-04-05");
   await fill("Name", "Lantern walk", await panel());
-  const save = await button("Add to Monday", await panel());
-  expect(save.getAttribute("aria-disabled")).toBe("true");
-  await user.click(save);
-  await says(async () => within(await panel()).findByRole("alert"), "Choose a type to save.");
-  expect(await saved("Lantern walk")).toBeUndefined();
-  await pickType();
-  await waitFor(() => expect(save.getAttribute("aria-disabled")).toBeNull());
-  expect((await panel()).querySelector("[role=alert]")).toBeNull();
   await click("Add to Monday");
   await noPanel();
   expect(await saved("Lantern walk")).toMatchObject({ kind: "activity" });
@@ -267,8 +263,9 @@ test("an activity can be named and canceled, and deleting it asks first", async 
   await open();
   await click("Activities");
   await click("New activity");
-  await fill("Name", "Garden tour", await panel());
-  await click("Cancel");
+  await fill("Name", "Garden tour", await popup());
+  await click("More details", await popup());
+  await click("Cancel", await panel());
   expect(document.querySelector(".activity-collection")!.textContent).not.toContain("Garden tour");
   await quick("Garden tour");
   await openRow("Garden tour");
@@ -396,13 +393,15 @@ test("free time opens by keyboard, nearby areas first, and Escape gives the curs
   await open(manyRegions(sampleTrip));
   const gap = await button("Choose activity on 2027-04-05 at 11:30 AM · 1h gap");
   await press(gap, "{Enter}");
-  const search = await field("Search saved activities");
-  await focused(search);
+  await focused(await button("New activity", await popup()));
+  await user.keyboard("{ArrowDown}");
+  await focused(await field("Search saved activities"));
   const areas = within(await popup()).getAllByRole("heading");
   expect(areas[0].textContent).toBe("Higashiyama");
   await user.keyboard("{Escape}");
   await focused(gap);
   await click("New activity on 2027-04-05 at 11:30 AM");
+  await click("More details", await popup());
   await says(() => line("Day and time"), /11:30 AM/);
 });
 
@@ -586,4 +585,32 @@ test("changing a value in the list leaves the panel closed, and pressing the nam
   await user.keyboard("{Escape}");
   await user.click(document.querySelector(".activity-title")!);
   await panel();
+});
+
+test("the plus keeps a new activity apart from the saved ones, and what was typed isn't lost", async () => {
+  await open();
+  await click("Add an activity on 2027-04-07");
+  const window = await popup();
+  await fill("Search saved activities", "Kiyo", window);
+  await button(/^Kiyomizu-dera/, window);
+  await click("New activity", window);
+  expect((await field("Name", window)).value).toBe("Kiyo");
+  await fill("Name", "Lantern walk", window);
+  await click("Saved activities", window);
+  await button(/^Kiyomizu-dera/, window);
+  await click("New activity", window);
+  expect((await field("Name", window)).value).toBe("Lantern walk");
+  await user.keyboard("{Escape}");
+  await click("Resume");
+  expect((await field("Name", await panel())).value).toBe("Lantern walk");
+});
+
+test("the plus goes straight to a new activity when nothing is saved, and asks for a name", async () => {
+  await open(lisbon("Lisbon with friends"));
+  await click("Add an activity on 2027-05-05");
+  const window = await popup();
+  await focused(await field("Name", window));
+  await click("Add to Wednesday", window);
+  await says(async () => within(window).findByRole("alert"), "Enter a name.");
+  expect((await read()).activities).toHaveLength(0);
 });

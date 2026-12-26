@@ -43,9 +43,12 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Interest is the only way to set priorities.** There are no priority levels.
 - **A heart that couldn't be saved** says so and offers Reload interest, not Retry. The traveler taps the heart again.
 - **A new activity stays at the top of the list until dismissed,** even when it doesn't match the filters. It never disappears on a timer.
-- **Every plus opens the same panel with one save button.** Nothing is saved before that. Afterwards changes save by themselves and the panel says Saved, because it wasn’t clear when something was saved.
-- **A new activity or stay shows the types once it is named,** all in view, so that nothing covers the panel while somebody types. No timer guesses when typing has stopped.
-- **A new activity or stay needs a type to be saved.** General counts. Quick items and saved activities don’t ask.
+- **Something new has one button that saves it.** Nothing is saved before that. Afterwards changes save by themselves and the panel says Saved, because it wasn’t clear when something was saved.
+- **A new activity is added in one small window where the plus was pressed,** with its name, time and type. More details opens the side panel. The panel far from the plus, with types that opened by themselves, held travelers by the hand and covered the other details.
+- **The plus on a day keeps new and saved apart:** a New activity button, and below it the saved ones with their own search. One box for both looked like a search only.
+- **A new activity gets a type suggested from words in its name,** and is General when none fits. It can be added without choosing one, and a type somebody picks is never replaced. The words are a list in the app, so the name isn’t sent anywhere.
+- **A new stay shows the types once it is named,** all in view, so that nothing covers the panel while somebody types. No timer guesses when typing has stopped.
+- **A new stay needs a type to be saved.** General counts.
 - **Enter on a name that isn’t saved yet starts a new activity.** A quick item is the second choice, because it never reaches the list of activities.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
 

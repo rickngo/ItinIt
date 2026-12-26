@@ -16,7 +16,8 @@ import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
 
 export function useAgendaPlan(options: AgendaOptions, available: number) {
-  const { now, onAdd, onEdit, onMove, onResize, readOnly, selection, settings, travelerId, trip } = options;
+  const { now, onAddStay, onEdit, onMove, onResize, readOnly, selection, settings, travelerId, trip } =
+    options;
   const labels = useItineraryNames();
   const { follows } = settings;
   const { ownClock } = options;
@@ -108,7 +109,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
       }),
     };
   }
-  const showAdd = !readOnly && Boolean(onAdd);
+  const showAdd = !readOnly && Boolean(onAddStay);
   const canAdd = showAdd && !selecting;
   const canEdit = !readOnly && Boolean(onEdit);
   const canMove = !selecting && !readOnly && Boolean(onMove);

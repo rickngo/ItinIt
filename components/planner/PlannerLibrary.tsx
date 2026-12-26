@@ -19,7 +19,7 @@ export function PlannerLibrary({
 }) {
   const {
     actions,
-    add,
+    addHotel,
     addQuick,
     colors,
     busy,
@@ -101,7 +101,7 @@ export function PlannerLibrary({
       viewer={interest.viewer}
       onToggleInterest={toggleInterest}
       interestDisabled={busy || interest.disabled}
-      onAdd={(kind) => add(null, undefined, kind)}
+      onAddHotel={addHotel}
       recent={recent}
       onDismissRecent={dismissRecent}
       onEdit={edit}

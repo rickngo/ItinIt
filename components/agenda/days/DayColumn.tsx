@@ -1,8 +1,10 @@
 "use client";
 
-import { clockLabel, minuteTime } from "@/lib/model";
-import { Fragment, type PointerEvent, useState } from "react";
+import { clockLabel } from "@/lib/model";
+import { type CSSProperties, Fragment, type PointerEvent, useState } from "react";
 import { DayGap } from "./DayGap";
+import { AddWindow } from "../../adding/AddWindow";
+import { useAnchor } from "../../ui/hooks/useAnchor";
 import { ParentCard } from "../cards/ParentCard";
 import { SplitCard } from "../separatePlans/SplitCard";
 import { SplitList } from "../separatePlans/SplitList";
@@ -43,7 +45,6 @@ export function DayColumn({
     lifted,
     list,
     now,
-    onAdd,
     opened,
     planningEnd,
     planningStart,
@@ -57,6 +58,8 @@ export function DayColumn({
   } = agenda;
   const { day, regions, visible, windows: periods } = layout;
   const [aimedPlans, aimAt] = useState<string>();
+  const [adding, addAt] = useState<number>();
+  const addAnchor = useAnchor("--add");
   const gaps = dayGaps(visible, planningStart, planningEnd, periods);
   const rows = [...visible, ...gaps].sort((a, b) => a.start - b.start);
   const current = today !== undefined && now?.day === day ? today : undefined;
@@ -148,7 +151,7 @@ export function DayColumn({
           return;
         }
         if (canAdd && day >= trip.startDate && day <= trip.endDate && event.target === event.currentTarget)
-          onAdd?.(day, minuteTime(list ? planningStart : timeAtY(event.currentTarget, event.clientY)));
+          addAt(list ? planningStart : timeAtY(event.currentTarget, event.clientY));
       }}
     >
       {!list &&
@@ -177,6 +180,20 @@ export function DayColumn({
       )}
       {list ? listed() : rows.map(draw)}
       {!active && nowLine}
+      {adding !== undefined && (
+        <>
+          <span
+            className="ag-add-here"
+            style={
+              {
+                anchorName: addAnchor,
+                top: list ? undefined : (adding / 60 - from) * hourHeight,
+              } as CSSProperties
+            }
+          />
+          <AddWindow day={day} minute={adding} anchor={addAnchor} onClose={() => addAt(undefined)} />
+        </>
+      )}
     </div>
   );
 }

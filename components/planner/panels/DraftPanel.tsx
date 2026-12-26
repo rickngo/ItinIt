@@ -19,17 +19,18 @@ export function useDraftSave(
   noun: string,
   openWindow?: string,
 ) {
-  const [error, setError] = useState("");
+  const [found, setFound] = useState<string>();
+  const error = found ?? editor.problem ?? "";
   const busy = planning || !!editor.saving;
-  async function save(check: () => string, send: () => Promise<void>) {
+  async function save(check: () => string, send: () => Promise<unknown>) {
     if (busy) return;
     const wrong = check();
-    setError(wrong);
+    setFound(wrong);
     if (wrong) return focusNewName();
     try {
       await send();
     } catch (e) {
-      setError(message(e, `Couldn’t save this ${noun}. Try again.`));
+      setFound(message(e, `Couldn’t save this ${noun}. Try again.`));
       panelFocus.focusNext("retry");
       panels.update(editor, { failed: true });
     }
@@ -37,7 +38,7 @@ export function useDraftSave(
   const submit: typeof save = async (check, send) => {
     if (!openWindow) await save(check, send);
   };
-  return { busy, error, clearError: () => setError(""), save, submit };
+  return { busy, error, clearError: () => setFound(""), save, submit };
 }
 
 const typeNeeded = "Choose a type to save.";

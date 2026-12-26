@@ -1,15 +1,19 @@
 import type { DragEventHandler, ReactNode } from "react";
 import { Plus } from "lucide-react";
+import type { AnchoredWindow } from "../hooks/useAnchoredWindow";
 
 type HeadingProps = {
   title: string;
   action: string;
   disabled: boolean;
-  onCreate: () => void;
+  create: (() => void) | AnchoredWindow;
   children?: ReactNode;
 };
 
-export function CollectionHeading({ title, action, disabled, onCreate, children }: HeadingProps) {
+const opening = (create: HeadingProps["create"]) =>
+  typeof create === "function" ? { onClick: create } : { style: create.style, ...create.button };
+
+export function CollectionHeading({ title, action, disabled, create, children }: HeadingProps) {
   return (
     <header className="shelf-heading collection-heading">
       <div className="collection-title">
@@ -21,7 +25,7 @@ export function CollectionHeading({ title, action, disabled, onCreate, children 
         aria-label={action}
         data-hint={action}
         disabled={disabled}
-        onClick={onCreate}
+        {...opening(create)}
       >
         <Plus size={16} aria-hidden="true" />
       </button>
@@ -33,7 +37,7 @@ export function CollectionHeading({ title, action, disabled, onCreate, children 
 export function SidebarHeading({
   action,
   disabled,
-  onCreate,
+  create,
   onDragStart,
   typePicker,
   search,
@@ -53,8 +57,8 @@ export function SidebarHeading({
       aria-label={action}
       data-hint={action}
       disabled={disabled}
-      onClick={createMenu ? undefined : onCreate}
-      popoverTarget={createMenu ? "library-create" : undefined}
+      {...opening(create)}
+      {...(createMenu ? { popoverTarget: "library-create", onClick: undefined } : {})}
       draggable={!!onDragStart && !disabled}
       onDragStart={onDragStart}
     >

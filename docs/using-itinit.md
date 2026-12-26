@@ -10,7 +10,7 @@ Use **View settings**, the gear above the agenda, for visible days, grid zoom, p
 
 ## Library and Activities
 
-In the desktop **Library**, choose the plus beside the heading and press Enter after typing a name. Open a row for details or use its calendar button to schedule it. Leave the time blank to put the visit in **Anytime**. Open its dated row to give it a time, or choose **Add another visit** to repeat it. Open the heading to choose **Stays**, **Transport** or **All types** and change what you can search and add.
+In the desktop **Library**, choose the plus beside the heading and press Enter after typing a name. Open a row for details or use its calendar button to schedule it. To add straight to a day, press the plus beside its date. Choose **New activity**, or press one you saved. **More details** opens every other field. Leave the time blank to put the visit in **Anytime**. Open its dated row to give it a time, or choose **Add another visit** to repeat it. Open the heading to choose **Stays**, **Transport** or **All types** and change what you can search and add.
 
 In **Activities**, switch between **List** and **Cards**. Use **Filter**, **Group** and **Sort** beside the search. Group by region, subregion, category or status. Your browser remembers the grouping. Search reveals matches inside collapsed groups. Clear the search to restore the groups you had open. **Select all shown** includes only visible matches. You can select a recently added idea outside the current filters individually. Open an itinerary date to review existing visits or use the calendar-plus button to add a visit.
 
@@ -20,7 +20,7 @@ Choose **Select**, above the list's icons, then **Edit activities** for shared c
 
 Press an activity, stay or journey to see its details, and press a line to change it. **Done** or a click elsewhere saves it, and Escape puts it back. The pencil changes the name. Close something new with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save drafts before reloading the page.
 
-For something small, such as a walk or picking up a rental car, press the plus at the top of a day or **Choose activity** in free time, type a name and press Enter. You can also drag **Quick item** onto the calendar from the bottom of the sidebar. It is only on the itinerary. **Save as activity** in its panel puts it in your lists.
+For something small, such as a walk or picking up a rental car, press the plus at the top of a day or **Choose activity** in free time, then **Quick item** at the bottom. You can also drag **Quick item** onto the calendar from the bottom of the sidebar. It is only on the itinerary. **Save as activity** in its panel puts it in your lists.
 
 If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
 

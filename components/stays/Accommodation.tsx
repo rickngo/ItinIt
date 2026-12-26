@@ -103,12 +103,7 @@ export function Accommodation({
   );
   return (
     <section className="logistics accommodation">
-      <CollectionHeading
-        title="Stays"
-        action="Add stay"
-        disabled={disabled}
-        onCreate={() => onAdd(workingDay)}
-      >
+      <CollectionHeading title="Stays" action="Add stay" disabled={disabled} create={() => onAdd(workingDay)}>
         {profiles}
       </CollectionHeading>
       <div className="night-summary">

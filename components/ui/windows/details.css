@@ -351,35 +351,40 @@
 .detail-actions .detail-window {
   margin-left: 26px;
 }
-.type-group {
+.type-picker {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  column-gap: 4px;
-  margin-inline: -6px;
+  gap: 10px;
 }
-.type-group h4 {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 0 6px 4px;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 650;
+.type-picker .toggle button {
+  flex: 1;
+}
+.type-groups {
+  display: grid;
+}
+.type-group {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 6px;
 }
 .type-group button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 32px;
-  padding: 4px 6px;
-  border: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: transparent;
+  background: var(--paper);
   color: var(--ink);
   font-size: 0.8125rem;
-  text-align: left;
 }
 .type-group button:is(:hover, [aria-pressed="true"]) {
   background: var(--selected);
+}
+.type-group button[aria-pressed="true"] {
+  border-color: var(--action);
 }
 .type-group .library-swatch {
   flex: none;

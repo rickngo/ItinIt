@@ -14,7 +14,7 @@ import type { Planner } from "./usePlanner";
 
 export function AgendaView({ planner }: { planner: Planner }) {
   const {
-    add,
+    addStay,
     addQuick,
     agenda,
     busy,
@@ -173,7 +173,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
               if (tab === "agenda" && day !== workingDay && days.includes(day)) workspace.focus(day);
             }}
             onEdit={edit}
-            onAdd={add}
+            onAddStay={addStay}
             onQuick={addQuick}
             onMove={move}
             onResize={(id, end) => void resize(id, { end })}
