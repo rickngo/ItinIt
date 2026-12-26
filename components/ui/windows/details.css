@@ -355,7 +355,7 @@
   display: grid;
   gap: 10px;
 }
-.type-picker .toggle button {
+:is(.type-picker, .add-same-place) > .toggle button {
   flex: 1;
 }
 .type-groups {

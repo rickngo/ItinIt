@@ -262,6 +262,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     openers,
     visits,
     plans,
+    report: notices.report,
     added,
     paused: drafts.setResumeId,
   });

@@ -123,6 +123,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 7.5 | Comparing hotels can stay undecided. Choosing one keeps the others and never confirms a booking. | Page |
 | 7.6 | Next uncovered night advances, wraps, skips nights that need nothing and disappears when all are covered. | Page |
 | 7.6a | A saved hotel fills in a new stay, which is added only by its button. A closed or failed window keeps what was entered. | Page |
+| 7.6b | On a night beside a stay, its hotel extends that stay, and a switch makes a separate one. A booked stay asks first. | Page |
 | 7.7 | Two reservations at one hotel stay separate, and cancellation deadlines are flagged seven days ahead. | Rule |
 
 ## 8. Travelers and separate plans

@@ -200,7 +200,7 @@ export function useVisitEdits({
     next: Trip,
     base: Trip,
     id: string,
-    { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
+    { afterShown, day, reopen }: { afterShown?: () => void; day?: string; reopen?: () => void } = {},
   ): Promise<void> => {
     const stayIn = (trip: Trip) =>
       agendaItems(trip).find((row): row is StayItem => row.kind === "stay" && row.id === id)!;
@@ -211,7 +211,7 @@ export function useVisitEdits({
       name: before.title,
       afterShown,
       reveal: () => {
-        if (moved && tab === "agenda") jump(after.date);
+        if (moved && tab === "agenda") jump(day ?? after.date);
       },
       reopen,
       saved: () => {

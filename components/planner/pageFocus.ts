@@ -15,8 +15,9 @@ export function focusJourney(id?: string) {
   (row || find(".journeys.full .library-new"))?.focus();
 }
 
-export function focusCard(id: string) {
-  const card = find(`.ag-board ${named("ag-entry", id)} :is(.ag-event-title, .ag-chip-title)`);
+export function focusCard(id: string, night?: string) {
+  const place = night ? named("ag-overnight", night) : "";
+  const card = find(`.ag-board ${place} ${named("ag-entry", id)} :is(.ag-event-title, .ag-chip-title)`);
   (card ?? find(".ag-scroll"))?.focus({ preventScroll: true });
 }
 
@@ -26,7 +27,7 @@ export function focusActivity(id: string, visitId?: string) {
   find(`${row} .activity-title, ${target}`)?.focus();
 }
 
-export type StayTrigger = { button: HTMLButtonElement; day?: string; stay?: string };
+export type StayTrigger = { button?: HTMLButtonElement; day?: string; stay?: string };
 export function stayTrigger(target: Element): StayTrigger | undefined {
   const button = target.closest("button");
   if (!button || button.closest(".stay-comparison")) return;
@@ -37,12 +38,12 @@ export function stayTrigger(target: Element): StayTrigger | undefined {
   };
 }
 export function focusStay(trigger: StayTrigger | undefined) {
+  const button = (place: string) => document.querySelector<HTMLButtonElement>(place + " button");
+  const stay = trigger?.stay && named("stay", trigger.stay);
   // Resizing around the form can draw the clicked date again.
-  const stay = trigger?.stay ? named("stay", trigger.stay) + " " : "";
-  const date =
-    trigger?.day && document.querySelector<HTMLButtonElement>(stay + named("night", trigger.day) + " button");
-  const button = date || trigger?.button;
-  if (button?.isConnected && !button.disabled) button.focus();
+  const date = trigger?.day && button((stay ? stay + " " : "") + named("night", trigger.day));
+  const target = date || trigger?.button || (stay ? button(stay) : null);
+  if (target?.isConnected && !target.disabled) target.focus();
   else find(".hotel-library .search-input input")?.focus();
 }
 

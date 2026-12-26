@@ -121,6 +121,78 @@ test("a saved hotel is chosen from the list, keeps its type, and is only added b
   expect(activities.filter((a) => a.kind === "hotel")).toHaveLength(1);
 });
 
+const planned = (checkIn: string, checkOut: string): Trip => ({
+  ...sampleTrip,
+  stays: [{ ...sampleTrip.stays[0]!, checkIn, checkOut, bookings: [] }],
+});
+
+test("the hotel of the night before extends its stay, picked or typed", async () => {
+  await start(planned("2027-04-05", "2027-04-07"));
+  await openNight(2);
+  await click(/^Hana House/, await popup());
+  await focused(await field("Checkout"));
+  expect((await field("Check-in", await popup())).value).toBe("2027-04-05");
+  await fill("Checkout", "2027-04-05");
+  await user.click(
+    within(await popup())
+      .getAllByRole("button", { name: "Extend stay" })
+      .at(-1)!,
+  );
+  await says(popup, /Choose a checkout after check-in/);
+  await fill("Checkout", "2027-04-08");
+  await user.keyboard("{Enter}");
+  await says(() => night(2), /Hana House/);
+  expect((await read()).stays).toMatchObject([{ checkIn: "2027-04-05", checkOut: "2027-04-08" }]);
+
+  await openNight(3);
+  await click("New stay", await popup());
+  await fill("Name", "hana house");
+  await user.keyboard("{Enter}");
+  await says(() => night(3), /Hana House/);
+  const { activities, stays } = await read();
+  expect(stays).toMatchObject([{ checkIn: "2027-04-05", checkOut: "2027-04-09" }]);
+  expect(activities.filter((a) => a.kind === "hotel")).toHaveLength(1);
+});
+
+test("the night before a stay extends it too, and a switch keeps the nights separate", async () => {
+  await start(planned("2027-04-07", "2027-04-08"));
+  await openNight(1);
+  await click(/^Hana House/, await popup());
+  await user.keyboard("{Enter}");
+  await says(() => night(1), /Hana House/);
+  expect((await read()).stays).toMatchObject([{ checkIn: "2027-04-06", checkOut: "2027-04-08" }]);
+
+  await openNight(3);
+  await click(/^Hana House/, await popup());
+  await click("Separate stay", await popup());
+  expect((await field("Check-in", await popup())).value).toBe("2027-04-08");
+  await click("Add stay", await popup());
+  await says(() => night(3), /Hana House/);
+  expect((await read()).stays).toMatchObject([
+    { checkIn: "2027-04-06", checkOut: "2027-04-08" },
+    { checkIn: "2027-04-08", checkOut: "2027-04-09" },
+  ]);
+});
+
+test("extending a booked stay asks first and keeps its reservation", async () => {
+  const [stay] = sampleTrip.stays;
+  await start({ ...sampleTrip, stays: [{ ...stay!, checkOut: "2027-04-07" }] });
+  const extend = async () => {
+    await openNight(2);
+    await click(/^Hana House/, await popup());
+    await user.keyboard("{Enter}");
+  };
+  await extend();
+  await click("Cancel", await dialog("Change a booked stay?"));
+  expect((await read()).stays).toMatchObject([{ checkOut: "2027-04-07" }]);
+  await extend();
+  await click("Confirm move", await dialog("Change a booked stay?"));
+  await says(() => night(2), /Hana House/);
+  const [longer] = (await read()).stays;
+  expect(longer).toMatchObject({ checkOut: "2027-04-08" });
+  expect(longer!.bookings).toHaveLength(1);
+});
+
 test("a stay that isn't finished or saved keeps what was entered", async () => {
   await start(bare);
   await openNight();

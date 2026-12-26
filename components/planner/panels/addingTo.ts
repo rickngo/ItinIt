@@ -1,6 +1,8 @@
-import type { AgendaItem, ItemDraft, Trip } from "@/lib/model";
+import type { AgendaItem, HotelStay, ItemDraft, Trip } from "@/lib/model";
+import { saveStay } from "@/lib/planning";
 import type { Adding, StartedJourney, StartedStay } from "../../adding/adding";
 import { message } from "../../ui/message";
+import type { useNotices } from "../header/useNotices";
 import type { NewPlans } from "../saving/newPlans";
 import type { useVisitEdits } from "../saving/useVisitEdits";
 import type { PlannerTab } from "../usePlanner";
@@ -16,8 +18,9 @@ export function addingTo({
   panels,
   panelFocus,
   openers: { openDraft },
-  visits: { addQuick, move, saveItem },
+  visits: { addQuick, changeStay, move, saveItem },
   plans: { saveNewStay, saveNewJourney },
+  report,
   added,
   paused,
 }: {
@@ -30,6 +33,7 @@ export function addingTo({
   openers: ReturnType<typeof panelOpeners>;
   visits: ReturnType<typeof useVisitEdits>;
   plans: NewPlans;
+  report: ReturnType<typeof useNotices>["report"];
   added: (id: string) => void;
   paused: (id: string) => void;
 }) {
@@ -103,9 +107,23 @@ export function addingTo({
     initial: { ...editor.initial, date: legs[0]!.start.date || editor.initial.date },
     journey: { legs, open: window },
   });
+  async function extend(stay: HotelStay, base: Trip, day: string): Promise<void> {
+    try {
+      await changeStay(saveStay(base, stay), base, stay.id, {
+        day,
+        afterShown: () => {
+          if (tab === "hotel") panelFocus.focusNext({ stay: { stay: stay.id, day } });
+          else panelFocus.focusNext({ added: stay.id, night: day });
+        },
+      });
+    } catch (e) {
+      report("extend this stay", e, () => extend(stay, base, day));
+    }
+  }
   return {
     adding,
     addingStay: (editor: VisitEditor) => ({
+      extend: (stay: HotelStay) => void extend(stay, editor.base, editor.initial.date!),
       save: (stay: StartedStay) =>
         void send(stayEditor(editor, stay), "stay", (kept) => saveNewStay(kept, stay.plan)),
       openDetails: (stay: StartedStay) => openDraft(stayEditor(editor, stay)),

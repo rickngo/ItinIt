@@ -144,6 +144,17 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+.add-same-place {
+  display: grid;
+  flex: 1 0 auto;
+}
+.add-same-place > * {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+.add-same-place[data-same="true"] > .type-picker {
+  visibility: hidden;
+}
 .add-fields > .type-picker {
   flex: 1 0 auto;
   align-content: start;

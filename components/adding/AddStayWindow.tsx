@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { BedDouble, MoonStar } from "lucide-react";
 import { stayWord } from "@/lib/accommodation";
-import { formatDate, type ItemDraft, staysFor } from "@/lib/model";
+import { formatDate, type HotelStay, type ItemDraft, staysFor } from "@/lib/model";
 import { suggestedStay } from "@/lib/suggestedType";
 import { TypePicker } from "../library/TypePicker";
 import { moveCheckIn, nightsOf, wrongDates } from "../stays/checkDates";
 import { StayDates } from "../stays/StayDates";
 import type { StayPlan } from "../stays/stayPlan";
+import { useLongerStay } from "../stays/useLongerStay";
 import { useNewStay } from "../stays/useNewStay";
 import { useTyping } from "../ui/windows/DetailLine";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
@@ -16,6 +17,7 @@ import type { StartedStay } from "./adding";
 import { ChooseSaved } from "./ChooseSaved";
 import { BackToSaved, NameField } from "./NameField";
 import { choiceGroups, plannedHotels, regionsNear } from "./savedChoices";
+import { SameHotel } from "./SameHotel";
 import { useAddWindow } from "./useAddWindow";
 import { useProblem } from "./useProblem";
 import { WindowActions, WindowForm } from "./WindowForm";
@@ -28,6 +30,7 @@ export function AddStayWindow({
   anchor,
   onClose,
   save,
+  extend,
   openDetails,
   pause,
   skipNight,
@@ -37,6 +40,7 @@ export function AddStayWindow({
   anchor: string;
   onClose: () => void;
   save: (stay: StartedStay) => void;
+  extend: (stay: HotelStay) => void;
   openDetails: (stay: StartedStay) => void;
   pause: (stay: StartedStay) => void;
   skipNight: (day: string) => void;
@@ -53,7 +57,11 @@ export function AddStayWindow({
   const entered = dated || !!hotel?.typed || !!hotel?.title.trim();
   useTyping(entered);
   const saved = hotels.find((each) => each.id === plan.stay.activityId);
+  const settled = draft.settled();
+  const known = hotels.find((each) => each.id === settled.stay.activityId);
   const day = initial.date!;
+  const { choice, longer, change: changeLonger } = useLongerStay(trip, editor.travelerId, day, settled);
+  const dates = longer ?? plan.stay;
   const stayed = staysFor(trip, editor.travelerId).some((s) => s.checkIn <= day && day < s.checkOut);
   const search = query.trim();
   const planned = plannedHotels(trip);
@@ -75,10 +83,14 @@ export function AddStayWindow({
       },
     };
   }
-  const changeStay = (change: (stay: StayPlan["stay"]) => StayPlan["stay"]) => {
+  function changeStay(change: (stay: StayPlan["stay"]) => StayPlan["stay"]) {
+    if (longer) {
+      problem.clear();
+      return changeLonger(change(longer));
+    }
     setDated(true);
     draft.save({ ...plan, stay: change(plan.stay) });
-  };
+  }
   function startNew() {
     if (saved || !name.trim()) draft.rename(search);
     setChoosing(false);
@@ -96,10 +108,10 @@ export function AddStayWindow({
     }
     if (!name.trim()) return problem.show("Enter a name.", "name");
     if (draft.unclear) return problem.show("Choose the saved hotel you mean.", "name");
-    whenDated(() => save(started()));
+    whenDated(() => (longer ? extend(longer) : save(started())));
   }
   function whenDated(act: () => void) {
-    const wrong = wrongDates(trip, plan.stay);
+    const wrong = wrongDates(trip, dates);
     if (wrong) problem.show(wrong.problem, wrong.field);
     else state.finish(act);
   }
@@ -134,7 +146,7 @@ export function AddStayWindow({
           </button>
         )
       }
-      leave={() => entered && pause(withDates(started()))}
+      leave={() => entered && !longer && pause(withDates(started()))}
       submit={submit}
     >
       {choosing ? (
@@ -162,23 +174,39 @@ export function AddStayWindow({
           <div className="form add-fields">
             <StayDates
               trip={trip}
-              stay={plan.stay}
+              stay={dates}
               startAtCheckOut={!!saved}
-              changeCheckIn={(day) => changeStay((stay) => moveCheckIn(stay, day, nightsOf(stay)))}
+              changeCheckIn={(day) =>
+                changeStay((stay) => moveCheckIn(stay, day, longer ? undefined : nightsOf(stay)))
+              }
               changeCheckOut={(checkOut) => changeStay((stay) => ({ ...stay, checkOut }))}
             />
-            <TypePicker
-              among={["hotel"]}
-              chosen={{
-                category: "hotel",
-                subcategory: saved ? (saved.subcategory ?? "") : hotel ? typeOf(hotel) : "",
-              }}
-              pick={({ subcategory }) =>
-                hotel && draft.save({ ...plan, added: [{ ...hotel, subcategory, typed: true }] })
-              }
-              disabled={!!saved}
+            <div className="add-same-place" data-same={!!choice}>
+              <TypePicker
+                among={["hotel"]}
+                chosen={{
+                  category: "hotel",
+                  subcategory: known ? (known.subcategory ?? "") : hotel ? typeOf(hotel) : "",
+                }}
+                pick={({ subcategory }) =>
+                  hotel && draft.save({ ...plan, added: [{ ...hotel, subcategory, typed: true }] })
+                }
+                disabled={!!known}
+              />
+              {choice && (
+                <SameHotel
+                  separate={choice.separate}
+                  change={(separate) => {
+                    problem.clear();
+                    choice.setSeparate(separate);
+                  }}
+                />
+              )}
+            </div>
+            <WindowActions
+              words={longer ? "Extend stay" : "Add stay"}
+              openDetails={longer ? undefined : details}
             />
-            <WindowActions words="Add stay" openDetails={details} />
           </div>
         </>
       )}

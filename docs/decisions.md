@@ -48,6 +48,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A plus keeps new and saved apart:** a New activity or New stay button, and below it the saved ones with their own search. One box for both looked like a search only.
 - **A new activity or hotel gets a type suggested from words in its name,** and is General when none fits. It can be added without choosing one, and a type somebody picks is never replaced. The words are a list in the app, so the name isn’t sent anywhere.
 - **A saved hotel fills in a new stay but doesn’t add it,** because a stay needs a checkout and a guess could give the wrong nights.
+- **The hotel you just stayed at extends that stay,** also when its name is typed, or the night before it. A switch keeps it separate, for a second reservation. Two stays in a row looked like checking out and back in.
 - **Enter on a name that isn’t saved yet starts a new activity.** A quick item is the second choice, because it never reaches the list of activities.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
 

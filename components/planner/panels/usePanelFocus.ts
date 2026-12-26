@@ -22,7 +22,7 @@ type FocusTarget =
   | "retry"
   | { journey: string | undefined }
   | { card: string }
-  | { added: string }
+  | { added: string; night?: string }
   | { activity: string; visit?: string }
   | { stay: StayTrigger | undefined };
 
@@ -34,7 +34,7 @@ function moveFocus(target: FocusTarget) {
   } else if ("journey" in target) focusJourney(target.journey);
   else if ("card" in target) focusCard(target.card);
   else if ("added" in target) {
-    if (focusIsLost()) focusCard(target.added);
+    if (focusIsLost()) focusCard(target.added, target.night);
   } else if ("activity" in target) focusActivity(target.activity, target.visit);
   else focusStay(target.stay);
 }

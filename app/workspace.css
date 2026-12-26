@@ -46,7 +46,7 @@
 .workspace-messages .saved-feedback {
   flex-wrap: nowrap;
 }
-.workspace-messages .saved-feedback svg {
+.workspace-messages .saved-feedback :is(svg, button) {
   flex: none;
 }
 .calendar-wrap .ag-board,

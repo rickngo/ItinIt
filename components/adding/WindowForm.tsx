@@ -92,12 +92,14 @@ export function WindowForm({
   );
 }
 
-export function WindowActions({ words, openDetails }: { words: string; openDetails: () => void }) {
+export function WindowActions({ words, openDetails }: { words: string; openDetails?: () => void }) {
   return (
     <footer>
-      <button type="button" className="outline-new" onClick={openDetails}>
-        More details
-      </button>
+      {openDetails && (
+        <button type="button" className="outline-new" onClick={openDetails}>
+          More details
+        </button>
+      )}
       <button className="primary">{words}</button>
     </footer>
   );
