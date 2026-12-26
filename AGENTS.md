@@ -20,7 +20,7 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 ## Deciding what to do
 
 - **Time and effort never decide,** including deadlines, the trip date or how much work something takes. Choose the best solution, even if it means rewriting something.
-- **Fix bad code when you find it.** If it is outside the task at hand, make it its own piece of work, and never leave it for later.
+- **Fix bad code in the files you’re changing.** Tell Rick about anything bigger, and add it to the [backlog](docs/backlog.md).
 - **Rick picks between real design options** before anything is built.
 - **Leave open product choices visible.** Ask, or put them in the backlog.
 
