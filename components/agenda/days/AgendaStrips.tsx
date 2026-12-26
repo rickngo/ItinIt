@@ -14,15 +14,19 @@ export function ClockCell({ agenda, day }: CellProps) {
   return (
     <div className="ag-strip-cell ag-clock-changes">
       {changes.map((change) => {
-        const { flight, leg, timed, zone } = change;
+        const { departs, flight, leg, timed, zone } = change;
         const before = zoneBefore(clock, change);
         return (
-          <div key={leg}>
-            <strong>
-              {timed && formatTime(localEndpoint(change).time) + " "}
-              {flight ? (timed ? "landing" : "Landing") : timed ? "arrival" : "Arrival"}
-            </strong>
-            <br />
+          <div key={leg + zone}>
+            {!departs && (
+              <>
+                <strong>
+                  {timed && formatTime(localEndpoint(change).time) + " "}
+                  {flight ? (timed ? "landing" : "Landing") : timed ? "arrival" : "Arrival"}
+                </strong>
+                <br />
+              </>
+            )}
             {before === zone ? zoneName(zone) : zonePlace(before) + " → " + zoneName(zone)}
           </div>
         );

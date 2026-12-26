@@ -35,7 +35,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
       zoneForClock(clock, item.date, item.time),
     );
   const time = elsewhere ? shownTime + " · " + zoneName(item.agendaZone) : shownTime;
-  const change = landing ? clockChanges.find((c) => c.leg === item.id) : undefined;
+  const change = landing ? clockChanges.find((c) => c.leg === item.id && !c.departs) : undefined;
   const before = change && zoneBefore(clock, change);
   const clockChange =
     change && before !== change.zone

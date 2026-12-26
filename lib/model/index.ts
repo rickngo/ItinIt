@@ -69,6 +69,7 @@ export {
   staysInSplit,
 } from "./time";
 export {
+  applyTravelClock,
   travelClock,
   type TravelClock,
   zoneAtInstant,

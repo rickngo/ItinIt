@@ -9,44 +9,83 @@ export type ZoneChange = {
   from: string;
   flight: boolean;
   timed: boolean;
+  departs?: true;
 };
 
 export type TravelClock = { first: string; changes: ZoneChange[] };
 
-type Arrival = Pick<ZoneChange, "leg" | "from" | "zone" | "flight"> & {
+type Ride = Pick<ZoneChange, "leg" | "from" | "zone" | "flight"> & {
   counts: boolean;
-} & ({ instant: string } | { arrivalDate: string });
+  assumed: boolean;
+} & ({ departure: string; arrival: string } | { date?: string; arrivalDate: string });
 
-function arrivalOf(trip: Trip, link: JourneyLeg, counts: boolean): Arrival {
+type Departure = { leg: string; zone: string; date: string; timed: boolean; instant: string };
+
+function rideOf(trip: Trip, link: JourneyLeg, counts: boolean): Ride {
   const { id, mode, pending, departure, arrival } = transportLeg(trip, link);
-  const flight = mode.subcategory === "Flight";
-  if (!pending)
-    return { leg: id, counts, flight, from: departure!.zone, zone: arrival!.zone, instant: arrival!.instant };
-  const { arrivalDate, departureZone, arrivalZone } = pending;
-  return { leg: id, counts, flight, from: departureZone, zone: arrivalZone, arrivalDate };
+  const ride = { leg: id, counts, assumed: !!link.zoneAssumed, flight: mode.subcategory === "Flight" };
+  if (!pending) {
+    const [start, end] = [departure!, arrival!];
+    return { ...ride, from: start.zone, zone: end.zone, departure: start.instant, arrival: end.instant };
+  }
+  const { date, arrivalDate, departureZone, arrivalZone } = pending;
+  return { ...ride, from: departureZone, zone: arrivalZone, date, arrivalDate };
 }
 
-function clockOf(journeys: Arrival[][], timeZone: string): TravelClock {
+const dayStart = (date: string, zone: string) => instantAt(date, "00:00", zone);
+
+function departureOf(ride: Ride): Departure[] {
+  const { leg, from: zone, counts, assumed } = ride;
+  if (!counts || assumed) return [];
+  if ("departure" in ride) {
+    const instant = ride.departure;
+    return [{ leg, zone, timed: true, instant, date: localEndpoint({ instant, zone }).date }];
+  }
+  const { date } = ride;
+  return date ? [{ leg, zone, timed: false, instant: dayStart(date, zone), date }] : [];
+}
+
+const byInstant = (a: { instant: string }, b: { instant: string }) =>
+  Date.parse(a.instant) - Date.parse(b.instant);
+
+function clockOf(journeys: Ride[][], timeZone: string): TravelClock {
   const changes: ZoneChange[] = [];
   for (const journey of journeys) {
     let earliest = -Infinity;
-    for (const arrival of journey) {
-      const { leg, from, zone, flight, counts } = arrival;
-      const timed = "instant" in arrival;
-      const reached = timed ? arrival.instant : instantAt(arrival.arrivalDate, "00:00", zone);
+    for (const ride of journey) {
+      const { leg, from, zone, flight, counts } = ride;
+      const timed = "arrival" in ride;
+      const reached = timed ? ride.arrival : dayStart(ride.arrivalDate, zone);
       earliest = Math.max(earliest, Date.parse(reached));
       if (!counts || (!flight && from === zone)) continue;
       changes.push({ leg, instant: new Date(earliest).toISOString(), zone, from, flight, timed });
     }
   }
-  changes.sort((a, b) => Date.parse(a.instant) - Date.parse(b.instant));
-  return { first: changes[0]?.from ?? timeZone, changes };
+  changes.sort(byInstant);
+  const clock = { first: changes[0]?.from ?? timeZone, changes };
+  const departures = journeys.flat().flatMap(departureOf).sort(byInstant);
+  for (const departure of departures) placeDeparture(clock, departure);
+  return clock;
+}
+
+/** Transport that leaves from another zone than the itinerary is in shows that a journey there is missing. */
+function placeDeparture(clock: TravelClock, { leg, zone, date, timed, instant }: Departure) {
+  const from = zoneAtInstant(clock, instant);
+  if (from === zone) return;
+  const today = clock.changes.filter((c) => localEndpoint(c).date === date);
+  // Without a time, either one could come first.
+  const unordered = timed ? today.filter((c) => !c.timed && !c.departs) : today;
+  if (unordered.some((c) => c.zone === zone || zoneBefore(clock, c) === zone)) return;
+  const movedToday = today.some((c) => Date.parse(c.instant) <= Date.parse(instant));
+  const since = new Date(movedToday ? instant : dayStart(date, zone)).toISOString();
+  clock.changes.push({ leg, instant: since, zone, from, flight: false, timed: false, departs: true });
+  clock.changes.sort(byInstant);
 }
 
 export function travelClock(trip: Trip, person?: string, without?: ReadonlySet<string>): TravelClock {
   const counts = ({ id, travelerIds }: JourneyLeg) =>
     !without?.has(id) && (!travelerIds || (!!person && travelerIds.includes(person)));
-  const read = (legs: JourneyLeg[]) => legs.map((link) => arrivalOf(trip, link, counts(link)));
+  const read = (legs: JourneyLeg[]) => legs.map((link) => rideOf(trip, link, counts(link)));
   return clockOf(
     trip.journeys.map((j) => read(j.legs)),
     trip.timeZone,
@@ -56,14 +95,15 @@ export function travelClock(trip: Trip, person?: string, without?: ReadonlySet<s
 export type SharedLeg = {
   id: string;
   counts: boolean;
-  pending?: Pick<Arrival, "from" | "zone" | "flight"> & { arrivalDate: string };
+  assumed?: boolean;
+  pending?: Pick<Ride, "from" | "zone" | "flight"> & { date?: string; arrivalDate: string };
 };
 
 export function sharedClock(trip: Trip, journeys: SharedLeg[][]): TravelClock {
   const shown = new Set(trip.visits.map((v) => v.id));
-  const read = ({ id, counts, pending }: SharedLeg): Arrival[] => {
-    if (pending) return [{ leg: id, counts, ...pending }];
-    return shown.has(id) ? [arrivalOf(trip, { id }, counts)] : [];
+  const read = ({ id, counts, assumed, pending }: SharedLeg): Ride[] => {
+    if (pending) return [{ leg: id, counts, assumed: !!assumed, ...pending }];
+    return shown.has(id) ? [rideOf(trip, { id, zoneAssumed: assumed || undefined }, counts)] : [];
   };
   return clockOf(
     journeys.map((legs) => legs.flatMap(read)),
@@ -127,4 +167,32 @@ export function fixedByBooking(visit: TimedVisit) {
   return visit.bookings.some(
     (b) => bookingZoneKept(visit, b) && !differentTicketTime(b.ticketTime!, visit.time),
   );
+}
+
+export function applyTravelClock(trip: Trip) {
+  const clock = travelClock(trip);
+  for (const record of [...trip.visits, ...trip.splits]) {
+    const previous = record.time;
+    const visit = "bookings" in record ? record : undefined;
+    const transport = !!visit && Boolean(visit.route || visit.flightTime);
+    if (transport || (visit && fixedByBooking(visit))) {
+      const zone = previous.start.localZone ?? zoneAtInstant(clock, previous.start.instant);
+      record.time = {
+        ...previous,
+        start: { ...previous.start, zone },
+        end: transport ? previous.end : { ...previous.end, zone },
+        displayDay: zone === previous.start.zone ? previous.displayDay : undefined,
+      };
+      continue;
+    }
+    const { date, time } = clockFields(previous);
+    const zone = zoneForClock(clock, date, time);
+    if (visit)
+      for (const booking of visit.bookings) {
+        if (!booking.ticketTime) continue;
+        if (bookingZoneKept(visit, booking)) booking.zoneChosen = true;
+        else booking.ticketTime = inZone(booking.ticketTime, zone);
+      }
+    record.time = inZone(previous, zone);
+  }
 }

@@ -1,7 +1,5 @@
 import {
-  bookingZoneKept,
-  clockFields,
-  fixedByBooking,
+  applyTravelClock,
   inZone,
   localEndpoint,
   makeRange,
@@ -11,7 +9,6 @@ import {
   travelClock,
   type Trip,
   validateTrip,
-  zoneAtInstant,
   zoneForClock,
 } from "../model";
 import { stable } from "./records";
@@ -29,34 +26,6 @@ export function updateTripDetails(trip: Trip, details: TripDetails): Trip {
   }
   validateTrip(next);
   return next;
-}
-
-function applyTravelClock(trip: Trip) {
-  const clock = travelClock(trip);
-  for (const record of [...trip.visits, ...trip.splits]) {
-    const previous = record.time;
-    const visit = "bookings" in record ? record : undefined;
-    const transport = !!visit && Boolean(visit.route || visit.flightTime);
-    if (transport || (visit && fixedByBooking(visit))) {
-      const zone = previous.start.localZone ?? zoneAtInstant(clock, previous.start.instant);
-      record.time = {
-        ...previous,
-        start: { ...previous.start, zone },
-        end: transport ? previous.end : { ...previous.end, zone },
-        displayDay: zone === previous.start.zone ? previous.displayDay : undefined,
-      };
-      continue;
-    }
-    const { date, time } = clockFields(previous);
-    const zone = zoneForClock(clock, date, time);
-    if (visit)
-      for (const booking of visit.bookings) {
-        if (!booking.ticketTime) continue;
-        if (bookingZoneKept(visit, booking)) booking.zoneChosen = true;
-        else booking.ticketTime = inZone(booking.ticketTime, zone);
-      }
-    record.time = inZone(previous, zone);
-  }
 }
 
 function settleAssumedZones(trip: Trip) {

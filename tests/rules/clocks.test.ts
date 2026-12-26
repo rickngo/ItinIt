@@ -4,6 +4,7 @@ import {
   agendaItems,
   clockChanges,
   decodeSharedTrip,
+  decodeTrip,
   emptyTrip,
   localEndpoint,
   makeRange,
@@ -209,4 +210,84 @@ test("a view link follows the owner's transport, with or without times", () => {
   const untimed = shared([{ id: "later", counts: true, pending }]);
   expect(zoneForClock(untimed, "2027-06-12", "23:00")).toBe(tokyo);
   expect(zoneForClock(untimed, "2027-06-13", "00:00")).toBe(bangkok);
+});
+
+const local = (t: Trip, mode: string, day: string, from: string, until: string, zone: string) =>
+  leg(t, mode, [day, from, zone], [day, until, zone]);
+
+function bangkokWithoutFlight() {
+  let t = ride(
+    trip(),
+    leg(trip(), "Flight", ["2027-06-12", "09:00", tokyo], ["2027-06-12", "14:00", bangkok]),
+  );
+  t = plan(t, "Breakfast", "2027-06-14", "08:00");
+  t = plan(t, "Lunch", "2027-06-14", "12:00");
+  t = plan(t, "Day before", "2027-06-13", "12:00");
+  t = ride(t, local(t, "Train", "2027-06-14", "10:00", "11:30", bangkok));
+  return saveJourney(t, t.journeys[0], []);
+}
+
+test("transport that stays after its flight is removed keeps its day in its own zone", () => {
+  const t = bangkokWithoutFlight();
+  expect(find(t, "Day before")).toMatchObject({ date: "2027-06-13", time: "12:00", agendaZone: tokyo });
+  for (const [title, time] of [
+    ["Breakfast", "08:00"],
+    ["Train", "10:00"],
+    ["Lunch", "12:00"],
+  ])
+    expect(find(t, title!)).toMatchObject({ date: "2027-06-14", time, agendaZone: bangkok, conflict: false });
+  const early = trip();
+  const west = local(early, "Train", "2027-06-14", "10:00", "11:30", tokyo);
+  const inTokyo = ride(plan(trip(bangkok), "Breakfast", "2027-06-14", "08:30"), west);
+  expect(find(inTokyo, "Breakfast")).toMatchObject({ time: "08:30", agendaZone: tokyo, conflict: false });
+});
+
+test("a zone nobody chose, and transport from where the itinerary already is, change no clock", () => {
+  const t = trip();
+  const assumed = { ...local(t, "Taxi", "2027-06-14", "10:00", "11:00", tokyo), zoneAssumed: true as const };
+  expect(travelClock(ride(t, assumed)).changes).toEqual([]);
+  const flown = ride(t, flightOut(t));
+  const before = travelClock(flown);
+  expect(travelClock(ride(flown, local(t, "Train", "2027-06-11", "18:00", "19:00", tokyo)))).toEqual(before);
+  const untimed = leg(t, "Car", ["2027-06-11", undefined, tokyo], ["2027-06-11", undefined, tokyo]);
+  expect(travelClock(ride(flown, untimed))).toEqual(before);
+  const crossing = leg(t, "Car", ["2027-06-14", undefined, tokyo], ["2027-06-14", undefined, bangkok]);
+  const moved = ride(t, crossing);
+  const taxi = local(moved, "Taxi", "2027-06-14", "09:00", "09:30", tokyo);
+  expect(travelClock(ride(moved, taxi))).toEqual(travelClock(moved));
+});
+
+test("a missing journey on the day of another arrival counts from the departure", () => {
+  const flown = ride(trip(), flightOut(trip()));
+  const t = ride(flown, local(flown, "Train", "2027-06-11", "18:00", "19:00", bangkok));
+  const clock = travelClock(t);
+  expect(zoneForClock(clock, "2027-06-11", "15:30")).toBe(tokyo);
+  expect(zoneForClock(clock, "2027-06-11", "18:00")).toBe(bangkok);
+});
+
+test("a trip saved before this rule opens on today's clock, at the same hours", () => {
+  const t = bangkokWithoutFlight();
+  const saved = structuredClone(t);
+  for (const visit of saved.visits)
+    if (!visit.route) visit.time = makeRange("2027-06-14", "12:00", "13:00", tokyo);
+  const opened = decodeTrip(saved);
+  expect(find(opened, "Lunch")).toMatchObject({ date: "2027-06-14", time: "12:00", conflict: true });
+  expect(opened.visits.filter((v) => !v.route).map((v) => v.time.start.zone)).toEqual(Array(3).fill(bangkok));
+  expect(decodeTrip(t)).toEqual(t);
+});
+
+test("a view link learns of a missing journey from the transport that stays", () => {
+  const t = bangkokWithoutFlight();
+  const { id } = t.journeys[0]!.legs[0]!;
+  const clock = (leg: object) => decodeSharedTrip({ ...t, plans: [], legs: [[leg]] }).clock;
+  expect(clock({ id, counts: true })).toEqual(travelClock(t));
+  expect(clock({ id, counts: true, assumed: true }).changes).toEqual([]);
+  const pending = {
+    date: "2027-06-14",
+    arrivalDate: "2027-06-14",
+    from: bangkok,
+    zone: bangkok,
+    flight: false,
+  };
+  expect(zoneForClock(clock({ id: "later", counts: true, pending }), "2027-06-14", "08:00")).toBe(bangkok);
 });
