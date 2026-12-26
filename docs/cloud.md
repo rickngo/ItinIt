@@ -41,6 +41,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 24 | `202612250004_check_what_the_app_checks` | Refuses trips with mistakes that only the app checked, such as a visit outside the trip |
 | 25 | `202612250005_accept_gmt_zones` | Accepts GMT0, GMT+0 and GMT-0, which the app offers and migration 24 refused |
 | 26 | `202612250006_check_the_home_zone` | Refuses a trip whose home time zone is missing or unknown |
+| 27 | `202612260001_missing_journeys` | Tells a view link which time zones nobody chose and which day transport without times leaves |
 
 `itinit_private.check_trip` holds the checks of a trip. A migration that adds a rule changes the check it belongs to, converts the trips already saved, and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

@@ -294,3 +294,34 @@ test("picked places set the time zones of a train", async () => {
   const louvre = (await screen.findAllByRole("button", { name: /^Louvre/ }))[0];
   expect(louvre.getAttribute("aria-label")).toMatch(/10:00–11:00 AM, .*Paris time/);
 });
+
+test("removing a flight keeps later transport and the plans around it in one time zone", async () => {
+  let t = emptyTrip({ id: "fictional", title: "Clocks", destination: "Asia", ...dates, timeZone: tokyo });
+  t.travelers = [{ ...newRow(t, me), name: "Alex" }];
+  t = ride(t, leg(t, "Flight", ["2027-06-11", "09:00", tokyo], ["2027-06-11", "14:00", bangkok]));
+  t = plan(t, "Lunch", "2027-06-12", "12:00");
+  t = ride(t, leg(t, "Train", ["2027-06-12", "10:00", bangkok], ["2027-06-12", "11:30", bangkok]));
+  const assumed = leg(t, "Taxi", ["2027-06-13", "10:00", bangkok], ["2027-06-13", "10:30", bangkok]);
+  t = ride(t, { ...assumed, zoneAssumed: true });
+  t = ride(t, leg(t, "Bus", ["2027-06-14", undefined, taipei], ["2027-06-14", undefined, taipei]));
+  await open(t);
+  await user.click((await screen.findAllByRole("button", { name: /^Flight, / }))[0]!);
+  await click("Remove from itinerary", await panel());
+  await click("Remove", await dialog());
+  const expectClocks = async () => {
+    await gone(() => screen.queryByText(/landing/));
+    await screen.findByText("Tokyo → Bangkok time");
+    await screen.findByText("Bangkok → Taipei time");
+    for (const name of ["Train", "Lunch"]) {
+      const card = document.querySelector(`[data-ag-day] [aria-label^="${name}, "]`)!;
+      expect(card.getAttribute("aria-label")).toMatch(/Bangkok time/);
+      expect(card.getAttribute("aria-label")).not.toMatch(/Time conflict/);
+    }
+  };
+  await expectClocks();
+  await waitFor(async () =>
+    expect((await row(person.n, person.id)).trip.journeys).toHaveLength(t.journeys.length - 1),
+  );
+  await visitLink((await rpc(person.n, "change_view_link", person.id, "create"))!);
+  await expectClocks();
+});

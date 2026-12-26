@@ -78,8 +78,6 @@ export {
   clockChanges,
   inZone,
   clocksDiffer,
-  bookingZoneKept,
-  fixedByBooking,
 } from "./clock";
 export { journeysFor, transportLeg, pendingArrival } from "./journeys";
 export {

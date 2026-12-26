@@ -63,6 +63,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 - **Times are local to where people are.** Before the first change of time zone, the trip shows the zone people leave from, so they see home time.
 - **Only transport changes the time zone.** Any kind can, also without times. Days have no time zone setting of their own.
+- **Transport also sets the time zone of the day it leaves on,** when the itinerary was still in another one. A train in Bangkok shows that you are there, also after the flight to Bangkok is removed. The trip’s own time zone then applies only to the days before.
 - **Plans keep their clock times.** Adding or changing transport never moves another plan to a different day or hour. The one exception is a booking whose zone somebody chose by hand.
 - **Everyone's calendar and the view link follow the owner's clock.** View settings can follow another traveler. That row is always there, so that it doesn't come and go.
 - **A place sets the time zone and nothing else.** An unknown place, or one with several zones, leaves the choice to the traveler. Free text is always allowed.

@@ -3,6 +3,7 @@ import {
   addDays,
   agendaItems,
   clockChanges,
+  clockFields,
   decodeSharedTrip,
   decodeTrip,
   emptyTrip,
@@ -164,9 +165,13 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
   const schedule = (trip: typeof sampleTrip) =>
     agendaItems(trip).map((item) => [item.date, item.time, item.endTime]);
   expect(schedule(saved)).toEqual(schedule(sampleTrip));
-  for (const record of saved.visits.filter((v) => !v.route)) {
-    expect(record.time.start.zone).toBe(timeZone);
-    expect(record.time.end.zone).toBe(timeZone);
+  const firstTrain = agendaItems(saved)
+    .filter((item) => item.kind === "visit" && item.departure)
+    .map((item) => item.date!)
+    .toSorted()[0]!;
+  for (const { time } of saved.visits.filter((v) => !v.route)) {
+    const zone = clockFields(time).date < firstTrain ? timeZone : tokyo;
+    expect([time.start.zone, time.end.zone]).toEqual([zone, zone]);
   }
 
   const existing = sampleTrip.visits[0];

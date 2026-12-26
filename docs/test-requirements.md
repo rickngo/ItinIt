@@ -101,7 +101,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 
 | | What must always work | Proved by |
 |---|---|---|
-| 6.1 | Only transport changes the calendar’s time zone, for its own passengers, from the arrival. | Rule |
+| 6.1 | Only transport changes the calendar’s time zone, for its own passengers, from the arrival. When the journey there is missing, the transport that leaves next sets it for that day. | Rule |
 | 6.2 | Adding, changing or removing transport never moves another plan to a different day or hour, except a booking whose zone was chosen by hand. | Rule |
 | 6.3 | Clock changes, repeated hours and the date line give the right day, length and order. A time that doesn’t exist is refused. | Rule |
 | 6.4 | Everyone’s calendar and the view link follow the owner, or the traveler chosen in View settings. | Rule |
