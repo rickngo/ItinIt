@@ -92,8 +92,8 @@ export function NewTrip({
               <li>
                 <TrainPlus size={16} aria-hidden="true" />
                 <span>
-                  To switch during the trip, use <strong>Add transport</strong>. The time zone changes when
-                  you arrive.
+                  Use <strong>Add transport</strong> for the way there, the way back and anywhere in between.
+                  The time zone updates automatically when you arrive.
                 </span>
               </li>
             </ul>

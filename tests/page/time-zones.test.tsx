@@ -90,7 +90,9 @@ test("creating a trip explains its main time zone, and going back keeps everythi
   await user.keyboard("{Enter}");
   const step = await within(form).findByRole("group", { name: "Step 2 of 2" });
   await waitFor(() => expect(document.activeElement).toBe(step));
-  expect(step.textContent).toMatch(/Your plans use this time zone.*Add transport.*changes when you arrive/);
+  expect(step.textContent).toMatch(
+    /Your plans use this time zone.*Add transport.*there.*back.*updates automatically/,
+  );
   await value(zone, "Europe/Lisbon");
   await click("Back");
   await value("Trip name", "Lisbon weekend");
