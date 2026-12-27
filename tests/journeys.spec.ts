@@ -42,7 +42,8 @@ async function createTrip(page: Page, name: string) {
   await page.getByRole("dialog").getByLabel("Destination", { exact: true }).fill("Lisbon, Portugal");
   await page.getByRole("dialog").getByLabel("Start date").fill("2027-05-05");
   await page.getByRole("dialog").getByLabel("End date").fill("2027-05-08");
-  await page.getByRole("dialog").getByLabel("Destination time zone").fill("Europe/Lisbon");
+  await page.getByRole("dialog").getByRole("button", { name: "Next" }).click();
+  await page.getByRole("dialog").getByLabel("Main time zone").fill("Europe/Lisbon");
   await page.getByRole("dialog").getByRole("button", { name: "Create trip" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }

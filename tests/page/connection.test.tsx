@@ -150,11 +150,14 @@ test("a trip that was created without an answer opens, with what the form says n
   await fill(/^Destination$|^Destination\b(?!.*zone)/, "Zzyzxville", form);
   await fill(/^Start date/, "2027-05-05", form);
   await fill(/^End date/, "2027-05-08", form);
+  await click("Next", form);
   await fill(/time zone/i, "Europe/Lisbon", form);
   loseAnswer("/api/trips");
   await click("Create trip", form);
   await says(() => form, /Couldn’t connect/);
+  await click("Back", form);
   await fill(/^Trip name/, "Lisbon with friends", form);
+  await click("Next", form);
   await click("Create trip", form);
   await screen.findByRole("heading", { level: 1, name: "Lisbon with friends" });
   expect((await rpc(person.n, "load_trips")).map((c) => c.trip.title)).toEqual(["Lisbon with friends"]);

@@ -6,10 +6,11 @@ import { clockFields, type Trip } from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
 import SplitEditor from "../../travelers/SplitEditor";
 import { Travelers } from "../../travelers/Travelers";
+import { EditTrip } from "../../trips/EditTrip";
+import { NewTrip } from "../../trips/NewTrip";
 import { Profile } from "../../trips/Profile";
 import { RemoveTrip } from "../../trips/RemoveTrip";
 import { Sharing } from "../../trips/Sharing";
-import { TripForm } from "../../trips/TripForm";
 import { Dialog } from "../../ui/windows/Dialog";
 import { CategoryKey } from "../header/Legend";
 import type { Overlay } from "./overlay";
@@ -36,17 +37,16 @@ export function OverlayDialog({ planner, overlay }: { planner: Planner; overlay:
   switch (overlay.kind) {
     case "new":
       return (
-        <Dialog title="Create a trip" onClose={close}>
-          <TripForm
-            account={account}
-            busy={busy}
-            onSave={async (created) => {
-              await persist(created, true);
-              setActive(created.id);
-              open(null);
-            }}
-          />
-        </Dialog>
+        <NewTrip
+          account={account}
+          busy={busy}
+          onClose={close}
+          onSave={async (created) => {
+            await persist(created, true);
+            setActive(created.id);
+            open(null);
+          }}
+        />
       );
     case "trip-settings":
       return (
@@ -220,10 +220,9 @@ function Removal({ planner }: { planner: Planner }) {
 }
 
 function TripSettings({ planner, base }: { planner: Planner; base: Trip }) {
-  const { account, busy, cloudEntry, jump, open, settle, workingDay } = planner;
+  const { busy, cloudEntry, jump, open, settle, workingDay } = planner;
   return (
-    <TripForm
-      account={account}
+    <EditTrip
       initial={base}
       busy={busy}
       extra={

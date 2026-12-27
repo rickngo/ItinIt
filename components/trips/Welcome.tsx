@@ -6,9 +6,8 @@ import { askedPlace, setAddress } from "@/lib/address";
 import { type Account, cloudConfigured, saveCloudTrip, signInGoogle, signOut } from "@/lib/cloud";
 import { message } from "../ui/message";
 import type { useAppearance } from "../planner/layout/Appearance";
-import { Dialog } from "../ui/windows/Dialog";
+import { NewTrip } from "./NewTrip";
 import { Profile } from "./Profile";
-import { TripForm } from "./TripForm";
 import { Swallow } from "./TripArtwork";
 import type { TripsStore } from "./useTrips";
 import { useWaitingTrips } from "./useWaitingTrips";
@@ -169,30 +168,26 @@ export function NoTrips({
         />
       )}
       {creating && (
-        <Dialog
-          title="Create a trip"
+        <NewTrip
+          account={account}
+          busy={busy}
           onClose={() => {
             if (!busy) create(false);
           }}
-        >
-          <TripForm
-            account={account}
-            busy={busy}
-            onSave={async (trip) => {
-              setBusy(true);
-              store.begin();
-              try {
-                const saved = await saveCloudTrip(trip, null);
-                store.wrote();
-                setAddress({ trip: saved.trip.id, section: "agenda" }, true);
-                store.setTrips([saved]);
-              } finally {
-                setBusy(false);
-                store.settle();
-              }
-            }}
-          />
-        </Dialog>
+          onSave={async (trip) => {
+            setBusy(true);
+            store.begin();
+            try {
+              const saved = await saveCloudTrip(trip, null);
+              store.wrote();
+              setAddress({ trip: saved.trip.id, section: "agenda" }, true);
+              store.setTrips([saved]);
+            } finally {
+              setBusy(false);
+              store.settle();
+            }
+          }}
+        />
       )}
     </>
   );

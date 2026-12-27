@@ -35,7 +35,7 @@ import {
 
 const value = (label: string, text: string | RegExp) =>
   waitFor(async () => expect((await field(label)).value).toMatch(text));
-const zone = "Destination time zone";
+const zone = "Main time zone";
 const options = async () =>
   within(await screen.findByRole("listbox"))
     .getAllByRole("option")
@@ -45,19 +45,25 @@ async function newTrip() {
   await click(/My trips/);
   await click("Create trip", await dialog());
 }
+async function newTripWithDates() {
+  await newTrip();
+  await fill("Trip name", "Spring trip");
+  await fill("Start date", "2027-05-01");
+}
 
 test("a trip needs its name, dates and time zone, and a zone is found by a part of its name", async () => {
   await newTrip();
-  await click("Create trip", await dialog());
+  await click("Next");
   await screen.findByText("Add a trip name and destination.");
   await fill("Trip name", "Himalayan weekend");
   await fill("Destination", "Grandma’s cabin");
-  await click("Create trip", await dialog());
+  await click("Next");
   await screen.findByText("Choose a start and end date in order.");
   await fill("Start date", "2027-06-10");
   await fill("End date", "2027-06-11");
+  await click("Next");
   await click("Create trip", await dialog());
-  await screen.findByText("Choose the destination’s time zone.");
+  await screen.findByText("Choose the main time zone.");
   await fill(zone, "Kathmandu");
   await screen.findByRole("option", { name: "Asia/Kathmandu" });
   await user.keyboard("{ArrowDown}{Enter}");
@@ -75,6 +81,26 @@ test("a trip needs its name, dates and time zone, and a zone is found by a part 
   await value(zone, "Australia/Lord_Howe");
 });
 
+test("creating a trip explains its main time zone, and going back keeps everything", async () => {
+  await newTrip();
+  const form = await dialog("Create a trip");
+  await fill("Trip name", "Lisbon weekend");
+  await fill("Destination", "Lisbon");
+  await fill("Start date", "2027-05-01");
+  await user.keyboard("{Enter}");
+  const step = await within(form).findByRole("group", { name: "Step 2 of 2" });
+  await waitFor(() => expect(document.activeElement).toBe(step));
+  expect(step.textContent).toMatch(/Your plans use this time zone.*Add transport.*changes when you arrive/);
+  await value(zone, "Europe/Lisbon");
+  await click("Back");
+  await value("Trip name", "Lisbon weekend");
+  await fill("Trip name", "Lisbon with friends");
+  await click("Next");
+  await value(zone, "Europe/Lisbon");
+  await click("Create trip", form);
+  await screen.findByRole("heading", { level: 1, name: "Lisbon with friends" });
+});
+
 test("time zones start with six suggestions, also when the browser has no list of them", async () => {
   vi.stubGlobal("Intl", Object.assign(Object.create(Intl), { supportedValuesOf: undefined }));
   await open();
@@ -86,17 +112,21 @@ test("time zones start with six suggestions, also when the browser has no list o
 });
 
 test("a destination brings its time zone, or the ones to choose from", async () => {
-  await newTrip();
+  await newTripWithDates();
   await fill("Destination", "kyo");
   await waitFor(async () => expect((await options())[0]).toBe("Kyoto Japan"));
   await user.keyboard("{ArrowDown}{Enter}");
   await value("Destination", "Kyoto, Japan");
+  await click("Next");
   await value(zone, "Asia/Tokyo");
+  await click("Back");
   await fill("Destination", "united st");
   await user.click(await screen.findByRole("option", { name: "United States" }));
+  await click("Next");
   await value(zone, /^$/);
   await user.click(await field(zone));
   expect((await options()).slice(0, 2)).toEqual(["America/New_York", "America/Chicago"]);
+  await click("Back");
   await fill("Destination", "Lisbon");
   await user.click(await field("Trip name"));
   await value(zone, "Europe/Lisbon");
@@ -107,9 +137,10 @@ test("a destination brings its time zone, or the ones to choose from", async () 
 });
 
 test("a time zone that arrives while its field is open is replaced by typing", async () => {
-  await newTrip();
+  await newTripWithDates();
   const answer = hold("/api/places");
   await fill("Destination", "Lisbon");
+  await click("Next");
   await user.click(await field(zone));
   answer();
   await value(zone, "Europe/Lisbon");

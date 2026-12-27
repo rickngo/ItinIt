@@ -1,0 +1,37 @@
+.trip-steps {
+  display: grid;
+}
+.trip-steps > div {
+  display: grid;
+  grid-area: 1 / 1;
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+  outline: none;
+}
+.trip-steps > [inert] {
+  visibility: hidden;
+}
+.trip-step-count {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.trip-step-help {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.trip-step-help li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+}
+.trip-step-help svg {
+  margin-top: 2px;
+  color: var(--muted);
+}

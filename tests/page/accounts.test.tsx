@@ -59,7 +59,8 @@ test("a visitor sees only the sign-in page, and a new account creates its first 
   await user.type(await field("Destination"), "Lisbon");
   await fill("Start date", "2027-05-01");
   await fill("End date", "2027-05-03");
-  await waitFor(async () => expect((await field("Destination time zone")).value).toBe("Europe/Lisbon"));
+  await click("Next");
+  await waitFor(async () => expect((await field("Main time zone")).value).toBe("Europe/Lisbon"));
   await click("Create trip", await dialog("Create a trip"));
   await heading("Lisbon weekend");
   const [created] = await rpc(person.n, "load_trips");

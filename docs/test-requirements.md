@@ -22,7 +22,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 1.2 | Trips saved by earlier versions still open. Nothing in them changes until somebody edits them, and tickets and quotes keep their dates. | Rule |
 | 1.3 | Shortening or moving a trip never drops a plan silently. It is refused with a reason. | Rule |
 | 1.4 | Saving one trip leaves every other trip as it was. | Database |
-| 1.5 | A new trip needs a title, dates and a time zone. A known place fills in the zone. A place with several zones leaves it empty. | Page |
+| 1.5 | A new trip needs a title, dates and a time zone. A known place fills in the zone. A place with several zones leaves it empty. Going back a step keeps everything typed. | Page |
 | 1.6 | Finding places ignores accents and punctuation, puts well-known places first and tells same-named towns apart. | Rule |
 | 1.7 | On beta, Use sample trip makes a new separate trip each time, with you, a friend and a separate plan in it. | Page |
 | 1.8 | A trip that can’t be read never keeps the others from opening. It is named, and not called deleted. | Page |

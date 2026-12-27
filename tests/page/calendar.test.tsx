@@ -295,7 +295,8 @@ test("the way the calendar is shown belongs to one trip, and the card style to a
   await fill("Destination", "Porto");
   await fill("Start date", "2027-06-07");
   await fill("End date", "2027-06-09");
-  await fill("Destination time zone", "Europe/Lisbon");
+  await click("Next");
+  await fill("Main time zone", "Europe/Lisbon");
   await click("Create trip", await dialog());
   await screen.findByRole("heading", { name: "Porto weekend" });
   expect((await button("Grid")).getAttribute("aria-pressed")).toBe("true");

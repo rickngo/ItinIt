@@ -62,6 +62,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 ## Transport and time zones
 
 - **Times are local to where people are.** Before the first change of time zone, the trip shows the zone people leave from, so they see home time.
+- **Creating a trip takes two steps, and the second is its main time zone,** with a short explanation of what it does and how Add transport changes it. Nothing else tells people that transport is how a trip gets another time zone.
 - **Only transport changes the time zone.** Any kind can, also without times. Days have no time zone setting of their own.
 - **Transport also sets the time zone of the day it leaves on,** when the itinerary was still in another one. A train in Bangkok shows that you are there, also after the flight to Bangkok is removed. The trip’s own time zone then applies only to the days before.
 - **Plans keep their clock times.** Adding or changing transport never moves another plan to a different day or hour. The one exception is a booking whose zone somebody chose by hand.
