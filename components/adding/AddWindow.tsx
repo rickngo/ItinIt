@@ -125,7 +125,7 @@ function OpenAddWindow({
           ? `Choose activity for ${formatDate(day)}${minute === undefined ? "" : " at " + clockLabel(minute)}`
           : "New activity"
       }
-      choosing={choosing}
+      step={choosing ? "choose" : "new"}
       steady={!!day}
       error={choosing ? "" : nameMissing ? "Enter a name." : form.error}
       errorId={form.errorId}

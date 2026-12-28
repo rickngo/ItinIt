@@ -13,9 +13,10 @@ import { useLongerStay } from "../stays/useLongerStay";
 import { useNewStay } from "../stays/useNewStay";
 import { useTyping } from "../ui/windows/DetailLine";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
-import type { StartedStay } from "./adding";
+import type { Pasting, StartedStay } from "./adding";
 import { ChooseSaved } from "./ChooseSaved";
 import { BackToSaved, NameField } from "./NameField";
+import { PasteRow } from "./PasteRow";
 import { choiceGroups, plannedHotels, regionsNear } from "./savedChoices";
 import { SameHotel } from "./SameHotel";
 import { useAddWindow } from "./useAddWindow";
@@ -34,6 +35,7 @@ export function AddStayWindow({
   openDetails,
   pause,
   skipNight,
+  pasting,
 }: {
   editor: VisitEditor;
   near: Parameters<typeof regionsNear>[0];
@@ -44,6 +46,7 @@ export function AddStayWindow({
   openDetails: (stay: StartedStay) => void;
   pause: (stay: StartedStay) => void;
   skipNight: (day: string) => void;
+  pasting: Pasting;
 }) {
   const { base: trip, initial } = editor;
   const state = useAddWindow(onClose);
@@ -122,31 +125,36 @@ export function AddStayWindow({
     return { ...stay, plan: { ...stay.plan, stay: { ...stay.plan.stay, ...dates } } };
   }
   const open = night.status === "Needs accommodation" && !night.override;
+  const leave = () => entered && !longer && pause(withDates(started()));
+  if (pasting.shown) return pasting.show(leave);
   return (
     <WindowForm
       state={state}
       anchor={anchor}
       label={"Add stay for " + formatDate(day)}
-      choosing={choosing}
+      step={choosing ? "choose" : "new"}
       steady={choosing}
       error={choosing ? "" : problem.error}
       errorId={problem.errorId}
       other={
-        !stayed && (
-          <button
-            type="button"
-            className="add-choice"
-            onClick={() =>
-              state.finish(() => (open ? skipNight(day) : openDetails({ ...started(), window: "night" })))
-            }
-          >
-            <MoonStar size={16} aria-hidden="true" />
-            <span>{open ? "No stay needed this night" : stayWord(night.status) + " · Change"}</span>
-            <small>{formatDate(day)}</small>
-          </button>
-        )
+        <>
+          <PasteRow start={pasting.start} />
+          {!stayed && (
+            <button
+              type="button"
+              className="add-choice"
+              onClick={() =>
+                state.finish(() => (open ? skipNight(day) : openDetails({ ...started(), window: "night" })))
+              }
+            >
+              <MoonStar size={16} aria-hidden="true" />
+              <span>{open ? "No stay needed this night" : stayWord(night.status) + " · Change"}</span>
+              <small>{formatDate(day)}</small>
+            </button>
+          )}
+        </>
       }
-      leave={() => entered && !longer && pause(withDates(started()))}
+      leave={leave}
       submit={submit}
     >
       {choosing ? (

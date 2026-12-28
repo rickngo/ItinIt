@@ -9,7 +9,7 @@ import { TimeZoneField } from "../ui/fields/TimeZoneField";
 import { zoneFrom } from "./changeMode";
 import { airportCode, changeDay, type Clock, type LegDraft } from "./journeyDraft";
 import { airportZone, useAirportZones } from "./useAirportZones";
-import type { LegDraftState } from "./useLegDraft";
+import type { LegEditing } from "./useLegDraft";
 
 function Repeated({ value, label, onChange }: { value: Clock; label: string; onChange: (v: Clock) => void }) {
   try {
@@ -36,7 +36,7 @@ function Repeated({ value, label, onChange }: { value: Clock; label: string; onC
   );
 }
 
-function ZoneField({ draft, end }: { draft: LegDraftState; end: "start" | "end" }) {
+function ZoneField({ draft, end }: { draft: LegEditing; end: "start" | "end" }) {
   const { leg: l, trip, change } = draft;
   return (
     <TimeZoneField
@@ -60,17 +60,26 @@ function ZoneField({ draft, end }: { draft: LegDraftState; end: "start" | "end" 
   );
 }
 
+export function ZoneFields({ draft }: { draft: LegEditing }) {
+  return (
+    <div className="fields">
+      <ZoneField draft={draft} end="start" />
+      {draft.leg.mode.type !== "Walking" && <ZoneField draft={draft} end="end" />}
+    </div>
+  );
+}
+
 const arrivesLater = ({ start, end }: LegDraft) =>
   start.date !== end.date || !!(start.time && end.time && end.time <= start.time && start.zone === end.zone);
 
 export const needsArrivalDay = (l: LegDraft) => l.mode.type !== "Walking" && arrivesLater(l);
 
 const updating =
-  ({ change }: LegDraftState) =>
+  ({ change }: LegEditing) =>
   (patch: Partial<LegDraft>) =>
     change((now) => ({ ...now, ...patch }));
 
-export function DepartureDay({ draft: { leg, change } }: { draft: LegDraftState }) {
+export function DepartureDay({ draft: { leg, change } }: { draft: LegEditing }) {
   return (
     <label>
       Day
@@ -88,7 +97,7 @@ export function DepartureDay({ draft: { leg, change } }: { draft: LegDraftState 
   );
 }
 
-export function LegClocks({ draft }: { draft: LegDraftState }) {
+export function LegClocks({ draft }: { draft: LegEditing }) {
   const { leg: l } = draft;
   const update = updating(draft);
   return (
@@ -129,7 +138,7 @@ export function LegClocks({ draft }: { draft: LegDraftState }) {
   );
 }
 
-export function ArrivalDay({ draft }: { draft: LegDraftState }) {
+export function ArrivalDay({ draft }: { draft: LegEditing }) {
   const { end } = draft.leg;
   return (
     <label>
@@ -144,7 +153,7 @@ export function ArrivalDay({ draft }: { draft: LegDraftState }) {
   );
 }
 
-export function TimeFields({ draft }: { draft: LegDraftState }) {
+export function TimeFields({ draft }: { draft: LegEditing }) {
   const { leg: l } = draft;
   const { time, connection } = draft.check;
   const walk = l.mode.type === "Walking";
@@ -172,10 +181,7 @@ export function TimeFields({ draft }: { draft: LegDraftState }) {
       {another && <ArrivalDay draft={draft} />}
       <Repeated value={l.start} label="Departure" onChange={(start) => update({ start })} />
       {!walk && <Repeated value={l.end} label="Arrival" onChange={(end) => update({ end })} />}
-      <div className="fields">
-        <ZoneField draft={draft} end="start" />
-        {!walk && <ZoneField draft={draft} end="end" />}
-      </div>
+      <ZoneFields draft={draft} />
       <small className="leg-elapsed" role="status">
         {time &&
           end &&
@@ -214,7 +220,7 @@ const locations: Record<string, [string, string]> = {
   Walking: ["Start walking at", "Walk to"],
 };
 
-export function RouteFields({ draft }: { draft: LegDraftState }) {
+export function RouteFields({ draft }: { draft: LegEditing }) {
   const { leg: l, change, recognize } = draft;
   const type = l.mode.type ?? "";
   const ready = useAirportZones(l, (known) => recognize(() => known));

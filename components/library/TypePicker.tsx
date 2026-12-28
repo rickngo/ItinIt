@@ -8,6 +8,15 @@ import { categoryColor, colorStyle, TripPalette } from "../ui/marks/CategoryColo
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { subcategories } from "../ui/marks/itemIcons";
 
+export function TypeIcon({ category, subcategory }: { category: Category; subcategory?: string }) {
+  const colors = use(TripPalette);
+  return (
+    <span className="category-icon library-swatch" style={colorStyle(categoryColor(category, colors))}>
+      <ItemIcon kind={category} subcategory={subcategory} size={16} />
+    </span>
+  );
+}
+
 export function TypeChip({
   category,
   subcategory,
@@ -23,7 +32,6 @@ export function TypeChip({
   pick: () => void;
   children: ReactNode;
 }) {
-  const colors = use(TripPalette);
   return (
     <button
       type="button"
@@ -32,9 +40,7 @@ export function TypeChip({
       data-autofocus={pressed || undefined}
       onClick={pick}
     >
-      <span className="category-icon library-swatch" style={colorStyle(categoryColor(category, colors))}>
-        <ItemIcon kind={category} subcategory={subcategory} size={16} />
-      </span>
+      <TypeIcon category={category} subcategory={subcategory} />
       {children}
     </button>
   );

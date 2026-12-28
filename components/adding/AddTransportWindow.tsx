@@ -3,17 +3,17 @@
 import { useState } from "react";
 import { Ellipsis } from "lucide-react";
 import type { Route } from "@/lib/model";
-import { TypeChip } from "../library/TypePicker";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
-import { changeMode } from "../transport/changeMode";
 import { inspectLegs, type LegField } from "../transport/inspectLegs";
-import { changeDay, type LegDraft, modeChoices, modeKey, newLeg } from "../transport/journeyDraft";
+import { changeDay, type LegDraft, newLeg } from "../transport/journeyDraft";
 import { windowFor } from "../transport/JourneyWindows";
-import { ArrivalDay, DepartureDay, LegClocks, needsArrivalDay, RouteFields } from "../transport/LegFields";
 import { findZones } from "../transport/useAirportZones";
 import { type JourneyWindowName, useLegDraft } from "../transport/useLegDraft";
 import { useTyping } from "../ui/windows/DetailLine";
-import type { StartedJourney } from "./adding";
+import type { Pasting, StartedJourney } from "./adding";
+import { PasteRow } from "./PasteRow";
+import { TransportKinds } from "./TransportKinds";
+import { TransportRoute } from "./TransportRoute";
 import { useAddWindow } from "./useAddWindow";
 import { useProblem } from "./useProblem";
 import { WindowActions, WindowForm } from "./WindowForm";
@@ -29,6 +29,7 @@ export function AddTransportWindow({
   save,
   openDetails,
   pause,
+  pasting,
 }: {
   editor: VisitEditor;
   home: Route;
@@ -37,6 +38,7 @@ export function AddTransportWindow({
   save: (journey: StartedJourney) => void;
   openDetails: (journey: StartedJourney) => void;
   pause: (journey: StartedJourney) => void;
+  pasting: Pasting;
 }) {
   const { base: trip, travelerId: person } = editor;
   const state = useAddWindow(onClose);
@@ -55,7 +57,6 @@ export function AddTransportWindow({
     first.id,
   );
   const { leg, check, dirty } = draft;
-  const [choices] = useState(() => modeChoices(trip));
   useTyping(dirty);
   const change = (update: (leg: LegDraft) => LegDraft) => {
     problem.clear();
@@ -77,6 +78,8 @@ export function AddTransportWindow({
     if (shownIn(form, wrong.field)) return problem.show(wrong.error, wrong.field);
     details(windowFor(wrong.field), legs);
   }
+  const leave = () => dirty && pause({ entered: true, legs: [dated()] });
+  if (pasting.shown) return pasting.show(leave);
   return (
     <WindowForm
       state={state}
@@ -84,37 +87,18 @@ export function AddTransportWindow({
       label="Add transport"
       error={problem.error}
       errorId={problem.errorId}
-      leave={() => dirty && pause({ entered: true, legs: [dated()] })}
+      other={<PasteRow start={pasting.start} />}
+      leave={leave}
       submit={() => void submit()}
     >
       <div className="form add-fields add-transport">
-        <div className="fields">
-          <RouteFields draft={fields} />
-        </div>
-        <div className="fields add-when">
-          <DepartureDay draft={fields} />
-          <LegClocks draft={fields} />
-          {needsArrivalDay(leg) && <ArrivalDay draft={fields} />}
-        </div>
-        <div className="type-picker">
-          <div className="type-group" role="group" aria-label="Kind of transport">
-            {[...choices.presets, ...choices.custom].map((mode) => (
-              <TypeChip
-                key={modeKey(mode)}
-                category="transport"
-                subcategory={mode.type}
-                pressed={modeKey(mode) === modeKey(leg.mode)}
-                pick={() => change((now) => changeMode(now, mode, { trip, time: check.time, home }))}
-              >
-                {mode.name}
-              </TypeChip>
-            ))}
-            <button type="button" onClick={() => details("kind")}>
-              <Ellipsis size={16} aria-hidden="true" />
-              Other
-            </button>
-          </div>
-        </div>
+        <TransportRoute draft={fields} />
+        <TransportKinds draft={fields} home={home}>
+          <button type="button" onClick={() => details("kind")}>
+            <Ellipsis size={16} aria-hidden="true" />
+            Other
+          </button>
+        </TransportKinds>
         <WindowActions words="Add transport" openDetails={() => details()} />
       </div>
     </WindowForm>

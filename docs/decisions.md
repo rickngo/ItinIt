@@ -50,6 +50,8 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A saved hotel fills in a new stay but doesn’t add it,** because a stay needs a checkout and a guess could give the wrong nights.
 - **The hotel you just stayed at extends that stay,** also when its name is typed, or the night before it. A switch keeps it separate, for a second reservation. Two stays in a row looked like checking out and back in.
 - **Enter on a name that isn’t saved yet starts a new activity.** A quick item is the second choice, because it never reaches the list of activities.
+- **Bookings can be pasted from a traveler’s own AI,** from the bottom of Add transport and Add stay. ItinIt gives the prompt and reads the reply, so it needs no AI of its own and gets no booking documents. One reply can hold several stays and transport. Nothing is added before a review, and what the booking doesn’t say stays empty instead of being guessed.
+- **A pasted time stays as the booking shows it.** The airport or city gives the time zone, and an unknown place asks for it.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
 
 ## Stays

@@ -69,6 +69,10 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.17 | Adding transport in a gap suggests the places before and after it, and they can be changed. | Page |
 | 3.18 | A quick item is in no list, and leaves nothing behind when it is deleted. Undo brings all of it back. Copies are separate, and Save as activity puts it in the lists. Dropped from the sidebar, it asks for a name, and a usual one brings its length. | Rule, page |
 | 3.19 | A view link marks quick items. | Database |
+| 3.20 | A pasted reply is read with chat text around it, other markup or a part cut off, and only values that can’t be right are left out. | Rule |
+| 3.21 | Pasted bookings are added together, only after the review, and one Undo takes them back. Missing details, unknown time zones and what is already in the trip are marked. Connecting parts become one journey. | Page |
+| 3.22 | Closing, going back or a failed save keeps what was pasted and the form behind it. | Page |
+| 3.23 | The paste window’s main button stays in place, and closing it returns the focus to what opened it. | Browser |
 
 ## 4. Drafts and panels
 

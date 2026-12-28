@@ -72,7 +72,7 @@ export function RouteWindow({ leg, ...props }: PartWindowProps) {
   );
 }
 
-const serviceLabels: Record<string, string> = {
+export const serviceLabels: Record<string, string> = {
   Train: "Train number",
   Flight: "Flight number",
   Bus: "Bus number",

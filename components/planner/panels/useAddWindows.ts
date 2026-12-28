@@ -3,16 +3,18 @@ import { useListener } from "../../ui/hooks/useListener";
 import type { VisitEditor } from "./useVisitPanels";
 
 type Spot = { left: number; top: number; width: number; height: number };
-type Pressed = { spot: Spot; button?: Element };
-export type ShownWindow = Pressed & { editor: VisitEditor };
+type Pressed = { spot: Spot; button?: HTMLElement };
+export type ShownWindow = Pressed & { editor: VisitEditor; pasting?: boolean };
 
 function spotOf({ left, top, width, height }: Spot): Spot {
   return { left, top, width, height };
 }
 
-const openerOf = (button: Element) => {
+const openerOf = (button: HTMLElement) => {
   const menu = button.closest("[popover]");
-  return (menu?.id && document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`)) || button;
+  return (
+    (menu?.id && document.querySelector<HTMLElement>(`[popovertarget="${CSS.escape(menu.id)}"]`)) || button
+  );
 };
 
 export function useAddWindows() {
@@ -53,6 +55,8 @@ export function useAddWindows() {
       if (!closing.current) show({ ...pressed.current, editor });
       closing.current = false;
     },
+    /** Opens again in the same place, at what was pasted. */
+    reopen: (closed: ShownWindow) => show({ ...closed, pasting: true }),
     close: () => show(undefined),
   };
 }

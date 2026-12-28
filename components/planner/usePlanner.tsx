@@ -5,6 +5,7 @@ import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
 import { agendaItems, type AgendaItem, isPlacedActivity, type StayItem } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
+import { emptyPaste } from "../adding/paste/found";
 import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
 import type { LibraryMemory } from "../library/Library";
 import { useSelection } from "../selection/selection";
@@ -23,6 +24,7 @@ import { addingTo } from "./panels/addingTo";
 import { panelOpeners } from "./panels/panelOpeners";
 import { activityActions } from "./panels/activityActions";
 import { useDrafts } from "./drafts/useDrafts";
+import { newBookings } from "./saving/newBookings";
 import { newPlans } from "./saving/newPlans";
 import { useIncomingTrips } from "./saving/useIncomingTrips";
 import { useNotices } from "./header/useNotices";
@@ -253,6 +255,17 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     report: notices.report,
     setResult,
   });
+  const [paste, setPaste] = useScoped(trip.id, emptyPaste);
+  const { addBookings } = newBookings({
+    tab,
+    travelerId,
+    planningFor,
+    panelFocus,
+    commitEdit: saves.commitEdit,
+    jump,
+    report: notices.report,
+    setResult,
+  });
   const adding = addingTo({
     trip,
     entries,
@@ -277,6 +290,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     notices.failing ||
     !!group.review ||
     edits.hasPending ||
+    !!paste.text ||
     panels.sessions.some((s) => s.dirty);
   useListener("window", "beforeunload", (event) => event.preventDefault(), { active: unsavedAnywhere });
   const inUse =
@@ -393,6 +407,9 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     addWindows,
     ...plans,
     ...adding,
+    paste,
+    setPaste,
+    addBookings,
     added,
     recent,
     dismissRecent: () => setRecent([]),

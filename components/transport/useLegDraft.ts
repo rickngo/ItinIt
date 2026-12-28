@@ -77,3 +77,4 @@ export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDr
   };
 }
 export type LegDraftState = ReturnType<typeof useLegDraft>;
+export type LegEditing = Pick<LegDraftState, "trip" | "leg" | "check" | "change" | "recognize">;

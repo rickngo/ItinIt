@@ -1,0 +1,115 @@
+.add-window > .add-footer {
+  flex: none;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+}
+.add-footer > .primary {
+  justify-content: center;
+  width: 100%;
+}
+.paste-reply {
+  gap: 16px;
+  padding-top: 4px;
+}
+.paste-reply > div {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.add-window .paste-reply > label {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+}
+.form.paste-reply textarea {
+  height: 100%;
+  min-height: 0;
+  font-size: 0.75rem;
+  resize: none;
+}
+.add-fields:has(~ .add-footer) > .type-picker {
+  flex: none;
+}
+.add-window > .add-back + .add-saved {
+  margin-top: 4px;
+}
+.found-bookings {
+  margin-bottom: 0;
+  list-style: none;
+}
+.found-bookings > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.found-bookings > li + li {
+  border-top: 1px solid var(--line);
+}
+.found-bookings label {
+  display: grid;
+  align-items: center;
+  padding-inline: 8px 4px;
+}
+.found-bookings input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--action);
+}
+.found-bookings button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+.found-bookings button:hover {
+  background: var(--selected);
+}
+.found-bookings .library-swatch {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+}
+.found-bookings button > svg {
+  color: var(--muted);
+}
+.found-bookings strong {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.found-bookings small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.found-bookings .found-problem {
+  color: var(--alert);
+  font-weight: 600;
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .add-window > .add-footer {
+    padding: 12px 16px;
+  }
+  .add-footer > .primary,
+  .paste-reply button {
+    min-height: 44px;
+  }
+  .found-bookings label {
+    padding-inline: 12px 8px;
+  }
+  .found-bookings button {
+    min-height: 60px;
+    font-size: 0.875rem;
+  }
+}

@@ -9,7 +9,7 @@ export function StayDates({
   startAtCheckOut,
 }: {
   trip: Trip;
-  stay: HotelStay;
+  stay: Pick<HotelStay, "checkIn" | "checkOut">;
   changeCheckIn: (day: string) => void;
   changeCheckOut: (day: string) => void;
   startAtCheckOut?: boolean;

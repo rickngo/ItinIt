@@ -21,7 +21,7 @@ function moveInList(event: KeyboardEvent<HTMLFormElement>) {
   stops[at + step]?.focus();
 }
 
-function useShownAtOnce(form: RefObject<HTMLFormElement | null>, choosing: boolean) {
+function useShownAtOnce(form: RefObject<HTMLFormElement | null>, step: string) {
   const scrim = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     scrim.current!.showPopover();
@@ -29,7 +29,7 @@ function useShownAtOnce(form: RefObject<HTMLFormElement | null>, choosing: boole
   }, [form]);
   useLayoutEffect(() => {
     firstField(form.current!).focus({ preventScroll: true });
-  }, [form, choosing]);
+  }, [form, step]);
   return scrim;
 }
 
@@ -37,11 +37,12 @@ export function WindowForm({
   state,
   anchor,
   label,
-  choosing = false,
+  step = "",
   steady = false,
   error,
   errorId,
   other,
+  footer,
   leave,
   submit,
   children,
@@ -49,17 +50,18 @@ export function WindowForm({
   state: AddWindowState;
   anchor: string;
   label: string;
-  choosing?: boolean;
+  step?: string;
   steady?: boolean;
   error: string;
   errorId?: string;
   other?: ReactNode;
+  footer?: ReactNode;
   leave: () => void;
   submit: () => void;
   children: ReactNode;
 }) {
   const { form } = state;
-  const scrim = useShownAtOnce(form, choosing);
+  const scrim = useShownAtOnce(form, step);
   return (
     <>
       <div ref={scrim} popover="manual" className="add-scrim" aria-hidden="true" />
@@ -87,6 +89,7 @@ export function WindowForm({
         ) : (
           other && <div className="add-other">{other}</div>
         )}
+        {footer && <div className="add-footer">{footer}</div>}
       </form>
     </>
   );

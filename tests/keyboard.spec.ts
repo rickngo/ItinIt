@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { change, line, open, test, visitNotes } from "./app";
 import { sampleTrip } from "../lib/sampleTrip";
+import { airReply } from "./pastedReply";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -126,4 +127,25 @@ test("a visit comes into view, and closing it gives the focus back to its card",
   await expect(picnic).toBeInViewport({ ratio: 0.98 });
   await button(page, "Close panel").press("Enter");
   await expect(picnic).toBeFocused();
+});
+
+test("pasting a booking keeps its main button in place, and closing it gives the focus back", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: "Transport", exact: true }).click();
+  const plus = page.getByRole("button", { name: "Add transport", exact: true });
+  await plus.press("Enter");
+  await page.getByRole("button", { name: "Paste booking" }).press("Enter");
+  const main = page.locator(".add-footer button");
+  const box = await main.boundingBox();
+  await main.press("Enter");
+  await expect(page.getByText("Paste your AI’s reply first.")).toBeVisible();
+  expect(await main.boundingBox()).toEqual(box);
+  await page.getByLabel("2. Paste its reply").fill(airReply);
+  await main.press("Enter");
+  await expect(main).toHaveText(/^Add \d+ bookings?$/);
+  expect(await main.boundingBox()).toEqual(box);
+  await page.keyboard.press("Escape");
+  await expect(plus).toBeFocused();
 });

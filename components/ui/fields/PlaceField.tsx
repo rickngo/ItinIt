@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { z } from "zod";
 import type { Place } from "@/lib/model";
+import { searchPlaces } from "./searchPlaces";
 import { SuggestField } from "./SuggestField";
 
 export const placeName = ({ name, area }: Place) => (area ? name + ", " + area : name);
-
-const answered = z.array(z.object({ name: z.string(), area: z.string(), zones: z.array(z.string()) }));
 
 type Found = { query: string; places: Place[] };
 
@@ -19,15 +17,10 @@ function usePlaces(query: string, receive: (found: Found) => void) {
     const request = new AbortController();
     // eslint-disable-next-line no-restricted-properties -- It searches once the typing pauses.
     const timer = window.setTimeout(async () => {
-      try {
-        const answer = await fetch("/api/places?q=" + encodeURIComponent(query), { signal: request.signal });
-        if (!answer.ok) return;
-        const result = { query, places: answered.parse(await answer.json()) };
-        setFound(result);
-        arrived(result);
-      } catch {
-        // What was typed stays, without suggestions.
-      }
+      const places = await searchPlaces(query, request.signal);
+      if (!places) return;
+      setFound({ query, places });
+      arrived({ query, places });
     }, 120);
     return () => {
       window.clearTimeout(timer);
