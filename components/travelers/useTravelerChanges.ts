@@ -1,10 +1,12 @@
 import { newRow, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers } from "@/lib/planning";
+import { chooseCompany, type Overlay } from "../planner/dialogs/overlay";
 import type { TripSaves } from "../planner/saving/useTripSaves";
 import type { useStored } from "../ui/hooks/useStored";
 
 export function useTravelerChanges({
   trip,
+  automatic,
   travelerId,
   deferral,
   open,
@@ -13,9 +15,10 @@ export function useTravelerChanges({
   setResult,
 }: {
   trip: Trip;
+  automatic: boolean;
   travelerId: string;
   deferral: ReturnType<typeof useStored>;
-  open: (overlay: null) => void;
+  open: (overlay: Overlay | null) => void;
   saves: TripSaves;
   switchProfile: (id: string) => void;
   setResult: (text: string) => void;
@@ -47,7 +50,8 @@ export function useTravelerChanges({
           : saved.travelers.find((t) => t.id === action.id);
       if (person) {
         switchProfile(person.id);
-        setResult("Account linked to " + person.name);
+        if (action.action === "create" && saved.splits.length) open(chooseCompany);
+        else setResult("Account linked to " + person.name);
       }
       return;
     }
@@ -58,5 +62,15 @@ export function useTravelerChanges({
     } else setResult(name + (action.action === "unlink" ? " · Account unlinked" : " · Traveler deleted"));
   }
 
-  return { changeTraveler };
+  async function goWith(next: Trip) {
+    open(chooseCompany);
+    if (automatic) await persist(trip, false, trip, { traveler: { action: "dismiss" } });
+    if (next !== trip) {
+      if (!(await commitEdit(next, trip))) return;
+      setResult("Separate plans updated");
+    }
+    open(null);
+  }
+
+  return { changeTraveler, goWith };
 }

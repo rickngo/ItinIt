@@ -14,6 +14,7 @@ import {
   applyItem,
   changeAttendance,
   arrangePlans,
+  joinPlans,
   mergeEdit,
   moveSplit,
   planSeparately,
@@ -178,4 +179,15 @@ test("changing a period's start keeps its end and the visits inside", () => {
   expect(earlier.splits[0].time.end).toEqual(split.time.end);
   expect(earlier.visits).toEqual(apart.visits);
   expect(() => resizeSplit(apart, split.id, "23:00", "start")).toThrow();
+});
+
+test("one person can go with others in each period, and what the rest planned stays", () => {
+  const first = planSeparately(trip, plan);
+  const both = planSeparately(first, { ...plan, time: time("16:00", "18:00") });
+  const [morning, evening] = both.splits;
+  const going = joinPlans(both, "Sam", { [morning!.id]: morning!.paths[1]!.id });
+  const people = going.splits.map((s) => s.paths.map((p) => p.travelerIds));
+  expect(people).toEqual([[["Lee"], [...ids.slice(0, 2), "Sam"]], evening!.paths.map((p) => p.travelerIds)]);
+  expect(going.visits).toEqual(both.visits);
+  expect(joinPlans(both, "Sam", { [morning!.id]: morning!.paths[0]!.id })).toBe(both);
 });

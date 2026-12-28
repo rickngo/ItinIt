@@ -4,6 +4,7 @@ import type { Palette } from "../ui/marks/CategoryColors";
 import type { CardSettings } from "./cards/AgendaCard";
 import type { AgendaSettings } from "./controls/AgendaSettings";
 import type { DraftKind } from "./agendaDrag";
+import type { WayThereOrBack } from "./days/suggestedTransport";
 import type { OwnEdit } from "./motion/changedPlans";
 
 export type AgendaProps = {
@@ -34,6 +35,7 @@ export type AgendaProps = {
   publicGroups?: Record<string, number>;
   onPublicGroup?: (id: string, group: number) => void;
   onAddDraft?: (kind: DraftKind, day: string, time: string, journeyId?: string) => void;
+  onCloseWay?: (way: WayThereOrBack) => void;
   onAddStay?: (day: string) => void;
   onQuick?: (day: string, time?: string, name?: string, parentId?: string) => void;
   onMove?: (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => void;

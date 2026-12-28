@@ -114,6 +114,7 @@ function TravelerList({ planner, overlay }: { planner: Planner; overlay: Overlay
   const {
     account,
     changeTraveler,
+    goWith,
     cloudEntry,
     commitEdit,
     historyKey,
@@ -125,16 +126,16 @@ function TravelerList({ planner, overlay }: { planner: Planner; overlay: Overlay
   } = planner;
   return (
     <Travelers
-      key={historyKey}
+      key={historyKey + (overlay.first ?? "")}
       trip={trip}
       entry={cloudEntry}
-      joining={!!overlay.joining}
-      helping={!!overlay.helping}
+      first={overlay.first}
       refresh={async () => store.apply(await store.reload())}
       busy={pending}
       accountName={account.name}
       close={() => open(null)}
       change={changeTraveler}
+      goWith={goWith}
       saveGuests={async (next) => {
         if (await commitEdit(next, trip)) {
           open(null);

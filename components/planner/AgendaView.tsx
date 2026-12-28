@@ -173,6 +173,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
               if (tab === "agenda" && day !== workingDay && days.includes(day)) workspace.focus(day);
             }}
             onEdit={edit}
+            onCloseWay={(way) => agenda.change({ closedWays: [...(agenda.closedWays ?? []), way] })}
             onAddStay={addStay}
             onQuick={addQuick}
             onMove={move}

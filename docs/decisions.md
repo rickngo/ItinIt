@@ -63,6 +63,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 - **Times are local to where people are.** Before the first change of time zone, the trip shows the zone people leave from, so they see home time.
 - **Creating a trip takes two steps, and the second is its main time zone,** with a short explanation of what it does and how Add transport changes it. Nothing else tells people that transport is how a trip gets another time zone.
+- **The first and last day suggest transport there and back,** because nothing on an empty calendar said that it comes first. Each goes away once your itinerary has transport that day, however it was added, or when you close it. Stays need no suggestion, because every night already has Add stay.
 - **Only transport changes the time zone.** Any kind can, also without times. Days have no time zone setting of their own.
 - **Transport also sets the time zone of the day it leaves on,** when the itinerary was still in another one. A train in Bangkok shows that you are there, also after the flight to Bangkok is removed. The trip’s own time zone then applies only to the days before.
 - **Plans keep their clock times.** Adding or changing transport never moves another plan to a different day or hour. The one exception is a booking whose zone somebody chose by hand.
@@ -78,7 +79,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **With Everyone chosen, cards in separate plans show initials,** because names don’t fit on short cards or on a phone.
 - **The card moves by its edge or any free time inside it,** so that people who grab the empty part of the card move it. A press there still adds an activity.
 - **One window changes separate plans,** a grid with a row for each person and a column for each plan, because two or three windows in a row were confusing. Its columns are Plan A, Plan B and so on, short enough for four on a phone, and each heading opens the list of what the plan holds.
-- **Nobody is left over.** Whoever doesn't join stays together in the original plan, and a new traveler joins that one.
+- **Nobody is left over.** Whoever doesn't join stays together in the original plan, and a new traveler joins that one until they choose otherwise.
 - **Whoever leaves starts with an empty plan** unless they choose to share or copy the visits.
 - **Bookings stay shared by default** when plans separate, and are never copied.
 - **A visit that crosses the boundary stays shared and is flagged.** Never split or move it automatically.
@@ -90,6 +91,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 ## Travelers and accounts
 
 - **A name never proves who somebody is.** A person links an account by choosing it, joining or creating the trip, or the owner corrects it. The likely match comes first and is never chosen automatically.
+- **A friend who joins as a new traveler is asked who they go with,** for all separate plans at once, with the original plan chosen. The app used to decide this without saying so. Whoever takes the place of a traveler already on the trip keeps that traveler’s plans and isn’t asked.
 - **Linking changes no plans and no access.** Switching, unlinking or removing access keeps the traveler and their plans.
 - **Somebody can help plan without being a traveler,** and travelers don't need an account.
 - **Everyone who can edit can delete a traveler without an account.** Plans that were only theirs go, and shared ones stay. This can't be undone, so it asks first and names the bookings.

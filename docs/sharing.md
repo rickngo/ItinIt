@@ -65,7 +65,7 @@ These are three separate things:
 
 1. The owner sends the [invite link](#the-invite-link), and the friend presses **Join trip**. Nobody is put on a trip without choosing to. **Share trip** lists the owner and everyone who joined.
 2. Joining makes that account an editor at once. Access follows the account, not the email address.
-3. If every traveler already has an account, or there are none, the friend is added as a new traveler. Otherwise they choose a traveler, join as a new one, or only help plan.
+3. If every traveler already has an account, or there are none, the friend is added as a new traveler. Otherwise they choose a traveler, join as a new one, or only help plan. A new traveler joins the original group in separate plans and is then asked who they go with.
 4. Removing an editor blocks their next read or save and releases their traveler link. The traveler and plans stay. A page already open closes the trip and erases its offline copy as soon as it hears about the change. If there is an unsaved draft, the trip stays readable until the draft is discarded.
 
 ## Profile

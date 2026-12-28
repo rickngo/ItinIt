@@ -7,6 +7,7 @@ export {
   type SeparatePlan,
   planSeparately,
   arrangePlans,
+  joinPlans,
   removePlan,
   moveSplit,
   resizeSplit,

@@ -37,7 +37,11 @@ import {
 let owner: number;
 const kai = () => "member-" + uid(owner);
 
-async function invited(names = ["Alexis", "Alex", "Amy"], change = (trip: Trip) => trip) {
+async function invited(
+  names = ["Alexis", "Alex", "Amy"],
+  change = (trip: Trip) => trip,
+  before = async () => {},
+) {
   await signIn();
   owner = person.n + 500_000;
   const trip = copyTrip(sampleTrip);
@@ -46,6 +50,7 @@ async function invited(names = ["Alexis", "Alex", "Amy"], change = (trip: Trip) 
   person.trip = change(addTravelers(trip, [add(kai(), "Kai"), ...names.map((name) => add(name, name))]));
   await rpc(owner, "save_name", "Kai", "", "", 0);
   await rpc(owner, "save_trip", person.trip, null);
+  await before();
   await invite(owner, trip.id, person.n);
 }
 const arrive = async () => {
@@ -197,6 +202,68 @@ test("without free travelers you join at once, and can choose to only help", asy
   await manage();
   expect(screen.queryByRole("button", { name: "Link an account" })).toBeNull();
   await button("This is me", await group("Alex"));
+});
+
+const splitUp = (trip: Trip) =>
+  planSeparately(trip, {
+    time: makeRange(trip.startDate, "10:00", "14:00", trip.timeZone),
+    forId: kai(),
+    joining: [kai()],
+    guests: [],
+    action: "fresh",
+    choices: {},
+    keepBookings: true,
+  });
+const company = () => dialog("Who are you going with?");
+const goingWith = async () => {
+  const { trip, access } = await mine();
+  const path = trip.splits[0]!.paths.find((p) => p.travelerIds.includes(access.selfId!))!;
+  return path.travelerIds.filter((id) => id !== access.selfId);
+};
+
+test("somebody added at once is asked who they go with, and a failed save keeps the choice", async () => {
+  await invited(["Amy"], splitUp, async () => {
+    const amy = person.n + 600_000;
+    await invite(owner, person.id, amy);
+    await stored(amy, person.id);
+    await rpc(amy, "change_traveler", person.id, 1, "claim", "Amy");
+  });
+  await arrive();
+  await company();
+  expect(document.querySelector(".joined-trip")).toBeNull();
+  await click("I’m just helping plan");
+  await click("Cancel");
+  await company();
+  await tick(/^Kai/);
+  let writes = 0;
+  intercept((path) => {
+    if (path !== "/api/trips" || ++writes < 2) return;
+    intercept();
+    return Promise.resolve(Response.json({ error: "Not saved" }, { status: 500 }));
+  });
+  await click("Done");
+  await says(alert, "Not saved");
+  expect(((await field(/^Kai/)) as HTMLInputElement).checked).toBe(true);
+  await click("Done");
+  await closed();
+  expect(await goingWith()).toEqual([kai()]);
+  await arrive();
+  await saved();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.querySelector(".joined-trip")).toBeNull();
+});
+
+test("a new traveler is asked who they go with, and closing keeps the original plan", async () => {
+  await invited(["Amy"], splitUp);
+  await arrive();
+  await click("I’m a new traveler");
+  await fill("Your name", "River");
+  await click("Join trip");
+  await click("Confirm attendance");
+  await company();
+  await user.keyboard("{Escape}");
+  await closed();
+  expect(await goingWith()).toEqual(["Amy"]);
 });
 
 test("the owner reviews both sides of a corrected link, and a stale review changes nothing", async () => {

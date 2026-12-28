@@ -11,6 +11,7 @@ import {
 } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { dayPlaces } from "./days/DayPlaces";
+import { suggestedTransport } from "./days/suggestedTransport";
 import { agendaScale, splitSpans, transportSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
@@ -44,6 +45,10 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
   );
   const stays = items.filter((item) => item.kind === "stay");
   const places = useMemo(() => dayPlaces(own), [own]);
+  const ways = useMemo(
+    () => suggestedTransport(trip, travelerId, settings.closedWays),
+    [trip, travelerId, settings.closedWays],
+  );
   const days = useMemo(() => {
     const dates = timed.map((span) => span.item.date);
     return tripDays({
@@ -134,6 +139,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     timed,
     stays,
     places,
+    ways,
     days,
     overnights,
     list,

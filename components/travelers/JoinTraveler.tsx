@@ -85,10 +85,7 @@ export function JoinAsNewTraveler({ screen, accountName }: { screen: TravelerScr
         </button>
       }
     >
-      <p>
-        Your account will be linked to this name on {trip.title}. You’ll join the original group in separate
-        plans.
-      </p>
+      <p>Your account will be linked to this name on {trip.title}.</p>
       <label>
         Your name
         <input data-autofocus value={name} onChange={(e) => setName(e.target.value)} disabled={locked} />

@@ -1,13 +1,19 @@
 import { useState } from "react";
 import type { CloudTrip } from "@/lib/cloud";
+import { useScoped } from "../../ui/hooks/useScoped";
 import { useStored } from "../../ui/hooks/useStored";
-import type { Overlay } from "./overlay";
+import { chooseCompany, type Overlay } from "./overlay";
 
-const joining: Overlay = { kind: "travelers", joining: true };
+const joining: Overlay = { kind: "travelers", first: "join" };
 
-export function useOverlay({ access }: CloudTrip, historyKey: string) {
+export function useOverlay({ access, automatic, trip }: CloudTrip, historyKey: string) {
   const [chosen, open] = useState<Overlay | null>(null);
   const deferral = useStored("itinit.defer." + historyKey, "session");
-  const asked = access.prompt && deferral.value === null ? joining : null;
-  return { overlay: chosen ?? asked, open, deferral };
+  const [apartOnArrival] = useScoped(historyKey, trip.splits.length > 0);
+  const question = () => {
+    if (deferral.value !== null) return null;
+    if (access.prompt) return joining;
+    return automatic && apartOnArrival ? chooseCompany : null;
+  };
+  return { overlay: chosen ?? question(), open, deferral };
 }

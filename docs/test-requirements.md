@@ -112,6 +112,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
 | 6.11 | A line with the new time zone stands right below the transport that changes it, and only for its passengers. | Rule, page, browser |
+| 6.12 | The first and last day suggest transport until that person has some there, however it was added, or closes it. | Page |
 
 ## 7. Stays
 
@@ -139,6 +140,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 8.6 | Same names are told apart with an initial, then a number. | Rule |
 | 8.7 | Switching travelers shows their plans and clock, keeps the day and zoom, and never changes who is signed in. Everyone is read-only, and its cards show who goes. | Page, browser |
 | 8.8 | Joining offers only free travelers. Decide later is remembered, and later visits don’t ask again. | Page |
+| 8.8a | A new traveler is asked once who they go with in separate plans, however they joined. A failed save keeps the choice. | Rule, page |
 | 8.9 | A trip with fewer than two travelers offers nobody to switch to. | Page |
 
 ## 9. Accounts and access

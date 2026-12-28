@@ -2,6 +2,7 @@
 
 import { clockLabel } from "@/lib/model";
 import { type CSSProperties, Fragment, type PointerEvent, useState } from "react";
+import { AddWay } from "./AddWay";
 import { DayGap } from "./DayGap";
 import { ZoneLine } from "./ZoneLine";
 import { AddWindow } from "../../adding/AddWindow";
@@ -16,6 +17,7 @@ import type { AgendaState } from "../useAgenda";
 import type { AgendaPlan } from "../useAgendaPlan";
 
 const wordsAndLine = 24;
+const wayHeight = 40;
 
 function plansUnder({ target, pointerType }: PointerEvent) {
   const gap = pointerType !== "touch" && (target as Element).closest<HTMLElement>(".ag-gap[data-split]");
@@ -65,6 +67,12 @@ export function DayColumn({
   const [adding, addAt] = useState<number>();
   const addAnchor = useAnchor("--add");
   const gaps = dayGaps(visible, planningStart, planningEnd, periods);
+  const roomy = list
+    ? undefined
+    : gaps.find(
+        (gap) =>
+          ((gap.end - gap.start) / 60) * hourHeight >= wayHeight && !periods.some((w) => during(gap, w)),
+      );
   const rows = [...visible, ...gaps].sort((a, b) => a.start - b.start);
   const current = today !== undefined && now?.day === day ? today : undefined;
   const nowLine = current !== undefined && (
@@ -203,6 +211,9 @@ export function DayColumn({
             labeled
           />
         ))}
+      {(list || roomy) && (
+        <AddWay agenda={agenda} day={day} top={roomy && (roomy.start / 60 - from) * hourHeight + 4} />
+      )}
       {list ? listed() : rows.map(draw)}
       {!active && nowLine}
       {adding !== undefined && (

@@ -125,6 +125,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { persist, asking } = saves;
   const travelers = useTravelerChanges({
     trip,
+    automatic: !!cloudEntry.automatic,
     travelerId,
     deferral,
     open,

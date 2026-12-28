@@ -258,3 +258,44 @@
   left: 0;
   width: 100%;
 }
+
+.ag-way {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 4px;
+  display: flex;
+  border-radius: var(--radius);
+  background: var(--selected);
+  font-size: 0.75rem;
+}
+.ag-way button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--action);
+  font-weight: 500;
+  text-align: left;
+}
+.ag-way button:first-child {
+  flex: 1;
+}
+.ag-way button:last-child {
+  flex: none;
+  color: var(--muted);
+}
+.ag-way button:hover {
+  background: color-mix(in srgb, var(--action) 14%, transparent);
+}
+.ag-way svg {
+  flex: none;
+}
+.ag-list .ag-way {
+  position: static;
+  margin: 3px 0;
+}

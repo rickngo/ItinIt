@@ -3,7 +3,8 @@ import type { CloudTrip } from "@/lib/cloud";
 import type { Traveler, TravelerAction, Trip } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
 
-export type TravelerView = "links" | "help" | "join" | "manage" | "create" | "switch" | "unlink" | "delete";
+export type TravelerView =
+  "links" | "help" | "join" | "company" | "manage" | "create" | "switch" | "unlink" | "delete";
 
 export type TravelerScreen = {
   trip: Trip;
@@ -45,9 +46,11 @@ export function TravelerDialog({
           )}
           {extra}
           {locked && <span role="status">Saving…</span>}
-          <button type="button" disabled={locked} onClick={cancel}>
-            {leave}
-          </button>
+          {leave && (
+            <button type="button" disabled={locked} onClick={cancel}>
+              {leave}
+            </button>
+          )}
           {action}
         </footer>
       </div>

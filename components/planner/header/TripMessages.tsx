@@ -3,6 +3,7 @@
 import { Check, X } from "lucide-react";
 import { JoinedTrip } from "../../trips/Account";
 import { message } from "../../ui/message";
+import { chooseCompany } from "../dialogs/overlay";
 import type { RecoveryState } from "../saving/Recovery";
 import type { Planner } from "../usePlanner";
 
@@ -21,6 +22,7 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
     interest,
     navigate,
     online,
+    overlay,
     panels,
     placed,
     persist,
@@ -36,11 +38,11 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
   const failed = edits.drafts.find((d) => d.error);
   return (
     <div className="workspace-messages">
-      {cloudEntry.automatic && (
+      {cloudEntry.automatic && overlay !== chooseCompany && (
         <JoinedTrip
           entry={cloudEntry}
           busy={busy}
-          help={() => show({ kind: "travelers", helping: true })}
+          help={() => show({ kind: "travelers", first: "help" })}
           dismiss={() =>
             void persist(trip, false, trip, { traveler: { action: "dismiss" } }).catch((e: unknown) =>
               setNotice(message(e)),

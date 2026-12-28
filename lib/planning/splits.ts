@@ -156,6 +156,19 @@ export function arrangePlans(trip: Trip, splitId: string, groups: string[][], ti
   return t;
 }
 
+/** Moves one person to the chosen plan of each period, by the period's ID. */
+export function joinPlans(trip: Trip, travelerId: string, chosen: Record<string, string>) {
+  return trip.splits.reduce((next, { id, paths, time }) => {
+    const to = paths.find((path) => path.id === chosen[id]);
+    if (!to || to.travelerIds.includes(travelerId)) return next;
+    const groups = paths.map((path) => {
+      const others = path.travelerIds.filter((person) => person !== travelerId);
+      return path === to ? [...others, travelerId] : others;
+    });
+    return arrangePlans(next, id, groups, time);
+  }, trip);
+}
+
 export function removePlan(trip: Trip, splitId: string, pathId: string, unschedule = false) {
   const t = structuredClone(trip);
   const split = t.splits.find((s) => s.id === splitId)!;

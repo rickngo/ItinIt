@@ -1,4 +1,5 @@
 import type { Trip } from "@/lib/model";
+import type { TravelerView } from "../../travelers/TravelerDialog";
 import type { PlanMode } from "../../travelers/useSplitForm";
 
 export type Overlay =
@@ -11,5 +12,8 @@ export type Overlay =
       base: Trip;
     }
   | { kind: "trip-settings"; base: Trip }
-  | { kind: "travelers"; joining?: boolean; helping?: boolean }
+  | { kind: "travelers"; first?: Extract<TravelerView, "join" | "help" | "company"> }
   | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" };
+
+// One object, because a failed save is matched to the window it came from.
+export const chooseCompany: Overlay = { kind: "travelers", first: "company" };

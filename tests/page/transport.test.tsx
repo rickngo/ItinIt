@@ -116,6 +116,29 @@ test("a train without times keeps its details and its day, and leaves the night 
   expect((await read()).journeys[0].legs[0].pending?.notes).toBe("Meet at south gate");
 });
 
+test("the first and last day suggest transport until it is added in any way, or closed", async () => {
+  await open(connections());
+  const there = () => screen.queryByRole("button", { name: "Add transport there" });
+  const back = () => screen.queryByRole("button", { name: "Add transport back" });
+  await click("Add transport there");
+  expect((await field("Day")).value).toBe((await read()).startDate);
+  await user.keyboard("{Escape}");
+  expect(there()).toBeTruthy();
+  await click("Add transport");
+  await fill("From", "Porto");
+  await fill("To", "Lisbon");
+  await click("Train", await popup());
+  await click("Add transport", await popup());
+  await gone(there);
+  expect(back()).toBeTruthy();
+  await click("Close Add transport back");
+  await gone(back);
+  await reload();
+  await button("Undo");
+  expect(there()).toBeNull();
+  expect(back()).toBeNull();
+});
+
 test("transport is added in its window, which names what is missing and keeps what was entered", async () => {
   await start();
   await click("Add transport");

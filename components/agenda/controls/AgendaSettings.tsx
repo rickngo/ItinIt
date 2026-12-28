@@ -4,6 +4,7 @@ import { localEndpoint, type TravelClock, travelClock, type Trip, zoneAtInstant 
 import { useScoped } from "../../ui/hooks/useScoped";
 import { useMinute } from "../../ui/hooks/useMinute";
 import { usePreference } from "../../ui/hooks/usePreference";
+import { wayThereOrBack } from "../days/suggestedTransport";
 import { cardSettings } from "../cards/AgendaCard";
 
 export const densities = ["Auto", "1", "3", "5", "7"] as const;
@@ -25,6 +26,7 @@ const settings = z.object({
   anytime: z.boolean(),
   follows: z.string().optional(),
   phoneView: z.enum(phoneViews).optional(),
+  closedWays: z.array(wayThereOrBack).optional(),
 });
 type SavedSettings = z.infer<typeof settings>;
 export type AgendaSettings = SavedSettings & {

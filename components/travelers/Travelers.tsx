@@ -6,6 +6,7 @@ import type { Traveler, TravelerAction, Trip } from "@/lib/model";
 import { EditConflict } from "@/lib/planning";
 import { AccountLinks } from "../trips/Account";
 import { useTask } from "../ui/hooks/useTask";
+import { ChooseCompany } from "./ChooseCompany";
 import { DeleteTraveler } from "./DeleteTraveler";
 import { ChooseTraveler, JoinAsNewTraveler } from "./JoinTraveler";
 import { HelpPlanOnly, SwitchTraveler, UnlinkAccount } from "./LinkQuestions";
@@ -16,39 +17,37 @@ type Props = {
   trip: Trip;
   entry: CloudTrip;
   accountName?: string;
-  joining: boolean;
-  helping: boolean;
+  first?: TravelerView;
   refresh: () => Promise<void>;
   busy: boolean;
   close: () => void;
   saveGuests: (next: Trip) => Promise<void>;
   change: (action: TravelerAction) => Promise<void>;
-};
-
-const openingView = (helping: boolean, joining: boolean) => {
-  if (helping) return "help";
-  return joining ? "join" : "manage";
+  goWith: (next: Trip) => Promise<void>;
 };
 
 export function Travelers({
   trip,
   entry,
   accountName = "",
-  joining,
-  helping,
+  first = "manage",
   refresh,
   busy,
   close,
   saveGuests,
   change,
+  goWith,
 }: Props) {
-  const [view, setView] = useState<TravelerView>(openingView(helping, joining));
+  const [view, setView] = useState<TravelerView>(first);
   const [person, choose] = useState<Traveler>();
   const [returnTo, setReturnTo] = useState<string>();
   const task = useTask();
   const me = trip.travelers.find((t) => t.id === entry.access.selfId);
   const available = trip.travelers.filter((t) => !entry.access.linkedIds.includes(t.id));
-  const home = joining && !me && available.length ? "join" : "manage";
+  const joining = first === "join";
+  const arriving = first === "company" && !!me;
+  const choosing = joining && !me && available.length ? "join" : "manage";
+  const home = arriving ? "company" : choosing;
   const locked = busy || task.busy;
 
   function show(next: TravelerView, about?: Traveler) {
@@ -72,9 +71,9 @@ export function Travelers({
   const submit = (action: TravelerAction) => void run(() => change(action));
   function cancel() {
     if (locked) return;
-    if (view === "help") close();
-    else if (view !== "join" && view !== "manage") show(home);
-    else if (joining) submit({ action: "dismiss" });
+    if (view === "help" && !arriving) close();
+    else if (view !== "join" && view !== "manage" && view !== "company") show(home);
+    else if (joining || (arriving && entry.automatic)) submit({ action: "dismiss" });
     else close();
   }
 
@@ -91,6 +90,8 @@ export function Travelers({
         apply={(id, account) => submit({ action: "assign", id, account })}
       />
     );
+  if (view === "company" && me)
+    return <ChooseCompany screen={screen} me={me} go={(plan) => void run(() => goWith(plan()))} />;
   if (view === "help" && me) return <HelpPlanOnly screen={screen} me={me} />;
   if (view === "join" && !me && available.length)
     return <ChooseTraveler screen={screen} available={available} accountName={accountName} />;
