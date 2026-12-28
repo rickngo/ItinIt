@@ -1,4 +1,4 @@
-import type { AgendaItem, HotelStay, ItemDraft, Trip } from "@/lib/model";
+import { type AgendaItem, type HotelStay, type ItemDraft, type Trip, leadHotel } from "@/lib/model";
 import { saveStay } from "@/lib/planning";
 import type { Adding, StartedJourney, StartedStay } from "../../adding/adding";
 import { message } from "../../ui/message";
@@ -97,7 +97,7 @@ export function addingTo({
       ...editor.initial,
       title: name,
       date: plan.stay.checkIn || editor.initial.date,
-      activityId: plan.added.length ? undefined : plan.stay.activityId,
+      activityId: plan.added.length ? undefined : leadHotel(plan.stay),
     },
     stay: { plan, open: window },
   });

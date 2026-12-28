@@ -160,7 +160,7 @@ test("a trip that breaks a rule is refused, with a reason", () => {
     [/day suggestion/, (t) => (t.dayIdeas[0].placement = { kind: "parent", parentId: t.visits[0].id })],
     [/day suggestion/, (t) => (t.dayIdeas[0].placement = { kind: "day", date: "2027-04-11" })],
     [/outside its trip/, (t) => (t.visits[0].time = makeRange("2027-04-11", "09:00", "10:00", t.timeZone))],
-    [/properties and reservations/, (t) => (t.stays[0].activityId = t.activities[0].id)],
+    [/properties and reservations/, (t) => (t.stays[0].primaryActivityId = t.activities[0].id)],
     [/check-in during the trip/, (t) => (t.stays[0].checkIn = "2027-04-04")],
     [
       /overnight override/,

@@ -27,12 +27,7 @@ function trip(group = false) {
 function train(t: Trip, id: string, start: string, end: string, people?: string[]): LegPlan {
   return {
     id,
-    mode: {
-      ...newRow(t, "rail"),
-      kind: "transport",
-      name: "Train",
-      subcategory: "Train",
-    },
+    mode: { name: "Train", type: "Train" },
     route: { from: "North", to: "South" },
     time: makeRange(date, start, end, t.timeZone),
     date,
@@ -63,7 +58,7 @@ test("requires a single overnight leg, preserves overrides, and rejects broken o
   const other = saveJourney(saved, saved.journeys[0], [{ ...first, notes: "private" }, second]);
   expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/Someone else changed/);
   const bad = structuredClone(saved);
-  bad.journeys[0].legs.push({ id: "one" });
+  bad.journeys[0].legs.push(structuredClone(bad.journeys[0].legs[0]));
   expect(() => validateTrip(bad)).toThrow(/only one/);
 });
 
@@ -71,12 +66,7 @@ test("clocks follow only the passenger through the date line and each connecting
   const t = trip(true);
   const flight = (id: string, from: string, to: string, depart: string, arrive: string): LegPlan => ({
     ...train(t, id, "10:00", "13:00", ["maya"]),
-    mode: {
-      ...newRow(t, "air"),
-      kind: "transport",
-      name: "Flight",
-      subcategory: "Flight",
-    },
+    mode: { name: "Flight", type: "Flight" },
     route: { from, to },
     time: {
       start: ticketEndpoint(depart.slice(0, 10), depart.slice(11), from),
@@ -123,12 +113,7 @@ test("clocks follow only the passenger through the date line and each connecting
 
 test("names the field that keeps a leg from being saved", () => {
   const t = { ...trip(), startDate: "2027-03-14", endDate: "2027-03-16", timeZone: "America/New_York" };
-  const mode = (name: string) => ({
-    ...newRow(t, name),
-    kind: "transport" as const,
-    name,
-    subcategory: name,
-  });
+  const mode = (type: string) => ({ name: type, type });
   const at = (time: string, more: Partial<Clock> = {}): Clock => ({
     date: t.startDate,
     time,
@@ -181,11 +166,11 @@ test("a second flight goes home", () => {
   const trip = copyTrip(sampleTrip);
   expect(homeRoute(trip)).toEqual({ from: "", to: "" });
   expect(homeRoute(trip, "YEG")).toEqual({ from: "YEG", to: "" });
-  const flight = { id: "f", tripId: trip.id, revision: 1, name: "Flight", subcategory: "Flight" };
-  trip.activities.push({ ...flight, kind: "transport" });
   const leg = (id: string, from: string, to: string) => ({
     id,
-    pending: { activityId: "f", route: { from, to }, date: "2027-04-05", arrivalDate: "2027-04-05" },
+    type: "Flight",
+    route: { from, to },
+    pending: { date: "2027-04-05", arrivalDate: "2027-04-05" },
   });
   const journeys = (...legs: object[]) =>
     ({ ...trip, journeys: [{ id: "j", tripId: trip.id, revision: 1, legs }] }) as unknown as typeof trip;
@@ -211,7 +196,7 @@ test("transport without times keeps its day, stays off the calendar and covers n
 
   const timed = saveJourney(saved, saved.journeys[0], [train(t, "one", "23:00", "29:00")]);
   expect(timed.journeys).toHaveLength(1);
-  expect(timed.visits.map((v) => v.id)).toEqual(["one"]);
+  expect(agendaItems(timed).map((v) => v.id)).toEqual(["one"]);
   expect(timed.journeys[0].legs).toMatchObject([{ id: "one" }]);
   expect(timed.journeys[0].legs[0].pending).toBeUndefined();
   expect(coverage(timed)[0].status).toBe("In transit");
@@ -229,10 +214,10 @@ test("editing one leg leaves the others, their confirmations and passengers alon
   ];
   const saved = saveJourney(t, undefined, legs);
   const next = saveJourney(saved, saved.journeys[0], [{ ...legs[0], notes: "Quiet car" }, legs[1]]);
-  const second = (trip: Trip) => [trip.visits.find((v) => v.id === "two"), trip.journeys[0].legs[1]];
+  const second = (trip: Trip) => trip.journeys[0].legs[1];
   expect(second(next)).toEqual(second(saved));
-  expect(next.visits.find((v) => v.id === "one")).toMatchObject({
+  expect(next.journeys[0].legs[0]).toMatchObject({
     notes: "Quiet car",
-    bookings: [{ reference: "SEAT-9" }],
+    booking: { reference: "SEAT-9" },
   });
 });

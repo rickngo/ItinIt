@@ -4,12 +4,14 @@ import {
   formatDate,
   type AgendaItem,
   transportLeg,
+  type TimedPlan,
+  timedPlans,
   travelerNames,
   type Trip,
 } from "@/lib/model";
 import { coverage, dateRange } from "@/lib/accommodation";
 import { commitmentName, visitTime } from "@/lib/editQuestions";
-import { changedRecords } from "@/lib/planning";
+import { changedRecords, stable } from "@/lib/planning";
 
 function when(item: AgendaItem) {
   if (item.kind === "visit") return visitTime(item);
@@ -21,11 +23,16 @@ const people = (item: AgendaItem) =>
   item.kind === "visit" || item.kind === "stay" ? (item.attendeeIds ?? []) : [];
 const pathOf = (item: AgendaItem) => (item.kind === "visit" ? item.pathId : undefined);
 
+function changedPlans(before: TimedPlan[], after: TimedPlan[]) {
+  const [old, now] = [before, after].map((plans) => new Map(plans.map((p) => [p.id, stable(p)])));
+  return [...new Set([...old!.keys(), ...now!.keys()])].filter((id) => old!.get(id) !== now!.get(id));
+}
+
 export function changeReview(base: Trip, next: Trip, labels?: Map<string, string>) {
   const before = new Map(agendaItems(base).map((i) => [i.id, i]));
   const after = new Map(agendaItems(next).map((i) => [i.id, i]));
   const changed = new Set([
-    ...changedRecords(base.visits, next.visits),
+    ...changedPlans(timedPlans(base), timedPlans(next)),
     ...changedRecords(base.dayIdeas, next.dayIdeas),
     ...changedRecords(base.stays, next.stays),
   ]);
@@ -79,11 +86,11 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
         );
       }
     }
-    const visit = base.visits.find((v) => v.id === id);
+    const plan = timedPlans(base).find((v) => v.id === id);
     const stay = base.stays.find((s) => s.id === id);
-    const target = next.visits.find((v) => v.id === id) ?? next.stays.find((s) => s.id === id);
-    for (const booking of visit?.bookings ?? stay?.bookings ?? []) {
-      const ticket = booking.ticketTime ?? visit?.time;
+    const target = timedPlans(next).find((v) => v.id === id) ?? next.stays.find((s) => s.id === id);
+    for (const booking of plan?.bookings ?? stay?.bookings ?? []) {
+      const ticket = booking.ticketTime ?? plan?.time;
       const original = ticket
         ? periodLabel(ticket, true)
         : dateRange(stay!.bookings.find((b) => b.activityId === booking.activityId)?.reserved ?? stay!);
@@ -110,11 +117,11 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
   for (const id of changedRecords(base.journeys, next.journeys)) {
     const old = base.journeys.find((j) => j.id === id);
     for (const leg of old?.legs ?? []) {
-      if (!leg.pending?.booking) continue;
+      if (!leg.pending || !leg.booking) continue;
       const current = next.journeys.find((j) => j.id === id)?.legs.find((l) => l.id === leg.id);
       if (JSON.stringify(leg) !== JSON.stringify(current))
         bookings.push(
-          [transportLeg(base, leg).label, leg.pending.booking.reference, formatDate(leg.pending.date)]
+          [transportLeg(base, leg).label, leg.booking.reference, formatDate(leg.pending.date)]
             .filter(Boolean)
             .join(" · "),
         );

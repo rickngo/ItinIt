@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { coverage } from "../lib/accommodation";
-import { addDays, emptyTrip, makeRange, newRow } from "../lib/model";
+import { addDays, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
 import { addTravelers, planSeparately, resizeSplit, saveJourney } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { line, open, read, test } from "./app";
@@ -310,7 +310,7 @@ test("a route saved without times lands once when dropped, with its details", as
   await window.getByRole("button", { name: "Done" }).click();
   await expect(tuesday.getByRole("button", { name: /Tokyo → Kyoto/ })).toHaveCount(1);
   const after = await read(page);
-  expect(after.visits.map((v) => v.id)).toEqual(before.journeys[0].legs.map((l) => l.id));
+  expect(timedLegs(after).map((l) => l.id)).toEqual(before.journeys[0].legs.map((l) => l.id));
   expect(after.journeys).toHaveLength(1);
   expect(JSON.stringify(after.journeys)).toContain("Test 21");
 });

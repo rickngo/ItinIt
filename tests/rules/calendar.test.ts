@@ -6,6 +6,7 @@ import {
   splitSpans,
   transportSpans,
 } from "../../components/agenda/agendaLayout";
+import { placementPreview } from "../../components/agenda/agendaPreview";
 import { withNewZone, zoneLines } from "../../components/agenda/zoneLines";
 import {
   agendaItems,
@@ -14,11 +15,13 @@ import {
   newRow,
   rangeLabel,
   ticketEndpoint,
+  timedLegs,
   timeMinutes,
   travelClock,
   type Trip,
 } from "../../lib/model";
 import { saveJourney } from "../../lib/planning";
+import { sampleTrip } from "../../lib/sampleTrip";
 import { lisbon, plan } from "../trips";
 
 const day = "2027-05-05";
@@ -88,7 +91,7 @@ function flown([date, time, from]: string[], [arrivalDate, until, to]: string[])
   return saveJourney(trip, undefined, [
     {
       id: "flight",
-      mode: { ...newRow(trip), kind: "transport", name: "Flight", subcategory: "Flight" },
+      mode: { name: "Flight", type: "Flight" },
       route: { from: "A", to: "B" },
       date,
       arrivalDate,
@@ -148,4 +151,24 @@ test("only the card where transport ends names the new time zone", () => {
 test("transport without times changes the zone from the start of its arrival day", () => {
   const trip = flown([day, "", "Europe/London"], ["2027-05-06", "", "Europe/Paris"]);
   expect(zoneLines(travelClock(trip))).toEqual([{ name: "Paris time", day: "2027-05-06", minute: 0 }]);
+});
+
+test("dragging transport shows how long it takes and what it overlaps, as for a visit", () => {
+  const items = agendaItems(sampleTrip);
+  const [ride] = timedLegs(sampleTrip);
+  const coffee = items.find((i) => i.title === "Morning coffee")!;
+  const length = (Date.parse(ride!.time.end.instant) - Date.parse(ride!.time.start.instant)) / 60_000;
+  const moved = placementPreview(sampleTrip, items, {
+    id: ride!.id,
+    day: coffee.date!,
+    minute: minutes("08:00"),
+  });
+  expect(moved).toMatchObject({
+    range: rangeLabel(minutes("08:00"), minutes("08:00") + length),
+    conflict: true,
+    status: expect.stringContaining("Morning coffee"),
+  });
+  const onto = { id: coffee.id, day: items.find((i) => i.id === ride!.id)!.date!, minute: 0 };
+  onto.minute = minutes(items.filter(isTimed).find((i) => i.id === ride!.id)!.time);
+  expect(placementPreview(sampleTrip, items, onto)?.status).toContain("Overlaps Train");
 });

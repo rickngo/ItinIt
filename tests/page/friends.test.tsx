@@ -236,7 +236,8 @@ test("a trip that gets damaged while it is open stays as it was", async () => {
   await rpc(person.n, "save_trip", other, null);
   await reload();
   await act(() => damage(person.id));
-  expect((await cloudRow(person.n, person.id)).trip.timeZone).toBe("Nowhere/Zone");
+  const { trip } = await cloudRow(person.n, person.id);
+  expect(trip.endDate).toBe(trip.startDate);
   await hear();
   await heading(sampleTrip.title);
   expect(screen.queryByText(/was deleted/)).toBeNull();

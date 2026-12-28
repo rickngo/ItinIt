@@ -1,27 +1,20 @@
 import { CalendarDays, Columns2, LogIn, LogOut } from "lucide-react";
 import { quoteAmounts, sameDates } from "@/lib/accommodation";
-import {
-  differentStayDates,
-  type HotelStay,
-  sameName,
-  stayOptions,
-  stayStatus,
-  type Trip,
-} from "@/lib/model";
+import { differentStayDates, type HotelStay, sameName, stayStatus, type Trip, leadHotel } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 
 export function stayTitle(trip: Trip, stay: HotelStay) {
   const hotel = (id: string) => trip.activities.find((a) => a.id === id);
-  const property = hotel(stay.activityId);
+  const property = hotel(leadHotel(stay));
   const area = property?.region;
-  if (!stay.comparing) return { title: property?.name, area };
-  const common = stayOptions(stay).every((o) => sameName(hotel(o.activityId)?.region, area));
+  if (!!stay.primaryActivityId) return { title: property?.name, area };
+  const common = stay.options.every((o) => sameName(hotel(o.activityId)?.region, area));
   return { title: (common && area) || "Compare hotels" };
 }
 
 export function checkInNotes(stay: HotelStay) {
-  if (stay.comparing) return {};
-  const quote = stayOptions(stay).find((o) => o.activityId === stay.activityId)?.quote;
+  if (!stay.primaryActivityId) return {};
+  const quote = stay.options.find((o) => o.activityId === stay.primaryActivityId)?.quote;
   return {
     warning: differentStayDates(stay) && "Check booking dates",
     total:
@@ -41,7 +34,7 @@ export function StayStatus({ stay }: { stay: HotelStay }) {
   const status = stayStatus(stay);
   return (
     <>
-      {stay.comparing ? (
+      {!stay.primaryActivityId ? (
         <Columns2 size={16} />
       ) : status === "Booked" ? (
         <BookingMark mismatch={!!differentStayDates(stay)} />
@@ -71,7 +64,7 @@ export function NightCopy({
     <span className="night-copy">
       <CheckOuts names={checkOuts} />
       <b>
-        {first && !stay.comparing && <LogIn size={14} aria-hidden="true" data-hint="Check in" />}
+        {first && !!stay.primaryActivityId && <LogIn size={14} aria-hidden="true" data-hint="Check in" />}
         {title}
         {area && <small>{area}</small>}
       </b>

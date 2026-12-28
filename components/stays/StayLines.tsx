@@ -19,9 +19,9 @@ import {
   formatDate,
   formatTime,
   type SavedActivity,
-  stayOptions,
   travelerNames,
   type Trip,
+  leadHotel,
 } from "@/lib/model";
 import { chooseHotel, dropHotel } from "@/lib/planning";
 import type { ActivityDetails } from "../library/activityDetails";
@@ -66,7 +66,7 @@ export function StayLines(props: StayLinesProps) {
   const { trip, plan, placed, window, unsaved, disabled, save, act, openHotel } = props;
   const { stay } = plan;
   const names = useItineraryNames();
-  const options = stayOptions(stay);
+  const options = stay.options;
   const several = options.length > 1;
   const one = several ? options.find((o) => o.activityId === props.hotel) : options[0]!;
   const whole = !several || !one;
@@ -86,7 +86,7 @@ export function StayLines(props: StayLinesProps) {
   const notes = [details?.values.activityNotes, whole && stay.notes, one?.notes]
     .map((text) => (text || "").trim())
     .filter(Boolean);
-  const chosen = !stay.comparing && stay.activityId === one?.activityId;
+  const chosen = stay.primaryActivityId === one?.activityId;
   return (
     <div className="detail-lines">
       {several && one && (
@@ -94,7 +94,7 @@ export function StayLines(props: StayLinesProps) {
           label="Comparing"
           icon={<Columns2 size={16} />}
           title={options.length + " hotels"}
-          text={(stay.comparing ? "Comparing" : "Chosen, with backups") + " · " + dateRange(stay)}
+          text={(!stay.primaryActivityId ? "Comparing" : "Chosen, with backups") + " · " + dateRange(stay)}
           open={() => openHotel()}
         />
       )}
@@ -136,7 +136,7 @@ export function StayLines(props: StayLinesProps) {
           <StayNotesWindow {...form} details={details} hotel={one?.activityId} whole={whole} />
         )}
       </DetailLine>
-      {several && whole && !stay.comparing && <TimesLine {...props} form={form} />}
+      {several && whole && !!stay.primaryActivityId && <TimesLine {...props} form={form} />}
       {details && <WebsiteLine details={details} window={window} disabled={disabled} />}
       <div className="detail-actions">
         {!several && !!details?.values.title.trim() && (
@@ -201,7 +201,7 @@ function HotelList(props: StayLinesProps) {
       </ListHeading>
       <ChoiceList
         label="Hotels"
-        rows={stayOptions(stay).map(({ activityId, quote }) => ({
+        rows={stay.options.map(({ activityId, quote }) => ({
           id: activityId,
           name: detailsOf(activityId).values.title,
           note: (
@@ -211,7 +211,7 @@ function HotelList(props: StayLinesProps) {
             </>
           ),
         }))}
-        chosen={stay.comparing ? undefined : stay.activityId}
+        chosen={stay.primaryActivityId ?? undefined}
         disabled={disabled}
         choose={(id) => act({ ...plan, stay: chooseHotel(stay, id) })}
         open={openHotel}
@@ -224,7 +224,7 @@ type FormProps = Pick<StayWindowProps, "trip" | "plan" | "unsaved" | "save" | "c
 type HotelLineProps = StayLinesProps & { hotel: string; form: FormProps };
 
 function BookingLine({ plan: { stay }, hotel, form, window, disabled }: HotelLineProps) {
-  const { deadline, link } = stayOptions(stay).find((o) => o.activityId === hotel)!;
+  const { deadline, link } = stay.options.find((o) => o.activityId === hotel)!;
   const booking = stay.bookings.find((b) => b.activityId === hotel);
   const reserved = differentStayDates(stay, hotel);
   return (
@@ -260,7 +260,7 @@ function BookingLine({ plan: { stay }, hotel, form, window, disabled }: HotelLin
 }
 
 function PriceLine({ plan: { stay }, hotel, form, window, disabled }: HotelLineProps) {
-  const { quote } = stayOptions(stay).find((o) => o.activityId === hotel)!;
+  const { quote } = stay.options.find((o) => o.activityId === hotel)!;
   const price = quote && quoteAmounts(quote, stay);
   return (
     <DetailLine
@@ -291,7 +291,8 @@ function TimesLine({
   disabled,
   schedule,
 }: StayLinesProps & { form: FormProps }) {
-  const { arrival, departure, activityId } = plan.stay;
+  const { arrival, departure } = plan.stay;
+  const activityId = leadHotel(plan.stay);
   const details = detailsOf(activityId);
   const hours = policyLabel(details.values);
   return (

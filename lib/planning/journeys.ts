@@ -1,42 +1,46 @@
 import {
-  type Route,
+  differentTicketTime,
   type Journey,
   type JourneyLeg,
+  type Mode,
   newRow,
-  type SavedActivity,
+  rideTypes,
+  type Route,
+  sameName,
+  type SavedMode,
   type TimeRange,
-  transportLeg,
   type Trip,
+  usualModes,
   validateTrip,
 } from "../model";
 import { finishTravelEdit } from "./clocks";
 import { clean } from "./records";
 
-export function saveMode(trip: Trip, mode: SavedActivity) {
+export function saveMode(trip: Trip, mode: SavedMode) {
   const t = structuredClone(trip);
   const name = mode.name.trim();
   if (!name) throw Error("Enter a name for this mode.");
-  if (
-    mode.kind !== "transport" ||
-    t.activities.some(
-      (a) => a.id !== mode.id && a.kind === "transport" && a.name.toLowerCase() === name.toLowerCase(),
-    )
-  )
+  if ([...usualModes, ...t.modes].some((m) => m.id !== mode.id && sameName(m.name, name)))
     throw Error("Choose a different mode name.");
-  const old = t.activities.find((a) => a.id === mode.id);
+  const old = t.modes.find((m) => m.id === mode.id);
   if (old) {
-    if (old.kind !== "transport" || old.subcategory !== mode.subcategory)
-      throw Error("Create a new mode to change its type.");
+    if (old.type !== mode.type) throw Error("Create a new mode to change its type.");
     Object.assign(old, { name, notes: mode.notes, website: mode.website });
-  } else t.activities.push({ ...mode, name });
+  } else t.modes.push({ ...mode, name });
   validateTrip(t);
   return t;
+}
+
+export function deleteMode(trip: Trip, id: string) {
+  if (trip.journeys.some((j) => j.legs.some((l) => l.modeId === id)))
+    throw Error("Choose another mode for its transport before deleting this one.");
+  return { ...trip, modes: trip.modes.filter((m) => m.id !== id) };
 }
 
 export type LegPlan = {
   travelerIds?: string[];
   id: string;
-  mode: SavedActivity;
+  mode: Mode;
   route: Route;
   date: string;
   arrivalDate: string;
@@ -52,78 +56,43 @@ export type LegPlan = {
   duration?: number;
 };
 
+const sameTime = (a: TimeRange, b: TimeRange) =>
+  a.start.zone === b.start.zone && a.end.zone === b.end.zone && !differentTicketTime(a, b);
+
+function legOf(plan: LegPlan, previous?: JourneyLeg): JourneyLeg {
+  const { mode, date, arrivalDate, departureZone, arrivalZone } = plan;
+  const route = { from: plan.route.from.trim(), to: plan.route.to.trim() };
+  const kept = plan.time && previous?.time && sameTime(previous.time, plan.time);
+  const time = kept ? previous.time : plan.time;
+  const reserved = previous?.booking;
+  const ticketTime = reserved ? (reserved.ticketTime ?? (kept ? undefined : (previous.time ?? time))) : time;
+  return {
+    id: plan.id,
+    ...(mode.id ? { modeId: mode.id } : { type: rideTypes.find((type) => type === mode.type) }),
+    route,
+    ...(time ? { time } : { pending: { date, arrivalDate, departureZone, arrivalZone } }),
+    travelerIds: plan.travelerIds,
+    zoneAssumed: plan.zoneAssumed,
+    service: clean(plan.service) || undefined,
+    seat: clean(plan.seat) || undefined,
+    duration: plan.duration,
+    notes: clean(plan.notes) || undefined,
+    booking: plan.booked ? { reference: clean(plan.reference) || undefined, ticketTime } : undefined,
+    reservedRoute: plan.booked
+      ? (previous?.reservedRoute ?? (reserved && previous.route) ?? route)
+      : undefined,
+  };
+}
+
 export function saveJourney(trip: Trip, original: Journey | undefined, plans: LegPlan[]) {
   const t = structuredClone(trip);
-  const old = new Map(original?.legs.map((l) => [l.id, transportLeg(trip, l)]));
+  const old = new Map(structuredClone(original?.legs ?? []).map((l) => [l.id, l]));
   t.journeys = t.journeys.filter((j) => j.id !== original?.id);
-  t.visits = t.visits.filter((v) => !old.has(v.id));
-  const legs = plans.map((plan): JourneyLeg => {
-    const previous = old.get(plan.id);
-    const existing = trip.visits.find((v) => v.id === plan.id);
-    const mode = t.activities.find((a) => a.id === plan.mode.id) ?? plan.mode;
-    if (mode.kind !== "transport") throw Error("Choose a transport mode.");
-    if (!t.activities.some((a) => a.id === mode.id)) t.activities.push(mode);
-    const activityId = mode.id;
-    const route = { from: plan.route.from.trim(), to: plan.route.to.trim() };
-    const notes = clean(plan.notes) || undefined;
-    const ticketTime = previous?.booking ? (previous.ticket ?? plan.time) : plan.time;
-    const booking = plan.booked
-      ? { activityId, reference: clean(plan.reference) || undefined, ticketTime }
-      : undefined;
-    const leg: JourneyLeg = {
-      id: plan.id,
-      travelerIds: plan.travelerIds,
-      zoneAssumed: plan.zoneAssumed,
-      service: clean(plan.service) || undefined,
-      seat: clean(plan.seat) || undefined,
-      duration: plan.duration,
-      reservedRoute: booking
-        ? (previous?.reservedRoute ?? (previous?.booking && previous.route) ?? route)
-        : undefined,
-    };
-    if (!plan.time) {
-      leg.pending = {
-        activityId,
-        route,
-        date: plan.date,
-        arrivalDate: plan.arrivalDate,
-        departureZone: plan.departureZone,
-        arrivalZone: plan.arrivalZone,
-        notes,
-        booking,
-      };
-      return leg;
-    }
-    const { start, end } = plan.time;
-    const unchangedTime =
-      previous?.departure?.zone === start.zone &&
-      previous.arrival?.zone === end.zone &&
-      Date.parse(previous.departure.instant) === Date.parse(start.instant) &&
-      Date.parse(previous.arrival.instant) === Date.parse(end.instant);
-    if (
-      existing &&
-      unchangedTime &&
-      previous.mode.id === activityId &&
-      previous.route.from === route.from &&
-      previous.route.to === route.to &&
-      clean(previous.notes) === clean(notes) &&
-      !!previous.booking === !!booking &&
-      clean(previous.booking?.reference) === clean(booking?.reference)
-    ) {
-      t.visits.push(structuredClone(existing));
-      return leg;
-    }
-    t.visits.push({
-      ...newRow(t, plan.id),
-      revision: existing?.revision ?? 1,
-      plan: { kind: "activity", activityId },
-      route,
-      notes,
-      bookings: booking ? [booking] : [],
-      time: { start: { ...start, localZone: start.zone }, end },
-    });
-    return leg;
-  });
+  const legs = plans.map((plan) => legOf(plan, old.get(plan.id)));
+  for (const { mode } of plans) {
+    const { id } = mode;
+    if (id && !t.modes.some((m) => m.id === id)) t.modes.push({ ...newRow(t), ...mode, id });
+  }
   if (legs.length) {
     const row = trip.journeys.find((j) => j.id === original?.id) ?? newRow(t);
     t.journeys.push({ ...row, legs });

@@ -1,6 +1,9 @@
 import {
+  type Category,
   type Collection,
   type ItemDraft,
+  type SavedActivity,
+  type TimedLeg,
   type TimedVisit,
   type Trip,
   newRow,
@@ -51,8 +54,9 @@ export function copyVisit(t: Trip, visit: TimedVisit) {
   return copy;
 }
 
-export function rememberConfirmation(visit: TimedVisit) {
-  for (const booking of visit.bookings) booking.ticketTime ??= structuredClone(visit.time);
+export function rememberConfirmation(plan: TimedVisit | TimedLeg) {
+  for (const booking of "bookings" in plan ? plan.bookings : [plan.booking])
+    if (booking) booking.ticketTime ??= structuredClone(plan.time);
 }
 
 export function stable(value: unknown): string {
@@ -87,10 +91,16 @@ export function changedRecords<T extends RecordRow>(before: T[], after: T[]) {
   return new Set([...ids, ...prior.keys()]);
 }
 
+/** Transport is saved as a journey, never as an activity. */
+export function savedKind(category: Category): SavedActivity["kind"] {
+  if (category === "transport") throw Error("Transport is saved as a journey.");
+  return category;
+}
+
 export function activityFields(t: Trip, draft: ItemDraft) {
   return {
     name: draft.title.trim(),
-    kind: draft.category,
+    kind: savedKind(draft.category),
     subcategory: draft.subcategory || undefined,
     policyIn: draft.policyIn || undefined,
     policyOut: draft.policyOut || undefined,

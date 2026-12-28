@@ -11,6 +11,7 @@ import {
   makeRange,
   newRow,
   ticketEndpoint,
+  timedLegs,
   travelClock,
   type Trip,
   zoneForClock,
@@ -43,7 +44,7 @@ type Stop = [date: string, time: string | undefined, zone: string];
 function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
   return {
     id: `${mode}-${date}-${from}`,
-    mode: { ...newRow(t, mode), kind: "transport", name: mode, subcategory: mode },
+    mode: { name: mode, type: mode },
     route: { from, to },
     date,
     arrivalDate,
@@ -111,7 +112,7 @@ test("days before the first change use the time where it leaves from", () => {
   const cab = agendaItems(flown).find((i) => i.kind === "visit" && i.departure && i.title === "Taxi");
   expect(cab).toMatchObject({ time: "10:00", departure: { zone: toronto }, conflict: false });
   const chosen = ride(t, taxi);
-  const stays = ride(chosen, flightOut(chosen)).visits.find((v) => v.id === taxi.id)!;
+  const stays = timedLegs(ride(chosen, flightOut(chosen))).find((v) => v.id === taxi.id)!;
   expect(stays.time.start.instant).toBe(taxi.time!.start.instant);
 });
 
@@ -121,7 +122,7 @@ test("everyone's calendar follows one traveler, and each plan is where its peopl
   t = ride(t, side(["2027-06-12", "09:00", tokyo], ["2027-06-12", "12:00", taipei]));
   t = ride(t, side(["2027-06-14", "09:00", taipei], ["2027-06-14", "13:00", tokyo]));
   t = plan(t, "Lunch", "2027-06-13", "12:00");
-  const lunch = t.visits.find((v) => v.plan.kind === "activity" && !v.route)!;
+  const lunch = t.visits.find((v) => v.plan.kind === "activity")!;
   expect(lunch.time.start.zone).toBe(tokyo);
   expect(find(t, "Lunch", undefined, "alex")).toMatchObject({ time: "12:00", agendaZone: taipei });
   expect(find(t, "Lunch", undefined, "maya")).toMatchObject({ time: "12:00", agendaZone: tokyo });
@@ -170,7 +171,7 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
     .filter((item) => item.kind === "visit" && item.departure)
     .map((item) => item.date!)
     .toSorted()[0]!;
-  for (const { time } of saved.visits.filter((v) => !v.route)) {
+  for (const { time } of saved.visits) {
     const zone = clockFields(time).date < firstTrain ? timeZone : tokyo;
     expect([time.start.zone, time.end.zone]).toEqual([zone, zone]);
   }
@@ -274,11 +275,10 @@ test("a missing journey on the day of another arrival counts from the departure"
 test("a trip saved before this rule opens on today's clock, at the same hours", () => {
   const t = bangkokWithoutFlight();
   const saved = structuredClone(t);
-  for (const visit of saved.visits)
-    if (!visit.route) visit.time = makeRange("2027-06-14", "12:00", "13:00", tokyo);
+  for (const visit of saved.visits) visit.time = makeRange("2027-06-14", "12:00", "13:00", tokyo);
   const opened = decodeTrip(saved);
   expect(find(opened, "Lunch")).toMatchObject({ date: "2027-06-14", time: "12:00", conflict: true });
-  expect(opened.visits.filter((v) => !v.route).map((v) => v.time.start.zone)).toEqual(Array(3).fill(bangkok));
+  expect(opened.visits.map((v) => v.time.start.zone)).toEqual(Array(3).fill(bangkok));
   expect(decodeTrip(t)).toEqual(t);
 });
 

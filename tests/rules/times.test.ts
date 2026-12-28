@@ -41,12 +41,7 @@ const named = (trip: Trip, title: string) => agendaItems(trip).find((i) => i.tit
 function travel(trip: Trip, mode: string, from: [string, string], to: [string, string], people?: string[]) {
   const leg: LegPlan = {
     id: mode + from[0],
-    mode: {
-      ...newRow(trip, "mode-" + mode),
-      kind: "transport",
-      name: mode,
-      subcategory: mode,
-    },
+    mode: { name: mode, type: mode },
     route: { from: "North", to: "South" },
     date: day,
     arrivalDate: day,
@@ -129,8 +124,6 @@ test("moving a plan keeps the zone of an arrival elsewhere", () => {
   expect(moveRange(range, day, "10:00", taipei).end.zone).toBe(taipei);
   const flight = { ...range, end: { ...range.end, zone: seoul } };
   expect(moveRange(flight, day, "10:00", taipei).end.zone).toBe(seoul);
-  const train = { ...range, start: { ...range.start, localZone: tokyo } };
-  expect(moveRange(train, day, "10:00", taipei).end.zone).toBe(tokyo);
 });
 
 test("a late stop keeps its evening when its parent activity moves", () => {

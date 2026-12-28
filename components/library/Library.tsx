@@ -136,8 +136,8 @@ export default function Library({
     hotelFilters.category.length ||
     Object.values(filters ?? {}).some((f) => f.length),
   );
-  const sectionItems = savedActivities(trip).filter((a) =>
-    mixed ? a.kind !== "transport" : (a.kind === "food" ? "activity" : a.kind) === section,
+  const sectionItems = savedActivities(trip).filter(
+    (a) => mixed || (a.kind === "food" ? "activity" : a.kind) === section,
   );
   const journeys = mixed
     ? journeysFor(trip, travelerId)

@@ -1,4 +1,5 @@
-import { transportLeg } from "./journeys";
+import { addDays } from "./dates";
+import { modeOf, timedLegs } from "./journeys";
 import type { JourneyLeg, TimedVisit, TimeRange, Trip } from "./schema";
 import { clockFields, differentTicketTime, instantAt, localEndpoint } from "./time";
 
@@ -22,10 +23,11 @@ type Ride = Pick<ZoneChange, "leg" | "from" | "zone" | "flight"> & {
 type Departure = { leg: string; zone: string; date: string; timed: boolean; instant: string };
 
 function rideOf(trip: Trip, link: JourneyLeg, counts: boolean): Ride {
-  const { id, mode, pending, departure, arrival } = transportLeg(trip, link);
-  const ride = { leg: id, counts, assumed: !!link.zoneAssumed, flight: mode.subcategory === "Flight" };
+  const { id, time, pending } = link;
+  const flight = modeOf(trip, link).type === "Flight";
+  const ride = { leg: id, counts, assumed: !!link.zoneAssumed, flight };
   if (!pending) {
-    const [start, end] = [departure!, arrival!];
+    const { start, end } = time!;
     return { ...ride, from: start.zone, zone: end.zone, departure: start.instant, arrival: end.instant };
   }
   const { date, arrivalDate, departureZone, arrivalZone } = pending;
@@ -100,10 +102,11 @@ export type SharedLeg = {
 };
 
 export function sharedClock(trip: Trip, journeys: SharedLeg[][]): TravelClock {
-  const shown = new Set(trip.visits.map((v) => v.id));
+  const shown = new Map(timedLegs(trip).map((l) => [l.id, l]));
   const read = ({ id, counts, assumed, pending }: SharedLeg): Ride[] => {
     if (pending) return [{ leg: id, counts, assumed: !!assumed, ...pending }];
-    return shown.has(id) ? [rideOf(trip, { id, zoneAssumed: assumed || undefined }, counts)] : [];
+    const leg = shown.get(id);
+    return leg ? [rideOf(trip, { ...leg, zoneAssumed: assumed || undefined }, counts)] : [];
   };
   return clockOf(
     journeys.map((legs) => legs.flatMap(read)),
@@ -169,17 +172,25 @@ export function fixedByBooking(visit: TimedVisit) {
   );
 }
 
+/** Where transport stands on the calendar, which stays in the zone it leaves from until it arrives. */
+export function calendarTime(clock: TravelClock, time: TimeRange): TimeRange {
+  const zone = zoneAtInstant(clock, time.start.instant);
+  const { displayDay, end } = time;
+  const start = { instant: time.start.instant, zone };
+  const nightBefore = displayDay && displayDay === addDays(localEndpoint(start).date, -1);
+  return { start, end, ...(nightBefore ? { displayDay } : {}) };
+}
+
 export function applyTravelClock(trip: Trip, clock = travelClock(trip)) {
   for (const record of [...trip.visits, ...trip.splits]) {
     const previous = record.time;
     const visit = "bookings" in record ? record : undefined;
-    const transport = !!visit && !!visit.route;
-    if (transport || (visit && fixedByBooking(visit))) {
-      const zone = previous.start.localZone ?? zoneAtInstant(clock, previous.start.instant);
+    if (visit && fixedByBooking(visit)) {
+      const zone = zoneAtInstant(clock, previous.start.instant);
       record.time = {
         ...previous,
         start: { ...previous.start, zone },
-        end: transport ? previous.end : { ...previous.end, zone },
+        end: { ...previous.end, zone },
         displayDay: zone === previous.start.zone ? previous.displayDay : undefined,
       };
       continue;

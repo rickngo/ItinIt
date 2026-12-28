@@ -3,19 +3,17 @@ import {
   daysBetween,
   isCalendarDate,
   type Journey,
+  type Mode,
   type Route,
   journeysFor,
   makeRange,
   newId,
-  newRow,
-  type SavedActivity,
   transportLeg,
-  transportModes,
   travelClock,
   type Trip,
+  usualModes,
   zoneForClock,
 } from "@/lib/model";
-import { transportPresets } from "../ui/marks/itemIcons";
 import { ticketInput } from "../visits/TicketTimes";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 
@@ -25,7 +23,7 @@ export type LegDraft = {
   startChosen: boolean;
   endChosen: boolean;
   id: string;
-  mode: SavedActivity;
+  mode: Mode;
   start: Clock;
   end: Clock;
   from: string;
@@ -39,20 +37,12 @@ export type LegDraft = {
 };
 
 export function modeChoices(trip: Trip) {
-  const modes = transportModes(trip);
-  const presets = transportPresets.map(
-    ([name, subcategory]) =>
-      modes.find((m) => m.name === name && m.subcategory === subcategory) ?? {
-        ...newRow(trip),
-        name,
-        subcategory,
-        kind: "transport" as const,
-      },
-  );
-  return { presets, custom: modes.filter((m) => !presets.some((p) => p.id === m.id)) };
+  return { presets: usualModes, custom: trip.modes };
 }
 
-export function blankLeg(mode: SavedActivity, date: string, zone: string, route?: Route): LegDraft {
+export const modeKey = ({ id, type }: Mode) => id ?? type;
+
+export function blankLeg(mode: Mode, date: string, zone: string, route?: Route): LegDraft {
   return {
     id: newId(),
     startChosen: false,
@@ -110,10 +100,11 @@ export function savedLegs(trip: Trip, journey: Journey, travelerId?: string): Le
   });
 }
 
+export const train = usualModes.find((m) => m.type === "Train")!;
+
 export function newLeg({ initial, base, travelerId }: VisitEditor): LegDraft {
   const day = initial.date!;
   const zone = zoneForClock(travelClock(base, travelerId), day, initial.time || "09:00");
-  const train = modeChoices(base).presets.find((m) => m.name === "Train")!;
   const leg = blankLeg(train, day, zone, initial.route);
   return initial.time ? placeLeg(leg, day, initial.time) : leg;
 }
@@ -130,7 +121,7 @@ export function nextLeg(last: LegDraft): LegDraft {
 export function homeRoute(trip: Trip, home = "", travelerId?: string): Route {
   const flights = journeysFor(trip, travelerId)
     .flatMap((j) => j.legs.map((l) => transportLeg(trip, l)))
-    .filter((l) => l.mode.subcategory === "Flight");
+    .filter((l) => l.mode.type === "Flight");
   const from = flights.some((l) => l.route.from === home) ? "" : home;
   const to = from || flights.some((l) => l.route.to === home) ? "" : home;
   return { from, to };

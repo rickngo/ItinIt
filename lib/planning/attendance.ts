@@ -57,7 +57,7 @@ export function splitVisits(trip: Trip, split: Split) {
   return trip.visits.filter(
     (v) =>
       split.paths.some((p) => p.id === v.pathId) ||
-      (!v.pathId && activityVisit(trip, v) && fitsSplit(split.time, v.time)),
+      (!v.pathId && activityVisit(v) && fitsSplit(split.time, v.time)),
   );
 }
 
@@ -65,9 +65,7 @@ export function affectedVisits(trip: Trip, time: TimeRange, forId: string) {
   return trip.visits
     .filter(
       (v) =>
-        activityVisit(trip, v) &&
-        timeOverlaps(time, v.time) &&
-        (!v.pathId || attendees(trip, v).includes(forId)),
+        activityVisit(v) && timeOverlaps(time, v.time) && (!v.pathId || attendees(trip, v).includes(forId)),
     )
     .sort((a, b) => Date.parse(a.time.start.instant) - Date.parse(b.time.start.instant));
 }
@@ -82,7 +80,7 @@ export function changeAttendance(
   const t = structuredClone(trip);
   const v = t.visits.find((v) => v.id === visitId);
   const split = t.splits.find((s) => s.id === splitId);
-  if (!split || !v || !activityVisit(t, v) || !timeOverlaps(split.time, v.time) || !ids.length)
+  if (!split || !v || !activityVisit(v) || !timeOverlaps(split.time, v.time) || !ids.length)
     throw Error("Choose attendees for a visit during these separate plans.");
   const host = visitPath(t, v);
   const crossing = !fitsSplit(split.time, v.time);

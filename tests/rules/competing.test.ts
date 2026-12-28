@@ -73,7 +73,7 @@ test("a reviewed change goes stale when anything that belongs to it changes", ()
 
 test("once a flight sets the clock, a new home time zone competes only with added plans", () => {
   const base = edit(sampleTrip, (t) => {
-    t.activities.find((a) => a.kind === "transport")!.subcategory = "Flight";
+    for (const leg of t.journeys.flatMap((j) => j.legs)) leg.type = "Flight";
   });
   const next = { ...base, timeZone: "America/Edmonton" };
   const clash = (latest: Trip) => clockConflict({ base, next, latest });
@@ -116,7 +116,7 @@ test("a moved separate plan is still found by its own time", () => {
     t.splits[0]!.time = later;
     for (const v of t.visits) delete v.pathId;
   });
-  const [, , , , , , , , , tea] = apart.visits;
+  const [, , , , , , , , tea] = apart.visits;
   expect(competes(apart, moved, edit(apart, note(during.id)))).toBe(true);
   expect(competes(apart, moved, edit(apart, note(tea!.id)))).toBe(true);
 });
@@ -127,7 +127,8 @@ test("a new traveler competes with a booking even when the trip only has stays",
     const activityId = t.activities.at(-1)!.id;
     t.stays.push({
       ...newRow(t),
-      activityId,
+      options: [{ activityId }],
+      primaryActivityId: activityId,
       bookings: [],
       notes: "",
       checkIn: "2027-05-05",

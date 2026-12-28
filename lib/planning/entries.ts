@@ -6,7 +6,8 @@ import {
   type HotelStay,
   libraryItem,
   makeRange,
-  stayOptions,
+  type TimedLeg,
+  timedLegs,
   type TimedVisit,
   travelClock,
   type Trip,
@@ -35,10 +36,9 @@ function moveVisit(
   time: string,
   { parentId, pathId, share }: Placement,
 ) {
-  if (v.route && parentId) throw Error("Move transport to the main agenda.");
   if (v.holds && parentId) throw Error("Move a parent activity to the main agenda.");
   const clock = travelClock(t, undefined, new Set([v.id]));
-  const shifted = moveRange(v.time, date, time, v.time.start.localZone ?? zoneForClock(clock, date, time));
+  const shifted = moveRange(v.time, date, time, zoneForClock(clock, date, time));
   rememberConfirmation(v);
   if (v.holds) moveInside(t, v.id, v.time, shifted);
   v.time = shifted;
@@ -52,6 +52,12 @@ function moveVisit(
     throw Error("Share this visit with everyone before adding it to a parent activity.");
   setVisitPath(t, v, pathId);
   delete v.attendance;
+}
+
+function moveLeg(leg: TimedLeg, { date, time, parentId }: Placement) {
+  if (parentId || !time) throw Error("Move transport to the main agenda.");
+  rememberConfirmation(leg);
+  leg.time = moveRange(leg.time, date, time, leg.time.start.zone);
 }
 
 function moveStay(stay: HotelStay, date: string) {
@@ -74,12 +80,18 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
   const { date, time, parentId, pathId, travelerId } = to;
   const t = structuredClone(trip);
   const visit = t.visits.find((v) => v.id === id);
+  const leg = timedLegs(t).find((l) => l.id === id);
   const stay = t.stays.find((s) => s.id === id);
   const activity = t.activities.find((a) => a.id === id);
-  if (pathId && (!time || parentId || visit?.holds || stay || activity?.kind === "hotel"))
+  if (pathId && (!time || parentId || visit?.holds || leg || stay || activity?.kind === "hotel"))
     throw Error("Only timed visits can be placed on a group path.");
   if (visit && time) {
     moveVisit(t, visit, date, time, to);
+    finishTravelEdit(trip, t);
+    return t;
+  }
+  if (leg) {
+    moveLeg(leg, to);
     finishTravelEdit(trip, t);
     return t;
   }
@@ -91,7 +103,7 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
   }
   const item = activity ? libraryItem(t, activity) : agendaItems(t).find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
-  if (visit && (visit.bookings.length || visit.plan.kind === "choice" || visit.notes || visit.route))
+  if (visit && (visit.bookings.length || visit.plan.kind === "choice" || visit.notes))
     throw Error(
       "Use the visit editor to change the placement of a booked visit or a visit with notes or options.",
     );
@@ -136,8 +148,7 @@ export function deleteEntry(trip: Trip, id: string) {
   if (t.activities.some((a) => a.id === id)) {
     if (
       t.dayIdeas.some((i) => i.activityId === id) ||
-      t.journeys.some((j) => j.legs.some((l) => l.pending?.activityId === id)) ||
-      t.stays.some((s) => stayOptions(s).some((o) => o.activityId === id)) ||
+      t.stays.some((s) => s.options.some((o) => o.activityId === id)) ||
       t.visits.some((v) =>
         v.plan.kind === "choice" ? v.plan.candidateActivityIds.includes(id) : v.plan.activityId === id,
       )

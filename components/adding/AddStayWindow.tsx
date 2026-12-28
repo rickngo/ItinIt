@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BedDouble, MoonStar } from "lucide-react";
 import { stayWord } from "@/lib/accommodation";
-import { formatDate, type HotelStay, type ItemDraft, staysFor } from "@/lib/model";
+import { formatDate, type HotelStay, type ItemDraft, staysFor, leadHotel } from "@/lib/model";
 import { suggestedStay } from "@/lib/suggestedType";
 import { TypePicker } from "../library/TypePicker";
 import { moveCheckIn, nightsOf, wrongDates } from "../stays/checkDates";
@@ -56,9 +56,9 @@ export function AddStayWindow({
   const hotel = plan.added[0];
   const entered = dated || !!hotel?.typed || !!hotel?.title.trim();
   useTyping(entered);
-  const saved = hotels.find((each) => each.id === plan.stay.activityId);
+  const saved = hotels.find((each) => each.id === leadHotel(plan.stay));
   const settled = draft.settled();
-  const known = hotels.find((each) => each.id === settled.stay.activityId);
+  const known = hotels.find((each) => each.id === leadHotel(settled.stay));
   const day = initial.date!;
   const { choice, longer, change: changeLonger } = useLongerStay(trip, editor.travelerId, day, settled);
   const dates = longer ?? plan.stay;

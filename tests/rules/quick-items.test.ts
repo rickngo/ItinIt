@@ -53,7 +53,7 @@ test("a copy of a quick item is separate, and removing a group deletes only its 
 test("a quick item saved as an activity stays in the lists after its visit is gone", () => {
   const trip = quick(lisbon("Quick"));
   const [walk] = walks(trip);
-  const kept = keepQuickItem(trip, walk!.activityId);
+  const kept = keepQuickItem(trip, walk!.activityId!);
   expect(kept.visits).toEqual(trip.visits);
   expect(deleteEntry(kept, walk!.id).activities).toMatchObject([{ name: "Walk" }]);
   expect(kept.activities[0]).not.toHaveProperty("itineraryOnly");

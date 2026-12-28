@@ -1,4 +1,5 @@
 import {
+  type JourneyLeg,
   type Split,
   type TimedVisit,
   type TravelerAccess,
@@ -44,15 +45,12 @@ export function visitPath(trip: Trip, { pathId }: Pick<TimedVisit, "pathId">) {
   return pathId ? trip.splits.flatMap((s) => s.paths).find((p) => p.id === pathId) : undefined;
 }
 
-export function passengers(trip: Trip, visitId: string) {
-  for (const j of trip.journeys) {
-    const leg = j.legs.find((l) => l.id === visitId);
-    if (leg) return leg.travelerIds;
-  }
-}
+export const everyone = (trip: Trip) => trip.travelers.map((t) => t.id);
+
+export const passengers = (trip: Trip, leg: JourneyLeg) => leg.travelerIds ?? everyone(trip);
 
 export function attendees(trip: Trip, visit: TimedVisit, path = visitPath(trip, visit)) {
-  if (!path) return passengers(trip, visit.id) ?? trip.travelers.map((t) => t.id);
+  if (!path) return everyone(trip);
   const { include = [], exclude = [] } = visit.attendance ?? {};
   return [...new Set([...path.travelerIds.filter((id) => !exclude.includes(id)), ...include])];
 }

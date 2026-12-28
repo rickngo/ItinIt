@@ -1,5 +1,5 @@
 import { nightCount, sameDates } from "@/lib/accommodation";
-import { type HotelStay, type SavedActivity, stayOptions } from "@/lib/model";
+import { type HotelStay, type SavedActivity } from "@/lib/model";
 import { compare } from "./activityRows";
 
 export const hotelOrders = [
@@ -12,14 +12,14 @@ export type HotelOrder = (typeof hotelOrders)[number]["value"];
 export type HotelRow = { a: SavedActivity; regionName: string; stays: HotelStay[] };
 
 function roleOf(stay: HotelStay, hotel: string) {
-  if (stay.comparing) return "Option";
-  return stay.activityId === hotel ? "" : "Backup";
+  if (!stay.primaryActivityId) return "Option";
+  return stay.primaryActivityId === hotel ? "" : "Backup";
 }
 
 export function reservations({ a, stays }: HotelRow) {
   return stays
     .map((stay) => {
-      const { quote, deadline } = stayOptions(stay).find((o) => o.activityId === a.id)!;
+      const { quote, deadline } = stay.options.find((o) => o.activityId === a.id)!;
       const booked = stay.bookings.some((b) => b.activityId === a.id);
       const status = [roleOf(stay, a.id), booked && "Booked"].filter(Boolean).join(" · ") || "Planned";
       return { stay, booked, status, deadline, quote };

@@ -5,10 +5,9 @@ import {
   formatDate,
   formatTime,
   type HotelStay,
+  journeysFor,
   localEndpoint,
-  passengers,
   pathFor,
-  stayOptions,
   type TimedVisit,
   transportLeg,
   type Traveler,
@@ -35,48 +34,48 @@ export function travelerPlans(trip: Trip, id: string) {
   const items = new Map(agendaItems(trip).map((item) => [item.id, item]));
   const names = new Map(trip.activities.map((a) => [a.id, a.name]));
   const rows: { id: string; label: string; zone?: string; exclusive: boolean; bookings: string[] }[] = [];
-  function add(row: TimedVisit | HotelStay, label: string, exclusive: boolean, zone?: string) {
-    rows.push({
-      id: row.id,
-      label,
-      exclusive,
-      zone,
-      bookings: row.bookings.map((b) => [names.get(b.activityId), b.reference].filter(Boolean).join(" · ")),
-    });
-  }
+  const booked = (bookings: (TimedVisit | HotelStay)["bookings"]) =>
+    bookings.map((b) => [names.get(b.activityId), b.reference].filter(Boolean).join(" · "));
   for (const visit of trip.visits) {
     const people = attendees(trip, visit);
     if (!people.includes(id)) continue;
-    const item = items.get(visit.id)!;
-    const title = visit.route ? visit.route.from + " → " + visit.route.to : item.title;
-    const explicit = visit.pathId || passengers(trip, visit.id);
-    const { date, time, zone } = localEndpoint((item.kind === "visit" && item.departure) || visit.time.start);
-    add(
-      visit,
-      [title, formatDate(date), formatTime(time)].join(" · "),
-      !!explicit && people.length === 1,
+    const { date, time, zone } = localEndpoint(visit.time.start);
+    rows.push({
+      id: visit.id,
+      label: [items.get(visit.id)!.title, formatDate(date), formatTime(time)].join(" · "),
+      exclusive: !!visit.pathId && people.length === 1,
       zone,
-    );
+      bookings: booked(visit.bookings),
+    });
   }
   for (const stay of trip.stays) {
     if (stay.travelerIds && !stay.travelerIds.includes(id)) continue;
-    const label = stayOptions(stay)
-      .map((o) => names.get(o.activityId))
-      .join(" / ");
-    add(stay, label + " · " + dateRange(stay), stay.travelerIds?.length === 1);
+    const hotels = stay.options.map((o) => names.get(o.activityId)).join(" / ");
+    rows.push({
+      id: stay.id,
+      label: hotels + " · " + dateRange(stay),
+      exclusive: stay.travelerIds?.length === 1,
+      bookings: booked(stay.bookings),
+    });
   }
-  for (const journey of trip.journeys) {
-    for (const leg of journey.legs) {
-      if (!leg.pending || (leg.travelerIds && !leg.travelerIds.includes(id))) continue;
-      const { label, date, booking } = transportLeg(trip, leg);
+  for (const { legs } of journeysFor(trip, id))
+    for (const link of legs) {
+      const { label, mode, date, departure, booking } = transportLeg(trip, link);
+      const start = departure && localEndpoint(departure);
       rows.push({
-        id: leg.id,
-        label: label + " · " + formatDate(date) + " · Untimed",
-        exclusive: leg.travelerIds?.length === 1,
-        bookings: booking ? [booking.reference || "Confirmed ticket"] : [],
+        id: link.id,
+        label: [label, formatDate(date), start ? formatTime(start.time) : "Untimed"].join(" · "),
+        exclusive: link.travelerIds?.length === 1,
+        zone: start?.zone,
+        bookings: booking
+          ? [
+              start
+                ? [mode.name, booking.reference].filter(Boolean).join(" · ")
+                : booking.reference || "Confirmed ticket",
+            ]
+          : [],
       });
     }
-  }
   for (const night of trip.nightOverrides.filter((n) => n.travelerId === id))
     rows.push({
       id: night.id,

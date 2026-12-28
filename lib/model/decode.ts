@@ -15,9 +15,7 @@ export function decodeTrip(value: unknown): Trip {
 /** A trip saved under an older clock rule is read with today's, at the same hours. */
 function onItsClock(trip: Trip): Trip {
   const clock = travelClock(trip);
-  const rides = new Set(trip.journeys.flatMap((j) => j.legs.map((l) => l.id)));
-  const current = [...trip.visits, ...trip.splits].every(({ id, time }) => {
-    if (rides.has(id)) return true;
+  const current = [...trip.visits, ...trip.splits].every(({ time }) => {
     const { date, time: start } = clockFields(time);
     return time.start.zone === zoneForClock(clock, date, start);
   });
@@ -55,6 +53,6 @@ export function decodeSharedTrip(value: unknown) {
   const { plans, legs } = z
     .object({ plans: z.array(sharedPlan), legs: z.array(z.array(sharedLeg)) })
     .parse(value);
-  const trip = tripSchema.parse({ ...(value as object), travelers: [], splits: [], journeys: [] });
+  const trip = tripSchema.parse({ ...(value as object), travelers: [], splits: [] });
   return { trip, plans, clock: sharedClock(trip, legs) };
 }

@@ -214,7 +214,7 @@ type Stop = [date: string, time: string | undefined, zone: string];
 function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
   return {
     id: `${mode}-${date}-${from}`,
-    mode: { ...newRow(t, mode), kind: "transport", name: mode, subcategory: mode },
+    mode: { name: mode, type: mode },
     route: { from, to },
     date,
     arrivalDate,

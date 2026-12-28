@@ -6,8 +6,8 @@ import {
   newId,
   newRow,
   ticketEndpoint,
-  transportModes,
   type Trip,
+  usualModes,
   validateTrip,
 } from "../../lib/model";
 import {
@@ -40,9 +40,11 @@ const noted = (t: Trip, title: string, notes = "Bring cash") => {
 };
 
 function ride(t: Trip, name: string, date: string, to = bangkok, id = newId()): Trip {
+  const usual = usualModes.find((m) => m.name === name);
+  const own = t.modes.find((m) => m.name === name);
   const leg: LegPlan = {
     id,
-    mode: { ...newRow(t), kind: "transport", name, subcategory: name },
+    mode: usual ?? own ?? { ...newRow(t), name },
     route: { from: "Here", to: "There" },
     date,
     arrivalDate: date,
@@ -145,11 +147,13 @@ test("an hour that a clock change skips in the other time zone asks instead of m
   expect(() => mergeEdit(base, flown, theirs)).toThrow(/Someone else changed/);
 });
 
-test("two people who add the first bus at once share one Bus", () => {
-  const theirs = ride(sampleTrip, "Bus", "2027-04-07", tokyo);
-  const both = mergeEdit(sampleTrip, ride(sampleTrip, "Bus", "2027-04-08", tokyo), theirs);
+test("two people who add the same mode at once share it", () => {
+  const theirs = ride(sampleTrip, "Rickshaw", "2027-04-07", tokyo);
+  const both = mergeEdit(sampleTrip, ride(sampleTrip, "Rickshaw", "2027-04-08", tokyo), theirs);
   validateTrip(both);
-  expect(transportModes(both).map((a) => a.name)).toEqual(["Train", "Bus"]);
+  expect(both.modes.map((m) => m.name)).toEqual(["Rickshaw"]);
+  const used = both.journeys.flatMap((j) => j.legs.flatMap((l) => l.modeId ?? []));
+  expect(used).toEqual(Array(2).fill(both.modes[0]!.id));
   expect(both.journeys).toHaveLength(theirs.journeys.length + 1);
 });
 

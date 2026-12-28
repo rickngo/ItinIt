@@ -127,7 +127,7 @@ test("one multi-day split moves its linked visit once and preserves each local d
   const moved = moveSplit(multi, multi.splits[0].id, "2027-04-07", "10:00");
   validateTrip(moved);
   expect(view(moved, "Amy", temple.id)).toMatchObject([{ date: "2027-04-07", time: "10:00" }]);
-  expect(view(moved, "Sam", trip.visits[5].id)).toMatchObject([{ date: "2027-04-08", time: "10:00" }]);
+  expect(view(moved, "Sam", trip.visits[4].id)).toMatchObject([{ date: "2027-04-08", time: "10:00" }]);
   const roundtrip = decodeTrip(JSON.parse(JSON.stringify(moved)));
   expect(roundtrip.visits).toHaveLength(trip.visits.length);
 });

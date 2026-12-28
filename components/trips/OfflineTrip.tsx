@@ -8,6 +8,7 @@ import {
   localEndpoint,
   travelerNames,
   type Trip,
+  timedPlans,
 } from "@/lib/model";
 import { dateRange } from "@/lib/accommodation";
 import { commitmentName, visitTime } from "@/lib/editQuestions";
@@ -38,14 +39,15 @@ function Details({
   labels: Map<string, string>;
   close: () => void;
 }) {
-  const record = trip.visits.find((v) => v.id === item.id) ?? trip.stays.find((s) => s.id === item.id);
+  const record = timedPlans(trip).find((v) => v.id === item.id) ?? trip.stays.find((s) => s.id === item.id);
   const leg = trip.journeys.flatMap((j) => j.legs).find((l) => l.id === item.id);
   const activity = trip.activities.find((a) => a.id === item.activityId);
   const visit = item.kind === "visit" ? item : undefined;
   const travelers = item.kind === "visit" || item.kind === "stay" ? item.attendeeIds : undefined;
-  const name = (id: string) => trip.activities.find((a) => a.id === id)?.name;
-  const bookings = (record?.bookings ?? []).map((b) =>
-    [record!.bookings.length > 1 && name(b.activityId), b.reference || "Booked"].filter(Boolean).join(" · "),
+  const name = (id?: string) => trip.activities.find((a) => a.id === id)?.name;
+  const reserved = record?.bookings ?? [];
+  const bookings = reserved.map((b) =>
+    [reserved.length > 1 && name(b.activityId), b.reference || "Booked"].filter(Boolean).join(" · "),
   );
   const rows: [string, ReactNode][] = [
     ["When", when(item)],
@@ -69,7 +71,7 @@ function Details({
     ],
     ["Options", visit?.options?.map((o) => o.title).join("\n")],
     ["Notes", item.notes],
-    ["About", activity?.notes],
+    ["About", item.activityNotes],
     ["Website", item.url && <WebsiteLink url={item.url} />],
   ];
   return (

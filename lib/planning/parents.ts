@@ -22,7 +22,7 @@ export function moveInside(t: Trip, id: string, before: TimeRange, after: TimeRa
     const zone = zoneAtInstant(clock, shifted.start.instant);
     if (zone !== shifted.start.zone) delete shifted.displayDay;
     shifted.start.zone = zone;
-    if (!v.route) shifted.end.zone = zone;
+    shifted.end.zone = zone;
     v.time = shifted;
   }
 }

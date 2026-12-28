@@ -182,7 +182,7 @@ export function removePlan(trip: Trip, splitId: string, pathId: string, unschedu
       own &&
       !visit.bookings.length &&
       !visit.attendance?.include.length &&
-      activityVisit(t, visit) &&
+      activityVisit(visit) &&
       visit.plan.kind === "activity" &&
       !isQuickItem(t, visit)
     ) {
@@ -218,7 +218,7 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
     rememberConfirmation(visit);
     const time = shiftRange(visit.time, delta);
     time.start.zone = zone;
-    if (!visit.route) time.end.zone = zone;
+    time.end.zone = zone;
     delete time.displayDay;
     if (visit.time.displayDay) time.displayDay = addDays(visit.time.displayDay, dayDelta);
     visit.time = time;

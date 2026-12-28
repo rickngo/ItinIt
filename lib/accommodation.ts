@@ -1,12 +1,13 @@
 import {
   addDays,
-  attendees,
   daysBetween,
   formatDate,
   instantAt,
+  passengers,
   pathFor,
   staysFor,
   stayStatus,
+  timedLegs,
   travelClock,
   tripDays,
   zoneForClock,
@@ -34,14 +35,12 @@ export function defaultGuests(trip: Trip, person: string | undefined, day: strin
 
 function overnightLeg(trip: Trip, day: string, person?: string) {
   const morning = addDays(day, 1);
-  return trip.visits.find((v) => {
-    if (!v.route) return false;
-    if (person && trip.travelers.length && !attendees(trip, v).includes(person)) return false;
-    const { start, end } = v.time;
-    const zone = start.localZone ?? start.zone;
+  return timedLegs(trip).find((leg) => {
+    if (person && trip.travelers.length && !passengers(trip, leg).includes(person)) return false;
+    const { start, end } = leg.time;
     return (
-      Date.parse(start.instant) <= Date.parse(instantAt(morning, "00:00", zone)) &&
-      Date.parse(end.instant) >= Date.parse(instantAt(morning, "05:00", zone))
+      Date.parse(start.instant) <= Date.parse(instantAt(morning, "00:00", start.zone)) &&
+      Date.parse(end.instant) >= Date.parse(instantAt(morning, "05:00", start.zone))
     );
   });
 }

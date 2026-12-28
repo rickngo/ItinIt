@@ -94,7 +94,7 @@ export function NightCell({
         disabled={disabled}
         aria-label={
           stay
-            ? (stay.comparing ? status : stayTitle(trip, stay).title) + " · " + formatDate(day)
+            ? (!stay.primaryActivityId ? status : stayTitle(trip, stay).title) + " · " + formatDate(day)
             : "Add stay for " + day
         }
         aria-description={[

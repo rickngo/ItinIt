@@ -65,7 +65,7 @@ export function LibraryEntry({
     : stay
       ? formatDate(stay.checkIn) +
         " · " +
-        (stay.comparing ? "Option" : stay.activityId === a.id ? stayStatus(stay) : "Backup")
+        (!stay.primaryActivityId ? "Option" : stay.primaryActivityId === a.id ? stayStatus(stay) : "Backup")
       : areaLabel(regionName, a.subRegion);
   const line = !full ? detail : areaLabel(regionName, a.subRegion);
   const repeat = a.kind !== "hotel" && (occurrence || scheduled);

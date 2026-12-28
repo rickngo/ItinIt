@@ -1,6 +1,20 @@
 import { addDays } from "./dates";
-import type { Journey, JourneyLeg, Trip } from "./schema";
+import {
+  type Journey,
+  type JourneyLeg,
+  type Mode,
+  rideTypes,
+  type TimedVisit,
+  type TimeRange,
+  type Trip,
+  type UntimedRide,
+} from "./schema";
 import { instantAt, localEndpoint } from "./time";
+
+export const usualModes: Mode[] = rideTypes.map((type) => ({
+  name: type === "Walking" ? "Walk" : type,
+  type,
+}));
 
 export function journeysFor(t: Trip, person?: string): Journey[] {
   return t.journeys
@@ -11,37 +25,46 @@ export function journeysFor(t: Trip, person?: string): Journey[] {
     .filter((j) => j.legs.length);
 }
 
+export type TimedLeg = JourneyLeg & { time: TimeRange };
+
+export const isTimedLeg = (leg: JourneyLeg): leg is TimedLeg => !!leg.time;
+
+export const timedLegs = (t: Trip) => t.journeys.flatMap((j) => j.legs.filter(isTimedLeg));
+
+export type TimedPlan = Pick<TimedVisit, "id" | "time" | "parentId"> &
+  Partial<Pick<JourneyLeg, "route">> & {
+    bookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: string })[];
+  };
+
+/** Everything with a time of its own on the calendar: visits and transport. */
+export const timedPlans = (t: Trip): TimedPlan[] => [
+  ...t.visits,
+  ...timedLegs(t).map(({ id, time, route, booking }) => ({
+    id,
+    time,
+    route,
+    bookings: booking ? [booking] : [],
+  })),
+];
+
+export const modeOf = (t: Trip, { type, modeId }: Pick<JourneyLeg, "type" | "modeId">): Mode =>
+  (modeId ? t.modes.find((m) => m.id === modeId) : usualModes.find((m) => m.type === type))!;
+
 export function transportLeg(t: Trip, leg: JourneyLeg) {
-  const pending = leg.pending;
-  const visit = pending ? undefined : t.visits.find((v) => v.id === leg.id);
-  const activityId =
-    pending?.activityId ?? (visit?.plan.kind === "activity" ? visit.plan.activityId : undefined);
-  const mode = t.activities.find((a) => a.id === activityId)!;
-  const start = visit?.time.start;
-  const departure = start && { ...start, zone: start.localZone ?? start.zone };
-  const arrival = visit?.time.end;
-  const route = (pending ?? visit)!.route!;
+  const { route, time, pending, booking } = leg;
   return {
     ...leg,
-    mode,
-    departure,
-    arrival,
-    route,
-    date: pending?.date ?? localEndpoint(departure!).date,
-    booking: pending?.booking ?? visit?.bookings[0],
-    ticket:
-      pending?.booking?.ticketTime ??
-      visit?.bookings[0]?.ticketTime ??
-      (visit?.bookings.length ? { start: departure!, end: arrival! } : undefined),
-    notes: pending?.notes ?? visit?.notes ?? "",
+    mode: modeOf(t, leg),
+    departure: time?.start,
+    arrival: time?.end,
+    date: pending?.date ?? localEndpoint(time!.start).date,
+    ticket: booking && (booking.ticketTime ?? time),
+    notes: leg.notes ?? "",
     label: route.from + " → " + route.to,
   };
 }
 
-export function pendingArrival(
-  previous: number,
-  leg: Pick<NonNullable<JourneyLeg["pending"]>, "date" | "arrivalDate" | "departureZone" | "arrivalZone">,
-) {
+export function pendingArrival(previous: number, leg: UntimedRide) {
   const midnight = (date: string, zone: string) => Date.parse(instantAt(date, "00:00", zone));
   const depart = Math.max(previous, midnight(leg.date, leg.departureZone));
   const arrive = Math.max(depart + 60_000, midnight(leg.arrivalDate, leg.arrivalZone));

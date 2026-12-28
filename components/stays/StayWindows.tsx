@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { dateRange, datesOf, nightCount, nightsLabel, sameDates } from "@/lib/accommodation";
-import { stayOptions } from "@/lib/model";
+import type { StayOption } from "@/lib/model";
 import { changeHotel } from "@/lib/planning";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
@@ -77,7 +77,7 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
 export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
   const [adding] = useState(() => {
     const { stay } = props.plan;
-    const { deadline, link } = stayOptions(stay).find((o) => o.activityId === hotel)!;
+    const { deadline, link } = stay.options.find((o) => o.activityId === hotel)!;
     return !props.unsaved && !deadline && !link && !stay.bookings.some((b) => b.activityId === hotel);
   });
   const [original] = useState(props.plan.stay);
@@ -88,7 +88,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
       : props.plan,
   });
   const { stay } = draft;
-  const option = stayOptions(stay).find((o) => o.activityId === hotel)!;
+  const option = stay.options.find((o) => o.activityId === hotel)!;
   const booking = stay.bookings.find((b) => b.activityId === hotel);
   const before = original.bookings.find((b) => b.activityId === hotel);
   const update = (changes: Parameters<typeof changeHotel>[2]) =>
@@ -148,13 +148,13 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
   );
 }
 
-type Quote = NonNullable<ReturnType<typeof stayOptions>[number]["quote"]>;
+type Quote = NonNullable<StayOption["quote"]>;
 
 export function PriceWindow({ hotel, ...props }: HotelWindowProps) {
   const draft = useStayDraft(props);
   const { stay } = draft;
   const currencies = useId();
-  const quotes = stayOptions(stay);
+  const quotes = stay.options;
   const quote = quotes.find((o) => o.activityId === hotel)!.quote;
   const [amount, setAmount] = useState(quote?.amount.toString() ?? "");
   const [currency, setCurrency] = useState(

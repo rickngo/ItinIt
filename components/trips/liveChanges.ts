@@ -5,7 +5,13 @@ function related(trip: Trip, id: string) {
   const ids = new Set([id, ...(journey?.legs.map((l) => l.id) ?? [])]);
   const plans = [...trip.visits, ...trip.dayIdeas, ...trip.stays].filter((r) => ids.has(r.id));
   const text = JSON.stringify(plans);
-  return { journey, plans, activities: trip.activities.filter((a) => text.includes(JSON.stringify(a.id))) };
+  const modes = trip.modes.filter((m) => journey?.legs.some((l) => l.modeId === m.id));
+  return {
+    journey,
+    modes,
+    plans,
+    activities: trip.activities.filter((a) => text.includes(JSON.stringify(a.id))),
+  };
 }
 
 export const hasRecord = (trip: Trip, id: string) => {

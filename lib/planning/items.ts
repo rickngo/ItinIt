@@ -24,7 +24,7 @@ import {
 import { setVisitPath } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
 import { emptyParent, moveInside } from "./parents";
-import { activityFields, removePlacement } from "./records";
+import { activityFields, removePlacement, savedKind } from "./records";
 import { saveStay } from "./stays";
 
 type Timed = ItemDraft & { date: string; time: string };
@@ -33,7 +33,7 @@ type Before = { visit?: TimedVisit; item?: VisitItem };
 const isTimedDraft = (draft: ItemDraft): draft is Timed => !!draft.date && !!draft.time;
 
 function checkDraft(draft: ItemDraft) {
-  if (draft.category === "transport") throw Error("Transport is saved as a journey.");
+  savedKind(draft.category);
   if (draft.holds && !isTimedDraft(draft)) throw Error("Give a parent activity a start and an end.");
   if (draft.holds && draft.pathId)
     throw Error("Share this visit with everyone before making it a parent activity.");
@@ -54,7 +54,8 @@ function addStay(t: Trip, draft: ItemDraft & { date: string }, hotel: SavedActiv
   return saveStay(t, {
     ...newRow(t),
     travelerIds: defaultGuests(t, travelerId, draft.date, hotel.policyIn),
-    activityId: hotel.id,
+    options: [{ activityId: hotel.id }],
+    primaryActivityId: hotel.id,
     checkIn: draft.date,
     checkOut: draft.endDate || addDays(draft.date, 1),
     notes: draft.notes,
@@ -83,7 +84,7 @@ function visitPlan(t: Trip, draft: ItemDraft, source: SavedActivity): TimedVisit
       t.activities.push({
         ...newRow(t, id),
         name: title.trim(),
-        kind: draft.category,
+        kind: source.kind,
         region: source.region,
       });
   }
@@ -187,7 +188,7 @@ function addVisit(
   setVisitPath(t, visit, draft.pathId === undefined ? pathBefore : draft.pathId);
   if (before.visit || !travelerId || draft.pathId !== undefined) return;
   const split = t.splits.find((s) => fitsSplit(s.time, time));
-  if (split && activityVisit(t, visit)) setVisitPath(t, visit, pathFor(split, travelerId)?.id);
+  if (split && activityVisit(visit)) setVisitPath(t, visit, pathFor(split, travelerId)?.id);
 }
 
 export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Trip {

@@ -61,15 +61,9 @@ export function journeyRow(trip: Trip, journey: Journey) {
     .join(" · ");
   const search = legs
     .map((l) =>
-      [
-        l.label,
-        l.route.from,
-        l.route.to,
-        l.mode.name,
-        l.mode.subcategory,
-        l.service,
-        l.booking?.reference,
-      ].join(" "),
+      [l.label, l.route.from, l.route.to, l.mode.name, l.mode.type, l.service, l.booking?.reference].join(
+        " ",
+      ),
     )
     .join(" ");
   const order = first.departure?.instant ?? instantAt(first.date, "23:59", first.pending!.departureZone);

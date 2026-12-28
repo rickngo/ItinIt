@@ -5,7 +5,6 @@ import {
   makeRange,
   shiftRange,
   type TimeRange,
-  transportLeg,
   travelClock,
   type Trip,
   validateTrip,
@@ -32,27 +31,23 @@ function settleAssumedZones(trip: Trip) {
   for (const { legs } of trip.journeys)
     for (const [i, link] of legs.entries()) {
       if (!link.zoneAssumed) continue;
-      const leg = transportLeg(trip, link);
-      const before = i ? transportLeg(trip, legs[i - 1]!) : undefined;
-      const next = legs.slice(i + 1).find((l) => !l.zoneAssumed);
-      const after = next && transportLeg(trip, next);
-      const { date, time } = leg.departure ? localEndpoint(leg.departure) : { date: leg.date, time: "12:00" };
+      const before = legs[i - 1];
+      const after = legs.slice(i + 1).find((l) => !l.zoneAssumed);
+      const { date, time } = link.time
+        ? localEndpoint(link.time.start)
+        : { date: link.pending!.date, time: "12:00" };
       const zone =
-        before?.arrival?.zone ??
+        before?.time?.end.zone ??
         before?.pending?.arrivalZone ??
-        after?.departure?.zone ??
+        after?.time?.start.zone ??
         after?.pending?.departureZone ??
         zoneForClock(travelClock(trip, link.travelerIds?.[0]), date, time);
       if (link.pending) {
         link.pending.departureZone = link.pending.arrivalZone = zone;
-        continue;
       }
-      const visit = trip.visits.find((v) => v.id === link.id)!;
-      if (zone === leg.departure!.zone) continue;
-      for (const booking of visit.bookings)
-        if (booking.ticketTime) booking.ticketTime = inZone(booking.ticketTime, zone);
-      const moved = inZone(visit.time, zone);
-      visit.time = { ...moved, start: { ...moved.start, localZone: zone } };
+      if (!link.time || link.time.start.zone === zone) continue;
+      if (link.booking?.ticketTime) link.booking.ticketTime = inZone(link.booking.ticketTime, zone);
+      link.time = inZone(link.time, zone);
     }
 }
 
@@ -65,7 +60,7 @@ export function moveRange(range: TimeRange, day: string, time: string, zone: str
   const target = makeRange(day, time, null, zone);
   const shifted = shiftRange(range, Date.parse(target.start.instant) - Date.parse(range.start.instant));
   shifted.start.zone = zone;
-  if (!range.start.localZone && range.start.zone === range.end.zone) shifted.end.zone = zone;
+  if (range.start.zone === range.end.zone) shifted.end.zone = zone;
   shifted.displayDay = target.displayDay;
   return shifted;
 }

@@ -2,14 +2,7 @@ import { type Collection, collections, type Trip, validateTrip, visitPath } from
 import { shareVisit } from "./attendance";
 import { tripDetailKeys } from "./clocks";
 import { joinModes } from "./joinModes";
-import {
-  clockConflict,
-  journeyConflict,
-  newOverlap,
-  parentConflict,
-  peopleConflict,
-  reviewIsStale,
-} from "./mergeConflicts";
+import { clockConflict, newOverlap, parentConflict, peopleConflict, reviewIsStale } from "./mergeConflicts";
 import { type Edits, onLatestClock, settleClock } from "./oneClock";
 import { changedRecords, type RecordRow, sameRecord, stable } from "./records";
 
@@ -65,12 +58,7 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
   if (base.id !== next.id || latest.id !== next.id || clockConflict({ base, next, latest }))
     throw new EditConflict();
   const edits = comparable({ base, next, latest });
-  if (
-    reviewIsStale(edits, reviewed) ||
-    peopleConflict(edits) ||
-    journeyConflict(edits) ||
-    parentConflict(edits)
-  )
+  if (reviewIsStale(edits, reviewed) || peopleConflict(edits) || parentConflict(edits))
     throw new EditConflict();
   const result = structuredClone(latest);
   for (const key of tripDetailKeys) {

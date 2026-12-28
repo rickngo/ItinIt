@@ -104,7 +104,6 @@ export function EndPlans({ form, initial }: { form: SplitFormState; initial: Spl
       separate.some((path) => path.id === v.pathId) &&
       !v.bookings.length &&
       !v.attendance?.include.length &&
-      !v.route &&
       v.plan.kind === "activity" &&
       !isQuickItem(trip, v),
   );

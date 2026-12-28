@@ -60,7 +60,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
   const bookingLabel = visitBookingLabel(item);
   const people = item.itineraryOnly
     ? undefined
-    : (interest?.get(item.activityId)?.map((person) => person.name) ?? []);
+    : (interest?.get(item.activityId ?? "")?.map((person) => person.name) ?? []);
   const leg =
     span.legSegment && item.departure && item.arrival
       ? {

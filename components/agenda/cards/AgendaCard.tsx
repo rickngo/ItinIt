@@ -43,7 +43,7 @@ type CardContentProps = {
 };
 
 export function visitBookingLabel(item: VisitItem) {
-  const optionName = (id: string) => item.options?.find((o) => o.id === id)?.title;
+  const optionName = (id?: string) => item.options?.find((o) => o.id === id)?.title;
   const changes = item.mismatchedBookings.flatMap(({ activityId, ticketTime }) => {
     if (!ticketTime) return [];
     const name = optionName(activityId);

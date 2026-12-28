@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type SavedActivity, type Trip } from "@/lib/model";
+import { type Mode, type SavedMode, type Trip } from "@/lib/model";
 import { FieldProblem } from "../ui/windows/EntryWindow";
 import { inspectLegs, type LegCheck, type LegField } from "./inspectLegs";
 import { type LegDraft, routeName } from "./journeyDraft";
@@ -15,7 +15,7 @@ export type JourneyWindowProps = {
   unsaved?: boolean;
   wrong?: LegCheck;
   save: (legs: LegDraft[], base: Trip) => Promise<void> | void;
-  saveMode: (mode: SavedActivity, remove: boolean, base: Trip) => Promise<Trip>;
+  saveMode: (mode: SavedMode, remove: boolean, base: Trip) => Promise<Trip>;
   close: () => void;
 };
 
@@ -61,7 +61,7 @@ export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDr
       setDirty(true);
       setLegs((all) => all.map((l) => ({ ...l, ...patch })));
     },
-    async saveMode(mode: SavedActivity, remove: boolean, instead: SavedActivity) {
+    async saveMode(mode: SavedMode, remove: boolean, instead: Mode) {
       setTrip(await props.saveMode(mode, remove, trip));
       setDirty(true);
       setLegs((all) => all.map((l) => (l.id === id || l.mode.id === mode.id ? { ...l, mode: instead } : l)));

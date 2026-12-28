@@ -15,7 +15,8 @@ import {
   travelerNames,
   type AgendaItem,
   type VisitItem,
-  type TimedVisit,
+  type TimedPlan,
+  timedPlans,
   type TimeRange,
   type Trip,
   visitPath,
@@ -38,14 +39,12 @@ type Context = {
   selfId?: string;
 };
 
-type Timed = { id: string; time: TimeRange };
-
 type Edit = Context & {
   base: Trip;
   next: Trip;
   before: AgendaItem[];
   planned: AgendaItem[];
-  movedVisits: TimedVisit[];
+  movedVisits: TimedPlan[];
   regrouped: VisitItem[];
   shared: AgendaItem[];
 };
@@ -68,21 +67,21 @@ const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row
 
 const visitsIn = (items: AgendaItem[]) => items.filter((item) => item.kind === "visit");
 
-function retimed<T extends Timed>(before: T[], after: T[]) {
+function retimed(before: TimedPlan[], after: TimedPlan[]) {
   const old = new Map(before.map((row) => [row.id, row.time]));
-  return after.filter(({ id, time }) => {
+  return after.filter(({ id, time, route }) => {
     const was = old.get(id);
     if (!was) return true;
     const sameMoment = was.start.instant === time.start.instant && was.end.instant === time.end.instant;
     const hours = (range: TimeRange) => JSON.stringify(clockFields(range));
-    return !sameMoment && (!!time.start.localZone || hours(was) !== hours(time));
+    return !sameMoment && (!!route || hours(was) !== hours(time));
   });
 }
 
 export function editQuestions(base: Trip, next: Trip, context: Context = {}): EditQuestion[] {
   const before = agendaItems(base);
   const planned = agendaItems(next);
-  const movedVisits = retimed(base.visits, next.visits);
+  const movedVisits = retimed(timedPlans(base), timedPlans(next));
   const edit: Edit = {
     ...context,
     base,
@@ -138,13 +137,13 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
 
 function bookingChanges({ base, planned, movedVisits }: Edit): BookingChange[] {
   return movedVisits.flatMap((visit) => {
-    const original = byId(base.visits, visit.id);
+    const original = byId(timedPlans(base), visit.id);
     if (!original) return [];
     const plan = byId(visitsIn(planned), visit.id)!;
     return original.bookings.map((booking) => ({
       name: visit.route
         ? commitmentName(plan)
-        : (byId(base.activities, booking.activityId)?.name ?? plan.title),
+        : (base.activities.find((a) => a.id === booking.activityId)?.name ?? plan.title),
       reservation: booking.ticketTime ?? original.time,
       plan,
     }));
@@ -161,8 +160,7 @@ function stayQuestions({ base, next, before, planned, labels }: Edit): EditQuest
     if (
       reservationKept &&
       sameDates(stay, after) &&
-      stay.activityId === after.activityId &&
-      !!stay.comparing === !!after.comparing &&
+      stay.primaryActivityId === after.primaryActivityId &&
       samePeople(stay.travelerIds ?? [], after.travelerIds ?? [])
     )
       return [];
@@ -199,7 +197,7 @@ function attendanceQuestions({ base, next, regrouped, shared, labels, selfId }: 
       for (const b of stay.bookings)
         bookings.push(byId(next.activities, b.activityId)!.name + " · " + formatDate(stay.checkIn));
     for (const leg of next.journeys.flatMap((j) => j.legs))
-      if (leg.pending?.booking && !leg.travelerIds)
+      if (leg.pending && leg.booking && !leg.travelerIds)
         bookings.push(transportLeg(next, leg).label + " · " + formatDate(leg.pending.date));
   }
   return bookings.length ? [{ kind: "attendance", bookings }] : [];

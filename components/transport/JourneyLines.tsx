@@ -83,7 +83,7 @@ function localHours(start: LegDraft["start"], end: LegDraft["end"]) {
   return at(start) + " – " + at(end);
 }
 const days = (start: string, end: string) => longDate(start) + (end === start ? "" : " – " + longDate(end));
-const isWalk = (l: LegDraft) => l.mode.subcategory === "Walking";
+const isWalk = (l: LegDraft) => l.mode.type === "Walking";
 
 function clocks(l: LegDraft, { time }: LegCheck) {
   return { start: l.start, end: isWalk(l) && time ? localEndpoint(time.end) : l.end };
@@ -231,7 +231,7 @@ function PartList({
       {legs.map((l, i) => {
         const { time, connection } = checks[i]!;
         const { start, end } = clocks(l, checks[i]!);
-        const flights = [legs[i - 1], l].every((leg) => leg?.mode.subcategory === "Flight");
+        const flights = [legs[i - 1], l].every((leg) => leg?.mode.type === "Flight");
         return (
           <li key={l.id}>
             {connection && (
@@ -240,7 +240,7 @@ function PartList({
               </small>
             )}
             <button type="button" className="detail-entry" onClick={() => open(l.id)}>
-              <ItemIcon kind="transport" subcategory={l.mode.subcategory} size={16} />
+              <ItemIcon kind="transport" subcategory={l.mode.type} size={16} />
               <strong>{routeName(l) || l.mode.name}</strong>
               <span>
                 {time ? hours(start, end) : "Times pending"}
@@ -296,11 +296,7 @@ function RouteLine({ form, one, ...props }: LineProps) {
       {...opens(props, "route")}
       end={
         from && (
-          <Directions
-            icon
-            className="icon"
-            name={from + (one.mode.subcategory === "Flight" ? " airport" : "")}
-          />
+          <Directions icon className="icon" name={from + (one.mode.type === "Flight" ? " airport" : "")} />
         )
       }
     >
@@ -310,7 +306,7 @@ function RouteLine({ form, one, ...props }: LineProps) {
 }
 
 function KindLine({ form, one, ...props }: LineProps) {
-  const type = one.mode.subcategory;
+  const type = one.mode.type;
   return (
     <DetailLine
       label="Kind of transport"

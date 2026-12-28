@@ -1,4 +1,4 @@
-import { type HotelStay, type StayOption, stayOptions } from "../model";
+import { type HotelStay, type StayOption } from "../model";
 
 type Booking = HotelStay["bookings"][number];
 export type HotelChange = Partial<Omit<StayOption, "activityId">> & {
@@ -8,7 +8,7 @@ export type HotelChange = Partial<Omit<StayOption, "activityId">> & {
 export function changeHotel(stay: HotelStay, hotel: string, { booking, ...changes }: HotelChange): HotelStay {
   return {
     ...stay,
-    options: stayOptions(stay).map((o) => (o.activityId === hotel ? { ...o, ...changes } : o)),
+    options: stay.options.map((o) => (o.activityId === hotel ? { ...o, ...changes } : o)),
     bookings:
       booking === undefined
         ? stay.bookings
@@ -17,22 +17,21 @@ export function changeHotel(stay: HotelStay, hotel: string, { booking, ...change
 }
 
 export function compareWith(stay: HotelStay, hotel: string): HotelStay {
-  return { ...stay, options: [...stayOptions(stay), { activityId: hotel }] };
+  return { ...stay, options: [...stay.options, { activityId: hotel }] };
 }
 
 export function chooseHotel(stay: HotelStay, hotel?: string): HotelStay {
-  return {
-    ...stay,
-    activityId: hotel ?? stayOptions(stay)[0]!.activityId,
-    comparing: hotel ? undefined : true,
-  };
+  return { ...stay, primaryActivityId: hotel ?? null };
 }
 
 export function dropHotel(stay: HotelStay, hotel: string): HotelStay {
-  const options = stayOptions(stay).filter((o) => o.activityId !== hotel);
-  const chosen = !stay.comparing && stay.activityId !== hotel ? stay.activityId : undefined;
+  const options = stay.options.filter((o) => o.activityId !== hotel);
   return chooseHotel(
     { ...stay, options, bookings: stay.bookings.filter((b) => b.activityId !== hotel) },
-    options.length === 1 ? options[0]!.activityId : chosen,
+    options.length === 1
+      ? options[0]!.activityId
+      : stay.primaryActivityId === hotel
+        ? undefined
+        : (stay.primaryActivityId ?? undefined),
   );
 }

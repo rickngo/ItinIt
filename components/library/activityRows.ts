@@ -65,7 +65,8 @@ export const placementLabel = (visit: PlacedActivity) =>
   formatDate(visit.date, { month: "short", day: "numeric" }) + " · " + placementTime(visit);
 
 export function placedActivityIds(plan: PlacedActivity) {
-  return (plan.kind === "visit" && plan.options?.map((o) => o.id)) || [plan.activityId];
+  if (plan.kind === "visit" && plan.options) return plan.options.map((o) => o.id);
+  return plan.activityId ? [plan.activityId] : [];
 }
 
 export function isOption(plan: PlacedActivity) {

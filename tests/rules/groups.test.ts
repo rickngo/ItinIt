@@ -101,7 +101,7 @@ test("split move and copy cover all paths once, reject escaping visits, and keep
 
 test("booked transport and stays preserve original references, protect connections and omit tickets on copies", () => {
   const t = structuredClone(sampleTrip);
-  const mode = t.activities.find((a) => a.kind === "transport")!;
+  const mode = { name: "Train", type: "Train" };
   const connected = saveJourney(
     t,
     undefined,
@@ -176,7 +176,7 @@ test("bulk activity changes clear only explicit fields", () => {
     expect(a.subRegion).toBeUndefined();
   }
   expect(() => editActivities(t, ids, { duration: 0 })).toThrow(/whole minutes/);
-  expect(() => editActivities(t, [...ids, t.stays[0].activityId], { duration: 65 })).toThrow(
+  expect(() => editActivities(t, [...ids, t.stays[0].primaryActivityId!], { duration: 65 })).toThrow(
     /saved activities/,
   );
 });

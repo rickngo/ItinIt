@@ -5,7 +5,6 @@ import {
   formatDate,
   type HotelStay,
   localEndpoint,
-  stayOptions,
   stayStatus,
   staysFor,
   type Trip,
@@ -61,7 +60,7 @@ export function Accommodation({
   const nights = useMemo(() => coverage(trip, person), [trip, person]);
   const checkOuts = (day: string) =>
     staysFor(trip, person)
-      .filter((s) => !s.comparing && s.checkOut === day)
+      .filter((s) => !!s.primaryActivityId && s.checkOut === day)
       .map((s) => stayTitle(trip, s).title ?? "");
   const phone = usePhone();
   const strip = useRef<HTMLDivElement>(null);
@@ -90,7 +89,7 @@ export function Accommodation({
   const today = localEndpoint({ instant: new Date().toISOString(), zone: trip.timeZone }).date;
   const visible = new Set(nights.flatMap((n) => n.stays));
   const deadlines = [...visible].flatMap((s) =>
-    stayOptions(s).flatMap((o) => {
+    s.options.flatMap((o) => {
       if (!o.deadline || daysBetween(today, o.deadline) > 7 || o.deadline < today) return [];
       const hotel = trip.activities.find((a) => a.id === o.activityId)!;
       return (

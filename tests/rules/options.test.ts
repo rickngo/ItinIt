@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { agendaItems, type ItemDraft, stayOptions } from "../../lib/model";
+import { agendaItems, type ItemDraft } from "../../lib/model";
 import {
   addOption,
   applyItem,
@@ -85,5 +85,5 @@ test("a new reservation replaces only the one for the same hotel", () => {
   const renewed = changeHotel(both, "inn", { booking: { activityId: "inn", reference: "NEW" } });
   expect(renewed.bookings.map((b) => b.reference)).toEqual([undefined, "NEW"]);
   expect(changeHotel(both, "inn", { booking: null }).bookings).toEqual(stay.bookings);
-  expect(stayOptions(both)).toHaveLength(2);
+  expect(both.options).toHaveLength(2);
 });

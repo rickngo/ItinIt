@@ -1,4 +1,4 @@
-import { sameName, type SavedActivity, stayOptions, staysFor, type Trip } from "@/lib/model";
+import { sameName, type SavedActivity, staysFor, type Trip } from "@/lib/model";
 import { compare } from "./activityRows";
 import type { LibraryRow } from "./LibraryEntry";
 
@@ -34,7 +34,7 @@ export function libraryLists({
 }) {
   const everyStay = staysFor(trip, travelerId);
   const describe = (a: SavedActivity) => {
-    const stays = everyStay.filter((stay) => stayOptions(stay).some((o) => o.activityId === a.id));
+    const stays = everyStay.filter((stay) => stay.options.some((o) => o.activityId === a.id));
     const visited = trip.visits.some(({ plan }) =>
       plan.kind === "activity" ? plan.activityId === a.id : plan.candidateActivityIds.includes(a.id),
     );

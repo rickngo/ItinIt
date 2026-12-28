@@ -411,13 +411,11 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
   const row = (id: string) => newRow(trip, id);
   const range = (a: string, b: string) => makeRange("2027-04-08", a, b, trip.timeZone);
   trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map((name) => ({ ...row(name), name }));
-  trip.activities.push(
-    { ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "hotel" },
-    { ...trip.activities[0], ...row("air"), name: "Flight", kind: "transport", subcategory: "Flight" },
-  );
+  trip.activities.push({ ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "hotel" });
   trip.stays.push({
     ...row("bay"),
-    activityId: "inn",
+    options: [{ activityId: "inn" }],
+    primaryActivityId: "inn",
     checkIn: "2027-04-10",
     checkOut: "2027-04-15",
     bookings: [],

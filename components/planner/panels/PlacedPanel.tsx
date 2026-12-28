@@ -52,7 +52,7 @@ export function PlacedPanel({
   const option = options?.find((o) => o.id === opened);
   const title = option?.title ?? itemTitle(entry);
   const named = entry.kind !== "visit" || !entry.primaryOptionId || option;
-  const activity = options && !option ? undefined : edits.find(option?.id ?? entry.activityId);
+  const activity = options && !option ? undefined : edits.find(option?.id ?? entry.activityId!);
   const details = activity && savedDetails(trip, activity, edits);
 
   const change = (item: ItemDraft) =>

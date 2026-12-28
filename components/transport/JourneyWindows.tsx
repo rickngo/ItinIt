@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import type { Route, SavedActivity } from "@/lib/model";
+import type { Mode, Route, SavedMode } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EntryWindow } from "../ui/windows/EntryWindow";
 import { PeopleField } from "../ui/fields/PeopleField";
 import { changeMode } from "./changeMode";
 import type { LegField } from "./inspectLegs";
-import { hasSeat, type LegDraft, modeChoices, nextLeg } from "./journeyDraft";
+import { hasSeat, type LegDraft, modeChoices, modeKey, nextLeg, train } from "./journeyDraft";
 import { RouteFields, TimeFields } from "./LegFields";
 import ModeDialog from "./ModeDialog";
 import { nightChanges } from "./nightChanges";
@@ -89,31 +89,25 @@ function ModeField({
 }: {
   draft: LegDraftState;
   home?: Route;
-  manage: (mode?: SavedActivity) => void;
+  manage: (mode?: SavedMode) => void;
 }) {
   const { leg, trip, check, change } = draft;
-  const [known, setKnown] = useState({ trip, choices: modeChoices(trip) });
-  if (known.trip !== trip) setKnown({ trip, choices: modeChoices(trip) });
-  const all = (list: SavedActivity[]) =>
-    list.map((m) => (m.name === leg.mode.name && m.subcategory === leg.mode.subcategory ? leg.mode : m));
-  const presets = all(known.choices.presets);
-  const custom = all(known.choices.custom);
-  if (![...presets, ...custom].some((m) => m.id === leg.mode.id)) custom.push(leg.mode);
-  const options = (list: SavedActivity[]) =>
+  const { presets, custom } = modeChoices(trip);
+  const options = (list: Mode[]) =>
     list.map((m) => (
-      <option key={m.id} value={m.id}>
+      <option key={modeKey(m)} value={modeKey(m)}>
         {m.name}
       </option>
     ));
-  const own = custom.some((m) => m.id === leg.mode.id);
+  const own = trip.modes.find((m) => m.id === leg.mode.id);
   return (
     <>
       <label>
         Mode
         <select
-          value={leg.mode.id}
+          value={modeKey(leg.mode)}
           onChange={(e) => {
-            const mode = [...presets, ...custom].find((m) => m.id === e.target.value);
+            const mode = [...presets, ...custom].find((m) => modeKey(m) === e.target.value);
             if (!mode) return manage();
             change((now) => changeMode(now, mode, { trip, time: check.time, home }));
           }}
@@ -125,7 +119,7 @@ function ModeField({
       </label>
       {own && (
         <div className="mode-line">
-          <button type="button" className="activity-link" onClick={() => manage(leg.mode)}>
+          <button type="button" className="activity-link" onClick={() => manage(own)}>
             Edit mode
           </button>
           {leg.mode.notes && <small>{leg.mode.notes}</small>}
@@ -141,16 +135,15 @@ function ModeField({
 }
 
 function useModeDialog(draft: LegDraftState) {
-  const [managing, manage] = useState<{ mode?: SavedActivity }>();
+  const [managing, manage] = useState<{ mode?: SavedMode }>();
   return {
-    manage: (mode?: SavedActivity) => manage({ mode }),
+    manage: (mode?: SavedMode) => manage({ mode }),
     dialog: managing && (
       <ModeDialog
         mode={managing.mode}
         trip={draft.trip}
         close={() => manage(undefined)}
         save={async (mode, remove) => {
-          const train = modeChoices(draft.trip).presets.find((m) => m.name === "Train")!;
           await draft.saveMode(mode, remove, remove ? train : { ...mode, name: mode.name.trim() });
         }}
       />
@@ -162,9 +155,9 @@ export function KindWindow({ leg: id, home, ...props }: PartWindowProps & { home
   const draft = useLegDraft(props, id);
   const modes = useModeDialog(draft);
   const { leg, change } = draft;
-  const type = leg.mode.subcategory ?? "";
+  const type = leg.mode.type ?? "";
   const [before] = useState(leg);
-  const places = (type === "Flight") !== (before.mode.subcategory === "Flight");
+  const places = (type === "Flight") !== (before.mode.type === "Flight");
   return (
     <>
       <EntryWindow

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { defaultGuests, nightInfo } from "@/lib/accommodation";
-import { addDays, type HotelStay, newRow, stayOptions } from "@/lib/model";
+import { addDays, type HotelStay, newRow, leadHotel } from "@/lib/model";
 import { chooseHotel } from "@/lib/planning";
 import { type ActivityDetails, draftDetails } from "../library/activityDetails";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
@@ -18,19 +18,16 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     const first = stayCandidates?.[0] ?? initial.activityId;
     const stay: HotelStay = {
       ...newRow(trip, initial.id),
-      activityId: first ?? hotel.id,
+      options: (stayCandidates ?? [first ?? hotel.id]).map((activityId) => ({ activityId })),
+      primaryActivityId: stayCandidates ? null : (first ?? hotel.id),
       checkIn: initial.date!,
       checkOut: initial.endDate ?? addDays(initial.date!, 1),
       bookings: [],
-      ...(stayCandidates && {
-        options: stayCandidates.map((activityId) => ({ activityId })),
-        comparing: true,
-      }),
     };
     return { stay, added: first ? [] : [hotel] };
   });
   const [chosen, choose] = useState(false);
-  const { activityId } = plan.stay;
+  const activityId = leadHotel(plan.stay);
   const hours = plan.added.find((h) => h.id === activityId) ?? hotels.find((h) => h.id === activityId);
   const guests = chosen
     ? plan.stay.travelerIds
@@ -44,7 +41,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     setPlan(change);
     changed();
   };
-  const several = stayOptions(stay).length > 1;
+  const several = stay.options.length > 1;
   const unsaved = several ? undefined : plan.added[0];
   const query = unsaved?.title.trim().toLowerCase() ?? "";
   const called = query ? hotels.filter((hotel) => hotel.name.toLowerCase() === query) : [];
@@ -53,8 +50,8 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     const move = <T extends { activityId: string }>(row: T) => ({ ...row, activityId: id });
     return {
       ...stay,
-      activityId: id,
-      options: stay.options?.map(move),
+      primaryActivityId: id,
+      options: stay.options.map(move),
       bookings: stay.bookings.map(move),
     };
   }
@@ -86,7 +83,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     night: nightInfo(trip, initial.date!, trip.travelers.find((t) => t.id === travelerId)?.id),
     save: (next: StayPlan) => {
       if (next.stay.travelerIds !== stay.travelerIds) choose(true);
-      const comparing = !several && stayOptions(next.stay).length > 1;
+      const comparing = !several && next.stay.options.length > 1;
       update(() => ({ ...next, stay: comparing ? chooseHotel(next.stay) : next.stay }));
     },
     newDetails,

@@ -3,7 +3,7 @@
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { dateRange, nightsLabel, quoteAmounts, sameDates } from "@/lib/accommodation";
-import { areaLabel, formatDate, stayOptions } from "@/lib/model";
+import { areaLabel, formatDate } from "@/lib/model";
 import type { ActivityDetails } from "../library/activityDetails";
 import { policyLabel } from "../library/ActivityLines";
 import { scrollIntoView } from "../ui/hooks/drawn";
@@ -27,7 +27,7 @@ export function StayComparison({
   open: (id: string) => void;
   choose: (id?: string) => void;
 }) {
-  const chosen = stay.comparing ? undefined : stay.activityId;
+  const chosen = stay.primaryActivityId ?? undefined;
   const wide = useWide();
   if (!wide) return null;
   return createPortal(
@@ -41,7 +41,7 @@ export function StayComparison({
         )}
       </div>
       <div className="stay-options">
-        {stayOptions(stay).map(({ activityId, quote, deadline, notes }) => {
+        {stay.options.map(({ activityId, quote, deadline, notes }) => {
           const { title, region, subRegion, activityNotes, ...hotel } = detailsOf(activityId).values;
           const price = quote && quoteAmounts(quote, stay);
           const booking = stay.bookings.find((b) => b.activityId === activityId);

@@ -66,24 +66,12 @@ function visit(day: string, start: string, end: string, place: Place, booked = f
   return entry;
 }
 
-const train: SavedActivity = {
-  ...row("activity-train"),
-  name: "Train",
-  kind: "transport",
-  subcategory: "Train",
-};
-
 function ride(day: string, start: string, end: string, route: Route) {
   const id = nextId();
-  const time = at(day, start, end);
-  sampleTrip.visits.push({
-    ...row(id),
-    plan: { kind: "activity", activityId: train.id },
-    route,
-    time: { ...time, start: { ...time.start, localZone: time.start.zone } },
-    bookings: [],
+  sampleTrip.journeys.push({
+    ...row("journey-" + id),
+    legs: [{ id, type: "Train", route, time: at(day, start, end) }],
   });
-  sampleTrip.journeys.push({ ...row("journey-" + id), legs: [{ id }] });
 }
 
 visit("2027-04-05", "08:00", "09:00", [
@@ -181,7 +169,8 @@ ride("2027-04-10", "10:30", "12:00", { from: "Kyoto Station", to: "Kansai Airpor
 const hotel = save(["Hana House", "hotel", "Guesthouse", "Higashiyama", "Kyoto", "Higashiyama"]);
 sampleTrip.stays.push({
   ...row(hotel.id),
-  activityId: hotel.activityId,
+  options: [{ activityId: hotel.activityId }],
+  primaryActivityId: hotel.activityId,
   bookings: [{ activityId: hotel.activityId }],
   notes: "",
   checkIn: "2027-04-05",
@@ -280,5 +269,3 @@ export function newSampleTrip(you: { id: string; name: string }): Trip {
   const copy = decodeTrip(JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId())));
   return withCompany(copy, you);
 }
-
-sampleTrip.activities.push(train);

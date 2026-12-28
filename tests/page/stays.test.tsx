@@ -330,15 +330,13 @@ test("each traveler sees their own hotel and missing nights, and can say a night
 
 test("a night in transit can be overruled and restored, and gives way to a hotel", async () => {
   const t = structuredClone(bare);
-  const train = t.activities.find((a) => a.kind === "transport")!;
-  t.visits.push({
-    ...newRow(t, "night-train"),
+  const leg = {
+    id: "night-train",
+    type: "Train" as const,
     time: makeRange(day, "23:00", "06:00", t.timeZone),
     route: { from: "Kyoto", to: "Osaka" },
-    plan: { kind: "activity", activityId: train.id },
-    bookings: [],
-  });
-  t.journeys.push({ ...newRow(t), legs: [{ id: "night-train" }] });
+  };
+  t.journeys.push({ ...newRow(t), legs: [leg] });
   await start(t);
   await says(() => night(), /In transit/);
   await says(next, /Apr 6/);
@@ -402,10 +400,14 @@ test("a cancellation deadline is flagged from seven days ahead", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-21T07:00:00Z") });
   const t = structuredClone(sampleTrip);
   const [stay] = t.stays;
-  const other = { ...t.activities.find((a) => a.id === stay.activityId)!, ...newRow(t), name: "Terrace" };
+  const other = {
+    ...t.activities.find((a) => a.id === stay.primaryActivityId)!,
+    ...newRow(t),
+    name: "Terrace",
+  };
   t.activities.push(other);
   stay.options = [
-    { activityId: stay.activityId, deadline: "2027-03-28" },
+    { activityId: stay.primaryActivityId!, deadline: "2027-03-28" },
     { activityId: other.id, deadline: "2027-03-29" },
   ];
   await start(t);
@@ -418,7 +420,7 @@ test("a cancellation deadline is flagged from seven days ahead", async () => {
 
 test("two reservations at one hotel stay separate, from every place that opens them", async () => {
   const t = { ...structuredClone(bare), endDate: addDays(day, 13) };
-  const { activityId } = sampleTrip.stays[0];
+  const activityId = sampleTrip.stays[0].primaryActivityId!;
   for (const [from, to, reference, amount] of [
     [1, 5, "EARLY", 40000],
     [5, 9, "LATE", 80000],
@@ -428,7 +430,7 @@ test("two reservations at one hotel stay separate, from every place that opens t
     t.stays.push({
       ...newRow(t),
       ...dates,
-      activityId,
+      primaryActivityId: activityId,
       bookings: [{ activityId, reference, reserved: dates }],
       options: [{ activityId, deadline: addDays(day, from - 1), quote }],
     });
@@ -551,7 +553,8 @@ test("two stays on the same nights are both shown, and the last night can be boo
   t.activities.push(second);
   t.stays.push({
     ...newRow(t),
-    activityId: second.id,
+    options: [{ activityId: second.id }],
+    primaryActivityId: second.id,
     checkIn: addDays(day, 3),
     checkOut: addDays(t.endDate, 1),
     bookings: [{ activityId: second.id, reference: "GARDEN" }],
@@ -601,6 +604,6 @@ test("a hotel leaves the comparison, and the one that is left is where the stay 
   await click("Remove from comparison", await panel());
   await button("Compare hotels", await panel());
   expect((await read()).stays).toMatchObject([
-    { activityId: sampleTrip.stays[0].activityId, bookings: sampleTrip.stays[0].bookings },
+    { primaryActivityId: sampleTrip.stays[0].primaryActivityId, bookings: sampleTrip.stays[0].bookings },
   ]);
 });
