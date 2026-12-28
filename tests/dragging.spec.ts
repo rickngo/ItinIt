@@ -459,7 +459,7 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
     {
       ...apart,
       splits: [],
-      visits: apart.visits.map((v) =>
+      visits: apart.visits.map(({ pathId: _, ...v }) =>
         v.parentId === "explore-gion" ? { ...v, time: { ...v.time, end: time.end } } : v,
       ),
     },

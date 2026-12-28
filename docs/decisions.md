@@ -118,6 +118,8 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **The app is stable before friends are invited.** There is no trial with one friend first.
 - **The free Supabase plan for now.** Accepted risks: a project pauses after a week without activity, and Supabase makes no backups.
 - **Google's sign-in screen names the Supabase address.** Changing that needs a custom domain. Tell friends to expect it.
+- **Each kind of record has its own table,** with a column for each detail and no blocks of mixed data, so that the database itself guards values and links. A shared table with blocks was less code, but that is no reason to keep it.
+- **An app from before a change to saved trips has to reload.** Otherwise it could save a trip without the new details.
 - **Keep the built-in date polyfill.** Swapping it was considered and turned down.
 - **Browser tests only where a browser is needed,** and every test proves a line in the [requirements](test-requirements.md).
 - **Tests run in Chrome.** Safari’s engine is checked now and then instead of on every push, because it takes too much time.

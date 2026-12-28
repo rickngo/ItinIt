@@ -122,6 +122,7 @@ test("the database refuses what the app would not open", async () => {
     ["no home time zone", { timeZone: undefined }],
     ["a visit in an unknown time zone", zone("Mars/Base")],
     ["a time zone that only the database knows", zone("ABC3")],
+    ["a time zone that is only an offset", zone("+05:30")],
     [
       "the same option twice",
       visit({

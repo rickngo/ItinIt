@@ -45,7 +45,7 @@ export function visitPath(trip: Trip, { pathId }: Pick<TimedVisit, "pathId">) {
   return pathId ? trip.splits.flatMap((s) => s.paths).find((p) => p.id === pathId) : undefined;
 }
 
-export const everyone = (trip: Trip) => trip.travelers.map((t) => t.id);
+const everyone = (trip: Trip) => trip.travelers.map((t) => t.id);
 
 export const passengers = (trip: Trip, leg: JourneyLeg) => leg.travelerIds ?? everyone(trip);
 

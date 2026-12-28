@@ -180,6 +180,7 @@ const knownZones = new Set<string>();
 
 const zone = text.refine((s) => {
   if (knownZones.has(s)) return true;
+  if (!/^[a-z]/i.test(s)) return false;
   try {
     new Intl.DateTimeFormat("en", { timeZone: s });
     knownZones.add(s);
@@ -189,7 +190,7 @@ const zone = text.refine((s) => {
   }
 }, "Unknown time zone");
 
-const row = z.object({ id, tripId: id, revision: z.number().int().positive() });
+const row = z.object({ id, tripId: id, revision: z.int32().positive() });
 
 const named = row.extend({ name: text.trim().min(1) });
 
@@ -221,7 +222,7 @@ const activity = row.extend({
 const idea = row.extend({
   notes: text.optional(),
   activityId: id,
-  order: z.number().int(),
+  order: z.int32(),
   placement: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("day"), date }),
     z.object({ kind: z.literal("parent"), parentId: id }),
@@ -278,7 +279,7 @@ const leg = z
     zoneAssumed: z.literal(true).optional(),
     service: text.optional(),
     seat: text.optional(),
-    duration: z.number().int().positive().optional(),
+    duration: z.int32().positive().optional(),
     notes: text.optional(),
     booking: booking.pick({ reference: true, ticketTime: true }).optional(),
     reservedRoute: route.optional(),
@@ -315,7 +316,7 @@ const stayOption = z.object({
   activityId: id,
   quote: z
     .object({
-      amount: z.number().nonnegative(),
+      amount: z.number().nonnegative().lt(1e12),
       basis: z.enum(["nightly", "total"]),
       currency: text.regex(/^[A-Z]{3}$/),
       fees: z.enum(["included", "extra", "unknown"]),

@@ -2,7 +2,7 @@ begin;
 
 -- Trip format 3, with a table for each kind of record. The app before it can neither open nor save a
 -- trip after this, and the app after it can't save one before this, so apply it right before that app
--- goes live.
+-- goes live. The next migration drops where trips were stored before.
 
 create temporary table old_trips on commit drop as
   select t.id,itinit_private.document(t) doc from itinit_private.trips t;
@@ -14,11 +14,12 @@ language sql immutable set search_path='' as $$
 $$;
 
 -- An unknown name raises an error by itself. Postgres also takes abbreviations with an offset, such
--- as ABC3, of which browsers know only GMT0, GMT+0 and GMT-0.
+-- as ABC3, of which browsers know only GMT0, GMT+0 and GMT-0, and offsets, which it reads the other
+-- way around.
 create function itinit_private.is_zone(zone text) returns boolean
 language plpgsql immutable set search_path='' as $$
 begin
-  if zone='' or zone ~ '^[^/]*[<>,:]' or (zone ~ '^[A-Za-z]+[+-]?[0-9]+$' and zone !~* '^GMT[+-]?0$') then
+  if zone !~ '^[A-Za-z]' or zone ~ '^[^/]*[<>,:]' or (zone ~ '^[A-Za-z]+[+-]?[0-9]+$' and zone !~* '^GMT[+-]?0$') then
     return false; end if;
   perform timestamptz '2000-01-01 00:00Z' at time zone zone;
   return true;
@@ -228,7 +229,7 @@ create table itinit_private.stay_options (
   activity_id text not null,
   position integer not null,
   deadline itinit_private.day,
-  link text check (link ~* '^https?://[^][:space:]/?#@:%<>^|\\[]+(:[0-9]{1,4})?([/?#]|$)'),
+  link text check (link ~* '^https?://[^][:space:]/?#@:%<>^|\\[]+(:[0-5]?[0-9]{1,4})?([/?#]|$)'),
   notes text,
   quote_amount numeric check (quote_amount>=0 and quote_amount<1e12),
   quote_currency text check (quote_currency ~ '^[A-Z]{3}$'),
@@ -499,15 +500,13 @@ $$;
 create function itinit_private.write_rows(target text,trip_key text,rows jsonb) returns void
 language plpgsql set search_path='' as $$
 declare
-  same_key text;
   keys text;
   changes text;
   written integer;
 begin
-  select string_agg(format('old.%1$I=new.%1$I',attname),' and ') filter (where in_key),
-      string_agg(quote_ident(attname),',') filter (where in_key),
+  select string_agg(quote_ident(attname),',') filter (where in_key),
       string_agg(format('%1$I=excluded.%1$I',attname),',') filter (where not in_key)
-    into same_key,keys,changes
+    into keys,changes
     from pg_catalog.pg_index i join pg_catalog.pg_attribute a on a.attrelid=i.indrelid and a.attnum>0,
       lateral (select a.attnum=any(i.indkey) in_key) k
     where i.indisprimary and i.indrelid=format('itinit_private.%I',target)::regclass;
@@ -516,12 +515,12 @@ begin
       select n.* from itinit_private.list($2) r,
         jsonb_populate_record(null::itinit_private.%1$I,r || jsonb_build_object('trip_id',$1)) n
     ), gone as (
-      delete from itinit_private.%1$I old
-        where trip_id=$1 and not exists(select from new where %2$s)
+      delete from itinit_private.%1$I where trip_id=$1 and (%2$s) not in (select %2$s from new)
     )
-    insert into itinit_private.%1$I as old select * from new
-      on conflict (%3$s) do update set %4$s where (old.*) is distinct from (excluded.*)
-  $sql$,target,same_key,keys,changes) using trip_key,rows;
+    insert into itinit_private.%1$I
+      select * from new except select * from itinit_private.%1$I where trip_id=$1
+      on conflict (%2$s) do update set %3$s
+  $sql$,target,keys,changes) using trip_key,rows;
   execute format('select count(*) from itinit_private.%I where trip_id=$1',target) into written using trip_key;
   if written<>(select count(*) from itinit_private.list(rows)) then
     raise exception 'Duplicate record identity' using errcode='22023'; end if;
@@ -1247,7 +1246,7 @@ drop function pg_temp.third_format(jsonb);
 
 alter table itinit_private.trips alter column title set not null,alter column destination set not null,
   alter column start_date set not null,alter column end_date set not null,alter column time_zone set not null,
-  drop column document;
+  alter column document drop not null;
 
 -- Hearts were for activities only, and an account is linked to a traveler of the trip.
 delete from itinit_private.activity_interests i where not exists(
@@ -1258,17 +1257,6 @@ delete from itinit_private.traveler_links l where not exists(
   select from itinit_private.travelers r where r.trip_id=l.trip_id and r.id=l.traveler_id);
 alter table itinit_private.traveler_links
   add foreign key (trip_id,traveler_id) references itinit_private.travelers deferrable;
-
-drop table itinit_private.agenda_records;
-drop function itinit_private.trip_fields(jsonb),itinit_private.write_records(jsonb),
-  itinit_private.add_traveler(jsonb,uuid,text),itinit_private.has_booking(jsonb,text),
-  itinit_private.check_trip(jsonb),itinit_private.check_records(jsonb),itinit_private.check_activities(jsonb),
-  itinit_private.check_visits(jsonb),itinit_private.check_zones(jsonb),itinit_private.check_zone(text),
-  itinit_private.check_visit_days(jsonb),itinit_private.check_splits(jsonb),
-  itinit_private.check_attendance(jsonb,jsonb,text[]),itinit_private.check_parents(jsonb),
-  itinit_private.check_stays(jsonb),itinit_private.check_journeys(jsonb),itinit_private.check_transport(jsonb),
-  itinit_private.names_travelers(jsonb,jsonb),itinit_private.pending_arrival(jsonb,timestamptz),
-  itinit_private.local_day(jsonb,text);
 
 revoke all on all functions in schema itinit_private from public,anon,authenticated;
 
