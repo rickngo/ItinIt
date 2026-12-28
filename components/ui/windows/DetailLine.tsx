@@ -78,6 +78,7 @@ export function DetailLine({
   title,
   text,
   warning,
+  prompt,
   end,
   expanded,
   disabled,
@@ -89,6 +90,7 @@ export function DetailLine({
   title?: string;
   text?: string;
   warning?: string;
+  prompt?: string;
   end?: ReactNode;
   expanded: boolean;
   disabled?: boolean;
@@ -99,7 +101,7 @@ export function DetailLine({
   const value = [title, text, warning].filter(Boolean).join(", ");
   const marks = useSavedMark(value, expanded);
   return (
-    <div className="detail-line" style={anchor} data-two={!!title && !!text}>
+    <div className="detail-line" style={anchor} data-two={!!prompt || (!!title && !!text)}>
       <span key={marks} className="detail-icon">
         {icon}
         {marks > 0 && <Check className="detail-saved" size={16} aria-hidden="true" />}
@@ -108,15 +110,17 @@ export function DetailLine({
         type="button"
         className="detail-box"
         aria-label={value ? label + ": " + value : "Add " + label.toLowerCase()}
+        aria-description={prompt}
         aria-haspopup="dialog"
         aria-expanded={expanded}
         disabled={disabled}
         onClick={pressed(onOpen)}
       >
         {title && <strong>{title}</strong>}
-        {text && <span>{text}</span>}
+        {text && <span>{[text, prompt].filter(Boolean).join(" · ")}</span>}
         {warning && <span className="booking-warning">{warning}</span>}
         {!value && <span className="detail-empty">Add {label.toLowerCase()}</span>}
+        {!text && prompt && <span className="detail-prompt">{prompt}</span>}
       </button>
       {end && <span className="detail-end">{end}</span>}
       {children}

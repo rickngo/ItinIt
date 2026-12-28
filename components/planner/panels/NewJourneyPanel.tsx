@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/model";
 import { NameHeading } from "../../library/NameHeading";
 import { inspectLegs, type LegCheck } from "../../transport/inspectLegs";
 import { JourneyLines } from "../../transport/JourneyLines";
-import { homeRoute, journeyName, type LegDraft, newLeg, routeName } from "../../transport/journeyDraft";
+import { journeyName, type LegDraft, newLeg, routeName } from "../../transport/journeyDraft";
 import { windowFor } from "../../transport/JourneyWindows";
 import type { JourneyWindowName } from "../../transport/useLegDraft";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
@@ -13,7 +13,7 @@ import { DraftPanel, type DraftPanelProps, useDraftSave, useFirstField } from ".
 
 export function NewJourneyPanel(props: DraftPanelProps) {
   const { planner, editor } = props;
-  const { account, colors, keepMode, panels, saveNewJourney } = planner;
+  const { colors, keepMode, panels, saveNewJourney } = planner;
   const { base, travelerId: person } = editor;
   const [legs, setLegs] = useState(() => editor.journey?.legs ?? [newLeg(editor)]);
   const [part, openPart] = useState(editor.journey?.part);
@@ -71,7 +71,6 @@ export function NewJourneyPanel(props: DraftPanelProps) {
         part={one?.id}
         person={person}
         placed={false}
-        home={homeRoute(base, account.settings.homeAirport, person)}
         window={window}
         wrong={wrong}
         disabled={busy}

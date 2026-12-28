@@ -321,7 +321,7 @@ test("a draft survives another theme, and is saved with everything typed", async
   const profile = await dialog("Profile");
   await select("Theme", (await themes(profile)).at(-1)!, profile);
   await click("Dark", profile);
-  await click("Close dialog", profile);
+  await click("Save changes", profile);
   await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
   await says(() => line("Notes"), "Bring cash");
   await click("Close panel");

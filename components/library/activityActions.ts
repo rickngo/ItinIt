@@ -1,5 +1,6 @@
 import type { SavedActivity } from "@/lib/model";
 import type { Selection } from "../selection/selection";
+import type { AreaPart } from "./areaPrompt";
 import type { ActivityEdits } from "./useActivityEdits";
 
 export type ActivityActions = {
@@ -7,5 +8,6 @@ export type ActivityActions = {
   edits: ActivityEdits;
   selected?: string;
   details: (id: string, visits?: boolean) => void;
+  fill: (id: string, part: AreaPart) => void;
   schedule: (activity: SavedActivity) => void;
 };

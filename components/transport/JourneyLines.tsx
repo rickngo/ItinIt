@@ -18,7 +18,6 @@ import {
   formatDate,
   formatTime,
   localEndpoint,
-  type Route,
   samePeople,
   transportLeg,
   travelerNames,
@@ -58,7 +57,6 @@ export type JourneyLinesProps = {
   part?: string;
   person?: string;
   placed: boolean;
-  home?: Route;
   window: OpenWindow<JourneyWindowName>;
   unsaved?: { legs: LegDraft[]; base: Trip };
   wrong?: LegCheck;
@@ -320,7 +318,7 @@ function KindLine({ form, one, ...props }: LineProps) {
         .join(" · ")}
       {...opens(props, "kind")}
     >
-      {props.window.name === "kind" && <KindWindow {...form} leg={one.id} home={props.home} />}
+      {props.window.name === "kind" && <KindWindow {...form} leg={one.id} />}
     </DetailLine>
   );
 }

@@ -5,22 +5,17 @@ import {
   act,
   card,
   button,
-  change,
   click,
   closed,
   copyTrip,
   dialog,
-  done,
   field,
   fill,
   gone,
   hear,
   intercept,
   load,
-  noWindow,
   open,
-  moreDetails,
-  openLine,
   person,
   reload,
   saved,
@@ -183,40 +178,13 @@ test("somebody without trips can change their profile", async () => {
   expect((await rpc(person.n, "account_name")).name).toBe("Sam");
 });
 
-test("the home airport starts new flights, but never replaces something typed", async () => {
-  await open();
-  const airport = /^Home airport/;
-  await click("Profile");
-  await fill(airport, "yv");
-  await click("Save changes");
-  await says(alert, "three-letter airport code");
-  await fill(airport, "yvr");
-  await click("Save changes");
-  await closed();
-  await reload();
-  await click("Add transport");
-  await moreDetails();
-  await openLine("Kind of transport");
-  await select("Mode", "Flight");
-  expect((await field("From airport")).value).toBe("YVR");
-  await select("Mode", "Train");
-  await done();
-  await noWindow();
-  await button("Add from and to");
-  await change("From and to", { From: "Kyoto" });
-  await noWindow();
-  await openLine("Kind of transport");
-  await select("Mode", "Flight");
-  expect((await field("From airport")).value).toBe("Kyoto");
-});
-
-test("the look is saved with the account, and the last of several quick choices is kept", async () => {
+test("the look is saved with the account", async () => {
   await open();
   await click("Profile");
   await select("Theme", "Rosewood");
-  for (const mode of ["Dark", "Light", "Dark", "Light", "Dark"]) await click(mode);
-  await waitFor(async () => expect(await settings()).toMatchObject({ design: "rosewood", dark: true }));
-  await hear();
+  await click("Dark");
+  await click("Save changes");
+  await closed();
   expect(await settings()).toMatchObject({ design: "rosewood", dark: true });
   for (const key of kept()) localStorage.removeItem(key);
   await load();

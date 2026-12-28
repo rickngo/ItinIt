@@ -266,6 +266,12 @@
   color: var(--ink);
   padding-right: 8px;
 }
+.hotel-results .area-prompt {
+  min-height: 36px;
+  margin-left: -6px;
+  color: var(--muted);
+  font-weight: inherit;
+}
 .hotel-reservations > div {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 4px 0;

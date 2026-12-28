@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { act, click, dialog, fill, open, reload, screen, select, waitFor } from "./app";
+import { act, click, closed, dialog, fill, open, reload, screen, select, waitFor } from "./app";
 
 test.each(["dark", "light"])("a new device that is %s starts that way", async (mode) => {
   const real = window.matchMedia;
@@ -43,13 +43,26 @@ test("light or dark follows the device until somebody chooses, also after choosi
   expect(dataset.theme).toBe("dark");
   await click("Profile");
   await select("Theme", "Rosewood");
+  await click("Save changes");
+  await closed();
   await reload();
   expect(dataset).toMatchObject({ design: "rosewood", theme: "dark" });
   turn(false);
   expect(dataset.theme).toBe("light");
   await click("Profile");
   await click("Dark");
+  await click("Save changes");
+  await closed();
   await reload();
   turn(false);
   expect(dataset.theme).toBe("dark");
+});
+
+test("choosing the look the device already has keeps it when the device changes", async () => {
+  await open();
+  await click("Profile");
+  await click("Light");
+  await click("Save changes");
+  await closed();
+  expect(localStorage.getItem("itinit.color-mode")).toBe("light");
 });

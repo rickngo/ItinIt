@@ -1,4 +1,12 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { type Design, designs } from "@/lib/accountSettings";
 import type { Account } from "@/lib/cloud";
 import { useListener } from "../../ui/hooks/useListener";
@@ -35,6 +43,7 @@ const never = () => () => {};
 
 export function useAppearance(account: Account | null) {
   const [chosen, setValue] = useState<Preferences>();
+  const [previewed, setPreviewed] = useState<Partial<Preferences>>({});
   // The server can't read this device, so the first render uses the defaults.
   const onDevice = useSyncExternalStore(
     never,
@@ -43,20 +52,21 @@ export function useAppearance(account: Account | null) {
   );
   const value = useMemo(() => chosen ?? (onDevice ? readAppearance() : initial), [chosen, onDevice]);
   const deviceDark = useDarkDevice();
-  const dark = value.dark ?? deviceDark;
-  const [unsaved, setUnsaved] = useState(false);
+  const shown = { ...value, ...previewed };
+  const dark = shown.dark ?? deviceDark;
+  const { design } = shown;
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = dark ? "dark" : "light";
-    root.dataset.design = value.design;
+    root.dataset.design = design;
     return () => {
       delete root.dataset.theme;
       delete root.dataset.design;
     };
-  }, [value.design, dark]);
+  }, [design, dark]);
 
   useListener("window", "storage", (e) => {
-    if (!unsaved && (e.key === null || Object.values(keys).includes(e.key))) setValue(readAppearance());
+    if (e.key === null || Object.values(keys).includes(e.key)) setValue(readAppearance());
   });
 
   const [adopted, setAdopted] = useState<string>();
@@ -65,16 +75,29 @@ export function useAppearance(account: Account | null) {
     setAdopted(account.id);
     setValue({ design, dark, illustration });
   }
-  const keep = useEffectEvent(() => void keepOnDevice(value));
+  const keepAdopted = useEffectEvent(() => void keepOnDevice(value));
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Signing in finishes on the server, not in an event of this page.
-    if (adopted) keep();
+    if (adopted) keepAdopted();
   }, [adopted]);
 
-  function change(update: Partial<Preferences>) {
-    const next = { ...value, ...update };
-    setValue(next);
-    setUnsaved(!keepOnDevice(next));
-  }
-  return { ...value, dark, chosen: value, unsaved, change };
+  const changed =
+    design !== value.design || shown.dark !== value.dark || shown.illustration !== value.illustration;
+  return {
+    ...shown,
+    dark,
+    changed,
+    preferences: shown,
+    preview: (update: Partial<Preferences>) => setPreviewed((now) => ({ ...now, ...update })),
+    discard: useCallback(() => setPreviewed({}), []),
+    keep: () => {
+      setValue(shown);
+      setPreviewed({});
+      keepOnDevice(shown);
+    },
+  };
+}
+
+export function usePreview({ discard }: Pick<ReturnType<typeof useAppearance>, "discard">) {
+  useEffect(() => discard, [discard]);
 }

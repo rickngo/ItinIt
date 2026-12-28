@@ -10,6 +10,7 @@ import { ItemIcon } from "../ui/marks/ItemIcon";
 import { iconLabel } from "../ui/items";
 import type { ActivityActions } from "./activityActions";
 import { ActivityField } from "./ActivityFields";
+import { areaPrompts, missingArea } from "./areaPrompt";
 import { InterestButton } from "./ActivityInterest";
 import {
   type ActivityGroup,
@@ -70,7 +71,10 @@ export function CollectionRow({
   function start(field: Field) {
     setEditing({ id: a.id, field, original: edits.values(a)[field] });
   }
+  const missing = missingArea(row.region, row.subRegion);
   function inline(field: Field, value?: string) {
+    const area = field === "region" || field === "subRegion";
+    const prompt = area ? (field === missing ? areaPrompts[field] : "") : "—";
     return editingField === field ? (
       <span
         className="editing-cell"
@@ -98,9 +102,10 @@ export function CollectionRow({
         disabled={field === "subRegion" && !edits.values(a).region}
         aria-label={"Edit " + labels[field].toLowerCase() + " for " + a.name}
         aria-description={value || "Empty"}
+        data-prompt={(area && !value) || undefined}
         onClick={() => start(field)}
       >
-        {value || "—"}
+        {value || prompt}
       </button>
     );
   }
@@ -174,8 +179,8 @@ export function CollectionRow({
     ),
     region: (
       <div className="location-cell">
-        {groupedBy !== "region" && inline("region", row.region)}
-        {groupedBy !== "subRegion" && inline("subRegion", row.subRegion)}
+        {(groupedBy !== "region" || !row.region) && inline("region", row.region)}
+        {(groupedBy !== "subRegion" || !row.subRegion) && inline("subRegion", row.subRegion)}
       </div>
     ),
     category: (

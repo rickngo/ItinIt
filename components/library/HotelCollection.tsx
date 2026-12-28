@@ -8,6 +8,7 @@ import { useScoped } from "../ui/hooks/useScoped";
 import { useStored } from "../ui/hooks/useStored";
 import { compare } from "./activityRows";
 import { HotelLine } from "./HotelRow";
+import type { AreaPart } from "./areaPrompt";
 import { type HotelOrder, hotelOrders, type HotelRow, sortHotels } from "./hotelRows";
 
 const nothing = new Set<string>();
@@ -31,6 +32,7 @@ export function HotelCollection({
   sort,
   create,
   onEdit,
+  onFill,
   onAdd,
   onOpen,
   onCompare,
@@ -51,6 +53,7 @@ export function HotelCollection({
   sort: (order: HotelOrder, descending: boolean) => void;
   create: () => void;
   onEdit: (id: string) => void;
+  onFill: (id: string, part: AreaPart) => void;
   onAdd: (id: string) => void;
   onOpen: (id: string, property: string) => void;
   onCompare: (ids: string[]) => void;
@@ -195,6 +198,7 @@ export function HotelCollection({
                           pick(checked ? selected.filter((other) => other !== id) : [...selected, id])
                         }
                         edit={onEdit}
+                        fill={onFill}
                         add={onAdd}
                         open={onOpen}
                       />

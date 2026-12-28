@@ -9,6 +9,7 @@ import { useOpenWindow } from "../ui/windows/DetailLine";
 import type { ActivityActions } from "./activityActions";
 import { savedDetails } from "./activityDetails";
 import { type ActivityWindow, HotelLines, windowOf } from "./ActivityLines";
+import type { AreaPart } from "./areaPrompt";
 import { useSavedFocus } from "./useSavedFocus";
 import { SavedPanelFrame } from "./SavedPanelFrame";
 
@@ -20,7 +21,7 @@ export type SavedPanelProps = {
   busy: boolean;
   colors: Palette;
   focusVisits: boolean;
-  focusField?: "name" | "error";
+  focusField?: "name" | "error" | AreaPart;
   close: () => void;
   remove: () => Promise<void>;
   edit: (entry: AgendaItem) => void;
@@ -46,7 +47,8 @@ export function HotelPanel({
   const { id } = activity;
   const details = savedDetails(trip, activity, edits);
   const invalid = focusField === "error" ? edits.draft(id)?.invalid : undefined;
-  const window = useOpenWindow<ActivityWindow | "notes" | "times">(windowOf(invalid));
+  const part = focusField === "region" || focusField === "subRegion" ? focusField : undefined;
+  const window = useOpenWindow<ActivityWindow | "notes" | "times">(windowOf(invalid ?? part));
   const stays = trip.stays
     .filter((s) => s.options.some((o) => o.activityId === id))
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
@@ -84,7 +86,7 @@ export function HotelPanel({
           })}
         </ul>
       )}
-      <HotelLines details={details} window={window} disabled={busy} />
+      <HotelLines details={details} window={window} disabled={busy} first={part} />
     </SavedPanelFrame>
   );
 }

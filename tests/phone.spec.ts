@@ -104,6 +104,18 @@ test("a window that opens with its sheet sits below its line", async ({ page }) 
   await below();
 });
 
+test("a tap on a question mark shows its hint and leaves the field alone", async ({ page }) => {
+  await open(page);
+  await button(page, "Activities").tap();
+  await page.locator(".activity-title", { hasText: "Matcha parfait" }).tap();
+  await page.locator('.detail-box[aria-label^="Address"]').tap();
+  await page.locator(".detail-window .help-mark").tap();
+  await expect(page.locator(".hint")).toContainText("Often a city");
+  await expect(page.getByRole("combobox", { name: "Region", exact: true })).not.toBeFocused();
+  await page.getByRole("combobox", { name: "Region", exact: true }).tap();
+  await expect(page.locator(".hint")).toBeHidden();
+});
+
 test("a tap beside a new stay closes it and presses nothing behind it", async ({ page }) => {
   await open(page);
   await button(page, "Stays").tap();

@@ -303,6 +303,7 @@ export default function Library({
         }}
         create={onAddHotel}
         onEdit={onEdit}
+        onFill={actions.fill}
         onAdd={onAddStay}
         onOpen={onOpenStay}
         onCompare={onCompareHotels}

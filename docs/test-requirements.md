@@ -112,7 +112,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 6.5 | Transport without times keeps its day and can’t count as a night. Connections that can’t work are refused. | Rule |
 | 6.6 | Editing one leg leaves the other legs, their confirmations and passengers alone. | Rule |
 | 6.7 | Overnight and backwards-clock transport is drawn on the right days. | Rule |
-| 6.8 | Transport shows the fields of its mode, suggests the next connection and home airport, and opens the part and field that is wrong. | Page |
+| 6.8 | Transport shows the fields of its mode, suggests the next connection, and opens the part and field that is wrong. | Page |
 | 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
 | 6.11 | A line with the new time zone stands right below the transport that changes it, and only for its passengers. | Rule, page, browser |
@@ -162,7 +162,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 9.9 | Change signals reach current members only, and hold no plans. | Database |
 | 9.10 | Every database change applies in order, and a trip saved before each one still opens after the last. | Database |
 | 9.11 | Signed out, no trips, missing trip, expired link and failed loading each explain themselves and offer a way on. | Page |
-| 9.12 | The profile saves name, home airport and look, also for the person’s other devices. A newer name from elsewhere is not overwritten, and the last of several quick choices is kept. | Page |
+| 9.12 | The profile saves name and look together, also for the person’s other devices. A look shows at once, and closing without saving puts the old one back. A newer name from elsewhere is not overwritten. | Page |
 | 9.13 | An ordinary save can’t add, remove or relink travelers around Manage travelers. | Database |
 | 9.14 | Deleting a trip first names everyone who loses access. | Page |
 | 9.15 | An invitation shows up by itself, on the empty page and during planning. | Page |
@@ -189,7 +189,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 11.4 | Interest shows the right hearts and names, the same in the row and the panel. | Page |
 | 11.5 | Columns, grouping and view choices are remembered. | Page |
 | 11.6 | Two activities with the same name stay separate, and the plus schedules the one clicked. | Page |
-| 11.7 | The line under a name shows its region and subregion, and nothing when both are empty. | Page |
+| 11.7 | The line under a name shows its region and subregion, and nothing when both are empty. Activities, Stays and the panel say which of the two to add. | Page |
 | 11.8 | Region lists every region, and Subregion only those of the chosen region. Another region clears a subregion that it doesn’t have. | Page |
 
 ## 12. The calendar on screen

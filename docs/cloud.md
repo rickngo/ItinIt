@@ -28,7 +28,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 11 | `202612220001_sharing` | One lasting view link, live signals, deleting and leaving a trip |
 | 12 | `202612220002_traveler_links_account` | An index for finding an account's traveler |
 | 13 | `202612220003_load_one_trip` | A save reads one trip instead of all of them |
-| 14 | `202612230001_account_settings` | A person's appearance and home airport, and deleting their account |
+| 14 | `202612230001_account_settings` | A person's appearance, and deleting their account |
 | 15 | `202612230002_invite_link` | One link per trip that lets people join as editors |
 | 16 | `202612230003_owner_clock` | Whose clock everyone's calendar and the view link show |
 | 17 | `202612230004_profile_photos` | One photo per account, shown to people on the same trips |
@@ -44,6 +44,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 27 | `202612260001_missing_journeys` | Tells a view link which time zones nobody chose and which day transport without times leaves |
 | 28 | `202612280001_trip_tables` | A table for each kind of record, and trip format 3. Apply it right before the app that reads it goes live, because the app before it can’t open a trip after it |
 | 29 | `202612280002_drop_trip_documents` | Drops where trips were stored before migration 28. Apply it once the app after migration 28 is live and every trip opens |
+| 30 | `202612280003_drop_home_airport` | Drops the home airport from the profile |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

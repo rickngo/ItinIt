@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { copyTrip } from "../trips";
 import {
   agendaItems,
   emptyTrip,
@@ -13,7 +12,7 @@ import {
 } from "../../lib/model";
 import { changeNight, mergeEdit, moveEntry, saveJourney, type LegPlan } from "../../lib/planning";
 import { coverage } from "../../lib/accommodation";
-import { blankLeg, type Clock, homeRoute, type LegDraft } from "../../components/transport/journeyDraft";
+import { blankLeg, type Clock, type LegDraft } from "../../components/transport/journeyDraft";
 import { inspectLegs } from "../../components/transport/inspectLegs";
 import { sampleTrip } from "../../lib/sampleTrip";
 
@@ -160,25 +159,6 @@ test("names the field that keeps a leg from being saved", () => {
     field: "time",
   });
   expect(check(draft(), draft({ start: at("10:20"), end: at("11:00") })).connection).toBe("20m");
-});
-
-test("a second flight goes home", () => {
-  const trip = copyTrip(sampleTrip);
-  expect(homeRoute(trip)).toEqual({ from: "", to: "" });
-  expect(homeRoute(trip, "YEG")).toEqual({ from: "YEG", to: "" });
-  const leg = (id: string, from: string, to: string) => ({
-    id,
-    type: "Flight",
-    route: { from, to },
-    pending: { date: "2027-04-05", arrivalDate: "2027-04-05" },
-  });
-  const journeys = (...legs: object[]) =>
-    ({ ...trip, journeys: [{ id: "j", tripId: trip.id, revision: 1, legs }] }) as unknown as typeof trip;
-  expect(homeRoute(journeys(leg("a", "YEG", "HND")), "YEG")).toEqual({ from: "", to: "YEG" });
-  expect(homeRoute(journeys(leg("a", "YEG", "HND"), leg("b", "HND", "YEG")), "YEG")).toEqual({
-    from: "",
-    to: "",
-  });
 });
 
 test("transport without times keeps its day, stays off the calendar and covers no night", () => {

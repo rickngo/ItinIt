@@ -130,7 +130,8 @@
 .detail-box strong {
   font-weight: 600;
 }
-.detail-box strong + span {
+.detail-box strong + span,
+.detail-prompt {
   color: var(--muted);
   font-size: 0.75rem;
 }

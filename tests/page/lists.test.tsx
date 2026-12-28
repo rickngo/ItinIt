@@ -466,6 +466,29 @@ test("a subregion saved without a region stays, and moves along to the first reg
   await says(() => line("Address"), /Kyoto · Riverside/);
 });
 
+test("an empty region or subregion says what to add, in the list, the panel and Stays", async () => {
+  const trip = structuredClone(sampleTrip);
+  const at = (name: string) => trip.activities.find((a) => a.name === name)!;
+  delete at("Matcha parfait").subRegion;
+  for (const name of ["Kyoto Railway Museum", "Hana House"])
+    Object.assign(at(name), { region: undefined, subRegion: undefined });
+  await start(trip);
+  const cell = async (name: string) => (await button("Edit " + name)).textContent;
+  expect(await cell("region for Kyoto Railway Museum")).toBe("Add region");
+  expect(await cell("subregion for Kyoto Railway Museum")).toBe("");
+  expect(await cell("subregion for Matcha parfait")).toBe("Add subregion");
+  await openRow("Matcha parfait");
+  await says(() => line("Address"), /Kyoto · Add subregion/);
+  await click("Stays");
+  await click("Add region to Hana House");
+  const region = await field("Region");
+  await waitFor(() => expect(document.activeElement).toBe(region));
+  await fill("Region", "Kyoto");
+  await done();
+  await button("Add subregion to Hana House");
+  await says(() => line("Address"), /Kyoto · Add subregion/);
+});
+
 test("several activities get a subregion only within one region", async () => {
   await start();
   for (const name of ["Uji tea houses", "Kiyomizu-dera"])

@@ -157,6 +157,14 @@
   color: var(--muted);
   vertical-align: -2px;
 }
+@media (hover: none) {
+  .help-mark {
+    box-sizing: content-box;
+    padding: 11px;
+    margin: -11px -11px -11px -6px;
+    outline-offset: -11px;
+  }
+}
 .settings-value {
   display: inline-flex;
   align-items: center;

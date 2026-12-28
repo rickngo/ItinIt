@@ -15,8 +15,8 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Lists start sorted from A to Z, and light or dark follows the device,** until somebody chooses otherwise, so that nothing depends on the order things were saved.
 - **No photos of destinations in the planner.** Dates, times and activities come first.
 - **Categories are fixed.** Travelers can't add their own. Temples, castles and other heritage are Sightseeing. Custom ways to travel are allowed.
-- **Places have two flexible levels, Region and Subregion.** Not country, city and district. Never guess the order of a trip from its regions.
-- **Four themes that differ only in colors, fonts and artwork.** Calm is the accessible one. The look belongs to the account, not to the trip, and category colors belong to one trip on one device. **Profile** stays a pop-up.
+- **Places have two flexible levels, Region and Subregion.** Not country, city and district. Never guess the order of a trip from its regions. An empty one says **Add region** or **Add subregion**, because a dash didn’t say what was missing, and a question mark gives an example.
+- **Four themes that differ only in colors, fonts and artwork.** Calm is the accessible one. The look belongs to the account, not to the trip, and category colors belong to one trip on one device. **Profile** stays a pop-up, and everything in it waits for **Save changes**. A new look shows right away as a preview. Appearance used to save by itself between fields that didn’t.
 
 ## Calendar
 
@@ -71,6 +71,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Plans keep their clock times.** Adding or changing transport never moves another plan to a different day or hour. The one exception is a booking whose zone somebody chose by hand.
 - **Everyone's calendar and the view link follow the owner's clock.** View settings can follow another traveler. That row is always there, so that it doesn't come and go.
 - **A line on the calendar shows where the time zone changes,** at the end of the transport that changes it, with the new zone’s name just above it on the transport’s card. It replaced a row above the hours that said the same thing far from where it happens. The name is on the card so that it stays in place when a plan starts right at the landing.
+- **No home airport in Profile.** It only filled in the first and last flight.
 - **A place sets the time zone and nothing else.** An unknown place, or one with several zones, leaves the choice to the traveler. Free text is always allowed.
 - **Each part of a journey has its own travelers and its own booking.** Transport can be saved for a day before anybody knows the times.
 

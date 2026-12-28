@@ -9,7 +9,6 @@ import {
   dialog,
   field,
   fill,
-  gone,
   intercept,
   open,
   person,
@@ -39,7 +38,7 @@ test("theme, light and illustration are personal and leave the trip as it is", a
   await select("Theme", "Rosewood");
   await click("Dark");
   await tick("Trip illustration");
-  await user.keyboard("{Escape}");
+  await click("Save changes");
   await closed();
   await reload();
   expect(html.dataset).toMatchObject({ design: "rosewood", theme: "dark" });
@@ -50,7 +49,24 @@ test("theme, light and illustration are personal and leave the trip as it is", a
   expect((await field("Trip illustration")).checked).toBe(false);
 });
 
-test("a look that can't be saved applies to this device, and can be tried again", async () => {
+test("a look shows at once, and closing without saving puts the old one back", async () => {
+  await open();
+  for (const leave of ["Cancel", "Close dialog", "Escape"]) {
+    await click("Profile");
+    expect(await button("Save changes")).toHaveProperty("disabled", true);
+    await select("Theme", "Calm (accessible)");
+    await click("Dark");
+    expect(html.dataset).toMatchObject({ design: "calm", theme: "dark" });
+    if (leave === "Escape") await user.keyboard("{Escape}");
+    else await click(leave);
+    await closed();
+    expect(html.dataset).toMatchObject({ design: "daybreak", theme: "light" });
+  }
+  await reload();
+  expect(html.dataset).toMatchObject({ design: "daybreak", theme: "light" });
+});
+
+test("a look that can't be saved stays chosen, and can be tried again", async () => {
   await open();
   await click("Profile");
   intercept((path) => {
@@ -59,11 +75,12 @@ test("a look that can't be saved applies to this device, and can be tried again"
     return Promise.reject(new TypeError("Failed to fetch"));
   });
   await select("Theme", "Rosewood");
-  const alert = () => within(screen.getByRole("dialog", { name: "Profile" })).queryByRole("alert");
-  await says(alert, "on this device only");
+  await click("Save changes");
+  await says(() => within(screen.getByRole("dialog", { name: "Profile" })).queryByRole("alert"), /./);
+  expect((await field("Theme")).value).toBe("rosewood");
   expect(html.dataset.design).toBe("rosewood");
-  await click("Retry");
-  await gone(alert);
+  await click("Save changes");
+  await closed();
   await reload();
   expect(html.dataset.design).toBe("rosewood");
 });
@@ -85,7 +102,8 @@ test("a category keeps the color chosen in the Legend, on this device and in eve
   expect(await accent()).toBe("#c44267");
   await click("Profile");
   await select("Theme", "Explorer");
-  await user.keyboard("{Escape}");
+  await click("Save changes");
+  await closed();
   await reload();
   expect(await accent()).toBe("#c44267");
   expect(localStorage.getItem(`itinit.colors.${uid(person.n)}.${person.id}`)).toContain("#c44267");

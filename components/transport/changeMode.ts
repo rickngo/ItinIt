@@ -1,25 +1,21 @@
-import type { Mode, Place, Route, TimeRange, Trip } from "@/lib/model";
+import type { Mode, Place, TimeRange, Trip } from "@/lib/model";
 import type { LegDraft } from "./journeyDraft";
 import { airportZone, unknownAirport } from "./useAirportZones";
 
 export function changeMode(
   l: LegDraft,
   mode: Mode,
-  { trip, time, home }: { trip: Trip; time?: TimeRange; home?: Route },
+  { trip, time }: { trip: Trip; time?: TimeRange },
 ): LegDraft {
   const flight = l.mode.type === "Flight";
   const air = mode.type === "Flight";
   const zoneAt = (place: string, current: string) =>
     airportZone(place) || (unknownAirport(place) ? "" : current);
-  const suggested = !!home && flight && l.from === home.from && l.to === home.to;
-  const { from, to } = home && air && !l.from && !l.to ? home : suggested && !air ? { from: "", to: "" } : l;
-  const start = air ? zoneAt(from, l.start.zone) : flight ? trip.timeZone : l.start.zone;
-  const end = air ? zoneAt(to, l.end.zone) : flight ? start : l.end.zone;
+  const start = air ? zoneAt(l.from, l.start.zone) : flight ? trip.timeZone : l.start.zone;
+  const end = air ? zoneAt(l.to, l.end.zone) : flight ? start : l.end.zone;
   return {
     ...l,
     mode,
-    from,
-    to,
     start: { ...l.start, zone: start },
     end: { ...l.end, zone: end },
     ...(air !== flight ? { startChosen: air, endChosen: air } : {}),

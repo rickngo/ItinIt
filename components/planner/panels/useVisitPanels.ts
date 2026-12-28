@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { ItemDraft, Trip } from "@/lib/model";
 import type { StayPlan, StayWindowName } from "../../stays/stayPlan";
+import type { AreaPart } from "../../library/areaPrompt";
 import type { LegDraft } from "../../transport/journeyDraft";
 import type { JourneyWindowName } from "../../transport/useLegDraft";
 import type { VisitWindowName } from "../../visits/VisitLines";
@@ -56,7 +57,8 @@ export type DetailsTarget = {
   kind: "details";
   id: string;
   visits: boolean;
-  focus?: "name" | "error";
+  focus?: "name" | "error" | AreaPart;
+  serial?: number;
 };
 type Panel = PlacedTarget | StayTarget | JourneyTarget | DetailsTarget | { kind: "visit"; id: string };
 
@@ -79,7 +81,11 @@ export function useVisitPanels(tripId: string) {
   const drafts = open.filter((s) => s.dirty);
   function switchTo(next?: Panel) {
     setSessions((all) => all.filter((s) => s.dirty || (next?.kind === "visit" && belongs(s, next.id))));
-    select(next && saving(next) ? { ...next, serial: ++opened.current } : next);
+    select(
+      next && (saving(next) || (next.kind === "details" && next.focus))
+        ? { ...next, serial: ++opened.current }
+        : next,
+    );
   }
   function settled() {
     select((now) => (now && saving(now) ? { ...now, unsaved: undefined, base: undefined } : now));

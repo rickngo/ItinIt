@@ -48,7 +48,10 @@ export async function chooseLook(page: Page, { theme, mode }: { theme?: string; 
   const profile = page.getByRole("dialog", { name: "Profile" });
   if (theme) await profile.getByLabel("Theme", { exact: true }).selectOption({ label: theme });
   if (mode) await profile.getByRole("button", { name: mode, exact: true }).click();
-  await profile.getByRole("button", { name: "Close dialog" }).click();
+  const save = profile.getByRole("button", { name: "Save changes" });
+  if (await save.isEnabled()) await save.click();
+  else await profile.getByRole("button", { name: "Close dialog" }).click();
+  await expect(profile).toHaveCount(0);
 }
 
 export const menuButton = (page: Page, menu: "Filter" | "Group" | "Sort") =>

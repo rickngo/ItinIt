@@ -43,6 +43,11 @@ export function AreaField({
       <SuggestField
         {...props}
         dropdown
+        help={
+          field === "region" && !props.hideLabel
+            ? "Often a city, with Subregion for a part of it, such as Kyoto and Gion"
+            : undefined
+        }
         field={field}
         value={value}
         placeholder={missing && !props.hideLabel && !input?.disabled ? "Region first" : props.placeholder}

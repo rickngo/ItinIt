@@ -3,6 +3,7 @@ import { dateRange, quoteAmounts, sameDates } from "@/lib/accommodation";
 import { areaLabel, differentStayDates, formatDate, type SavedActivity } from "@/lib/model";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { BookingMark } from "../ui/marks/BookingMark";
+import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
 import { type HotelRow, type Reservation, reservations } from "./hotelRows";
 
 function ReservationLine({
@@ -61,6 +62,7 @@ export function HotelLine({
   disabled,
   pick,
   edit,
+  fill,
   add,
   open,
 }: {
@@ -72,6 +74,7 @@ export function HotelLine({
   disabled: boolean;
   pick: () => void;
   edit: (id: string) => void;
+  fill: (id: string, part: AreaPart) => void;
   add: (id: string) => void;
   open: (id: string, property: string) => void;
 }) {
@@ -79,6 +82,7 @@ export function HotelLine({
   const stays = reservations(row);
   const Check = checked ? SquareCheck : Square;
   const location = areaLabel(grouped ? "" : regionName, a.subRegion);
+  const missing = missingArea(regionName, a.subRegion);
   return (
     <div className="hotel-item">
       <div className="hotel-row" data-selected={comparing ? checked : selected}>
@@ -98,7 +102,20 @@ export function HotelLine({
           )}
           {a.name}
         </button>
-        <span className="hotel-area">{location || "—"}</span>
+        <span className="hotel-area">
+          {location}
+          {location && missing && " · "}
+          {missing && (
+            <button
+              className="area-prompt"
+              disabled={disabled || comparing}
+              aria-label={areaPrompts[missing] + " to " + a.name}
+              onClick={() => fill(a.id, missing)}
+            >
+              {areaPrompts[missing]}
+            </button>
+          )}
+        </span>
         <div className="hotel-reservations">
           {!stays.length && (
             <div>

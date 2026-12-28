@@ -168,7 +168,12 @@ function Planning(props: PlannerProps) {
                         <div className="panel-scrim" aria-hidden="true" onClick={() => closePanel(planner)} />
                       )}
                       {selected && panel?.kind === "details" && (
-                        <SavedPanel key={selected.id} planner={planner} activity={selected} target={panel} />
+                        <SavedPanel
+                          key={selected.id + (panel.serial ?? "")}
+                          planner={planner}
+                          activity={selected}
+                          target={panel}
+                        />
                       )}
                       {placed && panel?.kind === "placed" && (
                         <PlacedPanel key={panel.serial} planner={planner} target={panel} entry={placed} />

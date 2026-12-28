@@ -4,7 +4,7 @@ What a traveler can do and where to find it. See [sharing](sharing.md) for who c
 
 ## Looks and layout
 
-Open **Profile** at the top right and use **Appearance** to choose **Daybreak**, **Explorer**, **Rosewood** or **Calm (accessible)**, light or dark. Calm has little glare, stronger contrast, a font that is easy to read and colors that color-blind people can tell apart. Explorer and Calm use a plain header. You can hide the illustration in Daybreak and Rosewood. Your account remembers these on every device. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
+Open **Profile** at the top right and use **Appearance** to choose **Daybreak**, **Explorer**, **Rosewood** or **Calm (accessible)**, light or dark, then **Save changes**. Calm has little glare, stronger contrast, a font that is easy to read and colors that color-blind people can tell apart. Explorer and Calm use a plain header. You can hide the illustration in Daybreak and Rosewood. Your account remembers these on every device. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
 
 Use **View settings**, the gear above the agenda, for visible days, grid zoom, planning hours and card appearance. **Focus mode** gives the itinerary more room. On a group trip, select the name above the calendar and choose **Everyone** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
 
@@ -32,7 +32,7 @@ The **Undo** and **Redo** icons cover your own saved trip changes in this open p
 
 Choose **Manage travelers**, the people button at the top right, to add travelers. Once there are several travelers, select the name above the calendar to view another itinerary. Viewing a plan leaves your account and access unchanged.
 
-Open **Profile** to add a photo and to edit your first name, optional last name, preferred name and home airport. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available. You can also delete your account there.
+Open **Profile** to add a photo and to edit your first name, optional last name and preferred name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available. You can also delete your account there.
 
 Creating a trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
 

@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { ChevronDown } from "lucide-react";
+import { HelpMark } from "../marks/HelpMark";
 import { RequiredLabel } from "./RequiredLabel";
 import { scrollIntoView, showPopover } from "../hooks/drawn";
 
@@ -29,6 +30,7 @@ function useReplaceable(
 
 export function SuggestField({
   label,
+  help,
   value,
   options,
   field,
@@ -47,6 +49,7 @@ export function SuggestField({
   onPick,
 }: {
   label: string;
+  help?: string;
   value: string;
   options: Suggestion[];
   field?: string;
@@ -56,7 +59,9 @@ export function SuggestField({
   dropdown?: boolean;
   above?: boolean;
   hideLabel?: boolean;
-  input?: Pick<ComponentProps<"input">, "disabled" | "aria-invalid" | "aria-describedby">;
+  input?: Pick<ComponentProps<"input">, "disabled" | "aria-invalid" | "aria-describedby"> & {
+    "data-autofocus"?: boolean;
+  };
   whole?: { best?: Suggestion };
   onOpen?: () => void;
   onLeave?: () => void;
@@ -91,10 +96,17 @@ export function SuggestField({
   return (
     <div className="search-field" data-dropdown={dropdown} data-above={above} style={anchor}>
       <label htmlFor={id}>
-        {hideLabel ? null : dropdown ? <span>{label}</span> : <RequiredLabel>{label}</RequiredLabel>}
+        {hideLabel ? null : dropdown ? (
+          <span>
+            {label}
+            {help && <HelpMark>{help}</HelpMark>}
+          </span>
+        ) : (
+          <RequiredLabel>{label}</RequiredLabel>
+        )}
         <input
           {...inputProps}
-          aria-label={hideLabel ? label : undefined}
+          aria-label={hideLabel || help ? label : undefined}
           ref={input}
           id={id}
           role="combobox"

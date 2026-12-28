@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Ellipsis } from "lucide-react";
-import type { Route } from "@/lib/model";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 import { inspectLegs, type LegField } from "../transport/inspectLegs";
 import { changeDay, type LegDraft, newLeg } from "../transport/journeyDraft";
@@ -23,7 +22,6 @@ const shownIn = (form: HTMLFormElement, field?: LegField) =>
 
 export function AddTransportWindow({
   editor,
-  home,
   anchor,
   onClose,
   save,
@@ -32,7 +30,6 @@ export function AddTransportWindow({
   pasting,
 }: {
   editor: VisitEditor;
-  home: Route;
   anchor: string;
   onClose: () => void;
   save: (journey: StartedJourney) => void;
@@ -93,7 +90,7 @@ export function AddTransportWindow({
     >
       <div className="form add-fields add-transport">
         <TransportRoute draft={fields} />
-        <TransportKinds draft={fields} home={home}>
+        <TransportKinds draft={fields}>
           <button type="button" onClick={() => details("kind")}>
             <Ellipsis size={16} aria-hidden="true" />
             Other

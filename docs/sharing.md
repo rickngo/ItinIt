@@ -74,8 +74,7 @@ These are three separate things:
 
 - **Name.** The name friends see.
 - **Photo.** Optional. The middle square of a picture, shrunk on the device before it is sent. The original never leaves the device. People on the same trips see it in place of the initial, and the view link never includes it. It is stored in the database, so it has no address of its own, and it is deleted with the account. Without one, the initial shows. The Google picture is not used.
-- **Home airport.** The first flight of a trip starts from it and the next one goes back to it. It is only a suggestion.
-- **Appearance.** Theme, light or dark, and the trip illustration. The account keeps them, so they follow the person to other devices. Each device also keeps the last look, for before the account has loaded and for reading offline.
+- **Appearance.** Theme, light or dark, and the trip illustration. A choice shows at once and is kept with **Save changes**. The account keeps them, so they follow the person to other devices. Each device also keeps the last look, for before the account has loaded and for reading offline.
 
 How the agenda is shown (**View settings** in its toolbar) stays on the device.
 

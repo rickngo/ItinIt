@@ -28,7 +28,7 @@ function useHints(box: RefObject<HTMLDivElement | null>) {
       window.clearTimeout(timer);
       if (hint!.matches(":popover-open")) hint!.hidePopover();
     }
-    function show(found: ReturnType<typeof findHint>) {
+    function show(found: ReturnType<typeof findHint>, delay = hintDelayMs) {
       const target = found?.node ?? null;
       if (target === current) return;
       hide();
@@ -59,7 +59,7 @@ function useHints(box: RefObject<HTMLDivElement | null>) {
         const prefersAbove = !target.matches("button, a") && above > 6;
         hint!.style.left = left + "px";
         hint!.style.top = (prefersAbove || below + height > innerHeight - 6 ? above : below) + "px";
-      }, hintDelayMs);
+      }, delay);
     }
     const over = (event: PointerEvent) => {
       if (event.pointerType !== "touch" && !event.buttons) show(findHint(event.target));
@@ -68,6 +68,13 @@ function useHints(box: RefObject<HTMLDivElement | null>) {
       const found = findHint(event.target);
       if (found?.node.matches(":focus-visible")) show(found);
     };
+    const press = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest(".help-mark")) return;
+      // A label would pass the press on to its field.
+      event.preventDefault();
+      show(findHint(event.target), 0);
+    };
+    document.addEventListener("click", press);
     document.addEventListener("pointerover", over);
     document.addEventListener("focusin", focus);
     const away = ["pointerdown", "focusout", "keydown", "dragstart"] as const;
@@ -79,6 +86,7 @@ function useHints(box: RefObject<HTMLDivElement | null>) {
     return () => {
       hide();
       window.removeEventListener("scroll", scroll, true);
+      document.removeEventListener("click", press);
       document.removeEventListener("pointerover", over);
       document.removeEventListener("focusin", focus);
       for (const type of away) window.removeEventListener(type, hide, true);

@@ -11,6 +11,7 @@ import { ItemIcon } from "../ui/marks/ItemIcon";
 import { categoryNames } from "../ui/items";
 import { type ActivityDetails, useDetailsDraft } from "./activityDetails";
 import { ActivityField } from "./ActivityFields";
+import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
 import { TypePicker } from "./TypePicker";
 import type { Field } from "./useActivityEdits";
 import { focusNewName } from "../planner/pageFocus";
@@ -18,7 +19,13 @@ import { focusNewName } from "../planner/pageFocus";
 export type ActivityWindow = "address" | "website" | "type";
 
 export const windowOf = (field?: Field): ActivityWindow | "notes" | undefined =>
-  field === "duration" ? "type" : field === "url" ? "website" : undefined;
+  field === "duration"
+    ? "type"
+    : field === "url"
+      ? "website"
+      : field === "region" || field === "subRegion"
+        ? "address"
+        : undefined;
 
 export type LineProps<Name extends string> = {
   details: ActivityDetails;
@@ -62,9 +69,11 @@ function ActivityWindowForm({
   details,
   label,
   close,
+  first,
   children,
 }: WindowFormProps & {
   label: string;
+  first?: AreaPart;
   children: (field: (name: Field) => ReactNode) => ReactNode;
 }) {
   const draft = useDetailsDraft(details);
@@ -81,20 +90,27 @@ function ActivityWindowForm({
       }}
     >
       {children((field) => (
-        <ActivityField {...{ trip, activity, field, edits: draft.source }} />
+        <ActivityField {...{ trip, activity, field, first, edits: draft.source }} />
       ))}
     </DetailWindow>
   );
 }
 
-export function AddressLine({ details, window, disabled }: LineProps<"address">) {
+export function AddressLine({
+  details,
+  window,
+  disabled,
+  first,
+}: LineProps<"address"> & { first?: AreaPart }) {
   const { title, location, region, subRegion } = details.values;
+  const missing = missingArea(region, subRegion);
   return (
     <DetailLine
       label="Address"
       icon={<MapPin size={16} />}
       title={location || region || subRegion}
       text={location ? areaLabel(region, subRegion) : region && subRegion}
+      prompt={missing && areaPrompts[missing]}
       expanded={window.name === "address"}
       disabled={disabled}
       onOpen={() => window.open("address")}
@@ -105,7 +121,7 @@ export function AddressLine({ details, window, disabled }: LineProps<"address">)
       }
     >
       {window.name === "address" && (
-        <ActivityWindowForm details={details} label="Address" close={window.close}>
+        <ActivityWindowForm details={details} label="Address" close={window.close} first={first}>
           {(field) => (
             <>
               {field("location")}
@@ -234,11 +250,14 @@ export function IdeaLines(props: LineProps<ActivityWindow | "notes">) {
   );
 }
 
-export function HotelLines(props: LineProps<ActivityWindow | "notes" | "times">) {
+export function HotelLines({
+  first,
+  ...props
+}: LineProps<ActivityWindow | "notes" | "times"> & { first?: AreaPart }) {
   return (
     <>
       <TypeLine {...props} />
-      <AddressLine {...props} />
+      <AddressLine {...props} first={first} />
       <PolicyLine {...props} />
       <NotesLine {...props} />
       <WebsiteLine {...props} />

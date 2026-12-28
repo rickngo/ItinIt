@@ -8,7 +8,6 @@ import { AddTransportWindow } from "../../adding/AddTransportWindow";
 import type { Pasting } from "../../adding/adding";
 import { emptyPaste } from "../../adding/paste/found";
 import { PasteWindow } from "../../adding/paste/PasteWindow";
-import { homeRoute } from "../../transport/journeyDraft";
 import type { Planner } from "../usePlanner";
 import type { ShownWindow } from "./useAddWindows";
 
@@ -18,10 +17,10 @@ export function PlannerAddWindow({ planner }: { planner: Planner }) {
 }
 
 function OpenWindow({ planner, shown }: { planner: Planner; shown: ShownWindow }) {
-  const { account, addBookings, adding, addingJourney, addingStay, addWindows, entries, skipNight } = planner;
+  const { addBookings, adding, addingJourney, addingStay, addWindows, entries, skipNight } = planner;
   const { paste, setPaste } = planner;
   const { editor, spot } = shown;
-  const { base, initial, travelerId } = editor;
+  const { base, initial } = editor;
   const anchor = useAnchor("--add");
   const [isPasting, setPasting] = useState(!!shown.pasting);
   const window = { anchor, onClose: addWindows.close };
@@ -60,13 +59,7 @@ function OpenWindow({ planner, shown }: { planner: Planner; shown: ShownWindow }
     <>
       <span className="add-spot" style={{ ...spot, anchorName: anchor }} />
       {transport ? (
-        <AddTransportWindow
-          {...window}
-          {...addingJourney(editor)}
-          editor={editor}
-          pasting={pasting}
-          home={homeRoute(base, account.settings.homeAirport, travelerId)}
-        />
+        <AddTransportWindow {...window} {...addingJourney(editor)} editor={editor} pasting={pasting} />
       ) : initial.date ? (
         <AddStayWindow
           {...window}

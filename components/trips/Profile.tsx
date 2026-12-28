@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { type Account, saveAccountName, saveAccountSettings, savePhoto, signOut } from "@/lib/cloud";
-import type { useAppearance } from "../planner/layout/Appearance";
+import { type useAppearance, usePreview } from "../planner/layout/Appearance";
 import { squarePhoto } from "@/lib/photo";
-import { airportCode } from "../transport/journeyDraft";
 import { message } from "../ui/message";
 import { Avatar } from "../ui/marks/Avatar";
 import { Dialog } from "../ui/windows/Dialog";
@@ -24,11 +23,9 @@ export function Profile({
   close: () => void;
   done: () => void;
 }) {
-  const { settings } = account;
   const [first, setFirst] = useState(account.first);
   const [last, setLast] = useState(account.last);
   const [preferred, setPreferred] = useState(account.preferred);
-  const [airport, setAirport] = useState(settings.homeAirport ?? "");
   const [picked, pick] = useState<string | null>();
   const photo = picked === undefined ? store.photos.own : (picked ?? undefined);
   const file = useRef<HTMLInputElement>(null);
@@ -39,9 +36,9 @@ export function Profile({
   const [error, setError] = useState("");
   const renamed =
     first.trim() !== account.first || last.trim() !== account.last || preferred.trim() !== account.preferred;
-  const homeAirport = airport.trim();
-  const moved = homeAirport !== (settings.homeAirport ?? "");
-  const changed = renamed || moved || picked !== undefined;
+  const { keep, preferences } = appearance;
+  const changed = renamed || appearance.changed || picked !== undefined;
+  usePreview(appearance);
   async function run(status: string, action: () => Promise<void>) {
     if (busy) return;
     report(status);
@@ -69,13 +66,15 @@ export function Profile({
     );
   }
   async function save() {
-    if (homeAirport && !airportCode(homeAirport)) throw Error("Enter a three-letter airport code.");
     if (picked !== undefined) {
       await savePhoto(picked);
       await store.photos.load();
       pick(undefined);
     }
-    if (moved) store.keepSettings(await saveAccountSettings({ homeAirport }));
+    if (appearance.changed) {
+      store.keepSettings(await saveAccountSettings(preferences));
+      keep();
+    }
     if (renamed) {
       const { updated, conflict } = await saveAccountName(account, first, last, preferred);
       rename(updated);
@@ -208,17 +207,7 @@ export function Profile({
           <p>
             You’ll appear as <strong>{preferred.trim() || first.trim() || "…"}</strong>.
           </p>
-          <label>
-            Home airport for new flights (optional)
-            <input
-              placeholder="YEG"
-              maxLength={3}
-              value={airport}
-              disabled={busy}
-              onChange={(e) => setAirport(e.target.value.toUpperCase())}
-            />
-          </label>
-          <ProfileAppearance appearance={appearance} saved={store.keepSettings} />
+          <ProfileAppearance appearance={appearance} disabled={busy} />
         </div>
         <footer>
           {busy && <span role="status">{status}</span>}

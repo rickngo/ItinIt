@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
-import { Check, ChevronLeft, ChevronRight, CircleQuestionMark, Settings, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Settings, X } from "lucide-react";
+import { HelpMark } from "../../ui/marks/HelpMark";
 import { formatTime, timeMinutes } from "@/lib/model";
 import { useItineraryNames } from "../../travelers/ItineraryNames";
 import type { Palette } from "../../ui/marks/CategoryColors";
@@ -66,10 +67,6 @@ export function ViewSettingsWindow({ settings, colors }: Props) {
   );
 }
 
-function Help({ children }: { children: string }) {
-  return <CircleQuestionMark size={14} className="help-mark" role="img" tabIndex={0} aria-label={children} />;
-}
-
 function times(from: number, chosen: string) {
   const after = (minutes: number) => (minutes - from + 1440) % 1440;
   const all = new Set([timeMinutes(chosen), ...Array.from({ length: 48 }, (_, i) => i * 30)]);
@@ -120,7 +117,7 @@ function Rows({ settings: s }: { settings: Controls }) {
       <div className="settings-row" role="group" aria-label="Planning hours">
         <span>
           Planning hours
-          <Help>Earlier and later plans stay visible.</Help>
+          <HelpMark>Earlier and later plans stay visible.</HelpMark>
         </span>
         <span className="settings-times">
           <select aria-label="Start" value={s.start} onChange={(e) => s.change({ start: e.target.value })}>
@@ -135,7 +132,7 @@ function Rows({ settings: s }: { settings: Controls }) {
       <label className="settings-row">
         <span>
           Itinerary time
-          <Help>The Everyone view shows the time where this traveler is.</Help>
+          <HelpMark>The Everyone view shows the time where this traveler is.</HelpMark>
         </span>
         <select
           aria-label="Itinerary time"

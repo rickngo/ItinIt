@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Mode, Route, SavedMode } from "@/lib/model";
+import type { Mode, SavedMode } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EntryWindow } from "../ui/windows/EntryWindow";
@@ -82,15 +82,7 @@ export const serviceLabels: Record<string, string> = {
   Cycling: "Bike rental",
 };
 
-function ModeField({
-  draft,
-  home,
-  manage,
-}: {
-  draft: LegDraftState;
-  home?: Route;
-  manage: (mode?: SavedMode) => void;
-}) {
+function ModeField({ draft, manage }: { draft: LegDraftState; manage: (mode?: SavedMode) => void }) {
   const { leg, trip, check, change } = draft;
   const { presets, custom } = modeChoices(trip);
   const options = (list: Mode[]) =>
@@ -109,7 +101,7 @@ function ModeField({
           onChange={(e) => {
             const mode = [...presets, ...custom].find((m) => modeKey(m) === e.target.value);
             if (!mode) return manage();
-            change((now) => changeMode(now, mode, { trip, time: check.time, home }));
+            change((now) => changeMode(now, mode, { trip, time: check.time }));
           }}
         >
           <optgroup label="Transport presets">{options(presets)}</optgroup>
@@ -151,7 +143,7 @@ function useModeDialog(draft: LegDraftState) {
   };
 }
 
-export function KindWindow({ leg: id, home, ...props }: PartWindowProps & { home?: Route }) {
+export function KindWindow({ leg: id, ...props }: PartWindowProps) {
   const draft = useLegDraft(props, id);
   const modes = useModeDialog(draft);
   const { leg, change } = draft;
@@ -166,7 +158,7 @@ export function KindWindow({ leg: id, home, ...props }: PartWindowProps & { home
         close={props.close}
         keep={() => draft.keep(...(places ? routeFields : []))}
       >
-        <ModeField draft={draft} home={home} manage={modes.manage} />
+        <ModeField draft={draft} manage={modes.manage} />
         {places && <RouteFields draft={draft} />}
         {type !== "Walking" && (
           <div className="fields">

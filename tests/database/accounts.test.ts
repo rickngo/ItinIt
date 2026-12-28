@@ -12,7 +12,7 @@ test("deleting an account hands shared trips over and erases the rest", async ()
   for (const n of [2, 3]) await invite(1, shared!.id, n, db.rpc);
   await invite(3, joined!.id, 1, db.rpc);
   for (const n of [1, 2, 3]) await db.rpc(n, "load_trips");
-  await db.rpc(1, "save_settings", { homeAirport: "YEG" });
+  await db.rpc(1, "save_settings", { design: "calm" });
   const link = await db.rpc(1, "change_view_link", shared!.id, "create");
   const find = async (n: number, id: string) => (await db.rpc(n, "load_trips")).find((r) => r.trip.id === id);
   const before = (await find(2, shared!.id))!;

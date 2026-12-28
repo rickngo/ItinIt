@@ -2,6 +2,7 @@ import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/mod
 import { categoryNames } from "../ui/items";
 import { subcategories } from "../ui/marks/itemIcons";
 import { AreaField } from "./AreaField";
+import { type AreaPart, areaPrompts } from "./areaPrompt";
 import { type ActivityEdits, type Field, labels, type Values } from "./useActivityEdits";
 
 export type FieldSource = {
@@ -22,9 +23,11 @@ export function ActivityField({
   edits,
   field,
   inline,
+  first,
 }: FieldProps & {
   field: Field;
   inline?: boolean;
+  first?: AreaPart;
 }) {
   const values = edits.values(activity);
   const label = inline
@@ -47,9 +50,9 @@ export function ActivityField({
         {...{ trip, field, label }}
         region={values.region}
         subRegion={values.subRegion}
-        placeholder={inline ? "—" : "Optional"}
+        placeholder={inline ? areaPrompts[field] : "Optional"}
         hideLabel={inline}
-        input={problem}
+        input={{ ...problem, "data-autofocus": first === field || undefined }}
         onChange={(area, complete) => {
           for (const [name, value] of Object.entries(area))
             edits.change(activity, name as Field, value, complete);
