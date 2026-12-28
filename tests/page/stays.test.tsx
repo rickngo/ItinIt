@@ -316,7 +316,7 @@ test("each traveler sees their own hotel and missing nights, and can say a night
   await click("No stay needed this night");
   await fill("Explanation", "With friends");
   await done();
-  await noPanel();
+  await noWindow();
   await says(() => night(1), /With friends/);
   await says(next, /Apr 7/);
   await click("Itinerary");
