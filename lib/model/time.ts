@@ -18,6 +18,9 @@ export function differentTicketTime(ticket: TimeRange, plan: TimeRange) {
   );
 }
 
+export const instantOf = (milliseconds: number) =>
+  Temporal.Instant.fromEpochMilliseconds(milliseconds).toString();
+
 export function instantAt(day: string, clock: string, tz: string) {
   const minutes = timeMinutes(clock);
   const d = Temporal.PlainDate.from(day).add({

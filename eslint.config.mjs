@@ -17,6 +17,11 @@ const wording = {
 };
 
 const clock = "CallExpression[callee.name=/^(formatTime|clockLabel|endpointLabel)$/]";
+const instants = {
+  selector: "Property[key.name='instant'] CallExpression[callee.property.name='toISOString']",
+  message:
+    "Use instantOf. The database writes times without milliseconds, and saved plans are compared as text.",
+};
 const hours = {
   selector: [
     `BinaryExpression[left.right.value=' – '] > ${clock}.right`,
@@ -121,10 +126,11 @@ export default defineConfig([
         },
         wording,
         hours,
+        instants,
       ],
     },
   },
-  { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording, hours] } },
+  { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording, hours, instants] } },
   {
     // Only the app's own files: following imports into the test database's build overflows the parser.
     files: ["app/**", "components/**", "lib/**"],

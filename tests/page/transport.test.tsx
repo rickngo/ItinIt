@@ -14,6 +14,7 @@ import {
   fill,
   focused,
   gone,
+  hold,
   line,
   me,
   moreDetails,
@@ -177,6 +178,24 @@ test("transport is added in its window, which names what is missing and keeps wh
   await save();
   await noPanel();
   expect(timedLegs(await read())).toHaveLength(2);
+});
+
+test("a walk can be changed again while it is still being saved", async () => {
+  await start();
+  await click("Add transport");
+  await fill("From", "Hotel door");
+  await fill("To", "Night market");
+  await click("Walk", await popup());
+  await fill("Depart", "09:00");
+  await fill("Duration (min)", "20");
+  const answer = hold("/api/trips");
+  await user.keyboard("{Enter}");
+  await openJourney(/Hotel door → Night market/);
+  await change("Notes", { Notes: "Along the river" });
+  await noWindow();
+  answer();
+  const [walk] = timedLegs(await read());
+  expect(walk).toMatchObject({ notes: "Along the river", duration: 20 });
 });
 
 test("Other opens the kinds of transport beside what was entered", async () => {

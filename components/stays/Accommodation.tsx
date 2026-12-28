@@ -4,6 +4,7 @@ import {
   daysBetween,
   formatDate,
   type HotelStay,
+  instantOf,
   localEndpoint,
   stayStatus,
   staysFor,
@@ -86,7 +87,7 @@ export function Accommodation({
     const label = status.startsWith("Comparing") ? "comparing" : stayWord(status).toLowerCase();
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
-  const today = localEndpoint({ instant: new Date().toISOString(), zone: trip.timeZone }).date;
+  const today = localEndpoint({ instant: instantOf(new Date().getTime()), zone: trip.timeZone }).date;
   const visible = new Set(nights.flatMap((n) => n.stays));
   const deadlines = [...visible].flatMap((s) =>
     s.options.flatMap((o) => {

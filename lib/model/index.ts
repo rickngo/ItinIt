@@ -59,6 +59,7 @@ export {
 export {
   differentTicketTime,
   instantAt,
+  instantOf,
   makeRange,
   clockFields,
   localEndpoint,

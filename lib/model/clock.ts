@@ -1,7 +1,7 @@
 import { addDays } from "./dates";
 import { modeOf, timedLegs } from "./journeys";
 import type { JourneyLeg, TimedVisit, TimeRange, Trip } from "./schema";
-import { clockFields, differentTicketTime, instantAt, localEndpoint } from "./time";
+import { clockFields, differentTicketTime, instantAt, instantOf, localEndpoint } from "./time";
 
 export type ZoneChange = {
   leg: string;
@@ -60,7 +60,7 @@ function clockOf(journeys: Ride[][], timeZone: string): TravelClock {
       const reached = timed ? ride.arrival : dayStart(ride.arrivalDate, zone);
       earliest = Math.max(earliest, Date.parse(reached));
       if (!counts || (!flight && from === zone)) continue;
-      changes.push({ leg, instant: new Date(earliest).toISOString(), zone, from, flight, timed });
+      changes.push({ leg, instant: instantOf(earliest), zone, from, flight, timed });
     }
   }
   changes.sort(byInstant);
@@ -79,7 +79,7 @@ function placeDeparture(clock: TravelClock, { leg, zone, date, timed, instant }:
   const unordered = timed ? today.filter((c) => !c.timed && !c.departs) : today;
   if (unordered.some((c) => c.zone === zone || zoneBefore(clock, c) === zone)) return;
   const movedToday = today.some((c) => Date.parse(c.instant) <= Date.parse(instant));
-  const since = new Date(movedToday ? instant : dayStart(date, zone)).toISOString();
+  const since = instantOf(Date.parse(movedToday ? instant : dayStart(date, zone)));
   clock.changes.push({ leg, instant: since, zone, from, flight: false, timed: false, departs: true });
   clock.changes.sort(byInstant);
 }

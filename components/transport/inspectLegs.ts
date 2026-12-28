@@ -2,6 +2,7 @@ import {
   addDays,
   elapsedTime,
   endpointLabel,
+  instantOf,
   isCalendarDate,
   pathFor,
   pendingArrival,
@@ -54,7 +55,7 @@ function legTime(l: LegDraft): TimeRange | undefined {
     );
     return {
       start,
-      end: { zone: start.zone, instant: new Date(Date.parse(start.instant) + minutes * 60000).toISOString() },
+      end: { zone: start.zone, instant: instantOf(Date.parse(start.instant) + minutes * 60000) },
     };
   }
   if (!l.start.time || !l.end.time)
