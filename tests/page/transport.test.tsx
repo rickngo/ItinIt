@@ -180,6 +180,25 @@ test("transport is added in its window, which names what is missing and keeps wh
   expect(timedLegs(await read())).toHaveLength(2);
 });
 
+test("what the app recognizes later leaves a message in Add transport where it is", async () => {
+  await start();
+  const answer = hold("/api/places");
+  await click("Add transport");
+  await fill("From", "North gate");
+  await fill("To", "Lisbon");
+  await fill("Depart", "09:00");
+  await fill("Arrive", "08:00");
+  await fill("Day", "2026-01-01");
+  await field("Arrival day");
+  await click("Add transport", await popup());
+  await says(popup, /departure date within the trip/);
+  answer();
+  await gone(() => screen.queryByLabelText("Arrival day"));
+  await says(popup, /departure date within the trip/);
+  await fill("Day", date);
+  expect((await popup()).textContent).not.toMatch(/departure date within the trip/);
+});
+
 test("a walk can be changed again while it is still being saved", async () => {
   await start();
   await click("Add transport");

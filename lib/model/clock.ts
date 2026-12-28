@@ -136,6 +136,8 @@ export function clockChanges(clock: TravelClock) {
   );
 }
 
+export class SkippedHourError extends Error {}
+
 export function inZone(range: TimeRange, zone: string): TimeRange {
   if (range.start.zone === zone && range.end.zone === zone) return range;
   const { date, time, endTime } = clockFields(range);
@@ -147,7 +149,7 @@ export function inZone(range: TimeRange, zone: string): TimeRange {
   };
   const local = clockFields(moved);
   if (local.date !== date || local.time !== time || local.endTime !== endTime)
-    throw Error(
+    throw new SkippedHourError(
       `A scheduled time on ${date} does not exist in ${zone}. Adjust that item before changing the itinerary clock.`,
     );
   return moved;

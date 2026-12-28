@@ -57,6 +57,8 @@ export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDr
     check: checks.find((c) => c.plan.id === id)!,
     dirty,
     change,
+    /** For what the app finds out by itself, such as a time zone. A message in the window stays. */
+    recognize: change,
     changeAll: (patch: Partial<LegDraft>) => {
       setDirty(true);
       setLegs((all) => all.map((l) => ({ ...l, ...patch })));

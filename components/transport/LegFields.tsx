@@ -215,9 +215,9 @@ const locations: Record<string, [string, string]> = {
 };
 
 export function RouteFields({ draft }: { draft: LegDraftState }) {
-  const { leg: l, change } = draft;
+  const { leg: l, change, recognize } = draft;
   const type = l.mode.type ?? "";
-  const ready = useAirportZones(l, (known) => change(() => known));
+  const ready = useAirportZones(l, (known) => recognize(() => known));
   return (["from", "to"] as const).map((field, i) => {
     const key = i ? "end" : "start";
     const words = i ? "To" : "From";
@@ -231,7 +231,9 @@ export function RouteFields({ draft }: { draft: LegDraftState }) {
           placeholder={locations[type]?.[i]}
           onType={(value) => change((now) => ({ ...now, [field]: value }))}
           onPick={(place) => change((now) => zoneFrom({ ...now, [field]: place.name }, field, place))}
-          onRecognize={(place) => change((now) => (now[`${key}Chosen`] ? now : zoneFrom(now, field, place)))}
+          onRecognize={(place) =>
+            recognize((now) => (now[`${key}Chosen`] ? now : zoneFrom(now, field, place)))
+          }
         />
       );
     return (

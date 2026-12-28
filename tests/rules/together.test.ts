@@ -147,6 +147,15 @@ test("an hour that a clock change skips in the other time zone asks instead of m
   expect(() => mergeEdit(base, flown, theirs)).toThrow(/Someone else changed/);
 });
 
+test("a mistake in the app is never shown as a friend's change", () => {
+  const flown = ride(sampleTrip, "Flight", "2027-04-07", bangkok);
+  const broken = structuredClone(sampleTrip);
+  broken.visits[0]!.time.start.instant = "nonsense";
+  const merging = () => mergeEdit(sampleTrip, flown, broken);
+  expect(merging).toThrow();
+  expect(merging).not.toThrow(/Someone else changed/);
+});
+
 test("two people who add the same mode at once share it", () => {
   const theirs = ride(sampleTrip, "Rickshaw", "2027-04-07", tokyo);
   const both = mergeEdit(sampleTrip, ride(sampleTrip, "Rickshaw", "2027-04-08", tokyo), theirs);

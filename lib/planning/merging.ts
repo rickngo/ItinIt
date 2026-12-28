@@ -1,4 +1,4 @@
-import { type Collection, collections, type Trip, validateTrip, visitPath } from "../model";
+import { type Collection, collections, SkippedHourError, type Trip, validateTrip, visitPath } from "../model";
 import { shareVisit } from "./attendance";
 import { tripDetailKeys } from "./clocks";
 import { joinModes } from "./joinModes";
@@ -78,8 +78,8 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
 function orConflict<T>(settle: () => T): T {
   try {
     return settle();
-  } catch {
-    throw new EditConflict();
+  } catch (e) {
+    throw e instanceof SkippedHourError ? new EditConflict() : e;
   }
 }
 const comparable = (edits: Edits) => orConflict(() => onLatestClock(edits));

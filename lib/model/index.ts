@@ -81,6 +81,7 @@ export {
   zoneForClock,
   clockChanges,
   inZone,
+  SkippedHourError,
   clocksDiffer,
 } from "./clock";
 export {
