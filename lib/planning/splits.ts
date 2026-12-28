@@ -1,16 +1,13 @@
 import {
   activityVisit,
-  addDays,
   attendees,
   clockFields,
-  daysBetween,
   fitsSplit,
   instantAt,
   newId,
   newRow,
   type Path,
   pathFor,
-  shiftRange,
   type Split,
   timeOverlaps,
   type TimeRange,
@@ -21,9 +18,9 @@ import {
   visitPath,
   zoneForClock,
 } from "../model";
-import { affectedVisits, assignVisit, shareVisit, splitVisits } from "./attendance";
-import { finishTravelEdit, moveRange } from "./clocks";
-import { copyVisit, isQuickItem, rememberConfirmation, removePlacement } from "./records";
+import { affectedVisits, assignVisit, setAttendance, shareVisit, splitVisits } from "./attendance";
+import { finishTravelEdit, moveRange, moveAlong } from "./clocks";
+import { copyVisit, isQuickItem, rememberConfirmation, removePlacement, stable } from "./records";
 import { addTravelers } from "./travelers";
 
 export type VisitAction = "fresh" | "shared" | "copy" | "take";
@@ -148,7 +145,8 @@ export function arrangePlans(trip: Trip, splitId: string, groups: string[][], ti
   for (const visit of splitVisits(t, split)) {
     const host = visitPath(t, visit);
     if (!host || !visit.attendance) continue;
-    visit.attendance.exclude = visit.attendance.exclude.filter((id) => host.travelerIds.includes(id));
+    const exclude = visit.attendance.exclude.filter((id) => host.travelerIds.includes(id));
+    setAttendance(visit, { ...visit.attendance, exclude });
     if (!attendees(t, visit, host).length)
       throw Error("This change would leave a visit empty. Customize its attendance first.");
   }
@@ -205,23 +203,18 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
 
   const visitIds = new Set(splitVisits(next, split).map((v) => v.id));
   const visits = next.visits.filter((visit) => visitIds.has(visit.id));
-  const zone = zoneForClock(travelClock(next, undefined, visitIds), day, time);
-  const dayDelta = daysBetween(clockFields(split.time).date, day);
-  const shifted = moveRange(split.time, day, time, zone);
+  const clock = travelClock(next, undefined, visitIds);
+  const zone = zoneForClock(clock, day, time);
+  const before = split.time;
+  const shifted = moveRange(before, day, time, zone);
   if (clockFields(shifted).time !== time) throw Error("Choose a start time that exists on this date.");
 
-  const delta = Date.parse(shifted.start.instant) - Date.parse(split.time.start.instant);
-  if (!delta && zone === split.time.start.zone && shifted.displayDay === split.time.displayDay) return next;
+  if (stable(shifted) === stable(before)) return next;
 
   split.time = shifted;
   for (const visit of visits) {
     rememberConfirmation(visit);
-    const time = shiftRange(visit.time, delta);
-    time.start.zone = zone;
-    time.end.zone = zone;
-    delete time.displayDay;
-    if (visit.time.displayDay) time.displayDay = addDays(visit.time.displayDay, dayDelta);
-    visit.time = time;
+    visit.time = moveAlong(visit.time, { before, after: shifted, clock });
   }
   finishTravelEdit(trip, next);
   return next;

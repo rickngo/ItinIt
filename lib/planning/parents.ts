@@ -4,26 +4,20 @@ import {
   isPlacedActivity,
   type ItemDraft,
   type PlacedActivity,
-  shiftRange,
   type TimeRange,
   travelClock,
   type Trip,
-  zoneAtInstant,
 } from "../model";
+import { moveAlong } from "./clocks";
 import { rememberConfirmation } from "./records";
 
 export function moveInside(t: Trip, id: string, before: TimeRange, after: TimeRange) {
-  const delta = Date.parse(after.start.instant) - Date.parse(before.start.instant);
+  if (before.start.instant === after.start.instant) return;
   const clock = travelClock(t);
   for (const v of t.visits) {
-    if (v.parentId !== id || !delta) continue;
+    if (v.parentId !== id) continue;
     rememberConfirmation(v);
-    const shifted = shiftRange(v.time, delta);
-    const zone = zoneAtInstant(clock, shifted.start.instant);
-    if (zone !== shifted.start.zone) delete shifted.displayDay;
-    shifted.start.zone = zone;
-    shifted.end.zone = zone;
-    v.time = shifted;
+    v.time = moveAlong(v.time, { before, after, clock });
   }
 }
 

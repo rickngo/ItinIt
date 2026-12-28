@@ -90,7 +90,7 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
     const stay = base.stays.find((s) => s.id === id);
     const target = timedPlans(next).find((v) => v.id === id) ?? next.stays.find((s) => s.id === id);
     for (const booking of plan?.bookings ?? stay?.bookings ?? []) {
-      const ticket = booking.ticketTime ?? plan?.time;
+      const ticket = ("ticketTime" in booking ? booking.ticketTime : undefined) ?? plan?.time;
       const original = ticket
         ? periodLabel(ticket, true)
         : dateRange(stay!.bookings.find((b) => b.activityId === booking.activityId)?.reserved ?? stay!);

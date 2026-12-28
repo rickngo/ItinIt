@@ -37,8 +37,13 @@ export function assignVisit(
   const include = ids.filter((id) => !host.travelerIds.includes(id) || pinned.includes(id));
   const exclude = host.travelerIds.filter((id) => !ids.includes(id));
   setVisitPath(t, visit, host.id);
-  if (include.length || exclude.length || crossing)
-    visit.attendance = { include, exclude, crossing: crossing || undefined };
+  setAttendance(visit, { include, exclude, crossing: crossing || undefined });
+}
+
+/** Saved only when it says something. The database keeps no empty one, and saved plans are compared as text. */
+export function setAttendance(visit: TimedVisit, attendance: NonNullable<TimedVisit["attendance"]>) {
+  const { include, exclude, crossing } = attendance;
+  if (include.length || exclude.length || crossing) visit.attendance = attendance;
   else delete visit.attendance;
 }
 

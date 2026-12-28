@@ -1,13 +1,18 @@
 import {
+  addDays,
   applyTravelClock,
+  clockFields,
+  daysBetween,
   inZone,
   localEndpoint,
   makeRange,
   shiftRange,
   type TimeRange,
   travelClock,
+  type TravelClock,
   type Trip,
   validateTrip,
+  zoneAtInstant,
   zoneForClock,
 } from "../model";
 import { stable } from "./records";
@@ -54,6 +59,21 @@ function settleAssumedZones(trip: Trip) {
 export function finishTravelEdit(before: Trip, next: Trip) {
   settleAssumedZones(next);
   if (stable(travelClock(before)) !== stable(travelClock(next))) applyTravelClock(next);
+}
+
+/** What moves along with a plan keeps its distance to it, on the clock of the day it lands on. */
+export function moveAlong(
+  range: TimeRange,
+  { before, after, clock }: { before: TimeRange; after: TimeRange; clock: TravelClock },
+): TimeRange {
+  const delta = Date.parse(after.start.instant) - Date.parse(before.start.instant);
+  const { start, end } = shiftRange(range, delta);
+  const zone = zoneAtInstant(clock, start.instant);
+  const moved = { start: { ...start, zone }, end: { ...end, zone } };
+  const days = daysBetween(clockFields(before).date, clockFields(after).date);
+  const displayDay = range.displayDay && addDays(range.displayDay, days);
+  const nightBefore = displayDay === addDays(localEndpoint(moved.start).date, -1);
+  return nightBefore ? { ...moved, displayDay } : moved;
 }
 
 export function moveRange(range: TimeRange, day: string, time: string, zone: string): TimeRange {

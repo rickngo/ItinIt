@@ -13,7 +13,7 @@ import {
   type Traveler,
   type Trip,
 } from "../model";
-import { assignVisit, shareVisit } from "./attendance";
+import { assignVisit, setAttendance, shareVisit } from "./attendance";
 import { mergeRecords } from "./merging";
 
 export function addTravelers(trip: Trip, people: Traveler[]) {
@@ -130,10 +130,8 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
     for (const v of visits) {
       if (!rebuilding && v.pathId !== emptied?.id) {
         if (v.attendance) {
-          v.attendance.include = without(v.attendance.include);
-          v.attendance.exclude = without(v.attendance.exclude);
-          if (!v.attendance.include.length && !v.attendance.exclude.length && !v.attendance.crossing)
-            delete v.attendance;
+          const { include, exclude } = v.attendance;
+          setAttendance(v, { ...v.attendance, include: without(include), exclude: without(exclude) });
         }
         continue;
       }

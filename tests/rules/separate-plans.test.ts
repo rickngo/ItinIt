@@ -6,6 +6,8 @@ import {
   decodeTrip,
   makeRange,
   newRow,
+  ticketEndpoint,
+  usualModes,
   validateTrip,
   type Trip,
 } from "../../lib/model";
@@ -15,13 +17,16 @@ import {
   changeAttendance,
   arrangePlans,
   joinPlans,
+  moveEntry,
   mergeEdit,
   moveSplit,
   planSeparately,
   removePlan,
   resizeSplit,
+  saveJourney,
   type SeparatePlan,
 } from "../../lib/planning";
+import { blankItem } from "../../components/ui/items";
 import { sampleTrip } from "../../lib/sampleTrip";
 
 const ids = ["local-traveler", "Amy", "Sam", "Lee"];
@@ -132,6 +137,30 @@ test("one multi-day split moves its linked visit once and preserves each local d
   expect(roundtrip.visits).toHaveLength(trip.visits.length);
 });
 
+test("separate plans moved across a flight put each visit on the clock of its own day", () => {
+  const { visits } = trip;
+  const multi = planSeparately(trip, { ...plan, time: time("10:00", "38:00"), action: "shared" });
+  const flying = saveJourney(multi, undefined, [
+    {
+      id: "flight",
+      mode: usualModes.find((m) => m.type === "Flight")!,
+      route: { from: "KIX", to: "BKK" },
+      date: "2027-04-08",
+      arrivalDate: "2027-04-08",
+      departureZone: trip.timeZone,
+      arrivalZone: "Asia/Bangkok",
+      time: {
+        start: ticketEndpoint("2027-04-08", "02:00", trip.timeZone),
+        end: ticketEndpoint("2027-04-08", "06:00", "Asia/Bangkok"),
+      },
+      booked: false,
+    },
+  ]);
+  const moved = moveSplit(flying, multi.splits[0].id, "2027-04-07", "10:00");
+  expect(moved.visits.find((v) => v.id === visits[4].id)!.time.start.zone).toBe("Asia/Bangkok");
+  expect(decodeTrip(moved)).toEqual(moved);
+});
+
 test("a view link drops private labels, even when the database sends them", () => {
   const { splits, travelers, visits } = planSeparately(trip, plan);
   const groupOf = (id: string) => visits.filter((v) => v.pathId === id).map((v) => v.id);
@@ -163,6 +192,42 @@ test("start fresh, keep shared and take each do what they say", () => {
   expect(seen("fresh")).toEqual([0, 1]);
   expect(seen("shared")).toEqual([1, 1]);
   expect(seen("take")).toEqual([1, 0]);
+});
+
+test("a visit after midnight stays with its evening when what it belongs to moves to an earlier hour", () => {
+  const late = "2027-04-05";
+  const evening = planSeparately(trip, { ...plan, time: time("22:00", "26:00") });
+  const [split] = evening.splits;
+  const bar = { ...blankItem(late, "24:30", "food"), endTime: "25:00", kind: "visit" as const, title: "Bar" };
+  const apart = applyItem(evening, { ...bar, pathId: split.paths[0]!.id });
+  const night = applyItem(trip, {
+    ...blankItem(late, "22:00", "activity"),
+    ...{ kind: "visit", title: "Night out", endTime: "26:00", holds: true },
+  });
+  const inside = applyItem(night, { ...bar, parentId: night.visits.at(-1)!.id });
+  const shown = (t: Trip) => agendaItems(t).find((i) => i.title === "Bar");
+  for (const [from, id] of [
+    [apart, split.id],
+    [inside, night.visits.at(-1)!.id],
+  ] as const) {
+    const to = (date: string, time: string) =>
+      from === apart ? moveSplit(from, id, date, time) : moveEntry(from, id, { date, time });
+    expect(shown(to("2027-04-06", "22:00"))).toMatchObject({ date: "2027-04-06", time: "24:30" });
+    expect(shown(to("2027-04-06", "20:00"))).toMatchObject({ date: "2027-04-06", time: "22:30" });
+  }
+});
+
+test("a visit nobody skips anymore is saved without exceptions, so its plans can still be undone", () => {
+  const first = planSeparately(trip, plan);
+  const { id, time: when, paths } = first.splits[0];
+  const skipping = changeAttendance(first, id, temple.id, ["Lee"]);
+  expect(skipping.visits.find((v) => v.id === temple.id)!.attendance).toEqual({
+    include: [],
+    exclude: ["Sam"],
+  });
+  const joined = joinPlans(skipping, "Sam", { [id]: paths[1]!.id });
+  expect(joined.visits.find((v) => v.id === temple.id)).not.toHaveProperty("attendance");
+  expect(joined.splits[0].time).toEqual(when);
 });
 
 test("changing a period's end keeps its visits inside", () => {

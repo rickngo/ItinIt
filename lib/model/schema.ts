@@ -348,7 +348,9 @@ const stay = row.extend({
   checkIn: date,
   checkOut: date,
   notes: text.optional(),
-  bookings: z.array(booking.extend({ reserved: dates.optional() })),
+  bookings: z.array(
+    booking.pick({ activityId: true, reference: true }).extend({ reserved: dates.optional() }),
+  ),
 });
 
 const split = row.extend({
