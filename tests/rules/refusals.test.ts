@@ -31,8 +31,7 @@ import { allApart, apart } from "../trips";
 const [split] = apart.splits;
 const [original, separate] = split!.paths;
 const inside = apart.visits.find((v) => v.time.start.instant === split!.time.start.instant)!;
-const outside = apart.visits.find((v) => !v.route && !v.parentId && v.id !== inside.id)!;
-const train = sampleTrip.activities.find((a) => a.kind === "transport")!;
+const outside = apart.visits.find((v) => !v.parentId && v.id !== inside.id)!;
 
 function spoiled(trip: Trip, spoil: (trip: Trip) => void) {
   const copy = structuredClone(trip);
@@ -45,12 +44,14 @@ test("separate plans that contradict themselves are refused", () => {
   const path = (t: Trip) => t.splits[0]!.paths[1]!;
   expect(spoiled(apart, (t) => (path(t).name = original!.name.toUpperCase()))).toThrow(/distinct name/);
   expect(spoiled(apart, (t) => (path(t).id = t.visits[0]!.id))).toThrow(/distinct name/);
-  expect(spoiled(apart, (t) => path(t).visitIds.push("missing"))).toThrow(/within its separate plans/);
+  expect(spoiled(apart, (t) => (t.visits.find((v) => v.id === outside.id)!.pathId = "missing"))).toThrow(
+    /within its separate plans/,
+  );
   expect(
     spoiled(apart, (t) => {
       const visit = t.visits.find((v) => v.id === inside.id)!;
       visit.holds = true;
-      for (const p of t.splits[0]!.paths) p.visitIds = [visit.id].filter(() => p === path(t));
+      visit.pathId = path(t).id;
     }),
   ).toThrow(/within its separate plans/);
 });
@@ -70,17 +71,16 @@ test("a choice can't have chosen something that isn't an option", () => {
 });
 
 test("untimed transport may arrive the day after the trip, but a flight may not", () => {
-  const arriving = (arrivalDate: string, subcategory: string) =>
+  const arriving = (arrivalDate: string, type: "Train" | "Flight") =>
     spoiled(sampleTrip, (t) => {
-      t.activities.find((a) => a.id === train.id)!.subcategory = subcategory;
       t.journeys.push({
         ...newRow(t),
         legs: [
           {
             id: newId(),
+            type,
+            route: { from: "Kyoto", to: "Osaka" },
             pending: {
-              activityId: train.id,
-              route: { from: "Kyoto", to: "Osaka" },
               date: t.endDate,
               arrivalDate,
               departureZone: t.timeZone,
@@ -91,9 +91,9 @@ test("untimed transport may arrive the day after the trip, but a flight may not"
       });
     });
   expect(arriving("2027-04-11", "Train")).not.toThrow();
-  expect(arriving("2027-04-12", "Train")).toThrow(/untimed transport/);
+  expect(arriving("2027-04-12", "Train")).toThrow(/arrival falls outside/);
   expect(arriving("2027-04-10", "Flight")).not.toThrow();
-  expect(arriving("2027-04-11", "Flight")).toThrow(/untimed transport/);
+  expect(arriving("2027-04-11", "Flight")).toThrow(/landing falls outside/);
 });
 
 test("an account can only be linked to travelers on the trip", () => {
@@ -186,7 +186,7 @@ test("only a timed visit can be placed in a separate plan", () => {
   expect(move(inside.id, { time, parentId: parent.id })).toThrow(/Only timed visits/);
   expect(move(parent.id, { time })).toThrow(/Only timed visits/);
   expect(move(apart.stays[0]!.id, { time })).toThrow(/Only timed visits/);
-  expect(move(apart.stays[0]!.activityId, { time })).toThrow(/Only timed visits/);
+  expect(move(apart.stays[0]!.primaryActivityId!, { time })).toThrow(/Only timed visits/);
 });
 
 test("changing something that is gone, or nothing, says so", () => {
@@ -197,11 +197,12 @@ test("changing something that is gone, or nothing, says so", () => {
 });
 
 test("a transport mode can be renamed but keeps its type", () => {
-  const renamed = saveMode(sampleTrip, { ...train, name: "Express" });
-  expect(renamed.activities.find((a) => a.id === train.id)!.name).toBe("Express");
-  expect(() => saveMode(sampleTrip, { ...train, subcategory: "Ferry" })).toThrow(/change its type/);
-  const { id } = sampleTrip.activities[0]!;
-  expect(() => saveMode(sampleTrip, { ...train, id, name: "Tram" })).toThrow(/change its type/);
+  const ferry = { ...newRow(sampleTrip), name: "Water bus", type: "Ferry" };
+  const trip = saveMode(sampleTrip, ferry);
+  expect(saveMode(trip, { ...ferry, name: "Vaporetto" }).modes).toEqual([{ ...ferry, name: "Vaporetto" }]);
+  expect(() => saveMode(trip, { ...ferry, type: "Bus" })).toThrow(/change its type/);
+  for (const name of [" water BUS ", "Train"])
+    expect(() => saveMode(trip, { ...newRow(trip), name })).toThrow(/different mode name/);
 });
 
 test("removing the only separate plan removes the split", () => {

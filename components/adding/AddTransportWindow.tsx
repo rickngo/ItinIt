@@ -7,7 +7,7 @@ import { TypeChip } from "../library/TypePicker";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 import { changeMode } from "../transport/changeMode";
 import { inspectLegs, type LegField } from "../transport/inspectLegs";
-import { changeDay, type LegDraft, modeChoices, newLeg } from "../transport/journeyDraft";
+import { changeDay, type LegDraft, modeChoices, modeKey, newLeg } from "../transport/journeyDraft";
 import { windowFor } from "../transport/JourneyWindows";
 import { ArrivalDay, DepartureDay, LegClocks, needsArrivalDay, RouteFields } from "../transport/LegFields";
 import { findZones } from "../transport/useAirportZones";
@@ -100,10 +100,10 @@ export function AddTransportWindow({
           <div className="type-group" role="group" aria-label="Kind of transport">
             {[...choices.presets, ...choices.custom].map((mode) => (
               <TypeChip
-                key={mode.id}
+                key={modeKey(mode)}
                 category="transport"
-                subcategory={mode.subcategory}
-                pressed={mode.id === leg.mode.id}
+                subcategory={mode.type}
+                pressed={modeKey(mode) === modeKey(leg.mode)}
                 pick={() => change((now) => changeMode(now, mode, { trip, time: check.time, home }))}
               >
                 {mode.name}

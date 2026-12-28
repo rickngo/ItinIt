@@ -206,8 +206,7 @@ export async function database(before?: string) {
   }
   async function damageTrip(id: string) {
     const { affectedRows } = await db.query(
-      `update itinit_private.trips set revision=revision+1,
-        document=jsonb_set(document,'{timeZone}','"Nowhere/Zone"') where id=$1`,
+      "update itinit_private.trips set revision=revision+1, end_date=start_date where id=$1",
       [id],
     );
     if (!affectedRows) throw Error("Trip not found");

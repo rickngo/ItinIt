@@ -57,7 +57,7 @@ export function JourneyList({
                 <>
                   {drag && <GripVertical className="library-grip" size={14} aria-hidden="true" />}
                   <span className="category-icon library-swatch" role="img" aria-label={modes}>
-                    <ItemIcon kind="transport" subcategory={first.mode.subcategory} size={16} />
+                    <ItemIcon kind="transport" subcategory={first.mode.type} size={16} />
                   </span>
                   <span className="library-name">
                     <strong>{title}</strong>

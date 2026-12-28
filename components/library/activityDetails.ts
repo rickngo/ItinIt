@@ -1,3 +1,4 @@
+import { savedKind } from "@/lib/planning";
 import { useState } from "react";
 import { type ItemDraft, newRow, type SavedActivity, type Trip } from "@/lib/model";
 import type { FieldSource } from "./ActivityFields";
@@ -41,7 +42,7 @@ export function draftDetails(
 ): ActivityDetails {
   return {
     trip,
-    activity: { ...newRow(trip, draft.id), name: draft.title, regionId: null, kind: draft.category },
+    activity: { ...newRow(trip, draft.id), name: draft.title, kind: savedKind(draft.category) },
     values: itemValues(draft),
     isNew: true,
     change: (changes) =>

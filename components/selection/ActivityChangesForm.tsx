@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { MAX_SUGGESTED_DURATION, type Trip } from "@/lib/model";
+import { useState } from "react";
+import { MAX_SUGGESTED_DURATION, sameName, type Trip } from "@/lib/model";
 import { type ActivityChanges, editActivities, personalEdit } from "@/lib/planning";
 import { AreaField } from "../library/AreaField";
 import { Dialog } from "../ui/windows/Dialog";
@@ -18,26 +18,24 @@ export type EditProps = {
   error: string;
 };
 
+function edited(base: Trip, ids: string[], fields: ActivityChanges) {
+  try {
+    return editActivities(base, ids, fields);
+  } catch {
+    return;
+  }
+}
+
 export function ActivityChangesForm({ base, ids, busy, close, save, error }: EditProps) {
   const [entered, set] = useState<ActivityChanges>({});
   const activities = base.activities.filter((a) => ids.includes(a.id));
-  const regions = new Set(activities.map((a) => a.regionId));
-  const shared = regions.size === 1 && base.regions.find((r) => regions.has(r.id))?.name;
-  const region = entered.region ?? (shared || "");
-  const fields = useMemo(
-    () => (region || !entered.subRegion ? entered : { ...entered, subRegion: undefined }),
-    [entered, region],
-  );
+  const [first = "", ...others] = activities.map((a) => a.region ?? "");
+  const region = entered.region ?? (others.every((other) => sameName(other, first)) ? first : "");
+  const fields = region || !entered.subRegion ? entered : { ...entered, subRegion: undefined };
   const kinds = new Set(activities.map((a) => a.kind));
   const kind = fields.category ?? (kinds.size === 1 ? activities[0]!.kind : undefined);
   const general = activities.some((a) => fields.category && a.kind !== fields.category && a.subcategory);
-  const next = useMemo(() => {
-    try {
-      return editActivities(base, ids, fields);
-    } catch {
-      return;
-    }
-  }, [base, ids, fields]);
+  const next = edited(base, ids, fields);
   const valid = next && personalEdit(base, next, "Activities");
   const text = (key: "region" | "subRegion", label: string) => (
     <div>

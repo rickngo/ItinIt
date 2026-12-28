@@ -3,7 +3,7 @@
 import { quickItem } from "../../visits/quickItems";
 import { useState } from "react";
 import { dateRange } from "@/lib/accommodation";
-import { type StayItem, stayOptions, type Trip } from "@/lib/model";
+import { type StayItem, type Trip } from "@/lib/model";
 import { chooseHotel, saveStay } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
@@ -34,10 +34,10 @@ export function StayPanel({
   const window = useOpenWindow<StayWindowName>(target.open, panels.settled);
   const stay = trip.stays.find((s) => s.id === id)!;
   const plan: StayPlan = { stay, added: [] };
-  const options = stayOptions(stay);
+  const options = stay.options;
   const several = options.length > 1;
   const shown = several && options.find((o) => o.activityId === hotel);
-  const about = shown ? shown.activityId : stay.comparing ? undefined : stay.activityId;
+  const about = shown ? shown.activityId : (stay.primaryActivityId ?? undefined);
   const activity = about ? edits.find(about) : undefined;
   const details = activity && savedDetails(trip, activity, edits);
   const detailsOf = (hotel: string) => savedDetails(trip, edits.find(hotel)!, edits);
@@ -100,7 +100,7 @@ export function StayPanel({
           )}
           {removing && (
             <RemoveDialog
-              name={stay.comparing ? "stay" : name}
+              name={!stay.primaryActivityId ? "stay" : name}
               busy={busy}
               close={() => setRemoving(false)}
               remove={async () => {

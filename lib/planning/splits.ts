@@ -23,7 +23,7 @@ import {
 } from "../model";
 import { affectedVisits, assignVisit, shareVisit, splitVisits } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
-import { copyVisit, isQuickItem, removePlacement } from "./records";
+import { copyVisit, isQuickItem, rememberConfirmation, removePlacement } from "./records";
 import { addTravelers } from "./travelers";
 
 export type VisitAction = "fresh" | "shared" | "copy" | "take";
@@ -43,7 +43,7 @@ function newPath(split: Split, travelerIds: string[]): Path {
   const names = split.paths.map((p) => p.name.toLowerCase());
   let number = split.paths.length + 1;
   while (names.includes("plan " + number)) number++;
-  return { id: newId(), name: "Plan " + number, travelerIds, visitIds: [] };
+  return { id: newId(), name: "Plan " + number, travelerIds };
 }
 
 export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
@@ -60,7 +60,7 @@ export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
       ...newRow(t),
       title: "Separate plans",
       time,
-      paths: [{ id: newId(), name: "Original", travelerIds: t.travelers.map((p) => p.id), visitIds: [] }],
+      paths: [{ id: newId(), name: "Original", travelerIds: t.travelers.map((p) => p.id) }],
     };
     t.splits.push(split);
   }
@@ -76,7 +76,7 @@ export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
   const rows = affected.map((visit) => ({
     visit,
     before: attendees(t, visit),
-    owner: visitPath(t, visit.id),
+    owner: visitPath(t, visit),
   }));
   source.travelerIds = remaining;
   split.paths.push(path);
@@ -122,17 +122,17 @@ export function arrangePlans(trip: Trip, splitId: string, groups: string[][], ti
   if (groups.filter((ids) => ids.length).length < 2)
     throw Error("Leave someone in another plan, or end separate plans.");
   const booked = splitVisits(t, split)
-    .filter((visit) => visit.bookings.length && visitPath(t, visit.id))
+    .filter((visit) => visit.bookings.length && visit.pathId)
     .map((visit) => ({ visit, before: attendees(t, visit) }));
   const added = groups.slice(split.paths.length).filter((ids) => ids.length);
   split.paths.forEach((path, i) => (path.travelerIds = groups[i] ?? []));
   for (const ids of added) split.paths.push(newPath(split, ids));
   split.time = time;
   for (const path of split.paths.filter((p) => !p.travelerIds.length))
-    for (const visit of t.visits.filter((v) => path.visitIds.includes(v.id))) shareVisit(t, visit);
+    for (const visit of t.visits.filter((v) => v.pathId === path.id)) shareVisit(visit);
   split.paths = split.paths.filter((p) => p.travelerIds.length);
   for (const { visit, before } of booked) {
-    const host = visitPath(t, visit.id);
+    const host = visitPath(t, visit);
     const linked = added.flat().filter((id) => before.includes(id));
     if (host && linked.length)
       assignVisit(
@@ -146,7 +146,7 @@ export function arrangePlans(trip: Trip, splitId: string, groups: string[][], ti
       );
   }
   for (const visit of splitVisits(t, split)) {
-    const host = visitPath(t, visit.id);
+    const host = visitPath(t, visit);
     if (!host || !visit.attendance) continue;
     visit.attendance.exclude = visit.attendance.exclude.filter((id) => host.travelerIds.includes(id));
     if (!attendees(t, visit, host).length)
@@ -176,18 +176,18 @@ export function removePlan(trip: Trip, splitId: string, pathId: string, unschedu
   if (path === split.paths[0]) throw Error("Choose a separate plan to remove.");
   const last = split.paths.length === 2;
   for (const visit of splitVisits(t, split)) {
-    const own = path.visitIds.includes(visit.id);
+    const own = visit.pathId === path.id;
     if (
       unschedule &&
       own &&
       !visit.bookings.length &&
       !visit.attendance?.include.length &&
-      activityVisit(t, visit) &&
+      activityVisit(visit) &&
       visit.plan.kind === "activity" &&
       !isQuickItem(t, visit)
     ) {
       removePlacement(t, visit.id);
-    } else if (own || last) shareVisit(t, visit);
+    } else if (own || last) shareVisit(visit);
   }
   if (last) t.splits = t.splits.filter((s) => s !== split);
   else {
@@ -215,12 +215,10 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
 
   split.time = shifted;
   for (const visit of visits) {
-    for (const booking of visit.bookings) {
-      if (!visit.flightTime) booking.ticketTime ??= structuredClone(visit.time);
-    }
+    rememberConfirmation(visit);
     const time = shiftRange(visit.time, delta);
     time.start.zone = zone;
-    if (!visit.route) time.end.zone = zone;
+    time.end.zone = zone;
     delete time.displayDay;
     if (visit.time.displayDay) time.displayDay = addDays(visit.time.displayDay, dayDelta);
     visit.time = time;

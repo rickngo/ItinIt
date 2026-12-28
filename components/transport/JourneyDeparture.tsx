@@ -106,7 +106,7 @@ export function JourneyDeparture({ row, zones }: { row: JourneyRow; zones: boole
     <>
       <span className="journey-service">
         <span className="leg-icon" data-hint={modes}>
-          <ItemIcon kind="transport" subcategory={first.mode.subcategory} size={16} />
+          <ItemIcon kind="transport" subcategory={first.mode.type} size={16} />
         </span>
         <span>
           <strong>{title}</strong>

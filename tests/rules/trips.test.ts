@@ -31,7 +31,6 @@ function booked(timeZone: string, visits: [string, string, string, string, strin
       ...newRow(trip, activityId),
       name,
       kind: "activity",
-      regionId: null,
     });
     trip.visits.push({
       ...newRow(trip, id),
@@ -79,10 +78,16 @@ test("a visit stays in its separate plan through edits", () => {
     title: "Afternoon",
     time: makeRange(startDate, "12:00", "18:00", timeZone),
     paths: [
-      { id: "art", name: "Art", travelerIds: ["guest"], visitIds: ["tea"] },
-      { id: "walk", name: "Walk", travelerIds: ["friend"], visitIds: ["museum"] },
+      { id: "art", name: "Art", travelerIds: ["guest"] },
+      { id: "walk", name: "Walk", travelerIds: ["friend"] },
     ],
   });
+  for (const [id, pathId] of [
+    ["tea", "art"],
+    ["museum", "walk"],
+  ])
+    trip.visits.find((v) => v.id === id)!.pathId = pathId;
+  const inPlan = (t: Trip, id: string) => t.visits.filter((v) => v.pathId === id);
   let next = moveEntry(trip, "tea", { date: startDate, time: "14:00" });
   next = moveEntry(next, "museum", { date: startDate, time: "14:00" });
   validateTrip(next);
@@ -95,10 +100,10 @@ test("a visit stays in its separate plan through edits", () => {
   const reassigned = moveEntry(next, "museum", { date: startDate, time: "14:00", pathId: "art" });
   validateTrip(reassigned);
   expect(agendaItems(reassigned, "guest").every((i) => isTimed(i) && i.conflict)).toBe(true);
-  expect(reassigned.splits[0].paths[1].visitIds).toEqual([]);
+  expect(inPlan(reassigned, "walk")).toEqual([]);
   const repeat = moveEntry(next, trip.activities[0].id, { date: startDate, time: "15:00", pathId: "art" });
   validateTrip(repeat);
-  expect(repeat.splits[0].paths[0].visitIds).toHaveLength(2);
+  expect(inPlan(repeat, "art")).toHaveLength(2);
   expect(() => validateTrip(moveEntry(next, "tea", { date: endDate, time: "14:00" }))).toThrow(
     /within its separate plans/,
   );
@@ -108,7 +113,7 @@ test("a visit stays in its separate plan through edits", () => {
   expect(agendaItems(shared).every((i) => isTimed(i) && i.conflict)).toBe(true);
   const removed = deleteEntry(next, "tea");
   validateTrip(removed);
-  expect(removed.splits[0].paths[0].visitIds).toEqual([]);
+  expect(inPlan(removed, "art")).toEqual([]);
 });
 
 test("a placement cannot overwrite research and an anytime note follows only that occurrence", () => {
@@ -148,7 +153,6 @@ test("a trip that breaks a rule is refused, with a reason", () => {
   const cases: [RegExp, (trip: Trip) => void][] = [
     [/duplicate/, (t) => t.visits.push(t.visits[0])],
     [/Invalid or duplicate/, (t) => (t.visits[0].tripId = "another-trip")],
-    [/Unknown region/, (t) => (t.activities[0].regionId = "missing")],
     [/activities and bookings/, (t) => (t.visits[0].plan = { kind: "activity", activityId: "missing" })],
     [/activities and bookings/, (t) => (t.visits[0].bookings = [{ activityId: t.activities[1].id }])],
     [/unknown parent/, (t) => (t.visits[0].parentId = "missing")],
@@ -156,7 +160,7 @@ test("a trip that breaks a rule is refused, with a reason", () => {
     [/day suggestion/, (t) => (t.dayIdeas[0].placement = { kind: "parent", parentId: t.visits[0].id })],
     [/day suggestion/, (t) => (t.dayIdeas[0].placement = { kind: "day", date: "2027-04-11" })],
     [/outside its trip/, (t) => (t.visits[0].time = makeRange("2027-04-11", "09:00", "10:00", t.timeZone))],
-    [/properties and reservations/, (t) => (t.stays[0].activityId = t.activities[0].id)],
+    [/properties and reservations/, (t) => (t.stays[0].primaryActivityId = t.activities[0].id)],
     [/check-in during the trip/, (t) => (t.stays[0].checkIn = "2027-04-04")],
     [
       /overnight override/,

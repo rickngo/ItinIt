@@ -1,15 +1,12 @@
 import { beforeEach, expect, test } from "vitest";
+import { regionNames } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { manyRegions } from "../trips";
 import { click, field, open, read, screen, user, waitFor } from "./app";
 
 const name = "Kiyomizu-dera";
-const region = async () => {
-  const { activities, regions } = await read();
-  const { regionId } = activities.find((a) => a.name.startsWith(name))!;
-  return regions.find((r) => r.id === regionId)?.name;
-};
-const regions = async () => (await read()).regions.map((r) => r.name);
+const region = async () => (await read()).activities.find((a) => a.name.startsWith(name))!.region;
+const regions = async () => regionNames(await read());
 async function typeRegion(text: string) {
   await click(RegExp(`^Edit region for ${name}`));
   const input = await field(RegExp("^Region for " + name));

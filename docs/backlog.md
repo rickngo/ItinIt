@@ -26,7 +26,6 @@ Only what is still open. Take an item out when it is built.
 - Notifications outside the app, such as for cancellation deadlines.
 - Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, and sharing links for one traveler.
 - More filters for research details, once a map is designed.
-- Let the database refuse the last kinds of damage that only the app checks, such as an address that is empty instead of left out. The app never writes them, so only somebody who may edit the trip could, outside the app.
 
 ## The live site
 

@@ -214,7 +214,7 @@ type Stop = [date: string, time: string | undefined, zone: string];
 function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
   return {
     id: `${mode}-${date}-${from}`,
-    mode: { ...newRow(t, mode), kind: "transport", name: mode, subcategory: mode, regionId: null },
+    mode: { name: mode, type: mode },
     route: { from, to },
     date,
     arrivalDate,
@@ -240,14 +240,20 @@ function sideTrip() {
   t = ride(t, side(["2027-06-12", "18:00", taipei], ["2027-06-12", "22:00", tokyo]));
   t = plan(t, "Hike", "2027-06-12", "09:00");
   t = plan(t, "Museum", "2027-06-12", "10:00");
-  const id = (title: string) => agendaItems(t).find((item) => item.title === title)!.id;
+  const items = agendaItems(t);
+  const assign = (title: string, pathId: string) => {
+    const { id } = items.find((item) => item.title === title)!;
+    t.visits.find((v) => v.id === id)!.pathId = pathId;
+  };
+  assign("Hike", "path-alex");
+  assign("Museum", "path-maya");
   t.splits.push({
     ...newRow(t, "apart"),
     title: "Apart",
     time: makeRange("2027-06-12", "08:00", "17:00", tokyo),
     paths: [
-      { id: "path-alex", name: "Alex", travelerIds: [me], visitIds: [id("Hike")] },
-      { id: "path-maya", name: "Maya", travelerIds: ["maya"], visitIds: [id("Museum")] },
+      { id: "path-alex", name: "Alex", travelerIds: [me] },
+      { id: "path-maya", name: "Maya", travelerIds: ["maya"] },
     ],
   });
   return t;

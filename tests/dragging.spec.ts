@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { coverage } from "../lib/accommodation";
-import { addDays, emptyTrip, makeRange, newRow } from "../lib/model";
+import { addDays, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
 import { addTravelers, planSeparately, resizeSplit, saveJourney } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { line, open, read, test } from "./app";
@@ -280,7 +280,6 @@ test("a route saved without times lands once when dropped, with its details", as
     kind: "transport",
     name: "Train",
     subcategory: "Train",
-    regionId: null,
   } as const;
   const { timeZone, startDate: date } = trip;
   await open(
@@ -311,7 +310,7 @@ test("a route saved without times lands once when dropped, with its details", as
   await window.getByRole("button", { name: "Done" }).click();
   await expect(tuesday.getByRole("button", { name: /Tokyo → Kyoto/ })).toHaveCount(1);
   const after = await read(page);
-  expect(after.visits.map((v) => v.id)).toEqual(before.journeys[0].legs.map((l) => l.id));
+  expect(timedLegs(after).map((l) => l.id)).toEqual(before.journeys[0].legs.map((l) => l.id));
   expect(after.journeys).toHaveLength(1);
   expect(JSON.stringify(after.journeys)).toContain("Test 21");
 });
@@ -460,7 +459,7 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
     {
       ...apart,
       splits: [],
-      visits: apart.visits.map((v) =>
+      visits: apart.visits.map(({ pathId: _, ...v }) =>
         v.parentId === "explore-gion" ? { ...v, time: { ...v.time, end: time.end } } : v,
       ),
     },
@@ -523,7 +522,7 @@ test("a press on free time in separate plans adds an activity there, for that si
   const { activities, visits, splits } = await read(page);
   const activity = activities.find(({ name }) => name === "Tea tasting")!;
   const added = visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === activity.id)!;
-  const sides = splits[0].paths.filter(({ visitIds }) => visitIds.includes(added.id));
+  const sides = splits[0].paths.filter(({ id }) => id === added.pathId);
   expect(sides.map(({ travelerIds }) => travelerIds)).toEqual([["local-traveler"]]);
 });
 
@@ -550,6 +549,6 @@ test("an activity dragged out of separate plans asks before it is shared with ev
   await ask.getByRole("button", { name: "Share", exact: true }).click();
   await saved(page);
   const trip = await read(page);
-  expect(trip.splits[0].paths.flatMap((p) => p.visitIds)).toEqual([]);
+  expect(trip.visits.filter((v) => v.pathId)).toEqual([]);
   await expect(page.getByRole("button", { name: "Undo", exact: true }).first()).toBeEnabled();
 });

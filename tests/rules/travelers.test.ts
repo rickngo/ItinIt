@@ -50,10 +50,10 @@ function plans() {
     ...stay,
     ...newRow(trip, "only-amy"),
     travelerIds: ["Amy"],
-    bookings: [{ activityId: stay.activityId, reference: "ROOM" }],
+    bookings: [{ activityId: stay.primaryActivityId!, reference: "ROOM" }],
   });
   const night = changeNight(trip, trip.startDate, "Amy", "No accommodation needed", "Personal note");
-  const mode = trip.activities.find((a) => a.kind === "transport")!;
+  const mode = { name: "Train", type: "Train" };
   const common = {
     mode,
     booked: true,
@@ -112,8 +112,7 @@ test("deletion removes only exclusive records and keeps the other travelers’ a
   expect(result.stays[0].bookings).toEqual(t.stays[0].bookings);
   expect(result.journeys.at(-1)!.legs.map((l) => l.id)).toEqual(["two", "four"]);
   expect(result.journeys.at(-1)!.legs[0].travelerIds).toEqual(["Kai"]);
-  expect(result.visits.find((v) => v.id === "two")!.bookings[0].reference).toBe("TWO");
-  expect(result.visits.some((v) => v.id === "one")).toBe(false);
+  expect(result.journeys.at(-1)!.legs[0].booking!.reference).toBe("TWO");
   expect(result.visits.some((v) => v.id === t.visits[1].id)).toBe(false);
   const lunch = result.visits.find((v) => v.id === t.visits[2].id)!;
   expect(lunch.bookings).toEqual(t.visits[2].bookings);

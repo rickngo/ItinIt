@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarPlus } from "lucide-react";
-import { type SavedActivity, stayOptions } from "@/lib/model";
+import { type SavedActivity } from "@/lib/model";
 import { changeHotel, compareWith } from "@/lib/planning";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
@@ -95,7 +95,7 @@ export function StayNotesWindow({
   const draft = useStayDraft(props);
   const shared = useDetailsDraft(details);
   const { original, stay, change } = draft;
-  const notes = (from: typeof stay) => stayOptions(from).find((o) => o.activityId === hotel)?.notes;
+  const notes = (from: typeof stay) => from.options.find((o) => o.activityId === hotel)?.notes;
   return (
     <EntryWindow label="Notes" dirty={draft.dirty} shared={shared} close={props.close} keep={draft.keep}>
       {details && (
@@ -141,7 +141,7 @@ export function CompareWindow({
   hotels: SavedActivity[];
 }) {
   const { plan, trip } = props;
-  const taken = new Set(stayOptions(plan.stay).map((o) => o.activityId));
+  const taken = new Set(plan.stay.options.map((o) => o.activityId));
   const place = usePlacePick(
     hotels.filter((hotel) => !taken.has(hotel.id)),
     {

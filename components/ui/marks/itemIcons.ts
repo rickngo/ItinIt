@@ -69,15 +69,6 @@ export const subcategories: Record<Category, string[]> = {
   hotel: Object.keys(types.hotel),
   transport: Object.keys(types.transport),
 };
-export const transportPresets = [
-  ["Train", "Train"],
-  ["Flight", "Flight"],
-  ["Bus", "Bus"],
-  ["Car", "Car"],
-  ["Ferry", "Ferry"],
-  ["Taxi", "Taxi"],
-  ["Walk", "Walking"],
-] as const satisfies [string, keyof typeof types.transport][];
 const generalIcons: Record<Look, LucideIcon> = {
   activity: Compass,
   food: Utensils,

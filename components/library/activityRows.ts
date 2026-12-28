@@ -65,7 +65,8 @@ export const placementLabel = (visit: PlacedActivity) =>
   formatDate(visit.date, { month: "short", day: "numeric" }) + " · " + placementTime(visit);
 
 export function placedActivityIds(plan: PlacedActivity) {
-  return (plan.kind === "visit" && plan.options?.map((o) => o.id)) || [plan.activityId];
+  if (plan.kind === "visit" && plan.options) return plan.options.map((o) => o.id);
+  return plan.activityId ? [plan.activityId] : [];
 }
 
 export function isOption(plan: PlacedActivity) {
@@ -99,7 +100,7 @@ export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<s
       );
       const booked = visits.filter((v) => bookedActivity(v, a.id));
       const people = interests.get(a.id) ?? [];
-      const region = trip.regions.find((r) => r.id === a.regionId)?.name || "";
+      const region = a.region ?? "";
       const category = categoryNames[a.kind];
       const status = visits.length ? "Planned" : "Unplanned";
       const duration = a.suggestedDuration ?? ("" as const);

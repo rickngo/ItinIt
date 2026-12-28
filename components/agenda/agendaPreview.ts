@@ -5,6 +5,7 @@ import {
   isTimed,
   itemTitle,
   makeRange,
+  timedPlans,
   timeMinutes,
   timeOverlaps,
   type Trip,
@@ -63,9 +64,10 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     }
     if (next !== trip) validateTrip(next);
     const split = next.splits.find((row) => row.id === target);
-    const visit = next.visits.find((row) => row.id === target);
+    const plans = timedPlans(next);
+    const plan = plans.find((row) => row.id === target);
     const range =
-      (split ?? visit)?.time ??
+      (split ?? plan)?.time ??
       ("minute" in change &&
         makeRange(
           change.day,
@@ -82,7 +84,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     const carried = split && next !== trip ? splitVisits(next, split) : [];
     const conflicts = split
       ? carriedConflicts(planned, new Set(carried.map((row) => row.id)))
-      : next.visits.flatMap((row) => {
+      : plans.flatMap((row) => {
           if (entry ? !entry.conflictIds.includes(row.id) : !timeOverlaps(range, row.time)) return [];
           const other = planned.find((item) => item.id === row.id);
           if (!other) return [];
@@ -95,7 +97,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     const booked =
       entry?.booked ||
       carried.some((row) => row.bookings.length) ||
-      (visit?.holds && next.visits.some((v) => v.parentId === visit.id && v.bookings.length));
+      (!!plan && plans.some((row) => row.parentId === plan.id && row.bookings.length));
     return {
       range: rangeLabel(start, end),
       status: conflicts.length ? "Overlaps " + conflicts.join(", ") : "Fits",

@@ -2,14 +2,7 @@
 
 import type { ReactNode } from "react";
 import { dateRange } from "@/lib/accommodation";
-import {
-  type AgendaItem,
-  differentStayDates,
-  type SavedActivity,
-  stayOptions,
-  stayStatus,
-  type Trip,
-} from "@/lib/model";
+import { type AgendaItem, differentStayDates, type SavedActivity, stayStatus, type Trip } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 import type { Palette } from "../ui/marks/CategoryColors";
 import { useOpenWindow } from "../ui/windows/DetailLine";
@@ -55,7 +48,7 @@ export function HotelPanel({
   const invalid = focusField === "error" ? edits.draft(id)?.invalid : undefined;
   const window = useOpenWindow<ActivityWindow | "notes" | "times">(windowOf(invalid));
   const stays = trip.stays
-    .filter((s) => stayOptions(s).some((o) => o.activityId === id))
+    .filter((s) => s.options.some((o) => o.activityId === id))
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
   const body = useSavedFocus({ focusField }, !!invalid);
   return (
@@ -69,7 +62,8 @@ export function HotelPanel({
           {stays.map((stay) => {
             const booked = stay.bookings.some((b) => b.activityId === id);
             const mismatch = !!differentStayDates(stay, id);
-            const status = stay.comparing || stay.activityId === id ? stayStatus(stay) : "Backup";
+            const status =
+              !stay.primaryActivityId || stay.primaryActivityId === id ? stayStatus(stay) : "Backup";
             return (
               <li key={stay.id}>
                 <button

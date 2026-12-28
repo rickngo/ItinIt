@@ -142,7 +142,7 @@ test("a visit outside its separate plans has its own error", () => {
 });
 
 test("an activity dragged out of separate plans asks before everyone gets it", () => {
-  const inside = apart.visits.find((v) => apart.splits[0]!.paths.some((p) => p.visitIds.includes(v.id)))!;
+  const inside = apart.visits.find((v) => v.pathId)!;
   const { title, date, time } = entry(apart, "Bamboo grove walk") as {
     title: string;
     date: string;

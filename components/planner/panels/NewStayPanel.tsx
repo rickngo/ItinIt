@@ -1,5 +1,6 @@
 "use client";
 
+import { leadHotel } from "@/lib/model";
 import { useState } from "react";
 import { MoonStar } from "lucide-react";
 import { stayWord } from "@/lib/accommodation";
@@ -30,9 +31,8 @@ export function NewStayPanel(props: DraftPanelProps) {
     panels.touch(editor);
   });
   const { plan, several, night } = draft;
-  const shown =
-    several && hotel && plan.stay.options!.some((o) => o.activityId === hotel) ? hotel : undefined;
-  const about = several ? shown : plan.stay.activityId;
+  const shown = several && hotel && plan.stay.options.some((o) => o.activityId === hotel) ? hotel : undefined;
+  const about = several ? shown : leadHotel(plan.stay);
   const activity = about ? edits.find(about) : undefined;
   const detailsOf = (id: string) => draft.newDetails(id) ?? savedDetails(base, edits.find(id)!, edits);
   const details = about ? detailsOf(about) : undefined;

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { addDays, type HotelStay, stayOptions, staysFor, type Trip } from "@/lib/model";
+import { addDays, type HotelStay, staysFor, type Trip, leadHotel } from "@/lib/model";
 
-function stayBeside(trip: Trip, travelerId: string | undefined, day: string, hotel?: string) {
+function stayBeside(trip: Trip, travelerId: string | undefined, day: string, hotel: string) {
   const stays = staysFor(trip, travelerId).filter(
-    (stay) => stay.activityId === hotel && stayOptions(stay).length === 1,
+    (stay) => stay.primaryActivityId === hotel && stay.options.length === 1,
   );
   return (
     stays.find((stay) => stay.checkOut === day) ?? stays.find((stay) => stay.checkIn === addDays(day, 1))
@@ -18,7 +18,7 @@ export function useLongerStay(
 ) {
   const [separate, setSeparate] = useState(false);
   const [changed, change] = useState<HotelStay>();
-  const beside = added.length ? undefined : stayBeside(trip, travelerId, day, stay.activityId);
+  const beside = added.length ? undefined : stayBeside(trip, travelerId, day, leadHotel(stay));
   if (!beside) return {};
   const longer =
     beside.checkOut === day

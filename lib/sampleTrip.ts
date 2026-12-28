@@ -24,14 +24,12 @@ export const sampleTrip = emptyTrip({
 const row = (id: string) => newRow(sampleTrip, id);
 const at = (day: string, start: string, end: string) => makeRange(day, start, end, sampleTrip.timeZone);
 
-for (const name of ["Kyoto", "Uji"]) sampleTrip.regions.push({ ...row("region-" + name), name });
-
 type Place = [
   name: string,
   kind: SavedActivity["kind"],
   subcategory: string,
   address: string,
-  region: string | null,
+  region: string,
   subRegion?: string,
 ];
 
@@ -46,7 +44,7 @@ function save([name, kind, subcategory, address, region, subRegion]: Place) {
     kind,
     subcategory,
     address,
-    regionId: region && "region-" + region,
+    region,
     ...(subRegion && { subRegion }),
     website: "",
     notes: "",
@@ -68,25 +66,12 @@ function visit(day: string, start: string, end: string, place: Place, booked = f
   return entry;
 }
 
-const train: SavedActivity = {
-  ...row("activity-train"),
-  name: "Train",
-  kind: "transport",
-  subcategory: "Train",
-  regionId: null,
-};
-
 function ride(day: string, start: string, end: string, route: Route) {
   const id = nextId();
-  const time = at(day, start, end);
-  sampleTrip.visits.push({
-    ...row(id),
-    plan: { kind: "activity", activityId: train.id },
-    route,
-    time: { ...time, start: { ...time.start, localZone: time.start.zone } },
-    bookings: [],
+  sampleTrip.journeys.push({
+    ...row("journey-" + id),
+    legs: [{ id, type: "Train", route, time: at(day, start, end) }],
   });
-  sampleTrip.journeys.push({ ...row("journey-" + id), legs: [{ id }] });
 }
 
 visit("2027-04-05", "08:00", "09:00", [
@@ -184,7 +169,8 @@ ride("2027-04-10", "10:30", "12:00", { from: "Kyoto Station", to: "Kansai Airpor
 const hotel = save(["Hana House", "hotel", "Guesthouse", "Higashiyama", "Kyoto", "Higashiyama"]);
 sampleTrip.stays.push({
   ...row(hotel.id),
-  activityId: hotel.activityId,
+  options: [{ activityId: hotel.activityId }],
+  primaryActivityId: hotel.activityId,
   bookings: [{ activityId: hotel.activityId }],
   notes: "",
   checkIn: "2027-04-05",
@@ -215,7 +201,7 @@ sampleTrip.activities.push({
   name: "Explore Gion",
   kind: "activity",
   subcategory: "Sightseeing",
-  regionId: "region-Kyoto",
+  region: "Kyoto",
   subRegion: "Gion",
 });
 sampleTrip.visits.push({
@@ -256,7 +242,7 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     kind: "food",
     subcategory: "Restaurant",
     address: "Kyoto Station",
-    regionId: "region-Kyoto",
+    region: "Kyoto",
     subRegion: "Shimogyo",
     website: "",
     notes: "",
@@ -266,15 +252,14 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     [museum.id, "09:30", "11:30"],
     [ramen.id, "11:45", "12:45"],
   ] as const) {
-    const visit: TimedVisit = {
+    next.visits.push({
       ...newRow(next),
+      pathId: path.id,
       time: time(start, end),
       notes: "",
       bookings: [],
       plan: { kind: "activity", activityId },
-    };
-    next.visits.push(visit);
-    path.visitIds.push(visit.id);
+    });
   }
   validateTrip(next);
   return next;
@@ -284,5 +269,3 @@ export function newSampleTrip(you: { id: string; name: string }): Trip {
   const copy = decodeTrip(JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId())));
   return withCompany(copy, you);
 }
-
-sampleTrip.activities.push(train);

@@ -447,7 +447,7 @@ test("initials never cover a long name or its time, and pointing at the card sho
   const trip = plan(apart, name, "2027-04-06", "10:00", { endTime: "11:30" });
   const [split] = trip.splits;
   const visit = trip.visits.at(-1)!;
-  split!.paths[1]!.visitIds.push(visit.id);
+  visit.pathId = split!.paths[1]!.id;
   split!.time.end.instant = visit.time.end.instant = "2027-04-06T03:00:00Z";
   await open(page, trip);
   await viewAs(page, "Everyone");

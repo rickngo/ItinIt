@@ -390,14 +390,6 @@ test("switching back to a single activity asks where the activities inside go", 
 test("two flights in a row show each landing by its own local clock", async () => {
   const trip = structuredClone(sampleTrip);
   trip.endDate = "2027-04-18";
-  const air = {
-    ...trip.activities[0]!,
-    ...newRow(trip, "air"),
-    name: "Flight",
-    kind: "transport",
-    subcategory: "Flight",
-  };
-  trip.activities.push(air as (typeof trip.activities)[number]);
   const [tokyo, la, ny] = ["Asia/Tokyo", "America/Los_Angeles", "America/New_York"];
   for (const [from, to, startDay, start, zone, endDay, end, arrival] of [
     ["HND", "LAX", "2027-04-16", "00:30", tokyo, "2027-04-15", "18:30", la],
@@ -407,15 +399,7 @@ test("two flights in a row show each landing by its own local clock", async () =
       start: ticketEndpoint(startDay, start, zone!),
       end: ticketEndpoint(endDay, end, arrival!),
     };
-    trip.journeys.push({ ...newRow(trip), legs: [{ id: from }] });
-    trip.visits.push({
-      ...newRow(trip, from),
-      time,
-      flightTime: time,
-      route: { from, to },
-      plan: { kind: "activity", activityId: "air" },
-      bookings: [],
-    });
+    trip.journeys.push({ ...newRow(trip), legs: [{ id: from, type: "Flight", route: { from, to }, time }] });
   }
   validateTrip(trip);
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-04-16T04:00:00Z") });

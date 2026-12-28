@@ -20,7 +20,7 @@ export function airportZone(location: string) {
 export const unknownAirport = (location: string) => !zones && airportCode(location);
 
 function withZones(l: LegDraft): LegDraft {
-  if (l.mode.subcategory !== "Flight") return l;
+  if (l.mode.type !== "Flight") return l;
   const start = l.start.zone || airportZone(l.from);
   const end = l.end.zone || airportZone(l.to);
   if (start === l.start.zone && end === l.end.zone) return l;
@@ -28,7 +28,7 @@ function withZones(l: LegDraft): LegDraft {
 }
 
 export async function findZones(l: LegDraft) {
-  if (l.mode.subcategory === "Flight" && !zones && !(l.start.zone && l.end.zone)) await load();
+  if (l.mode.type === "Flight" && !zones && !(l.start.zone && l.end.zone)) await load();
   return withZones(l);
 }
 

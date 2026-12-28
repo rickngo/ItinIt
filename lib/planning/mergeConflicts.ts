@@ -3,25 +3,25 @@ import {
   type Collection,
   collections,
   isTimed,
+  timedPlans,
   timeOverlaps,
   travelClock,
   type Trip,
 } from "../model";
 import { splitVisits } from "./attendance";
-import { changedRecords, stable, timedCollections } from "./records";
-
-type Edits = { base: Trip; next: Trip; latest: Trip };
+import type { Edits } from "./oneClock";
+import { stable, timedCollections } from "./records";
 
 const differs = (a: Trip, b: Trip, key: keyof Trip) => stable(a[key]) !== stable(b[key]);
-const timesDiffer = (a: Trip, b: Trip) => timedCollections.some((key) => differs(a, b, key));
+const onCalendar = [...timedCollections, "journeys"] as const;
+const timesDiffer = (a: Trip, b: Trip) => onCalendar.some((key) => differs(a, b, key));
 
 export function reviewIsStale({ base, latest }: Edits, reviewed: string[]) {
   const ids = new Set(reviewed);
   const snapshot = (trip: Trip) => {
     const needed = new Set(ids);
     for (const journey of trip.journeys)
-      if (journey.legs.some((leg) => ids.has(leg.id)))
-        for (const { id } of [journey, ...journey.legs]) needed.add(id);
+      if (journey.legs.some((leg) => ids.has(leg.id))) needed.add(journey.id);
     for (const split of trip.splits)
       if (ids.has(split.id)) for (const visit of splitVisits(trip, split)) needed.add(visit.id);
     for (const visit of trip.visits) if (visit.parentId && ids.has(visit.parentId)) needed.add(visit.id);
@@ -54,7 +54,7 @@ function regroups(base: Trip, groups: Trip, edits: Trip) {
     touched(base.journeys, edits.journeys).length > 0 ||
     touched(base.stays, edits.stays).some((stay) => !stay.travelerIds && stay.bookings.length);
   if (roster && namesPeople) return true;
-  return touched(base.visits, edits.visits).some(
+  return touched(timedPlans(base), timedPlans(edits)).some(
     (visit) =>
       (roster && visit.bookings.length > 0) || periods.some((split) => timeOverlaps(visit.time, split.time)),
   );
@@ -65,27 +65,14 @@ export function peopleConflict({ base, next, latest }: Edits) {
   return grouped && (regroups(base, next, latest) || regroups(base, latest, next));
 }
 
-export function journeyConflict({ base, next, latest }: Edits) {
-  return base.journeys.some((journey) => {
-    const snapshot = (trip: Trip) =>
-      stable([
-        trip.journeys.find((j) => j.id === journey.id),
-        journey.legs.map((leg) => trip.visits.find((visit) => visit.id === leg.id)),
-      ]);
-    const original = snapshot(base);
-    return original !== snapshot(next) && original !== snapshot(latest);
-  });
-}
-
 export function clockConflict({ base, next, latest }: Edits) {
-  const original = stable(travelClock(base));
   const added = (key: Collection) =>
     latest[key].some((row) => !base[key].some((previous) => previous.id === row.id));
   return (
     base.timeZone !== latest.timeZone ||
-    (original !== stable(travelClock(next)) && timesDiffer(base, latest)) ||
-    (original !== stable(travelClock(latest)) && timesDiffer(base, next)) ||
-    (base.timeZone !== next.timeZone && timedCollections.some(added))
+    (base.timeZone !== next.timeZone &&
+      (onCalendar.some(added) ||
+        (stable(travelClock(base)) !== stable(travelClock(next)) && timesDiffer(base, latest))))
   );
 }
 
@@ -105,7 +92,7 @@ export function parentConflict({ base, next, latest }: Edits) {
 
 export function newOverlap({ base, next, latest }: Edits, merged: Trip) {
   if (!timesDiffer(base, latest) || !timesDiffer(base, next)) return false;
-  const moved = changedRecords(base.visits, next.visits);
+  const moved = new Set(touched(timedPlans(base), timedPlans(next)).map((plan) => plan.id));
   const known = new Map(
     agendaItems(next)
       .filter(isTimed)

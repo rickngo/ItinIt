@@ -1,0 +1,165 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { newId, newRow, validateTrip } from "../../lib/model";
+import { sampleTrip } from "../../lib/sampleTrip";
+import { timeZoneNames } from "../../lib/timeZones";
+import { database, row, rpc } from "../cloudFixture";
+import { allApart, copyTrip } from "../trips";
+
+const owner = 24;
+let db: Awaited<ReturnType<typeof database>>;
+beforeAll(async () => {
+  db = await database();
+});
+afterAll(() => db.close());
+
+async function saved(trip = copyTrip(sampleTrip)) {
+  await rpc(owner, "save_trip", trip, null);
+  return row(owner, trip.id);
+}
+
+test("the database refuses a trip whose records don't fit together", async () => {
+  const { trip, revision } = await saved(copyTrip(allApart("Maya")));
+  const [split] = trip.splits;
+  const [stay] = trip.stays;
+  const [journey] = trip.journeys;
+  const first = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId)!;
+  const visit = (change: object) => ({
+    visits: trip.visits.map((v) => (v.id === first.id ? { ...v, ...change } : v)),
+  });
+  const inStay = (change: object) => ({ stays: [{ ...stay, ...change }] });
+  const onLeg = (change: object) => ({
+    journeys: [{ ...journey, legs: [{ ...journey.legs[0], ...change }] }],
+  });
+  const wrong: [string, object][] = [
+    ["no title", { title: " " }],
+    ["dates the wrong way around", { startDate: trip.endDate, endDate: trip.startDate }],
+    ["a missing list", { nightOverrides: undefined }],
+    ["another trip's record", { travelers: [{ ...trip.travelers[0], tripId: "other" }] }],
+    ["the same ID twice", { visits: [...trip.visits, trip.visits[0]] }],
+    ["an unknown plan", visit({ pathId: "nobody" })],
+    ["an unknown activity", visit({ plan: { kind: "activity", activityId: "nobody" } })],
+    ["no activity", visit({ plan: { kind: "activity" } })],
+    ["a visit that ends first", visit({ time: { start: first.time.end, end: first.time.start } })],
+    ["a visit without times", visit({ time: undefined })],
+    ["a booking for something else", visit({ bookings: [{ activityId: "nobody" }] })],
+    ["attendance without a split", visit({ attendance: { include: [trip.travelers[0].id], exclude: [] } })],
+    ["one path", { splits: [{ ...split, paths: split.paths.slice(0, 1) }] }],
+    ["overlapping splits", { splits: [split, { ...split, id: newId(), paths: [] }] }],
+    [
+      "one person on two paths",
+      {
+        splits: [
+          { ...split, paths: split.paths.map((p) => ({ ...p, travelerIds: [trip.travelers[0].id] })) },
+        ],
+      },
+    ],
+    [
+      "a path for nobody, and somebody without one",
+      { splits: [{ ...split, paths: split.paths.map((p, i) => (i ? { ...p, travelerIds: [] } : p)) }] },
+    ],
+    ["a stay outside the trip", inStay({ checkOut: "2028-01-01" })],
+    [
+      "a stay that isn't in a hotel",
+      inStay({ options: [{ activityId: trip.activities[0].id }], primaryActivityId: trip.activities[0].id }),
+    ],
+    ["an unknown guest", inStay({ travelerIds: ["nobody"] })],
+    ["a stay for nobody", inStay({ travelerIds: [] })],
+    ["an unknown night", { nightOverrides: [{ ...newRow(trip), day: trip.startDate, status: "Other" }] }],
+    ["an empty journey", { journeys: [{ ...journey, legs: [] }] }],
+    ["a leg without its ride", { journeys: [{ ...journey, legs: [{ id: newId() }] }] }],
+    ["an unknown passenger", onLeg({ travelerIds: ["nobody"] })],
+    ["transport for nobody", onLeg({ travelerIds: [] })],
+    ["an unknown mode", onLeg({ type: undefined, modeId: "nobody" })],
+    ["transport without a mode", onLeg({ type: undefined })],
+  ];
+  for (const [name, change] of wrong) {
+    const request = JSON.parse(JSON.stringify({ ...trip, ...change }));
+    await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
+  }
+  expect(await row(owner, trip.id)).toMatchObject({ revision, trip });
+});
+
+test("the database refuses what the app would not open", async () => {
+  const { trip, revision } = await saved();
+  const activity = trip.activities.find((a) => a.kind === "activity")!;
+  const plain = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId)!;
+  const [journey] = trip.journeys;
+  const [ride] = journey.legs;
+  const onRide = (values: object) => ({ journeys: [{ ...journey, legs: [{ ...ride, ...values }] }] });
+  const [stay] = trip.stays;
+  const change = <T extends { id: string }>(rows: T[], { id }: T, values: object) =>
+    rows.map((r) => (r.id === id ? { ...r, ...values } : r));
+  const visit = (values: object) => ({ visits: change(trip.visits, plain, values) });
+  const onActivity = (values: object) => ({ activities: change(trip.activities, activity, values) });
+  const years = (time: typeof plain.time, zone = time.start.zone) => ({
+    start: { instant: time.start.instant.replace("2027", "2029"), zone },
+    end: { instant: time.end.instant.replace("2027", "2029"), zone },
+  });
+  const zone = (name: string) => visit({ time: { ...plain.time, end: { ...plain.time.end, zone: name } } });
+  const booking = { activityId: stay.primaryActivityId };
+  const wrong: [string, object][] = [
+    ["an activity without a name", onActivity({ name: " " })],
+    ["an unknown kind", onActivity({ kind: "party" })],
+    ["a negative duration", onActivity({ suggestedDuration: -5 })],
+    ["a region without a name", onActivity({ region: " " })],
+    ["a visit outside the trip", visit({ time: years(plain.time) })],
+    ["a visit shown on a day outside the trip", visit({ time: { ...plain.time, displayDay: "2029-01-01" } })],
+    [
+      "an idea on a day outside the trip",
+      {
+        dayIdeas: [
+          {
+            ...newRow(trip),
+            activityId: activity.id,
+            order: 0,
+            placement: { kind: "day", date: "2029-01-01" },
+          },
+        ],
+      },
+    ],
+    ["an unknown home time zone", { timeZone: "Mars/Base" }],
+    ["an empty home time zone", { timeZone: "" }],
+    ["no home time zone", { timeZone: undefined }],
+    ["a visit in an unknown time zone", zone("Mars/Base")],
+    ["a time zone that only the database knows", zone("ABC3")],
+    ["a time zone that is only an offset", zone("+05:30")],
+    [
+      "the same option twice",
+      visit({
+        bookings: [],
+        plan: {
+          kind: "choice",
+          label: "Lunch",
+          candidateActivityIds: [activity.id, activity.id],
+          primaryActivityId: null,
+        },
+      }),
+    ],
+    ["transport without a route", onRide({ route: undefined })],
+    ["a landing after the trip", onRide({ time: { ...ride.time!, end: years(ride.time!).end } })],
+    ["two bookings for one hotel", { stays: change(trip.stays, stay, { bookings: [booking, booking] }) }],
+  ];
+  for (const [name, values] of wrong) {
+    const request = JSON.parse(JSON.stringify({ ...trip, ...values }));
+    expect(() => validateTrip(request), name).toThrow();
+    await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
+  }
+  expect(await row(owner, trip.id)).toMatchObject({ revision, trip });
+});
+
+test("the database takes every time zone the app offers", async () => {
+  const { trip, revision } = await saved();
+  const plain = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId)!;
+  const names = timeZoneNames();
+  expect(names).toContain("GMT+0");
+  const visits = names.map((zone) => ({
+    ...plain,
+    ...newRow(trip),
+    bookings: [],
+    time: { ...plain.time, end: { ...plain.time.end, zone } },
+  }));
+  const next = { ...trip, visits: [...trip.visits, ...visits] };
+  validateTrip(structuredClone(next));
+  await rpc(owner, "save_trip", next, revision);
+  expect((await row(owner, trip.id)).trip.visits).toHaveLength(next.visits.length);
+});

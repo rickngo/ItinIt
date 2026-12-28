@@ -1,16 +1,22 @@
-import { type Collection, type ItemDraft, type TimedVisit, type Trip, newRow } from "../model";
+import {
+  type Category,
+  type Collection,
+  type ItemDraft,
+  type SavedActivity,
+  type TimedLeg,
+  type TimedVisit,
+  type Trip,
+  newRow,
+  regionNames,
+  sameName,
+} from "../model";
 
 export const timedCollections = ["visits", "splits"] as const;
 
 export const clean = (s?: string) => s?.trim() || "";
 
-export function findOrAddRegion(t: Trip, name: string) {
-  const existing = t.regions.find((r) => r.name.toLowerCase() === name.trim().toLowerCase());
-  if (existing) return existing.id;
-  const row = { ...newRow(t), name: name.trim() };
-  t.regions.push(row);
-  return row.id;
-}
+export const knownRegion = (t: Trip, name?: string) =>
+  regionNames(t).find((known) => sameName(known, name)) ?? (clean(name) || undefined);
 
 export function removePlacement(t: Trip, id: string) {
   t.dayIdeas = t.dayIdeas.filter((r) => r.id !== id);
@@ -44,14 +50,13 @@ export function planForCopy(t: Trip, plan: TimedVisit["plan"]): TimedVisit["plan
 export function copyVisit(t: Trip, visit: TimedVisit) {
   const copy = { ...structuredClone(visit), ...newRow(t), bookings: [], plan: planForCopy(t, visit.plan) };
   delete copy.attendance;
-  delete copy.flightTime;
   t.visits.push(copy);
   return copy;
 }
 
-export function rememberConfirmation(visit: TimedVisit) {
-  if (!visit.flightTime)
-    for (const booking of visit.bookings) booking.ticketTime ??= structuredClone(visit.time);
+export function rememberConfirmation(plan: TimedVisit | TimedLeg) {
+  for (const booking of "bookings" in plan ? plan.bookings : [plan.booking])
+    if (booking) booking.ticketTime ??= structuredClone(plan.time);
 }
 
 export function stable(value: unknown): string {
@@ -86,10 +91,16 @@ export function changedRecords<T extends RecordRow>(before: T[], after: T[]) {
   return new Set([...ids, ...prior.keys()]);
 }
 
+/** Transport is saved as a journey, never as an activity. */
+export function savedKind(category: Category): SavedActivity["kind"] {
+  if (category === "transport") throw Error("Transport is saved as a journey.");
+  return category;
+}
+
 export function activityFields(t: Trip, draft: ItemDraft) {
   return {
     name: draft.title.trim(),
-    kind: draft.category,
+    kind: savedKind(draft.category),
     subcategory: draft.subcategory || undefined,
     policyIn: draft.policyIn || undefined,
     policyOut: draft.policyOut || undefined,
@@ -99,6 +110,6 @@ export function activityFields(t: Trip, draft: ItemDraft) {
     address: clean(draft.location),
     website: clean(draft.url),
     notes: clean(draft.activityNotes),
-    regionId: clean(draft.region) ? findOrAddRegion(t, draft.region!) : null,
+    region: knownRegion(t, draft.region),
   };
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { coverage } from "../../lib/accommodation";
-import { emptyTrip, makeRange, newRow, ticketEndpoint, type Trip } from "../../lib/model";
+import { emptyTrip, makeRange, newRow, ticketEndpoint, timedLegs, type Trip } from "../../lib/model";
 import { type LegPlan, saveJourney } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import {
@@ -45,7 +45,7 @@ function connections(...names: string[]) {
 function train(t: Trip, id: string, start: string, end: string): LegPlan {
   return {
     id,
-    mode: { ...newRow(t, "rail"), kind: "transport", name: "Train", subcategory: "Train", regionId: null },
+    mode: { name: "Train", type: "Train" },
     route: { from: "North", to: "South" },
     time: makeRange(date, start, end, t.timeZone),
     date,
@@ -104,7 +104,7 @@ test("a train without times keeps its details and its day, and leaves the night 
   await noPanel();
   await says(() => journey(/Tokyo → Kyoto/), /Anytime/);
   const saved = await read();
-  expect(saved.visits).toHaveLength(0);
+  expect(timedLegs(saved)).toHaveLength(0);
   expect(coverage(saved)[0].status).toBe("Needs accommodation");
   await reload();
   await click("Transport");
@@ -113,7 +113,7 @@ test("a train without times keeps its details and its day, and leaves the night 
   await says(() => line("Notes"), "Meet at north gate");
   await change("Notes", { Notes: "Meet at south gate" });
   await noWindow();
-  expect((await read()).journeys[0].legs[0].pending?.notes).toBe("Meet at south gate");
+  expect((await read()).journeys[0].legs[0].notes).toBe("Meet at south gate");
 });
 
 test("the first and last day suggest transport until it is added in any way, or closed", async () => {
@@ -176,7 +176,7 @@ test("transport is added in its window, which names what is missing and keeps wh
   await noWindow();
   await save();
   await noPanel();
-  expect((await read()).visits).toHaveLength(2);
+  expect(timedLegs(await read())).toHaveLength(2);
 });
 
 test("Other opens the kinds of transport beside what was entered", async () => {
@@ -269,7 +269,7 @@ test("moving a booked part asks first and keeps the original ticket", async () =
   await click("Remove from itinerary");
   await click("Remove", await dialog(/Remove/));
   await gone(() => screen.queryByRole("button", { name: /Tokyo → Hakone/ }));
-  expect((await read()).visits).toHaveLength(0);
+  expect(timedLegs(await read())).toHaveLength(0);
 });
 
 test("a new journey waits as a draft while another one is open, and its question can be answered later", async () => {
@@ -336,8 +336,8 @@ test("travelers default to the group that somebody is in when it leaves", async 
     title: "Afternoon",
     time: makeRange(date, "12:00", "16:00", t.timeZone),
     paths: [
-      { id: "p1", name: "A", travelerIds: [me], visitIds: [] },
-      { id: "p2", name: "B", travelerIds: ["maya"], visitIds: [] },
+      { id: "p1", name: "A", travelerIds: [me] },
+      { id: "p2", name: "B", travelerIds: ["maya"] },
     ],
   });
   await start(t);
@@ -404,7 +404,7 @@ test("a removed part comes back with Undo, and a part without times invents no c
   await click("Undo");
   await openPart(/North → Central/);
   await says(() => line("Day and time"), /Apr 6.*Anytime/);
-  expect((await read()).visits).toHaveLength(2);
+  expect(timedLegs(await read())).toHaveLength(2);
 });
 
 test("flights over the date line show the real connection, and one changed ticket leaves the other alone", async () => {
@@ -445,9 +445,9 @@ test("flights over the date line show the real connection, and one changed ticke
   await whole();
   await says(panel, /2h between flights in LAX/);
   const after = await read();
-  const ticket = (t: Trip, n: number) => t.visits.find((v) => v.bookings[0].reference === "Test-" + n)!;
+  const ticket = (t: Trip, n: number) => timedLegs(t).find((l) => l.booking?.reference === "Test-" + n)!;
   expect(ticket(after, 2)).toEqual(ticket(before, 2));
-  expect(ticket(after, 1).bookings).toEqual(ticket(before, 1).bookings);
+  expect(ticket(after, 1).booking).toEqual(ticket(before, 1).booking);
   expect(ticket(after, 1).time).not.toEqual(ticket(before, 1).time);
 });
 
@@ -492,7 +492,7 @@ test("the list goes by departure, counts bookings and follows the search", async
   transfer.departureZone = transfer.arrivalZone = "Asia/Singapore";
   transfer.time = makeRange(date, "19:00", "20:00", "Asia/Singapore");
   const flight = train(t, "flight", "23:00", "08:00");
-  flight.mode = { ...flight.mode, id: "air", name: "Flight", subcategory: "Flight" };
+  flight.mode = { name: "Flight", type: "Flight" };
   Object.assign(flight, { route: { from: "SIN", to: "HND" }, booked: true, arrivalDate: "2027-04-06" });
   flight.departureZone = "Asia/Singapore";
   flight.time = {
@@ -546,8 +546,8 @@ test("a connection waiting for its time is found in the Library, and keeps its l
   await noWindow();
   const saved = await read();
   expect(saved.journeys.map((j) => j.id)).toEqual([plan.journeys[0].id]);
-  expect(saved.visits.map((v) => v.id)).toEqual(["first", "second"]);
-  expect(saved.visits[0].bookings).toEqual(plan.visits[0].bookings);
+  expect(timedLegs(saved).map((l) => l.id)).toEqual(["first", "second"]);
+  expect(timedLegs(saved)[0].booking).toEqual(timedLegs(plan)[0].booking);
   await click("Transport");
   await says(row, /1 of 2 booked/);
   await says(row, /20m connection/);
@@ -606,9 +606,9 @@ test("a custom mode is used again by other routes, and can be canceled and delet
   await noWindow();
   await save();
   await noPanel();
-  const { visits, activities } = await read();
-  expect(new Set(visits.map((v) => "activityId" in v.plan && v.plan.activityId)).size).toBe(1);
-  expect(activities.filter((a) => a.name === "Regional train")).toHaveLength(1);
+  const trip = await read();
+  expect(trip.modes.map((m) => m.name)).toEqual(["Regional train"]);
+  expect(trip.journeys.map((j) => j.legs[0]!.modeId)).toEqual([trip.modes[0]!.id, trip.modes[0]!.id]);
 
   await add();
   await openLine("Kind of transport");

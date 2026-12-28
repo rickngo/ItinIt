@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { newRow, type SavedActivity, type Trip } from "@/lib/model";
+import { newRow, type SavedMode, type Trip, usualModes } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
-import { subcategories, transportPresets } from "../ui/marks/itemIcons";
+import { subcategories } from "../ui/marks/itemIcons";
 import { useTask } from "../ui/hooks/useTask";
 
 export default function ModeDialog({
@@ -10,20 +10,18 @@ export default function ModeDialog({
   close,
   save,
 }: {
-  mode?: SavedActivity;
+  mode?: SavedMode;
   trip: Trip;
   close: () => void;
-  save: (mode: SavedActivity, remove: boolean) => Promise<void>;
+  save: (mode: SavedMode, remove: boolean) => Promise<void>;
 }) {
-  const [value, set] = useState<SavedActivity>(
-    () => mode ?? { ...newRow(trip), kind: "transport", name: "", regionId: null },
-  );
+  const [value, set] = useState<SavedMode>(() => mode ?? { ...newRow(trip), name: "" });
   const { busy, error, run } = useTask();
   const [remove, confirm] = useState(false);
   const submit = () =>
     run(async () => {
       const name = value.name.trim().toLowerCase();
-      if (!remove && transportPresets.some(([preset]) => preset.toLowerCase() === name))
+      if (!remove && usualModes.some((usual) => usual.name.toLowerCase() === name))
         throw Error("This mode is already available.");
       await save(value, remove);
       close();
@@ -50,8 +48,8 @@ export default function ModeDialog({
           <label>
             Mode type
             <select
-              value={value.subcategory ?? ""}
-              onChange={(e) => set({ ...value, subcategory: e.target.value || undefined })}
+              value={value.type ?? ""}
+              onChange={(e) => set({ ...value, type: e.target.value || undefined })}
             >
               <option value="">Other</option>
               {subcategories.transport.map((type) => (

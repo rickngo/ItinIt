@@ -59,7 +59,7 @@ export function JourneyPanel({
         <NameHeading
           name={name}
           kind="transport"
-          subcategory={(one ?? legs[0]!).mode.subcategory}
+          subcategory={(one ?? legs[0]!).mode.type}
           colors={colors}
           disabled={busy}
         />

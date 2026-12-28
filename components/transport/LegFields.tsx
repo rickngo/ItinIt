@@ -47,7 +47,7 @@ function ZoneField({ draft, end }: { draft: LegDraftState; end: "start" | "end" 
       onChange={(zone) =>
         change((now) => {
           if (end === "end") return { ...now, end: { ...now.end, zone }, endChosen: true };
-          const together = now.mode.subcategory !== "Flight" && now.start.zone === now.end.zone;
+          const together = now.mode.type !== "Flight" && now.start.zone === now.end.zone;
           return {
             ...now,
             start: { ...now.start, zone },
@@ -63,7 +63,7 @@ function ZoneField({ draft, end }: { draft: LegDraftState; end: "start" | "end" 
 const arrivesLater = ({ start, end }: LegDraft) =>
   start.date !== end.date || !!(start.time && end.time && end.time <= start.time && start.zone === end.zone);
 
-export const needsArrivalDay = (l: LegDraft) => l.mode.subcategory !== "Walking" && arrivesLater(l);
+export const needsArrivalDay = (l: LegDraft) => l.mode.type !== "Walking" && arrivesLater(l);
 
 const updating =
   ({ change }: LegDraftState) =>
@@ -102,7 +102,7 @@ export function LegClocks({ draft }: { draft: LegDraftState }) {
           onChange={(e) => update({ start: { ...l.start, time: e.target.value } })}
         />
       </label>
-      {l.mode.subcategory === "Walking" ? (
+      {l.mode.type === "Walking" ? (
         <label>
           Duration (min)
           <input
@@ -147,7 +147,7 @@ export function ArrivalDay({ draft }: { draft: LegDraftState }) {
 export function TimeFields({ draft }: { draft: LegDraftState }) {
   const { leg: l } = draft;
   const { time, connection } = draft.check;
-  const walk = l.mode.subcategory === "Walking";
+  const walk = l.mode.type === "Walking";
   const [open, setOpen] = useState(l.start.date !== l.end.date);
   const another = !walk && (open || arrivesLater(l));
   const update = updating(draft);
@@ -216,7 +216,7 @@ const locations: Record<string, [string, string]> = {
 
 export function RouteFields({ draft }: { draft: LegDraftState }) {
   const { leg: l, change } = draft;
-  const type = l.mode.subcategory ?? "";
+  const type = l.mode.type ?? "";
   const ready = useAirportZones(l, (known) => change(() => known));
   return (["from", "to"] as const).map((field, i) => {
     const key = i ? "end" : "start";

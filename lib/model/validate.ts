@@ -1,9 +1,8 @@
 import { addDays, formatDate } from "./dates";
-import { pendingArrival } from "./journeys";
-import { attendees, visitPath } from "./people";
+import { modeOf, pendingArrival } from "./journeys";
+import { attendees } from "./people";
 import { type Collection, collections, type Trip, tripSchema } from "./schema";
 import { clockFields, localEndpoint, staysInSplit, timeOverlaps } from "./time";
-import { stayOptions, transportModes } from "./trip";
 
 export class SplitWindowError extends Error {
   constructor() {
@@ -16,8 +15,8 @@ export class SplitWindowError extends Error {
 
 function validateSplits(t: Trip, recordIds: Set<string>) {
   const travelerIds = new Set(t.travelers.map((traveler) => traveler.id));
-  const visits = new Map(t.visits.map((visit) => [visit.id, visit]));
-  const assignedVisits = new Set<string>();
+  const visits = Map.groupBy(t.visits, (visit) => visit.pathId);
+  let assigned = 0;
   for (const [index, split] of t.splits.entries()) {
     const { date } = clockFields(split.time);
     const end = localEndpoint(split.time.end);
@@ -40,10 +39,8 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
           throw Error("Each traveler can follow only one of the separate plans.");
         people.add(id);
       }
-      for (const id of path.visitIds) {
-        const visit = visits.get(id);
-        if (!visit || assignedVisits.has(id) || visit.holds || visit.parentId || !staysInSplit(split, visit))
-          throw new SplitWindowError();
+      for (const visit of visits.get(path.id) ?? []) {
+        if (visit.holds || visit.parentId || !staysInSplit(split, visit)) throw new SplitWindowError();
         if (visit.attendance) {
           const { include, exclude } = visit.attendance;
           const ids = [...include, ...exclude];
@@ -54,13 +51,14 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
           )
             throw Error("Check who is attending this visit. Choose at least one traveler.");
         }
-        assignedVisits.add(id);
+        assigned++;
       }
     }
     if (people.size < travelerIds.size)
       throw Error("Each traveler needs a place in every set of separate plans.");
   }
-  if (t.visits.some((v) => v.attendance && !assignedVisits.has(v.id)))
+  if (assigned < t.visits.filter((v) => v.pathId).length) throw new SplitWindowError();
+  if (t.visits.some((v) => v.attendance && !v.pathId))
     throw Error("Only visits in a separate plan can have attendance exceptions.");
 }
 
@@ -82,12 +80,10 @@ function checkReferences(t: Trip) {
   validateSplits(t, seen);
   const ids = (k: Collection) => new Set(t[k].map((r) => r.id));
   const activities = ids("activities"),
-    regions = ids("regions"),
     parents = new Set(t.visits.filter((v) => v.holds).map((v) => v.id));
-  const modes = new Set(transportModes(t).map((a) => a.id));
+  const modes = ids("modes");
   const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
   if (t.endDate < t.startDate) throw Error("Check the trip dates.");
-  for (const a of t.activities) if (a.regionId && !regions.has(a.regionId)) throw Error("Unknown region.");
   for (const i of t.dayIdeas)
     if (
       !activities.has(i.activityId) ||
@@ -96,17 +92,6 @@ function checkReferences(t: Trip) {
       throw Error("Invalid day suggestion.");
   for (const v of t.visits) {
     const p = v.plan;
-    if (!!v.route !== (p.kind === "activity" && modes.has(p.activityId)))
-      throw Error("Transport needs a route, and only transport can have one.");
-    if (v.flightTime && (!v.route || p.kind !== "activity"))
-      throw Error("Flight times need a transport route.");
-    if (v.flightTime && !dayOk(localEndpoint(v.time.end).date))
-      throw Error("The landing falls outside the trip dates. Extend the trip to include the arrival day.");
-    if (
-      v.route &&
-      (localEndpoint(v.time.end).date < t.startDate || localEndpoint(v.time.end).date > addDays(t.endDate, 1))
-    )
-      throw Error("The arrival falls outside this trip. Extend the trip to include it.");
     if (v.bookings.some((b) => b.ticketTime) && localEndpoint(v.time.end).date > addDays(t.endDate, 1))
       throw Error("The booking ends outside this trip. Check the end date or extend the trip.");
     const candidates = p.kind === "choice" ? p.candidateActivityIds : [p.activityId];
@@ -117,70 +102,54 @@ function checkReferences(t: Trip) {
       v.bookings.some((b) => !candidates.includes(b.activityId))
     )
       throw Error("Check the activities and bookings for this visit.");
-    if (v.holds && (v.parentId || v.route || p.kind !== "activity"))
+    if (v.holds && (v.parentId || p.kind !== "activity"))
       throw Error("Only one activity on the main agenda can be a parent activity.");
-    if (
-      (v.parentId && !parents.has(v.parentId)) ||
-      !dayOk(
-        v.route && v.time.start.localZone
-          ? localEndpoint({ ...v.time.start, zone: v.time.start.localZone }).date
-          : clockFields(v.time).date,
-      )
-    )
+    if ((v.parentId && !parents.has(v.parentId)) || !dayOk(clockFields(v.time).date))
       throw Error("This visit falls outside its trip or has an unknown parent activity.");
   }
   const people = ids("travelers");
-  const assigned = new Set<string>();
-  for (const j of t.journeys) {
+  for (const { legs } of t.journeys) {
     let earliest = -Infinity;
-    for (const leg of j.legs) {
+    for (const leg of legs) {
       if (
         leg.travelerIds &&
         (new Set(leg.travelerIds).size !== leg.travelerIds.length ||
           leg.travelerIds.some((id) => !people.has(id)))
       )
         throw Error("Check who’s on this transport.");
-      if (assigned.has(leg.id)) throw Error("Each part can belong to only one route.");
-      assigned.add(leg.id);
-      const pending = leg.pending;
+      if (seen.has(leg.id)) throw Error("Each part can belong to only one route.");
+      seen.add(leg.id);
+      if (leg.modeId && !modes.has(leg.modeId)) throw Error("Choose a transport mode.");
+      const flight = modeOf(t, leg).type === "Flight";
+      const { time, pending } = leg;
+      const day = pending?.date ?? localEndpoint(time!.start).date;
+      const arrival = pending?.arrivalDate ?? localEndpoint(time!.end).date;
+      if (!dayOk(day)) throw Error("Choose a departure date within the trip.");
+      if (flight && !dayOk(arrival))
+        throw Error("The landing falls outside the trip dates. Extend the trip to include the arrival day.");
+      if (arrival < t.startDate || arrival > addDays(t.endDate, 1))
+        throw Error("The arrival falls outside this trip. Extend the trip to include it.");
       if (pending) {
-        const mode = t.activities.find((a) => a.id === pending.activityId);
-        if (
-          seen.has(leg.id) ||
-          !dayOk(pending.date) ||
-          pending.arrivalDate < t.startDate ||
-          mode?.kind !== "transport" ||
-          pending.arrivalDate > addDays(t.endDate, mode.subcategory === "Flight" ? 0 : 1) ||
-          (pending.booking && pending.booking.activityId !== pending.activityId)
-        )
-          throw Error("Check the date, mode and booking for this untimed transport.");
         earliest = pendingArrival(earliest, pending);
-        seen.add(leg.id);
         continue;
       }
-      const visit = t.visits.find((v) => v.id === leg.id);
-      if (!visit?.route || visit.parentId || visitPath(t, leg.id))
-        throw Error("Choose scheduled transport for this route.");
-      if (Date.parse(visit.time.start.instant) < earliest)
-        throw Error(visit.route.from + " → " + visit.route.to + " leaves before the previous arrival.");
-      earliest = Date.parse(visit.time.end.instant);
+      if (Date.parse(time!.start.instant) < earliest)
+        throw Error(leg.route.from + " → " + leg.route.to + " leaves before the previous arrival.");
+      earliest = Date.parse(time!.end.instant);
     }
   }
-  if (t.visits.some((v) => v.route && !assigned.has(v.id)))
-    throw Error("Add this transport as part of a journey.");
   const hotels = new Set(t.activities.filter((a) => a.kind === "hotel").map((a) => a.id));
   for (const s of t.stays) {
-    const options = stayOptions(s).map((o) => o.activityId);
+    const options = s.options.map((o) => o.activityId);
     if (
       s.travelerIds?.some((id) => !people.has(id)) ||
       (s.travelerIds && new Set(s.travelerIds).size !== s.travelerIds.length)
     )
       throw Error("Check the travelers on this stay.");
     if (
-      !options.includes(s.activityId) ||
+      (s.primaryActivityId ? !options.includes(s.primaryActivityId) : options.length < 2) ||
       options.some((id) => !hotels.has(id)) ||
       new Set(options).size !== options.length ||
-      (s.comparing && options.length < 2) ||
       s.bookings.some((b) => !options.includes(b.activityId)) ||
       new Set(s.bookings.map((b) => b.activityId)).size !== s.bookings.length
     )

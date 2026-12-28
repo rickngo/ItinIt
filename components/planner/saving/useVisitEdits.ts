@@ -12,7 +12,7 @@ import {
   type ItemDraft,
   type Journey,
   type PlacedActivity,
-  type SavedActivity,
+  type SavedMode,
   type StayItem,
   transportLeg,
   travelerNames,
@@ -22,6 +22,7 @@ import {
 import {
   applyItem,
   deleteEntry,
+  deleteMode,
   keepQuickItem,
   moveEntry,
   moveSplit,
@@ -100,8 +101,8 @@ export function useVisitEdits({
       base: editor.base,
       next: applyItem(editor.base, item, editor.travelerId ?? travelerId),
     });
-    const previous = new Set([...base.visits, ...base.dayIdeas].map((row) => row.id));
-    const occurrence = agendaItems(next).find((row) => row.kind !== "stay" && !previous.has(row.id));
+    const previous = new Set(agendaItems(base).map((row) => row.id));
+    const occurrence = agendaItems(next).find((row) => !previous.has(row.id));
     const reveal = () => {
       open(null);
       if (occurrence) showOnAgenda(occurrence);
@@ -266,14 +267,11 @@ export function useVisitEdits({
       );
     }
   };
-  const keepMode = async (mode: SavedActivity, remove: boolean, base: Trip): Promise<Trip> => {
-    const saved = await persist(remove ? deleteEntry(base, mode.id) : saveMode(base, mode), false, base);
+  const keepMode = async (mode: SavedMode, remove: boolean, base: Trip): Promise<Trip> => {
+    const saved = await persist(remove ? deleteMode(base, mode.id) : saveMode(base, mode), false, base);
     return {
       ...base,
-      activities: [
-        ...base.activities.filter((a) => a.id !== mode.id),
-        ...saved.activities.filter((a) => a.id === mode.id),
-      ],
+      modes: [...base.modes.filter((m) => m.id !== mode.id), ...saved.modes.filter((m) => m.id === mode.id)],
     };
   };
   const removeVisit = async (item: AgendaItem) => {
@@ -308,7 +306,7 @@ export function useVisitEdits({
   };
   const keepQuick = async (item: PlacedActivity) => {
     try {
-      await keepChange(keepQuickItem(trip, item.activityId), trip, {
+      await keepChange(keepQuickItem(trip, item.activityId!), trip, {
         name: item.title,
         saved: () => setResult(item.title + " · Saved as activity", true),
       });

@@ -9,6 +9,8 @@ import {
   newRow,
   stayStatus,
   validateTrip,
+  type TimedLeg,
+  timedLegs,
   type Trip,
 } from "../../lib/model";
 import { addTravelers, changeNight, deleteEntry, mergeEdit, moveEntry, saveStay } from "../../lib/planning";
@@ -28,12 +30,13 @@ test("measures the entire overnight window on the departure clock across DST and
     ["2027-04-05", "Pacific/Kiritimati", 5],
   ] as const) {
     const t = structuredClone(bare);
-    const v = t.visits.find((v) => v.route)!;
-    t.visits = [v];
+    const [journey] = t.journeys;
+    t.journeys = [journey!];
+    const [v] = timedLegs(t) as [TimedLeg];
     const morning = addDays(evening, 1);
     const start = Date.parse(instantAt(morning, "00:00", zone));
     v.time = {
-      start: { instant: new Date(start).toISOString(), zone: "UTC", localZone: zone },
+      start: { instant: new Date(start).toISOString(), zone },
       end: { instant: new Date(start + hours * 3600000).toISOString(), zone: "Pacific/Honolulu" },
     };
     expect(nightInfo(t, evening).status).toBe("In transit");
@@ -42,8 +45,7 @@ test("measures the entire overnight window on the departure clock across DST and
     v.time.start.instant = new Date(start + 60000).toISOString();
     v.time.end.instant = new Date(start + 10 * 3600000).toISOString();
     expect(nightInfo(t, evening).status).toBe("Needs accommodation");
-    delete v.route;
-    v.time.start.instant = new Date(start).toISOString();
+    t.journeys = [];
     expect(nightInfo(t, evening).leg).toBeUndefined();
   }
 });
@@ -58,12 +60,14 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
       id: "path-" + p.id,
       name: p.name,
       travelerIds: [p.id],
-      visitIds: [],
     })),
   });
   expect(defaultGuests(t, "Maya", day)).toEqual(["Maya"]);
   expect(defaultGuests(t, "Maya", day, "21:00")).toBeUndefined();
-  const first = moveEntry(t, sampleTrip.stays[0].activityId, { date: day, travelerId: "local-traveler" });
+  const first = moveEntry(t, sampleTrip.stays[0].primaryActivityId!, {
+    date: day,
+    travelerId: "local-traveler",
+  });
   const s = first.stays[0];
   expect(agendaItems(first, "Maya").some((a) => a.kind === "stay")).toBeFalsy();
   expect(s.travelerIds).toEqual(["local-traveler"]);
@@ -88,7 +92,7 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
 test("reservations retain their dates and quotes while alternatives move together", () => {
   const t = sampleTrip;
   const s = t.stays[0];
-  const saved = t.activities.find((a) => a.id === s.activityId)!;
+  const saved = t.activities.find((a) => a.id === s.primaryActivityId)!;
   const second = { ...libraryItem(t, saved), id: newRow(t).id, title: "River Inn" };
   const quote = {
     currency: "EUR",
@@ -99,7 +103,7 @@ test("reservations retain their dates and quotes while alternatives move togethe
   } as const;
   const compare = saveStay(
     t,
-    { ...s, comparing: true, options: [{ activityId: s.activityId }, { activityId: second.id, quote }] },
+    { ...s, primaryActivityId: null, options: [...s.options, { activityId: second.id, quote }] },
     [second],
   );
   expect(() => deleteEntry(compare, second.id)).toThrow(/Remove/);
@@ -110,13 +114,12 @@ test("reservations retain their dates and quotes while alternatives move togethe
   expect(agendaItems(moved).find((a) => a.kind === "stay")?.booked).toBeFalsy();
   const result = saveStay(moved, {
     ...moved.stays[0],
-    comparing: false,
-    activityId: second.id,
+    primaryActivityId: second.id,
     checkOut: s.checkOut,
   });
   expect(coverage(result)).toHaveLength(5);
   expect(result.stays[0].bookings[0].reserved).toEqual(quote.dates);
-  expect(result.stays[0].options![1].quote).toEqual(quote);
+  expect(result.stays[0].options[1].quote).toEqual(quote);
   expect(quoteAmounts(quote, result.stays[0]).total).toContain("398.00");
   expect(coverage(result)[1].status).toBe("Planned");
 });
@@ -128,7 +131,8 @@ test("a stay from Friday to Sunday covers two nights, for the people on it", () 
     { ...people, endDate: sunday },
     {
       ...newRow(people),
-      activityId: hotel.id,
+      options: [{ activityId: hotel.id }],
+      primaryActivityId: hotel.id,
       checkIn: friday,
       checkOut: sunday,
       travelerIds: ["Maya"],

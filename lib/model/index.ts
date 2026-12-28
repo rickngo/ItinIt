@@ -1,11 +1,10 @@
 export {
   newId,
-  stayOptions,
+  leadHotel,
   stayStatus,
   differentStayDates,
   staysFor,
   savedActivities,
-  transportModes,
   emptyTrip,
   newRow,
 } from "./trip";
@@ -28,6 +27,9 @@ export {
   MAX_SUGGESTED_DURATION,
   type Place,
   type Journey,
+  type Mode,
+  type SavedMode,
+  rideTypes,
   type JourneyLeg,
   type Option,
   type StayOption,
@@ -41,6 +43,7 @@ export {
   type TimeRange,
   type Trip,
   collections,
+  TRIP_FORMAT,
   type Collection,
 } from "./schema";
 export {
@@ -79,11 +82,22 @@ export {
   inZone,
   clocksDiffer,
 } from "./clock";
-export { journeysFor, transportLeg, pendingArrival } from "./journeys";
+export {
+  journeysFor,
+  modeOf,
+  pendingArrival,
+  type TimedLeg,
+  timedLegs,
+  type TimedPlan,
+  timedPlans,
+  transportLeg,
+  usualModes,
+} from "./journeys";
 export {
   activityVisit,
   areaLabel,
   regionNames,
+  sameName,
   subRegionNames,
   leavesSubRegion,
   libraryItem,

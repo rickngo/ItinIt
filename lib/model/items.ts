@@ -1,12 +1,14 @@
 import {
   bookingZoneKept,
+  calendarTime,
   fixedByBooking,
   type TravelClock,
   travelClock,
   zoneAtInstant,
   zoneForClock,
 } from "./clock";
-import { attendees, pathFor, samePeople } from "./people";
+import { isTimedLeg, journeysFor, modeOf, type TimedLeg, timedLegs } from "./journeys";
+import { attendees, passengers, pathFor, samePeople } from "./people";
 import type {
   ActivityItem,
   AgendaItem,
@@ -14,7 +16,6 @@ import type {
   Item,
   PlacedActivity,
   SavedActivity,
-  Split,
   StayItem,
   TimedVisit,
   TimeRange,
@@ -22,37 +23,29 @@ import type {
   VisitItem,
 } from "./schema";
 import { clockFields, differentTicketTime, fitsSplit, instantAt } from "./time";
-import { differentStayDates, staysFor, stayStatus } from "./trip";
+import { differentStayDates, leadHotel, staysFor, stayStatus } from "./trip";
 
-export function activityVisit(trip: Trip, visit: TimedVisit) {
-  const plan = visit.plan;
-  return (
-    !visit.holds &&
-    !visit.parentId &&
-    !visit.route &&
-    (plan.kind === "choice" || trip.activities.find((a) => a.id === plan.activityId)?.kind !== "transport")
-  );
+export function activityVisit(visit: TimedVisit) {
+  return !visit.holds && !visit.parentId;
 }
 
 export function areaLabel(region?: string, subRegion?: string) {
   return [region, subRegion].filter(Boolean).join(" · ");
 }
 
-const sameName = (a = "", b = "") => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const sameName = (a = "", b = "") => a.trim().toLowerCase() === b.trim().toLowerCase();
 const byName = (names: string[]) =>
   names
     .filter((name, i) => names.findIndex((other) => sameName(other, name)) === i)
     .toSorted((a, b) => a.localeCompare(b));
 
-export function regionNames(trip: Trip) {
-  const used = new Set(trip.activities.map((a) => a.regionId));
-  return byName(trip.regions.filter((r) => used.has(r.id)).map((r) => r.name));
+export function regionNames(trip: Pick<Trip, "activities">) {
+  return byName(trip.activities.flatMap((a) => a.region ?? []));
 }
 
 export function subRegionNames(trip: Trip, region: string) {
-  const ids = new Set(trip.regions.filter((r) => sameName(r.name, region)).map((r) => r.id));
   return byName(
-    trip.activities.flatMap((a) => (a.subRegion && ids.has(a.regionId ?? "") ? a.subRegion : [])),
+    trip.activities.flatMap((a) => (a.subRegion && sameName(a.region, region) ? a.subRegion : [])),
   );
 }
 
@@ -78,7 +71,7 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
     notes: a.notes || "",
     activityNotes: a.notes || "",
     url: a.website || "",
-    region: t.regions.find((r) => r.id === a.regionId)?.name || "",
+    region: a.region ?? "",
     date: null,
     time: null,
     endTime: null,
@@ -101,6 +94,48 @@ function onClock(range: TimeRange, zone: string): TimeRange {
   };
 }
 
+type Placed = { id: string; time: TimeRange; parentId?: string; individual: boolean };
+
+function rideItem(
+  t: Trip,
+  leg: TimedLeg,
+  time: TimeRange,
+  attendeeIds: string[],
+  conflicts: Pick<VisitItem, "conflict" | "conflictIds">,
+): VisitItem {
+  const mode = modeOf(t, leg);
+  const { booking, route } = leg;
+  const { start, end } = leg.time;
+  const ticket = booking && (booking.ticketTime ?? leg.time);
+  return {
+    id: leg.id,
+    kind: "visit",
+    category: "transport",
+    title: mode.name,
+    subcategory: mode.type,
+    activityNotes: mode.notes ?? "",
+    url: mode.website ?? "",
+    location: "",
+    region: "",
+    notes: leg.notes ?? "",
+    ...clockFields(time),
+    agendaZone: time.start.zone,
+    departure: start,
+    arrival: end,
+    landing: mode.type === "Flight" ? end : undefined,
+    route,
+    attendeeIds,
+    unusualAttendance: !!leg.travelerIds,
+    crossing: false,
+    booked: !!booking,
+    bookingReference: booking?.reference,
+    ticketTime: ticket,
+    mismatchedBookings:
+      booking && ticket && differentTicketTime(ticket, leg.time) ? [{ ...booking, ticketTime: ticket }] : [],
+    ...conflicts,
+  };
+}
+
 export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?: TravelClock): AgendaItem[] {
   // Every entry is compared with every other one, so read each time once.
   const spans = new Map<TimeRange, [number, number]>();
@@ -110,15 +145,14 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     return known;
   };
   const overlaps = (a: TimeRange, b: TimeRange) => span(a)[0] < span(b)[1] && span(b)[0] < span(a)[1];
-  const visitPaths = new Map<string, Split["paths"][number]>();
-  for (const split of t.splits)
-    for (const path of split.paths) for (const id of path.visitIds) visitPaths.set(id, path);
-  const individual = new Set(t.journeys.flatMap((j) => j.legs.filter((l) => l.travelerIds).map((l) => l.id)));
-  const attendance = new Map(t.visits.map((v) => [v.id, attendees(t, v, visitPaths.get(v.id))]));
+  const paths = new Map(t.splits.flatMap((split) => split.paths.map((path) => [path.id, path])));
+  const pathOf = ({ pathId }: TimedVisit) => (pathId ? paths.get(pathId) : undefined);
+  const attendance = new Map([
+    ...t.visits.map((v) => [v.id, attendees(t, v, pathOf(v))] as const),
+    ...timedLegs(t).map((l) => [l.id, passengers(t, l)] as const),
+  ]);
   const visibleVisits = travelerId
-    ? t.visits.filter(
-        (v) => (!visitPaths.has(v.id) && !individual.has(v.id)) || attendance.get(v.id)!.includes(travelerId),
-      )
+    ? t.visits.filter((v) => !v.pathId || attendance.get(v.id)!.includes(travelerId))
     : t.visits;
   const shared = own ?? travelClock(t);
   const sharedKey = JSON.stringify(shared);
@@ -132,7 +166,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   function onOneClock(clock: TravelClock) {
     const schedule = new Map<string, TimeRange>();
     for (const v of visibleVisits) {
-      if (v.route || fixed.has(v) || !activityVisit(t, v)) continue;
+      if (fixed.has(v) || !activityVisit(v)) continue;
       const time = onClock(v.time, zoneForClock(clock, ...dayAndTime(v.time)));
       if (time !== v.time) schedule.set(v.id, time);
     }
@@ -155,7 +189,24 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     const count = (zone: string) => zones.filter((z) => z === zone).length;
     return zones.reduce((best, zone) => (count(zone) > count(best) ? zone : best));
   }
-  function visitsOverlap(a: TimedVisit, b: TimedVisit) {
+  const rides = journeysFor(t, travelerId)
+    .flatMap((j) => j.legs.filter(isTimedLeg))
+    .map((leg): Placed & { leg: TimedLeg } => ({
+      id: leg.id,
+      time: calendarTime(shared, leg.time),
+      individual: !!leg.travelerIds,
+      leg,
+    }));
+  const placed: Placed[] = [
+    ...visibleVisits.map(({ id, time, parentId, pathId }) => ({
+      id,
+      time,
+      parentId,
+      individual: !!pathId && paths.has(pathId),
+    })),
+    ...rides,
+  ];
+  function visitsOverlap(a: Placed, b: Placed) {
     const common = travelerId
       ? [travelerId]
       : projected.size
@@ -166,6 +217,22 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
       const times = projected.get(person);
       return overlaps(times?.get(a.id) ?? a.time, times?.get(b.id) ?? b.time);
     });
+  }
+  function conflicts(id: string) {
+    const entry = placed.find((p) => p.id === id)!;
+    const conflictIds = placed
+      .filter(
+        (o) =>
+          o.id !== id &&
+          o.id !== entry.parentId &&
+          o.parentId !== id &&
+          (!entry.individual ||
+            !o.individual ||
+            attendance.get(id)!.some((person) => attendance.get(o.id)!.includes(person))) &&
+          visitsOverlap(o, entry),
+      )
+      .map((o) => o.id);
+    return { conflict: conflictIds.length > 0, conflictIds };
   }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
@@ -185,56 +252,34 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   const visits = visibleVisits.map((v): VisitItem => {
     const p = v.plan;
     const aid = p.kind === "activity" ? p.activityId : p.primaryActivityId || p.candidateActivityIds[0]!;
-    const path = visitPaths.get(v.id);
+    const path = pathOf(v);
     const attendeeIds = attendance.get(v.id)!;
     const split = t.splits.find((s) => overlaps(s.time, v.time));
-    const separate = split && activityVisit(t, v);
+    const separate = split && activityVisit(v);
     const usual = split && travelerId ? pathFor(split, travelerId) : path;
-    const overlappingVisits = visibleVisits.filter((o) => {
-      const otherPath = visitPaths.get(o.id);
-      return (
-        o.id !== v.id &&
-        o.id !== v.parentId &&
-        o.parentId !== v.id &&
-        ((!path && !individual.has(v.id)) ||
-          (!otherPath && !individual.has(o.id)) ||
-          attendeeIds.some((id) => attendance.get(o.id)!.includes(id))) &&
-        visitsOverlap(o, v)
-      );
-    });
-    const conflictIds = overlappingVisits.map((entry) => entry.id);
     const saved = base(aid);
-    const transport = p.kind === "activity" && saved.category === "transport";
-    const agendaZone = transport ? v.time.start.zone : zoneOf(v, attendeeIds);
+    const agendaZone = zoneOf(v, attendeeIds);
     const own = { start: { ...v.time.start, zone: agendaZone }, end: { ...v.time.end, zone: agendaZone } };
-    const time = !transport && fixed.has(v) && agendaZone !== v.time.start.zone ? own : v.time;
+    const time = fixed.has(v) && agendaZone !== v.time.start.zone ? own : v.time;
     const shownTicket = (b: TimedVisit["bookings"][number]) =>
-      b.ticketTime && !transport && !bookingZoneKept(v, b) ? onClock(b.ticketTime, agendaZone) : b.ticketTime;
+      b.ticketTime && !bookingZoneKept(v, b) ? onClock(b.ticketTime, agendaZone) : b.ticketTime;
     const [booking] = v.bookings;
     return {
       ...saved,
       id: v.id,
       pathId: path?.id,
       attendeeIds,
-      unusualAttendance: transport
-        ? individual.has(v.id)
-        : Boolean(separate && (!usual || !samePeople(attendeeIds, usual.travelerIds))),
+      unusualAttendance: Boolean(separate && (!usual || !samePeople(attendeeIds, usual.travelerIds))),
       crossing: Boolean(separate && !fitsSplit(split.time, v.time)),
       kind: "visit",
       ...clockFields(time),
       agendaZone,
-      ticketTime: v.flightTime ?? (booking && (shownTicket(booking) ?? time)),
+      ticketTime: booking && (shownTicket(booking) ?? time),
       ticketZoneChosen: booking && bookingZoneKept(v, booking),
-      departure: transport
-        ? { ...v.time.start, zone: v.time.start.localZone ?? v.flightTime?.start.zone ?? v.time.start.zone }
-        : undefined,
-      arrival: transport ? v.time.end : undefined,
-      landing: v.route && saved.subcategory === "Flight" ? v.time.end : undefined,
-      route: v.route,
       notes: v.notes || "",
       booked: !!v.bookings.length,
       mismatchedBookings: v.bookings.flatMap((b) => {
-        const ticketTime = b.ticketTime ?? v.flightTime;
+        const ticketTime = b.ticketTime;
         return ticketTime && differentTicketTime(ticketTime, v.time)
           ? [{ ...b, ticketTime: shownTicket(b) ?? ticketTime }]
           : [];
@@ -243,8 +288,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
       bookedActivityId: v.bookings[0]?.activityId,
       holds: v.holds,
       parentId: v.parentId,
-      conflict: conflictIds.length > 0,
-      conflictIds,
+      ...conflicts(v.id),
       ...(p.kind === "choice"
         ? {
             title: p.label,
@@ -261,21 +305,21 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   return [
     ...dayIdeas,
     ...visits,
+    ...rides.map(({ id, time, leg }) => rideItem(t, leg, time, attendance.get(id)!, conflicts(id))),
     ...staysFor(t, travelerId).map((s): StayItem => ({
-      ...base(s.activityId),
+      ...base(leadHotel(s)),
+      activityId: s.primaryActivityId ?? undefined,
       id: s.id,
       kind: "stay",
-      comparing: !!s.comparing,
+      comparing: !s.primaryActivityId,
       date: s.checkIn,
       endDate: s.checkOut,
       notes: s.notes || "",
-      ...(s.comparing ? { title: stayStatus(s), location: "", url: "", region: "" } : {}),
+      ...(!s.primaryActivityId ? { title: stayStatus(s), location: "", url: "", region: "" } : {}),
       attendeeIds: s.travelerIds,
-      bookingReference: s.comparing
-        ? undefined
-        : s.bookings.find((b) => b.activityId === s.activityId)?.reference,
+      bookingReference: s.bookings.find((b) => b.activityId === s.primaryActivityId)?.reference,
       booked: stayStatus(s) === "Booked",
-      reservedStay: s.comparing ? undefined : differentStayDates(s),
+      reservedStay: differentStayDates(s),
     })),
   ];
 }

@@ -42,7 +42,7 @@ export function ResizeHandle({
     ? Math.max(
         span.minimumEnd,
         ...trip.visits
-          .filter((v) => span.split.paths.some((p) => p.visitIds.includes(v.id)) && !v.attendance?.crossing)
+          .filter((v) => span.split.paths.some((p) => p.id === v.pathId) && !v.attendance?.crossing)
           .map(
             (v) => timeMinutes(clockFields({ ...span.split.time, end: v.time.end }).endTime) - span.offset,
           ),

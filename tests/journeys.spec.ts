@@ -411,13 +411,11 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
   const row = (id: string) => newRow(trip, id);
   const range = (a: string, b: string) => makeRange("2027-04-08", a, b, trip.timeZone);
   trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map((name) => ({ ...row(name), name }));
-  trip.activities.push(
-    { ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "hotel" },
-    { ...trip.activities[0], ...row("air"), name: "Flight", kind: "transport", subcategory: "Flight" },
-  );
+  trip.activities.push({ ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "hotel" });
   trip.stays.push({
     ...row("bay"),
-    activityId: "inn",
+    options: [{ activityId: "inn" }],
+    primaryActivityId: "inn",
     checkIn: "2027-04-10",
     checkOut: "2027-04-15",
     bookings: [],
@@ -425,13 +423,14 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
   const activity = (name: string) => trip.activities.find((a) => a.name === name)!.id;
   const first = activity("Kyoto Railway Museum");
   const second = activity("Matcha parfait");
-  for (const [id, activityId, start, end] of [
-    ["art", first, "14:00", "14:15"],
-    ["snack", second, "14:00", "14:15"],
-    ["coffee", activity("Morning coffee"), "14:15", "14:30"],
+  for (const [id, activityId, pathId, start, end] of [
+    ["art", first, "museum", "14:00", "14:15"],
+    ["snack", second, "cafe", "14:00", "14:15"],
+    ["coffee", activity("Morning coffee"), "museum", "14:15", "14:30"],
   ]) {
     trip.visits.push({
       ...row(id),
+      pathId,
       time: range(start, end),
       plan: { kind: "activity", activityId },
       bookings: id === "art" ? [{ activityId, reference: "Fictional" }] : [],
@@ -446,9 +445,8 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
         id: "museum",
         name: "Museum",
         travelerIds: ["Bea", "Mai", "Nina", "Kai"],
-        visitIds: ["art", "coffee"],
       },
-      { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"], visitIds: ["snack"] },
+      { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"] },
     ],
   });
   trip.visits.push({

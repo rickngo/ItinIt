@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { regionNames } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { lisbon, manyRegions, save } from "../trips";
 import {
@@ -84,7 +85,7 @@ test("groups, folds and search show the matching activities, and the grouping is
 
 test("one region offers no grouping by region, and leaves the saved choice for other trips", async () => {
   const trip = structuredClone(sampleTrip);
-  for (const a of trip.activities) if (["activity", "food"].includes(a.kind)) a.regionId = trip.regions[0].id;
+  for (const a of trip.activities) if (["activity", "food"].includes(a.kind)) a.region = "Kyoto";
   localStorage.setItem("itinit.group.activities.device", "region");
   await start(trip);
   await click("Group");
@@ -111,7 +112,7 @@ test("Select all takes only the rows that are shown", async () => {
   await gone(() => screen.queryByRole("dialog"));
   await waitFor(async () => {
     const changed = (await read()).activities.filter((a) => a.suggestedDuration === 47);
-    expect(changed.map((a) => a.regionId)).toEqual(Array(3).fill("region-Downtown"));
+    expect(changed.map((a) => a.region)).toEqual(Array(3).fill("Downtown"));
   });
   expect((await read()).visits).toEqual(sampleTrip.visits);
 });
@@ -305,7 +306,7 @@ test("the line under a name says region and subregion, and nothing without them"
   const trip = structuredClone(sampleTrip);
   const at = (name: string) => trip.activities.find((a) => a.name === name)!;
   delete at("Matcha parfait").subRegion;
-  Object.assign(at("Kyoto Railway Museum"), { regionId: null, subRegion: undefined });
+  Object.assign(at("Kyoto Railway Museum"), { region: undefined, subRegion: undefined });
   await open(trip);
   const line = (name: string) =>
     [...document.querySelectorAll("#planning-sidebar .idea-card")]
@@ -437,9 +438,8 @@ test("Region lists every region, and Subregion only those of the chosen one", as
 test("another region clears the subregion in the same step, and half a name is never saved", async () => {
   await start();
   const kamo = async () => {
-    const trip = await read();
-    const a = trip.activities.find((a) => a.name === "Evening on the Kamo River")!;
-    return [trip.regions.find((r) => r.id === a.regionId)?.name, a.subRegion];
+    const a = (await read()).activities.find((a) => a.name === "Evening on the Kamo River")!;
+    return [a.region, a.subRegion];
   };
   await click("Edit region for Evening on the Kamo River");
   const region = await field("Region for Evening on the Kamo River");
@@ -449,7 +449,7 @@ test("another region clears the subregion in the same step, and half a name is n
   expect(await kamo()).toEqual(["Kyoto", "Downtown"]);
   await user.type(region, "ka{Enter}");
   await waitFor(async () => expect(await kamo()).toEqual(["Osaka", undefined]));
-  expect((await read()).regions.map((r) => r.name)).toEqual(["Kyoto", "Uji", "Osaka"]);
+  expect(regionNames(await read())).toEqual(["Kyoto", "Osaka", "Uji"]);
   await click("Undo");
   await waitFor(async () => expect(await kamo()).toEqual(["Kyoto", "Downtown"]));
   expect(await button("Edit subregion for Evening on the Kamo River")).toHaveProperty("disabled", false);
@@ -458,7 +458,7 @@ test("another region clears the subregion in the same step, and half a name is n
 test("a subregion saved without a region stays, and moves along to the first region it gets", async () => {
   const trip = structuredClone(sampleTrip);
   const kamo = trip.activities.find((a) => a.name === "Evening on the Kamo River")!;
-  Object.assign(kamo, { regionId: null, subRegion: "Riverside" });
+  Object.assign(kamo, { region: undefined, subRegion: "Riverside" });
   await start(trip);
   expect(await button("Edit subregion for " + kamo.name)).toHaveProperty("disabled", true);
   await openRow(kamo.name);
@@ -480,7 +480,7 @@ test("several activities get a subregion only within one region", async () => {
   await gone(() => screen.queryByRole("dialog"));
   await waitFor(async () => {
     const changed = (await read()).activities.filter((a) => /^(Uji tea|Kiyomizu)/.test(a.name));
-    expect(changed.map((a) => [a.regionId, a.subRegion])).toEqual(Array(2).fill(["region-Kyoto", "Gion"]));
+    expect(changed.map((a) => [a.region, a.subRegion])).toEqual(Array(2).fill(["Kyoto", "Gion"]));
   });
 });
 

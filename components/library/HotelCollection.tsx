@@ -12,6 +12,7 @@ import { type HotelOrder, hotelOrders, type HotelRow, sortHotels } from "./hotel
 
 const nothing = new Set<string>();
 const none: string[] = [];
+const regionKey = (name = "") => name.trim().toLowerCase();
 
 export function HotelCollection({
   viewer,
@@ -70,11 +71,11 @@ export function HotelCollection({
     choose(false);
     pick([]);
   }
-  const canGroup = new Set(hotels.map((h) => h.regionId)).size > 1;
-  const grouped = preferred && new Set(rows.map((r) => r.a.regionId)).size > 1;
+  const canGroup = new Set(hotels.map((h) => regionKey(h.region))).size > 1;
+  const grouped = preferred && new Set(rows.map((r) => regionKey(r.a.region))).size > 1;
   const groups = new Map<string, { label: string; rows: HotelRow[] }>();
   for (const row of rows) {
-    const key = grouped ? (row.a.regionId ?? "") : "";
+    const key = grouped ? regionKey(row.a.region) : "";
     if (!groups.has(key)) groups.set(key, { label: row.regionName || "Unassigned", rows: [] });
     groups.get(key)!.rows.push(row);
   }

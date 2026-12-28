@@ -459,7 +459,7 @@ test("with Everyone chosen, initials show whose plan it is without covering its 
   let trip = apart;
   for (const name of ["Pottery class", "Tofu tasting", "Silk workshop"]) {
     trip = plan(trip, name, "2027-04-06", "10:00", { endTime: "11:30" });
-    trip.splits[0].paths[1]!.visitIds.push(trip.visits.at(-1)!.id);
+    trip.visits.at(-1)!.pathId = trip.splits[0].paths[1]!.id;
   }
   await open(page, trip);
   await viewAs(page, "Everyone");

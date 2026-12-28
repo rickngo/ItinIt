@@ -21,20 +21,19 @@ const only = (trip: Trip) => {
 
 function withIdea(more: Partial<SavedActivity> = {}) {
   const trip = lisbon("Details");
-  const region = { ...newRow(trip), name: "Belém" };
   const idea: SavedActivity = {
     ...newRow(trip),
     name: "Tile museum",
     kind: "activity",
     subcategory: "Museum",
-    regionId: region.id,
+    region: "Belém",
     subRegion: "Riverside",
     address: "Rua da Madre 4",
     website: "https://example.com/tiles",
     notes: "Closed on Mondays",
     ...more,
   };
-  return { idea, trip: { ...trip, regions: [region], activities: [idea] } };
+  return { idea, trip: { ...trip, activities: [idea] } };
 }
 
 test("an idea keeps every detail while it gets a day, a time and another day", () => {

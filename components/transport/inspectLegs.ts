@@ -44,8 +44,8 @@ function blame<T>(field: LegField, read: () => T): T {
 }
 
 function legTime(l: LegDraft): TimeRange | undefined {
-  if (!l.start.time && (!l.end.time || l.mode.subcategory === "Walking")) return;
-  if (l.mode.subcategory === "Walking") {
+  if (!l.start.time && (!l.end.time || l.mode.type === "Walking")) return;
+  if (l.mode.type === "Walking") {
     const minutes = Number(l.duration);
     if (!Number.isSafeInteger(minutes) || minutes < 1)
       throw new LegError("Enter a walking duration in minutes.", "duration");
@@ -74,7 +74,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       error = "",
       field: LegField | undefined,
       connection = "";
-    const walk = l.mode.subcategory === "Walking";
+    const walk = l.mode.type === "Walking";
     try {
       if (l.passengers?.length === 0) throw new LegError("Choose at least one passenger.", "passengers");
       if (!isCalendarDate(l.start.date) || l.start.date < trip.startDate || l.start.date > trip.endDate)
@@ -83,7 +83,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
         !walk &&
         (!isCalendarDate(l.end.date) ||
           l.end.date < trip.startDate ||
-          l.end.date > addDays(trip.endDate, l.mode.subcategory === "Flight" ? 0 : 1))
+          l.end.date > addDays(trip.endDate, l.mode.type === "Flight" ? 0 : 1))
       )
         throw new LegError("Choose an arrival date within the trip.", "arrivalDate");
       if (!isTimeZone(l.start.zone) || (!walk && !isTimeZone(l.end.zone)))
@@ -115,7 +115,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       }
       if (!l.from.trim() || !l.to.trim())
         throw new LegError("Enter both the departure and arrival locations.", l.from.trim() ? "to" : "from");
-      if (l.mode.subcategory === "Flight" && !(airportCode(l.from) && airportCode(l.to)))
+      if (l.mode.type === "Flight" && !(airportCode(l.from) && airportCode(l.to)))
         throw new LegError(
           "Enter a three-letter airport code at each end.",
           airportCode(l.from) ? "to" : "from",
@@ -134,7 +134,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       mode: l.mode,
       booked: l.booked,
       service: walk ? undefined : l.service,
-      seat: hasSeat(l.mode.subcategory) ? l.seat : undefined,
+      seat: hasSeat(l.mode.type) ? l.seat : undefined,
       notes: l.notes,
       reference: l.reference,
       time,
@@ -142,7 +142,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       arrivalDate: walk ? l.start.date : l.end.date,
       departureZone: l.start.zone,
       arrivalZone: walk ? l.start.zone : l.end.zone,
-      zoneAssumed: (l.mode.subcategory !== "Flight" && !l.startChosen && !l.endChosen) || undefined,
+      zoneAssumed: (l.mode.type !== "Flight" && !l.startChosen && !l.endChosen) || undefined,
       route: { from: l.from, to: l.to },
       duration: walk && l.duration ? +l.duration : undefined,
     };

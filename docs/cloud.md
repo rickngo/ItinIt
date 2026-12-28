@@ -42,8 +42,18 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 25 | `202612250005_accept_gmt_zones` | Accepts GMT0, GMT+0 and GMT-0, which the app offers and migration 24 refused |
 | 26 | `202612250006_check_the_home_zone` | Refuses a trip whose home time zone is missing or unknown |
 | 27 | `202612260001_missing_journeys` | Tells a view link which time zones nobody chose and which day transport without times leaves |
+| 28 | `202612280001_trip_tables` | A table for each kind of record, and trip format 3. Apply it right before the app that reads it goes live, because the app before it can’t open a trip after it |
+| 29 | `202612280002_drop_trip_documents` | Drops where trips were stored before migration 28. Apply it once the app after migration 28 is live and every trip opens |
 
-`itinit_private.check_trip` holds the checks of a trip. A migration that adds a rule changes the check it belongs to, converts the trips already saved, and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
+A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
+
+## How a trip is stored
+
+Each kind of record has a table with a column for each detail, and so does each list inside one, such as the options of a visit or the guests of a stay. The tables check single values and the links between records. `itinit_private.check_trip` checks the rules that compare several records, such as a train that leaves before the last one arrives.
+
+The app still sends and receives a whole trip. `write_trip` spreads it over the tables and writes only the rows that changed. `document` puts it back together. A new detail needs its column, a line in both functions, and a decision about the view link.
+
+`TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that `check_document` expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details.
 
 ## Beta setup
 
@@ -101,13 +111,13 @@ The read-only RPC returns the public schedule and an ordered set of anonymous gr
 
 ## Accommodation and public links
 
-Each stay and all its hotel options share one versioned row. Properties keep their own revisions. The trip document holds private overnight overrides, each with its own ID and revision for merging. The API validates the trip and merges against the latest revision. The database writer checks access inside the existing transaction and rejects unknown hotels and guests.
+A stay and its hotel options share one revision. Properties keep their own revisions, and so do private overnight overrides. The API validates the trip and merges against the latest revision. The database writer checks access inside the existing transaction and rejects unknown hotels and guests.
 
 On a public link, an undecided comparison exposes dates and a generated **Comparing · X options** label. A chosen stay exposes its scheduled property. Keep backups, traveler assignments, notes, overrides, quotes, deadlines, booking links and confirmation references out of the public response. Test both the raw RPC and the phone page after changing these projections.
 
 ## Transport and public links
 
-Each journey has an ID and revision in the trip document. Each scheduled leg links to one timed visit by ID. Until scheduled, the route, local days, zones and optional booking stay in private journey data. Setting or clearing times moves the details in one save and retains the leg ID. The API checks for concurrent changes across the journey and its linked visits before saving.
+A journey and its legs share one revision. A leg holds everything about its ride, and has either times or only the local days and zones. Setting or clearing times keeps the other details and the leg ID.
 
 The database writer uses the existing membership and revision checks within the same transaction. It rejects duplicate legs, unknown modes or travelers and impossible connections. The public itinerary shows scheduled transport routes and times. It excludes unscheduled legs, passenger lists, notes, seat and service details, references and original tickets. Selecting passengers never grants access to a trip.
 
@@ -115,4 +125,4 @@ The database writer uses the existing membership and revision checks within the 
 
 A group change sends a single proposed trip and its original version to the existing trip route. The optional `reviewed` list contains IDs for the selected records. The server checks the reviewed source records, nested plans and journey dependencies against the latest trip. This protects a duplicate even if the operation would only write new rows. A concurrent change that introduces an unreviewed overlap requires a fresh review. The existing membership check and revision lock still govern the single database transaction.
 
-The browser keeps each editor’s history in memory, scoped to the trip and account. It records the proposed change only after a successful write. A reversal compares the expected record contents before adopting fresh revisions from earlier reversals. The normal merge and permission checks run again on save. Unrelated writes from the server never become part of the personal undo step. No history, selection or review state enters the trip document or public projection.
+The browser keeps each editor’s history in memory, scoped to the trip and account. It records the proposed change only after a successful write. A reversal compares the expected record contents before adopting fresh revisions from earlier reversals. The normal merge and permission checks run again on save. Unrelated writes from the server never become part of the personal undo step. No history, selection or review state enters the saved trip or the public projection.
