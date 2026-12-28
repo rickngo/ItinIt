@@ -300,8 +300,7 @@ test("editing activities together changes only the chosen fields, in one step", 
   await click("Apply changes");
   await closed();
   const trip = await read();
-  const region = trip.regions.find((r) => r.name === "North")!.id;
-  const edited = trip.activities.filter((a) => a.regionId === region);
+  const edited = trip.activities.filter((a) => a.region === "North");
   expect(edited).toHaveLength(3);
   for (const now of edited) {
     const before = sampleTrip.activities.find((a) => a.id === now.id)!;
@@ -310,7 +309,7 @@ test("editing activities together changes only the chosen fields, in one step", 
       revision: now.revision,
       kind: "food",
       subcategory: "Café",
-      regionId: region,
+      region: "North",
       subRegion: "Park",
     });
   }
@@ -318,6 +317,6 @@ test("editing activities together changes only the chosen fields, in one step", 
   await undo();
   await enabled("Redo");
   const undone = await read();
-  expect(undone.regions).toEqual(sampleTrip.regions);
+  expect(undone.activities.map((a) => a.region)).toEqual(sampleTrip.activities.map((a) => a.region));
   expect(undone.activities.map((a) => a.kind)).toEqual(sampleTrip.activities.map((a) => a.kind));
 });

@@ -83,7 +83,7 @@ test("copy keeps the original reservation and never copies its private details",
   expect(other.time).toEqual(temple.time);
   expect(other.plan).toEqual(temple.plan);
   expect(other.bookings).toEqual([]);
-  expect(JSON.stringify(other)).not.toMatch(/private|ticketTime|flightTime/);
+  expect(JSON.stringify(other)).not.toMatch(/private|ticketTime/);
   expect(view(copied, "Amy", temple.id)).toHaveLength(0);
   expect(view(copied, "Sam", temple.id)[0]).toMatchObject({ bookingReference: "private" });
   const added = addTravelers(copied, [{ ...newRow(copied, "Bea"), name: "Bea" }]);
@@ -133,8 +133,9 @@ test("one multi-day split moves its linked visit once and preserves each local d
 });
 
 test("a view link drops private labels, even when the database sends them", () => {
-  const { splits, travelers } = planSeparately(trip, plan);
-  const plans = splits.map((s) => ({ time: s.time, groups: s.paths.map((p) => p.visitIds) }));
+  const { splits, travelers, visits } = planSeparately(trip, plan);
+  const groupOf = (id: string) => visits.filter((v) => v.pathId === id).map((v) => v.id);
+  const plans = splits.map((s) => ({ time: s.time, groups: s.paths.map((p) => groupOf(p.id)) }));
   const visible = decodeSharedTrip({ ...sampleTrip, travelers, splits, plans, legs: [] });
   expect(visible.plans[0].groups).toEqual([[temple.id, lunch.id], []]);
   expect(visible.trip.travelers).toEqual([]);

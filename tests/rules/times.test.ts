@@ -46,7 +46,6 @@ function travel(trip: Trip, mode: string, from: [string, string], to: [string, s
       kind: "transport",
       name: mode,
       subcategory: mode,
-      regionId: null,
     },
     route: { from: "North", to: "South" },
     date: day,
@@ -162,17 +161,6 @@ test("shifting a late plan back before midnight leaves it on that evening", () =
   };
   expect(shifted(-60).displayDay).toBeUndefined();
   expect(shifted(30).displayDay).toBe(day);
-});
-
-test("a copied flight keeps the times that were flown, a copied train has none", () => {
-  const copy = (mode: string) =>
-    changeSelection(travel(empty(), mode, ["09:00", tokyo], ["12:00", seoul]), [mode + "09:00"], {
-      kind: "duplicate",
-      date: "2027-04-08",
-    }).visits.at(-1)!;
-  const flight = copy("Flight");
-  expect(flight.flightTime).toEqual(flight.time);
-  expect(copy("Train").flightTime).toBeUndefined();
 });
 
 test("a traveler's plans list only their own nights", () => {

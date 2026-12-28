@@ -43,7 +43,7 @@ type Stop = [date: string, time: string | undefined, zone: string];
 function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
   return {
     id: `${mode}-${date}-${from}`,
-    mode: { ...newRow(t, mode), kind: "transport", name: mode, subcategory: mode, regionId: null },
+    mode: { ...newRow(t, mode), kind: "transport", name: mode, subcategory: mode },
     route: { from, to },
     date,
     arrivalDate,
@@ -127,13 +127,14 @@ test("everyone's calendar follows one traveler, and each plan is where its peopl
   expect(find(t, "Lunch", undefined, "maya")).toMatchObject({ time: "12:00", agendaZone: tokyo });
   expect(find(t, "Lunch", "alex").agendaZone).toBe(taipei);
   const day = addDays("2027-06-12", 1);
+  lunch.pathId = "a";
   t.splits.push({
     ...newRow(t, "apart"),
     title: "Apart",
     time: makeRange(day, "08:00", "20:00", tokyo),
     paths: [
-      { id: "a", name: "Alex", travelerIds: ["alex"], visitIds: [lunch.id] },
-      { id: "m", name: "Maya", travelerIds: ["maya"], visitIds: [] },
+      { id: "a", name: "Alex", travelerIds: ["alex"] },
+      { id: "m", name: "Maya", travelerIds: ["maya"] },
     ],
   });
   for (const follows of ["alex", "maya"])

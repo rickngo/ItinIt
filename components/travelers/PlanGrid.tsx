@@ -45,7 +45,7 @@ function PlanActivities({
     .map((visit) => ({ visit, going: attendees(trip, visit) }))
     .filter(
       ({ visit, going }) =>
-        path?.visitIds.includes(visit.id) || path?.travelerIds.some((id) => going.includes(id)),
+        (path && path.id === visit.pathId) || path?.travelerIds.some((id) => going.includes(id)),
     )
     .sort((a, b) => Date.parse(a.visit.time.start.instant) - Date.parse(b.visit.time.start.instant));
   const dated = localEndpoint(initial.time.start).date !== localEndpoint(initial.time.end).date;

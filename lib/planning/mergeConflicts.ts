@@ -8,9 +8,8 @@ import {
   type Trip,
 } from "../model";
 import { splitVisits } from "./attendance";
+import type { Edits } from "./oneClock";
 import { changedRecords, stable, timedCollections } from "./records";
-
-type Edits = { base: Trip; next: Trip; latest: Trip };
 
 const differs = (a: Trip, b: Trip, key: keyof Trip) => stable(a[key]) !== stable(b[key]);
 const timesDiffer = (a: Trip, b: Trip) => timedCollections.some((key) => differs(a, b, key));
@@ -78,14 +77,13 @@ export function journeyConflict({ base, next, latest }: Edits) {
 }
 
 export function clockConflict({ base, next, latest }: Edits) {
-  const original = stable(travelClock(base));
   const added = (key: Collection) =>
     latest[key].some((row) => !base[key].some((previous) => previous.id === row.id));
   return (
     base.timeZone !== latest.timeZone ||
-    (original !== stable(travelClock(next)) && timesDiffer(base, latest)) ||
-    (original !== stable(travelClock(latest)) && timesDiffer(base, next)) ||
-    (base.timeZone !== next.timeZone && timedCollections.some(added))
+    (base.timeZone !== next.timeZone &&
+      (timedCollections.some(added) ||
+        (stable(travelClock(base)) !== stable(travelClock(next)) && timesDiffer(base, latest))))
   );
 }
 

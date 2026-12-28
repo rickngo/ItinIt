@@ -41,6 +41,7 @@ export {
   type TimeRange,
   type Trip,
   collections,
+  TRIP_FORMAT,
   type Collection,
 } from "./schema";
 export {
@@ -84,6 +85,7 @@ export {
   activityVisit,
   areaLabel,
   regionNames,
+  sameName,
   subRegionNames,
   leavesSubRegion,
   libraryItem,

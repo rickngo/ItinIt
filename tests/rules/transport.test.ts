@@ -32,7 +32,6 @@ function train(t: Trip, id: string, start: string, end: string, people?: string[
       kind: "transport",
       name: "Train",
       subcategory: "Train",
-      regionId: null,
     },
     route: { from: "North", to: "South" },
     time: makeRange(date, start, end, t.timeZone),
@@ -77,7 +76,6 @@ test("clocks follow only the passenger through the date line and each connecting
       kind: "transport",
       name: "Flight",
       subcategory: "Flight",
-      regionId: null,
     },
     route: { from, to },
     time: {
@@ -100,7 +98,6 @@ test("clocks follow only the passenger through the date line and each connecting
     ...newRow(t, "museum"),
     name: "Museum",
     kind: "activity",
-    regionId: null,
   });
   withVisit.visits.push({
     ...newRow(t, "opening"),
@@ -131,7 +128,6 @@ test("names the field that keeps a leg from being saved", () => {
     kind: "transport" as const,
     name,
     subcategory: name,
-    regionId: null,
   });
   const at = (time: string, more: Partial<Clock> = {}): Clock => ({
     date: t.startDate,
@@ -186,7 +182,7 @@ test("a second flight goes home", () => {
   expect(homeRoute(trip)).toEqual({ from: "", to: "" });
   expect(homeRoute(trip, "YEG")).toEqual({ from: "YEG", to: "" });
   const flight = { id: "f", tripId: trip.id, revision: 1, name: "Flight", subcategory: "Flight" };
-  trip.activities.push({ ...flight, kind: "transport", regionId: null });
+  trip.activities.push({ ...flight, kind: "transport" });
   const leg = (id: string, from: string, to: string) => ({
     id,
     pending: { activityId: "f", route: { from, to }, date: "2027-04-05", arrivalDate: "2027-04-05" },

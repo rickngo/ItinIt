@@ -169,12 +169,11 @@ export function fixedByBooking(visit: TimedVisit) {
   );
 }
 
-export function applyTravelClock(trip: Trip) {
-  const clock = travelClock(trip);
+export function applyTravelClock(trip: Trip, clock = travelClock(trip)) {
   for (const record of [...trip.visits, ...trip.splits]) {
     const previous = record.time;
     const visit = "bookings" in record ? record : undefined;
-    const transport = !!visit && Boolean(visit.route || visit.flightTime);
+    const transport = !!visit && !!visit.route;
     if (transport || (visit && fixedByBooking(visit))) {
       const zone = previous.start.localZone ?? zoneAtInstant(clock, previous.start.instant);
       record.time = {

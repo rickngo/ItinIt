@@ -25,8 +25,8 @@ import {
   activityForCopy,
   clean,
   dropQuickItems,
-  findOrAddRegion,
   isQuickItem,
+  knownRegion,
   planForCopy,
   rememberConfirmation,
 } from "./records";
@@ -54,9 +54,8 @@ export function editActivities(trip: Trip, ids: string[], changes: ActivityChang
     }
     if (changes.subcategory !== undefined) a.subcategory = clean(changes.subcategory) || undefined;
     if (changes.region !== undefined) {
-      const from = trip.regions.find((r) => r.id === a.regionId)?.name ?? "";
-      if (leavesSubRegion(trip, a.subRegion ?? "", from, changes.region)) delete a.subRegion;
-      a.regionId = clean(changes.region) ? findOrAddRegion(next, changes.region) : null;
+      if (leavesSubRegion(trip, a.subRegion ?? "", a.region ?? "", changes.region)) delete a.subRegion;
+      a.region = knownRegion(trip, changes.region);
     }
     if (changes.subRegion !== undefined) a.subRegion = clean(changes.subRegion) || undefined;
     if (changes.duration !== undefined) {
@@ -116,7 +115,7 @@ function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unsc
   const { ids, splits } = scope;
   for (const split of splits) {
     for (const v of splitVisits(t, split)) {
-      const host = visitPath(t, v.id);
+      const host = visitPath(t, v);
       if (
         !unschedule ||
         !host ||
@@ -128,13 +127,11 @@ function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unsc
         !activityVisit(t, v)
       ) {
         ids.delete(v.id);
-        shareVisit(t, v);
+        shareVisit(v);
       }
     }
   }
   t.splits = t.splits.filter((s) => !ids.has(s.id));
-  for (const split of t.splits)
-    for (const path of split.paths) path.visitIds = path.visitIds.filter((id) => !ids.has(id));
   for (const journey of t.journeys) journey.legs = journey.legs.filter((l) => !ids.has(l.id));
   t.journeys = t.journeys.filter((j) => j.legs.length);
   t.visits = t.visits.filter((v) => !ids.has(v.id));
@@ -145,6 +142,7 @@ function removeSelection(t: Trip, scope: ReturnType<typeof selectionScope>, unsc
 
 function duplicateSelection(t: Trip, scope: ReturnType<typeof selectionScope>) {
   const copies = new Map([...scope.ids].map((id) => [id, newId()]));
+  const paths = new Map(scope.splits.flatMap((s) => s.paths.map((p) => [p.id, newId()])));
   const copy = <T extends { id: string }>(record: T) => ({
     ...structuredClone(record),
     ...newRow(t, copies.get(record.id)),
@@ -167,18 +165,13 @@ function duplicateSelection(t: Trip, scope: ReturnType<typeof selectionScope>) {
     const row = copy(v);
     row.plan = planForCopy(t, v.plan);
     row.bookings = [];
-    delete row.flightTime;
     if (row.parentId) row.parentId = copies.get(row.parentId) ?? row.parentId;
+    row.pathId = (v.pathId && paths.get(v.pathId)) ?? v.pathId;
     t.visits.push(row);
-    const host = visitPath(t, v.id);
-    if (host && !scope.splits.some((s) => s.paths.includes(host))) host.visitIds.push(row.id);
   }
   for (const s of scope.splits) {
     const row = copy(s);
-    for (const p of row.paths) {
-      p.id = newId();
-      p.visitIds = p.visitIds.map((id) => copies.get(id)!);
-    }
+    for (const p of row.paths) p.id = paths.get(p.id)!;
     t.splits.push(row);
   }
   for (const j of [...t.journeys]) {
@@ -247,16 +240,7 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
         const date = localEndpoint(row.time.start).date;
         if (date <= original.displayDay) delete row.time.displayDay;
       }
-      if ("route" in row && row.route) {
-        if (
-          copies &&
-          trip.activities.some(
-            (a) => row.plan.kind === "activity" && row.plan.activityId === a.id && a.subcategory === "Flight",
-          )
-        )
-          row.flightTime = structuredClone(row.time);
-        continue;
-      }
+      if ("route" in row && row.route) continue;
       const zone = zoneAtInstant(clock, row.time.start.instant);
       if (zone !== row.time.start.zone) delete row.time.displayDay;
       row.time.start.zone = row.time.end.zone = zone;

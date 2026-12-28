@@ -4,16 +4,18 @@ import {
   agendaItems,
   decodeSharedTrip,
   decodeTrip,
+  makeRange,
   newId,
   newRow,
+  regionNames,
   type Trip,
   validateTrip,
 } from "../../lib/model";
-import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
+import { addTravelers, applyItem, foreseeEdit, moveEntry, saveJourney } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { timeZoneNames } from "../../lib/timeZones";
 import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
-import { allApart, copyTrip, plan } from "../trips";
+import { allApart, apart, copyTrip, plan } from "../trips";
 
 const [owner, editor, stranger] = [21, 22, 23];
 let db: Awaited<ReturnType<typeof database>>;
@@ -236,6 +238,33 @@ const oldRides = [
   { name: "Tram to the gardens", address: "Arashiyama" },
 ];
 
+/** A trip as format 2 saved it: plans listed their visits, and regions and flight times were separate. */
+function secondFormat(trip: Trip) {
+  const regions = regionNames(trip).map((name) => ({ ...newRow(trip, "region-" + name), name }));
+  const flight = trip.activities.find((a) => a.subcategory === "Flight")?.id;
+  return {
+    ...trip,
+    schemaVersion: 2,
+    regions,
+    activities: trip.activities.map(({ region, ...a }) => ({
+      ...a,
+      regionId: region ? "region-" + region : null,
+    })),
+    visits: trip.visits.map(({ pathId: _, ...v }) =>
+      v.plan.kind === "activity" && v.plan.activityId === flight
+        ? { ...v, flightTime: v.bookings[0]?.ticketTime ?? v.time }
+        : v,
+    ),
+    splits: trip.splits.map((s) => ({
+      ...s,
+      paths: s.paths.map((p) => ({
+        ...p,
+        visitIds: trip.visits.filter((v) => v.pathId === p.id).map((v) => v.id),
+      })),
+    })),
+  };
+}
+
 /** The sample as it was saved while a ride was an activity of its own, and activities had categories. */
 function earlierFormat() {
   const trip = copyTrip(sampleTrip);
@@ -245,7 +274,7 @@ function earlierFormat() {
     delete ride.route;
     delete ride.time.start.localZone;
     ride.plan = { kind: "activity", activityId: id };
-    const mode = { kind: "transport" as const, subcategory: "Train", regionId: null, notes: "", website: "" };
+    const mode = { kind: "transport" as const, subcategory: "Train", notes: "", website: "" };
     trip.activities.push({ ...newRow(trip, id), ...mode, ...oldRides[i]! });
   });
   trip.journeys = [];
@@ -254,10 +283,10 @@ function earlierFormat() {
   return {
     trip,
     saved: {
-      ...trip,
+      ...secondFormat(trip),
       categories: [],
       blocks: [],
-      activities: trip.activities.map((a) => ({ ...a, categoryIds: [] })),
+      activities: secondFormat(trip).activities.map((a) => ({ ...a, categoryIds: [] })),
     },
   };
 }
@@ -290,7 +319,7 @@ test("a trip in the earlier format keeps its plans, and its rides become journey
   const others = (t: Trip) => t.visits.filter((v) => !rides.some((r) => r.id === v.id));
   const byId = <T extends { id: string }>(rows: T[]) => rows.toSorted((a, b) => a.id.localeCompare(b.id));
   expect(byId(others(read))).toEqual(byId(others(trip)));
-  for (const list of ["dayIdeas", "stays", "regions"] as const)
+  for (const list of ["dayIdeas", "stays"] as const)
     expect(byId<{ id: string }>(read[list])).toEqual(byId<{ id: string }>(trip[list]));
   expect(byId(read.activities.filter((a) => a.kind !== "transport"))).toEqual(
     byId(
@@ -300,6 +329,61 @@ test("a trip in the earlier format keeps its plans, and its rides become journey
     ),
   );
   await old.close();
+});
+
+test("a trip in format 2 keeps its separate plans, regions and flight times", async () => {
+  const old = await database("_trip_format_3");
+  const day = "2027-04-07";
+  const mode = { ...newRow(sampleTrip), kind: "transport" as const, name: "Flight", subcategory: "Flight" };
+  const flight = {
+    id: newId(),
+    mode,
+    route: { from: "KIX", to: "HND" },
+    date: day,
+    arrivalDate: day,
+    departureZone: sampleTrip.timeZone,
+    arrivalZone: sampleTrip.timeZone,
+    time: makeRange(day, "19:00", "20:00", sampleTrip.timeZone),
+    booked: true,
+  };
+  const trip = copyTrip(saveJourney(apart, undefined, [flight]));
+  expect(trip.visits.some((v) => v.pathId)).toBe(true);
+  const saved = structuredClone(secondFormat(trip));
+  for (const v of saved.visits) if ("flightTime" in v) delete v.bookings[0]!.ticketTime;
+  await old.rpc(1, "save_trip", saved, null);
+  for (const step of old.steps) await step.apply();
+  const [{ trip: after }] = await old.rpc(1, "load_trips");
+  const byId = (rows: Trip["visits" | "activities"]) => rows.toSorted((a, b) => (a.id < b.id ? -1 : 1));
+  const read = decodeTrip(after);
+  expect(read).toEqual(after);
+  expect(byId(read.visits)).toEqual(byId(trip.visits));
+  expect(byId(read.activities)).toEqual(byId(trip.activities));
+  expect(read.splits.map((s) => s.paths.map((p) => p.id))).toEqual(
+    trip.splits.map((s) => s.paths.map((p) => p.id)),
+  );
+  await expect(old.rpc(1, "save_trip", { ...saved, id: newId() }, null)).rejects.toThrow(/Reload the page/);
+  await old.close();
+});
+
+test("an app from before a new trip format has to reload, and a huge trip is refused", async () => {
+  const { id } = await shared();
+  const { trip, revision } = await row(owner, id);
+  const post = async (next: object) => {
+    const headers = { Authorization: "Bearer " + session(owner).access_token };
+    const body = JSON.stringify({ trip: next, base: trip, revision });
+    const answer = await POST(
+      new Request("http://test.example/api/trips", { method: "POST", headers, body }),
+    );
+    return [answer.status, (await answer.json()).error];
+  };
+  const older = { ...trip, schemaVersion: 2 };
+  expect(await post(older)).toEqual([400, expect.stringMatching(/Reload the page/)]);
+  await expect(rpc(owner, "save_trip", older, revision)).rejects.toThrow(/Reload the page/);
+  const [first, ...others] = trip.visits;
+  const huge = { ...trip, visits: [{ ...first!, notes: "long ".repeat(500_000) }, ...others] };
+  expect(await post(huge)).toEqual([400, expect.stringMatching(/too large/)]);
+  await expect(rpc(owner, "save_trip", huge, revision)).rejects.toThrow(/too large/);
+  expect((await row(owner, id)).revision).toBe(revision);
 });
 
 test("the database refuses a trip whose records don't fit together", async () => {
@@ -316,9 +400,9 @@ test("the database refuses a trip whose records don't fit together", async () =>
     ["no title", { title: " " }],
     ["dates the wrong way around", { startDate: trip.endDate, endDate: trip.startDate }],
     ["a missing list", { nightOverrides: undefined }],
-    ["another trip's record", { regions: [{ ...trip.regions[0], tripId: "other" }] }],
+    ["another trip's record", { travelers: [{ ...trip.travelers[0], tripId: "other" }] }],
     ["the same ID twice", { visits: [...trip.visits, trip.visits[0]] }],
-    ["an unknown region", { regions: [] }],
+    ["an unknown plan", visit({ pathId: "nobody" })],
     ["an unknown activity", visit({ plan: { kind: "activity", activityId: "nobody" } })],
     ["no activity", visit({ plan: { kind: "activity" } })],
     ["a visit that ends first", visit({ time: { start: first.time.end, end: first.time.start } })],
@@ -362,7 +446,7 @@ test("the database refuses a trip whose records don't fit together", async () =>
 test("the database refuses what the app would not open", async () => {
   const { id } = await shared();
   const { trip, revision } = await row(owner, id);
-  const [region, activity] = [trip.regions[0]!, trip.activities.find((a) => a.kind === "activity")!];
+  const activity = trip.activities.find((a) => a.kind === "activity")!;
   const plain = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId && !v.route)!;
   const ride = trip.visits.find((v) => v.route)!;
   const [stay] = trip.stays;
@@ -380,7 +464,7 @@ test("the database refuses what the app would not open", async () => {
     ["an activity without a name", saved({ name: " " })],
     ["an unknown kind", saved({ kind: "party" })],
     ["a negative duration", saved({ suggestedDuration: -5 })],
-    ["a region without a name", { regions: change(trip.regions, region, { name: "" }) }],
+    ["a region without a name", saved({ region: " " })],
     ["a visit outside the trip", visit({ time: years(plain.time) })],
     ["a visit shown on a day outside the trip", visit({ time: { ...plain.time, displayDay: "2029-01-01" } })],
     [
@@ -414,7 +498,6 @@ test("the database refuses what the app would not open", async () => {
       }),
     ],
     ["a route on an ordinary visit", visit({ route: { from: "A", to: "B" } })],
-    ["flight times on an ordinary visit", visit({ flightTime: plain.time })],
     ["transport without a route", visit({ route: undefined }, ride)],
     ["a landing after the trip", visit({ time: { ...ride.time, end: years(ride.time).end } }, ride)],
     ["two bookings for one hotel", { stays: change(trip.stays, stay, { bookings: [booking, booking] }) }],

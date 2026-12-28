@@ -101,7 +101,7 @@ export function EndPlans({ form, initial }: { form: SplitFormState; initial: Spl
   const separate = initial.paths.slice(1);
   const removable = trip.visits.filter(
     (v) =>
-      separate.some((path) => path.visitIds.includes(v.id)) &&
+      separate.some((path) => path.id === v.pathId) &&
       !v.bookings.length &&
       !v.attendance?.include.length &&
       !v.route &&

@@ -33,7 +33,6 @@ export default function SharedAgenda({
         id: id + "-" + j,
         name: "Group " + (j < 26 ? String.fromCharCode(65 + j) : j + 1),
         travelerIds: [],
-        visitIds: [],
       })),
     };
   });

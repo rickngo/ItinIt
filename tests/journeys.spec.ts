@@ -425,13 +425,14 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
   const activity = (name: string) => trip.activities.find((a) => a.name === name)!.id;
   const first = activity("Kyoto Railway Museum");
   const second = activity("Matcha parfait");
-  for (const [id, activityId, start, end] of [
-    ["art", first, "14:00", "14:15"],
-    ["snack", second, "14:00", "14:15"],
-    ["coffee", activity("Morning coffee"), "14:15", "14:30"],
+  for (const [id, activityId, pathId, start, end] of [
+    ["art", first, "museum", "14:00", "14:15"],
+    ["snack", second, "cafe", "14:00", "14:15"],
+    ["coffee", activity("Morning coffee"), "museum", "14:15", "14:30"],
   ]) {
     trip.visits.push({
       ...row(id),
+      pathId,
       time: range(start, end),
       plan: { kind: "activity", activityId },
       bookings: id === "art" ? [{ activityId, reference: "Fictional" }] : [],
@@ -446,9 +447,8 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
         id: "museum",
         name: "Museum",
         travelerIds: ["Bea", "Mai", "Nina", "Kai"],
-        visitIds: ["art", "coffee"],
       },
-      { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"], visitIds: ["snack"] },
+      { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"] },
     ],
   });
   trip.visits.push({

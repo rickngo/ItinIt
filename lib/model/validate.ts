@@ -1,6 +1,6 @@
 import { addDays, formatDate } from "./dates";
 import { pendingArrival } from "./journeys";
-import { attendees, visitPath } from "./people";
+import { attendees } from "./people";
 import { type Collection, collections, type Trip, tripSchema } from "./schema";
 import { clockFields, localEndpoint, staysInSplit, timeOverlaps } from "./time";
 import { stayOptions, transportModes } from "./trip";
@@ -16,8 +16,8 @@ export class SplitWindowError extends Error {
 
 function validateSplits(t: Trip, recordIds: Set<string>) {
   const travelerIds = new Set(t.travelers.map((traveler) => traveler.id));
-  const visits = new Map(t.visits.map((visit) => [visit.id, visit]));
-  const assignedVisits = new Set<string>();
+  const visits = Map.groupBy(t.visits, (visit) => visit.pathId);
+  let assigned = 0;
   for (const [index, split] of t.splits.entries()) {
     const { date } = clockFields(split.time);
     const end = localEndpoint(split.time.end);
@@ -40,10 +40,8 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
           throw Error("Each traveler can follow only one of the separate plans.");
         people.add(id);
       }
-      for (const id of path.visitIds) {
-        const visit = visits.get(id);
-        if (!visit || assignedVisits.has(id) || visit.holds || visit.parentId || !staysInSplit(split, visit))
-          throw new SplitWindowError();
+      for (const visit of visits.get(path.id) ?? []) {
+        if (visit.holds || visit.parentId || !staysInSplit(split, visit)) throw new SplitWindowError();
         if (visit.attendance) {
           const { include, exclude } = visit.attendance;
           const ids = [...include, ...exclude];
@@ -54,13 +52,14 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
           )
             throw Error("Check who is attending this visit. Choose at least one traveler.");
         }
-        assignedVisits.add(id);
+        assigned++;
       }
     }
     if (people.size < travelerIds.size)
       throw Error("Each traveler needs a place in every set of separate plans.");
   }
-  if (t.visits.some((v) => v.attendance && !assignedVisits.has(v.id)))
+  if (assigned < t.visits.filter((v) => v.pathId).length) throw new SplitWindowError();
+  if (t.visits.some((v) => v.attendance && !v.pathId))
     throw Error("Only visits in a separate plan can have attendance exceptions.");
 }
 
@@ -82,12 +81,10 @@ function checkReferences(t: Trip) {
   validateSplits(t, seen);
   const ids = (k: Collection) => new Set(t[k].map((r) => r.id));
   const activities = ids("activities"),
-    regions = ids("regions"),
     parents = new Set(t.visits.filter((v) => v.holds).map((v) => v.id));
-  const modes = new Set(transportModes(t).map((a) => a.id));
+  const modes = new Map(transportModes(t).map((a) => [a.id, a]));
   const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
   if (t.endDate < t.startDate) throw Error("Check the trip dates.");
-  for (const a of t.activities) if (a.regionId && !regions.has(a.regionId)) throw Error("Unknown region.");
   for (const i of t.dayIdeas)
     if (
       !activities.has(i.activityId) ||
@@ -98,9 +95,8 @@ function checkReferences(t: Trip) {
     const p = v.plan;
     if (!!v.route !== (p.kind === "activity" && modes.has(p.activityId)))
       throw Error("Transport needs a route, and only transport can have one.");
-    if (v.flightTime && (!v.route || p.kind !== "activity"))
-      throw Error("Flight times need a transport route.");
-    if (v.flightTime && !dayOk(localEndpoint(v.time.end).date))
+    const flight = p.kind === "activity" && modes.get(p.activityId)?.subcategory === "Flight";
+    if (flight && !dayOk(localEndpoint(v.time.end).date))
       throw Error("The landing falls outside the trip dates. Extend the trip to include the arrival day.");
     if (
       v.route &&
@@ -159,7 +155,7 @@ function checkReferences(t: Trip) {
         continue;
       }
       const visit = t.visits.find((v) => v.id === leg.id);
-      if (!visit?.route || visit.parentId || visitPath(t, leg.id))
+      if (!visit?.route || visit.parentId || visit.pathId)
         throw Error("Choose scheduled transport for this route.");
       if (Date.parse(visit.time.start.instant) < earliest)
         throw Error(visit.route.from + " → " + visit.route.to + " leaves before the previous arrival.");

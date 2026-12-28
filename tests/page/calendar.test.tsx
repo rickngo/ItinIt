@@ -411,7 +411,6 @@ test("two flights in a row show each landing by its own local clock", async () =
     trip.visits.push({
       ...newRow(trip, from),
       time,
-      flightTime: time,
       route: { from, to },
       plan: { kind: "activity", activityId: "air" },
       bookings: [],

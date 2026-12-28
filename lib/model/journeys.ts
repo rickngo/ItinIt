@@ -18,10 +18,7 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
     pending?.activityId ?? (visit?.plan.kind === "activity" ? visit.plan.activityId : undefined);
   const mode = t.activities.find((a) => a.id === activityId)!;
   const start = visit?.time.start;
-  const departure = start && {
-    ...start,
-    zone: start.localZone ?? visit.flightTime?.start.zone ?? start.zone,
-  };
+  const departure = start && { ...start, zone: start.localZone ?? start.zone };
   const arrival = visit?.time.end;
   const route = (pending ?? visit)!.route!;
   return {
@@ -35,7 +32,6 @@ export function transportLeg(t: Trip, leg: JourneyLeg) {
     ticket:
       pending?.booking?.ticketTime ??
       visit?.bookings[0]?.ticketTime ??
-      visit?.flightTime ??
       (visit?.bookings.length ? { start: departure!, end: arrival! } : undefined),
     notes: pending?.notes ?? visit?.notes ?? "",
     label: route.from + " → " + route.to,

@@ -38,7 +38,7 @@ export function ChooseCompany({
   const items = agendaItems(trip);
   const plans = (path: Path) =>
     items
-      .filter((item) => item.kind === "visit" && path.visitIds.includes(item.id))
+      .filter((item) => item.kind === "visit" && item.pathId === path.id)
       .map(itemTitle)
       .join(", ") || "Nothing planned";
   const splits = trip.splits.toSorted(

@@ -114,7 +114,7 @@ test("a moved separate plan is still found by its own time", () => {
   const later = makeRange("2027-04-07", "10:00", "11:30", apart.timeZone);
   const moved = edit(apart, (t) => {
     t.splits[0]!.time = later;
-    for (const p of t.splits[0]!.paths) p.visitIds = [];
+    for (const v of t.visits) delete v.pathId;
   });
   const [, , , , , , , , , tea] = apart.visits;
   expect(competes(apart, moved, edit(apart, note(during.id)))).toBe(true);

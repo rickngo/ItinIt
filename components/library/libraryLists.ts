@@ -1,4 +1,4 @@
-import { type SavedActivity, stayOptions, staysFor, type Trip } from "@/lib/model";
+import { sameName, type SavedActivity, stayOptions, staysFor, type Trip } from "@/lib/model";
 import { compare } from "./activityRows";
 import type { LibraryRow } from "./LibraryEntry";
 
@@ -6,10 +6,11 @@ export type HotelFilters = Record<"region" | "category", string[]>;
 
 export function hotelFits(hotel: SavedActivity, regionName: string, query: string, filters: HotelFilters) {
   const text = [hotel.name, regionName, hotel.subRegion, hotel.address].join(" ").toLowerCase();
-  const allows = (chosen: string[], value?: string | null) => !chosen.length || chosen.includes(value ?? "");
+  const allows = (chosen: string[], value?: string) =>
+    !chosen.length || chosen.some((choice) => sameName(choice, value));
   return (
     text.includes(query.trim().toLowerCase()) &&
-    allows(filters.region, hotel.regionId) &&
+    allows(filters.region, hotel.region) &&
     allows(filters.category, hotel.subcategory)
   );
 }
@@ -42,7 +43,7 @@ export function libraryLists({
       ? []
       : ideas.flatMap(({ id, placement }) => (placement.kind === "day" ? [{ id, day: placement.date }] : []));
     const scheduled = stays.length > 0 || visited || ideas.length > days.length;
-    const regionName = trip.regions.find((r) => r.id === a.regionId)?.name || "";
+    const regionName = a.region ?? "";
     return { row: { a, stays, scheduled, regionName }, days };
   };
   const shown = items.map(describe).filter(({ row }) => fits(row));

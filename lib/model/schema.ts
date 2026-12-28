@@ -212,7 +212,7 @@ const activity = row.extend({
   subRegion: text.trim().min(1).optional(),
   suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
   itineraryOnly: z.literal(true).optional(),
-  regionId: id.nullable(),
+  region: text.trim().min(1).optional(),
   address: text.optional(),
   website: text.optional(),
   policyIn: z.iso.time({ precision: -1 }).optional(),
@@ -291,12 +291,12 @@ const visit = row.extend({
       crossing: z.boolean().optional(),
     })
     .optional(),
-  flightTime: range.optional(),
   route: route.optional(),
   plan,
   time: range,
   holds: z.literal(true).optional(),
   parentId: id.optional(),
+  pathId: id.optional(),
   notes: text.optional(),
   bookings: z.array(booking),
 });
@@ -353,7 +353,6 @@ const split = row.extend({
         id,
         name: text.trim().min(1),
         travelerIds: z.array(id).min(1),
-        visitIds: z.array(id),
       }),
     )
     .min(2, "Separate plans need at least two groups."),
@@ -365,8 +364,11 @@ export type Path = Split["paths"][number];
 
 export type Traveler = Trip["travelers"][number];
 
+/** Goes up with every change to what a saved trip looks like. Migrations that convert trips use it too. */
+export const TRIP_FORMAT = 3;
+
 export const tripSchema = z.object({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(TRIP_FORMAT),
   id,
   title: text.trim().min(1),
   destination: text,
@@ -379,7 +381,6 @@ export const tripSchema = z.object({
   stays: z.array(stay),
   journeys: z.array(journey),
   nightOverrides: z.array(nightOverride),
-  regions: z.array(named),
   travelers: z.array(named),
   splits: z.array(split),
 });
@@ -401,7 +402,6 @@ export const collections = [
   "stays",
   "journeys",
   "nightOverrides",
-  "regions",
   "travelers",
   "splits",
 ] as const;

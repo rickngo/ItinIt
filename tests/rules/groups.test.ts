@@ -87,13 +87,15 @@ test("split move and copy cover all paths once, reject escaping visits, and keep
   expect(visit(copy, lunch.id).date).toBe(monday);
   expect(copy.visits.slice(0, t.visits.length)).toEqual(t.visits);
   expect(copy.visits).toHaveLength(t.visits.length + 3);
-  expect(copy.splits[1].paths.flatMap((p) => p.visitIds)).not.toContain(temple.id);
+  expect(copy.splits[1].paths.map((p) => p.id)).not.toContain(
+    copy.visits.find((v) => v.id === temple.id)!.pathId,
+  );
   expect(() => changeSelection(t, [split.id], { kind: "duplicate", date: monday })).toThrow(
     /overlap other separate plans/,
   );
   const dissolved = changeSelection(t, ids, { kind: "remove" });
   expect(dissolved.splits).toHaveLength(0);
-  expect(dissolved.visits).toEqual(t.visits);
+  expect(dissolved.visits).toEqual(t.visits.map((v) => ({ ...v, pathId: undefined })));
   validateTrip(dissolved);
 });
 
@@ -168,7 +170,7 @@ test("bulk activity changes clear only explicit fields", () => {
   const cleared = editActivities(next, ids, { duration: null, region: "", subRegion: "", subcategory: "" });
   expect(cleared.visits).toEqual(t.visits);
   for (const a of cleared.activities.slice(0, 3)) {
-    expect(a.regionId).toBeNull();
+    expect(a.region).toBeUndefined();
     expect(a.subcategory).toBeUndefined();
     expect(a.suggestedDuration).toBeUndefined();
     expect(a.subRegion).toBeUndefined();
@@ -183,12 +185,12 @@ test("activities that change region together keep only the subregions that the n
   const t = structuredClone(sampleTrip);
   const [first, second, third] = t.activities;
   t.activities.find((a) => a.name === "Uji tea houses")!.subRegion = "higashiyama";
-  third!.regionId = null;
+  delete third!.region;
   const next = editActivities(t, [first!.id, second!.id, third!.id], { region: "uji" }).activities;
-  expect(next.slice(0, 3).map((a) => [a.regionId, a.subRegion])).toEqual([
-    ["region-Uji", first!.subRegion],
-    ["region-Uji", second!.subRegion],
-    ["region-Uji", third!.subRegion],
+  expect(next.slice(0, 3).map((a) => [a.region, a.subRegion])).toEqual([
+    ["Uji", first!.subRegion],
+    ["Uji", second!.subRegion],
+    ["Uji", third!.subRegion],
   ]);
   const cleared = editActivities(t, [first!.id], { region: "" }).activities[0]!;
   expect(cleared.subRegion).toBeUndefined();

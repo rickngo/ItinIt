@@ -41,7 +41,7 @@ export function draftDetails(
 ): ActivityDetails {
   return {
     trip,
-    activity: { ...newRow(trip, draft.id), name: draft.title, regionId: null, kind: draft.category },
+    activity: { ...newRow(trip, draft.id), name: draft.title, kind: draft.category },
     values: itemValues(draft),
     isNew: true,
     change: (changes) =>

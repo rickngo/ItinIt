@@ -504,12 +504,12 @@ test("saved hotels start sorted from A to Z", async () => {
 test("saved hotels can be grouped, searched and compared together for one stay", async () => {
   const t = manyRegions(bare);
   const hotel = t.activities.find((a) => a.kind === "hotel")!;
-  for (const [name, regionId] of [
-    ["Garden", "region-Gion"],
-    ["River House", null],
-    ["Inn", hotel.regionId],
+  for (const [name, region] of [
+    ["Garden", "Gion"],
+    ["River House", undefined],
+    ["Inn", hotel.region],
   ] as const)
-    t.activities.push({ ...hotel, ...newRow(t), name, regionId });
+    t.activities.push({ ...hotel, ...newRow(t), name, region });
   validateTrip(t);
   await start(t);
   const regions = () => [...document.querySelectorAll(".hotel-region")].map((region) => region.textContent);

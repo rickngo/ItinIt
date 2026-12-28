@@ -10,7 +10,6 @@ import {
   type TimedVisit,
   travelClock,
   type Trip,
-  visitPath,
   zoneForClock,
 } from "../model";
 import { setVisitPath, shareOutside, shareVisit } from "./attendance";
@@ -40,19 +39,18 @@ function moveVisit(
   if (v.holds && parentId) throw Error("Move a parent activity to the main agenda.");
   const clock = travelClock(t, undefined, new Set([v.id]));
   const shifted = moveRange(v.time, date, time, v.time.start.localZone ?? zoneForClock(clock, date, time));
-  if (v.flightTime) shifted.end.zone = v.time.end.zone;
   rememberConfirmation(v);
   if (v.holds) moveInside(t, v.id, v.time, shifted);
   v.time = shifted;
   if (v.holds) return;
   if (parentId) v.parentId = parentId;
   else delete v.parentId;
-  if (share && parentId) shareVisit(t, v);
+  if (share && parentId) shareVisit(v);
   else if (share) shareOutside(t, v.id);
   if (!pathId && !parentId) return;
-  if (parentId && visitPath(t, v.id))
+  if (parentId && v.pathId)
     throw Error("Share this visit with everyone before adding it to a parent activity.");
-  setVisitPath(t, v.id, pathId ?? null);
+  setVisitPath(t, v, pathId);
   delete v.attendance;
 }
 
@@ -148,7 +146,6 @@ export function deleteEntry(trip: Trip, id: string) {
     t.activities = t.activities.filter((a) => a.id !== id);
   } else {
     removePlacement(t, id);
-    setVisitPath(t, id, null);
     dropQuickItems(t);
   }
   finishTravelEdit(trip, t);

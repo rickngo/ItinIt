@@ -38,7 +38,7 @@ function overnightLeg(trip: Trip, day: string, person?: string) {
     if (!v.route) return false;
     if (person && trip.travelers.length && !attendees(trip, v).includes(person)) return false;
     const { start, end } = v.time;
-    const zone = start.localZone ?? v.flightTime?.start.zone ?? start.zone;
+    const zone = start.localZone ?? start.zone;
     return (
       Date.parse(start.instant) <= Date.parse(instantAt(morning, "00:00", zone)) &&
       Date.parse(end.instant) >= Date.parse(instantAt(morning, "05:00", zone))

@@ -16,7 +16,7 @@ export default function ModeDialog({
   save: (mode: SavedActivity, remove: boolean) => Promise<void>;
 }) {
   const [value, set] = useState<SavedActivity>(
-    () => mode ?? { ...newRow(trip), kind: "transport", name: "", regionId: null },
+    () => mode ?? { ...newRow(trip), kind: "transport", name: "" },
   );
   const { busy, error, run } = useTask();
   const [remove, confirm] = useState(false);

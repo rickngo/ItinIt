@@ -88,7 +88,7 @@ function flown([date, time, from]: string[], [arrivalDate, until, to]: string[])
   return saveJourney(trip, undefined, [
     {
       id: "flight",
-      mode: { ...newRow(trip), kind: "transport", name: "Flight", subcategory: "Flight", regionId: null },
+      mode: { ...newRow(trip), kind: "transport", name: "Flight", subcategory: "Flight" },
       route: { from: "A", to: "B" },
       date,
       arrivalDate,

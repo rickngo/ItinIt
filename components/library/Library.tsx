@@ -3,7 +3,14 @@
 import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import type { ActivityInterest } from "@/lib/cloud";
-import { type AgendaItem, type Journey, journeysFor, savedActivities, type Trip } from "@/lib/model";
+import {
+  type AgendaItem,
+  type Journey,
+  journeysFor,
+  regionNames,
+  savedActivities,
+  type Trip,
+} from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
 import { AddWindow } from "../adding/AddWindow";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
@@ -197,14 +204,14 @@ export default function Library({
           : [...hotelFilters[key], value],
       },
     });
-  const areas = trip.regions.filter((r) => sectionItems.some((a) => a.regionId === r.id));
+  const areas = regionNames({ activities: sectionItems });
   const hotelFacets: FacetList = [
     ...(areas.length
       ? [
           {
             key: "region",
             label: "Region",
-            choices: areas.map((r) => ({ value: r.id, label: r.name })),
+            choices: areas.map((name) => ({ value: name, label: name })),
             chosen: hotelFilters.region,
             toggle: toggle("region"),
           },

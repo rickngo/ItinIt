@@ -4,7 +4,7 @@ import { call } from "@/lib/cloud/call";
 import { cloudConfigured } from "@/lib/cloud/config";
 import { databaseMessage } from "@/lib/cloud/errors";
 import { requestDatabase } from "@/lib/cloud/server";
-import { decodeTrip, newRow, travelerAction, type TravelerAction, type Trip } from "@/lib/model";
+import { decodeTrip, newRow, travelerAction, type TravelerAction, type Trip, TRIP_FORMAT } from "@/lib/model";
 import {
   addTravelers,
   deleteTraveler,
@@ -22,6 +22,11 @@ const edit = z.union([
     .refine((e) => e.base.id === e.trip.id),
 ]);
 const travelerEdit = z.object({ id: z.string(), revision: z.int(), change: travelerAction });
+
+const updated = "ItinIt was updated. Reload the page, then make this change again.";
+const olderApp = z.object({ trip: z.object({ schemaVersion: z.number().lt(TRIP_FORMAT) }) });
+const tooLarge = "This trip is too large to save. Shorten its notes or delete saved activities.";
+const fits = (next: Trip) => JSON.stringify(next).length <= 2_000_000;
 
 const savedTrip = z
   .object({
@@ -75,11 +80,14 @@ async function finishCreating(db: SupabaseClient, trip: Trip, error: PostgrestEr
 export async function POST(request: Request) {
   const db = open(request);
   if (db instanceof Response) return db;
-  const input = read(edit, await request.json().catch(() => null));
+  const body: unknown = await request.json().catch(() => null);
+  if (olderApp.safeParse(body).success) return refuse(400, updated);
+  const input = read(edit, body);
   if (!input) return refuse(400, "Invalid edit. Check the trip and activity references.");
   const save = (next: Trip, revision: number | null) =>
     call(db, "itinit_save_trip", { p_trip: next, p_revision: revision });
   if (input.revision === null) {
+    if (!fits(input.trip)) return refuse(400, tooLarge);
     const { data, error } = await save(input.trip, null);
     if (!error) return Response.json(data);
     return error.code === "40001" ? finishCreating(db, input.trip, error) : failed(error, 400);
@@ -96,6 +104,7 @@ export async function POST(request: Request) {
     } catch (e) {
       return refuse(e instanceof EditConflict ? 409 : 400, e instanceof Error ? e.message : "Invalid edit.");
     }
+    if (!fits(merged)) return refuse(400, tooLarge);
     const { data, error } = await save(merged, latest.revision);
     if (!error) return Response.json(data);
     if (error.code !== "40001") return failed(error, 400);

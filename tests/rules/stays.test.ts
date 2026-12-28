@@ -58,7 +58,6 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
       id: "path-" + p.id,
       name: p.name,
       travelerIds: [p.id],
-      visitIds: [],
     })),
   });
   expect(defaultGuests(t, "Maya", day)).toEqual(["Maya"]);

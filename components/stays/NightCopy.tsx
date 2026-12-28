@@ -1,14 +1,21 @@
 import { CalendarDays, Columns2, LogIn, LogOut } from "lucide-react";
 import { quoteAmounts, sameDates } from "@/lib/accommodation";
-import { differentStayDates, type HotelStay, stayOptions, stayStatus, type Trip } from "@/lib/model";
+import {
+  differentStayDates,
+  type HotelStay,
+  sameName,
+  stayOptions,
+  stayStatus,
+  type Trip,
+} from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 
 export function stayTitle(trip: Trip, stay: HotelStay) {
   const hotel = (id: string) => trip.activities.find((a) => a.id === id);
   const property = hotel(stay.activityId);
-  const area = trip.regions.find((r) => r.id === property?.regionId)?.name;
+  const area = property?.region;
   if (!stay.comparing) return { title: property?.name, area };
-  const common = stayOptions(stay).every((o) => hotel(o.activityId)?.regionId === property?.regionId);
+  const common = stayOptions(stay).every((o) => sameName(hotel(o.activityId)?.region, area));
   return { title: (common && area) || "Compare hotels" };
 }
 

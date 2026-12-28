@@ -13,9 +13,8 @@ import {
   transportLeg,
   type Traveler,
   type Trip,
-  visitPath,
 } from "../model";
-import { assignVisit } from "./attendance";
+import { assignVisit, shareVisit } from "./attendance";
 import { mergeRecords } from "./merging";
 
 export function addTravelers(trip: Trip, people: Traveler[]) {
@@ -50,7 +49,7 @@ export function travelerPlans(trip: Trip, id: string) {
     if (!people.includes(id)) continue;
     const item = items.get(visit.id)!;
     const title = visit.route ? visit.route.from + " → " + visit.route.to : item.title;
-    const explicit = visitPath(trip, visit.id) || passengers(trip, visit.id);
+    const explicit = visit.pathId || passengers(trip, visit.id);
     const { date, time, zone } = localEndpoint((item.kind === "visit" && item.departure) || visit.time.start);
     add(
       visit,
@@ -114,24 +113,23 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
     split.paths = paths.filter((p) => p !== emptied);
     for (const path of split.paths) {
       path.travelerIds = without(path.travelerIds);
-      path.visitIds = path.visitIds.filter((v) => !remove.has(v));
     }
-    const visits = next.visits.filter((v) => paths.some((p) => p.visitIds.includes(v.id)));
+    const visits = next.visits.filter((v) => paths.some((p) => p.id === v.pathId));
     const remaining = (v: TimedVisit) => without(attendees(base, v));
     const rebuilding = split.paths.length === 1;
     if (rebuilding) {
       const subset = visits.map(remaining).find((ids) => ids.length && ids.length < next.travelers.length);
       if (subset) {
         split.paths[0]!.travelerIds = split.paths[0]!.travelerIds.filter((i) => !subset.includes(i));
-        split.paths.push({ ...emptied!, travelerIds: subset, visitIds: [] });
+        split.paths.push({ ...emptied!, travelerIds: subset });
       } else {
-        for (const v of visits) delete v.attendance;
+        visits.forEach(shareVisit);
         next.splits = next.splits.filter((s) => s !== split);
         continue;
       }
     }
     for (const v of visits) {
-      if (!rebuilding && !emptied?.visitIds.includes(v.id)) {
+      if (!rebuilding && v.pathId !== emptied?.id) {
         if (v.attendance) {
           v.attendance.include = without(v.attendance.include);
           v.attendance.exclude = without(v.attendance.exclude);
@@ -142,7 +140,7 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
       }
       const people = remaining(v);
       const host =
-        split.paths.find((p) => p.visitIds.includes(v.id) && p.travelerIds.some((i) => people.includes(i))) ??
+        split.paths.find((p) => p.id === v.pathId && p.travelerIds.some((i) => people.includes(i))) ??
         pathFor(split, people[0]!)!;
       assignVisit(next, v, split, host, people, !!v.attendance?.crossing, v.attendance?.include);
     }

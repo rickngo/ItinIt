@@ -27,7 +27,7 @@ export function plan(trip: Trip, title: string, date: string, time: string, more
 }
 
 export function save(trip: Trip, kind: SavedActivity["kind"], ...names: string[]): Trip {
-  const activities = names.map((name) => ({ ...newRow(trip), kind, name, regionId: null }));
+  const activities = names.map((name) => ({ ...newRow(trip), kind, name }));
   return { ...trip, activities: [...trip.activities, ...activities] };
 }
 
@@ -38,10 +38,9 @@ export function manyRegions(trip: Trip): Trip {
   const names = ["Higashiyama", "Gion", "Arashiyama", "Downtown", "Fushimi", "Sakyo"];
   return {
     ...structuredClone(trip),
-    regions: names.map((name) => ({ ...newRow(trip, "region-" + name), name })),
     activities: trip.activities.map(({ subRegion, ...a }) => ({
       ...a,
-      regionId: names.includes(subRegion ?? "") ? "region-" + subRegion : null,
+      region: names.find((name) => name === subRegion),
     })),
   };
 }

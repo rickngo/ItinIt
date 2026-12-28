@@ -9,7 +9,6 @@ import {
   type Trip,
   validateTrip,
 } from "../model";
-import { setVisitPath } from "./attendance";
 import { finishTravelEdit } from "./clocks";
 import { clean } from "./records";
 
@@ -58,7 +57,6 @@ export function saveJourney(trip: Trip, original: Journey | undefined, plans: Le
   const old = new Map(original?.legs.map((l) => [l.id, transportLeg(trip, l)]));
   t.journeys = t.journeys.filter((j) => j.id !== original?.id);
   t.visits = t.visits.filter((v) => !old.has(v.id));
-  for (const id of old.keys()) setVisitPath(t, id, null);
   const legs = plans.map((plan): JourneyLeg => {
     const previous = old.get(plan.id);
     const existing = trip.visits.find((v) => v.id === plan.id);
@@ -97,7 +95,6 @@ export function saveJourney(trip: Trip, original: Journey | undefined, plans: Le
       return leg;
     }
     const { start, end } = plan.time;
-    const flight = mode.subcategory === "Flight";
     const unchangedTime =
       previous?.departure?.zone === start.zone &&
       previous.arrival?.zone === end.zone &&
@@ -124,7 +121,6 @@ export function saveJourney(trip: Trip, original: Journey | undefined, plans: Le
       notes,
       bookings: booking ? [booking] : [],
       time: { start: { ...start, localZone: start.zone }, end },
-      flightTime: flight ? (unchangedTime && existing?.flightTime) || ticketTime : undefined,
     });
     return leg;
   });

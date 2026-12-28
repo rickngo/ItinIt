@@ -24,14 +24,12 @@ export const sampleTrip = emptyTrip({
 const row = (id: string) => newRow(sampleTrip, id);
 const at = (day: string, start: string, end: string) => makeRange(day, start, end, sampleTrip.timeZone);
 
-for (const name of ["Kyoto", "Uji"]) sampleTrip.regions.push({ ...row("region-" + name), name });
-
 type Place = [
   name: string,
   kind: SavedActivity["kind"],
   subcategory: string,
   address: string,
-  region: string | null,
+  region: string,
   subRegion?: string,
 ];
 
@@ -46,7 +44,7 @@ function save([name, kind, subcategory, address, region, subRegion]: Place) {
     kind,
     subcategory,
     address,
-    regionId: region && "region-" + region,
+    region,
     ...(subRegion && { subRegion }),
     website: "",
     notes: "",
@@ -73,7 +71,6 @@ const train: SavedActivity = {
   name: "Train",
   kind: "transport",
   subcategory: "Train",
-  regionId: null,
 };
 
 function ride(day: string, start: string, end: string, route: Route) {
@@ -215,7 +212,7 @@ sampleTrip.activities.push({
   name: "Explore Gion",
   kind: "activity",
   subcategory: "Sightseeing",
-  regionId: "region-Kyoto",
+  region: "Kyoto",
   subRegion: "Gion",
 });
 sampleTrip.visits.push({
@@ -256,7 +253,7 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     kind: "food",
     subcategory: "Restaurant",
     address: "Kyoto Station",
-    regionId: "region-Kyoto",
+    region: "Kyoto",
     subRegion: "Shimogyo",
     website: "",
     notes: "",
@@ -266,15 +263,14 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     [museum.id, "09:30", "11:30"],
     [ramen.id, "11:45", "12:45"],
   ] as const) {
-    const visit: TimedVisit = {
+    next.visits.push({
       ...newRow(next),
+      pathId: path.id,
       time: time(start, end),
       notes: "",
       bookings: [],
       plan: { kind: "activity", activityId },
-    };
-    next.visits.push(visit);
-    path.visitIds.push(visit.id);
+    });
   }
   validateTrip(next);
   return next;

@@ -27,8 +27,7 @@ export function choiceGroups(
   planned: Set<string>,
 ): ChoiceGroup[] {
   const text = search.toLowerCase();
-  const regions = new Map(trip.regions.map((r) => [r.id, r.name]));
-  const region = (a: SavedActivity) => regions.get(a.regionId ?? "") ?? "";
+  const region = (a: SavedActivity) => a.region ?? "";
   const byRegion = new Map<string, SavedActivity[]>();
   for (const a of saved) {
     if (![a.name, region(a), a.subRegion].join(" ").toLowerCase().includes(text)) continue;

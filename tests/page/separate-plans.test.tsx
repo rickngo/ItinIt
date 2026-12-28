@@ -394,7 +394,7 @@ test("a time typed outside separate plans asks to share, and Cancel keeps what w
   expect((await field("Start time")).value).toBe("18:00");
   await done();
   await click("Share", await ask());
-  await waitFor(async () => expect((await read()).splits[0]!.paths.flatMap((p) => p.visitIds)).toEqual([]));
+  await waitFor(async () => expect((await read()).visits.filter((v) => v.pathId)).toEqual([]));
   await viewAs("Maya");
   expect(await named("Bamboo grove walk")).toMatch(/6:00/);
 });

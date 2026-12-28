@@ -97,11 +97,12 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       return !samePeople(attended, item.attendeeIds);
     }),
     shared: planned.filter((item) => {
-      const path = visitPath(base, item.id);
+      const old = byId(base.visits, item.id);
+      const path = old && visitPath(base, old);
       return (
         path &&
         next.splits.some((split) => byId(split.paths, path.id)) &&
-        !visitPath(next, item.id) &&
+        !byId(next.visits, item.id)?.pathId &&
         (item.kind === "idea" || byId(movedVisits, item.id))
       );
     }),
@@ -144,7 +145,7 @@ function bookingChanges({ base, planned, movedVisits }: Edit): BookingChange[] {
       name: visit.route
         ? commitmentName(plan)
         : (byId(base.activities, booking.activityId)?.name ?? plan.title),
-      reservation: booking.ticketTime ?? original.flightTime ?? original.time,
+      reservation: booking.ticketTime ?? original.time,
       plan,
     }));
   });

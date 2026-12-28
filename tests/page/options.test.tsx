@@ -192,13 +192,12 @@ test("looking at another confirmation keeps both, and the calendar names what is
 
 function parent() {
   const trip = lisbon("Explore Alfama");
-  trip.regions.push({ ...newRow(trip, "alfama"), name: "Alfama" });
   const time = makeRange(monday, "13:00", "16:00", trip.timeZone);
   trip.activities.push({
     ...newRow(trip, "alfama-day"),
     name: "Alfama day",
     kind: "activity",
-    regionId: "alfama",
+    region: "Alfama",
   });
   trip.visits.push({
     ...newRow(trip, "parent"),

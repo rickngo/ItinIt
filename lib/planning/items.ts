@@ -84,7 +84,7 @@ function visitPlan(t: Trip, draft: ItemDraft, source: SavedActivity): TimedVisit
         ...newRow(t, id),
         name: title.trim(),
         kind: draft.category,
-        regionId: source.regionId,
+        region: source.region,
       });
   }
   return {
@@ -184,9 +184,10 @@ function addVisit(
     bookings: visitBookings(draft, plan, before, time, ticket),
   };
   t.visits.push(visit);
+  setVisitPath(t, visit, draft.pathId === undefined ? pathBefore : draft.pathId);
   if (before.visit || !travelerId || draft.pathId !== undefined) return;
   const split = t.splits.find((s) => fitsSplit(s.time, time));
-  if (split && activityVisit(t, visit)) setVisitPath(t, id, pathFor(split, travelerId)?.id);
+  if (split && activityVisit(t, visit)) setVisitPath(t, visit, pathFor(split, travelerId)?.id);
 }
 
 export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Trip {
@@ -202,12 +203,6 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
   const id = original?.id ?? newId();
   if (before.visit?.holds && !draft.holds) emptyParent(t, id, before.visit.time, draft.inside);
   if (original) removePlacement(t, id);
-  if (item?.pathId || draft.pathId)
-    setVisitPath(
-      t,
-      id,
-      isTimedDraft(draft) ? (draft.pathId === undefined ? item?.pathId : draft.pathId) : null,
-    );
   if (draft.date && draft.category === "hotel")
     return addStay(t, { ...draft, date: draft.date }, source, travelerId);
   if (isTimedDraft(draft)) addVisit(t, id, draft, source, before, travelerId);

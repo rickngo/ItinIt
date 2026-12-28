@@ -45,7 +45,7 @@ function connections(...names: string[]) {
 function train(t: Trip, id: string, start: string, end: string): LegPlan {
   return {
     id,
-    mode: { ...newRow(t, "rail"), kind: "transport", name: "Train", subcategory: "Train", regionId: null },
+    mode: { ...newRow(t, "rail"), kind: "transport", name: "Train", subcategory: "Train" },
     route: { from: "North", to: "South" },
     time: makeRange(date, start, end, t.timeZone),
     date,
@@ -336,8 +336,8 @@ test("travelers default to the group that somebody is in when it leaves", async 
     title: "Afternoon",
     time: makeRange(date, "12:00", "16:00", t.timeZone),
     paths: [
-      { id: "p1", name: "A", travelerIds: [me], visitIds: [] },
-      { id: "p2", name: "B", travelerIds: ["maya"], visitIds: [] },
+      { id: "p1", name: "A", travelerIds: [me] },
+      { id: "p2", name: "B", travelerIds: ["maya"] },
     ],
   });
   await start(t);

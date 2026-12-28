@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MAX_SUGGESTED_DURATION, type Trip } from "@/lib/model";
+import { MAX_SUGGESTED_DURATION, sameName, type Trip } from "@/lib/model";
 import { type ActivityChanges, editActivities, personalEdit } from "@/lib/planning";
 import { AreaField } from "../library/AreaField";
 import { Dialog } from "../ui/windows/Dialog";
@@ -21,9 +21,8 @@ export type EditProps = {
 export function ActivityChangesForm({ base, ids, busy, close, save, error }: EditProps) {
   const [entered, set] = useState<ActivityChanges>({});
   const activities = base.activities.filter((a) => ids.includes(a.id));
-  const regions = new Set(activities.map((a) => a.regionId));
-  const shared = regions.size === 1 && base.regions.find((r) => regions.has(r.id))?.name;
-  const region = entered.region ?? (shared || "");
+  const [first = "", ...others] = activities.map((a) => a.region ?? "");
+  const region = entered.region ?? (others.every((other) => sameName(other, first)) ? first : "");
   const fields = useMemo(
     () => (region || !entered.subRegion ? entered : { ...entered, subRegion: undefined }),
     [entered, region],

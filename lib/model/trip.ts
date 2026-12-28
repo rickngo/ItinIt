@@ -1,4 +1,4 @@
-import type { HotelStay, StayOption, Trip } from "./schema";
+import { type HotelStay, type StayOption, type Trip, TRIP_FORMAT } from "./schema";
 
 export function newId(): string {
   return crypto.randomUUID();
@@ -36,14 +36,13 @@ export function emptyTrip({ id, title, destination, startDate, endDate, timeZone
     startDate,
     endDate,
     timeZone,
-    schemaVersion: 2,
+    schemaVersion: TRIP_FORMAT,
     activities: [],
     dayIdeas: [],
     visits: [],
     stays: [],
     journeys: [],
     nightOverrides: [],
-    regions: [],
     travelers: [],
     splits: [],
   };
