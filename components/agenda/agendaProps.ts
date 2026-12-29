@@ -30,6 +30,7 @@ export type AgendaProps = AgendaView & {
   interest?: Map<string, { name: string }[]>;
   now?: { day: string; time: string };
   onAnytime?: () => void;
+  onStays?: () => void;
   onTransport?: (day: string, time: string, from: string, to: string) => void;
   workspaceAgenda?: boolean;
   travelerId?: string;

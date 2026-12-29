@@ -18,6 +18,7 @@ import "./styles/phone-agenda.css";
 /** Leaves out the clock and the open settings panel, which don’t change how a day looks. */
 const shownSettings = ({
   anytime,
+  closedStays,
   closedWays,
   days,
   end,
@@ -28,6 +29,7 @@ const shownSettings = ({
   zoom,
 }: AgendaSettings): AgendaSettings => ({
   anytime,
+  closedStays,
   closedWays,
   days,
   end,

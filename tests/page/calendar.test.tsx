@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { agendaItems, newRow, ticketEndpoint, validateTrip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { manyRegions } from "../trips";
+import { manyRegions, sleepingApart } from "../trips";
 import {
   act,
   button,
@@ -218,6 +218,26 @@ test("closed Anytime names one plan a day, counts the rest and stays closed", as
   expect((await button("Anytime")).getAttribute("aria-expanded")).toBe("false");
   await click(RegExp(`^Show ${all - 1} more on`), cell());
   await waitFor(() => expect(names()).toBe(all));
+});
+
+test("closed Stay names where you sleep tonight, counts the rest and stays closed", async () => {
+  await open(sleepingApart());
+  const cell = (day: string) => document.querySelector<HTMLElement>(`[data-ag-overnight="${day}"]`)!;
+  const shown = (day: string) =>
+    [...cell(day).querySelectorAll("button")].map(
+      (e) => e.getAttribute("aria-label") ?? e.textContent.trim(),
+    );
+  const all = ["Check out Shared House", "Check in Quiet Guesthouse"];
+  await button("Stay");
+  expect(shown(tuesday)).toEqual(all);
+  await click("Stay");
+  await waitFor(() => expect(shown(tuesday)).toEqual([all[1], "Show 1 more on Apr 6"]));
+  expect(shown(wednesday)).toEqual(["Quiet Guesthouse"]);
+  expect(shown(saturday)).toEqual(["Check out Quiet Guesthouse"]);
+  await reload();
+  expect((await button("Stay")).getAttribute("aria-expanded")).toBe("false");
+  await click(/^Show 1 more on/, cell(tuesday));
+  await waitFor(() => expect(shown(tuesday)).toEqual(all));
 });
 
 test("a day's window lists its areas, grows into its plans and works by keyboard", async () => {

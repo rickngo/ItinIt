@@ -2,9 +2,10 @@
 
 import { memo } from "react";
 import { ClockFading } from "lucide-react";
-import { formatDate, type IdeaItem } from "@/lib/model";
+import type { IdeaItem } from "@/lib/model";
 import { CompactItem } from "../cards/CompactItem";
 import type { AgendaState, CalendarState } from "../useAgenda";
+import { HiddenCount, RowLabel } from "./FoldingRow";
 
 type CellProps = { agenda: AgendaState; day: string };
 
@@ -26,17 +27,7 @@ export const AnytimeCell = memo(function AnytimeCell({ agenda, day, open }: Cell
       {ideas.slice(0, open ? undefined : 1).map((idea) => (
         <CompactItem key={idea.id} agenda={agenda} item={idea} />
       ))}
-      {!open && ideas.length > 1 && (
-        <button
-          type="button"
-          className="ag-count"
-          aria-label={`Show ${ideas.length - 1} more on ${formatDate(day)}`}
-          data-hint="Show all"
-          onClick={onAnytime}
-        >
-          +{ideas.length - 1}
-        </button>
-      )}
+      {!open && <HiddenCount count={ideas.length - 1} day={day} onFold={onAnytime} />}
     </div>
   );
 });
@@ -45,15 +36,7 @@ export function AnytimeRow({ agenda }: { agenda: CalendarState }) {
   const { days, onAnytime, settings } = agenda;
   return (
     <div className="ag-row ag-strip ag-anytime">
-      <div className="ag-gutter ag-label">
-        {onAnytime ? (
-          <button type="button" aria-label="Anytime" aria-expanded={settings.anytime} onClick={onAnytime}>
-            <ClockFading size={16} aria-hidden="true" />
-          </button>
-        ) : (
-          <ClockFading size={16} role="img" aria-label="Anytime" />
-        )}
-      </div>
+      <RowLabel icon={ClockFading} name="Anytime" open={settings.anytime} onFold={onAnytime} />
       {days.map((day) => (
         <AnytimeCell key={day} agenda={agenda.onDay(day)} day={day} open={settings.anytime} />
       ))}

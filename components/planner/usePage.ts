@@ -72,6 +72,7 @@ export function usePage({
     panels.switchTo();
     setTab("agenda");
     if (item.kind === "idea" && !item.parentId && !agenda.anytime) agenda.change({ anytime: true });
+    if (item.kind === "stay" && agenda.closedStays) agenda.change({ closedStays: false });
     if (item.kind === "visit" && item.pathId && !item.attendeeIds.includes(travelerId))
       switchProfile(item.attendeeIds[0] ?? item.pathId);
     jump(item.date, item.id, item.kind === "idea" ? item.parentId : undefined);

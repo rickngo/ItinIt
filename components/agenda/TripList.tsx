@@ -20,7 +20,7 @@ export function TripList({ options, view }: { options: AgendaOptions; view: Agen
           <section key={day} className="ag-day" data-ag-section={day}>
             <DayHead agenda={shown} day={day} working={agenda.focusDay === day} />
             <div className="ag-strip ag-stays">
-              <StayCell agenda={shown} day={day} />
+              <StayCell agenda={shown} day={day} open />
             </div>
             {anytimeIdeas(agenda, day).length > 0 && (
               <div className="ag-strip ag-anytime">

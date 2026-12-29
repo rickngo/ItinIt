@@ -211,11 +211,17 @@
 .ag-stay-ongoing {
   grid-area: 1 / -2 / -1 / -1;
 }
+.ag-stays[data-open="false"],
 .ag-board[data-overview="true"] .ag-stays {
   grid-template-rows: auto;
 }
+.ag-stays[data-open="false"] .ag-stay-cell,
 .ag-board[data-overview="true"] .ag-stay-cell {
   display: flex;
+}
+.ag-stays[data-open="false"] .ag-stay-cell > :first-child {
+  flex: 1;
+  align-self: stretch;
 }
 .ag-stay-group .ag-chip {
   position: relative;

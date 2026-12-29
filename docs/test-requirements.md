@@ -230,6 +230,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 12.8 | Dates, stays and the time axis stay in sight while scrolling. | Browser |
 | 12.9 | Opening a day, a stay or a visit scrolls only as far as needed, and closing goes back. | Browser |
 | 12.10 | Early trains and late visits show in both views, even outside the planning hours. | Page |
+| 12.10a | A closed Anytime or Stay row shows one line a day and counts the rest. Stay shows the night’s stay first. Both stay closed after a reload. | Page |
 | 12.11 | Now uses the destination’s time and never scrolls the calendar while planning. | Page |
 | 12.12 | The day window follows its day and stays inside the screen. | Browser |
 | 12.13 | Every one of several quick clicks on Next day counts. | Browser |

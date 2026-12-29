@@ -247,7 +247,7 @@
 .ag-strip .ag-strip-cell[data-drop="true"] {
   background: var(--selected);
 }
-.ag-anytime button[aria-expanded] {
+.ag-label > button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -258,7 +258,7 @@
   padding: 4px 3px;
   border: 0;
 }
-.ag-anytime .ag-strip-cell:has(> .ag-count) {
+.ag-strip-cell:has(> .ag-count) {
   flex-direction: row;
   align-items: center;
   justify-content: start;
