@@ -83,6 +83,11 @@ function withLatest(known: CloudTrip, { since: _, changed, news, ...member }: z.
   return { ...member, trip: withNews(known.trip, { changed, news }) };
 }
 
+function updated(known: CloudTrip, answer: unknown) {
+  const newer = changedTrip.safeParse(answer).data;
+  return decodeCloudTrip(newer ? withLatest(known, newer) : answer);
+}
+
 export async function loadTripList(known: CloudTrip[] = []): Promise<TripList> {
   // A damaged trip is shown without some of its plans, so it is always loaded whole.
   const whole = known.filter((c) => !c.trouble);
@@ -142,7 +147,7 @@ export async function saveCloudTrip(edit: Edit, latest: CloudTrip, reviewed?: st
     try {
       const exact = !!reviewed?.length;
       const saved = { id: next.id, schemaVersion: TRIP_FORMAT, revision, change, exact };
-      return decodeCloudTrip(withLatest(latest, changedTrip.parse(await writeCloud("POST", saved))));
+      return updated(latest, await writeCloud("POST", saved));
     } catch (e) {
       if (!(e instanceof NewerTripError)) throw e;
     }
@@ -150,7 +155,8 @@ export async function saveCloudTrip(edit: Edit, latest: CloudTrip, reviewed?: st
 }
 
 export async function changeCloudTraveler(entry: CloudTrip, change: TravelerAction) {
-  return decodeCloudTrip(await writeCloud("PATCH", { id: entry.trip.id, revision: entry.revision, change }));
+  const request = { id: entry.trip.id, revision: entry.revision, change };
+  return updated(entry, await writeCloud("PATCH", request));
 }
 
 /** Deletes the damaged plans that the traveler has seen, so that the trip can be changed again. */

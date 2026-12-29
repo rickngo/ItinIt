@@ -5,6 +5,7 @@ import {
   changeOf,
   deleteEntry,
   moveEntry,
+  newsBetween,
   tripChange,
   updateTripDetails,
   withNews,
@@ -51,4 +52,12 @@ test("a change holds nothing that stayed the same", () => {
   expect(change.details).toEqual({});
   expect(Object.keys(change.records)).toEqual(["visits"]);
   expect(change.records.visits!.saved.map((row) => row.id)).toEqual([coffee.id]);
+});
+
+test("news between two versions has a record whose revision alone changed", () => {
+  const next = structuredClone(sampleTrip);
+  next.visits[0]!.revision++;
+  const news = newsBetween(sampleTrip, next);
+  expect(news.changed).toEqual([next.visits[0]!.id]);
+  expect(withNews(sampleTrip, news)).toEqual(next);
 });

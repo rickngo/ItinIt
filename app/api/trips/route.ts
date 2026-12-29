@@ -13,6 +13,7 @@ import {
   deleteTraveler,
   EditConflict,
   mergeEdit,
+  newsBetween,
   salvageTrip,
   sameTrip,
   tripChange,
@@ -200,8 +201,11 @@ export async function PATCH(request: Request) {
           p_trip: next.trip ?? null,
           p_confirm_bookings: change.action === "delete" && change.confirmBookings,
         });
-  if (!saved.error) return Response.json(saved.data);
-  return saved.error.code === "40001" ? conflict() : failed(saved, 400);
+  if (saved.error) return saved.error.code === "40001" ? conflict() : failed(saved, 400);
+  const after = read(savedTrip, saved.data);
+  if (!after) return damaged(id);
+  const news = { since: revision, ...newsBetween(row.trip, after.trip) };
+  return Response.json({ ...Object(saved.data), trip: undefined, ...news });
 }
 
 export async function DELETE(request: Request) {

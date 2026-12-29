@@ -1,14 +1,23 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { POST } from "../../app/api/trips/route";
 import type { z } from "zod";
-import { decodeTrip, newRow, type TimedVisit, type Trip, TRIP_FORMAT } from "../../lib/model";
-import { addTravelers, changeOf, type tripNews, withNews } from "../../lib/planning";
+import { decodeTrip, makeRange, newRow, type TimedVisit, type Trip, TRIP_FORMAT } from "../../lib/model";
+import {
+  addTravelers,
+  changedRecords,
+  changeOf,
+  deleteTraveler,
+  planSeparately,
+  type tripNews,
+  withNews,
+} from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { database, invite, row, rpc, session } from "../cloudFixture";
+import { database, invite, row, rpc, session, uid } from "../cloudFixture";
 import { everyDetail } from "../everyDetail";
 import { copyTrip, lisbon } from "../trips";
 
-const [owner, editor, stranger, collector] = [31, 32, 33, 34];
+const [owner, editor, stranger, collector, leaver] = [31, 32, 33, 34, 35];
+type News = z.infer<typeof tripNews>;
 let db: Awaited<ReturnType<typeof database>>;
 beforeAll(async () => {
   db = await database();
@@ -34,7 +43,7 @@ async function send(n: number, base: Trip, next: Trip, revision: number, more = 
   return { status: response.status, body: await response.json() };
 }
 
-test("a trip in the version that the page has comes back without its plans, and a newer one whole", async () => {
+test("a trip in the version that the page has comes back without its plans, and an unknown one whole", async () => {
   const { trip, revision } = await shared();
   const ask = async (known: object) =>
     (await rpc(editor, "load_trips", known)).find(
@@ -44,7 +53,7 @@ test("a trip in the version that the page has comes back without its plans, and 
   const { trip: whole, ...member } = await ask({});
   expect(whole).toEqual(trip);
   expect(same).toEqual({ ...member, id: trip.id });
-  expect((await ask({ [trip.id]: revision - 1 })).trip).toEqual(trip);
+  expect((await ask({ [trip.id]: 0 })).trip).toEqual(trip);
   expect(await rpc(stranger, "load_trips", { [trip.id]: revision })).toEqual([]);
 });
 
@@ -108,7 +117,59 @@ test("a friend gets only what changed since their version, also what was removed
 
   const { trip: latest, revision: at } = await row(owner, trip.id);
   await rpc(owner, "save_trip", { ...latest, title: "Whole" }, at);
-  expect(((await answer(at)) as unknown as { trip: Trip }).trip.title).toBe("Whole");
+  const whole = await answer(at);
+  expect(whole.changed).toEqual([]);
+  expect(whole.news.title).toBe("Whole");
+});
+
+test("joining, linking and deleting a traveler bring friends only the travelers and their groups", async () => {
+  const base = copyTrip(sampleTrip);
+  const people = ["Sam", "Amy"].map((name) => ({ ...newRow(base, name), name }));
+  const split = planSeparately(addTravelers(base, people), {
+    time: makeRange(base.startDate, "10:00", "14:00", base.timeZone),
+    joining: ["Amy"],
+    forId: "Amy",
+    guests: [],
+    choices: {},
+    action: "fresh",
+    keepBookings: true,
+  });
+  await rpc(leaver, "save_trip", split, null);
+  let before = await row(leaver, base.id);
+  const since = async (n: number) =>
+    ((await rpc(n, "load_trips", { [base.id]: before.revision })) as unknown as News[]).find(
+      (answer) => answer.news?.id === base.id,
+    )!;
+  async function news(ids: string[]) {
+    const answer = await since(leaver);
+    const after = await row(leaver, base.id);
+    expect(answer.changed.toSorted()).toEqual(ids.toSorted());
+    expect(withNews(before.trip, answer)).toEqual(after.trip);
+    expect(answer).toMatchObject({ revision: after.revision, access: after.access, members: after.members });
+    before = after;
+  }
+  const change = (n: number, action: string, id: string, ...more: unknown[]) =>
+    rpc(n, "change_traveler", base.id, before.revision, action, id, null, ...more);
+  const group = split.splits[0]!.id;
+
+  await invite(leaver, base.id, editor);
+  await change(editor, "claim", "Sam");
+  await news([]);
+  await rpc(leaver, "assign_traveler", base.id, before.revision, "Amy", uid(editor));
+  await news([]);
+  await change(leaver, "unlink", "Amy");
+  await news([]);
+  await change(leaver, "delete", "Sam", deleteTraveler(before.trip, "Sam", true, []), true);
+  await news([
+    "Sam",
+    ...changedRecords(before.trip.splits, deleteTraveler(before.trip, "Sam", true, []).splits),
+  ]);
+  await change(editor, "claim", "Amy");
+  await news([]);
+  await invite(leaver, base.id, stranger);
+  await news([(await row(leaver, base.id)).trip.travelers.at(-1)!.id, group]);
+  await rpc(leaver, "delete_account", { [base.id]: uid(editor) });
+  expect(await since(editor)).toMatchObject({ role: "owner", changed: [] });
 });
 
 test("changes to different things are both saved, and dependent ones are not", async () => {

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type Collection, collections, type RecordRow, type Trip } from "../model";
 import { id, tripSchema } from "../model/schema";
 import { tripDetailKeys } from "./clocks";
-import { changedRecords } from "./records";
+import { changedRecords, stable } from "./records";
 import type { Edit } from "./ownEdits";
 
 /** What an edit changes, for a database that already has the trip it started from. */
@@ -43,6 +43,20 @@ export const tripNews = z.object({
   }),
 });
 type TripNews = z.infer<typeof tripNews>;
+
+/** The news that turns one version of a trip into another, also where only a record's revision differs. */
+export function newsBetween(base: Trip, next: Trip): Omit<TripNews, "since"> {
+  const changed: string[] = [];
+  const lists = collections.map((key) => {
+    const before = new Map((base[key] as RecordRow[]).map((row) => [row.id, stable(row)]));
+    const saved = (next[key] as RecordRow[]).filter((row) => before.get(row.id) !== stable(row));
+    const left = new Set(next[key].map((row) => row.id));
+    changed.push(...saved.map((row) => row.id), ...[...before.keys()].filter((old) => !left.has(old)));
+    return [key, saved.map((row) => ({ ...row })) as z.infer<typeof rows>] as const;
+  });
+  const fresh = Object.fromEntries(lists) as Record<Collection, z.infer<typeof rows>>;
+  return { changed, news: { ...next, ...fresh } };
+}
 
 /** The database returns these by ID, and the others in the order they were made. */
 export const orderedById = ["activities", "modes", "dayIdeas", "visits", "stays", "nightOverrides"] as const;

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { agendaItems } from "../../lib/model";
-import { changeOf } from "../../lib/planning";
+import { agendaItems, newRow } from "../../lib/model";
+import { addTravelers, changeOf } from "../../lib/planning";
 import { rpc, session } from "../cloudFixture";
 import { writeTrip } from "../person";
 import {
@@ -75,10 +75,11 @@ test("a friend’s change brings only the trip they changed", async () => {
   await write({ ...trip, title: "Kyoto again" });
   await screen.findByRole("heading", { name: "Kyoto again" });
   seen.stop();
-  const plans = seen.flatMap(({ got }) =>
-    (JSON.parse(got) as { trip?: { title: string } }[]).map((r) => r.trip),
+  const news = seen.flatMap(({ got }) =>
+    (JSON.parse(got) as { news?: { title: string } }[]).flatMap((answer) => answer.news ?? []),
   );
-  expect(plans.filter(Boolean).map((trip) => trip!.title)).toEqual(["Kyoto again"]);
+  expect(news.map((trip) => trip.title)).toEqual(["Kyoto again"]);
+  expect(seen.some(({ got }) => got.includes("Morning coffee"))).toBe(false);
 });
 
 test("a friend’s change to one activity brings only that activity", async () => {
@@ -98,7 +99,7 @@ test("a friend’s change to one activity brings only that activity", async () =
   expect(seen[0]!.got).not.toContain("Morning coffee");
 });
 
-test("a note is sent alone, and with the whole edit when a friend saved just before", async () => {
+test("a note is sent alone, and with the whole edit when a friend added a traveler just before", async () => {
   await open();
   const seen = listen("/api/trips");
   await note("By the window");
@@ -110,11 +111,11 @@ test("a note is sent alone, and with the whole edit when a friend saved just bef
   intercept((path, ask) => {
     if (path !== "/api/trips") return;
     intercept();
-    return writeTrip(person, { ...trip, title: "Kyoto again" }).then(ask);
+    return writeTrip(person, addTravelers(trip, [{ ...newRow(trip), name: "Robin" }])).then(ask);
   });
   await note("Upstairs");
   await waitFor(async () => expect((await coffee()).notes).toBe("Upstairs"));
-  expect((await read()).title).toBe("Kyoto again");
+  expect((await read()).travelers.map((t) => t.name)).toContain("Robin");
   expect(document.querySelector("dialog[open]")).toBeNull();
   seen.stop();
   expect(seen).toHaveLength(3);
