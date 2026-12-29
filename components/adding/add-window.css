@@ -102,7 +102,7 @@
   color: var(--muted);
   font-size: 0.8125rem;
 }
-.add-choices h3 {
+.add-choices h2 {
   margin: 0;
   padding: 10px 8px 4px;
   color: var(--muted);

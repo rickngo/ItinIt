@@ -92,6 +92,7 @@ button:disabled {
 }
 
 .primary {
+  text-decoration: none;
   color: var(--paper);
   background: var(--action);
   border-color: var(--action);

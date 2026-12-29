@@ -23,7 +23,7 @@ export function SavedChoices({
       {groups.length === 0 && <p>{"No matching " + noun + "."}</p>}
       {groups.map((group) => (
         <section key={group.name} aria-label={group.name}>
-          <h3>{group.name}</h3>
+          <h2>{group.name}</h2>
           {group.activities.map((a) => (
             <button key={a.id} type="button" className="add-choice" onClick={() => choose(a.id)}>
               <span

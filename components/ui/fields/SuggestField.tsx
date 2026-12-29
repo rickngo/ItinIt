@@ -13,7 +13,7 @@ import {
 import { ChevronDown } from "lucide-react";
 import { HelpMark } from "../marks/HelpMark";
 import { RequiredLabel } from "./RequiredLabel";
-import { scrollIntoView, showPopover } from "../hooks/drawn";
+import { hasAnchors, scrollIntoView, showPopover } from "../hooks/drawn";
 
 export type Suggestion = { id: string; text: ReactNode; note?: string };
 
@@ -162,8 +162,8 @@ export function SuggestField({
       {dropdown && <ChevronDown size={16} aria-hidden="true" />}
       {shown && (
         <ul
-          ref={showPopover}
-          popover="manual"
+          ref={hasAnchors ? showPopover : undefined}
+          popover={hasAnchors ? "manual" : undefined}
           className="search-field-list"
           id={listId}
           role="listbox"

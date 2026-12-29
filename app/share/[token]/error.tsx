@@ -1,5 +1,5 @@
 "use client";
-import { Unavailable } from "@/components/trips/Welcome";
+import { Unavailable } from "@/components/trips/WelcomePage";
 
 export default function UnreachableItinerary() {
   return (

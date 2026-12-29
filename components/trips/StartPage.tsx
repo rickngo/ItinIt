@@ -11,7 +11,8 @@ import { useTask } from "../ui/hooks/useTask";
 import { NewTrip } from "./NewTrip";
 import { Profile } from "./Profile";
 import type { TripsStore } from "./useTrips";
-import { OtherAccount, Welcome } from "./Welcome";
+import { OtherAccount } from "./Welcome";
+import { Welcome } from "./WelcomePage";
 
 export type StartProps = {
   account: Account;

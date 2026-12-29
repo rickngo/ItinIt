@@ -175,3 +175,31 @@ test("browsers are told not to show the app inside another site", async ({ reque
     expect(headers["x-content-type-options"]).toBe("nosniff");
   }
 });
+
+test("a sent link shows ItinIt’s picture and nothing about the trip", async ({ request }) => {
+  for (const path of [
+    "/",
+    "/trips/" + "0".repeat(8),
+    "/invite/" + "0".repeat(64),
+    "/share/" + "0".repeat(64),
+  ]) {
+    const page = await (await request.get(path)).text();
+    const shown = (name: string) =>
+      new RegExp(`<meta property="og:${name}" content="([^"]*)"`).exec(page)?.[1];
+    expect(shown("title"), path).toBe("ItinIt");
+    expect(shown("url"), path).toBeUndefined();
+    const picture = await request.get(new URL(shown("image")!).pathname);
+    expect(picture.headers()["content-type"], path).toBe("image/png");
+  }
+  const home = await (await request.get("/")).text();
+  const icon = /<link rel="apple-touch-icon" href="([^"]*)"/.exec(home)![1]!;
+  expect((await request.get(icon)).ok()).toBe(true);
+});
+
+test("a wrong address says so and leads back to the trips", async ({ page }) => {
+  await open(page);
+  expect((await page.goto("/nowhere"))!.status()).toBe(404);
+  await expect(heading(page, "This page doesn’t exist")).toBeVisible();
+  await page.getByRole("link", { name: "Open my trips" }).click();
+  await expect(heading(page, "Kyoto in Spring")).toBeVisible();
+});

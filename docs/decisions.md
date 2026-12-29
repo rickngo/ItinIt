@@ -128,4 +128,6 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **An app from before a change to saved trips has to reload.** Otherwise it could save a trip without the new details.
 - **Keep the built-in date polyfill.** Swapping it was considered and turned down.
 - **Browser tests only where a browser is needed,** and every test proves a line in the [requirements](test-requirements.md).
+- **Browsers from spring 2024 and later work:** Safari 17.5, Chrome 123 and Firefox 125. One that can’t place a window beside its button opens it in the middle of the screen, because a friend may bring an older phone.
+- **A sent link shows the sunrise from the app’s header** and nothing about the trip, because anybody in the chat can see it.
 - **Tests run in Chrome.** Safari’s engine is checked now and then instead of on every push, because it takes too much time.

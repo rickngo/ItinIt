@@ -12,6 +12,7 @@ import "../ui/fields/search-field.css";
 import "../ui/windows/details.css";
 import "../stays/accommodation.css";
 import "../trips/welcome.css";
+import "../ui/windows/no-anchors.css";
 
 import { useMemo, useState } from "react";
 import { askedPlace, setAddress } from "@/lib/address";
@@ -46,7 +47,8 @@ import { ClosedTripPage, NoTrips, type StartProps, TripPart } from "../trips/Sta
 import { DamagedTrip } from "../trips/DamagedTrip";
 import { DialogPart, PanelPart, Part } from "../ui/windows/Part";
 import { OverlayDialog } from "./dialogs/OverlayDialog";
-import { MissingTrip, Opening, SignIn, Unavailable } from "../trips/Welcome";
+import { MissingTrip, SignIn } from "../trips/Welcome";
+import { Opening, Unavailable } from "../trips/WelcomePage";
 import { useOfflineShell } from "../trips/useOfflineShell";
 import { saveStay } from "@/lib/planning";
 import { closePanel, usePanelEscape } from "./panels/usePanelClose";

@@ -20,6 +20,7 @@ Only what is still open. Take an item out when it is built.
 
 ## Later
 
+- A review of security and privacy, and alerts about packages with known security problems.
 - An AI of the app’s own that reads emails, PDFs and screenshots, in place of the prompt for the traveler’s own AI. Review data handling and verification first.
 - Adding many activities at once. How it works is open.
 - Notifications outside the app, such as for cancellation deadlines.

@@ -31,6 +31,10 @@ button.ag-place:hover > span {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+button.ag-place {
+  margin-block: -2px;
+  padding-block: 4px;
+}
 .ag-place-window > .ag-place {
   anchor-name: var(--menu-anchor);
 }

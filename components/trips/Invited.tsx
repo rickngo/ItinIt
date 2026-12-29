@@ -6,7 +6,8 @@ import { joinTrip, readInvitation } from "@/lib/cloud";
 import { useLoaded } from "../ui/hooks/useLoaded";
 import { useTask } from "../ui/hooks/useTask";
 import type { TripsStore } from "./useTrips";
-import { Opening, OtherAccount, SignIn, Unavailable, Welcome } from "./Welcome";
+import { OtherAccount, SignIn } from "./Welcome";
+import { Opening, Unavailable, Welcome } from "./WelcomePage";
 
 export function Invited({ store, children }: { store: TripsStore; children: ReactNode }) {
   const [token, setToken] = useState(askedInvite);

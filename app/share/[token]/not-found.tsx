@@ -1,4 +1,4 @@
-import { Welcome } from "@/components/trips/Welcome";
+import { Welcome } from "@/components/trips/WelcomePage";
 
 export default function MissingItinerary() {
   return (
