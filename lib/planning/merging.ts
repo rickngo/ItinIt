@@ -8,6 +8,7 @@ import {
   type RecordRow,
 } from "../model";
 import { shareVisit } from "./attendance";
+import { orderedById } from "./changes";
 import { tripDetailKeys } from "./clocks";
 import { joinModes } from "./joinModes";
 import { clockConflict, newOverlap, parentConflict, peopleConflict, reviewIsStale } from "./mergeConflicts";
@@ -46,8 +47,7 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
 export function foreseeEdit(base: Trip, next: Trip, latest: Trip, reviewed?: string[]): Trip {
   const result = mergeEdit(base, next, latest, reviewed);
   // The database returns these by ID. Use its order now, so that nothing moves when the reply arrives.
-  for (const key of ["activities", "modes", "dayIdeas", "visits", "stays", "nightOverrides"] as const)
-    result[key].sort((a, b) => a.id.localeCompare(b.id));
+  for (const key of orderedById) result[key].sort((a, b) => a.id.localeCompare(b.id));
   return result;
 }
 

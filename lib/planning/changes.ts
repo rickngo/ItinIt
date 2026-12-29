@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { collections, type RecordRow, type Trip } from "../model";
+import { type Collection, collections, type RecordRow, type Trip } from "../model";
 import { id, tripSchema } from "../model/schema";
 import { tripDetailKeys } from "./clocks";
 import { changedRecords } from "./records";
 import type { Edit } from "./ownEdits";
 
-/** What an edit changes, for a server that already has the trip it started from. */
+/** What an edit changes, for a database that already has the trip it started from. */
 export const tripChange = z.object({
   details: tripSchema
     .pick({ title: true, destination: true, startDate: true, endDate: true, timeZone: true })
@@ -32,17 +32,34 @@ export function changeOf({ base, next }: Edit): TripChange {
   return { details, records };
 }
 
-/** The caller checks the result, because the change can come from outside. */
-export function withChange(trip: Trip, { details, records }: TripChange): unknown {
-  const rows = collections.map((key) => {
-    const { saved = [], removed = [] } = records[key] ?? {};
-    const changed = new Map(saved.map((row) => [row.id, row]));
-    const kept = trip[key].flatMap((row) => {
-      const after = changed.get(row.id) ?? row;
-      changed.delete(row.id);
-      return removed.includes(row.id) ? [] : [after];
+const rows = z.array(z.looseObject({ id }));
+/** What changed in a trip since a revision: the IDs, and those records that are still there. */
+export const tripNews = z.object({
+  since: z.int(),
+  changed: z.array(id),
+  news: z.looseObject({
+    id,
+    ...(Object.fromEntries(collections.map((key) => [key, rows])) as Record<Collection, typeof rows>),
+  }),
+});
+type TripNews = z.infer<typeof tripNews>;
+
+/** The database returns these by ID, and the others in the order they were made. */
+export const orderedById = ["activities", "modes", "dayIdeas", "visits", "stays", "nightOverrides"] as const;
+
+/** Records that stayed the same stay the same objects. The caller checks the result, because news comes from outside. */
+export function withNews(trip: Trip, { changed, news }: Omit<TripNews, "since">): unknown {
+  const ids = new Set(changed);
+  const lists = collections.map((key) => {
+    const fresh = new Map(news[key].map((row) => [row.id, row]));
+    const kept: { id: string }[] = trip[key].flatMap((row: RecordRow) => {
+      const after = fresh.get(row.id);
+      fresh.delete(row.id);
+      return after ? [after] : ids.has(row.id) ? [] : [row];
     });
-    return [key, [...kept, ...changed.values()]] as const;
+    const list = [...kept, ...fresh.values()];
+    const byId = orderedById.some((name) => name === key);
+    return [key, byId ? list.sort((a, b) => a.id.localeCompare(b.id)) : list] as const;
   });
-  return { ...trip, ...details, ...Object.fromEntries(rows) };
+  return { ...news, ...Object.fromEntries(lists) };
 }

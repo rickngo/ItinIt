@@ -185,9 +185,10 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 10.5 | After a lost signal or a failed load, the page catches up without a reload. | Page |
 | 10.6 | A friend’s change never redraws the calendar under a drag. | Browser |
 | 10.7 | What a friend added, moved or changed lights up, and nothing else does. | Rule, browser |
-| 10.8 | Loading brings only trips and photos that are newer, once when returning to the tab, and once for changes that come close together. | Database, page |
+| 10.8 | Loading brings only the items and photos that are newer, once when returning to the tab, and once for changes that come close together. | Database, page |
 | 10.9 | A save sends only what changed, and gives the same trip as the whole edit. | Rule, database, page |
 | 10.10 | Many people saving different things in one trip at once all succeed. | Database |
+| 10.11 | A change is saved next to others’ changes to different things, and not when it depends on what they changed. | Database |
 
 ## 11. Finding and listing
 

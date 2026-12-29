@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { agendaItems } from "../../lib/model";
+import { changeOf } from "../../lib/planning";
 import { rpc, session } from "../cloudFixture";
+import { writeTrip } from "../person";
 import {
   act,
   button,
@@ -79,6 +81,23 @@ test("a friend’s change brings only the trip they changed", async () => {
   expect(plans.filter(Boolean).map((trip) => trip!.title)).toEqual(["Kyoto again"]);
 });
 
+test("a friend’s change to one activity brings only that activity", async () => {
+  await open();
+  const { trip, revision } = (await rpc(person.n, "load_trips")).find((c) => c.trip.id === person.id)!;
+  const activities = trip.activities.map((a) =>
+    a.name === "Bamboo grove walk" ? { ...a, name: "Bamboo at dawn", revision: a.revision + 1 } : a,
+  );
+  const seen = listen(loads);
+  const edit = changeOf({ base: trip, next: { ...trip, activities } });
+  await act(() => rpc(person.n, "save_change", trip.id, revision, edit));
+  await card("2027-04-06", "Bamboo at dawn,");
+  await card("2027-04-05", "Morning coffee,");
+  seen.stop();
+  expect(seen).toHaveLength(1);
+  expect(seen[0]!.got).toContain("Bamboo at dawn");
+  expect(seen[0]!.got).not.toContain("Morning coffee");
+});
+
 test("a note is sent alone, and with the whole edit when a friend saved just before", async () => {
   await open();
   const seen = listen("/api/trips");
@@ -91,7 +110,7 @@ test("a note is sent alone, and with the whole edit when a friend saved just bef
   intercept((path, ask) => {
     if (path !== "/api/trips") return;
     intercept();
-    return write({ ...trip, title: "Kyoto again" }).then(ask);
+    return writeTrip(person, { ...trip, title: "Kyoto again" }).then(ask);
   });
   await note("Upstairs");
   await waitFor(async () => expect((await coffee()).notes).toBe("Upstairs"));

@@ -9,14 +9,16 @@ import { noteProblem } from "@/lib/problems";
 import { decodeTrip, newRow, travelerAction, type TravelerAction, type Trip, TRIP_FORMAT } from "@/lib/model";
 import {
   addTravelers,
+  changeOf,
   deleteTraveler,
   EditConflict,
   mergeEdit,
   salvageTrip,
   sameTrip,
   tripChange,
+  tripNews,
   updateTripDetails,
-  withChange,
+  withNews,
 } from "@/lib/planning";
 
 const trip = z.unknown().transform(decodeTrip);
@@ -25,7 +27,7 @@ const edit = z.union([
     id: z.string(),
     revision: z.int(),
     change: tripChange,
-    reviewed: z.array(z.string()).optional(),
+    exact: z.boolean().optional(),
   }),
   z.object({ trip, revision: z.null() }),
   z
@@ -50,6 +52,10 @@ const savedTrip = z
     access: z.object({ linkedIds: z.array(z.string()) }),
   })
   .nullable();
+
+const kept = tripNews.loose().extend({ saved: z.literal(true) });
+const saveChange = (db: SupabaseClient, id: string, revision: number, change: object, exact = false) =>
+  call(db, "itinit_save_change", { p_id: id, p_revision: revision, p_change: change, p_exact: exact });
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
 function damaged(id: string) {
@@ -102,36 +108,39 @@ export async function POST(request: Request) {
   if (olderApp.safeParse(body).success) return refuse(400, updated);
   const input = read(edit, body);
   if (!input) return refuse(400, invalid);
-  const save = (next: Trip, revision: number | null) =>
-    call(db, "itinit_save_trip", { p_trip: next, p_revision: revision });
   if (input.revision === null) {
     if (!fits(input.trip)) return refuse(400, tooLarge);
-    const saved = await save(input.trip, null);
+    const saved = await call(db, "itinit_save_trip", { p_trip: input.trip, p_revision: null });
     if (!saved.error) return Response.json(saved.data);
     return saved.error.code === "40001" ? finishCreating(db, input.trip, saved) : failed(saved, 400);
   }
-  const id = "change" in input ? input.id : input.trip.id;
+  if ("change" in input) {
+    const { id, revision, change, exact } = input;
+    const saved = await saveChange(db, id, revision, change, exact);
+    if (saved.error && saved.error.code !== "40001") return failed(saved, 400);
+    const news = read(kept, saved.data);
+    return news ? Response.json(news) : refuse(412, "Send the whole edit.");
+  }
   for (let attempt = 0; attempt < 12; attempt++) {
     if (attempt) await pause(Math.random() * Math.min(1000, 50 * 2 ** attempt));
+    const { id } = input.trip;
     const found = await call(db, "itinit_load_trip", { p_id: id });
     if (found.error) return failed(found, 502);
     const latest = read(savedTrip, found.data);
     if (latest === undefined) return damaged(id);
     if (!latest) return unavailable();
-    if ("change" in input && input.revision !== latest.revision) return refuse(412, "Send the whole edit.");
-    const next = "change" in input ? read(trip, withChange(latest.trip, input.change)) : input.trip;
-    if (!next) return refuse(400, invalid);
-    const base = "change" in input ? latest.trip : input.base;
     let merged: Trip;
     try {
-      merged = mergeEdit(base, next, latest.trip, input.reviewed);
+      merged = mergeEdit(input.base, input.trip, latest.trip, input.reviewed);
     } catch (e) {
       return refuse(e instanceof EditConflict ? 409 : 400, e instanceof Error ? e.message : "Invalid edit.");
     }
     if (!fits(merged)) return refuse(400, tooLarge);
-    const saved = await save(merged, latest.revision);
-    if (!saved.error) return Response.json(saved.data);
-    if (saved.error.code !== "40001") return failed(saved, 400);
+    const change = changeOf({ base: latest.trip, next: merged });
+    const saved = await saveChange(db, id, latest.revision, change, !!input.reviewed?.length);
+    if (saved.error) return failed(saved, saved.error.code === "40001" ? 409 : 400);
+    const news = read(kept, saved.data);
+    if (news) return Response.json({ ...news, trip: withNews(latest.trip, news) });
   }
   return refuse(503, "Too many people are changing this trip right now. Try again in a moment.");
 }

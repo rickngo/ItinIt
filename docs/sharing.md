@@ -96,7 +96,7 @@ The person chooses who takes over each trip that a friend has joined. That frien
 
 ## Saving together
 
-- A save sends what changed and the version it started from. If somebody else saved in between, the app sends the whole edit and the server merges it with the latest version. Edits to different items both survive.
+- A save sends what changed and the version it started from. The database writes only that, also when others saved different things in between. If they changed something it depends on, such as the same item, a visit at the same time or the travelers, the app sends the whole edit and the server merges the two or asks. Edits to different items both survive.
 - Each device sends one save at a time, in order ([useSaveQueue](../components/planner/saving/useSaveQueue.ts)). The planner shows the plan it expects back, worked out with the server's own merge. If a save fails, the edits waiting behind it aren't sent.
 - If two people change the same item, the second save is stopped for review. Neither edit is lost silently.
 - Undo covers only your own changes in the open page. There is no trip history or restore after a reload.
@@ -105,7 +105,7 @@ The person chooses who takes over each trip that a friend has joined. That frien
 
 1. After a trip changes, the database sends a signal to each current member through [Supabase Realtime](https://supabase.com/docs/guides/realtime/broadcast). It carries the trip's ID and version, never any plans.
 2. Each account can listen only to its own private channel, and the database decides who is addressed. Someone removed from a trip gets one last signal and nothing after it.
-3. The app then says which versions it has and loads only what is newer, through the usual permission checks. It loads at most once a second, so several changes at once arrive together. It also loads when a person returns to the tab, reconnects or gets back online, so a lost signal only delays a change.
+3. The app then says which versions it has and loads only the items that changed since, through the usual permission checks. It loads at most once a second, so several changes at once arrive together. It also loads when a person returns to the tab, reconnects or gets back online, so a lost signal only delays a change.
 4. A change waits while it could disturb something: a drag, a group selection, an open trip, traveler or separate-plan form, or a question on screen. An open visit, stay or journey keeps what was typed. If the same item changed, saving asks for a review.
 
 ## The view link

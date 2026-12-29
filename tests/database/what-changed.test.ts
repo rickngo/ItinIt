@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { POST } from "../../app/api/trips/route";
-import { TRIP_FORMAT, type Trip } from "../../lib/model";
-import { changeOf } from "../../lib/planning";
+import type { z } from "zod";
+import { decodeTrip, newRow, type TimedVisit, type Trip, TRIP_FORMAT } from "../../lib/model";
+import { addTravelers, changeOf, type tripNews, withNews } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, invite, row, rpc, session } from "../cloudFixture";
+import { everyDetail } from "../everyDetail";
 import { copyTrip, lisbon } from "../trips";
 
 const [owner, editor, stranger, collector] = [31, 32, 33, 34];
@@ -59,7 +61,7 @@ test("a photo that the page has isn’t sent again, and a new one is", async () 
   expect(await rpc(stranger, "photos", {})).toMatchObject({ photos: {}, versions: {} });
 });
 
-test("the server saves only what changed, and asks for the whole edit when the trip is newer", async () => {
+test("the server saves only what changed, and asks for the whole edit when others changed the same", async () => {
   const { trip, revision } = await shared();
   const next = { ...trip, title: "Kyoto again" };
   expect((await send(stranger, trip, next, revision)).status).toBe(403);
@@ -72,9 +74,130 @@ test("the server saves only what changed, and asks for the whole edit when the t
 
   const saved = await send(owner, trip, next, revision);
   expect(saved.status).toBe(200);
-  expect(saved.body.trip).toEqual(next);
-  expect((await send(editor, trip, { ...trip, destination: "Japan" }, revision)).status).toBe(412);
-  expect((await row(owner, trip.id)).trip).toEqual(next);
+  expect(withNews(trip, saved.body)).toEqual(next);
+  expect((await send(editor, trip, { ...trip, title: "Osaka" }, revision)).status).toBe(412);
+  expect((await send(editor, trip, { ...trip, destination: "Japan" }, revision)).status).toBe(200);
+  expect((await row(owner, trip.id)).trip).toEqual({ ...next, destination: "Japan" });
+});
+
+const note = (trip: Trip, i: number, notes: string): Trip => ({
+  ...trip,
+  activities: trip.activities.map((a, n) => (n === i ? { ...a, notes, revision: a.revision + 1 } : a)),
+});
+const change = (n: number, base: Trip, next: Trip, revision: number, exact = false) =>
+  rpc(n, "save_change", base.id, revision, changeOf({ base, next }), exact) as Promise<
+    Partial<z.infer<typeof tripNews>> & { saved: boolean }
+  >;
+
+test("a friend gets only what changed since their version, also what was removed", async () => {
+  const { trip, revision } = await shared();
+  const one = note(trip, 0, "First");
+  expect((await change(owner, trip, one, revision)).saved).toBe(true);
+  const idea = one.dayIdeas[0]!;
+  const two = { ...one, dayIdeas: one.dayIdeas.filter((row) => row !== idea) };
+  await change(owner, one, two, revision + 1);
+
+  const answer = async (known: number) =>
+    (await rpc(editor, "load_trips", { [trip.id]: known })).at(-1) as unknown as z.infer<typeof tripNews>;
+  const news = await answer(revision);
+  expect(news.changed.sort()).toEqual([trip.activities[0]!.id, idea.id].sort());
+  expect(news.news.activities).toHaveLength(1);
+  expect(news.news.visits).toEqual([]);
+  expect(withNews(trip, news)).toEqual((await row(owner, trip.id)).trip);
+  expect((await answer(revision + 1)).changed).toEqual([idea.id]);
+
+  const { trip: latest, revision: at } = await row(owner, trip.id);
+  await rpc(owner, "save_trip", { ...latest, title: "Whole" }, at);
+  expect(((await answer(at)) as unknown as { trip: Trip }).trip.title).toBe("Whole");
+});
+
+test("changes to different things are both saved, and dependent ones are not", async () => {
+  const { trip, revision } = await shared();
+  const visits = trip.visits.filter((v) => !v.parentId && !v.holds && !v.pathId);
+  const [first, second] = visits as [TimedVisit, TimedVisit];
+  const timed = (visit: TimedVisit, time: TimedVisit["time"], notes = "Moved") => ({
+    ...trip,
+    visits: trip.visits.map((v) => (v.id === visit.id ? { ...v, time, notes, revision: v.revision + 1 } : v)),
+  });
+  expect((await change(owner, trip, timed(first, first.time), revision)).saved).toBe(true);
+  const late = async (next: Trip, exact = false) => (await change(editor, trip, next, revision, exact)).saved;
+  expect(await late(timed(first, first.time, "Mine"))).toBe(false);
+  expect(await late(timed(second, first.time))).toBe(false);
+  const roster = addTravelers(trip, [{ ...newRow(trip), name: "Robin" }]);
+  expect(await late(roster)).toBe(false);
+  expect(await late({ ...trip, startDate: "2027-04-04" })).toBe(false);
+  expect(await late(note(trip, 0, "Reviewed"), true)).toBe(false);
+  const gone = { ...trip, activities: trip.activities.filter((a) => a.id !== trip.activities[0]!.id) };
+  expect(await late(gone)).toBe(false);
+  expect(await late(timed(second, second.time))).toBe(true);
+  expect(await late(note(trip, 0, "Fine"))).toBe(true);
+  const saved = (await row(owner, trip.id)).trip;
+  expect(saved.visits.filter((v) => v.notes === "Moved")).toHaveLength(2);
+});
+
+test("a change of every kind saves the same trip as the whole trip does", async () => {
+  const full = copyTrip(everyDetail("Sam"));
+  const empty = {
+    ...full,
+    activities: [],
+    modes: [],
+    dayIdeas: [],
+    visits: [],
+    stays: [],
+    journeys: [],
+    nightOverrides: [],
+    splits: [],
+  } as Trip;
+  await rpc(owner, "save_trip", empty, null);
+  const start = await row(owner, full.id);
+  const next = { ...full, travelers: start.trip.travelers };
+  for (const split of next.splits)
+    for (const traveler of next.travelers)
+      if (!split.paths.some((path) => path.travelerIds.includes(traveler.id)))
+        split.paths[0]!.travelerIds.push(traveler.id);
+  const added = await change(owner, start.trip, next, start.revision);
+  expect(added.saved).toBe(true);
+  const saved = await row(owner, full.id);
+  expect(decodeTrip(withNews(start.trip, added as z.infer<typeof tripNews>))).toEqual(saved.trip);
+  await rpc(owner, "save_trip", next, saved.revision);
+  expect((await row(owner, full.id)).trip).toEqual(saved.trip);
+  const removed = await change(
+    owner,
+    saved.trip,
+    { ...empty, travelers: next.travelers },
+    saved.revision + 1,
+  );
+  expect(removed.saved).toBe(true);
+  expect((await row(owner, full.id)).trip).toEqual({ ...empty, travelers: next.travelers });
+});
+
+test("a change is refused without access, with unknown lists, and when the trip gets too large", async () => {
+  const { trip, revision } = await shared();
+  for (const n of [0, stranger])
+    await expect(change(n, trip, note(trip, 0, "No"), revision)).rejects.toThrow();
+  const raw = (body: object) => rpc(owner, "save_change", trip.id, revision, body, false);
+  await expect(raw({ records: { secrets: { saved: [{ id: "a" }], removed: [] } } })).rejects.toThrow(
+    "Invalid",
+  );
+  await expect(raw({ details: { ownerId: "me" } })).rejects.toThrow("Invalid");
+  const traveler = trip.travelers[0]!;
+  await expect(raw({ records: { travelers: { saved: [], removed: [traveler.id] } } })).rejects.toThrow(
+    "Manage travelers",
+  );
+  const elsewhere = { ...trip.activities[0]!, tripId: "other" };
+  await expect(raw({ records: { activities: { saved: [elsewhere], removed: [] } } })).rejects.toThrow(
+    "identity",
+  );
+  let current = trip;
+  for (const i of [0, 1]) {
+    const next = note(current, i, "long ".repeat(180_000));
+    expect((await change(owner, current, next, revision + i)).saved).toBe(true);
+    current = next;
+  }
+  await expect(
+    change(owner, current, note(current, 2, "long ".repeat(60_000)), revision + 2),
+  ).rejects.toThrow("too large");
+  expect((await row(owner, trip.id)).revision).toBe(revision + 2);
 });
 
 test("an account can own 100 trips, and one that already arrived can still be sent again", async () => {

@@ -47,6 +47,8 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 30 | `202612280003_drop_home_airport` | Drops the home airport from the profile |
 | 31 | `202612290001_load_what_changed` | Leaves out the trips and photos that the page already has. Apply it before the app that asks for this |
 | 32 | `202612290002_limit_trips` | Lets one account own at most 100 trips |
+| 33 | `202612290003_save_one_change` | Saves one change instead of the whole trip, and sends friends only what changed. Apply it before the app that asks for this |
+| 34 | `202612290004_drop_whole_trip_functions` | Drops the functions that the one before replaced |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
@@ -54,7 +56,9 @@ A migration that adds a rule converts the trips already saved and runs `check_tr
 
 Each kind of record has a table with a column for each detail, and so does each list inside one, such as the options of a visit or the guests of a stay. The tables check single values and the links between records. `itinit_private.check_trip` checks the rules that compare several records, such as a train that leaves before the last one arrives.
 
-The app still sends and receives a whole trip. `write_trip` spreads it over the tables and writes only the rows that changed. `document` puts it back together. A new detail needs its column, a line in both functions, and a decision about the view link.
+`write_trip` spreads a trip, or only the records of one change, over the tables. `document` puts it back together, or only the records asked for. A new detail needs its column, a line in both functions, and a decision about the view link.
+
+`itinit_save_change` saves one change. The `changes` table notes in which revision each record last changed. That tells whether two people changed the same or related things, and what a friend’s page still has to load. Joining, traveler links and saves of a whole trip aren’t noted, so after those a page loads the trip whole.
 
 `TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that `check_document` expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details.
 

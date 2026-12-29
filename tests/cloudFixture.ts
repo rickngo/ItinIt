@@ -77,6 +77,7 @@ type Answers = {
   save_photo: void;
   delete_account: void;
   save_trip: CloudTrip;
+  save_change: { saved: boolean };
   change_traveler: CloudTrip;
   assign_traveler: CloudTrip;
   view_link: string | null;
@@ -106,6 +107,7 @@ const methods: Record<Method, string[]> = {
   delete_account: ["heirs"],
   assign_traveler: ["id", "revision", "traveler", "account"],
   save_trip: ["trip", "revision"],
+  save_change: ["id", "revision", "change", "exact"],
   remove_editor: ["id", "account"],
   view_link: ["id"],
   change_view_link: ["id", "change"],

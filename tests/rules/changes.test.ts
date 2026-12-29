@@ -1,15 +1,13 @@
 import { expect, test } from "vitest";
-import { agendaItems, collections, decodeTrip, type Trip } from "../../lib/model";
+import { agendaItems, type Collection, collections, decodeTrip, type Trip } from "../../lib/model";
 import {
   applyItem,
   changeOf,
   deleteEntry,
-  mergeEdit,
   moveEntry,
-  sameTrip,
   tripChange,
   updateTripDetails,
-  withChange,
+  withNews,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { everyDetail } from "../everyDetail";
@@ -37,9 +35,15 @@ function emptied(trip: Trip): Trip {
 }
 
 test.each(edits)("sending only what changed saves the same trip: %s", (_, base, next) => {
-  const received = decodeTrip(withChange(base, sent(base, next)));
-  expect(byId(received)).toEqual(byId(decodeTrip(next)));
-  expect(sameTrip(byId(mergeEdit(base, received, base)), byId(mergeEdit(base, next, base)))).toBe(true);
+  const { details, records } = sent(base, next);
+  const list = (key: Collection) => records[key] ?? { saved: [], removed: [] };
+  const changed = collections.flatMap((key) => [
+    ...list(key).saved.map((row) => row.id),
+    ...list(key).removed,
+  ]);
+  const saved = Object.fromEntries(collections.map((key) => [key, list(key).saved]));
+  const news = { ...base, ...details, ...saved } as Parameters<typeof withNews>[1]["news"];
+  expect(byId(decodeTrip(withNews(base, { changed, news })))).toEqual(byId(decodeTrip(next)));
 });
 
 test("a change holds nothing that stayed the same", () => {
