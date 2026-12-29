@@ -11,12 +11,15 @@ import {
 } from "@/lib/model";
 import type { Selection } from "../selection/selection";
 import { useItineraryNames } from "../travelers/ItineraryNames";
+import { earliestPlans } from "./days/earliestPlans";
 import { dayPlaces } from "./days/DayPlaces";
 import { suggestedTransport } from "./days/suggestedTransport";
 import { agendaScale, separatePlansSpans, transportSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
 import { withNewZone, zoneLines } from "./zoneLines";
+
+const signRoom = { phone: 44, desktop: 36 };
 
 export function useAgendaPlan(options: AgendaOptions, selection: Selection | undefined, available: number) {
   const { now, onAddStay, onEdit, onMove, onResize, readOnly, settings, travelerId, trip } = options;
@@ -80,9 +83,14 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   }, [trip.separatePlans, timed]);
   const opening = Math.floor(planningStart / 60);
   const until = Math.ceil(Math.max(planningEnd, lastEnd, today === undefined ? 0 : today + 1) / 60);
-  const hourHeight = { Compact: 40, Comfortable: 53, Detailed: 86, "Fit day": available / (until - opening) }[
-    settings.zoom
-  ];
+  const earliest = useMemo(() => earliestPlans(timed, opening * 60), [timed, opening]);
+  const aboveOpening = earliest.size ? signRoom[settings.phone ? "phone" : "desktop"] : 0;
+  const hourHeight = {
+    Compact: 40,
+    Comfortable: 53,
+    Detailed: 86,
+    "Fit day": (available - aboveOpening) / (until - opening),
+  }[settings.zoom];
   const { layoutDay, placement, cardMinimum } = useMemo(() => agendaScale(hourHeight), [hourHeight]);
   const dayAgenda = useMemo(
     () => days.map((day) => layoutDay(day, timed, separatePlansSpans(trip.separatePlans, day, until * 60))),
@@ -141,6 +149,8 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
     planningEnd,
     today,
     opening,
+    openingTop: Math.max(0, opening * hourHeight - aboveOpening),
+    earliest,
     until,
     hourHeight,
     placement,

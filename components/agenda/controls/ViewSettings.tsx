@@ -119,7 +119,7 @@ function Rows({ settings: s }: { settings: Controls }) {
       <div className="settings-row" role="group" aria-label="Planning hours">
         <span>
           Planning hours
-          <HelpMark>Earlier and later plans stay visible.</HelpMark>
+          <HelpMark>The calendar opens at the first hour. Scroll up for earlier plans.</HelpMark>
         </span>
         <span className="settings-times">
           <select aria-label="Start" value={s.start} onChange={(e) => s.change({ start: e.target.value })}>

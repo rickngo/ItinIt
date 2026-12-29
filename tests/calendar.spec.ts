@@ -469,11 +469,16 @@ test("the calendar opens at the planning hours, and earlier hours are a scroll a
     const [shown, above] = [tick(page, hour), page.locator(".ag-anytime")];
     const gap = async () => {
       const { y, height } = (await above.boundingBox())!;
-      return Math.abs((await shown.boundingBox())!.y - y - height);
+      return (await shown.boundingBox())!.y - y - height;
     };
-    await expect.poll(gap).toBeLessThanOrEqual(1);
+    const room = hour === "12 AM" ? 0 : 36;
+    await expect.poll(async () => Math.abs((await gap()) - room)).toBeLessThanOrEqual(1);
   };
+  const sign = button(page, "Show 12:20 AM Night flight");
   await expect(flight).not.toBeInViewport();
+  await expect(sign).toBeInViewport();
+  const signs = page.getByRole("button", { name: /^Show \d+:\d+ AM / });
+  await expect(signs).toHaveCount(1);
   await firstHour("7 AM");
   await button(page, "Anytime").click();
   await firstHour("7 AM");
@@ -490,7 +495,9 @@ test("the calendar opens at the planning hours, and earlier hours are a scroll a
   await page.reload();
   await button(page, "Itinerary").click();
   await firstHour("9 AM");
-  await grid(page).evaluate((el) => (el.scrollTop = 0));
+  await sign.press("Enter");
   await firstHour("12 AM");
   await expect(flight).toBeInViewport();
+  await expect(flight.getByRole("button").first()).toBeFocused();
+  await expect(signs).toHaveCount(0);
 });

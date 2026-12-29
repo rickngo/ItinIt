@@ -1,3 +1,37 @@
+.ag-earlier {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 8;
+  height: calc(var(--ag-opening) + 36px);
+  pointer-events: none;
+}
+.ag-earlier button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  position: sticky;
+  top: calc(var(--ag-pinned-height, 0px) + 4px);
+  height: 28px;
+  margin-inline: auto;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--shadow-names);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.ag-earlier button:hover {
+  background: var(--selected);
+}
+.ag-board[data-phone="true"] .ag-earlier button {
+  height: 36px;
+}
 .ag-gap {
   position: absolute;
   left: 4px;

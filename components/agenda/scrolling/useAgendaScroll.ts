@@ -1,6 +1,6 @@
 import { type MouseEvent, type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { onPhone, readableDays, timeGutter } from "../../planner/layout/workspaceLayout";
-import { dayHeaders, dayVisible, nearestDay, panelCover } from "./agendaViewport";
+import { dayHeaders, dayVisible, nearestDay, panelCover, scrollBehavior } from "./agendaViewport";
 import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaView } from "../agendaProps";
 import type { AgendaPlan } from "../useAgendaPlan";
@@ -21,6 +21,7 @@ export function useAgendaScroll(
     list,
     onEdit,
     opening,
+    openingTop,
     overview,
     settings,
     travelerId,
@@ -150,13 +151,16 @@ export function useAgendaScroll(
     if (box && hasDay) alignDay(box);
   }, [hasDay, settings.days, list, travelerId, overview, scrollRef]);
 
-  const place = useRef({ hour: opening, listTop: 0 });
+  const place = useRef<{ hour?: number; listTop: number }>({ listTop: 0 });
   useLayoutEffect(() => {
-    place.current.hour = opening;
+    place.current.hour = undefined;
   }, [opening]);
+  const returnToPlace = useEffectEvent((box: HTMLElement) => {
+    const { hour, listTop } = place.current;
+    box.scrollTop = list ? listTop : hour === undefined ? openingTop : hour * hourHeight;
+  });
   useLayoutEffect(() => {
-    const box = scrollRef.current;
-    if (box) box.scrollTop = list ? place.current.listTop : place.current.hour * hourHeight;
+    if (scrollRef.current) returnToPlace(scrollRef.current);
   }, [hourHeight, list, opening, scrollRef]);
 
   useLayoutEffect(() => {
@@ -201,7 +205,7 @@ export function useAgendaScroll(
     paging.current = left;
     box.scrollTo({
       left,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      behavior: scrollBehavior(),
     });
   }
 
@@ -211,7 +215,8 @@ export function useAgendaScroll(
 
   function followScroll(box: HTMLElement) {
     if (list) place.current.listTop = box.scrollTop;
-    else place.current.hour = box.scrollTop / hourHeight;
+    else
+      place.current.hour = Math.abs(box.scrollTop - openingTop) < 2 ? undefined : box.scrollTop / hourHeight;
     if (!onVisibleDay || Math.abs(box.scrollLeft - horizontalPosition.current) < 1) return;
     horizontalPosition.current = box.scrollLeft;
     firstDay.current = nearestDay(box);
