@@ -4,11 +4,8 @@ import { stayWord } from "@/lib/accommodation";
 import type { StayPlan } from "../../stays/stayPlan";
 import { inspectLegs } from "../../transport/inspectLegs";
 import { journeyName, type LegDraft } from "../../transport/journeyDraft";
-import type { useNotices } from "../header/useNotices";
-import type { usePanelFocus } from "../panels/usePanelFocus";
 import type { useVisitPanels, VisitEditor } from "../panels/useVisitPanels";
-import type { PlannerTab } from "../usePlanner";
-import type { TripSaves } from "./useTripSaves";
+import type { AfterSaving } from "./afterSaving";
 
 export function newPlans({
   trip,
@@ -20,17 +17,7 @@ export function newPlans({
   jump,
   report,
   setResult,
-}: {
-  trip: Trip;
-  tab: PlannerTab;
-  travelerId: string;
-  panels: ReturnType<typeof useVisitPanels>;
-  panelFocus: ReturnType<typeof usePanelFocus>;
-  commitEdit: TripSaves["commitEdit"];
-  jump: (day: string, entry?: string) => void;
-  report: ReturnType<typeof useNotices>["report"];
-  setResult: (text: string, undoable?: boolean) => void;
-}) {
+}: AfterSaving & { trip: Trip; panels: ReturnType<typeof useVisitPanels> }) {
   async function saveNights(editor: VisitEditor, next: Trip, from: string) {
     const stay = next.stays.find((s) => !editor.base.stays.some((old) => old.id === s.id));
     const saved = await commitEdit(next, editor.base, {

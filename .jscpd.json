@@ -1,0 +1,9 @@
+{
+  "path": ["app", "components", "lib"],
+  "format": ["typescript", "tsx", "javascript"],
+  "mode": "weak",
+  "minTokens": 50,
+  "minLines": 5,
+  "threshold": 0,
+  "reporters": ["console", "threshold"]
+}

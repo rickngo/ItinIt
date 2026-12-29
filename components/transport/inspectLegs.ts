@@ -76,6 +76,13 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       field: LegField | undefined,
       connection = "";
     const walk = l.mode.type === "Walking";
+    const last = walk ? l.start : l.end;
+    const days = {
+      date: l.start.date,
+      arrivalDate: last.date,
+      departureZone: l.start.zone,
+      arrivalZone: last.zone,
+    };
     try {
       if (l.passengers?.length === 0) throw new LegError("Choose at least one passenger.", "passengers");
       if (!isCalendarDate(l.start.date) || l.start.date < trip.startDate || l.start.date > trip.endDate)
@@ -107,12 +114,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
         if (previous) connection = elapsedTime(previous.end, time.start);
         earliest = Date.parse(time.end.instant);
       } else {
-        earliest = pendingArrival(earliest, {
-          date: l.start.date,
-          arrivalDate: walk ? l.start.date : l.end.date,
-          departureZone: l.start.zone,
-          arrivalZone: walk ? l.start.zone : l.end.zone,
-        });
+        earliest = pendingArrival(earliest, days);
       }
       if (!l.from.trim() || !l.to.trim())
         throw new LegError("Enter both the departure and arrival locations.", l.from.trim() ? "to" : "from");
@@ -139,10 +141,7 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       notes: l.notes,
       reference: l.reference,
       time,
-      date: l.start.date,
-      arrivalDate: walk ? l.start.date : l.end.date,
-      departureZone: l.start.zone,
-      arrivalZone: walk ? l.start.zone : l.end.zone,
+      ...days,
       zoneAssumed: (l.mode.type !== "Flight" && !l.startChosen && !l.endChosen) || undefined,
       route: { from: l.from, to: l.to },
       duration: walk && l.duration ? +l.duration : undefined,

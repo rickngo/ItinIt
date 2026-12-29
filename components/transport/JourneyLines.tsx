@@ -1,16 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  BadgeCheck,
-  Clock3,
-  ClockFading,
-  MapPin,
-  Plus,
-  Route as RouteIcon,
-  StickyNote,
-  Users,
-} from "lucide-react";
+import { BadgeCheck, Clock3, ClockFading, MapPin, Plus, Route as RouteIcon, Users } from "lucide-react";
 import {
   differentTicketTime,
   elapsedTime,
@@ -35,6 +26,7 @@ import {
   type OpenWindow,
   RemoveLine,
 } from "../ui/windows/DetailLine";
+import { NotesLine } from "../ui/windows/NotesLine";
 import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { inspectLegs, type LegCheck } from "./inspectLegs";
@@ -154,16 +146,14 @@ export function JourneyLines(props: JourneyLinesProps) {
       )}
       <BookingLine {...lines} />
       <TravelersLine {...props} form={form} checks={checks} one={one} />
-      <DetailLine
-        label="Notes"
-        icon={<StickyNote size={16} />}
+      <NotesLine
         text={one.notes.trim()}
         expanded={window.name === "notes"}
         disabled={disabled}
         onOpen={() => window.open("notes")}
       >
         {window.name === "notes" && <NotesWindow {...form} leg={one.id} />}
-      </DetailLine>
+      </NotesLine>
       {several ? (
         <RemoveLine words="Remove this part" disabled={disabled} remove={() => props.removePart(one.id)} />
       ) : (

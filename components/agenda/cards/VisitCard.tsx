@@ -6,6 +6,7 @@ import { areaLabel, formatTime, localEndpoint } from "@/lib/model";
 import { itemIcon } from "../../ui/marks/itemIcons";
 import { iconLabel, lookName, lookOf } from "../../ui/items";
 import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
+import { CardTitle } from "./CardTitle";
 import { visitInitials } from "./Initials";
 import { ResizeHandle } from "./ResizeHandle";
 import type { Positioned, Span } from "../agendaLayout";
@@ -85,21 +86,8 @@ export function VisitCard({
   baseline: number;
   container?: "region";
 }) {
-  const {
-    canEdit,
-    canResize,
-    cardMinimum,
-    cards,
-    dragProps,
-    dropTarget,
-    held,
-    lifted,
-    list,
-    onEdit,
-    placement,
-    preview,
-    pick,
-  } = agenda;
+  const { canResize, cardMinimum, cards, dragProps, dropTarget, held, lifted, list, placement, preview } =
+    agenda;
   const { item } = span;
   const resizing = preview?.id === item.id ? preview : undefined;
   const start = resizing?.start ?? span.start;
@@ -148,27 +136,14 @@ export function VisitCard({
       data-moving={!!container && !list && dropTarget?.sourceId === item.id}
       {...(!leg || span.legSegment === "first" || span.legSegment === "only" ? dragProps(item) : {})}
     >
-      {canEdit ? (
-        <button
-          type="button"
-          className="ag-event-title"
-          aria-label={label}
-          {...pick(item.id)}
-          onClick={() => onEdit?.(item.id)}
-        >
-          {content}
-        </button>
-      ) : (
-        <div
-          className="ag-event-title"
-          tabIndex={container && !list ? 0 : undefined}
-          role="group"
-          aria-label={label}
-        >
-          {content}
-          {item.conflict && <span className="ag-sr">Time conflict</span>}
-        </div>
-      )}
+      <CardTitle
+        agenda={agenda}
+        item={item}
+        label={label}
+        reading={{ role: "group", "aria-label": label, tabIndex: container && !list ? 0 : undefined }}
+      >
+        {content}
+      </CardTitle>
       {container && !list && (
         <span className="ag-visit-focus">
           {title} · {time}

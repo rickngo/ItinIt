@@ -1,11 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Clock3, ExternalLink, Globe, MapPin, StickyNote } from "lucide-react";
+import { Clock3, ExternalLink, Globe, MapPin } from "lucide-react";
 import { areaLabel, type Category, formatTime } from "@/lib/model";
 import type { ActivityType } from "@/lib/suggestedType";
 import { isWebsite } from "@/lib/website";
 import { DetailLine, DetailWindow, type OpenWindow } from "../ui/windows/DetailLine";
+import { NotesLine } from "../ui/windows/NotesLine";
 import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { categoryNames } from "../ui/items";
@@ -224,18 +225,16 @@ export function TypeLine({ details, window, disabled }: LineProps<"type">) {
   );
 }
 
-export function NotesLine({ details, window, disabled }: LineProps<"notes">) {
+export function ActivityNotesLine({ details, window, disabled }: LineProps<"notes">) {
   return (
-    <DetailLine
-      label="Notes"
-      icon={<StickyNote size={16} />}
+    <NotesLine
       text={details.values.activityNotes.trim()}
       expanded={window.name === "notes"}
       disabled={disabled}
       onOpen={() => window.open("notes")}
     >
       {window.name === "notes" && <ActivityNotesWindow details={details} close={window.close} />}
-    </DetailLine>
+    </NotesLine>
   );
 }
 
@@ -244,7 +243,7 @@ export function IdeaLines(props: LineProps<ActivityWindow | "notes">) {
     <>
       <TypeLine {...props} />
       <AddressLine {...props} />
-      <NotesLine {...props} />
+      <ActivityNotesLine {...props} />
       <WebsiteLine {...props} />
     </>
   );
@@ -259,7 +258,7 @@ export function HotelLines({
       <TypeLine {...props} />
       <AddressLine {...props} first={first} />
       <PolicyLine {...props} />
-      <NotesLine {...props} />
+      <ActivityNotesLine {...props} />
       <WebsiteLine {...props} />
     </>
   );

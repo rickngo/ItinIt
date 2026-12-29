@@ -10,7 +10,6 @@ import {
   Shuffle,
   Square,
   SquareSquare,
-  StickyNote,
   Users,
 } from "lucide-react";
 import {
@@ -28,6 +27,7 @@ import { type ActivityWindow, AddressLine, TypeLine, WebsiteLine } from "../libr
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { DetailAction, DetailLine, type OpenWindow, RemoveLine } from "../ui/windows/DetailLine";
+import { NotesLine } from "../ui/windows/NotesLine";
 import { SplitDown } from "../ui/marks/toolIcons";
 import { InsideList } from "./InsideList";
 import { AddOptionWindow, OptionLines, OptionList } from "./OptionLines";
@@ -147,9 +147,9 @@ export function VisitLines(props: VisitLinesProps) {
           {window.name === "booking" && <BookingWindow {...form} />}
         </DetailLine>
       )}
-      <DetailLine label="Notes" icon={<StickyNote size={16} />} text={notes.join("\n")} {...line("notes")}>
+      <NotesLine text={notes.join("\n")} {...line("notes")}>
         {window.name === "notes" && <NotesWindow {...form} details={details} />}
-      </DetailLine>
+      </NotesLine>
       {details && <WebsiteLine details={details} window={window} disabled={disabled} />}
       {period && separate && (
         <DetailLine

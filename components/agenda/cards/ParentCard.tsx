@@ -6,6 +6,7 @@ import { type IdeaItem, rangeLabel } from "@/lib/model";
 import { itemIcon } from "../../ui/marks/itemIcons";
 import { iconLabel } from "../../ui/items";
 import { CardMarks, visitBookingLabel } from "./AgendaCard";
+import { CardTitle } from "./CardTitle";
 import { visitInitials } from "./Initials";
 import { ParentHeader } from "./ParentHeader";
 import { PossibleStops } from "../days/PossibleStops";
@@ -118,22 +119,9 @@ export function ParentCard({
   ));
   const header = (
     <div className="ag-region-header" {...(!list ? dragProps(item) : {})}>
-      {canEdit ? (
-        <button
-          type="button"
-          className="ag-event-title"
-          aria-label={label}
-          {...pick(item.id)}
-          onClick={() => onEdit?.(item.id)}
-        >
-          {content}
-        </button>
-      ) : (
-        <div className="ag-event-title">
-          {content}
-          {item.conflict && <span className="ag-sr">Time conflict</span>}
-        </div>
-      )}
+      <CardTitle agenda={agenda} item={item} label={label}>
+        {content}
+      </CardTitle>
       <div className="ag-region-controls">
         {showSuggestions && (
           <button

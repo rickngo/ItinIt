@@ -9,7 +9,6 @@ import {
   Clock3,
   Columns2,
   ExternalLink,
-  StickyNote,
   Users,
   Wallet,
 } from "lucide-react";
@@ -37,6 +36,7 @@ import {
   type OpenWindow,
   RemoveLine,
 } from "../ui/windows/DetailLine";
+import { NotesLine } from "../ui/windows/NotesLine";
 import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import { CompareWindow, StayNotesWindow, TimesWindow } from "./HotelWindows";
 import type { StayPlan, StayWindowName, StayWindowProps } from "./stayPlan";
@@ -131,11 +131,11 @@ export function StayLines(props: StayLinesProps) {
           {window.name === "guests" && <GuestsWindow {...form} placed={placed} />}
         </DetailLine>
       )}
-      <DetailLine label="Notes" icon={<StickyNote size={16} />} text={notes.join("\n")} {...line("notes")}>
+      <NotesLine text={notes.join("\n")} {...line("notes")}>
         {window.name === "notes" && (
           <StayNotesWindow {...form} details={details} hotel={one?.activityId} whole={whole} />
         )}
-      </DetailLine>
+      </NotesLine>
       {several && whole && !!stay.primaryActivityId && <TimesLine {...props} form={form} />}
       {details && <WebsiteLine details={details} window={window} disabled={disabled} />}
       <div className="detail-actions">

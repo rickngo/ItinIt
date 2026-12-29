@@ -4,6 +4,7 @@ import { type Closed, CloudConflictError, type CloudTrip, removeDamagedPlans } f
 import type { Design } from "@/lib/accountSettings";
 import type { DamagedPlan } from "@/lib/planning";
 import { RemoveDialog } from "../ui/windows/RemoveDialog";
+import { DetailRows } from "./DetailRows";
 import { TripToRead } from "./TripToRead";
 import type { TripsStore } from "./useTrips";
 
@@ -25,17 +26,7 @@ function PlanDetails({ plan, named }: { plan: DamagedPlan; named: boolean }) {
   return (
     <>
       {named && <strong>{plan.title}</strong>}
-      <dl className="offline-details">
-        {rows.map(
-          ([label, value]) =>
-            value && (
-              <div key={label} style={{ display: "contents" }}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ),
-        )}
-      </dl>
+      <DetailRows rows={rows} />
     </>
   );
 }

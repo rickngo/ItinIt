@@ -5,7 +5,7 @@ import { BadgeCheck, CircleCheck, CircleDashed, Shuffle } from "lucide-react";
 import { endpointLabel, type ItemDraft, newId, savedActivities, type Trip } from "@/lib/model";
 import { addOption, bookingFor, chooseOption, dropOption, optionBookings } from "@/lib/planning";
 import type { ActivityDetails } from "../library/activityDetails";
-import { AddressLine, NotesLine, TypeLine, WebsiteLine } from "../library/ActivityLines";
+import { AddressLine, ActivityNotesLine, TypeLine, WebsiteLine } from "../library/ActivityLines";
 import { usePlacePick } from "../library/usePlacePick";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ChoiceList } from "../ui/fields/ChoiceList";
@@ -80,7 +80,7 @@ export function OptionLines({
   if (details)
     detailLines = (
       <>
-        <NotesLine details={details} {...lines} />
+        <ActivityNotesLine details={details} {...lines} />
         <WebsiteLine details={details} {...lines} />
       </>
     );

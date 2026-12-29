@@ -7,30 +7,14 @@ import { useOpenWindow } from "../ui/windows/DetailLine";
 import { savedDetails } from "./activityDetails";
 import { type ActivityWindow, IdeaLines, windowOf } from "./ActivityLines";
 import { bookedActivity, mismatchedActivity, placedActivityIds, placementTime } from "./activityRows";
-import type { SavedPanelProps } from "./HotelPanel";
 import { useSavedFocus } from "./useSavedFocus";
-import { SavedPanelFrame } from "./SavedPanelFrame";
+import { invalidField, SavedPanelFrame, type SavedPanelProps } from "./SavedPanelFrame";
 
-export default function ActivityPanel({
-  actions,
-  trip,
-  activity,
-  entries,
-  busy,
-  colors,
-  focusVisits,
-  focusField,
-  close,
-  remove,
-  edit,
-  view,
-  interest,
-  status,
-}: SavedPanelProps) {
-  const { edits } = actions;
+export default function ActivityPanel(props: SavedPanelProps) {
+  const { actions, trip, activity, entries, busy, focusVisits, focusField, edit, view, interest } = props;
   const { id } = activity;
-  const details = savedDetails(trip, activity, edits);
-  const invalid = focusField === "error" ? edits.draft(id)?.invalid : undefined;
+  const details = savedDetails(trip, activity, actions.edits);
+  const invalid = invalidField(props);
   const window = useOpenWindow<ActivityWindow | "notes">(windowOf(invalid));
   const visits = entries
     .filter(isPlacedActivity)
@@ -38,11 +22,7 @@ export default function ActivityPanel({
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const body = useSavedFocus({ focusField, focusVisits }, !!invalid);
   return (
-    <SavedPanelFrame
-      {...{ actions, activity, details, colors, busy, body, close, remove, status }}
-      naming={focusField === "name" || invalid === "title"}
-      inUse={visits.length ? "visits" : undefined}
-    >
+    <SavedPanelFrame panel={props} details={details} body={body} inUse={visits.length ? "visits" : undefined}>
       {visits.length > 0 && (
         <ul className="detail-list" aria-label="Visits">
           {visits.map((visit) => {

@@ -2,45 +2,55 @@
 
 import { type ReactNode, type RefObject, useState } from "react";
 import { CalendarPlus } from "lucide-react";
-import type { SavedActivity } from "@/lib/model";
+import type { AgendaItem, SavedActivity, Trip } from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
 import { RemoveLine } from "../ui/windows/DetailLine";
 import { RemoveDialog } from "../ui/windows/RemoveDialog";
 import type { ActivityActions } from "./activityActions";
+import type { AreaPart } from "./areaPrompt";
 import type { ActivityDetails } from "./activityDetails";
 import { EditProblem } from "./ActivityFields";
 import { NameHeading } from "./NameHeading";
 import { PanelHeader } from "./PanelHeader";
 
-export function SavedPanelFrame({
-  actions,
-  activity,
-  details,
-  colors,
-  busy,
-  naming,
-  inUse,
-  body,
-  close,
-  remove,
-  status,
-  children,
-}: {
+export type SavedPanelProps = {
   actions: ActivityActions;
+  trip: Trip;
   activity: SavedActivity;
-  details: ActivityDetails;
-  colors: Palette;
+  entries: AgendaItem[];
   busy: boolean;
-  naming: boolean;
-  inUse?: string;
-  body: RefObject<HTMLDivElement | null>;
+  colors: Palette;
+  focusVisits: boolean;
+  focusField?: "name" | "error" | AreaPart;
   close: () => void;
   remove: () => Promise<void>;
+  edit: (entry: AgendaItem) => void;
+  view: (entry: AgendaItem) => void;
+  interest: ReactNode;
   status: ReactNode;
+};
+
+/** The field whose value couldn't be saved, when the panel opened because of it. */
+export const invalidField = ({ actions, activity, focusField }: SavedPanelProps) =>
+  focusField === "error" ? actions.edits.draft(activity.id)?.invalid : undefined;
+
+export function SavedPanelFrame({
+  panel,
+  details,
+  inUse,
+  body,
+  children,
+}: {
+  panel: SavedPanelProps;
+  details: ActivityDetails;
+  inUse?: string;
+  body: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) {
   const [deleting, setDeleting] = useState(false);
+  const { actions, activity, busy, close, colors, focusField, remove, status } = panel;
   const { edits } = actions;
+  const naming = focusField === "name" || invalidField(panel) === "title";
   return (
     <>
       <PanelHeader

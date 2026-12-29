@@ -1,10 +1,7 @@
 import { journeysFor, transportLeg, type Trip } from "@/lib/model";
 import { addFound } from "../../adding/paste/addFound";
 import type { Found } from "../../adding/paste/found";
-import type { useNotices } from "../header/useNotices";
-import type { usePanelFocus } from "../panels/usePanelFocus";
-import type { PlannerTab } from "../usePlanner";
-import type { TripSaves } from "./useTripSaves";
+import type { AfterSaving } from "./afterSaving";
 
 type Kept = {
   /** The paste isn't needed any more, because the trip shows it. */
@@ -21,16 +18,7 @@ export function newBookings({
   jump,
   report,
   setResult,
-}: {
-  tab: PlannerTab;
-  travelerId: string;
-  planningFor: { id: string };
-  panelFocus: ReturnType<typeof usePanelFocus>;
-  commitEdit: TripSaves["commitEdit"];
-  jump: (day: string, entry?: string) => void;
-  report: ReturnType<typeof useNotices>["report"];
-  setResult: (text: string, undoable?: boolean) => void;
-}) {
+}: AfterSaving & { planningFor: { id: string } }) {
   function reveal(next: Trip, base: Trip) {
     const old = new Set([...base.stays, ...base.journeys].map(({ id }) => id));
     const stay = next.stays

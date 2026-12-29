@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Check, LoaderCircle, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
 import { clockFields, type Trip } from "@/lib/model";
@@ -248,6 +248,33 @@ function TripSettings({ planner, base }: { planner: Planner; base: Trip }) {
   );
 }
 
+function TripRow({
+  title,
+  about,
+  busy,
+  open,
+  children,
+}: {
+  title: string;
+  about: string;
+  busy?: boolean;
+  open: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <button className="trip-row" aria-busy={busy} onClick={open}>
+      <span className="shelf-symbol">
+        <Luggage size={16} />
+      </span>
+      <span>
+        <strong>{title}</strong>
+        <small>{about}</small>
+      </span>
+      {children}
+    </button>
+  );
+}
+
 function TripChoices({ planner }: { planner: Planner }) {
   const { cloud, busy, open, visitTrip, showClosed, store, trip } = planner;
   const opening = useTask();
@@ -264,45 +291,30 @@ function TripChoices({ planner }: { planner: Planner }) {
   return (
     <div className="form">
       {cloud.map(({ trip: t }) => (
-        <button
+        <TripRow
           key={t.id}
-          className="trip-row"
-          aria-busy={opening.busy && chosen === t.id}
-          onClick={() => void show(t.id)}
+          title={t.title}
+          about={dateRange({ checkIn: t.startDate, checkOut: t.endDate }) + " · " + t.destination}
+          busy={opening.busy && chosen === t.id}
+          open={() => void show(t.id)}
         >
-          <span className="shelf-symbol">
-            <Luggage size={16} />
-          </span>
-          <span>
-            <strong>{t.title}</strong>
-            <small>
-              {dateRange({ checkIn: t.startDate, checkOut: t.endDate })} · {t.destination}
-            </small>
-          </span>
           {opening.busy && chosen === t.id ? (
             <LoaderCircle size={16} aria-hidden="true" />
           ) : (
             trip.id === t.id && <Check size={16} data-hint="Current trip" />
           )}
-        </button>
+        </TripRow>
       ))}
       {store.closed.map((t) => (
-        <button
+        <TripRow
           key={t.id}
-          className="trip-row"
-          onClick={() => {
+          title={t.title}
+          about="Can’t be opened"
+          open={() => {
             showClosed(t.id);
             open(null);
           }}
-        >
-          <span className="shelf-symbol">
-            <Luggage size={16} />
-          </span>
-          <span>
-            <strong>{t.title}</strong>
-            <small>Can’t be opened</small>
-          </span>
-        </button>
+        />
       ))}
       {opening.error && (
         <p role="alert" className="error">

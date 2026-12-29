@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { SavedPanelProps } from "./HotelPanel";
+import type { SavedPanelProps } from "./SavedPanelFrame";
 
 type Start = Pick<SavedPanelProps, "focusField"> & Partial<Pick<SavedPanelProps, "focusVisits">>;
 

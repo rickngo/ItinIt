@@ -20,6 +20,7 @@ import { Dialog } from "../ui/windows/Dialog";
 import { ItineraryNames } from "../travelers/ItineraryNames";
 import { usePhone } from "../ui/hooks/useMedia";
 import { WebsiteLink } from "../ui/marks/WebsiteLink";
+import { DetailRows } from "./DetailRows";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
 function when(item: AgendaItem) {
@@ -76,17 +77,7 @@ function Details({
   return (
     <Dialog title={item.title} onClose={close}>
       <div className="form">
-        <dl className="offline-details">
-          {rows.map(
-            ([label, value]) =>
-              value && (
-                <div key={label} style={{ display: "contents" }}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ),
-          )}
-        </dl>
+        <DetailRows rows={rows} />
       </div>
     </Dialog>
   );
