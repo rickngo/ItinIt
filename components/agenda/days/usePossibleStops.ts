@@ -1,8 +1,9 @@
 import { type PointerEvent, useRef, useState } from "react";
 import { useEscape, useOutsidePress } from "../../ui/hooks/useListener";
+import type { AgendaView } from "../agendaProps";
 import type { AgendaPlan } from "../useAgendaPlan";
 
-export function usePossibleStops({ reveal, settings }: AgendaPlan) {
+export function usePossibleStops({ settings }: AgendaPlan, reveal: AgendaView["reveal"]) {
   const [openRegion, setOpenRegion] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(settings.phone && settings.list ? reveal : undefined);
   if (reveal !== revealed) {

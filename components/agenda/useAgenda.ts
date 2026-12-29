@@ -1,5 +1,9 @@
 import { type RefObject, useRef, useState } from "react";
-import type { AgendaOptions } from "./agendaProps";
+import { useFar } from "../ui/hooks/useFar";
+import { useSame } from "../ui/hooks/useSame";
+import { useSteady } from "../ui/hooks/useSteady";
+import type { AgendaOptions, AgendaView } from "./agendaProps";
+import { type Moving, still, useMovingDays } from "./dragging/movingDays";
 import { useAgendaDrag } from "./dragging/useAgendaDrag";
 import { type AgendaPlan, useAgendaPlan } from "./useAgendaPlan";
 import { useAgendaResize } from "./dragging/useAgendaResize";
@@ -11,33 +15,57 @@ import { useTripListScroll } from "./scrolling/useTripListScroll";
 
 type ScrollRef = RefObject<HTMLDivElement | null>;
 
-function useAgendaActions(plan: AgendaPlan, scrollRef: ScrollRef) {
+/** Days get `calm` until something moves on them, so that a drag or an open list redraws only its own days. */
+function useAgendaState(
+  plan: AgendaPlan,
+  view: AgendaView,
+  scrollRef: ScrollRef,
+  scroll: { page?: (direction: number) => void; onEdit?: AgendaOptions["onEdit"] },
+) {
   const resize = useAgendaResize(plan.hourHeight);
-  const drag = useAgendaDrag(plan, resize);
-  const placing = usePlacementFeedback(plan, drag.dropTarget, resize.preview, scrollRef);
-  const stops = usePossibleStops(plan);
-  return { ...plan, ...resize, ...drag, ...placing, ...stops, scrollRef };
+  const { dropTarget, ...drag } = useAgendaDrag(plan, resize);
+  const { feedback, proposal } = usePlacementFeedback(plan, dropTarget, resize.preview, scrollRef);
+  const { openRegion, notePress, closeStops, ...stops } = usePossibleStops(plan, view.reveal);
+  const { lifted, held, ...touch } = useTouchDrag(plan, drag, resize, scrollRef, scroll.page);
+  const { opened, now, today } = plan;
+  const moving: Moving = {
+    dropTarget,
+    preview: resize.preview,
+    feedback,
+    openRegion,
+    lifted,
+    held,
+    opened,
+    now,
+    today,
+  };
+  const handlers = useSteady({ notePress, closeStops, onEdit: scroll.onEdit ?? plan.onEdit });
+  const calm = useSame({ ...plan, ...resize, ...drag, ...stops, ...handlers, ...still, proposal });
+  const live = useSame({ ...calm, ...moving });
+  const moves = useMovingDays(plan, moving);
+  return { ...live, ...touch, scrollRef, onDay: (day: string) => (moves(day) ? live : calm) };
 }
 
-export function useCalendar(options: AgendaOptions) {
+export function useCalendar(options: AgendaOptions, view: AgendaView) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pinned = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(500);
-  const plan = useAgendaPlan(options, available);
-  const actions = useAgendaActions(plan, scrollRef);
-  const scroll = useAgendaScroll(plan, scrollRef, pinned, setAvailable);
-  const touch = useTouchDrag(plan, actions, actions, scrollRef, scroll.page);
-  return { ...actions, ...scroll, ...touch, pinned };
+  const plan = useAgendaPlan(options, view.selection, available);
+  const scroll = useAgendaScroll(plan, view, scrollRef, pinned, setAvailable);
+  useFar(scrollRef, "[data-ag-day]", plan.days);
+  const state = useAgendaState(plan, view, scrollRef, scroll);
+  return { ...state, ...scroll, ...view, pinned };
 }
 export type CalendarState = ReturnType<typeof useCalendar>;
 
-export function useTripList(options: AgendaOptions) {
+export function useTripList(options: AgendaOptions, view: AgendaView) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const plan = useAgendaPlan(options, 0);
-  const actions = useAgendaActions(plan, scrollRef);
-  const scroll = useTripListScroll(plan, scrollRef);
-  const touch = useTouchDrag(plan, actions, actions, scrollRef);
-  return { ...actions, ...scroll, ...touch };
+  const plan = useAgendaPlan(options, view.selection, 0);
+  const scroll = useTripListScroll(view, scrollRef);
+  useFar(scrollRef, "[data-ag-section]", plan.days);
+  const state = useAgendaState(plan, view, scrollRef, {});
+  return { ...state, ...scroll, ...view };
 }
+export type BoardState = CalendarState | ReturnType<typeof useTripList>;
 
-export type AgendaState = ReturnType<typeof useAgendaActions> & ReturnType<typeof useTouchDrag>;
+export type AgendaState = ReturnType<CalendarState["onDay"]>;

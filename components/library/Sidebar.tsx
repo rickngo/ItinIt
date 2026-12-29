@@ -1,12 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { type AgendaItem, type Journey, journeysFor, savedActivities, type Trip } from "@/lib/model";
 import { AddWindow } from "../adding/AddWindow";
 import { JourneyList } from "../transport/JourneyList";
 import { journeyRow } from "../transport/journeyRows";
 import type { Memory } from "../ui/hooks/memory";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
+import { useFar } from "../ui/hooks/useFar";
+import { useSteady } from "../ui/hooks/useSteady";
 import { SearchField } from "../ui/lists/SearchField";
 import { FilterMenu } from "../ui/lists/FilterMenu";
 import { SidebarHeading } from "../ui/lists/ListHeading";
@@ -137,16 +139,25 @@ export function Sidebar({
         .filter((row) => row.search.toLowerCase().includes(query.trim().toLowerCase()))
         .sort((a, b) => a.order - b.order)
     : [];
+  const rowActions = useSteady({
+    details: actions.details,
+    edit: onEdit,
+    schedule: actions.schedule,
+    toggle: (id: string) => void interest.toggle(id),
+  });
+  const list = useRef<HTMLDivElement>(null);
+  useFar(list, ".library-entry", lists);
   const line = (row: LibraryRow, occurrence?: Occurrence) => (
     <SidebarRow
       key={occurrence?.id ?? row.a.id}
       {...row}
       occurrence={occurrence}
-      actions={actions}
+      actions={rowActions}
       colors={colors}
       disabled={disabled}
-      interest={interest}
-      onEdit={onEdit}
+      people={interest.byActivity.get(row.a.id)}
+      viewer={interest.viewer}
+      waiting={interest.disabled}
     />
   );
   const facets = hotelsOnly
@@ -203,7 +214,7 @@ export function Sidebar({
         create={hotelsOnly ? onAddStay : adding}
       />
       {adding.open && <AddWindow anchor={adding.anchor} onClose={adding.close} />}
-      <div className="idea-list view-list">
+      <div className="idea-list view-list" ref={list}>
         <Fold title="Unplanned" count={unplanned.length} open>
           <div className="activity-submenu-items">{unplanned.map((row) => line(row))}</div>
         </Fold>

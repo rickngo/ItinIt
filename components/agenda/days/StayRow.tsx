@@ -1,11 +1,12 @@
 "use client";
 
+import { memo } from "react";
 import { BedDouble, Plus } from "lucide-react";
 import { stayWord } from "@/lib/accommodation";
 import { CompactItem } from "../cards/CompactItem";
-import type { AgendaState } from "../useAgenda";
+import type { AgendaState, CalendarState } from "../useAgenda";
 
-export function StayCell({ agenda, day }: { agenda: AgendaState; day: string }) {
+export const StayCell = memo(function StayCell({ agenda, day }: { agenda: AgendaState; day: string }) {
   const { allowDrop, canAdd, drop, dropTarget, onAddStay, overnights, showAdd, stays, trip } = agenda;
   const night = overnights.get(day);
   const checkouts = stays.filter((stay) => !stay.comparing && stay.endDate === day);
@@ -71,16 +72,16 @@ export function StayCell({ agenda, day }: { agenda: AgendaState; day: string }) 
       )}
     </div>
   );
-}
+});
 
-export function StayRow({ agenda }: { agenda: AgendaState }) {
+export function StayRow({ agenda }: { agenda: CalendarState }) {
   return (
     <div className="ag-row ag-strip ag-stays">
       <div className="ag-gutter ag-label">
         <BedDouble size={16} role="img" aria-label="Stay" />
       </div>
       {agenda.days.map((day) => (
-        <StayCell key={day} agenda={agenda} day={day} />
+        <StayCell key={day} agenda={agenda.onDay(day)} day={day} />
       ))}
     </div>
   );

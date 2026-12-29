@@ -3,7 +3,7 @@
 import { type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useExpandingCardNames } from "../../ui/marks/ExpandingNames";
 import { PlanMotion } from "../motion/PlanMotion";
-import type { AgendaState } from "../useAgenda";
+import type { BoardState } from "../useAgenda";
 
 type Scroll = {
   followScroll: (box: HTMLElement) => void;
@@ -17,7 +17,7 @@ export function AgendaBoard({
   style,
   children,
 }: {
-  agenda: AgendaState & Scroll;
+  agenda: BoardState & Scroll;
   label: string;
   style?: CSSProperties;
   children: ReactNode;

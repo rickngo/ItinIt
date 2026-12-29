@@ -5,30 +5,81 @@ import { formatTime, minuteTime } from "@/lib/model";
 import { AgendaBoard } from "./days/AgendaBoard";
 import { cardSettings } from "./cards/AgendaCard";
 import { AgendaHeader } from "./controls/AgendaHeader";
-import { initialSettings } from "./controls/AgendaSettings";
+import { type AgendaSettings, initialSettings } from "./controls/AgendaSettings";
 import { AnytimeRow } from "./days/AgendaStrips";
 import { DayColumn } from "./days/DayColumn";
 import { TripList } from "./TripList";
-import type { AgendaOptions, AgendaProps } from "./agendaProps";
+import type { AgendaOptions, AgendaProps, AgendaView } from "./agendaProps";
+import { useSteady } from "../ui/hooks/useSteady";
 import { useCalendar } from "./useAgenda";
 import "./styles/agenda.css";
 import "./styles/phone-agenda.css";
 
+/** Leaves out the clock and the open settings panel, which don’t change how a day looks. */
+const shownSettings = ({
+  anytime,
+  closedWays,
+  days,
+  end,
+  follows,
+  list,
+  phone,
+  start,
+  zoom,
+}: AgendaSettings): AgendaSettings => ({
+  anytime,
+  closedWays,
+  days,
+  end,
+  follows,
+  list,
+  phone,
+  start,
+  zoom,
+});
+
+const defaultCards = cardSettings.parse({});
+
+type Handlers = Pick<AgendaOptions, Extract<keyof AgendaOptions, `on${string}`>>;
+
+const handlersIn = (props: Handlers) =>
+  Object.fromEntries(Object.entries(props).filter(([name]) => name.startsWith("on"))) as Handlers;
+
 export default function Agenda({
   colors = {},
   readOnly = false,
-  saving = false,
   overview = false,
   settings = initialSettings,
-  cards = cardSettings.parse({}),
+  cards = defaultCards,
+  saving,
+  ownEdit,
+  selection,
+  focusDay,
+  editingDay,
+  panelOpen,
+  reveal,
+  onVisibleDay,
   ...props
 }: AgendaProps) {
-  const options = { ...props, colors, readOnly, saving, overview, settings, cards };
-  return settings.phone && settings.list ? <TripList {...options} /> : <Calendar {...options} />;
+  const view = { saving, ownEdit, selection, focusDay, editingDay, panelOpen, reveal, onVisibleDay };
+  const options = {
+    ...props,
+    ...useSteady(handlersIn(props)),
+    colors,
+    readOnly,
+    overview,
+    settings: shownSettings(settings),
+    cards,
+  };
+  return settings.phone && settings.list ? (
+    <TripList options={options} view={view} />
+  ) : (
+    <Calendar options={options} view={view} />
+  );
 }
 
-function Calendar(props: AgendaOptions) {
-  const agenda = useCalendar(props);
+function Calendar({ options, view }: { options: AgendaOptions; view: AgendaView }) {
+  const agenda = useCalendar(options, view);
   const { dayAgenda, hasFlexible, hourHeight, hours, list, settings, widths } = agenda;
   return (
     <AgendaBoard
@@ -56,7 +107,7 @@ function Calendar(props: AgendaOptions) {
             ))}
         </div>
         {dayAgenda.map((layout) => (
-          <DayColumn key={layout.day} agenda={agenda} layout={layout} />
+          <DayColumn key={layout.day} agenda={agenda.onDay(layout.day)} layout={layout} />
         ))}
       </div>
     </AgendaBoard>

@@ -19,6 +19,9 @@ export type OpenSplit = {
   width: number;
 };
 
+export const showsOpen = (opened: OpenSplit | undefined, span: SplitSpan) =>
+  opened?.id === span.split.id && opened.day === span.day;
+
 export function pathItems(trip: Trip, split: Split, path: Path, follows?: string, own?: TravelClock) {
   const during = new Set(trip.visits.filter((v) => timeOverlaps(split.time, v.time)).map((v) => v.id));
   const items = agendaItems(trip, path.travelerIds[0] ?? path.id, follows, own);
@@ -78,7 +81,6 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
     showPath,
     guestPlan: (split: Split) => !onPublicGroup && !overview && shownPath(split) !== ownPath(split),
     opened: selecting ? undefined : opened,
-    isOpen: (span: SplitSpan) => !selecting && opened?.id === span.split.id && opened.day === span.day,
     openSplit,
   };
 }

@@ -1,16 +1,17 @@
 "use client";
 
+import { memo } from "react";
 import { ClockFading } from "lucide-react";
 import { formatDate, type IdeaItem } from "@/lib/model";
 import { CompactItem } from "../cards/CompactItem";
-import type { AgendaState } from "../useAgenda";
+import type { AgendaState, CalendarState } from "../useAgenda";
 
 type CellProps = { agenda: AgendaState; day: string };
 
 export const anytimeIdeas = ({ items }: Pick<AgendaState, "items">, day: string) =>
   items.filter((item): item is IdeaItem => item.kind === "idea" && item.date === day && !item.parentId);
 
-export function AnytimeCell({ agenda, day, open }: CellProps & { open: boolean }) {
+export const AnytimeCell = memo(function AnytimeCell({ agenda, day, open }: CellProps & { open: boolean }) {
   const { allowDrop, drop, dropTarget, onAnytime } = agenda;
   const ideas = anytimeIdeas(agenda, day);
   return (
@@ -38,9 +39,9 @@ export function AnytimeCell({ agenda, day, open }: CellProps & { open: boolean }
       )}
     </div>
   );
-}
+});
 
-export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
+export function AnytimeRow({ agenda }: { agenda: CalendarState }) {
   const { days, onAnytime, settings } = agenda;
   return (
     <div className="ag-row ag-strip ag-anytime">
@@ -54,7 +55,7 @@ export function AnytimeRow({ agenda }: { agenda: AgendaState }) {
         )}
       </div>
       {days.map((day) => (
-        <AnytimeCell key={day} agenda={agenda} day={day} open={settings.anytime} />
+        <AnytimeCell key={day} agenda={agenda.onDay(day)} day={day} open={settings.anytime} />
       ))}
     </div>
   );

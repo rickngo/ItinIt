@@ -9,6 +9,7 @@ import {
   travelClock,
   tripDays,
 } from "@/lib/model";
+import type { Selection } from "../selection/selection";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { dayPlaces } from "./days/DayPlaces";
 import { suggestedTransport } from "./days/suggestedTransport";
@@ -17,9 +18,9 @@ import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
 import { withNewZone, zoneLines } from "./zoneLines";
 
-export function useAgendaPlan(options: AgendaOptions, available: number) {
-  const { now, onAddStay, onEdit, onMove, onResize, readOnly, selection, settings, travelerId, trip } =
-    options;
+export function useAgendaPlan(options: AgendaOptions, selection: Selection | undefined, available: number) {
+  const { now, onAddStay, onEdit, onMove, onResize, readOnly, settings, travelerId, trip } = options;
+  const { active: selecting, handlers, ids } = selection ?? {};
   const labels = useItineraryNames();
   const { follows } = settings;
   const { ownClock } = options;
@@ -27,7 +28,7 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
     () => agendaItems(trip, travelerId, follows, ownClock),
     [trip, travelerId, follows, ownClock],
   );
-  const separate = useSeparatePlans(options, own, selection?.active);
+  const separate = useSeparatePlans(options, own, selecting);
   const { items } = separate;
   const clock = useMemo(
     () => ownClock ?? travelClock(trip, travelerId ?? follows),
@@ -103,13 +104,12 @@ export function useAgendaPlan(options: AgendaOptions, available: number) {
   });
   const hours = Array.from({ length: until - from }, (_, index) => from + index);
   const hasFlexible = items.some((item) => item.kind === "idea" && !item.parentId);
-  const selecting = selection?.active;
   const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
   function pick(id: string): HTMLAttributes<HTMLElement> {
-    if (!selection || readOnly) return {};
+    if (!handlers || readOnly) return {};
     return {
-      "aria-pressed": selecting ? selection.ids.includes(id) : undefined,
-      ...selection.handlers(id, () => {
+      "aria-pressed": selecting ? ids?.includes(id) : undefined,
+      ...handlers(id, () => {
         const source = items.find((i) => i.id === id);
         const rows =
           source?.kind === "stay"

@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { CalendarPlus, ChevronRight, GripVertical } from "lucide-react";
 import { areaLabel, formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
 import { useSidebarDrag } from "../agenda/dragging/useSidebarDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { iconLabel } from "../ui/items";
-import type { ActivityActions } from "./activityActions";
-import { type Interest, InterestButton } from "./ActivityInterest";
+import type { ActivityInterest } from "@/lib/cloud";
+import { InterestButton } from "./ActivityInterest";
 
 export type LibraryRow = {
   a: SavedActivity;
@@ -17,9 +17,16 @@ export type LibraryRow = {
   regionName: string;
 };
 
+export type SidebarActions = {
+  details: (id: string) => void;
+  edit: (id: string) => void;
+  schedule: (activity: SavedActivity) => void;
+  toggle: (id: string) => void;
+};
+
 export type Occurrence = { id: string; day: string };
 
-export function SidebarRow({
+export const SidebarRow = memo(function SidebarRow({
   a,
   regionName,
   stays,
@@ -28,21 +35,23 @@ export function SidebarRow({
   actions,
   colors,
   disabled,
-  interest,
-  onEdit,
+  people,
+  viewer,
+  waiting,
 }: LibraryRow & {
   occurrence?: Occurrence;
-  actions: ActivityActions;
+  actions: SidebarActions;
   colors: Palette;
   disabled: boolean;
-  interest: Interest;
-  onEdit: (id: string) => void;
+  people?: ActivityInterest[];
+  viewer: string;
+  /** An interest is being saved. */
+  waiting: boolean;
 }) {
   const sidebarDrag = useSidebarDrag("activity");
   const [pressed, setPressed] = useState(false);
   const category = iconLabel(a.kind, a.subcategory);
-  const people = interest.byActivity.get(a.id) ?? [];
-  const showInterest = a.kind !== "hotel" && (!!people.length || pressed);
+  const showInterest = a.kind !== "hotel" && (!!people?.length || pressed);
   const stay = stays[0];
   const detail = occurrence
     ? formatDate(occurrence.day, { weekday: "short", month: "short", day: "numeric" })
@@ -59,7 +68,7 @@ export function SidebarRow({
       className="idea-card"
       aria-label={occurrence ? "Edit " + a.name + " · " + detail : undefined}
       onClick={() => {
-        if (occurrence) onEdit(occurrence.id);
+        if (occurrence) actions.edit(occurrence.id);
         else actions.details(a.id);
       }}
       disabled={disabled}
@@ -101,13 +110,13 @@ export function SidebarRow({
         {editButton}
         {showInterest && !occurrence && (
           <InterestButton
-            people={people}
-            viewer={interest.viewer}
+            people={people ?? []}
+            viewer={viewer}
             name={a.name}
-            disabled={disabled || interest.disabled}
+            disabled={disabled || waiting}
             onToggle={() => {
               setPressed(true);
-              void interest.toggle(a.id);
+              actions.toggle(a.id);
             }}
           />
         )}
@@ -124,4 +133,4 @@ export function SidebarRow({
       </div>
     </div>
   );
-}
+});

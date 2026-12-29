@@ -2,6 +2,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, useEffect, u
 import type { Trip } from "@/lib/model";
 import type { GroupAction } from "@/lib/planning";
 import { useEscape } from "../ui/hooks/useListener";
+import { useSteady } from "../ui/hooks/useSteady";
 
 export type Task = GroupAction["kind"] | "edit";
 export type Selection = ReturnType<typeof useSelection>;
@@ -56,8 +57,9 @@ export function useSelection(trip: Trip, start: () => void) {
       setChosen(ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]);
     }
   }
+  const { picked } = useSteady({ picked: pick });
   function handlers(id: string, order: () => string[]) {
-    const click = (event: MouseEvent) => pick(id, event, event.shiftKey ? order() : []);
+    const click = (event: MouseEvent) => picked(id, event, event.shiftKey ? order() : []);
     return {
       onClickCapture: click,
       // On macOS Ctrl-click emits contextmenu with the primary button

@@ -1,15 +1,23 @@
 "use client";
 
+import { memo } from "react";
 import { formatDate, formatTime } from "@/lib/model";
 import { DayAdd } from "./DayAdd";
 import { dayAreas, DayPlaces } from "./DayPlaces";
 import type { AgendaState } from "../useAgenda";
 
-export function DayHead({ agenda, day }: { agenda: AgendaState; day: string }) {
+export const DayHead = memo(function DayHead({
+  agenda,
+  day,
+  working,
+}: {
+  agenda: AgendaState;
+  day: string;
+  working: boolean;
+}) {
   const {
     canEdit,
     dropTarget,
-    focusDay,
     list,
     now,
     onEdit,
@@ -53,7 +61,7 @@ export function DayHead({ agenda, day }: { agenda: AgendaState; day: string }) {
     <div
       className="ag-day-head"
       data-ag-header={day}
-      data-working={focusDay === day}
+      data-working={working}
       {...(list && {
         "data-ag-strip": "idea",
         "data-ag-strip-day": day,
@@ -77,4 +85,4 @@ export function DayHead({ agenda, day }: { agenda: AgendaState; day: string }) {
       )}
     </div>
   );
-}
+});

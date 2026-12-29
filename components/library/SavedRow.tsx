@@ -1,17 +1,17 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import { memo, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { CalendarDays, CalendarPlus, Pencil, Square, SquareCheck } from "lucide-react";
-import type { Trip } from "@/lib/model";
+import type { SavedActivity, Trip } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { iconLabel } from "../ui/items";
-import type { ActivityActions } from "./activityActions";
-import { ActivityField } from "./ActivityFields";
+import type { Selection } from "../selection/selection";
+import { ActivityField, type FieldSource } from "./ActivityFields";
 import { areaPrompts, missingArea } from "./areaPrompt";
-import { type Interest, InterestButton } from "./ActivityInterest";
+import { InterestButton } from "./ActivityInterest";
 import {
   type ActivityGroup,
   type ActivityRow,
@@ -22,80 +22,92 @@ import {
   placementLabel,
 } from "./activityRows";
 import { focusDetails, focusRow } from "./listEffects";
-import { type Field, labels } from "./useActivityEdits";
+import { type ActivityEdits, type Field, labels } from "./useActivityEdits";
 
 export type InlineEdit = { id: string; field: Field; original: string };
 
-export function SavedRow({
+/** Without an activity, `edit` closes the field that is open. */
+export type RowActions = {
+  details: (id: string, visits?: boolean) => void;
+  schedule: (activity: SavedActivity) => void;
+  edit: (activity?: SavedActivity, field?: Field) => void;
+  toggle: (id: string) => void;
+  pick: Selection["pick"];
+  order: () => string[];
+};
+
+export const SavedRow = memo(function SavedRow({
   row,
   trip,
   actions,
   colors,
-  interest,
+  viewer,
   disabled,
+  waiting,
   visible,
   groupedBy,
-  matching,
-  bulkIds,
+  selecting,
+  active,
+  outside,
+  draft,
   editing,
-  setEditing,
+  handlers,
   scroller,
 }: {
   row: ActivityRow;
   trip: Trip;
-  actions: ActivityActions;
+  actions: RowActions;
   colors: Palette;
-  interest: Interest;
+  viewer: string;
   disabled: boolean;
+  /** An interest is being saved. */
+  waiting: boolean;
   visible: Column[];
   groupedBy: ActivityGroup;
-  matching: Set<string>;
-  bulkIds: string[];
-  editing?: InlineEdit;
-  setEditing: (edit?: InlineEdit) => void;
+  selecting: boolean;
+  active: boolean;
+  outside: boolean;
+  draft: ReturnType<ActivityEdits["draft"]>;
+  editing?: InlineEdit & { edits: FieldSource };
+  handlers: Selection["handlers"];
   scroller: RefObject<HTMLDivElement | null>;
 }) {
-  const { edits, selected, details, schedule, group: selection } = actions;
+  const { details, edit, order, pick, schedule } = actions;
   const { a, visits, booked, people } = row;
   const scheduleAction = visits.length ? "Add another visit" : "Schedule";
   const scheduleLabel = (visits.length ? "Add another visit to " : "Schedule ") + a.name;
   const mismatch = booked.some((v) => mismatchedActivity(v, a.id));
-  const active = selection.active ? selection.ids.includes(a.id) : selected === a.id;
   const Check = active ? SquareCheck : Square;
-  const outside = !matching.has(a.id);
-  const editingField = editing?.id === a.id ? editing.field : undefined;
-  function start(field: Field) {
-    setEditing({ id: a.id, field, original: edits.values(a)[field] });
-  }
+  const start = (field: Field) => edit(a, field);
   const missing = missingArea(row.region, row.subRegion);
   function inline(field: Field, value?: string) {
     const area = field === "region" || field === "subRegion";
     const prompt = area ? (field === missing ? areaPrompts[field] : "") : "—";
-    return editingField === field ? (
+    return editing?.field === field ? (
       <span
         className="editing-cell"
         ref={(el) => {
           if (el && !el.contains(document.activeElement))
             el.querySelector<HTMLElement>("input,select")?.focus();
         }}
-        onBlur={() => setEditing(undefined)}
+        onBlur={() => edit()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === "Escape") {
             e.preventDefault();
-            if (e.key === "Escape" && editing && edits.values(a)[field] !== editing.original)
-              edits.change(a, field, editing.original, true);
-            flushSync(() => setEditing(undefined));
+            if (e.key === "Escape" && editing.edits.values(a)[field] !== editing.original)
+              editing.edits.change(a, field, editing.original, true);
+            flushSync(() => edit());
             focusRow(scroller, a.id);
           }
         }}
       >
-        <ActivityField field={field} activity={a} edits={edits} trip={trip} inline />
+        <ActivityField field={field} activity={a} edits={editing.edits} trip={trip} inline />
       </span>
     ) : (
       <button
-        tabIndex={selection.active ? -1 : undefined}
+        tabIndex={selecting ? -1 : undefined}
         className="inline-value"
-        disabled={field === "subRegion" && !edits.values(a).region}
+        disabled={field === "subRegion" && !(draft?.changes.region ?? a.region)}
         aria-label={"Edit " + labels[field].toLowerCase() + " for " + a.name}
         aria-description={value || "Empty"}
         data-prompt={(area && !value) || undefined}
@@ -108,7 +120,7 @@ export function SavedRow({
   const cells: Record<Column, ReactNode> = {
     name: (
       <div className="activity-name">
-        {editingField === "title" ? (
+        {editing?.field === "title" ? (
           inline("title", a.name)
         ) : (
           <>
@@ -117,10 +129,10 @@ export function SavedRow({
               aria-pressed={active}
               onClick={() => details(a.id)}
               onKeyDown={(e) => {
-                if (selection.active || e.shiftKey || e.ctrlKey || e.metaKey) {
+                if (selecting || e.shiftKey || e.ctrlKey || e.metaKey) {
                   if (e.key === " " || e.key === "Enter") {
                     e.preventDefault();
-                    selection.pick(a.id, e, bulkIds);
+                    pick(a.id, e, order());
                     return;
                   }
                   if (e.key === "F2") return;
@@ -140,16 +152,16 @@ export function SavedRow({
                 const target = buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
                 target?.focus();
                 const next = target?.closest<HTMLElement>("[data-activity]")?.dataset.activity;
-                if (next && !selection.active) details(next);
+                if (next && !selecting) details(next);
               }}
             >
               <span
-                className={"category-icon library-swatch" + (selection.active ? " group-check" : "")}
+                className={"category-icon library-swatch" + (selecting ? " group-check" : "")}
                 role="img"
                 aria-label={iconLabel(a.kind, a.subcategory)}
                 style={colorStyle(categoryColor(a.kind, colors))}
               >
-                {selection.active ? (
+                {selecting ? (
                   <Check size={18} />
                 ) : (
                   <ItemIcon kind={a.kind} subcategory={a.subcategory} size={16} />
@@ -158,7 +170,7 @@ export function SavedRow({
               <span>
                 <strong>{a.name}</strong>
                 {outside && <small>Outside current filters</small>}
-                {edits.draft(a.id)?.error && <small className="activity-error">Not saved</small>}
+                {draft?.error && <small className="activity-error">Not saved</small>}
               </span>
             </button>
             <button
@@ -189,10 +201,10 @@ export function SavedRow({
     interest: (
       <InterestButton
         people={people}
-        viewer={interest.viewer}
+        viewer={viewer}
         name={a.name}
-        disabled={disabled || interest.disabled}
-        onToggle={() => void interest.toggle(a.id)}
+        disabled={disabled || waiting}
+        onToggle={() => actions.toggle(a.id)}
       />
     ),
     status: (
@@ -223,15 +235,15 @@ export function SavedRow({
       className="activity-row library-entry"
       data-activity={a.id}
       data-selected={active}
-      data-selecting={selection.active}
-      {...(!disabled ? selection.handlers(a.id, () => bulkIds) : {})}
+      data-selecting={selecting}
+      {...(!disabled ? handlers(a.id, order) : {})}
       onClick={(e) => {
         if (!(e.target as Element).closest("button,input,select,.editing-cell,.interest-tooltip"))
           details(a.id);
       }}
     >
       {visible.map((k) => (
-        <div key={k} inert={selection.active && k !== "name"} className={"cell activity-col-" + k}>
+        <div key={k} inert={selecting && k !== "name"} className={"cell activity-col-" + k}>
           {cells[k]}
         </div>
       ))}
@@ -249,4 +261,4 @@ export function SavedRow({
       </button>
     </div>
   );
-}
+});

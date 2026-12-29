@@ -2,30 +2,18 @@ import { type MouseEvent, type RefObject, useEffectEvent, useLayoutEffect, useRe
 import { onPhone, readableDays, timeGutter } from "../../planner/layout/workspaceLayout";
 import { dayHeaders, dayVisible, nearestDay, panelCover } from "./agendaViewport";
 import { watchSize } from "../../ui/hooks/useResize";
+import type { AgendaView } from "../agendaProps";
 import type { AgendaPlan } from "../useAgendaPlan";
 
 export function useAgendaScroll(
   plan: AgendaPlan,
+  { editingDay, focusDay, onVisibleDay, panelOpen, reveal }: AgendaView,
   scrollRef: RefObject<HTMLDivElement | null>,
   pinned: RefObject<HTMLDivElement | null>,
   setAvailable: (height: number) => void,
 ) {
-  const {
-    days,
-    editingDay,
-    focusDay,
-    hasFlexible,
-    hourHeight,
-    list,
-    onEdit,
-    onVisibleDay,
-    overview,
-    panelOpen,
-    reveal,
-    settings,
-    travelerId,
-    workspaceAgenda,
-  } = plan;
+  const { days, hasFlexible, hourHeight, list, onEdit, overview, settings, travelerId, workspaceAgenda } =
+    plan;
   const [scrollLimits, setScrollLimits] = useState({
     left: false,
     right: false,

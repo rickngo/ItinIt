@@ -1,7 +1,7 @@
 "use client";
 
 import { clockLabel } from "@/lib/model";
-import { type CSSProperties, Fragment, type PointerEvent, useState } from "react";
+import { type CSSProperties, Fragment, memo, type PointerEvent, useState } from "react";
 import { AddWay } from "./AddWay";
 import { DayGap } from "./DayGap";
 import { ZoneLine } from "./ZoneLine";
@@ -13,6 +13,7 @@ import { SplitList } from "../separatePlans/SplitList";
 import { VisitCard } from "../cards/VisitCard";
 import { dayGaps, during, isParent, isVisit, type Positioned, type SplitSpan } from "../agendaLayout";
 import { readOnlyPlan } from "../readOnlyPlan";
+import { showsOpen } from "../separatePlans/useSeparatePlans";
 import type { AgendaState } from "../useAgenda";
 import type { AgendaPlan } from "../useAgendaPlan";
 
@@ -24,7 +25,7 @@ function plansUnder({ target, pointerType }: PointerEvent) {
   return gap && gap.clientHeight >= wordsAndLine ? gap.dataset.split : undefined;
 }
 
-export function DayColumn({
+export const DayColumn = memo(function DayColumn({
   agenda,
   layout,
 }: {
@@ -44,7 +45,6 @@ export function DayColumn({
     guestPlan,
     guests,
     hourHeight,
-    isOpen,
     lifted,
     list,
     now,
@@ -104,7 +104,7 @@ export function DayColumn({
     const key = "item" in row ? row.item.id + (row.legSegment ?? "") : "gap" + row.start;
     const period = periods.find((w) => during(row, w));
     const raisedShare = opened?.side === "over" && period ? 1 / period.split.paths.length : 1;
-    const span: typeof row = !list && period && isOpen(period) ? { ...row, raisedShare } : row;
+    const span: typeof row = !list && period && showsOpen(opened, period) ? { ...row, raisedShare } : row;
     const own = "item" in row && guests.has(row.item.id) ? reading : agenda;
     const shown =
       "item" in row && period && period.split.id === lifted ? { ...own, lifted: row.item.id } : own;
@@ -122,7 +122,7 @@ export function DayColumn({
             day={day}
             gap={span}
             split={period}
-            raised={!!period && !list && isOpen(period)}
+            raised={!!period && !list && showsOpen(opened, period)}
           />
         )}
       </Fragment>
@@ -232,4 +232,4 @@ export function DayColumn({
       )}
     </div>
   );
-}
+});

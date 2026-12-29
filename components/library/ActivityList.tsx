@@ -8,7 +8,9 @@ import { selectionWithin } from "../selection/selection";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import type { Memory } from "../ui/hooks/memory";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
+import { useFar } from "../ui/hooks/useFar";
 import { useInView } from "../ui/hooks/useInView";
+import { useSteady } from "../ui/hooks/useSteady";
 import { ListHeading } from "../ui/lists/ListHeading";
 import type { Palette } from "../ui/marks/CategoryColors";
 import type { ActivityActions } from "./activityActions";
@@ -19,7 +21,7 @@ import { ActivityToolbar } from "./ActivityToolbar";
 import { ColumnGrip } from "./ColumnGrip";
 import { type LibraryMemory, type LibraryView, useLibraryView } from "./libraryMemory";
 import { useTopAfter } from "./listEffects";
-import { type InlineEdit, SavedRow } from "./SavedRow";
+import { type InlineEdit, type RowActions, SavedRow } from "./SavedRow";
 import { type ActivityColumns, useActivityColumns } from "./useActivityColumns";
 import { useActivityGroups } from "./useActivityGroups";
 
@@ -92,21 +94,34 @@ export function ActivityList({
   );
   useTopAfter(scroller, query, activities.filters, recent[0]);
   const selection = selectionWithin(actions.group, order);
+  const { edits, selected, group } = actions;
+  const rowActions: RowActions = useSteady({
+    details: actions.details,
+    schedule: actions.schedule,
+    edit: (a, field) => setEditing(a && field && { id: a.id, field, original: edits.values(a)[field] }),
+    toggle: (id) => void interest.toggle(id),
+    pick: group.pick,
+    order: () => bulkIds,
+  });
+  useFar(scroller, ".activity-row", groups);
   const line = (row: ActivityRow) => (
     <SavedRow
       key={row.a.id}
       row={row}
       trip={trip}
-      actions={{ ...actions, group: selection }}
+      actions={rowActions}
       colors={colors}
-      interest={interest}
+      viewer={viewer}
       disabled={disabled}
+      waiting={interest.disabled}
       visible={columns.visible}
       groupedBy={field}
-      matching={matching}
-      bulkIds={bulkIds}
-      editing={editing}
-      setEditing={setEditing}
+      selecting={selection.active}
+      active={selection.active ? selection.ids.includes(row.a.id) : selected === row.a.id}
+      outside={!matching.has(row.a.id)}
+      draft={edits.draft(row.a.id)}
+      editing={editing?.id === row.a.id ? { ...editing, edits } : undefined}
+      handlers={group.handlers}
       scroller={scroller}
     />
   );

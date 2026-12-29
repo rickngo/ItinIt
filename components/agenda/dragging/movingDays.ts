@@ -1,0 +1,54 @@
+import type { AgendaPlan } from "../useAgendaPlan";
+import type { OpenSplit } from "../separatePlans/useSeparatePlans";
+import type { DropTarget } from "./useAgendaDrag";
+import type { AgendaResize } from "./useAgendaResize";
+import type { usePlacementFeedback } from "./usePlacementFeedback";
+
+/** What changes while something is dragged, resized, held or open. */
+export type Moving = {
+  dropTarget: DropTarget | null;
+  preview: AgendaResize["preview"];
+  feedback: ReturnType<typeof usePlacementFeedback>["feedback"];
+  openRegion: string | null;
+  lifted?: string;
+  held?: string;
+  opened?: OpenSplit;
+  now?: AgendaPlan["now"];
+  today?: number;
+};
+
+export const still: Moving = {
+  dropTarget: null,
+  preview: null,
+  feedback: undefined,
+  openRegion: null,
+  lifted: undefined,
+  held: undefined,
+  opened: undefined,
+  now: undefined,
+  today: undefined,
+};
+
+/** Says whether a day shows something that moves, is held or is open, or the current time. */
+export function useMovingDays({ dayAgenda, items }: AgendaPlan, moving: Moving) {
+  const { dropTarget, held, lifted, now, openRegion, opened, preview } = moving;
+  const ids = new Set([dropTarget?.sourceId, preview?.id, openRegion, lifted, held, opened?.id]);
+  const days = new Set([dropTarget?.day, now?.day]);
+  for (const item of items) {
+    if (!ids.has(item.id)) continue;
+    days.add(item.date);
+    if (item.kind === "stay")
+      for (const { day } of dayAgenda) if (day >= item.date && day <= item.endDate) days.add(day);
+  }
+  for (const { day, regions, visible, windows } of dayAgenda) {
+    const parents = [...regions.values()];
+    if (
+      (dropTarget && parents.length) ||
+      visible.some((span) => ids.has(span.item.id)) ||
+      windows.some((period) => ids.has(period.split.id)) ||
+      parents.some((parent) => parent.visits.some((span) => ids.has(span.item.id)))
+    )
+      days.add(day);
+  }
+  return (day: string) => days.has(day);
+}

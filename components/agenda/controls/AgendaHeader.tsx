@@ -38,7 +38,7 @@ export function AgendaHeader({ agenda }: { agenda: CalendarState }) {
       <div className="ag-row ag-head">
         <div className="ag-gutter ag-pager">{!agenda.settings.phone && <DayButtons agenda={agenda} />}</div>
         {days.map((day) => (
-          <DayHead key={day} agenda={agenda} day={day} />
+          <DayHead key={day} agenda={agenda.onDay(day)} day={day} working={agenda.focusDay === day} />
         ))}
       </div>
       <StayRow agenda={agenda} />

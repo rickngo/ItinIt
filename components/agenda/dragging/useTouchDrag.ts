@@ -42,7 +42,16 @@ type Grab = {
 
 export function useTouchDrag(
   plan: AgendaPlan,
-  { aim, landing, isHotel, canLand, canStart, place, start: startDraft, timeAtY }: AgendaDrag,
+  {
+    aim,
+    landing,
+    isHotel,
+    canLand,
+    canStart,
+    place,
+    start: startDraft,
+    timeAtY,
+  }: Omit<AgendaDrag, "dropTarget">,
   { resizeRef }: AgendaResize,
   scrollRef: RefObject<HTMLDivElement | null>,
   page?: (direction: number) => void,

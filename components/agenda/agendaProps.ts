@@ -7,17 +7,23 @@ import type { DraftKind } from "./agendaDrag";
 import type { WayThereOrBack } from "./days/suggestedTransport";
 import type { OwnEdit } from "./motion/changedPlans";
 
-export type AgendaProps = {
-  selection?: Selection;
-  trip: Trip;
+/** What the board shows or scrolls to. The days themselves don’t depend on it. */
+export type AgendaView = {
   ownEdit?: OwnEdit;
-  colors?: Palette;
-  readOnly?: boolean;
+  selection?: Selection;
   saving?: boolean;
-  overview?: boolean;
   focusDay?: string;
   editingDay?: string;
   panelOpen?: boolean;
+  reveal?: { day: string; item?: string; region?: string };
+  onVisibleDay?: (day: string) => void;
+};
+
+export type AgendaProps = AgendaView & {
+  trip: Trip;
+  colors?: Palette;
+  readOnly?: boolean;
+  overview?: boolean;
   settings?: AgendaSettings;
   cards?: CardSettings;
   interest?: Map<string, { name: string }[]>;
@@ -25,8 +31,6 @@ export type AgendaProps = {
   onAnytime?: () => void;
   onTransport?: (day: string, time: string, from: string, to: string) => void;
   workspaceAgenda?: boolean;
-  reveal?: { day: string; item?: string; region?: string };
-  onVisibleDay?: (day: string) => void;
   travelerId?: string;
   ownClock?: TravelClock;
   onEdit?: (id: string, day?: string) => void;
@@ -46,5 +50,5 @@ export type AgendaProps = {
   onMoveSplit?: (id: string, day: string, time: string) => void;
 };
 
-export type AgendaOptions = AgendaProps &
-  Required<Pick<AgendaProps, "colors" | "readOnly" | "saving" | "overview" | "settings" | "cards">>;
+export type AgendaOptions = Omit<AgendaProps, keyof AgendaView> &
+  Required<Pick<AgendaProps, "colors" | "readOnly" | "overview" | "settings" | "cards">>;

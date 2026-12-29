@@ -1,11 +1,13 @@
 import { type RefObject, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { watchSize } from "../../ui/hooks/useResize";
-import type { AgendaPlan } from "../useAgendaPlan";
+import type { AgendaView } from "../agendaProps";
 
 const sections = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>("[data-ag-section]")];
 
-export function useTripListScroll(plan: AgendaPlan, scrollRef: RefObject<HTMLDivElement | null>) {
-  const { focusDay, onVisibleDay, reveal } = plan;
+export function useTripListScroll(
+  { focusDay, onVisibleDay, reveal }: AgendaView,
+  scrollRef: RefObject<HTMLDivElement | null>,
+) {
   const gliding = useRef<number>(undefined);
 
   function glide(box: HTMLElement, top: number, smooth: boolean) {

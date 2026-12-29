@@ -151,3 +151,14 @@ button:disabled {
 .icon:not(:disabled):hover {
   background: var(--selected);
 }
+
+/* Skips drawing what useFar marks as more than a screen away. */
+[data-ag-section] {
+  contain-intrinsic-size: auto 600px;
+}
+.library-entry {
+  contain-intrinsic-size: auto 60px;
+}
+[data-far] {
+  content-visibility: auto;
+}

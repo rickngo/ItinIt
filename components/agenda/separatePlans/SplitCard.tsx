@@ -9,7 +9,7 @@ import { type SplitSpan, splitEdge } from "../agendaLayout";
 import { panelCover } from "../scrolling/agendaViewport";
 import type { AgendaState } from "../useAgenda";
 import { useLiftScroll } from "../dragging/useLiftScroll";
-import type { OpenSplit } from "./useSeparatePlans";
+import { type OpenSplit, showsOpen } from "./useSeparatePlans";
 import { useEscape, useListener } from "../../ui/hooks/useListener";
 
 const narrowestPlan = 130 + splitEdge;
@@ -41,14 +41,14 @@ export function SplitCard({
   aimed: boolean;
   topMinute: number;
 }) {
-  const { from, hourHeight, isOpen, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
+  const { from, hourHeight, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
   const { canResize, dragProps, held, lifted } = agenda;
   const { overview, pick, readOnly, selecting, settings, shownPath, showPath } = agenda;
   const { split, start, day, last } = span;
   const card = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLDivElement>(null);
-  const open = isOpen(span);
+  const open = showsOpen(opened, span);
   const { start: top, end } = shownHours(agenda, span);
   const height = ((end - top) / 60) * hourHeight;
   const drag = span.offset ? {} : dragProps(split);

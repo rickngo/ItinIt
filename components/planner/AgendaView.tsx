@@ -131,7 +131,7 @@ export function AgendaView({
               workspaceAgenda
               trip={trip}
               ownEdit={ownEdit}
-              selection={tab === "agenda" && !agenda.review ? group : undefined}
+              selection={agenda.review || (group.active && tab !== "agenda") ? undefined : group}
               readOnly={agenda.review}
               saving={busy}
               settings={agenda}
