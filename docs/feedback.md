@@ -11,9 +11,9 @@ Read only when Rick asks. That covers reading and settling reports on the site t
 ## Find what is open
 
 ```sql
-select f.id, f.status, f.sent_at, coalesce(nullif(n.preferred_name, ''), n.first_name) as sender,
+select f.id, f.status, f.sent_at, itinit_private.person(f.account_id)->>'name' as sender,
   f.section, f.trip_id, f.app_version, f.browser, f.message, f.comment, f.screenshot is not null as has_picture
-from itinit_private.feedback f left join itinit_private.account_names n using (account_id)
+from itinit_private.feedback f
 where f.status in ('new', 'planned') order by f.sent_at;
 ```
 
