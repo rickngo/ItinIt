@@ -1,17 +1,17 @@
 "use client";
 
-import { fitsSplit, periodLabel, samePeople, type Split, type TimedVisit } from "@/lib/model";
+import { fitsSeparatePlans, periodLabel, samePeople, type SeparatePlans, type TimedVisit } from "@/lib/model";
 import { changeAttendance, isQuickItem, removePlan } from "@/lib/planning";
-import { People, PlanDialog } from "./SplitParts";
-import type { SplitFormState } from "./useSplitForm";
+import { People, PlanDialog } from "./SeparatePlansParts";
+import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 
 export function AttendanceDialog({
   form,
   initial,
   visit,
 }: {
-  form: SplitFormState;
-  initial: Split;
+  form: SeparatePlansFormState;
+  initial: SeparatePlans;
   visit: TimedVisit;
 }) {
   const { attending, current, fill, label, names, people, saving, selfId, trip, viewer } = form;
@@ -58,7 +58,7 @@ export function AttendanceDialog({
         </>
       )}
       {booked && <small>Your booking won’t change.</small>}
-      {!fitsSplit(initial.time, visit.time) && (
+      {!fitsSeparatePlans(initial.time, visit.time) && (
         <small>This visit crosses separate plans. Your choice applies to the entire visit.</small>
       )}
       {!copy && attending.length > 1 && !samePeople(attending, selected) && (
@@ -84,7 +84,7 @@ export function AttendanceDialog({
   );
 }
 
-export function EndPlans({ form, initial }: { form: SplitFormState; initial: Split }) {
+export function EndPlans({ form, initial }: { form: SeparatePlansFormState; initial: SeparatePlans }) {
   const { fill, label, saving, trip } = form;
   const { unschedule } = form.draft;
   const separate = initial.paths.slice(1);

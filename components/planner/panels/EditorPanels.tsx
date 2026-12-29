@@ -3,7 +3,7 @@
 import { DraftNotice } from "../drafts/DraftNotice";
 import { PausedDrafts } from "../drafts/PausedDrafts";
 import type { Planner } from "../usePlanner";
-import { NewJourneyPanel } from "./NewJourneyPanel";
+import { NewTransportPanel } from "./NewTransportPanel";
 import { NewSavedPanel } from "./NewSavedPanel";
 import { NewStayPanel } from "./NewStayPanel";
 import { NewVisitPanel } from "./NewVisitPanel";
@@ -26,9 +26,9 @@ function EditorPanel({
 }: Omit<Props, "drafts"> & { editor: VisitEditor }) {
   const { category, date } = editor.initial;
   const shared = { view, panels, saves, changes, editor };
-  if (category === "transport") return <NewJourneyPanel {...shared} />;
+  if (category === "transport") return <NewTransportPanel {...shared} />;
   if (!date) return <NewSavedPanel {...shared} library={library} />;
-  if (category === "hotel") return <NewStayPanel {...shared} library={library} />;
+  if (category === "stay") return <NewStayPanel {...shared} library={library} />;
   return <NewVisitPanel {...shared} library={library} openers={openers} interest={interest} />;
 }
 

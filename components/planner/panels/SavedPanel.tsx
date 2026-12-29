@@ -3,7 +3,7 @@
 import type { SavedActivity } from "@/lib/model";
 import { deleteEntry } from "@/lib/planning";
 import ActivityPanel from "../../library/ActivityPanel";
-import { HotelPanel } from "../../library/HotelPanel";
+import { PlaceToStayPanel } from "../../library/PlaceToStayPanel";
 import { MarksSaved, PanelStatus } from "../saving/SaveState";
 import type { Planner } from "../usePlanner";
 import type { DetailsTarget } from "./useVisitPanels";
@@ -52,7 +52,7 @@ export function SavedPanel({
   return (
     <aside className="activity-panel" aria-label={activity.name}>
       <MarksSaved status={status.panel}>
-        {activity.kind === "hotel" ? <HotelPanel {...props} /> : <ActivityPanel {...props} />}
+        {activity.kind === "stay" ? <PlaceToStayPanel {...props} /> : <ActivityPanel {...props} />}
       </MarksSaved>
     </aside>
   );

@@ -1,20 +1,20 @@
 import { type ReactNode, useMemo } from "react";
 import { Clock3 } from "lucide-react";
-import { type Journey, journeysFor, type Trip } from "@/lib/model";
+import { type Transport, transportFor, type Trip } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { SearchField } from "../ui/lists/SearchField";
 import { ListHeading, SidebarHeading } from "../ui/lists/ListHeading";
 import { type Memory, useMemory } from "../ui/hooks/memory";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { startDraftDrag } from "../agenda/agendaDrag";
-import { JourneyList } from "./JourneyList";
-import { journeyRow, type JourneyRow, journeyZones } from "./journeyRows";
+import { TransportItems } from "./TransportItems";
+import { transportRow, type TransportRow, transportZones } from "./transportRows";
 
-function JourneySummary({ rows }: { rows: JourneyRow[] }) {
+function TransportSummary({ rows }: { rows: TransportRow[] }) {
   const booked = rows.filter((row) => row.status === "Booked").length;
   const planned = rows.filter((row) => row.status === "Planned").length;
   const partial = rows.length - booked - planned;
-  const zones = journeyZones(rows);
+  const zones = transportZones(rows);
   return (
     <div className="departure-summary">
       <span>
@@ -39,16 +39,16 @@ type Props = {
   disabled: boolean;
   selected?: string;
   onAdd: () => void;
-  onOpen: (journey: Journey) => void;
+  onOpen: (transport: Transport) => void;
   searches: Memory<{ query: string }>;
 };
 
-function useJourneys({ trip, person, searches }: Props) {
+function useTransport({ trip, person, searches }: Props) {
   const [{ query }, remember] = useMemory(searches, trip.id, noSearch);
   const rows = useMemo(
     () =>
-      journeysFor(trip, person)
-        .map((j) => journeyRow(trip, j))
+      transportFor(trip, person)
+        .map((j) => transportRow(trip, j))
         .sort((a, b) => a.order - b.order),
     [trip, person],
   );
@@ -72,9 +72,9 @@ const Nothing = ({ query }: { query: string }) => (
 
 export function TransportList({ profiles, ...props }: Props & { profiles: ReactNode }) {
   const { colors, disabled, onOpen, selected } = props;
-  const { query, search, visible } = useJourneys(props);
+  const { query, search, visible } = useTransport(props);
   return (
-    <section className="ideas journeys full" style={colorStyle(categoryColor("transport", colors))}>
+    <section className="ideas transport-list full" style={colorStyle(categoryColor("transport", colors))}>
       <ListHeading {...heading(props)}>{profiles}</ListHeading>
       <div className="list-tools">
         <SearchField
@@ -84,17 +84,17 @@ export function TransportList({ profiles, ...props }: Props & { profiles: ReactN
           search={search}
         />
       </div>
-      {visible.length ? <JourneySummary rows={visible} /> : <Nothing query={query} />}
-      <JourneyList rows={visible} full selected={selected} disabled={disabled} onOpen={onOpen} />
+      {visible.length ? <TransportSummary rows={visible} /> : <Nothing query={query} />}
+      <TransportItems rows={visible} full selected={selected} disabled={disabled} onOpen={onOpen} />
     </section>
   );
 }
 
 export function TransportSidebar({ typePicker, ...props }: Props & { typePicker: ReactNode }) {
   const { colors, disabled, onOpen, selected } = props;
-  const { query, search, visible } = useJourneys(props);
+  const { query, search, visible } = useTransport(props);
   return (
-    <section className="ideas journeys" style={colorStyle(categoryColor("transport", colors))}>
+    <section className="ideas transport-list" style={colorStyle(categoryColor("transport", colors))}>
       <SidebarHeading
         {...heading(props)}
         search={<SearchField label="Search transport" query={query} search={search} />}
@@ -102,7 +102,7 @@ export function TransportSidebar({ typePicker, ...props }: Props & { typePicker:
         onDragStart={(event) => startDraftDrag(event, "transport")}
       />
       {!visible.length && <Nothing query={query} />}
-      <JourneyList rows={visible} selected={selected} disabled={disabled} onOpen={onOpen} />
+      <TransportItems rows={visible} selected={selected} disabled={disabled} onOpen={onOpen} />
     </section>
   );
 }

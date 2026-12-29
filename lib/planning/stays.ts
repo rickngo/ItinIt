@@ -1,31 +1,24 @@
-import { datesOf } from "../accommodation";
-import {
-  type HotelStay,
-  newRow,
-  type NightOverride,
-  type ItemDraft,
-  type Trip,
-  validateTrip,
-} from "../model";
+import { datesOf } from "../stays";
+import { type Stay, newRow, type NightOverride, type ItemDraft, type Trip, validateTrip } from "../model";
 import { activityFields } from "./records";
 
-export function preserveReservations(before: HotelStay, after: HotelStay) {
+export function preserveReservations(before: Stay, after: Stay) {
   for (const booking of after.bookings) {
     const old = before.bookings.find((b) => b.activityId === booking.activityId);
     booking.reserved = old?.reserved ?? datesOf(old ? before : after);
   }
 }
 
-export function saveStay(trip: Trip, stay: HotelStay, additions: ItemDraft[] = []) {
+export function saveStay(trip: Trip, stay: Stay, additions: ItemDraft[] = []) {
   const next = structuredClone(trip);
   const row = structuredClone(stay);
   const original = next.stays.find((s) => s.id === row.id);
   preserveReservations(original ?? row, row);
   if (original) next.stays[next.stays.indexOf(original)] = row;
   else next.stays.push(row);
-  for (const hotel of additions) {
-    if (!hotel.title.trim()) throw Error("Enter the hotel’s name or choose a saved one.");
-    next.activities.push({ ...newRow(next, hotel.id), ...activityFields(next, hotel) });
+  for (const placeToStay of additions) {
+    if (!placeToStay.title.trim()) throw Error("Enter a place to stay or choose a saved one.");
+    next.activities.push({ ...newRow(next, placeToStay.id), ...activityFields(next, placeToStay) });
   }
   validateTrip(next);
   return next;

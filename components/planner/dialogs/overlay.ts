@@ -1,11 +1,11 @@
 import type { Trip } from "@/lib/model";
 import type { TravelerView } from "../../travelers/TravelerDialog";
-import type { PlanMode } from "../../travelers/splitDraft";
+import type { PlanMode } from "../../travelers/separatePlansDraft";
 
 export type Overlay =
   | {
-      kind: "split";
-      splitId?: string;
+      kind: "separatePlans";
+      separatePlansId?: string;
       mode?: PlanMode;
       fromVisit?: string;
       slot?: { day: string; time: string };

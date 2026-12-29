@@ -3,8 +3,8 @@
 import { useState } from "react";
 import type { Trip } from "@/lib/model";
 import type { LegCheck } from "../../transport/inspectLegs";
-import type { LegDraft } from "../../transport/journeyDraft";
-import { serviceLabels } from "../../transport/JourneyWindows";
+import type { LegDraft } from "../../transport/transportDraft";
+import { serviceLabels } from "../../transport/TransportWindows";
 import { ZoneFields } from "../../transport/LegFields";
 import { TransportKinds } from "../TransportKinds";
 import { TransportRoute } from "../TransportRoute";

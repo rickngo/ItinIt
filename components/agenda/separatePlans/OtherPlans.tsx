@@ -3,9 +3,9 @@
 import { type ReactNode, useMemo } from "react";
 import { isTimed } from "@/lib/model";
 import { ParentCard } from "../cards/ParentCard";
-import { planNames, SplitPeople } from "./SplitParts";
+import { planNames, SeparatePlansPeople } from "./SeparatePlansParts";
 import { VisitCard } from "../cards/VisitCard";
-import { during, isParent, isVisit, type SplitSpan, transportSpans } from "../agendaLayout";
+import { during, isParent, isVisit, type SeparatePlansSpan, transportSpans } from "../agendaLayout";
 import { readOnlyPlan } from "../readOnlyPlan";
 import type { AgendaState } from "../useAgenda";
 import { pathItems } from "./useSeparatePlans";
@@ -18,36 +18,36 @@ export function OtherPlans({
   children,
 }: {
   agenda: AgendaState;
-  span: SplitSpan;
+  span: SeparatePlansSpan;
   topMinute: number;
   initialsThatFit: number;
   children: ReactNode;
 }) {
   const { from, hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
-  const { split, day } = span;
-  const current = shownPath(split);
+  const { separatePlans, day } = span;
+  const current = shownPath(separatePlans);
   const plans = useMemo(
     () =>
-      split.paths
+      separatePlans.paths
         .filter((path) => path !== current)
         .map((path) => {
-          const spans = pathItems(trip, split, path, settings.follows, ownClock)
+          const spans = pathItems(trip, separatePlans, path, settings.follows, ownClock)
             .filter(isTimed)
             .flatMap(transportSpans);
           const { visible, regions } = layoutDay(day, spans, []);
           return { path, regions, rows: visible.filter((row) => during(row, span)) };
         }),
-    [split, current, trip, settings.follows, ownClock, layoutDay, day, span],
+    [separatePlans, current, trip, settings.follows, ownClock, layoutDay, day, span],
   );
   const reading = readOnlyPlan(agenda);
   return (
-    <div className="ag-split-others">
+    <div className="ag-separate-plans-others">
       {plans.map(({ path, regions, rows }) => (
         <section key={path.id} aria-label={planNames(agenda, path)}>
-          <div className="ag-split-edge" data-hint={planNames(agenda, path)}>
-            <SplitPeople agenda={agenda} path={path} initialsThatFit={initialsThatFit} />
+          <div className="ag-separate-plans-edge" data-hint={planNames(agenda, path)}>
+            <SeparatePlansPeople agenda={agenda} path={path} initialsThatFit={initialsThatFit} />
           </div>
-          <div className="ag-split-plan">
+          <div className="ag-separate-plans-plan">
             {!rows.length && <p className="shelf-caption">Nothing planned</p>}
             <div style={{ top: -(topMinute / 60 - from) * hourHeight }}>
               {rows.map((row) => {

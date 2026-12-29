@@ -9,7 +9,7 @@ export const TrainPlus = createLucideIcon("train-plus", [
   ["path", { d: "M19 16v6", key: "plus-down" }],
 ]);
 
-export const SplitDown = createLucideIcon("split-down", [
+export const SeparatePlansIcon = createLucideIcon("separate-plans-down", [
   ["path", { d: "M8 21H3v-5", key: "left-head" }],
   ["path", { d: "M16 21h5v-5", key: "right-head" }],
   ["path", { d: "M12 2v8.3a4 4 0 0 0 1.172 2.872L21 21", key: "stem" }],

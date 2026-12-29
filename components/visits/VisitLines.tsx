@@ -14,13 +14,13 @@ import {
 } from "lucide-react";
 import {
   endpointLabel,
-  fitsSplit,
+  fitsSeparatePlans,
   type ItemDraft,
   pathFor,
   type PlacedActivity,
   timeOverlaps,
   travelerNames,
-  type Split,
+  type SeparatePlans,
   type Trip,
   type VisitItem,
 } from "@/lib/model";
@@ -30,7 +30,7 @@ import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { DetailAction, DetailLine, type OpenWindow, RemoveLine } from "../ui/windows/DetailLine";
 import { NotesLine } from "../ui/windows/NotesLine";
-import { SplitDown } from "../ui/marks/toolIcons";
+import { SeparatePlansIcon } from "../ui/marks/toolIcons";
 import { InsideList } from "./InsideList";
 import { AddOptionWindow, OptionLines, OptionList } from "./OptionLines";
 import { AttendingWindow, ParentWindow } from "./PlaceWindows";
@@ -69,7 +69,7 @@ export type VisitLinesProps = {
 function separation(trip: Trip, { holds, id, parentId }: ItemDraft, travelerId: string) {
   const time = trip.visits.find((visit) => visit.id === id)?.time;
   if (!time || parentId) return { apart: false };
-  const period = trip.splits.find((split) => timeOverlaps(split.time, time));
+  const period = trip.separatePlans.find((separatePlans) => timeOverlaps(separatePlans.time, time));
   const path = period && pathFor(period, travelerId);
   return { period, apart: !holds && (!period || (!!path && path.travelerIds.length > 1)) };
 }
@@ -199,7 +199,7 @@ function AttendingLine({
   separate,
   trip,
   window,
-}: LineProps & { period: Split; separate: NonNullable<VisitLinesProps["separate"]> }) {
+}: LineProps & { period: SeparatePlans; separate: NonNullable<VisitLinesProps["separate"]> }) {
   const names = useItineraryNames();
   const planned = trip.visits.find((visit) => visit.id === item.id)!.time;
   return (
@@ -212,7 +212,7 @@ function AttendingLine({
           : "Everyone"
       }
       text="Attending"
-      warning={!item.holds && !fitsSplit(period.time, planned) ? "Crosses separate plans" : undefined}
+      warning={!item.holds && !fitsSeparatePlans(period.time, planned) ? "Crosses separate plans" : undefined}
       {...line("attending")}
     >
       {window.name === "attending" && <AttendingWindow {...form} customize={() => separate("attendance")} />}
@@ -239,7 +239,7 @@ function PlanActions({
       {saved && renderInterest(item.activityId!)}
       {apart && (
         <DetailAction
-          icon={SplitDown}
+          icon={SeparatePlansIcon}
           words="Plan separately"
           disabled={disabled}
           onClick={() => separate?.("new")}

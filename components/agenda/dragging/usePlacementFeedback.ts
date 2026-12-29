@@ -13,11 +13,13 @@ export function usePlacementFeedback(
   const { dayAgenda, hourHeight, items, list, travelerId, trip } = plan;
   const feedback = useMemo(() => {
     if (preview) {
-      const split = dayAgenda.flatMap((day) => day.windows).find((w) => w.split.id === preview.id && w.last);
+      const separatePlans = dayAgenda
+        .flatMap((day) => day.windows)
+        .find((w) => w.separatePlans.id === preview.id && w.last);
       return placementPreview(
         trip,
         items,
-        split ? { ...preview, end: preview.end + split.offset } : preview,
+        separatePlans ? { ...preview, end: preview.end + separatePlans.offset } : preview,
         travelerId,
       );
     }

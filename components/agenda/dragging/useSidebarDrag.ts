@@ -1,8 +1,8 @@
 import type { DragEvent } from "react";
 import { useTouchOnly } from "../../ui/hooks/useMedia";
-import { endActivityDrag, JOURNEY_DRAG_TYPE, startActivityDrag, startDraftDrag } from "../agendaDrag";
+import { endActivityDrag, TRANSPORT_DRAG_TYPE, startActivityDrag, startDraftDrag } from "../agendaDrag";
 
-export function useSidebarDrag(kind: "activity" | "journey") {
+export function useSidebarDrag(kind: "activity" | "transport") {
   const touchOnly = useTouchOnly();
   return (id: string, enabled: boolean) => ({
     draggable: enabled && !touchOnly,
@@ -11,7 +11,7 @@ export function useSidebarDrag(kind: "activity" | "journey") {
     onDragStart: (event: DragEvent<HTMLButtonElement>) => {
       if (kind === "activity") return startActivityDrag(event, id);
       startDraftDrag(event, "transport");
-      event.dataTransfer.setData(JOURNEY_DRAG_TYPE, id);
+      event.dataTransfer.setData(TRANSPORT_DRAG_TYPE, id);
     },
     onDragEnd: endActivityDrag,
   });

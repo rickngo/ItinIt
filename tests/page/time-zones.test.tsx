@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { agendaItems, emptyTrip, makeRange, newRow, ticketEndpoint, type Trip } from "../../lib/model";
-import { type LegPlan, saveJourney } from "../../lib/planning";
+import { type LegPlan, saveTransport } from "../../lib/planning";
 import { row, rpc } from "../cloudFixture";
 import { plan } from "../trips";
 import {
@@ -226,7 +226,7 @@ function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, unti
     booked: false,
   };
 }
-const ride = (t: Trip, ...legs: LegPlan[]) => saveJourney(t, undefined, legs);
+const ride = (t: Trip, ...legs: LegPlan[]) => saveTransport(t, undefined, legs);
 const dates = { startDate: "2027-06-10", endDate: "2027-06-20" };
 
 function sideTrip() {
@@ -247,7 +247,7 @@ function sideTrip() {
   };
   assign("Hike", "path-alex");
   assign("Museum", "path-maya");
-  t.splits.push({
+  t.separatePlans.push({
     ...newRow(t, "apart"),
     title: "Apart",
     time: makeRange("2027-06-12", "08:00", "17:00", tokyo),
@@ -356,7 +356,7 @@ test("removing a flight keeps later transport and the plans around it in one tim
   };
   await expectClocks();
   await waitFor(async () =>
-    expect((await row(person.n, person.id)).trip.journeys).toHaveLength(t.journeys.length - 1),
+    expect((await row(person.n, person.id)).trip.transport).toHaveLength(t.transport.length - 1),
   );
   await visitLink((await rpc(person.n, "change_view_link", person.id, "create"))!);
   await expectClocks();

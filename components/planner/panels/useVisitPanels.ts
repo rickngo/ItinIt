@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import type { ItemDraft, Trip } from "@/lib/model";
 import type { StayPlan, StayWindowName } from "../../stays/stayPlan";
 import type { AreaPart } from "../../library/areaPrompt";
-import type { LegDraft } from "../../transport/journeyDraft";
-import type { JourneyWindowName } from "../../transport/useLegDraft";
+import type { LegDraft } from "../../transport/transportDraft";
+import type { TransportWindowName } from "../../transport/useLegDraft";
 import type { VisitWindowName } from "../../visits/VisitLines";
 
 export type VisitEditor = {
@@ -17,7 +17,7 @@ export type VisitEditor = {
   dirty?: boolean;
   open?: VisitWindowName;
   stay?: { plan: StayPlan; open?: StayWindowName };
-  journey?: { legs: LegDraft[]; part?: string; open?: JourneyWindowName };
+  transport?: { legs: LegDraft[]; legId?: string; open?: TransportWindowName };
   failed?: boolean;
   problem?: string;
   saving?: boolean;
@@ -37,18 +37,18 @@ export type StayTarget = {
   kind: "stay";
   id: string;
   clicked?: Clicked;
-  hotel?: string;
+  placeToStay?: string;
   open?: StayWindowName;
   unsaved?: StayPlan;
   base?: Trip;
   serial?: number;
 };
-export type JourneyTarget = {
-  kind: "journey";
+export type TransportTarget = {
+  kind: "transport";
   id: string;
   clicked?: Clicked;
-  part?: string;
-  open?: JourneyWindowName;
+  legId?: string;
+  open?: TransportWindowName;
   unsaved?: LegDraft[];
   base?: Trip;
   serial?: number;
@@ -60,15 +60,15 @@ export type DetailsTarget = {
   focus?: "name" | "error" | AreaPart;
   serial?: number;
 };
-type Panel = PlacedTarget | StayTarget | JourneyTarget | DetailsTarget | { kind: "visit"; id: string };
+type Panel = PlacedTarget | StayTarget | TransportTarget | DetailsTarget | { kind: "visit"; id: string };
 
 export function openDay(panel: Panel | undefined, date?: string | null) {
   const clicked = panel && "clicked" in panel ? panel.clicked : undefined;
   return clicked && (!date || date === clicked.itemDate) ? clicked.day : date;
 }
 
-const saving = (panel: Panel): panel is PlacedTarget | StayTarget | JourneyTarget =>
-  ["placed", "stay", "journey"].includes(panel.kind);
+const saving = (panel: Panel): panel is PlacedTarget | StayTarget | TransportTarget =>
+  ["placed", "stay", "transport"].includes(panel.kind);
 
 export function useVisitPanels(tripId: string) {
   const [panel, select] = useState<Panel>();
@@ -97,7 +97,7 @@ export function useVisitPanels(tripId: string) {
         (editor.fresh &&
           s.fresh &&
           s.travelerId === editor.travelerId &&
-          (editor.initial.category !== "hotel" || s.initial.date === editor.initial.date) &&
+          (editor.initial.category !== "stay" || s.initial.date === editor.initial.date) &&
           editor.initial.activityId &&
           editor.initial.activityId === s.initial.activityId),
     );

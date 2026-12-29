@@ -125,7 +125,7 @@ test("a friend gets only what changed since their version, also what was removed
 test("joining, linking and deleting a traveler bring friends only the travelers and their groups", async () => {
   const base = copyTrip(sampleTrip);
   const people = ["Sam", "Amy"].map((name) => ({ ...newRow(base, name), name }));
-  const split = planSeparately(addTravelers(base, people), {
+  const separatePlans = planSeparately(addTravelers(base, people), {
     time: makeRange(base.startDate, "10:00", "14:00", base.timeZone),
     joining: ["Amy"],
     forId: "Amy",
@@ -134,7 +134,7 @@ test("joining, linking and deleting a traveler bring friends only the travelers 
     action: "fresh",
     keepBookings: true,
   });
-  await rpc(leaver, "save_trip", split, null);
+  await rpc(leaver, "save_trip", separatePlans, null);
   let before = await row(leaver, base.id);
   const since = async (n: number) =>
     ((await rpc(n, "load_trips", { [base.id]: before.revision })) as unknown as News[]).find(
@@ -150,7 +150,7 @@ test("joining, linking and deleting a traveler bring friends only the travelers 
   }
   const change = (n: number, action: string, id: string, ...more: unknown[]) =>
     rpc(n, "change_traveler", base.id, before.revision, action, id, null, ...more);
-  const group = split.splits[0]!.id;
+  const group = separatePlans.separatePlans[0]!.id;
 
   await invite(leaver, base.id, editor);
   await change(editor, "claim", "Sam");
@@ -162,7 +162,7 @@ test("joining, linking and deleting a traveler bring friends only the travelers 
   await change(leaver, "delete", "Sam", deleteTraveler(before.trip, "Sam", true, []), true);
   await news([
     "Sam",
-    ...changedRecords(before.trip.splits, deleteTraveler(before.trip, "Sam", true, []).splits),
+    ...changedRecords(before.trip.separatePlans, deleteTraveler(before.trip, "Sam", true, []).separatePlans),
   ]);
   await change(editor, "claim", "Amy");
   await news([]);
@@ -205,17 +205,17 @@ test("a change of every kind saves the same trip as the whole trip does", async 
     dayIdeas: [],
     visits: [],
     stays: [],
-    journeys: [],
+    transport: [],
     nightOverrides: [],
-    splits: [],
+    separatePlans: [],
   } as Trip;
   await rpc(owner, "save_trip", empty, null);
   const start = await row(owner, full.id);
   const next = { ...full, travelers: start.trip.travelers };
-  for (const split of next.splits)
+  for (const separatePlans of next.separatePlans)
     for (const traveler of next.travelers)
-      if (!split.paths.some((path) => path.travelerIds.includes(traveler.id)))
-        split.paths[0]!.travelerIds.push(traveler.id);
+      if (!separatePlans.paths.some((path) => path.travelerIds.includes(traveler.id)))
+        separatePlans.paths[0]!.travelerIds.push(traveler.id);
   const added = await change(owner, start.trip, next, start.revision);
   expect(added.saved).toBe(true);
   const saved = await row(owner, full.id);

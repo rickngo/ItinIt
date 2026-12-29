@@ -1,7 +1,7 @@
-import type { HotelStay } from "@/lib/model";
-import type { LegDraft } from "../../transport/journeyDraft";
+import type { Stay } from "@/lib/model";
+import type { LegDraft } from "../../transport/transportDraft";
 
-export type StayFields = Pick<HotelStay, "checkIn" | "checkOut"> & {
+export type StayFields = Pick<Stay, "checkIn" | "checkOut"> & {
   name: string;
   type?: string;
   address: string;

@@ -19,14 +19,14 @@ import {
   personalEdit,
   removePlan,
   reverseEdit,
-  saveJourney,
+  saveTransport,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { apart, lisbon, plan } from "../trips";
 
 const [bangkok, tokyo] = ["Asia/Bangkok", "Asia/Tokyo"];
-const [split] = apart.splits;
-const [here, there] = split!.paths.map((p) => p.id);
+const [separatePlans] = apart.separatePlans;
+const [here, there] = separatePlans!.paths.map((p) => p.id);
 const day = "2027-04-06";
 const mine = plan(apart, "Tea house", day, "10:00", { endTime: "10:30", pathId: here });
 const named = (t: Trip, title: string) => {
@@ -53,7 +53,7 @@ function ride(t: Trip, name: string, date: string, to = bangkok, id = newId()): 
     time: { start: ticketEndpoint(date, "20:00", tokyo!), end: ticketEndpoint(date, "23:00", to) },
     booked: false,
   };
-  return saveJourney(t, undefined, [leg]);
+  return saveTransport(t, undefined, [leg]);
 }
 
 test("friends in two separate plans don't stop each other", () => {
@@ -79,8 +79,8 @@ test("keeping mine leaves a friend's new visit in its plan, or gives it to every
   const kept = keepMine(apart, noted(mine, "Bamboo grove walk", "Mine"), theirs);
   expect(named(kept, "Bamboo grove walk")!.notes).toBe("Mine");
   expect(named(kept, "Ramen")!.pathId).toBe(there);
-  const ended = keepMine(apart, removePlan(apart, split!.id, there!), theirs);
-  expect(ended.splits).toEqual([]);
+  const ended = keepMine(apart, removePlan(apart, separatePlans!.id, there!), theirs);
+  expect(ended.separatePlans).toEqual([]);
   expect(named(ended, "Ramen")!.pathId).toBeUndefined();
 });
 
@@ -92,7 +92,7 @@ test("a friend's edits go through while transport moves the itinerary to another
     const theirs = noted(sampleTrip, title);
     for (const both of [mergeEdit(sampleTrip, flown, theirs), mergeEdit(sampleTrip, theirs, flown)]) {
       expect(named(both, title)!.notes).toBe("Bring cash");
-      expect(both.journeys).toHaveLength(flown.journeys.length);
+      expect(both.transport).toHaveLength(flown.transport.length);
       for (const visit of both.visits) {
         const { time } = flown.visits.find((v) => v.id === visit.id)!;
         expect(visit.time).toEqual(time);
@@ -161,13 +161,13 @@ test("two people who add the same mode at once share it", () => {
   const both = mergeEdit(sampleTrip, ride(sampleTrip, "Rickshaw", "2027-04-08", tokyo), theirs);
   validateTrip(both);
   expect(both.modes.map((m) => m.name)).toEqual(["Rickshaw"]);
-  const used = both.journeys.flatMap((j) => j.legs.flatMap((l) => l.modeId ?? []));
+  const used = both.transport.flatMap((j) => j.legs.flatMap((l) => l.modeId ?? []));
   expect(used).toEqual(Array(2).fill(both.modes[0]!.id));
-  expect(both.journeys).toHaveLength(theirs.journeys.length + 1);
+  expect(both.transport).toHaveLength(theirs.transport.length + 1);
 });
 
-test("a new journey is shown where the database will put it", () => {
+test("new transport is shown where the database will put it", () => {
   const next = ride(sampleTrip, "Bus", "2027-04-07", tokyo);
-  next.journeys.at(-1)!.id = "0-first-by-id";
-  expect(foreseeEdit(sampleTrip, next, sampleTrip).journeys.at(-1)!.id).toBe("0-first-by-id");
+  next.transport.at(-1)!.id = "0-first-by-id";
+  expect(foreseeEdit(sampleTrip, next, sampleTrip).transport.at(-1)!.id).toBe("0-first-by-id");
 });

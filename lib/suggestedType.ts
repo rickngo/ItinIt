@@ -2,7 +2,7 @@ import type { Category } from "./model";
 
 export type ActivityType = { category: Category; subcategory: string };
 
-const words: Record<"activity" | "food" | "hotel", Record<string, string>> = {
+const words: Record<"activity" | "food" | "stay", Record<string, string>> = {
   activity: {
     Museum: "museum museums gallery galleries exhibition exhibit aquarium planetarium",
     Sightseeing:
@@ -30,7 +30,7 @@ const words: Record<"activity" | "food" | "hotel", Record<string, string>> = {
     Bar: "bar bars pub pubs cocktail cocktails brewery taproom beer beer-garden wine winery sake whisky whiskey drinks",
     Market: "market markets street-food food-hall",
   },
-  hotel: {
+  stay: {
     Hotel: "hotel hotels inn ryokan resort motel lodge",
     Guesthouse: "guesthouse guest-house hostel hostels minshuku homestay pension",
     Apartment: "apartment apartments flat condo studio loft airbnb",
@@ -49,7 +49,7 @@ const typesIn = (...categories: (keyof typeof words)[]) =>
     ),
   );
 const toDo = typesIn("activity", "food");
-const toStay = typesIn("hotel");
+const toStay = typesIn("stay");
 const beforePlace = /^(at|in|on|near|by|with|through|to|from|around|along|before|after|and|&)$/;
 
 function lastMatch(name: string[], types: Map<string, ActivityType>) {

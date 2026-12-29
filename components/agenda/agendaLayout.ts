@@ -4,7 +4,7 @@ import {
   clockFields,
   daysBetween,
   localEndpoint,
-  type Split,
+  type SeparatePlans,
   timeMinutes,
   type VisitItem,
   clockLabel,
@@ -29,18 +29,18 @@ export type RegionLayout = {
   height: number;
   lanes: number;
 };
-export type SplitSpan = MinuteSpan & {
-  split: Split;
+export type SeparatePlansSpan = MinuteSpan & {
+  separatePlans: SeparatePlans;
   day: string;
   offset: number;
   last: boolean;
   minimumEnd: number;
 };
 
-export function splitSpans(splits: Split[], day: string, from: number, until: number) {
-  return splits
-    .flatMap((split): SplitSpan[] => {
-      const clock = clockFields(split.time);
+export function separatePlansSpans(separatePlans: SeparatePlans[], day: string, from: number, until: number) {
+  return separatePlans
+    .flatMap((separatePlans): SeparatePlansSpan[] => {
+      const clock = clockFields(separatePlans.time);
       const offset = daysBetween(clock.date, day) * 1440;
       const start = timeMinutes(clock.time) - offset;
       const end = timeMinutes(clock.endTime) - offset;
@@ -48,7 +48,7 @@ export function splitSpans(splits: Split[], day: string, from: number, until: nu
       const last = end <= 1440;
       return [
         {
-          split,
+          separatePlans,
           day,
           offset,
           last,
@@ -61,7 +61,7 @@ export function splitSpans(splits: Split[], day: string, from: number, until: nu
     .sort((a, b) => a.start - b.start);
 }
 
-export const splitEdge = 26;
+export const separatePlansEdge = 26;
 export const during = (span: MinuteSpan, period: MinuteSpan) =>
   span.start < period.end && span.end > period.start;
 
@@ -150,7 +150,7 @@ export function agendaScale(hourHeight: number) {
         starts.push(total);
         total += width;
       }
-      const indent = group.some((span) => periods.some((p) => during(span, p))) ? splitEdge : 0;
+      const indent = group.some((span) => periods.some((p) => during(span, p))) ? separatePlansEdge : 0;
       group.forEach((span) => {
         span.indent = indent;
         span.width = laneWidths[span.lane]!;
@@ -194,7 +194,7 @@ export function agendaScale(hourHeight: number) {
     };
   }
 
-  function layoutDay(day: string, spans: Span[], windows: SplitSpan[]) {
+  function layoutDay(day: string, spans: Span[], windows: SeparatePlansSpan[]) {
     const dayItems = spans.filter((span) => span.item.date === day);
 
     const regions = new Map<string, RegionLayout>();

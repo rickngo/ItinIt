@@ -13,7 +13,7 @@ export function joinModes({ base, next, latest }: Edits): Trip {
   if (!twins.size) return next;
   const joined = structuredClone(next);
   joined.modes = joined.modes.filter((m) => !twins.has(m.id));
-  for (const leg of joined.journeys.flatMap((j) => j.legs))
+  for (const leg of joined.transport.flatMap((j) => j.legs))
     if (leg.modeId) leg.modeId = twins.get(leg.modeId) ?? leg.modeId;
   return joined;
 }

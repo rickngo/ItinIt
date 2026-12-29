@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
 import { blankItem } from "../../components/ui/items";
-import { stayWord } from "../../lib/accommodation";
 import { visitTime } from "../../lib/editQuestions";
 import {
   agendaItems,
@@ -19,7 +18,7 @@ import {
   applyItem,
   changeSelection,
   type LegPlan,
-  saveJourney,
+  saveTransport,
   startEntry,
   travelerPlans,
   moveEntry,
@@ -51,7 +50,7 @@ function travel(trip: Trip, mode: string, from: [string, string], to: [string, s
     booked: false,
     travelerIds: people,
   };
-  return saveJourney(trip, undefined, [leg]);
+  return saveTransport(trip, undefined, [leg]);
 }
 const empty = (): Trip => ({
   ...lisbon("Clocks"),
@@ -157,12 +156,10 @@ test("shifting a late plan back before midnight leaves it on that evening", () =
 });
 
 test("a traveler's plans list only their own nights", () => {
-  const trip = changeNight(apart, apart.startDate, "Maya", "No accommodation needed", "");
+  const trip = changeNight(apart, apart.startDate, "Maya", "No stay needed", "");
   const nights = (id: string) => travelerPlans(trip, id).filter((p) => p.label.startsWith("No stay needed"));
   expect(nights("Maya")).toHaveLength(1);
   expect(nights("local-traveler")).toHaveLength(0);
-  expect(stayWord("Needs accommodation")).toBe("No stay yet");
-  expect(stayWord("Planned")).toBe("Planned");
 });
 
 test("an activity without a type stays without one", () => {

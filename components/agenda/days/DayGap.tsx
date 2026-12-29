@@ -6,7 +6,7 @@ import { MapPinPlus } from "lucide-react";
 import { TrainPlus } from "../../ui/marks/toolIcons";
 import { AddWindow } from "../../adding/AddWindow";
 import { durationLabel } from "../cards/AgendaCard";
-import { type Gap, gapLocation, openLabel, type SplitSpan } from "../agendaLayout";
+import { type Gap, gapLocation, openLabel, type SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { useGapTouch } from "../dragging/useGapTouch";
 import { useAnchor } from "../../ui/hooks/useAnchor";
@@ -15,13 +15,13 @@ export function DayGap({
   agenda,
   day,
   gap,
-  split,
+  period,
   raised = false,
 }: {
   agenda: AgendaState;
   day: string;
   gap: Gap;
-  split?: SplitSpan;
+  period?: SeparatePlansSpan;
   raised?: boolean;
 }) {
   const {
@@ -59,7 +59,7 @@ export function DayGap({
   const minutes = end - start;
   const duration = durationLabel(minutes);
   const short = minutes < 15;
-  const label = split ? "" : openLabel(gap);
+  const label = period ? "" : openLabel(gap);
   const free = label || duration + " gap";
   function pressed(event: MouseEvent<HTMLElement>) {
     const column = event.currentTarget.closest("[data-ag-day]");
@@ -74,10 +74,12 @@ export function DayGap({
         className="ag-gap"
         data-touch={touch}
         data-shown={shown}
-        data-separate={!!split}
+        data-separate={!!period}
         data-raised={raised}
-        data-split={!list && canMove && split && !split.offset ? split.split.id : undefined}
-        {...(!list && split && !split.offset ? dragProps(split.split) : {})}
+        data-separate-plans={
+          !list && canMove && period && !period.offset ? period.separatePlans.id : undefined
+        }
+        {...(!list && period && !period.offset ? dragProps(period.separatePlans) : {})}
         data-minute={start}
         data-short={short}
         data-open={open}

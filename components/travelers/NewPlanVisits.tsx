@@ -1,7 +1,7 @@
 import { periodLabel } from "@/lib/model";
 import type { VisitAction } from "@/lib/planning";
 import type { VisitsInside } from "./planChoices";
-import type { SplitFormState } from "./useSplitForm";
+import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 
 const actions = {
   fresh: "Start fresh",
@@ -17,7 +17,7 @@ const effects: Record<VisitAction, string> = {
   take: "Copies keep times and visit notes without booking details.",
 };
 
-type Props = { form: SplitFormState; visits: VisitsInside };
+type Props = { form: SeparatePlansFormState; visits: VisitsInside };
 
 export function VisitsTogether({ form: { draft, fill, label }, visits: { booked, inside } }: Props) {
   const { action, keepBookings } = draft;

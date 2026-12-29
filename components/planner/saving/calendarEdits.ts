@@ -13,9 +13,9 @@ import {
   applyItem,
   keepQuickItem,
   moveEntry,
-  moveSplit,
+  moveSeparatePlans,
   personalEdit,
-  resizeSplit,
+  resizeSeparatePlans,
   shareOutside,
   startEntry,
 } from "@/lib/planning";
@@ -145,10 +145,10 @@ export function calendarEdits({
     await attempt(keep, { failed: (e) => report(failed, e, retry) });
   };
   const resizePlans = (id: string, time: string, edge: "start" | "end") =>
-    changePlans((trip) => resizeSplit(trip, id, time, edge), "change the separate plans");
+    changePlans((trip) => resizeSeparatePlans(trip, id, time, edge), "change the separate plans");
   const movePlans = (id: string, day: string, time: string) =>
     changePlans(
-      (trip) => moveSplit(trip, id, day, time),
+      (trip) => moveSeparatePlans(trip, id, day, time),
       "move the separate plans",
       () => setResult("Separate plans · " + formatDate(day) + " · " + formatTime(time), true),
     );

@@ -73,12 +73,12 @@ test("a quick item can’t be unplanned, so it stays where others go back to the
   expect(emptied.visits).toHaveLength(2);
   expect(walks(emptied)).toMatchObject([{ time: "10:00" }]);
 
-  const split = apart.splits[0]!;
-  const path = split.paths[1]!;
-  const { date, time } = clockFields(split.time);
+  const separatePlans = apart.separatePlans[0]!;
+  const path = separatePlans.paths[1]!;
+  const { date, time } = clockFields(separatePlans.time);
   const trip = quick(apart, { date, time, pathId: path.id });
   expect(walks(trip)).toMatchObject([{ pathId: path.id }]);
-  expect(walks(removePlan(trip, split.id, path.id, true))).toHaveLength(1);
+  expect(walks(removePlan(trip, separatePlans.id, path.id, true))).toHaveLength(1);
 });
 
 test("a quick item isn’t changed along with saved activities", () => {

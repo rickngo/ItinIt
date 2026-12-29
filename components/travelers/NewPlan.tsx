@@ -5,10 +5,10 @@ import { localEndpoint, newRow, periodLabel } from "@/lib/model";
 import { planSeparately } from "@/lib/planning";
 import { VisitsOneByOne, VisitsTogether } from "./NewPlanVisits";
 import { type Companions, companions, visitsInside } from "./planChoices";
-import { GuestField, People, PeriodFields, PlanDialog } from "./SplitParts";
-import type { SplitFormState } from "./useSplitForm";
+import { GuestField, People, PeriodFields, PlanDialog } from "./SeparatePlansParts";
+import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 
-function Joining({ form, who }: { form: SplitFormState; who: Companions }) {
+function Joining({ form, who }: { form: SeparatePlansFormState; who: Companions }) {
   const { fill, mine, names, people, selfId, viewer, viewerName } = form;
   const { available, chosen, existing, rest } = who;
   return (
@@ -32,7 +32,7 @@ function Joining({ form, who }: { form: SplitFormState; who: Companions }) {
   );
 }
 
-function AddGuest({ form: { change, draft, fill, people, trip } }: { form: SplitFormState }) {
+function AddGuest({ form: { change, draft, fill, people, trip } }: { form: SeparatePlansFormState }) {
   return draft.addingGuest ? (
     <GuestField
       people={people}
@@ -48,7 +48,7 @@ function AddGuest({ form: { change, draft, fill, people, trip } }: { form: Split
   );
 }
 
-export function NewPlan({ form }: { form: SplitFormState }) {
+export function NewPlan({ form }: { form: SeparatePlansFormState }) {
   const { change, draft, fromVisit, label, mine, names, saving, time, trip, viewer, viewerName, visit } =
     form;
   const { action, choices, guests, keepBookings } = draft;

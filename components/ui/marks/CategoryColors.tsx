@@ -9,16 +9,16 @@ export const TripPalette = createContext<Palette>({});
 const defaults: Record<Category, string> = {
   activity: "#76a081",
   food: "#ce9b61",
-  hotel: "#a28abb",
+  stay: "#a28abb",
   transport: "#7d9eb9",
 };
 
 export const designColors = {
-  daybreak: { activity: "#51a985", food: "#dc995c", transport: "#6193cf", hotel: "#a58abe" },
-  explorer: { activity: "#36ad89", food: "#f6a447", transport: "#629bf0", hotel: "#a383da" },
-  rosewood: { activity: "#ab8da8", food: "#dc926d", transport: "#729fbb", hotel: "#889379" },
+  daybreak: { activity: "#51a985", food: "#dc995c", transport: "#6193cf", stay: "#a58abe" },
+  explorer: { activity: "#36ad89", food: "#f6a447", transport: "#629bf0", stay: "#a383da" },
+  rosewood: { activity: "#ab8da8", food: "#dc926d", transport: "#729fbb", stay: "#889379" },
   // Told apart in lightness as well as hue, for people who are color-blind.
-  calm: { activity: "#1f9c7c", food: "#f08a00", transport: "#1558c8", hotel: "#8a3a78" },
+  calm: { activity: "#1f9c7c", food: "#f08a00", transport: "#1558c8", stay: "#8a3a78" },
 };
 
 export function categoryColor(kind: Look, colors: Palette): string {

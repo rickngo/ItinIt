@@ -1,7 +1,7 @@
-import { nightInfo } from "@/lib/accommodation";
-import { addDays, formatDate, type HotelStay, type Trip, tripDays } from "@/lib/model";
+import { nightInfo } from "@/lib/stays";
+import { addDays, formatDate, type Stay, type Trip, tripDays } from "@/lib/model";
 
-export function missingNights(trip: Trip, before: HotelStay, after: HotelStay) {
+export function missingNights(trip: Trip, before: Stay, after: Stay) {
   const people = trip.travelers.length ? trip.travelers : [{ id: "", name: "" }];
   const groups = new Map<string, string[]>();
   for (const person of people) {
@@ -13,7 +13,7 @@ export function missingNights(trip: Trip, before: HotelStay, after: HotelStay) {
           (s) =>
             (!s.travelerIds || s.travelerIds.includes(person.id)) && s.checkIn <= day && s.checkOut > day,
         );
-        return !covered && nightInfo(trip, day, person.id).status === "Needs accommodation";
+        return !covered && nightInfo(trip, day, person.id).status === "No stay yet";
       },
     );
     if (!missing.length) continue;

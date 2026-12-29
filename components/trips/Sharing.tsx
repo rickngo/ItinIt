@@ -118,7 +118,7 @@ export function Sharing({ cloudTrip, onRevoke }: { cloudTrip: CloudTrip; onRevok
       <hr />
       <ShareLink
         name="View link"
-        note="Anyone with the link can look, hotel address included."
+        note="Anyone with the link can look, stay addresses included."
         url={view.value}
         {...links}
         create={async () => view.set(await changeViewLink(trip.id, "create"))}

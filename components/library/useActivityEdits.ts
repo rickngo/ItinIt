@@ -23,8 +23,8 @@ export const labels = {
   location: "Address",
   activityNotes: "Notes",
   url: "Website",
-  policyIn: "Hotel check-in",
-  policyOut: "Hotel checkout",
+  policyIn: "Check-in from",
+  policyOut: "Checkout by",
 };
 export type Field = keyof typeof labels;
 export type Values = Record<Field, string>;
@@ -69,7 +69,10 @@ type Draft = {
 
 export function problemWith(kind: Category, v: Values, changes: Partial<Values> = v): FieldError | undefined {
   if (changes.title !== undefined && !v.title.trim())
-    return new FieldError("title", kind === "hotel" ? "Enter a hotel name." : "Enter an activity name.");
+    return new FieldError(
+      "title",
+      kind === "stay" ? "Enter a name for the place to stay." : "Enter an activity name.",
+    );
   const duration = v.duration ? Number(v.duration) : undefined;
   if (
     duration !== undefined &&
@@ -81,7 +84,7 @@ export function problemWith(kind: Category, v: Values, changes: Partial<Values> 
 }
 
 export function valuesToItem({ duration, category, subcategory, ...values }: Values) {
-  const kind: Category = category === "hotel" || category === "food" ? category : "activity";
+  const kind: Category = category === "stay" || category === "food" ? category : "activity";
   return {
     ...values,
     category: kind,

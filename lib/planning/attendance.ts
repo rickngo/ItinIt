@@ -1,12 +1,12 @@
 import {
   activityVisit,
   attendees,
-  fitsSplit,
+  fitsSeparatePlans,
   type Path,
   pathFor,
   samePeople,
-  staysInSplit,
-  type Split,
+  staysInSeparatePlans,
+  type SeparatePlans,
   type TimedVisit,
   timeOverlaps,
   type TimeRange,
@@ -25,14 +25,14 @@ export function setVisitPath(t: Trip, visit: TimedVisit, pathId?: string | null)
 export function assignVisit(
   t: Trip,
   visit: TimedVisit,
-  split: Split,
+  separatePlans: SeparatePlans,
   host: Path,
   ids: string[],
   crossing = false,
   pinned: string[] = [],
 ) {
   if (!ids.length) throw Error("Choose at least one traveler.");
-  if (!fitsSplit(split.time, visit.time) && !crossing)
+  if (!fitsSeparatePlans(separatePlans.time, visit.time) && !crossing)
     throw Error("Change the time of the separate plans or choose who goes to this visit.");
   const include = ids.filter((id) => !host.travelerIds.includes(id) || pinned.includes(id));
   const exclude = host.travelerIds.filter((id) => !ids.includes(id));
@@ -54,15 +54,15 @@ export function shareVisit(visit: TimedVisit) {
 
 export function shareOutside(t: Trip, visitId: string) {
   const visit = t.visits.find((v) => v.id === visitId);
-  const split = t.splits.find((s) => s.paths.some((p) => p.id === visit?.pathId));
-  if (visit && split && !staysInSplit(split, visit)) shareVisit(visit);
+  const separatePlans = t.separatePlans.find((s) => s.paths.some((p) => p.id === visit?.pathId));
+  if (visit && separatePlans && !staysInSeparatePlans(separatePlans, visit)) shareVisit(visit);
 }
 
-export function splitVisits(trip: Trip, split: Split) {
+export function visitsInSeparatePlans(trip: Trip, separatePlans: SeparatePlans) {
   return trip.visits.filter(
     (v) =>
-      split.paths.some((p) => p.id === v.pathId) ||
-      (!v.pathId && activityVisit(v) && fitsSplit(split.time, v.time)),
+      separatePlans.paths.some((p) => p.id === v.pathId) ||
+      (!v.pathId && activityVisit(v) && fitsSeparatePlans(separatePlans.time, v.time)),
   );
 }
 
@@ -77,28 +77,28 @@ export function affectedVisits(trip: Trip, time: TimeRange, forId: string) {
 
 export function changeAttendance(
   trip: Trip,
-  splitId: string,
+  separatePlansId: string,
   visitId: string,
   ids: string[],
   independent = false,
 ) {
   const t = structuredClone(trip);
   const v = t.visits.find((v) => v.id === visitId);
-  const split = t.splits.find((s) => s.id === splitId);
-  if (!split || !v || !activityVisit(v) || !timeOverlaps(split.time, v.time) || !ids.length)
+  const separatePlans = t.separatePlans.find((s) => s.id === separatePlansId);
+  if (!separatePlans || !v || !activityVisit(v) || !timeOverlaps(separatePlans.time, v.time) || !ids.length)
     throw Error("Choose attendees for a visit during these separate plans.");
   const host = visitPath(t, v);
-  const crossing = !fitsSplit(split.time, v.time);
+  const crossing = !fitsSeparatePlans(separatePlans.time, v.time);
   const bestPlan = (people: string[]) =>
-    split.paths.find((p) => samePeople(p.travelerIds, people)) ??
-    (host && host.travelerIds.some((id) => people.includes(id)) ? host : pathFor(split, people[0]!)!);
+    separatePlans.paths.find((p) => samePeople(p.travelerIds, people)) ??
+    (host && host.travelerIds.some((id) => people.includes(id)) ? host : pathFor(separatePlans, people[0]!)!);
   if (independent) {
     const before = attendees(t, v, host);
     const remaining = before.filter((id) => !ids.includes(id));
     if (!remaining.length || ids.some((id) => !before.includes(id)))
       throw Error("Leave at least one attendee on the original visit.");
-    assignVisit(t, v, split, bestPlan(remaining), remaining, crossing, v.attendance?.include);
-    assignVisit(t, copyVisit(t, v), split, bestPlan(ids), ids, crossing);
+    assignVisit(t, v, separatePlans, bestPlan(remaining), remaining, crossing, v.attendance?.include);
+    assignVisit(t, copyVisit(t, v), separatePlans, bestPlan(ids), ids, crossing);
   } else if (
     samePeople(
       ids,
@@ -106,7 +106,7 @@ export function changeAttendance(
     )
   )
     shareVisit(v);
-  else assignVisit(t, v, split, bestPlan(ids), ids, crossing, v.attendance?.include);
+  else assignVisit(t, v, separatePlans, bestPlan(ids), ids, crossing, v.attendance?.include);
   validateTrip(t);
   return t;
 }

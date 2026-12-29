@@ -11,7 +11,7 @@ import {
   sameName,
 } from "../model";
 
-export const timedLists = ["visits", "splits"] as const;
+export const timedLists = ["visits", "separatePlans"] as const;
 
 export const clean = (s?: string) => s?.trim() || "";
 
@@ -89,9 +89,9 @@ export function changedRecords<T extends RecordRow>(before: T[], after: T[]) {
   return new Set([...ids, ...prior.keys()]);
 }
 
-/** Transport is saved as a journey, never as an activity. */
+/** Transport is saved with its legs, never as an activity. */
 export function savedKind(category: Category): SavedActivity["kind"] {
-  if (category === "transport") throw Error("Transport is saved as a journey.");
+  if (category === "transport") throw Error("Transport has legs and can’t be saved as an activity.");
   return category;
 }
 

@@ -10,9 +10,9 @@ import {
   validateTrip,
   type Trip,
 } from "../../lib/model";
-import { changeNight, mergeEdit, moveEntry, saveJourney, type LegPlan } from "../../lib/planning";
-import { coverage } from "../../lib/accommodation";
-import { blankLeg, type Clock, type LegDraft } from "../../components/transport/journeyDraft";
+import { changeNight, mergeEdit, moveEntry, saveTransport, type LegPlan } from "../../lib/planning";
+import { coverage } from "../../lib/stays";
+import { blankLeg, type Clock, type LegDraft } from "../../components/transport/transportDraft";
 import { inspectLegs } from "../../components/transport/inspectLegs";
 import { sampleTrip } from "../../lib/sampleTrip";
 
@@ -37,27 +37,29 @@ function train(t: Trip, id: string, start: string, end: string, people?: string[
     travelerIds: people,
   };
 }
-test("requires a single overnight leg, preserves overrides, and rejects broken or competing journey edits", () => {
+test("requires a single overnight leg, preserves overrides, and rejects broken or competing transport edits", () => {
   const t = trip(true);
   const first = train(t, "one", "23:00", "02:00", ["local-traveler"]);
   const second = train(t, "two", "27:00", "30:00");
-  const saved = saveJourney(t, undefined, [first, second]);
-  expect(coverage(saved, "local-traveler")[0].status).toBe("Needs accommodation");
+  const saved = saveTransport(t, undefined, [first, second]);
+  expect(coverage(saved, "local-traveler")[0].status).toBe("No stay yet");
   const full = train(t, "one", "23:00", "05:00", ["local-traveler"]);
-  const automatic = saveJourney(saved, saved.journeys[0], [full]);
+  const automatic = saveTransport(saved, saved.transport[0], [full]);
   expect(coverage(automatic, "local-traveler")[0].status).toBe("In transit");
-  expect(coverage(automatic, "maya")[0].status).toBe("Needs accommodation");
-  const manual = changeNight(saved, date, "local-traveler", "No accommodation needed");
-  expect(coverage(saveJourney(manual, manual.journeys[0], [full]), "local-traveler")[0].status).toBe(
-    "No accommodation needed",
+  expect(coverage(automatic, "maya")[0].status).toBe("No stay yet");
+  const manual = changeNight(saved, date, "local-traveler", "No stay needed");
+  expect(coverage(saveTransport(manual, manual.transport[0], [full]), "local-traveler")[0].status).toBe(
+    "No stay needed",
   );
-  expect(() => saveJourney(saved, saved.journeys[0], [full, second])).toThrow(/before/);
-  expect(() => saveJourney(t, undefined, [{ ...first, travelerIds: ["missing"] }])).toThrow(/who’s on this/);
+  expect(() => saveTransport(saved, saved.transport[0], [full, second])).toThrow(/before/);
+  expect(() => saveTransport(t, undefined, [{ ...first, travelerIds: ["missing"] }])).toThrow(
+    /who’s on this/,
+  );
   const moved = moveEntry(saved, "two", { date: "2027-04-06", time: "04:00" });
-  const other = saveJourney(saved, saved.journeys[0], [{ ...first, notes: "private" }, second]);
+  const other = saveTransport(saved, saved.transport[0], [{ ...first, notes: "private" }, second]);
   expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/Someone else changed/);
   const bad = structuredClone(saved);
-  bad.journeys[0].legs.push(structuredClone(bad.journeys[0].legs[0]));
+  bad.transport[0].legs.push(structuredClone(bad.transport[0].legs[0]));
   expect(() => validateTrip(bad)).toThrow(/only one/);
 });
 
@@ -74,7 +76,7 @@ test("clocks follow only the passenger through the date line and each connecting
   });
   const a = flight("one", "Asia/Tokyo", "America/Los_Angeles", "2027-04-07T00:30", "2027-04-06T18:30");
   const b = flight("two", "America/Los_Angeles", "America/New_York", "2027-04-06T22:30", "2027-04-07T06:45");
-  const next = saveJourney(t, undefined, [a, b]);
+  const next = saveTransport(t, undefined, [a, b]);
   expect(travelClock(next, "maya").changes.map((c) => c.zone)).toEqual([
     "America/Los_Angeles",
     "America/New_York",
@@ -96,13 +98,13 @@ test("clocks follow only the passenger through the date line and each connecting
   });
   const ride = train(t, "cab", "09:00", "10:00", ["maya"]);
   ride.time = makeRange("2027-04-07", "09:15", "09:45", "America/New_York");
-  const withRide = saveJourney(withVisit, undefined, [ride]);
+  const withRide = saveTransport(withVisit, undefined, [ride]);
   for (const person of [undefined, "maya"]) {
     const visit = agendaItems(withRide, person).find((v) => v.id === "opening")!;
     expect(visit).toMatchObject({ time: "09:00", conflictIds: ["cab"] });
   }
   expect(agendaItems(withRide, "local-traveler")[0]).toMatchObject({ conflict: false });
-  const edited = saveJourney(next, next.journeys[0], [
+  const edited = saveTransport(next, next.transport[0], [
     { ...a, time: undefined },
     { ...b, time: undefined },
   ]);
@@ -168,21 +170,21 @@ test("transport without times keeps its day, stays off the calendar and covers n
     time: undefined,
     arrivalDate: "2027-04-06",
   };
-  const saved = saveJourney(t, undefined, [untimed]);
+  const saved = saveTransport(t, undefined, [untimed]);
   expect(saved.visits).toEqual([]);
-  expect(transportLeg(saved, saved.journeys[0].legs[0])).toMatchObject({ date, label: "North → South" });
+  expect(transportLeg(saved, saved.transport[0].legs[0])).toMatchObject({ date, label: "North → South" });
   expect(agendaItems(saved)).toEqual([]);
-  expect(coverage(saved)[0].status).toBe("Needs accommodation");
+  expect(coverage(saved)[0].status).toBe("No stay yet");
 
-  const timed = saveJourney(saved, saved.journeys[0], [train(t, "one", "23:00", "29:00")]);
-  expect(timed.journeys).toHaveLength(1);
+  const timed = saveTransport(saved, saved.transport[0], [train(t, "one", "23:00", "29:00")]);
+  expect(timed.transport).toHaveLength(1);
   expect(agendaItems(timed).map((v) => v.id)).toEqual(["one"]);
-  expect(timed.journeys[0].legs).toMatchObject([{ id: "one" }]);
-  expect(timed.journeys[0].legs[0].pending).toBeUndefined();
+  expect(timed.transport[0].legs).toMatchObject([{ id: "one" }]);
+  expect(timed.transport[0].legs[0].pending).toBeUndefined();
   expect(coverage(timed)[0].status).toBe("In transit");
 
   const back: LegPlan = { ...untimed, id: "two", date: "2027-04-04", arrivalDate: "2027-04-04" };
-  expect(() => saveJourney(t, undefined, [untimed, back])).toThrow();
+  expect(() => saveTransport(t, undefined, [untimed, back])).toThrow();
 });
 
 test("editing one leg leaves the others, their confirmations and passengers alone", () => {
@@ -192,11 +194,11 @@ test("editing one leg leaves the others, their confirmations and passengers alon
     { ...train(t, "one", "09:00", "10:00", ["maya"]), ...booked },
     { ...train(t, "two", "11:00", "12:00", ["maya", "local-traveler"]), ...booked },
   ];
-  const saved = saveJourney(t, undefined, legs);
-  const next = saveJourney(saved, saved.journeys[0], [{ ...legs[0], notes: "Quiet car" }, legs[1]]);
-  const second = (trip: Trip) => trip.journeys[0].legs[1];
+  const saved = saveTransport(t, undefined, legs);
+  const next = saveTransport(saved, saved.transport[0], [{ ...legs[0], notes: "Quiet car" }, legs[1]]);
+  const second = (trip: Trip) => trip.transport[0].legs[1];
   expect(second(next)).toEqual(second(saved));
-  expect(next.journeys[0].legs[0]).toMatchObject({
+  expect(next.transport[0].legs[0]).toMatchObject({
     notes: "Quiet car",
     booking: { reference: "SEAT-9" },
   });

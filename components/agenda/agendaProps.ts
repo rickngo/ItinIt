@@ -35,10 +35,10 @@ export type AgendaProps = AgendaView & {
   ownClock?: TravelClock;
   onEdit?: (id: string, day?: string) => void;
   selfId?: string;
-  onEditSplit?: (id: string) => void;
+  onEditSeparatePlans?: (id: string) => void;
   publicGroups?: Record<string, number>;
   onPublicGroup?: (id: string, group: number) => void;
-  onAddDraft?: (kind: DraftKind, day: string, time: string, journeyId?: string) => void;
+  onAddDraft?: (kind: DraftKind, day: string, time: string, transportId?: string) => void;
   onCloseWay?: (way: WayThereOrBack) => void;
   onAddStay?: (day: string) => void;
   onQuick?: (day: string, time?: string, name?: string, parentId?: string) => void;
@@ -46,8 +46,8 @@ export type AgendaProps = AgendaView & {
   onResize?: (id: string, endTime: string) => void;
   onResizeStart?: (id: string, startTime: string) => void;
   onOpenDay?: (day: string) => void;
-  onResizeSplit?: (id: string, time: string, edge: "start" | "end") => void;
-  onMoveSplit?: (id: string, day: string, time: string) => void;
+  onResizeSeparatePlans?: (id: string, time: string, edge: "start" | "end") => void;
+  onMoveSeparatePlans?: (id: string, day: string, time: string) => void;
 };
 
 export type AgendaOptions = Omit<AgendaProps, keyof AgendaView> &

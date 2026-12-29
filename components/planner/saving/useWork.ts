@@ -57,13 +57,13 @@ export function useWork({
       editingColors ||
       asking ||
       edits.drafts.some((d) => !d.error) ||
-      holds(overlay, ["split", "trip-settings", "travelers"]),
+      holds(overlay, ["separatePlans", "trip-settings", "travelers"]),
     editing:
       !!group.review ||
       editingColors ||
       asking ||
       unsaved ||
       !!panels.active ||
-      holds(overlay, ["new", "split", "trip-settings", "travelers"]),
+      holds(overlay, ["new", "separatePlans", "trip-settings", "travelers"]),
   };
 }

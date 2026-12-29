@@ -90,18 +90,18 @@
   :is(
     .ag-chip-title,
     .ag-event-title,
-    .ag-split-edge,
-    .ag-split-header .tool
+    .ag-separate-plans-edge,
+    .ag-separate-plans-header .tool
   )[aria-pressed="false"]:focus-visible {
   outline: none;
 }
-.ag-split:has(> [aria-pressed="true"]) > .ag-split-frame,
-.ag-split-list:has(.tool[aria-pressed="true"]) {
+.ag-separate-plans:has(> [aria-pressed="true"]) > .ag-separate-plans-frame,
+.ag-separate-plans-list:has(.tool[aria-pressed="true"]) {
   outline: 2px solid var(--action);
   outline-offset: -2px;
 }
 .ag-board
-  :is(.ag-chip, .ag-event, .ag-region-header, .ag-split, .ag-split-header):has(
+  :is(.ag-chip, .ag-event, .ag-region-header, .ag-separate-plans, .ag-separate-plans-header):has(
     > button[aria-pressed]:focus-visible
   ) {
   outline: 2px solid var(--ink);

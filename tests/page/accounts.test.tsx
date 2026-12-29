@@ -80,7 +80,9 @@ test("beta offers a separate sample trip each time", async () => {
   for (const { trip, access } of made) {
     expect(trip.travelers).toHaveLength(2);
     expect(access.selfId).toBe(trip.travelers[0]!.id);
-    expect(trip.splits[0]!.paths.map((path) => path.travelerIds)).toEqual(trip.travelers.map((t) => [t.id]));
+    expect(trip.separatePlans[0]!.paths.map((path) => path.travelerIds)).toEqual(
+      trip.travelers.map((t) => [t.id]),
+    );
   }
   await click("Edit trip");
   expect(screen.queryByRole("button", { name: "Use sample trip" })).toBeNull();

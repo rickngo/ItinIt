@@ -3,14 +3,14 @@ import { ChevronRight, Plus } from "lucide-react";
 import {
   daysBetween,
   formatDate,
-  type HotelStay,
+  type Stay,
   instantOf,
   localEndpoint,
   stayStatus,
   staysFor,
   type Trip,
 } from "@/lib/model";
-import { coverage, type Dates, stayWord } from "@/lib/accommodation";
+import { coverage, type Dates } from "@/lib/stays";
 import { ListHeading } from "../ui/lists/ListHeading";
 import { usePhone } from "../ui/hooks/useMedia";
 import { useResize } from "../ui/hooks/useResize";
@@ -19,7 +19,7 @@ import { CheckOuts, stayTitle } from "./NightCopy";
 import { StayRows } from "./StayRows";
 
 function segments(week: Night[]) {
-  return week.flatMap<{ column: number; dates: string[]; stay?: HotelStay }>(({ day, stays }, column) => {
+  return week.flatMap<{ column: number; dates: string[]; stay?: Stay }>(({ day, stays }, column) => {
     if (!stays.length) return [{ column, dates: [day], stay: undefined }];
     return stays
       .filter((s) => !column || s.checkIn === day)
@@ -75,7 +75,7 @@ export function Stays({
   );
   const nightsByDay = new Map(nights.map((n) => [n.day, n]));
   const [lastGap, setLastGap] = useState("");
-  const gaps = nights.filter((n) => n.status === "Needs accommodation");
+  const gaps = nights.filter((n) => n.status === "No stay yet");
   const next = gaps.find((n) => n.day > lastGap) ?? gaps[0];
   const departure = !!nights.length && nights.at(-1)?.day !== trip.endDate;
   const length = nights.length + Number(departure);
@@ -84,7 +84,7 @@ export function Stays({
   const drag = useRef<NightDrag | null>(null);
   const counts = new Map<string, number>();
   for (const { status } of nights) {
-    const label = status.startsWith("Comparing") ? "comparing" : stayWord(status).toLowerCase();
+    const label = status.startsWith("Comparing") ? "comparing" : status.toLowerCase();
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   const today = localEndpoint({ instant: instantOf(new Date().getTime()), zone: trip.timeZone }).date;
@@ -92,17 +92,17 @@ export function Stays({
   const deadlines = [...visible].flatMap((s) =>
     s.options.flatMap((o) => {
       if (!o.deadline || daysBetween(today, o.deadline) > 7 || o.deadline < today) return [];
-      const hotel = trip.activities.find((a) => a.id === o.activityId)!;
+      const placeToStay = trip.activities.find((a) => a.id === o.activityId)!;
       return (
         <button className="activity-link" key={s.id + o.activityId} onClick={() => onEdit(s.id)}>
-          {hotel.name} · Cancel by {formatDate(o.deadline)}
+          {placeToStay.name} · Cancel by {formatDate(o.deadline)}
           {o.deadline === today && " (today)"}
         </button>
       );
     }),
   );
   return (
-    <section className="logistics accommodation">
+    <section className="logistics stays">
       <ListHeading title="Stays" action="Add stay" disabled={disabled} create={() => onAdd(workingDay)}>
         {profiles}
       </ListHeading>

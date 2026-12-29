@@ -11,22 +11,22 @@ import { GroupMenu, SortMenu } from "../ui/lists/ListMenus";
 import { useScoped } from "../ui/hooks/useScoped";
 import { useStored } from "../ui/hooks/useStored";
 import { compare } from "./activityRows";
-import { HotelLine } from "./HotelRow";
+import { PlaceToStayLine } from "./PlaceToStayRow";
 import type { AreaPart } from "./areaPrompt";
-import { hotelFacets, hotelFits } from "./hotelFilters";
-import { hotelOrders, type HotelRow, sortHotels, staysAt } from "./hotelRows";
+import { placeToStayFacets, placeToStayFits } from "./placeToStayFilters";
+import { placeToStayOrders, type PlaceToStayRow, sortPlacesToStay, staysAt } from "./placeToStayRows";
 import { type LibraryMemory, useLibraryView } from "./libraryMemory";
 
 const nothing = new Set<string>();
 const none: string[] = [];
 const regionKey = (name = "") => name.trim().toLowerCase();
 
-export function HotelList({
+export function PlacesToStay({
   trip,
   travelerId,
   viewer,
   memory,
-  open: openHotel,
+  open: openPlaceToStay,
   disabled,
   create,
   onEdit,
@@ -48,32 +48,41 @@ export function HotelList({
   onOpen: (id: string, property: string) => void;
   onCompare: (ids: string[]) => void;
 }) {
-  const library = useLibraryView(memory, trip.id, "hotel");
-  const { filtered: searching, hotelOrder: order, hotelsDescending: descending, remember, view } = library;
-  const hotels = savedActivities(trip).filter((a) => a.kind === "hotel");
+  const library = useLibraryView(memory, trip.id, "stay");
+  const {
+    filtered: searching,
+    placeToStayOrder: order,
+    placesToStayDescending: descending,
+    remember,
+    view,
+  } = library;
+  const placesToStay = savedActivities(trip).filter((a) => a.kind === "stay");
   const everyStay = staysFor(trip, travelerId);
-  const rows = hotels
-    .filter((hotel) => hotelFits(hotel, library))
+  const rows = placesToStay
+    .filter((placeToStay) => placeToStayFits(placeToStay, library))
     .map((a) => ({ a, regionName: a.region ?? "", stays: staysAt(everyStay, a.id) }));
-  const preference = "itinit.group.hotels." + viewer;
+  const preference = "itinit.group.placesToStay." + viewer;
   const stored = useStored(preference);
   const preferred = stored.value !== "";
   const [folded, fold] = useState(new Set<string>());
-  const [filtered, foldFiltered] = useScoped(JSON.stringify([library.query.trim(), library.hotels]), nothing);
+  const [filtered, foldFiltered] = useScoped(
+    JSON.stringify([library.query.trim(), library.placesToStay]),
+    nothing,
+  );
   const [picked, pick] = useScoped<string[]>(viewer, none);
   const collapsed = searching ? filtered : folded;
   const setCollapsed = searching ? foldFiltered : fold;
-  const selected = picked.filter((id) => hotels.some((h) => h.id === id));
-  const canCompare = hotels.length > 1;
+  const selected = picked.filter((id) => placesToStay.some((h) => h.id === id));
+  const canCompare = placesToStay.length > 1;
   const [choosing, choose] = useState(false);
   const comparing = canCompare && choosing;
   function stopComparing() {
     choose(false);
     pick([]);
   }
-  const canGroup = new Set(hotels.map((h) => regionKey(h.region))).size > 1;
+  const canGroup = new Set(placesToStay.map((h) => regionKey(h.region))).size > 1;
   const grouped = preferred && new Set(rows.map((r) => regionKey(r.a.region))).size > 1;
-  const groups = new Map<string, { label: string; rows: HotelRow[] }>();
+  const groups = new Map<string, { label: string; rows: PlaceToStayRow[] }>();
   for (const row of rows) {
     const key = grouped ? regionKey(row.a.region) : "";
     if (!groups.has(key)) groups.set(key, { label: row.regionName || "Unassigned", rows: [] });
@@ -81,10 +90,15 @@ export function HotelList({
   }
   const ordered = [...groups].sort(([x, a], [y, b]) => (!x ? 1 : !y ? -1 : compare(a.label, b.label)));
   return (
-    <section className="ideas full hotel-library">
-      <ListHeading title="Saved hotels" action="New hotel" disabled={disabled || comparing} create={create}>
+    <section className="ideas full place-to-stay-library">
+      <ListHeading
+        title="Saved places to stay"
+        action="New place to stay"
+        disabled={disabled || comparing}
+        create={create}
+      >
         {comparing && (
-          <div className="selection-bar" role="group" aria-label="Hotels to compare">
+          <div className="selection-bar" role="group" aria-label="Places to stay to compare">
             <strong role="status">
               {selected.length ? selected.length + " selected" : "Select 2 or more"}
             </strong>
@@ -100,7 +114,7 @@ export function HotelList({
               }}
             >
               <Columns2 size={16} />
-              <span>Compare hotels</span>
+              <span>Compare places to stay</span>
             </button>
             <button className="activity-link" onClick={stopComparing}>
               Cancel
@@ -108,14 +122,14 @@ export function HotelList({
           </div>
         )}
       </ListHeading>
-      <div className="list-tools hotel-tools">
+      <div className="list-tools place-to-stay-tools">
         <SearchField
-          label="Search saved hotels"
-          placeholder="Search hotel or area"
+          label="Search saved places to stay"
+          placeholder="Search place or area"
           query={library.query}
           search={library.search}
         />
-        <FilterMenu facets={hotelFacets(hotels, library)} clear={library.clear} />
+        <FilterMenu facets={placeToStayFacets(placesToStay, library)} clear={library.clear} />
         {canGroup && (
           <GroupMenu
             choices={[{ value: "region", label: "Region" }]}
@@ -127,15 +141,17 @@ export function HotelList({
           />
         )}
         <SortMenu
-          choices={hotelOrders}
+          choices={placeToStayOrders}
           value={order}
           descending={descending}
-          change={(hotelOrder, hotelsDescending) => remember({ hotelOrder, hotelsDescending })}
+          change={(placeToStayOrder, placesToStayDescending) =>
+            remember({ placeToStayOrder, placesToStayDescending })
+          }
         />
         {canCompare && (
           <button
             type="button"
-            className="outline-new hotel-compare"
+            className="outline-new place-to-stay-compare"
             disabled={disabled}
             aria-pressed={comparing}
             onClick={() => (comparing ? stopComparing() : choose(true))}
@@ -144,7 +160,7 @@ export function HotelList({
           </button>
         )}
         <div className="tools view-tools">
-          <ListCount shown={rows.length} total={hotels.length} one="hotel" many="hotels" />
+          <ListCount shown={rows.length} total={placesToStay.length} one="stay" many="places to stay" />
           <LayoutToggle view={view} change={(view) => remember({ view })} />
         </div>
       </div>
@@ -154,9 +170,9 @@ export function HotelList({
           <button onClick={() => stored.save(preferred ? "region" : "")}>Retry</button>
         </p>
       )}
-      <div className="hotel-results" data-cards={view === "cards"}>
-        <div className="hotel-labels">
-          <span>Hotel</span>
+      <div className="place-to-stay-results" data-cards={view === "cards"}>
+        <div className="place-to-stay-labels">
+          <span>Place to stay</span>
           <span>{grouped ? "Subregion" : "Location"}</span>
           <span>Itinerary</span>
           <span>Cancellation</span>
@@ -169,7 +185,7 @@ export function HotelList({
             <div key={key}>
               {grouped && (
                 <button
-                  className="hotel-region"
+                  className="place-to-stay-region"
                   aria-expanded={open}
                   onClick={() => {
                     const next = new Set(collapsed);
@@ -183,16 +199,16 @@ export function HotelList({
                 </button>
               )}
               {open && (
-                <div className="hotel-group">
-                  {sortHotels(group.rows, order, descending).map((row) => {
+                <div className="place-to-stay-group">
+                  {sortPlacesToStay(group.rows, order, descending).map((row) => {
                     const { id } = row.a;
                     const checked = comparing && selected.includes(id);
                     return (
-                      <HotelLine
+                      <PlaceToStayLine
                         key={id}
                         row={row}
                         grouped={grouped}
-                        selected={id === openHotel}
+                        selected={id === openPlaceToStay}
                         comparing={comparing}
                         checked={checked}
                         disabled={disabled}
@@ -212,7 +228,9 @@ export function HotelList({
           );
         })}
         {!rows.length && (
-          <p className="shelf-caption">{searching ? "No matching hotels." : "No saved hotels yet"}</p>
+          <p className="shelf-caption">
+            {searching ? "No matching places to stay." : "No saved places to stay yet"}
+          </p>
         )}
       </div>
     </section>

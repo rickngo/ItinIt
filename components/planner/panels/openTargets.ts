@@ -16,12 +16,12 @@ export function openTargets(
     panel?.kind === "stay"
       ? items.find((e): e is StayItem => e.kind === "stay" && e.id === panel.id)
       : undefined;
-  const journey = panel?.kind === "journey" ? trip.journeys.find((j) => j.id === panel.id) : undefined;
+  const transport = panel?.kind === "transport" ? trip.transport.find((j) => j.id === panel.id) : undefined;
   return {
     selected,
     placed,
     stay,
-    journey,
-    sideOpen: !!active || !!selected || !!placed || !!stay || !!journey,
+    transport,
+    sideOpen: !!active || !!selected || !!placed || !!stay || !!transport,
   };
 }

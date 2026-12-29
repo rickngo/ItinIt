@@ -1,9 +1,8 @@
-import { formatDate, journeysFor, transportLeg, type Trip } from "@/lib/model";
-import { changeNight, saveJourney, saveStay } from "@/lib/planning";
-import { stayWord } from "@/lib/accommodation";
+import { formatDate, transportFor, transportLeg, type Trip } from "@/lib/model";
+import { changeNight, saveTransport, saveStay } from "@/lib/planning";
 import type { StayPlan } from "../../stays/stayPlan";
 import { inspectLegs } from "../../transport/inspectLegs";
-import { journeyName, type LegDraft } from "../../transport/journeyDraft";
+import { transportName, type LegDraft } from "../../transport/transportDraft";
 import type { useVisitPanels, VisitEditor } from "../panels/useVisitPanels";
 import type { AfterSaving } from "./afterSaving";
 
@@ -23,7 +22,7 @@ export function newPlans({
     const saved = await commitEdit(next, editor.base, {
       editor,
       afterShown: () => {
-        if (tab === "hotel") panelFocus.leaveStay();
+        if (tab === "stay") panelFocus.leaveStay();
         else if (stay) panelFocus.focusNext({ added: stay.id });
         jump(from);
       },
@@ -36,16 +35,16 @@ export function newPlans({
   const saveNewStay = (editor: VisitEditor, { stay, added }: StayPlan) =>
     saveNights(editor, saveStay(editor.base, stay, added), stay.checkIn);
 
-  async function saveNewJourney(editor: VisitEditor, legs: LegDraft[], adjust: (part: string) => void) {
+  async function saveNewTransport(editor: VisitEditor, legs: LegDraft[], adjust: (legId: string) => void) {
     const { base } = editor;
     const plans = inspectLegs(base, legs, editor.travelerId).map((check) => check.plan);
-    const next = saveJourney(base, undefined, plans);
-    const journey = next.journeys.find((j) => !base.journeys.some((old) => old.id === j.id))!;
+    const next = saveTransport(base, undefined, plans);
+    const transport = next.transport.find((j) => !base.transport.some((old) => old.id === j.id))!;
     const day = legs[0]!.start.date;
     const reveal = () => {
-      if (tab === "transport") panelFocus.focusNext({ journey: journey.id });
+      if (tab === "transport") panelFocus.focusNext({ transport: transport.id });
       if (tab !== "agenda") return;
-      const visible = journeysFor(next, travelerId).find((j) => j.id === journey.id);
+      const visible = transportFor(next, travelerId).find((j) => j.id === transport.id);
       const timed = visible?.legs.find((l) => !l.pending);
       if (timed) panelFocus.focusNext({ added: timed.id });
       jump(timed ? transportLeg(next, timed).date : day, timed?.id);
@@ -58,24 +57,24 @@ export function newPlans({
     });
     if (!saved) return saved;
     panels.sent(editor);
-    setResult(journeyName(legs) + " · " + formatDate(day));
+    setResult(transportName(legs) + " · " + formatDate(day));
   }
 
   async function skipNight(day: string): Promise<void> {
-    const status = "No accommodation needed";
+    const status = "No stay needed";
     try {
       const person = trip.travelers.find((t) => t.id === travelerId)?.id;
       const saved = await commitEdit(changeNight(trip, day, person, status, ""), trip, {
         background: true,
         afterShown: () => {
-          if (tab === "hotel") panelFocus.leaveStay();
+          if (tab === "stay") panelFocus.leaveStay();
         },
       });
-      if (saved) setResult(stayWord(status) + " · " + formatDate(day), true);
+      if (saved) setResult(status + " · " + formatDate(day), true);
     } catch (e) {
       report("change the night of " + formatDate(day), e, () => skipNight(day));
     }
   }
-  return { saveNights, saveNewStay, saveNewJourney, skipNight };
+  return { saveNights, saveNewStay, saveNewTransport, skipNight };
 }
 export type NewPlans = ReturnType<typeof newPlans>;

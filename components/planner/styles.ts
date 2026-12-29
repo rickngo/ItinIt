@@ -2,7 +2,7 @@
 import "../library/activities.css";
 import "../selection/group-edits.css";
 import "../ui/marks/avatar.css";
-import "../travelers/split-editor.css";
+import "../travelers/separate-plans-editor.css";
 import "../travelers/travelers.css";
 import "../agenda/styles/agenda.css";
 import "../agenda/styles/phone-agenda.css";

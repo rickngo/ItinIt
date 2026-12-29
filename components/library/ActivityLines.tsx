@@ -43,7 +43,7 @@ export function PolicyLine({ details, window, disabled }: LineProps<"times">) {
   const hours = policyLabel(details.values);
   return (
     <DetailLine
-      label="Hotel hours"
+      label="Check-in and checkout"
       icon={<Clock3 size={16} />}
       text={hours && hours[0]!.toUpperCase() + hours.slice(1)}
       expanded={window.name === "times"}
@@ -51,7 +51,7 @@ export function PolicyLine({ details, window, disabled }: LineProps<"times">) {
       onOpen={() => window.open("times")}
     >
       {window.name === "times" && (
-        <ActivityWindowForm details={details} label="Hotel hours" close={window.close}>
+        <ActivityWindowForm details={details} label="Check-in and checkout" close={window.close}>
           {(field) => (
             <div className="fields">
               {field("policyIn")}
@@ -176,7 +176,7 @@ export function WebsiteLine({ details, window, disabled }: LineProps<"website">)
 function TypeWindow({ details, close }: WindowFormProps) {
   const draft = useDetailsDraft(details);
   const { activity, isNew, trip, values } = details;
-  const hotel = values.category === "hotel";
+  const placeToStay = values.category === "stay";
   const { category, subcategory } = draft.source.values(activity);
   const pick = (type: ActivityType) => {
     if (!draft.commit(false, type)) return;
@@ -189,19 +189,21 @@ function TypeWindow({ details, close }: WindowFormProps) {
       dirty={draft.dirty}
       error={draft.error}
       errorId={"field-error-" + activity.id}
-      action={hotel ? null : undefined}
+      action={placeToStay ? null : undefined}
       close={close}
       done={(_, leaving) => {
         if (draft.commit(leaving)) close();
       }}
     >
       <TypePicker
-        among={hotel ? ["hotel"] : ["activity", "food"]}
+        among={placeToStay ? ["stay"] : ["activity", "food"]}
         chosen={{ category: category as Category, subcategory }}
-        change={hotel ? undefined : (type) => draft.source.change(activity, "category", type.category, false)}
+        change={
+          placeToStay ? undefined : (type) => draft.source.change(activity, "category", type.category, false)
+        }
         pick={pick}
       />
-      {!isNew && !hotel && (
+      {!isNew && !placeToStay && (
         <ActivityField trip={trip} activity={activity} field="duration" edits={draft.source} />
       )}
     </DetailWindow>
@@ -249,7 +251,7 @@ export function IdeaLines(props: LineProps<ActivityWindow | "notes">) {
   );
 }
 
-export function HotelLines({
+export function PlaceToStayLines({
   first,
   ...props
 }: LineProps<ActivityWindow | "notes" | "times"> & { first?: AreaPart }) {

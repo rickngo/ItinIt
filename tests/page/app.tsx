@@ -241,6 +241,7 @@ type Line =
   | "Day and time"
   | "Address"
   | "Part of"
+  | "Leg of"
   | "Booking"
   | "Notes"
   | "Website"
@@ -251,7 +252,7 @@ type Line =
   | "Price"
   | "Arrival and departure"
   | "Staying"
-  | "Hotel hours"
+  | "Check-in and checkout"
   | "From and to"
   | "Kind of transport"
   | "Traveling";

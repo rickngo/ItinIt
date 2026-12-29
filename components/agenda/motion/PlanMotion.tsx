@@ -12,7 +12,7 @@ type Props = {
 type Places = Map<string, DOMRect[]>;
 
 const glide = { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
-const neutral = ".ag-split, .ag-split-list, .ag-stays .ag-chip";
+const neutral = ".ag-separate-plans, .ag-separate-plans-list, .ag-stays .ag-chip";
 const ringed = ':is(.ag-event, .ag-region, .ag-chip):not([data-held="true"])';
 
 function cards(board: HTMLElement | null, id: string) {
@@ -20,7 +20,7 @@ function cards(board: HTMLElement | null, id: string) {
 }
 
 function highlight(card: HTMLElement, delay = 0) {
-  const surface = card.querySelector(":scope > .ag-split-frame") ?? card;
+  const surface = card.querySelector(":scope > .ag-separate-plans-frame") ?? card;
   const isNeutral = card.matches(neutral);
   const accent = isNeutral ? "var(--ink)" : "var(--ag-accent)";
   const ring = (strength: string) =>
@@ -58,7 +58,10 @@ export class PlanMotion extends Component<Props> {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const own = ownEdit?.trip === trip ? ownEdit.kind : undefined;
     const find = own === "edited" ? movedPlans : changedPlans;
-    const ids = find({ items: before.items, splits: before.trip.splits }, { items, splits: trip.splits });
+    const ids = find(
+      { items: before.items, separatePlans: before.trip.separatePlans },
+      { items, separatePlans: trip.separatePlans },
+    );
     return { own, ids };
   }
 

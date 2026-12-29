@@ -272,12 +272,12 @@ test("in the whole trip, what is inside separate plans stays in place when they 
   page,
 }) => {
   await open(page, apart);
-  const card = page.locator(".ag-column .ag-split-list");
+  const card = page.locator(".ag-column .ag-separate-plans-list");
   await card.scrollIntoViewIfNeeded();
   const inside = card.getByText("Bamboo grove walk");
   const before = (await inside.boundingBox())!;
   const touch = await finger(page);
-  await touch.press(await middle(card.locator(".ag-split-edge")));
+  await touch.press(await middle(card.locator(".ag-separate-plans-edge")));
   const lifted = page.locator(".ag-ghost-card").getByText("Bamboo grove walk");
   await expect(lifted).toBeVisible();
   const after = (await lifted.boundingBox())!;
@@ -406,7 +406,7 @@ test("separate plans switch between the groups in every view", async ({ page }) 
     await visit(page, "Bamboo grove walk").tap({ trial: true });
     const menu = page.getByRole("button", { name: /^View plan on/ });
     if (view === "Three days") {
-      const card = (await page.locator(".ag-split-frame").boundingBox())!;
+      const card = (await page.locator(".ag-separate-plans-frame").boundingBox())!;
       const { x, width } = (await menu.boundingBox())!;
       expect(x).toBeGreaterThanOrEqual(card.x);
       expect(x + width).toBeLessThanOrEqual(card.x + card.width);
@@ -471,7 +471,7 @@ test("with Everyone chosen, initials show whose plan it is without covering its 
   let trip = apart;
   for (const name of ["Pottery class", "Tofu tasting", "Silk workshop"]) {
     trip = plan(trip, name, "2027-04-06", "10:00", { endTime: "11:30" });
-    trip.visits.at(-1)!.pathId = trip.splits[0].paths[1]!.id;
+    trip.visits.at(-1)!.pathId = trip.separatePlans[0].paths[1]!.id;
   }
   await open(page, trip);
   await viewAs(page, "Everyone");
@@ -509,7 +509,7 @@ test("the grid for separate plans fits four of them, and changing it moves nothi
   expect(await sheet(page).boundingBox()).toEqual(before);
   await button(page, "Save changes").tap();
   await expect(sheet(page)).toHaveCount(0);
-  expect((await read(page)).splits[0].paths.map((p) => p.travelerIds)).toEqual([
+  expect((await read(page)).separatePlans[0].paths.map((p) => p.travelerIds)).toEqual([
     ["local-traveler", "Maya"],
     ["Samantha"],
     ["Leonardo"],

@@ -104,7 +104,7 @@ export function PlanChanges({
               visits inside parent activities. Possible stops follow along.
             </p>
           )}
-          {!!scope.splits.length &&
+          {!!scope.separatePlans.length &&
             (task === "remove" ? (
               <>
                 <p>

@@ -4,25 +4,25 @@ import {
   formatDate,
   formatTime,
   instantAt,
-  type Journey,
+  type Transport,
   localEndpoint,
   transportLeg,
   type Trip,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 
-export type JourneyRow = ReturnType<typeof journeyRow>;
-export type Leg = ReturnType<typeof transportLeg>;
+export type TransportRow = ReturnType<typeof transportRow>;
+export type LegDetails = ReturnType<typeof transportLeg>;
 
-export function journeyRow(trip: Trip, journey: Journey) {
-  const legs = journey.legs.map((l) => transportLeg(trip, l));
+export function transportRow(trip: Trip, transport: Transport) {
+  const legs = transport.legs.map((l) => transportLeg(trip, l));
   const first = legs[0]!,
     last = legs.at(-1)!;
   const title = first.route.from + " → " + last.route.to;
   const modes = [...new Set(legs.map((l) => l.mode.name))].join(" + ");
   const bookings = legs.filter((l) => l.booking).length;
   const warning = bookingWarning(legs);
-  const original = trip.journeys.find((j) => j.id === journey.id)?.legs ?? journey.legs;
+  const original = trip.transport.find((j) => j.id === transport.id)?.legs ?? transport.legs;
   const adjacent = legs
     .slice(1)
     .map((leg, i) => original[original.findIndex((l) => l.id === leg.id) - 1]?.id === legs[i]!.id);
@@ -41,13 +41,13 @@ export function journeyRow(trip: Trip, journey: Journey) {
         (different ? " · " + zoneName(end.zone) : ""),
   ];
   const elapsed = timed && adjacent.every(Boolean) ? elapsedTime(first.departure!, last.arrival!) : undefined;
-  const remaining = timed ? "Separate parts" : legs.every((l) => l.pending) ? "Anytime" : "Times pending";
+  const remaining = timed ? "Separate legs" : legs.every((l) => l.pending) ? "Anytime" : "Times pending";
   const schedule = [
     start && end
       ? dates[0] + " · " + dates[1] + " → " + dates[2]
       : [dates[0], start && "Depart " + dates[1], end && "Arrive " + dates[2]].filter(Boolean).join(" · "),
     elapsed ?? remaining,
-    legs.length > 1 && legs.length + " parts",
+    legs.length > 1 && legs.length + " legs",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -68,7 +68,7 @@ export function journeyRow(trip: Trip, journey: Journey) {
     .join(" ");
   const order = first.departure?.instant ?? instantAt(first.date, "23:59", first.pending!.departureZone);
   return {
-    journey,
+    transport,
     first,
     adjacent,
     elapsed,
@@ -86,7 +86,7 @@ export function journeyRow(trip: Trip, journey: Journey) {
   };
 }
 
-export function journeyZones(rows: JourneyRow[]) {
+export function transportZones(rows: TransportRow[]) {
   return new Set(
     rows.flatMap(({ legs }) =>
       legs.flatMap((l) => [
@@ -97,7 +97,7 @@ export function journeyZones(rows: JourneyRow[]) {
   );
 }
 
-function ticketChanged(leg: Leg) {
+function ticketChanged(leg: LegDetails) {
   return !!(
     leg.booking &&
     leg.ticket &&
@@ -107,7 +107,7 @@ function ticketChanged(leg: Leg) {
   );
 }
 
-function routeChanged(leg: Leg) {
+function routeChanged(leg: LegDetails) {
   return (
     leg.booking &&
     leg.reservedRoute &&
@@ -115,7 +115,7 @@ function routeChanged(leg: Leg) {
   );
 }
 
-export function bookingWarning(legs: Leg[]) {
+export function bookingWarning(legs: LegDetails[]) {
   const time = legs.some(ticketChanged);
   const route = legs.some(routeChanged);
   if (time && route) return "Check booking times and route";

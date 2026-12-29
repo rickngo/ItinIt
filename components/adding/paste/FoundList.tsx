@@ -1,8 +1,8 @@
 import { ChevronRight } from "lucide-react";
-import { dateRange, nightsLabel } from "@/lib/accommodation";
+import { dateRange, nightsLabel } from "@/lib/stays";
 import { formatDate, formatTime, isCalendarDate, periodLabel, type Trip } from "@/lib/model";
 import type { LegCheck } from "../../transport/inspectLegs";
-import { routeName } from "../../transport/journeyDraft";
+import { routeName } from "../../transport/transportDraft";
 import { TypeIcon } from "../../library/TypePicker";
 import { stayType } from "./addFound";
 import type { Found } from "./found";
@@ -61,7 +61,7 @@ export function FoundList({
               </label>
               <button type="button" data-first={each.id === last || undefined} onClick={() => open(each)}>
                 <TypeIcon
-                  category={stay ? "hotel" : "transport"}
+                  category={stay ? "stay" : "transport"}
                   subcategory={stay ? stayType(each.stay) : each.leg.mode.type}
                 />
                 <span>

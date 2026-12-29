@@ -48,7 +48,7 @@ const types = {
     Sports: Volleyball,
   },
   food: { Restaurant: Utensils, Café: Coffee, Dessert: IceCreamCone, Bar: Wine, Market: Soup },
-  hotel: { Hotel, Guesthouse: House, Apartment: Building2, Camping: Tent },
+  stay: { Hotel, Guesthouse: House, Apartment: Building2, Camping: Tent },
   transport: {
     Train: TrainFront,
     Bus,
@@ -66,13 +66,13 @@ const icons: Record<string, LucideIcon> = Object.fromEntries(
 export const subcategories: Record<Category, string[]> = {
   activity: Object.keys(types.activity),
   food: Object.keys(types.food),
-  hotel: Object.keys(types.hotel),
+  stay: Object.keys(types.stay),
   transport: Object.keys(types.transport),
 };
 const generalIcons: Record<Look, LucideIcon> = {
   activity: Compass,
   food: Utensils,
-  hotel: BedDouble,
+  stay: BedDouble,
   transport: TrainFront,
   quick: CircleDot,
 };

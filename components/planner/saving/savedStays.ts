@@ -1,6 +1,6 @@
-import { dateRange } from "@/lib/accommodation";
-import { agendaItems, formatDate, type Journey, type StayItem, transportLeg, type Trip } from "@/lib/model";
-import { saveJourney } from "@/lib/planning";
+import { dateRange } from "@/lib/stays";
+import { agendaItems, formatDate, type Transport, type StayItem, transportLeg, type Trip } from "@/lib/model";
+import { saveTransport } from "@/lib/planning";
 import type { EditContext } from "./editContext";
 
 /** What the panels of a stay and of transport can do to the plan. */
@@ -43,18 +43,18 @@ export function savedStays({
       },
     });
   };
-  const changeJourney = async (
+  const changeTransport = async (
     next: Trip,
     base: Trip,
     id: string,
     { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
-    const partsIn = (trip: Trip) =>
-      trip.journeys.find((j) => j.id === id)?.legs.map((leg) => transportLeg(trip, leg)) ?? [];
-    const before = partsIn(base);
-    const when = (part?: (typeof before)[number]) =>
-      part && [part.date, part.departure?.instant, part.arrival?.instant].join();
-    const moved = partsIn(next).find((part) => when(part) !== when(before.find((old) => old.id === part.id)));
+    const legsIn = (trip: Trip) =>
+      trip.transport.find((j) => j.id === id)?.legs.map((leg) => transportLeg(trip, leg)) ?? [];
+    const before = legsIn(base);
+    const when = (leg?: (typeof before)[number]) =>
+      leg && [leg.date, leg.departure?.instant, leg.arrival?.instant].join();
+    const moved = legsIn(next).find((leg) => when(leg) !== when(before.find((old) => old.id === leg.id)));
     await keepChange(next, base, {
       name: before[0]!.label,
       afterShown,
@@ -68,17 +68,17 @@ export function savedStays({
       },
     });
   };
-  const removeJourney = async (journey: Journey) => {
-    const subject = "remove/" + journey.id;
-    const name = transportLeg(trip, journey.legs[0]!).label;
+  const removeTransport = async (transport: Transport) => {
+    const subject = "remove/" + transport.id;
+    const name = transportLeg(trip, transport.legs[0]!).label;
     forget(subject);
     try {
-      const next = saveJourney(trip, journey, []);
+      const next = saveTransport(trip, transport, []);
       await settle(next, trip, { background: true, afterShown: () => panels.switchTo() });
     } catch (e) {
-      report("remove " + name, e, () => removeJourney(journey), subject);
+      report("remove " + name, e, () => removeTransport(transport), subject);
     }
   };
 
-  return { changeStay, changeJourney, removeJourney };
+  return { changeStay, changeTransport, removeTransport };
 }

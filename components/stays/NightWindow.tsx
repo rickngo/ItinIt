@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { type nightInfo, stayWord } from "@/lib/accommodation";
+import { type nightInfo } from "@/lib/stays";
 import { formatDate, type NightOverride } from "@/lib/model";
 import { DetailWindow } from "../ui/windows/DetailLine";
 import { message } from "../ui/message";
@@ -22,7 +22,7 @@ export function NightWindow({
   close: () => void;
 }) {
   const [status, setStatus] = useState<NightStatus>(
-    info.override?.status ?? (info.leg ? "" : "No accommodation needed"),
+    info.override?.status ?? (info.leg ? "" : "No stay needed"),
   );
   const [reason, setReason] = useState(info.override?.reason ?? "");
   const [dirty, setDirty] = useState(false);
@@ -54,9 +54,9 @@ export function NightWindow({
             setStatus(event.target.value as NightStatus);
           }}
         >
-          <option value="">Automatic · {stayWord(info.automatic)}</option>
-          <option value="No accommodation needed">{stayWord("No accommodation needed")}</option>
-          <option value="Needs accommodation">{stayWord("Needs accommodation")}</option>
+          <option value="">Automatic · {info.automatic}</option>
+          <option value="No stay needed">No stay needed</option>
+          <option value="No stay yet">No stay yet</option>
           <option>In transit</option>
         </select>
       </label>

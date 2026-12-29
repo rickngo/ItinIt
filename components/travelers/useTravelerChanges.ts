@@ -50,7 +50,7 @@ export function useTravelerChanges({
           : saved.travelers.find((t) => t.id === action.id);
       if (person) {
         switchProfile(person.id);
-        if (action.action === "create" && saved.splits.length) open(chooseCompany);
+        if (action.action === "create" && saved.separatePlans.length) open(chooseCompany);
         else setResult("Account linked to " + person.name);
       }
       return;

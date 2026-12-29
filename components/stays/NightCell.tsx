@@ -1,12 +1,12 @@
 import type { Dispatch, DragEvent, RefObject, SetStateAction } from "react";
 import { GripVertical, Moon, Plus, TrainFront } from "lucide-react";
-import { type coverage, dateRange, type Dates, nightCount, stayWord } from "@/lib/accommodation";
-import { addDays, daysBetween, formatDate, type HotelStay, stayStatus, type Trip } from "@/lib/model";
+import { type coverage, dateRange, type Dates, nightCount } from "@/lib/stays";
+import { addDays, daysBetween, formatDate, type Stay, stayStatus, type Trip } from "@/lib/model";
 import { ACTIVITY_DRAG_TYPE, draggedActivity } from "../agenda/agendaDrag";
 import { checkInNotes, CheckOuts, NightCopy, stayTitle } from "./NightCopy";
 
 export type Night = ReturnType<typeof coverage>[number];
-export type NightDrag = { stay: HotelStay; edge: "start" | "end" | "move"; day: string };
+export type NightDrag = { stay: Stay; edge: "start" | "end" | "move"; day: string };
 
 function NightHandle({ edge, grab }: { edge: "start" | "end"; grab: (event: DragEvent) => void }) {
   return (
@@ -37,7 +37,7 @@ export function NightCell({
 }: {
   day: string;
   night: Night;
-  stay?: HotelStay;
+  stay?: Stay;
   checkOuts: string[];
   trip: Trip;
   disabled: boolean;
@@ -50,9 +50,9 @@ export function NightCell({
 }) {
   const { override, leg } = night;
   const status = stay ? stayStatus(stay) : night.status;
-  const gap = status === "Needs accommodation";
+  const gap = status === "No stay yet";
   const notes = stay?.checkIn === day ? checkInNotes(stay) : {};
-  function grab(event: DragEvent, stay: HotelStay, edge: NightDrag["edge"]) {
+  function grab(event: DragEvent, stay: Stay, edge: NightDrag["edge"]) {
     event.dataTransfer.setData("text/plain", stay.id);
     dragRef.current = { stay, edge, day };
   }
@@ -76,8 +76,9 @@ export function NightCell({
         e.preventDefault();
         setTarget("");
         if (disabled) return;
-        const hotel = e.dataTransfer.getData(ACTIVITY_DRAG_TYPE);
-        if (trip.activities.some((a) => a.id === hotel && a.kind === "hotel")) return onAdd(day, hotel);
+        const placeToStay = e.dataTransfer.getData(ACTIVITY_DRAG_TYPE);
+        if (trip.activities.some((a) => a.id === placeToStay && a.kind === "stay"))
+          return onAdd(day, placeToStay);
         if (!dragRef.current) return;
         const { stay, edge, day: source } = dragRef.current;
         const checkIn = addDays(stay.checkIn, daysBetween(source, day));
@@ -120,7 +121,7 @@ export function NightCell({
         ) : (
           <span className="night-copy">
             <CheckOuts names={checkOuts} />
-            <b>{gap ? "Add stay" : stayWord(status)}</b>
+            <b>{gap ? "Add stay" : status}</b>
             <span>
               {gap ? (
                 <Plus size={16} />
@@ -130,7 +131,7 @@ export function NightCell({
                 <Moon size={16} />
               )}
               {gap
-                ? stayWord(status)
+                ? status
                 : override?.reason ||
                   (status === "In transit" && leg?.route ? leg.route.from + " → " + leg.route.to : "Change")}
             </span>

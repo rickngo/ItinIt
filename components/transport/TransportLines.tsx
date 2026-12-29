@@ -30,7 +30,7 @@ import { NotesLine } from "../ui/windows/NotesLine";
 import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { inspectLegs, type LegCheck } from "./inspectLegs";
-import { hasSeat, journeyName, type LegDraft, routeName } from "./journeyDraft";
+import { hasSeat, transportName, type LegDraft, routeName } from "./transportDraft";
 import {
   BookingWindow,
   ConnectionWindow,
@@ -40,24 +40,24 @@ import {
   TravelersWindow,
   WhenWindow,
   windowFor,
-} from "./JourneyWindows";
-import { journeyOf, type JourneyWindowName, type JourneyWindowProps } from "./useLegDraft";
+} from "./TransportWindows";
+import { transportOf, type TransportWindowName, type TransportWindowProps } from "./useLegDraft";
 
-export type JourneyLinesProps = {
+export type TransportLinesProps = {
   trip: Trip;
   legs: LegDraft[];
-  part?: string;
+  legId?: string;
   person?: string;
   placed: boolean;
-  window: OpenWindow<JourneyWindowName>;
+  window: OpenWindow<TransportWindowName>;
   unsaved?: { legs: LegDraft[]; base: Trip };
   wrong?: LegCheck;
   disabled: boolean;
-  save: JourneyWindowProps["save"];
-  saveMode: JourneyWindowProps["saveMode"];
-  openPart: (id?: string) => void;
+  save: TransportWindowProps["save"];
+  saveMode: TransportWindowProps["saveMode"];
+  openLeg: (id?: string) => void;
   remove?: () => void;
-  removePart: (id: string) => void;
+  removeLeg: (id: string) => void;
 };
 
 const longDate = (day: string) => formatDate(day, { weekday: "short", month: "short", day: "numeric" });
@@ -79,12 +79,12 @@ function clocks(l: LegDraft, { time }: LegCheck) {
   return { start: l.start, end: isWalk(l) && time ? localEndpoint(time.end) : l.end };
 }
 
-export function JourneyLines(props: JourneyLinesProps) {
-  const { trip, legs, person, placed, window, unsaved, disabled, openPart } = props;
+export function TransportLines(props: TransportLinesProps) {
+  const { trip, legs, person, placed, window, unsaved, disabled, openLeg } = props;
   const checks = inspectLegs(trip, legs, person);
   const several = legs.length > 1;
-  const one = several ? legs.find((l) => l.id === props.part) : legs[0]!;
-  const form: JourneyWindowProps = {
+  const one = several ? legs.find((l) => l.id === props.legId) : legs[0]!;
+  const form: TransportWindowProps = {
     trip: unsaved?.base ?? trip,
     legs: unsaved?.legs ?? legs,
     unsaved: !!unsaved,
@@ -101,7 +101,7 @@ export function JourneyLines(props: JourneyLinesProps) {
       <div className="detail-lines">
         <Total legs={legs} checks={checks} />
         <ListHeading
-          words="Parts"
+          words="Legs"
           add={{
             label: "Add connection",
             expanded: window.name === "connection",
@@ -111,7 +111,7 @@ export function JourneyLines(props: JourneyLinesProps) {
         >
           {connection}
         </ListHeading>
-        <PartList legs={legs} checks={checks} open={openPart} />
+        <LegList legs={legs} checks={checks} open={openLeg} />
         <TravelersLine {...props} form={form} checks={checks} />
         {props.remove && (
           <RemoveLine words="Remove from itinerary" disabled={disabled} remove={props.remove} />
@@ -124,11 +124,11 @@ export function JourneyLines(props: JourneyLinesProps) {
     <div className="detail-lines">
       {several && (
         <BackLine
-          label="Part of"
+          label="Leg of"
           icon={<RouteIcon size={16} />}
-          title={journeyName(legs)}
-          text={legs.length + " parts"}
-          open={() => openPart()}
+          title={transportName(legs)}
+          text={legs.length + " legs"}
+          open={() => openLeg()}
         />
       )}
       {placed ? (
@@ -155,7 +155,7 @@ export function JourneyLines(props: JourneyLinesProps) {
         {window.name === "notes" && <NotesWindow {...form} leg={one.id} />}
       </NotesLine>
       {several ? (
-        <RemoveLine words="Remove this part" disabled={disabled} remove={() => props.removePart(one.id)} />
+        <RemoveLine words="Remove this leg" disabled={disabled} remove={() => props.removeLeg(one.id)} />
       ) : (
         <>
           <div className="detail-actions">
@@ -205,7 +205,7 @@ function Total({ legs, checks }: { legs: LegDraft[]; checks: LegCheck[] }) {
   );
 }
 
-function PartList({
+function LegList({
   legs,
   checks,
   open,
@@ -215,7 +215,7 @@ function PartList({
   open: (id: string) => void;
 }) {
   return (
-    <ul className="detail-list" aria-label="Parts">
+    <ul className="detail-list" aria-label="Legs">
       {legs.map((l, i) => {
         const { time, connection } = checks[i]!;
         const { start, end } = clocks(l, checks[i]!);
@@ -224,7 +224,7 @@ function PartList({
           <li key={l.id}>
             {connection && (
               <small className="detail-between">
-                {connection + (flights ? " between flights" : " between parts") + " in " + l.from}
+                {connection + (flights ? " between flights" : " between legs") + " in " + l.from}
               </small>
             )}
             <button type="button" className="detail-entry" onClick={() => open(l.id)}>
@@ -242,9 +242,9 @@ function PartList({
   );
 }
 
-type LineProps = JourneyLinesProps & { form: JourneyWindowProps; one: LegDraft; check: LegCheck };
+type LineProps = TransportLinesProps & { form: TransportWindowProps; one: LegDraft; check: LegCheck };
 
-const opens = ({ window, disabled }: JourneyLinesProps, name: JourneyWindowName) => ({
+const opens = ({ window, disabled }: TransportLinesProps, name: TransportWindowName) => ({
   expanded: window.name === name,
   disabled,
   onOpen: () => window.open(name),
@@ -314,7 +314,7 @@ function KindLine({ form, one, ...props }: LineProps) {
 }
 
 function reservation(trip: Trip, one: LegDraft, { time }: LegCheck) {
-  const link = journeyOf(trip, [one])?.legs.find((l) => l.id === one.id);
+  const link = transportOf(trip, [one])?.legs.find((l) => l.id === one.id);
   if (!link || !one.booked) return "";
   const { ticket } = transportLeg(trip, link);
   const route = link.reservedRoute;
@@ -349,7 +349,7 @@ function TravelersLine({
   checks,
   one,
   ...props
-}: JourneyLinesProps & { form: JourneyWindowProps; checks: LegCheck[]; one?: LegDraft }): ReactNode {
+}: TransportLinesProps & { form: TransportWindowProps; checks: LegCheck[]; one?: LegDraft }): ReactNode {
   const { trip, legs } = props;
   const names = useItineraryNames();
   if (trip.travelers.length < 2) return null;
@@ -362,7 +362,7 @@ function TravelersLine({
       label="Traveling"
       icon={<Users size={16} />}
       title={
-        varies ? "Varies by part" : ids ? travelerNames(trip, ids, undefined, names) || "No one" : "Everyone"
+        varies ? "Varies by leg" : ids ? travelerNames(trip, ids, undefined, names) || "No one" : "Everyone"
       }
       text="Traveling"
       {...opens(props, "travelers")}

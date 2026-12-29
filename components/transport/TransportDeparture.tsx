@@ -4,15 +4,15 @@ import { elapsedTime, formatDate, formatTime, localEndpoint, periodLabel } from 
 import { zoneName } from "@/lib/timeZones";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ItemIcon } from "../ui/marks/ItemIcon";
-import { bookingWarning, type JourneyRow, type Leg } from "./journeyRows";
+import { bookingWarning, type TransportRow, type LegDetails } from "./transportRows";
 
-function offset(point: NonNullable<Leg["departure"]>) {
+function offset(point: NonNullable<LegDetails["departure"]>) {
   return new Intl.DateTimeFormat("en", { timeZone: point.zone, timeZoneName: "shortOffset" })
     .formatToParts(new Date(point.instant))
     .find((part) => part.type === "timeZoneName")?.value;
 }
 
-function localClock(point: NonNullable<Leg["departure"]>, day?: string, zones = false) {
+function localClock(point: NonNullable<LegDetails["departure"]>, day?: string, zones = false) {
   const local = localEndpoint(point);
   return [local.date !== day && formatDate(local.date), formatTime(local.time), zones && offset(point)]
     .filter(Boolean)
@@ -28,7 +28,7 @@ function Endpoint({
   zones,
 }: {
   label: string;
-  point?: Leg["departure"];
+  point?: LegDetails["departure"];
   place: string;
   day: string;
   arrivalDay?: string;
@@ -37,8 +37,8 @@ function Endpoint({
   const local = point && localEndpoint(point);
   const date = local?.date ?? arrivalDay;
   return (
-    <span className="journey-endpoint">
-      <span className="journey-clock">
+    <span className="transport-endpoint">
+      <span className="transport-clock">
         {local ? (
           <>
             <time dateTime={point.instant}>{formatTime(local.time)}</time>
@@ -47,14 +47,22 @@ function Endpoint({
         ) : (
           <span>{label}</span>
         )}
-        {date && date !== day && <span className="journey-date">{formatDate(date)}</span>}
+        {date && date !== day && <span className="transport-date">{formatDate(date)}</span>}
       </span>
       <span>{place}</span>
     </span>
   );
 }
 
-function Connection({ previous, next, adjacent }: { previous: Leg; next: Leg; adjacent: boolean }) {
+function Connection({
+  previous,
+  next,
+  adjacent,
+}: {
+  previous: LegDetails;
+  next: LegDetails;
+  adjacent: boolean;
+}) {
   const arrival = previous.arrival;
   const departure = next.departure;
   const zones = !!(arrival && departure && arrival.zone !== departure.zone);
@@ -88,14 +96,14 @@ function Connection({ previous, next, adjacent }: { previous: Leg; next: Leg; ad
     );
   }
   return (
-    <span className="journey-note">
+    <span className="transport-note">
       <ArrowRightLeft size={16} aria-hidden="true" data-hint="Connection" />
       <span>{details.join(" · ")}</span>
     </span>
   );
 }
 
-export function JourneyDeparture({ row, zones }: { row: JourneyRow; zones: boolean }) {
+export function TransportDeparture({ row, zones }: { row: TransportRow; zones: boolean }) {
   const { first, legs, title, modes, status, elapsed, remaining, adjacent } = row;
   const last = legs.at(-1)!;
   const booked = status === "Booked";
@@ -104,7 +112,7 @@ export function JourneyDeparture({ row, zones }: { row: JourneyRow; zones: boole
   const service = first.service && first.service !== modes ? first.service : "";
   return (
     <>
-      <span className="journey-service">
+      <span className="transport-service">
         <span className="leg-icon" data-hint={modes}>
           <ItemIcon kind="transport" subcategory={first.mode.type} size={16} />
         </span>
@@ -120,14 +128,14 @@ export function JourneyDeparture({ row, zones }: { row: JourneyRow; zones: boole
         zones={zones}
         place={first.route.from}
       />
-      <span className="journey-duration">
+      <span className="transport-duration">
         {elapsed ?? remaining}
         <span aria-hidden="true" />
         {!changes
           ? "Direct"
           : adjacent.every(Boolean)
             ? changes + (changes === 1 ? " change" : " changes")
-            : legs.length + " parts"}
+            : legs.length + " legs"}
       </span>
       <Endpoint
         label="Arrive"
@@ -137,7 +145,7 @@ export function JourneyDeparture({ row, zones }: { row: JourneyRow; zones: boole
         zones={zones}
         place={last.route.to}
       />
-      <span className="journey-status" data-state={warn ? "warning" : booked ? "booked" : "planned"}>
+      <span className="transport-status" data-state={warn ? "warning" : booked ? "booked" : "planned"}>
         {booked || warn ? <BookingMark mismatch={!!warn} /> : <CalendarDays size={16} aria-hidden="true" />}
         {status}
       </span>
@@ -147,7 +155,7 @@ export function JourneyDeparture({ row, zones }: { row: JourneyRow; zones: boole
           <Fragment key={leg.id}>
             {i > 0 && <Connection previous={legs[i - 1]!} next={leg} adjacent={!!adjacent[i - 1]} />}
             {warning && (
-              <span className="journey-note booking-warning">
+              <span className="transport-note booking-warning">
                 <Ticket size={16} aria-hidden="true" />
                 <span>
                   {warning} · Original ticket ·{" "}

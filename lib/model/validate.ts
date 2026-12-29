@@ -1,15 +1,15 @@
 import { addDays, formatDate } from "./dates";
-import { modeOf, pendingArrival } from "./journeys";
+import { modeOf, pendingArrival } from "./transport";
 import { attendees } from "./people";
 import {
   type Collection,
   collections,
-  type Journey,
+  type Transport,
   type Trip,
   tripSchema,
   type UntimedRide,
 } from "./schema";
-import { clockFields, localEndpoint, staysInSplit, timeOverlaps } from "./time";
+import { clockFields, localEndpoint, staysInSeparatePlans, timeOverlaps } from "./time";
 
 export type RecordRow = Trip[Collection][number];
 
@@ -24,45 +24,46 @@ export class RecordError extends Error {
   }
 }
 
-export class SplitWindowError extends RecordError {
+export class SeparatePlansWindowError extends RecordError {
   constructor(visit: RecordRow) {
     super(
       visit,
       "Keep this visit within its separate plans, change their time or share the visit with everyone first.",
     );
-    this.name = "SplitWindowError";
+    this.name = "SeparatePlansWindowError";
   }
 }
 
-function validateSplits(t: Trip, recordIds: Set<string>) {
+function validateSeparatePlans(t: Trip, recordIds: Set<string>) {
   const travelerIds = new Set(t.travelers.map((traveler) => traveler.id));
   const visits = Map.groupBy(t.visits, (visit) => visit.pathId);
   const assigned = new Set<RecordRow>();
-  for (const [index, split] of t.splits.entries()) {
-    const { date } = clockFields(split.time);
-    const end = localEndpoint(split.time.end);
+  for (const [index, separatePlans] of t.separatePlans.entries()) {
+    const { date } = clockFields(separatePlans.time);
+    const end = localEndpoint(separatePlans.time.end);
     if (date < t.startDate || date > t.endDate || end.date > addDays(t.endDate, 1))
-      throw new RecordError(split, "Choose a time for separate plans within the trip.");
-    if (t.splits.slice(0, index).some((other) => timeOverlaps(other.time, split.time)))
+      throw new RecordError(separatePlans, "Choose a time for separate plans within the trip.");
+    if (t.separatePlans.slice(0, index).some((other) => timeOverlaps(other.time, separatePlans.time)))
       throw new RecordError(
-        split,
+        separatePlans,
         "These times overlap other separate plans. Use the same period or choose a different time.",
       );
     const people = new Set<string>();
     const names = new Set<string>();
-    for (const path of split.paths) {
+    for (const path of separatePlans.paths) {
       const name = path.name.trim().toLowerCase();
       if (names.has(name) || recordIds.has(path.id))
-        throw new RecordError(split, "Give each path a distinct name and identity.");
+        throw new RecordError(separatePlans, "Give each path a distinct name and identity.");
       names.add(name);
       recordIds.add(path.id);
       for (const id of path.travelerIds) {
         if (!travelerIds.has(id) || people.has(id))
-          throw new RecordError(split, "Each traveler can follow only one of the separate plans.");
+          throw new RecordError(separatePlans, "Each traveler can follow only one of the separate plans.");
         people.add(id);
       }
       for (const visit of visits.get(path.id) ?? []) {
-        if (visit.holds || visit.parentId || !staysInSplit(split, visit)) throw new SplitWindowError(visit);
+        if (visit.holds || visit.parentId || !staysInSeparatePlans(separatePlans, visit))
+          throw new SeparatePlansWindowError(visit);
         if (visit.attendance) {
           const { include, exclude } = visit.attendance;
           const ids = [...include, ...exclude];
@@ -77,10 +78,10 @@ function validateSplits(t: Trip, recordIds: Set<string>) {
       }
     }
     if (people.size < travelerIds.size)
-      throw new RecordError(split, "Each traveler needs a place in every set of separate plans.");
+      throw new RecordError(separatePlans, "Each traveler needs a place in every set of separate plans.");
   }
   const lost = t.visits.find((v) => v.pathId && !assigned.has(v));
-  if (lost) throw new SplitWindowError(lost);
+  if (lost) throw new SeparatePlansWindowError(lost);
   const exception = t.visits.find((v) => v.attendance && !v.pathId);
   if (exception)
     throw new RecordError(exception, "Only visits in a separate plan can have attendance exceptions.");
@@ -94,11 +95,11 @@ export function validateTrip(value: unknown): Trip {
   return parsed.data;
 }
 
-function arrivalOf(journey: Journey, earliest: number, pending: UntimedRide) {
+function arrivalOf(transport: Transport, earliest: number, pending: UntimedRide) {
   try {
     return pendingArrival(earliest, pending);
   } catch (e) {
-    throw new RecordError(journey, (e as Error).message);
+    throw new RecordError(transport, (e as Error).message);
   }
 }
 
@@ -114,10 +115,10 @@ export function checkRecords(t: Trip) {
       if (r.tripId !== t.id || seen.has(r.id)) throw new RecordError(r, "Invalid or duplicate trip record.");
       seen.add(r.id);
     }
-  validateSplits(t, seen);
+  validateSeparatePlans(t, seen);
   if (t.endDate < t.startDate) throw Error("Check the trip dates.");
   checkVisits(t);
-  checkJourneys(t, seen);
+  checkTransport(t, seen);
   checkStays(t);
   checkNights(t);
 }
@@ -151,15 +152,15 @@ function checkVisits(t: Trip) {
   }
 }
 
-function checkJourneys(t: Trip, seen: Set<string>) {
+function checkTransport(t: Trip, seen: Set<string>) {
   const people = idsOf(t.travelers);
   const modes = idsOf(t.modes);
-  for (const j of t.journeys) {
+  for (const j of t.transport) {
     let earliest = -Infinity;
     for (const leg of j.legs) {
       if (leg.travelerIds && (repeats(leg.travelerIds) || leg.travelerIds.some((id) => !people.has(id))))
         throw new RecordError(j, "Check who’s on this transport.");
-      if (seen.has(leg.id)) throw new RecordError(j, "Each part can belong to only one route.");
+      if (seen.has(leg.id)) throw new RecordError(j, "Each leg can belong to only one route.");
       seen.add(leg.id);
       if (leg.modeId && !modes.has(leg.modeId)) throw new RecordError(j, "Choose a transport mode.");
       checkLegDays(t, j, leg);
@@ -168,7 +169,7 @@ function checkJourneys(t: Trip, seen: Set<string>) {
   }
 }
 
-function checkLegDays(t: Trip, j: Journey, leg: Journey["legs"][number]) {
+function checkLegDays(t: Trip, j: Transport, leg: Transport["legs"][number]) {
   const dayOk = during(t);
   const { time, pending } = leg;
   const day = pending?.date ?? localEndpoint(time!.start).date;
@@ -183,7 +184,7 @@ function checkLegDays(t: Trip, j: Journey, leg: Journey["legs"][number]) {
     throw new RecordError(j, "The arrival falls outside this trip. Extend the trip to include it.");
 }
 
-function legArrival(j: Journey, { pending, route, time }: Journey["legs"][number], earliest: number) {
+function legArrival(j: Transport, { pending, route, time }: Transport["legs"][number], earliest: number) {
   if (pending) return arrivalOf(j, earliest, pending);
   if (Date.parse(time!.start.instant) < earliest)
     throw new RecordError(j, route.from + " → " + route.to + " leaves before the previous arrival.");
@@ -192,14 +193,14 @@ function legArrival(j: Journey, { pending, route, time }: Journey["legs"][number
 
 function checkStays(t: Trip) {
   const people = idsOf(t.travelers);
-  const hotels = idsOf(t.activities.filter((a) => a.kind === "hotel"));
+  const placesToStay = idsOf(t.activities.filter((a) => a.kind === "stay"));
   for (const s of t.stays) {
     const options = s.options.map((o) => o.activityId);
     if (s.travelerIds && (s.travelerIds.some((id) => !people.has(id)) || repeats(s.travelerIds)))
       throw new RecordError(s, "Check the travelers on this stay.");
     if (
       (s.primaryActivityId ? !options.includes(s.primaryActivityId) : options.length < 2) ||
-      options.some((id) => !hotels.has(id)) ||
+      options.some((id) => !placesToStay.has(id)) ||
       repeats(options) ||
       s.bookings.some((b) => !options.includes(b.activityId)) ||
       repeats(s.bookings.map((b) => b.activityId))

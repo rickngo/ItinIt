@@ -39,7 +39,7 @@ import { usePlace } from "./usePlace";
 import { useTripColors } from "./useTripColors";
 import { useTripView } from "./useTripView";
 
-const sectionNames = { agenda: "", activity: "Activities", hotel: "Stays", transport: "Transport" };
+const sectionNames = { agenda: "", activity: "Activities", stay: "Stays", transport: "Transport" };
 
 export type PlannerProps = {
   store: TripsStore;
@@ -220,8 +220,8 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     open,
     openTrip: (id) => setActive(id, true),
     reopen: (id) => {
-      const journey = trip.journeys.find((j) => j.id === id);
-      if (journey) openers.openJourney(journey);
+      const transport = trip.transport.find((j) => j.id === id);
+      if (transport) openers.openTransport(transport);
       else openers.edit(id);
     },
     setResult,

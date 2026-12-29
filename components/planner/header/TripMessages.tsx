@@ -123,7 +123,7 @@ export function TripMessages({
             <button
               className="outline-new"
               onClick={() => {
-                navigate(edits.find(failed.id)?.kind === "hotel" ? "hotel" : "activity");
+                navigate(edits.find(failed.id)?.kind === "stay" ? "stay" : "activity");
                 panels.switchTo({ kind: "details", id: failed.id, visits: false, focus: "error" });
               }}
             >

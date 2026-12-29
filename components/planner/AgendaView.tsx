@@ -1,12 +1,12 @@
 "use client";
 
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { journeysFor, tripDays } from "@/lib/model";
+import { transportFor, tripDays } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { AgendaControls } from "../agenda/controls/AgendaControls";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { startDraftDrag } from "../agenda/agendaDrag";
-import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
+import { SeparatePlansIcon, TrainPlus } from "../ui/marks/toolIcons";
 import { Part } from "../ui/windows/Part";
 import { PlanningSidebar } from "./PlanningSidebar";
 import { ProfileSwitch } from "./header/ProfileSwitch";
@@ -31,7 +31,7 @@ export function AgendaView({
   const { colors, identity, travelerId, trip } = view;
   const { compact, jump, overview, reveal, review, tab, workingDay, workspace } = page;
   const { panel, placed, sideOpen } = panels;
-  const { addStay, edit, addJourney, openJourney, show } = openers;
+  const { addStay, edit, addTransport, openTransport, show } = openers;
   const { busy, ownEdit } = saves;
   const { addQuick, move, resize, resizePlans, movePlans } = changes;
   const { edits } = library;
@@ -67,7 +67,7 @@ export function AgendaView({
                   disabled={busy || group.active}
                   draggable={!busy && !group.active && !agenda.list}
                   onDragStart={(event) => startDraftDrag(event, "transport")}
-                  onClick={() => addJourney()}
+                  onClick={() => addTransport()}
                 >
                   <TrainPlus size={16} />
                 </button>
@@ -78,10 +78,10 @@ export function AgendaView({
                   data-hint="Plan separately"
                   disabled={busy || group.active}
                   draggable={!busy && !group.active && !agenda.list}
-                  onDragStart={(event) => startDraftDrag(event, "split")}
-                  onClick={() => show({ kind: "split", base: trip })}
+                  onDragStart={(event) => startDraftDrag(event, "separatePlans")}
+                  onClick={() => show({ kind: "separatePlans", base: trip })}
                 >
-                  <SplitDown size={16} />
+                  <SeparatePlansIcon size={16} />
                 </button>
               </div>
             )}
@@ -140,23 +140,26 @@ export function AgendaView({
               cards={agenda.cards}
               interest={interest.byActivity}
               onAnytime={() => agenda.change({ anytime: !agenda.anytime })}
-              onTransport={(day, time, from, to) => addJourney(day, time, { from, to })}
+              onTransport={(day, time, from, to) => addTransport(day, time, { from, to })}
               colors={colors}
               travelerId={overview ? undefined : travelerId}
               selfId={identity}
-              onAddDraft={(kind, day, time, journeyId) => {
-                if (kind === "split") show({ kind: "split", slot: { day, time }, base: trip });
-                else if (journeyId) {
-                  const journey = journeysFor(trip, travelerId).find(
-                    (j) => j.id === journeyId && j.legs.some((l) => l.pending),
+              onAddDraft={(kind, day, time, transportId) => {
+                if (kind === "separatePlans")
+                  show({ kind: "separatePlans", slot: { day, time }, base: trip });
+                else if (transportId) {
+                  const transport = transportFor(trip, travelerId).find(
+                    (j) => j.id === transportId && j.legs.some((l) => l.pending),
                   );
-                  const part = journey?.legs.find((leg) => leg.pending)?.id;
-                  if (journey) openJourney(journey, part, time ? { day, time } : undefined);
-                } else addJourney(day, time);
+                  const legId = transport?.legs.find((leg) => leg.pending)?.id;
+                  if (transport) openTransport(transport, legId, time ? { day, time } : undefined);
+                } else addTransport(day, time);
               }}
-              onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "edit", base: trip })}
-              onResizeSplit={resizePlans}
-              onMoveSplit={movePlans}
+              onEditSeparatePlans={(separatePlansId) =>
+                show({ kind: "separatePlans", separatePlansId, mode: "edit", base: trip })
+              }
+              onResizeSeparatePlans={resizePlans}
+              onMoveSeparatePlans={movePlans}
               focusDay={workingDay}
               editingDay={
                 tab === "agenda"

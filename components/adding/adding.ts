@@ -1,11 +1,11 @@
 import { createContext, type ReactNode } from "react";
 import type { AgendaItem, ItemDraft, Trip } from "@/lib/model";
 import type { StayPlan, StayWindowName } from "../stays/stayPlan";
-import type { LegDraft } from "../transport/journeyDraft";
-import type { JourneyWindowName } from "../transport/useLegDraft";
+import type { LegDraft } from "../transport/transportDraft";
+import type { TransportWindowName } from "../transport/useLegDraft";
 
 export type StartedStay = { entered: boolean; name: string; plan: StayPlan; window?: StayWindowName };
-export type StartedJourney = { entered: boolean; legs: LegDraft[]; window?: JourneyWindowName };
+export type StartedTransport = { entered: boolean; legs: LegDraft[]; window?: TransportWindowName };
 
 /** Pasting takes the place of a window, which keeps what was entered in it. */
 export type Pasting = { shown: boolean; start: () => void; show: (leave: () => void) => ReactNode };

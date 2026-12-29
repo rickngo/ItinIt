@@ -109,5 +109,5 @@ export function NewStayHeading({
   colors: Palette;
   children: ReactNode;
 }) {
-  return <Heading icon={<KindIcon kind="hotel" {...{ subcategory, colors }} />}>{children}</Heading>;
+  return <Heading icon={<KindIcon kind="stay" {...{ subcategory, colors }} />}>{children}</Heading>;
 }

@@ -2,12 +2,12 @@ import {
   type ItemDraft,
   type AgendaItem,
   type Route,
-  type Journey,
+  type Transport,
   libraryItem,
   type Trip,
 } from "@/lib/model";
 import type { Selection } from "../../selection/selection";
-import { placeLeg, savedLegs } from "../../transport/journeyDraft";
+import { placeLeg, savedLegs } from "../../transport/transportDraft";
 import { blankItem } from "../../ui/items";
 import type { Overlay } from "../dialogs/overlay";
 import type { PlannerTab } from "../usePage";
@@ -62,34 +62,44 @@ export function panelOpeners({
     travelerId,
     fromAgenda: tab === "agenda",
   });
-  const addStay = (day: string, hotel?: string) =>
+  const addStay = (day: string, placeToStay?: string) =>
     openWindow(
       editorOf({
-        ...blankItem(day, null, "hotel"),
-        activityId: hotel,
-        title: trip.activities.find((a) => a.id === hotel)?.name ?? "",
+        ...blankItem(day, null, "stay"),
+        activityId: placeToStay,
+        title: trip.activities.find((a) => a.id === placeToStay)?.name ?? "",
       }),
     );
   const compareStays = (day: string, stayCandidates: string[]) =>
-    openDraft({ ...editorOf(blankItem(day, null, "hotel")), stayCandidates, dirty: true });
-  const addHotel = () => openWindow(editorOf(blankItem(null, null, "hotel")));
+    openDraft({ ...editorOf(blankItem(day, null, "stay")), stayCandidates, dirty: true });
+  const addPlaceToStay = () => openWindow(editorOf(blankItem(null, null, "stay")));
   const show = (m: Overlay | VisitEditor) => {
     if (m.kind === "item") return openDraft({ ...m, travelerId, fromAgenda: tab === "agenda" });
     ready();
-    if (m.kind === "split" && !trip.travelers.length && (!m.mode || m.mode === "new"))
+    if (m.kind === "separatePlans" && !trip.travelers.length && (!m.mode || m.mode === "new"))
       return open({ kind: "travelers" });
     open(m);
   };
-  function openJourney(journey: Journey, part?: string, drop?: { day: string; time: string }, day?: string) {
+  function openTransport(
+    transport: Transport,
+    legId?: string,
+    drop?: { day: string; time: string },
+    day?: string,
+  ) {
     ready();
-    const target = { kind: "journey" as const, id: journey.id, part, clicked: day ? { day } : undefined };
+    const target = {
+      kind: "transport" as const,
+      id: transport.id,
+      legId,
+      clicked: day ? { day } : undefined,
+    };
     if (!drop) return panels.switchTo(target);
-    const legs = savedLegs(trip, journey, travelerId).map((leg) =>
-      leg.id === part ? placeLeg(leg, drop.day, drop.time) : leg,
+    const legs = savedLegs(trip, transport, travelerId).map((leg) =>
+      leg.id === legId ? placeLeg(leg, drop.day, drop.time) : leg,
     );
     panels.switchTo({ ...target, open: "when", unsaved: legs, base: trip });
   }
-  function addJourney(day = workingDay, time?: string, route?: Route) {
+  function addTransport(day = workingDay, time?: string, route?: Route) {
     setResult("");
     openWindow({
       ...editorOf({ ...blankItem(day, time ?? null, "transport"), route }),
@@ -97,8 +107,8 @@ export function panelOpeners({
     });
   }
   const edit = (id: string, day?: string) => {
-    const journey = trip.journeys.find((j) => j.legs.some((l) => l.id === id));
-    if (journey) return openJourney(journey, id, undefined, day);
+    const transport = trip.transport.find((j) => j.legs.some((l) => l.id === id));
+    if (transport) return openTransport(transport, id, undefined, day);
     const activity = trip.activities.find((a) => a.id === id);
     const item = activity ? libraryItem(trip, activity) : items.find((i) => i.id === id);
     if (!item) return;
@@ -113,5 +123,15 @@ export function panelOpeners({
     else show({ kind: "item", initial: visit, fresh: true, base: trip, open: "when" });
   };
 
-  return { addStay, compareStays, show, openDraft, openJourney, addJourney, edit, adjust, addHotel };
+  return {
+    addStay,
+    compareStays,
+    show,
+    openDraft,
+    openTransport,
+    addTransport,
+    edit,
+    adjust,
+    addPlaceToStay,
+  };
 }

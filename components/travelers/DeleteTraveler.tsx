@@ -81,7 +81,9 @@ export function DeleteTraveler({ screen, person }: { screen: TravelerScreen; per
         zones={zones.size > 1}
       />
       <Plans title="Kept on the itinerary" plans={plans.filter((p) => !p.exclusive)} zones={zones.size > 1} />
-      {!!trip.splits.length && <p>Separate plans lose this traveler. Groups with no one left will end.</p>}
+      {!!trip.separatePlans.length && (
+        <p>Separate plans lose this traveler. Groups with no one left will end.</p>
+      )}
     </TravelerDialog>
   );
 }

@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { journeysFor, localEndpoint, transportLeg, type Trip } from "@/lib/model";
+import { transportFor, localEndpoint, transportLeg, type Trip } from "@/lib/model";
 
 export const wayThereOrBack = z.enum(["there", "back"]);
 export type WayThereOrBack = z.infer<typeof wayThereOrBack>;
 
 function travelDays(trip: Trip, travelerId?: string) {
-  return journeysFor(trip, travelerId)
-    .flatMap((journey) => journey.legs)
+  return transportFor(trip, travelerId)
+    .flatMap((transport) => transport.legs)
     .flatMap((leg) => {
       const { arrival, date } = transportLeg(trip, leg);
       return [date, leg.pending?.arrivalDate ?? localEndpoint(arrival!).date];

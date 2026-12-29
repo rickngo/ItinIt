@@ -5,7 +5,7 @@ Travelers organize trips and decide when to visit the places they have saved.
 ## Language
 
 **Trip**:
-A journey with its own dates, saved ideas, **Itinerary** and sharing settings.
+Time away with its own dates, saved ideas, **Itinerary** and sharing settings.
 
 **Traveler**:
 A person included in a **Trip**. Someone can plan for a traveler before that traveler signs in.
@@ -39,7 +39,7 @@ The plan for a **Trip**, including visits, transport and overnight stays.
 The day-by-day view of an **Itinerary** that travelers use to see and change their plans.
 
 **Library**:
-The saved activities and hotels of a **Trip**. They stay in the library when added to the **Itinerary**.
+The saved activities and places to stay of a **Trip**. They stay in the library when added to the **Itinerary**.
 _Avoid_: Collection
 
 **Item**:
@@ -69,27 +69,31 @@ _Avoid_: Outing, region block
 **Confirmed booking**:
 A reservation made with a provider. Its confirmed date, time and time zone can differ from the current plan in the **Itinerary**.
 
-**Hotel**:
-A place the group can stay, of any type. Saving a place does not commit the group to dates.
-_Avoid_: Accommodation
+**Place to stay**:
+A saved place where the group can spend the night, such as a hotel, guesthouse or apartment. Saving it does not commit the group to dates.
+_Avoid_: Hotel (except as a type), accommodation
 
 **Stay**:
-A period at one **Hotel**, from check-in through the night before checkout. A stay can be planned before it has a **Confirmed booking**.
+A period at one **Place to stay**, from check-in through the night before checkout. A stay can be planned before it has a **Confirmed booking**.
 
-**Journey**:
-Travel from an origin to a destination across one or more **Legs**. A journey can be assigned to a day before the traveler knows the times. The app says **transport**.
+**Transport**:
+Travel from an origin to a destination across one or more **Legs**. It can be assigned to a day before the traveler knows the times.
+_Avoid_: Journey
 
 **Leg**:
-One segment of a **Journey** with its own departure, arrival, mode of transport, passengers and optional booking. The app says **part**.
+One segment of **Transport** with its own departure, arrival, mode of transport, passengers and optional booking.
+_Avoid_: Part
 
-**Split**:
-A period of a **Trip** when travelers follow two or more parallel **Paths**. It can last part of a day or span several days. The app says **separate plans**.
+**Separate plans**:
+A period of a **Trip** when travelers follow two or more parallel **Paths**. It can last part of a day or span several days.
+_Avoid_: Split
 
 **Path**:
-The plan followed by one traveler or several travelers together during a **Split**. It can include **Visits**, **Journeys** and **Stays**. Several paths can share a single **Visit**.
+The plan followed by one traveler or several travelers together during **Separate plans**. It can include **Visits**, **Transport** and **Stays**. Several paths can share a single **Visit**.
 
 **Linked visit**:
 A single **Visit** shared across separate plans. Participants share its schedule, visit notes and any **Confirmed booking**, subject to their access.
 
-**Alternative**:
-One of several options being considered for the same place in the **Itinerary**. Choosing between alternatives is a separate decision from dividing travelers into **Paths**. The app says **option**.
+**Option**:
+One of several being considered for the same place in the **Itinerary**. Choosing between options is a separate decision from dividing travelers into **Paths**.
+_Avoid_: Alternative

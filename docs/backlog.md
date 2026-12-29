@@ -4,6 +4,7 @@ Only what is still open. Take an item out when it is built.
 
 ## To fix
 
+- In the release after the one with trip format 4, drop what only the app before it needs: `new_words`, `in_words`, `in_format` and `reworded` in the database, and format 3 as the default of `p_format`.
 - When a friend deletes a trip while you are offline, coming back shows only **No trips yet**. It should say that the trip was deleted.
 - Opening another trip’s address while offline shows the last opened trip, the only one kept on the device, without saying so.
 - View links have no offline copy, so reloading one offline shows the browser’s own page.

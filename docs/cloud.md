@@ -51,6 +51,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 34 | `202612290004_drop_whole_trip_functions` | Drops the functions that the one before replaced |
 | 35 | `202612290005_note_every_change` | Notes what changed when somebody joins, or travelers and their links change |
 | 36 | `202612290006_load_only_what_is_open` | Sends whole only the trips a page opens, answers about one trip or one activity's interest, and names that activity in the signal |
+| 37 | `202612290007_one_word_per_thing` | Renames tables, columns and values to the words in the [glossary](../GLOSSARY.md), and trip format 4. The app before it still gets format 3. Apply it before the app that asks for format 4 |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
@@ -62,7 +63,7 @@ Each kind of record has a table with a column for each detail, and so does each 
 
 `itinit_save_change` saves one change. The `changes` table notes in which revision each record last changed. That tells whether two people changed the same or related things, and what a friend’s page still has to load. Everything that raises a trip’s revision goes through `raise_revision`, which writes those notes. A page loads a trip whole only when it opens it for the first time, or when its version is from before the notes began.
 
-`TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that `check_document` expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details.
+`TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that `check_document` expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details. A function that answers with a trip takes the format as `p_format`. Without it, the answer is in format 3, for the app from before migration 37.
 
 ## Beta setup
 
@@ -102,7 +103,7 @@ The eleventh migration adds one read policy on `realtime.messages`. An account c
 
 A traveler is linked to an account only when its person chooses it, joins, or creates the trip, or when the owner corrects it. Names alone never establish an association. A suggestion in the joining prompt requires the person to choose it.
 
-New trips link the creator on the initial save. `itinit_join_trip` makes the account an editor. Only joining can create a traveler automatically: the database locks the trip, checks for unlinked profiles and, if there are none, creates and links a traveler in the same transaction. The new traveler joins the original group in each split. Existing assignments and reservations stay intact. **I'm just helping plan** releases the link while preserving the traveler and access. Reloading cannot recreate a link.
+New trips link the creator on the initial save. `itinit_join_trip` makes the account an editor. Only joining can create a traveler automatically: the database locks the trip, checks for unlinked profiles and, if there are none, creates and links a traveler in the same transaction. The new traveler joins the original group in all separate plans. Existing assignments and reservations stay intact. **I'm just helping plan** releases the link while preserving the traveler and access. Reloading cannot recreate a link.
 
 `itinit_account_name` reads the caller's saved names or Google account defaults. `itinit_save_name` accepts changes only for the authenticated account at the reviewed name revision. A conflict shows the newer name and retains the draft. The private workspace supplies itinerary labels separately from the editable trip. Only the owner gets the accepted member list with account emails and the corresponding profile IDs. The public itinerary projection is unchanged.
 
@@ -118,20 +119,20 @@ Any editor can permanently remove an unlinked traveler after review. The server 
 
 The read-only RPC returns the public schedule and an ordered set of anonymous groups for each period. Each group contains only the IDs of its visible separate visits. A linked occurrence can appear in multiple groups and still has one public visit record. Shared visits appear in every view. The public page assigns labels such as **Group A** and **Group B** locally. Check the RPC response as well as the rendered page when testing privacy and link revocation.
 
-## Accommodation and public links
+## Stays and public links
 
-A stay and its hotel options share one revision. Properties keep their own revisions, and so do private overnight overrides. The API validates the trip and merges against the latest revision. The database writer checks access inside the existing transaction and rejects unknown hotels and guests.
+A stay and its options share one revision. Properties keep their own revisions, and so do private overnight overrides. The API validates the trip and merges against the latest revision. The database writer checks access inside the existing transaction and rejects unknown places to stay and guests.
 
 On a public link, an undecided comparison exposes dates and a generated **Comparing · X options** label. A chosen stay exposes its scheduled property. Keep backups, traveler assignments, notes, overrides, quotes, deadlines, booking links and confirmation references out of the public response. Test both the raw RPC and the phone page after changing these projections.
 
 ## Transport and public links
 
-A journey and its legs share one revision. A leg holds everything about its ride, and has either times or only the local days and zones. Setting or clearing times keeps the other details and the leg ID.
+Transport and its legs share one revision. A leg holds everything about its ride, and has either times or only the local days and zones. Setting or clearing times keeps the other details and the leg ID.
 
 The database writer uses the existing membership and revision checks within the same transaction. It rejects duplicate legs, unknown modes or travelers and impossible connections. The public itinerary shows scheduled transport routes and times. It excludes unscheduled legs, passenger lists, notes, seat and service details, references and original tickets. Selecting passengers never grants access to a trip.
 
 ## Group edits and personal recovery
 
-A group change sends a single proposed trip and its original version to the existing trip route. The optional `reviewed` list contains IDs for the selected records. The server checks the reviewed source records, nested plans and journey dependencies against the latest trip. This protects a duplicate even if the operation would only write new rows. A concurrent change that introduces an unreviewed overlap requires a fresh review. The existing membership check and revision lock still govern the single database transaction.
+A group change sends a single proposed trip and its original version to the existing trip route. The optional `reviewed` list contains IDs for the selected records. The server checks the reviewed source records, nested plans and transport dependencies against the latest trip. This protects a duplicate even if the operation would only write new rows. A concurrent change that introduces an unreviewed overlap requires a fresh review. The existing membership check and revision lock still govern the single database transaction.
 
 The browser keeps each editor’s history in memory, scoped to the trip and account. It records the proposed change only after a successful write. A reversal compares the expected record contents before adopting fresh revisions from earlier reversals. The normal merge and permission checks run again on save. Unrelated writes from the server never become part of the personal undo step. No history, selection or review state enters the saved trip or the public projection.

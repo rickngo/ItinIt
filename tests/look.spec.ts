@@ -82,7 +82,7 @@ test("text is readable in every theme, light and dark", async ({ page }) => {
   await look("Separate plans");
   await page.keyboard.press("Escape");
   await button(page, "List").click();
-  await expect(page.locator(".ag-split-names")).toBeVisible();
+  await expect(page.locator(".ag-separate-plans-names")).toBeVisible();
   await look("List");
   await button(page, "Grid").click();
   await page.locator(".ag-event").filter({ hasText: "Pottery studio" }).first().click();
@@ -289,7 +289,7 @@ test("category, booking, close and arrow icons look the same on every screen", a
   expect(await color(page.locator(".leg-icon"))).toBe(transport);
   await page.locator(".tabs").getByRole("button", { name: "Stays" }).click();
   expect(await mark(page.locator(".night-cells"))).toEqual(booked);
-  expect(await color(page.locator(".hotel-add svg"))).toBe(close);
+  expect(await color(page.locator(".place-to-stay-add svg"))).toBe(close);
   expect(await color(page.locator(".night-handle svg"))).toBe(close);
 });
 

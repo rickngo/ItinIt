@@ -2,11 +2,11 @@
 
 import { NewPlan } from "./NewPlan";
 import { EditPlans } from "./EditPlans";
-import { AttendanceDialog, EndPlans } from "./SplitModes";
-import { type SplitFormProps, useSplitForm } from "./useSplitForm";
+import { AttendanceDialog, EndPlans } from "./SeparatePlansModes";
+import { type SeparatePlansFormProps, useSeparatePlansForm } from "./useSeparatePlansForm";
 
-export default function SplitEditor(props: SplitFormProps) {
-  const form = useSplitForm(props);
+export default function SeparatePlansEditor(props: SeparatePlansFormProps) {
+  const form = useSeparatePlansForm(props);
   const { initial } = props;
   const { visit } = form;
   const { mode } = form.draft;

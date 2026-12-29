@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { AccountSettings } from "../lib/accountSettings";
 import type { ActivityInterest, CloudTrip, InvitedTrip, Photos } from "../lib/cloud";
-import type { AccountName, Trip } from "../lib/model";
+import { type AccountName, type Trip, TRIP_FORMAT } from "../lib/model";
 
 // Vitest and Playwright each have their own, so both can run at once.
 const port = Number(process.env.FIXTURE_PORT ?? 3165);
@@ -33,7 +33,7 @@ export async function rpc<M extends Method>(n: number, method: M, ...args: unkno
   const response = await fetch(fixtureUrl + "/rest/v1/rpc/itinit_" + method, {
     method: "POST",
     headers: n ? { Authorization: "Bearer fictional-" + n } : {},
-    body: JSON.stringify(Object.fromEntries(methods[method].map((key, i) => ["p_" + key, args[i]]))),
+    body: JSON.stringify(named(method, args)),
   });
   const result = await response.json();
   if (!response.ok) throw Error(result.message);
@@ -96,8 +96,8 @@ type Answers = {
 type Method = keyof Answers;
 
 const methods: Record<Method, string[]> = {
-  load_trips: ["known", "open", "only"],
-  load_trip: ["id"],
+  load_trips: ["known", "open", "only", "format"],
+  load_trip: ["id", "format"],
   account_name: [],
   save_name: ["first", "last", "preferred", "revision"],
   account_settings: [],
@@ -105,7 +105,7 @@ const methods: Record<Method, string[]> = {
   photos: ["known"],
   save_photo: ["photo"],
   delete_account: ["heirs"],
-  assign_traveler: ["id", "revision", "traveler", "account"],
+  assign_traveler: ["id", "revision", "traveler", "account", "format"],
   save_trip: ["trip", "revision"],
   save_change: ["id", "revision", "change", "exact"],
   remove_editor: ["id", "account"],
@@ -117,11 +117,18 @@ const methods: Record<Method, string[]> = {
   change_invite_link: ["id", "change"],
   invitation: ["token"],
   join_trip: ["token"],
-  read_link: ["token"],
+  read_link: ["token", "format"],
   activity_interests: ["id", "activities"],
   set_activity_interest: ["id", "activity_id", "interested", "alone"],
-  change_traveler: ["id", "revision", "action", "traveler", "from", "trip", "confirm_bookings"],
+  change_traveler: ["id", "revision", "action", "traveler", "from", "trip", "confirm_bookings", "format"],
 };
+
+const named = (method: Method, args: unknown[]) =>
+  Object.fromEntries(
+    methods[method]
+      .map((key, i) => ["p_" + key, args[i] ?? (key === "format" ? TRIP_FORMAT : args[i])])
+      .filter(([, value]) => value !== undefined),
+  ) as Record<string, unknown>;
 
 const migrations = readdirSync("supabase/migrations")
   .filter((f) => f.endsWith(".sql"))
@@ -144,14 +151,16 @@ export async function database(before?: string) {
   const key = String(start);
   if (!templates.has(key)) templates.set(key, startDatabase(migrations.slice(0, start)));
   const db = (await (await templates.get(key)!).clone()) as PGlite;
-  async function ask<M extends Method>(keep: boolean, n: number, method: M, ...args: unknown[]) {
+  async function ask<M extends Method>(keep: boolean, n: number, method: M, args: Record<string, unknown>) {
     return db.transaction(async (tx) => {
       await tx.exec("set local role " + (n ? "authenticated" : "anon"));
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [n ? uid(n) : ""]);
-      const params = args.map((_, i) => `p_${methods[method][i]} => $${i + 1}`).join(",");
+      const params = Object.keys(args)
+        .map((name, i) => `${name} => $${i + 1}`)
+        .join(",");
       const result = await tx.query<{ value: Answers[M] }>(
         "select public.itinit_" + method + "(" + params + ") as value",
-        args,
+        Object.values(args),
       );
       if (!keep) {
         // Links between records are checked when a transaction ends.
@@ -161,10 +170,11 @@ export async function database(before?: string) {
       return result.rows[0].value;
     });
   }
-  const rpc = <M extends Method>(n: number, method: M, ...args: unknown[]) => ask(true, n, method, ...args);
+  const rpc = <M extends Method>(n: number, method: M, ...args: unknown[]) =>
+    ask(true, n, method, named(method, args));
   /** Answers like the real call and leaves nothing behind. */
   const trial = <M extends Method>(n: number, method: M, ...args: unknown[]) =>
-    ask(false, n, method, ...args);
+    ask(false, n, method, named(method, args));
   async function register(n: number) {
     if (n > 5)
       await db.query("insert into auth.users values($1,$2,now(),$3) on conflict do nothing", [
@@ -269,7 +279,7 @@ export async function database(before?: string) {
       const args = JSON.parse(body || "{}");
       const unknown = Object.keys(args).filter((name) => !methods[method].includes(name.replace("p_", "")));
       if (unknown.length) throw Error(method + " doesn’t take " + unknown.join(", "));
-      const result = await rpc(n, method, ...methods[method].map((k) => args["p_" + k] ?? null));
+      const result = await ask(true, n, method, args);
       res.end(JSON.stringify(result ?? null));
       await deliver();
     } catch (e) {

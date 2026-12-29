@@ -11,12 +11,12 @@ import {
   travelClock,
   tripDays,
   zoneForClock,
-  type HotelStay,
+  type Stay,
   type StayOption,
   type Trip,
 } from "./model";
 
-export type Dates = Pick<HotelStay, "checkIn" | "checkOut">;
+export type Dates = Pick<Stay, "checkIn" | "checkOut">;
 export const datesOf = ({ checkIn, checkOut }: Dates) => ({ checkIn, checkOut });
 export const sameDates = (a: Dates, b: Dates) => a.checkIn === b.checkIn && a.checkOut === b.checkOut;
 export const dateRange = (s: Dates) => formatDate(s.checkIn) + " – " + formatDate(s.checkOut);
@@ -24,12 +24,12 @@ export const nightCount = (s: Dates) => daysBetween(s.checkIn, s.checkOut);
 export const nightsLabel = (s: Dates) => nightCount(s) + (nightCount(s) === 1 ? " night" : " nights");
 
 export function defaultGuests(trip: Trip, person: string | undefined, day: string, arrival = "15:00") {
-  if (!person || !trip.splits.length) return;
+  if (!person || !trip.separatePlans.length) return;
   const at = Date.parse(instantAt(day, arrival, zoneForClock(travelClock(trip, person), day, arrival)));
-  const split = trip.splits.find(
+  const separatePlans = trip.separatePlans.find(
     (s) => Date.parse(s.time.start.instant) <= at && at < Date.parse(s.time.end.instant),
   );
-  const group = split && pathFor(split, person);
+  const group = separatePlans && pathFor(separatePlans, person);
   return group?.travelerIds;
 }
 
@@ -45,20 +45,12 @@ function overnightLeg(trip: Trip, day: string, person?: string) {
   });
 }
 
-export function stayWord(status: string) {
-  return status === "Needs accommodation"
-    ? "No stay yet"
-    : status === "No accommodation needed"
-      ? "No stay needed"
-      : status;
-}
-
 export function nightInfo(trip: Trip, day: string, person?: string) {
   const override =
     trip.nightOverrides.find((n) => n.day === day && n.travelerId === person) ??
     trip.nightOverrides.find((n) => n.day === day && !n.travelerId);
   const leg = overnightLeg(trip, day, person);
-  const automatic = leg ? "In transit" : "Needs accommodation";
+  const automatic = leg ? "In transit" : "No stay yet";
   return { override, leg, automatic, status: override?.status ?? automatic };
 }
 

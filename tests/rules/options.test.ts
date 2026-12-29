@@ -4,7 +4,7 @@ import {
   addOption,
   applyItem,
   bookingFor,
-  changeHotel,
+  changePlaceToStay,
   compareWith,
   dropOption,
   optionBookings,
@@ -78,12 +78,12 @@ test("a choice shows the chosen option's details, or the first one's until then"
   expect(shown(ramen!.id).location).toBe("");
 });
 
-test("a new reservation replaces only the one for the same hotel", () => {
+test("a new reservation replaces only the one for the same place to stay", () => {
   const stay = compareWith(trip.stays[0]!, "inn");
-  const both = changeHotel(stay, "inn", { booking: { activityId: "inn", reference: "INN" } });
+  const both = changePlaceToStay(stay, "inn", { booking: { activityId: "inn", reference: "INN" } });
   expect(both.bookings).toEqual([...stay.bookings, { activityId: "inn", reference: "INN" }]);
-  const renewed = changeHotel(both, "inn", { booking: { activityId: "inn", reference: "NEW" } });
+  const renewed = changePlaceToStay(both, "inn", { booking: { activityId: "inn", reference: "NEW" } });
   expect(renewed.bookings.map((b) => b.reference)).toEqual([undefined, "NEW"]);
-  expect(changeHotel(both, "inn", { booking: null }).bookings).toEqual(stay.bookings);
+  expect(changePlaceToStay(both, "inn", { booking: null }).bookings).toEqual(stay.bookings);
   expect(both.options).toHaveLength(2);
 });

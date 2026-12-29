@@ -1,11 +1,11 @@
-import { dateRange, stayWord } from "../accommodation";
+import { dateRange } from "../stays";
 import {
   agendaItems,
   attendees,
   formatDate,
   formatTime,
-  type HotelStay,
-  journeysFor,
+  type Stay,
+  transportFor,
   localEndpoint,
   pathFor,
   type TimedVisit,
@@ -25,7 +25,7 @@ export function addTravelers(trip: Trip, people: Traveler[]) {
     )
       throw Error("Give each traveler a distinct name.");
     t.travelers.push({ ...person, name: person.name.trim() });
-    for (const split of t.splits) split.paths[0]!.travelerIds.push(person.id);
+    for (const separatePlans of t.separatePlans) separatePlans.paths[0]!.travelerIds.push(person.id);
   }
   return t;
 }
@@ -34,7 +34,7 @@ export function travelerPlans(trip: Trip, id: string) {
   const items = new Map(agendaItems(trip).map((item) => [item.id, item]));
   const names = new Map(trip.activities.map((a) => [a.id, a.name]));
   const rows: { id: string; label: string; zone?: string; exclusive: boolean; bookings: string[] }[] = [];
-  const booked = (bookings: (TimedVisit | HotelStay)["bookings"]) =>
+  const booked = (bookings: (TimedVisit | Stay)["bookings"]) =>
     bookings.map((b) => [names.get(b.activityId), b.reference].filter(Boolean).join(" · "));
   for (const visit of trip.visits) {
     const people = attendees(trip, visit);
@@ -50,15 +50,15 @@ export function travelerPlans(trip: Trip, id: string) {
   }
   for (const stay of trip.stays) {
     if (stay.travelerIds && !stay.travelerIds.includes(id)) continue;
-    const hotels = stay.options.map((o) => names.get(o.activityId)).join(" / ");
+    const placesToStay = stay.options.map((o) => names.get(o.activityId)).join(" / ");
     rows.push({
       id: stay.id,
-      label: hotels + " · " + dateRange(stay),
+      label: placesToStay + " · " + dateRange(stay),
       exclusive: stay.travelerIds?.length === 1,
       bookings: booked(stay.bookings),
     });
   }
-  for (const { legs } of journeysFor(trip, id))
+  for (const { legs } of transportFor(trip, id))
     for (const link of legs) {
       const { label, mode, date, departure, booking } = transportLeg(trip, link);
       const start = departure && localEndpoint(departure);
@@ -79,7 +79,7 @@ export function travelerPlans(trip: Trip, id: string) {
   for (const night of trip.nightOverrides.filter((n) => n.travelerId === id))
     rows.push({
       id: night.id,
-      label: stayWord(night.status) + " · " + formatDate(night.day),
+      label: night.status + " · " + formatDate(night.day),
       exclusive: true,
       bookings: [],
     });
@@ -100,30 +100,32 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
   next.nightOverrides = next.nightOverrides.filter((n) => n.travelerId !== id);
   next.stays = next.stays.filter((s) => !remove.has(s.id));
   for (const stay of next.stays) if (stay.travelerIds) stay.travelerIds = without(stay.travelerIds);
-  for (const journey of next.journeys) {
-    journey.legs = journey.legs.filter((l) => !remove.has(l.id));
-    for (const leg of journey.legs) if (leg.travelerIds) leg.travelerIds = without(leg.travelerIds);
+  for (const transport of next.transport) {
+    transport.legs = transport.legs.filter((l) => !remove.has(l.id));
+    for (const leg of transport.legs) if (leg.travelerIds) leg.travelerIds = without(leg.travelerIds);
   }
-  next.journeys = next.journeys.filter((j) => j.legs.length);
+  next.transport = next.transport.filter((j) => j.legs.length);
 
-  for (const split of [...next.splits]) {
-    const paths = split.paths;
+  for (const separatePlans of [...next.separatePlans]) {
+    const paths = separatePlans.paths;
     const emptied = paths.find((p) => p.travelerIds.length === 1 && p.travelerIds[0] === id);
-    split.paths = paths.filter((p) => p !== emptied);
-    for (const path of split.paths) {
+    separatePlans.paths = paths.filter((p) => p !== emptied);
+    for (const path of separatePlans.paths) {
       path.travelerIds = without(path.travelerIds);
     }
     const visits = next.visits.filter((v) => paths.some((p) => p.id === v.pathId));
     const remaining = (v: TimedVisit) => without(attendees(base, v));
-    const rebuilding = split.paths.length === 1;
+    const rebuilding = separatePlans.paths.length === 1;
     if (rebuilding) {
       const subset = visits.map(remaining).find((ids) => ids.length && ids.length < next.travelers.length);
       if (subset) {
-        split.paths[0]!.travelerIds = split.paths[0]!.travelerIds.filter((i) => !subset.includes(i));
-        split.paths.push({ ...emptied!, travelerIds: subset });
+        separatePlans.paths[0]!.travelerIds = separatePlans.paths[0]!.travelerIds.filter(
+          (i) => !subset.includes(i),
+        );
+        separatePlans.paths.push({ ...emptied!, travelerIds: subset });
       } else {
         visits.forEach(shareVisit);
-        next.splits = next.splits.filter((s) => s !== split);
+        next.separatePlans = next.separatePlans.filter((s) => s !== separatePlans);
         continue;
       }
     }
@@ -137,9 +139,9 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
       }
       const people = remaining(v);
       const host =
-        split.paths.find((p) => p.id === v.pathId && p.travelerIds.some((i) => people.includes(i))) ??
-        pathFor(split, people[0]!)!;
-      assignVisit(next, v, split, host, people, !!v.attendance?.crossing, v.attendance?.include);
+        separatePlans.paths.find((p) => p.id === v.pathId && p.travelerIds.some((i) => people.includes(i))) ??
+        pathFor(separatePlans, people[0]!)!;
+      assignVisit(next, v, separatePlans, host, people, !!v.attendance?.crossing, v.attendance?.include);
     }
   }
   return mergeRecords(base, next, base);

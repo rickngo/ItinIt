@@ -5,7 +5,7 @@ import type { Planner } from "./usePlanner";
 const sections = [
   ["agenda", "Itinerary", CalendarDays],
   ["activity", "Activities", MapPin],
-  ["hotel", "Stays", BedDouble],
+  ["stay", "Stays", BedDouble],
   ["transport", "Transport", TrainFront],
 ] as const;
 

@@ -6,8 +6,8 @@ import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
 
 function draftKind({ initial: { category, date } }: VisitEditor) {
   switch (category) {
-    case "hotel":
-      return date ? "stay" : "hotel";
+    case "stay":
+      return date ? "stay" : "place to stay";
     case "transport":
       return "transport";
     case "activity":
@@ -48,7 +48,7 @@ export function useDrafts({
   function resume(draft: VisitEditor) {
     switch (draft.initial.category) {
       case "transport":
-      case "hotel":
+      case "stay":
         navigate(draft.initial.category);
         break;
       case "activity":

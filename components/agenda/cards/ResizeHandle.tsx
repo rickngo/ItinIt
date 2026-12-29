@@ -2,8 +2,8 @@
 
 import type { CSSProperties } from "react";
 import { clockFields, itemTitle, timeMinutes, minuteTime } from "@/lib/model";
-import { splitVisits } from "@/lib/planning";
-import type { Span, SplitSpan } from "../agendaLayout";
+import { visitsInSeparatePlans } from "@/lib/planning";
+import type { Span, SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { cardsEndingTogether } from "./sharedEnd";
 
@@ -15,16 +15,16 @@ export function ResizeHandle({
   edge = "end",
 }: {
   agenda: AgendaState;
-  span: Span | SplitSpan;
+  span: Span | SeparatePlansSpan;
   edge?: "start" | "end";
 }) {
   const {
     beginResize,
     from,
     onEdit,
-    onEditSplit,
+    onEditSeparatePlans,
     onResize,
-    onResizeSplit,
+    onResizeSeparatePlans,
     onResizeStart,
     timed,
     resizedMinute,
@@ -35,21 +35,22 @@ export function ResizeHandle({
     trip,
     resizeTo,
   } = agenda;
-  const split = "split" in span;
-  const id = split ? span.split.id : span.item.id;
-  const title = split ? "separate plans" : itemTitle(span.item);
-  const minimumEnd = split
+  const separatePlans = "separatePlans" in span;
+  const id = separatePlans ? span.separatePlans.id : span.item.id;
+  const title = separatePlans ? "separate plans" : itemTitle(span.item);
+  const minimumEnd = separatePlans
     ? Math.max(
         span.minimumEnd,
         ...trip.visits
-          .filter((v) => span.split.paths.some((p) => p.id === v.pathId) && !v.attendance?.crossing)
+          .filter((v) => span.separatePlans.paths.some((p) => p.id === v.pathId) && !v.attendance?.crossing)
           .map(
-            (v) => timeMinutes(clockFields({ ...span.split.time, end: v.time.end }).endTime) - span.offset,
+            (v) =>
+              timeMinutes(clockFields({ ...span.separatePlans.time, end: v.time.end }).endTime) - span.offset,
           ),
       )
     : span.start + 1;
-  const starts = split
-    ? splitVisits(trip, span.split)
+  const starts = separatePlans
+    ? visitsInSeparatePlans(trip, span.separatePlans)
         .filter((v) => !v.attendance?.crossing)
         .map((v) => timeMinutes(clockFields(v.time).time))
     : timed.filter(({ item }) => item.parentId === id).map((visit) => visit.start);
@@ -58,12 +59,12 @@ export function ResizeHandle({
   const grip = { id, edge, start: span.start, end: span.end, ...limits };
   function save(minute: number) {
     if (minute === span[edge]) return;
-    if (split) onResizeSplit?.(id, minuteTime(minute + span.offset), edge);
+    if (separatePlans) onResizeSeparatePlans?.(id, minuteTime(minute + span.offset), edge);
     else if (edge === "start") onResizeStart?.(id, minuteTime(minute));
     else onResize?.(id, minuteTime(minute));
   }
   const { around, inside } = cardsEndingTogether(agenda, span);
-  const edit = split ? onEditSplit : onEdit;
+  const edit = separatePlans ? onEditSeparatePlans : onEdit;
   return (
     <button
       className="ag-resize"

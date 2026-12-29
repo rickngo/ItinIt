@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
 import { addDays, type Traveler } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
-import type { Clock } from "./splitDraft";
-import type { SplitFormState } from "./useSplitForm";
+import type { Clock } from "./separatePlansDraft";
+import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 
 export function People({
   people,
@@ -97,7 +97,7 @@ export function PlanDialog({
   cancel,
   children,
 }: {
-  form: SplitFormState;
+  form: SeparatePlansFormState;
   title: string;
   confirm?: string;
   submit?: () => void;
@@ -143,7 +143,7 @@ export function PlanDialog({
   );
 }
 
-export function PeriodFields({ form }: { form: SplitFormState }) {
+export function PeriodFields({ form }: { form: SeparatePlansFormState }) {
   const { change, time, trip } = form;
   const { end, start } = form.draft;
   const setStart = (start: Clock) => change({ type: "start", start });

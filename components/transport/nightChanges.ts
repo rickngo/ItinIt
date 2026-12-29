@@ -1,11 +1,11 @@
-import { coverage, stayWord } from "@/lib/accommodation";
-import { formatDate, type Journey, type Trip } from "@/lib/model";
-import { type LegPlan, saveJourney } from "@/lib/planning";
+import { coverage } from "@/lib/stays";
+import { formatDate, type Transport, type Trip } from "@/lib/model";
+import { type LegPlan, saveTransport } from "@/lib/planning";
 
-export function nightChanges(trip: Trip, original: Journey | undefined, plans: LegPlan[]) {
+export function nightChanges(trip: Trip, original: Transport | undefined, plans: LegPlan[]) {
   const nights: string[] = [];
   try {
-    const next = saveJourney(
+    const next = saveTransport(
       trip,
       original,
       plans.map((plan) => ({ ...plan, route: { from: plan.route.from || "-", to: plan.route.to || "-" } })),
@@ -16,9 +16,7 @@ export function nightChanges(trip: Trip, original: Journey | undefined, plans: L
         const status = after[i]?.status;
         if (status && night.status !== status)
           nights.push(
-            [person?.name, formatDate(night.day), stayWord(night.status) + " → " + stayWord(status)]
-              .filter(Boolean)
-              .join(" · "),
+            [person?.name, formatDate(night.day), night.status + " → " + status].filter(Boolean).join(" · "),
           );
       }
     }

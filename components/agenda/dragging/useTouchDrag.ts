@@ -1,10 +1,10 @@
 import { type MouseEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useOutsidePress } from "../../ui/hooks/useListener";
 import { useTimer } from "../../ui/hooks/useTimer";
-import { copyCard, splitCard } from "./cardCopy";
+import { copyCard, separatePlansCard } from "./cardCopy";
 import { nextStep, type ScrollPace, startPace } from "./scrollPace";
 import { type Lifted, touchTarget } from "./touchTarget";
-import { type AgendaDrag, isSplit } from "./useAgendaDrag";
+import { type AgendaDrag, isSeparatePlans } from "./useAgendaDrag";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
 
@@ -45,7 +45,7 @@ export function useTouchDrag(
   {
     aim,
     landing,
-    isHotel,
+    isPlaceToStay,
     canLand,
     canStart,
     place,
@@ -122,7 +122,7 @@ export function useTouchDrag(
         { list, planningStart, timeAtY },
       );
       const lands =
-        target && (what.kind === "journey" ? canStart(target) : canLand(target, what.plan, what.stay));
+        target && (what.kind === "transport" ? canStart(target) : canLand(target, what.plan, what.stay));
       aim(lands ? target : null);
     }
   });
@@ -148,16 +148,19 @@ export function useTouchDrag(
     if (event.touches.length !== 1) return release();
     const target = event.target as Element;
     const saved = target.closest<HTMLElement>("[data-lift]");
-    const free = target.closest<HTMLElement>("[data-split]")?.dataset.split;
+    const free = target.closest<HTMLElement>("[data-separate-plans]")?.dataset.separatePlans;
     const card =
-      saved ?? target.closest<HTMLElement>("[data-ag-entry]") ?? (free ? splitCard(target, free) : undefined);
+      saved ??
+      target.closest<HTMLElement>("[data-ag-entry]") ??
+      (free ? separatePlansCard(target, free) : undefined);
     if (!canMove || !card || resizeRef.current || target.closest(".ag-resize, .ag-stay-checkout")) return;
     if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
-    const plan = [...items, ...trip.splits].find((row) => row.id === card.dataset.agEntry);
+    const plan = [...items, ...trip.separatePlans].find((row) => row.id === card.dataset.agEntry);
     if (!saved && (!plan || guests.has(plan.id))) return;
     const id = saved ? saved.dataset.liftId! : plan!.id;
-    const kind = saved ? (saved.dataset.lift as "activity" | "journey") : "plan";
-    const stay = kind === "activity" ? isHotel(id) : !!plan && !isSplit(plan) && plan.kind === "stay";
+    const kind = saved ? (saved.dataset.lift as "activity" | "transport") : "plan";
+    const stay =
+      kind === "activity" ? isPlaceToStay(id) : !!plan && !isSeparatePlans(plan) && plan.kind === "stay";
     const { clientX: x, clientY: y } = event.touches[0]!;
     const corner = card.getBoundingClientRect();
     holding.stop();
@@ -192,10 +195,11 @@ export function useTouchDrag(
     const { what, night, moved } = state;
     const target = moved ? landing() : null;
     release();
-    if (target && what.kind === "journey") startDraft("transport", target, what.id);
+    if (target && what.kind === "transport") startDraft("transport", target, what.id);
     else if (target) place(what.id, target, night);
     const { plan } = what;
-    if (canResize && plan && (isSplit(plan) || (plan.kind === "visit" && !plan.departure))) hold(what.id);
+    if (canResize && plan && (isSeparatePlans(plan) || (plan.kind === "visit" && !plan.departure)))
+      hold(what.id);
   });
 
   useEffect(() => {

@@ -1,17 +1,18 @@
 import type { DragEvent } from "react";
 
-export const splitCard = (inside: Element, id: string) =>
+export const separatePlansCard = (inside: Element, id: string) =>
   inside
     .closest("[data-ag-day]")
     ?.querySelector<HTMLElement>(
-      `.ag-split[data-ag-entry="${CSS.escape(id)}"], .ag-split-list[data-ag-entry="${CSS.escape(id)}"]`,
+      `.ag-separate-plans[data-ag-entry="${CSS.escape(id)}"], .ag-separate-plans-list[data-ag-entry="${CSS.escape(id)}"]`,
     ) ?? undefined;
 
 function bare(card: HTMLElement) {
   const copy = card.cloneNode(true) as HTMLElement;
-  for (const name of ["data-ag-entry", "data-held", "data-journey", "data-side"]) copy.removeAttribute(name);
+  for (const name of ["data-ag-entry", "data-held", "data-transport", "data-side"])
+    copy.removeAttribute(name);
   copy
-    .querySelectorAll(".ag-resize, .ag-split > .ag-split-header, .ag-split-others")
+    .querySelectorAll(".ag-resize, .ag-separate-plans > .ag-separate-plans-header, .ag-separate-plans-others")
     .forEach((part) => part.remove());
   return copy;
 }
@@ -27,7 +28,7 @@ export function copyCard(card: HTMLElement) {
     height: box.height + "px",
     margin: "0",
   });
-  if (!card.matches(".ag-split")) return copy;
+  if (!card.matches(".ag-separate-plans")) return copy;
   for (const plan of card.parentElement!.querySelectorAll<HTMLElement>(
     ":scope > :is(.ag-event, .ag-region)",
   )) {

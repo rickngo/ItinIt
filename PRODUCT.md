@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Travelers planning before departure, individually or with friends. A first-time planner may only need a weekend hotel and a few meals. A group coordinator may need two weeks of multi-city plans, connections, shared events and different plans for different people. Invited editors help maintain a trip. People with an active public link can read the shared plan.
+Travelers planning before departure, individually or with friends. A first-time planner may only need a weekend stay and a few meals. A group coordinator may need two weeks of multi-city plans, connections, shared events and different plans for different people. Invited editors help maintain a trip. People with an active public link can read the shared plan.
 
 ## Product Purpose
 

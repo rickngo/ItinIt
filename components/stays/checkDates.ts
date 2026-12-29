@@ -1,9 +1,9 @@
-import { nightCount } from "@/lib/accommodation";
-import { addDays, formatDate, type HotelStay, type Trip } from "@/lib/model";
+import { nightCount } from "@/lib/stays";
+import { addDays, formatDate, type Stay, type Trip } from "@/lib/model";
 
 export const latestCheckOut = (trip: Trip) => addDays(trip.endDate, 1);
 
-type Dates = Pick<HotelStay, "checkIn" | "checkOut">;
+type Dates = Pick<Stay, "checkIn" | "checkOut">;
 
 export function moveCheckIn<Stay extends Dates>(stay: Stay, day: string, nights?: number): Stay {
   const follows = nights !== undefined || !stay.checkOut || day >= stay.checkOut;

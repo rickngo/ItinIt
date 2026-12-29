@@ -4,7 +4,7 @@ import { TypePicker } from "../../library/TypePicker";
 import { moveCheckIn } from "../../stays/checkDates";
 import { StayDates } from "../../stays/StayDates";
 import { NameField } from "../NameField";
-import { savedHotel, stayType } from "./addFound";
+import { savedPlaceToStay, stayType } from "./addFound";
 import type { StayFields } from "./found";
 
 export function FixStay({
@@ -16,12 +16,12 @@ export function FixStay({
   stay: StayFields;
   change: (changes: Partial<StayFields>) => void;
 }) {
-  const saved = savedHotel(trip, stay.name);
+  const saved = savedPlaceToStay(trip, stay.name);
   return (
     <>
       <NameField
         icon={BedDouble}
-        placeholder="Hotel or place to stay"
+        placeholder="Place to stay"
         value={stay.name}
         change={(name) => change({ name })}
       />
@@ -33,8 +33,8 @@ export function FixStay({
           changeCheckOut={(checkOut) => change({ checkOut })}
         />
         <TypePicker
-          among={["hotel"]}
-          chosen={{ category: "hotel", subcategory: saved ? (saved.subcategory ?? "") : stayType(stay) }}
+          among={["stay"]}
+          chosen={{ category: "stay", subcategory: saved ? (saved.subcategory ?? "") : stayType(stay) }}
           pick={({ subcategory }) => change({ type: subcategory })}
           disabled={!!saved}
         />

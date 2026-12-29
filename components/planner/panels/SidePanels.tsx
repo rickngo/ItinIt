@@ -3,7 +3,7 @@
 import { PanelPart } from "../../ui/windows/Part";
 import type { Planner } from "../usePlanner";
 import { EditorPanels } from "./EditorPanels";
-import { JourneyPanel } from "./JourneyPanel";
+import { TransportPanel } from "./TransportPanel";
 import { PlacedPanel } from "./PlacedPanel";
 import { SavedPanel } from "./SavedPanel";
 import { StayPanel } from "./StayPanel";
@@ -25,7 +25,7 @@ function OpenPanel({
   interest,
   status,
 }: Props) {
-  const { journey, panel, placed, selected, stay } = panels;
+  const { transport, panel, placed, selected, stay } = panels;
   const shared = { view, panels, saves, status };
   if (selected && panel?.kind === "details")
     return (
@@ -66,16 +66,16 @@ function OpenPanel({
         item={stay}
       />
     );
-  if (journey && panel?.kind === "journey")
+  if (transport && panel?.kind === "transport")
     return (
-      <JourneyPanel
+      <TransportPanel
         {...shared}
         key={panel.serial}
         page={page}
         changes={changes}
         notices={notices}
         target={panel}
-        journey={journey}
+        transport={transport}
       />
     );
   return null;

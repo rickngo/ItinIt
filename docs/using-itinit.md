@@ -18,7 +18,7 @@ Choose **Select**, above the list's icons, then **Edit activities** for shared c
 
 ## Editing visits
 
-Press an activity, stay or journey to see its details, and press a line to change it. **Done** or a click elsewhere saves it, and Escape puts it back. The pencil changes the name. Close something new with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save drafts before reloading the page.
+Press an activity, stay or transport to see its details, and press a line to change it. **Done** or a click elsewhere saves it, and Escape puts it back. The pencil changes the name. Close something new with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save drafts before reloading the page.
 
 For something small, such as a walk or picking up a rental car, press the plus at the top of a day or **Choose activity** in free time, then **Quick item** at the bottom. You can also drag **Quick item** onto the calendar from the bottom of the sidebar. It is only on the itinerary. **Save as activity** in its panel puts it in your lists.
 
@@ -46,14 +46,14 @@ Start with **Plan separately**. The card around that time shows the initials of 
 
 ## Stays
 
-Open **Stays** and press the plus or a night to plan a stay. Choose **New stay**, or a hotel you saved, and set the checkout. The plus beside **Saved hotels** saves a place without dates. Drag a saved property onto a night, drag the middle of a stay to move it or drag either edge to change its length. The dates in its panel offer the same changes by keyboard or touch. Review the affected nights before saving.
+Open **Stays** and press the plus or a night to plan a stay. Choose **New stay**, or a place you saved, and set the checkout. The plus beside **Saved places to stay** saves a place without dates. Drag a saved place onto a night, drag the middle of a stay to move it or drag either edge to change its length. The dates in its panel offer the same changes by keyboard or touch. Review the affected nights before saving.
 
-The button with a plus and a date above the nights starts a stay on the next uncovered night. In **Saved hotels**, select **Booked** to reopen a reservation by check-in date. Choose **Compare**, pick two or more hotels and select **Compare hotels** to start a dated comparison. The region grouping preference is separate from Activities.
+The button with a plus and a date above the nights starts a stay on the next uncovered night. In **Saved places to stay**, select **Booked** to reopen a reservation by check-in date. Choose **Compare**, pick two or more and select **Compare places to stay** to start a dated comparison. The region grouping preference is separate from Activities.
 
-Use **Staying** to select guests independently of separate plans. **Compare hotels** keeps quotes and confirmations with each property. A comparison can stay undecided. Choosing an unbooked hotel leaves it planned. For a night without a hotel, press **No stay needed this night**. Press the night again to add an explanation or change it back.
+Use **Staying** to select guests independently of separate plans. **Compare places to stay** keeps quotes and confirmations with each place. A comparison can stay undecided. Choosing an unbooked place leaves it planned. For a night without a stay, press **No stay needed this night**. Press the night again to add an explanation or change it back.
 
 ## Transport
 
-Open **Transport** and press the plus to save a route on the working day. **More details** opens every other field. Leave both times blank for an undecided schedule. Reopen the journey or drag it from the sidebar to set a time. Use **Add connection** to continue from the last stop. The journey then lists its parts with the time between them, and each part opens to its own details.
+Open **Transport** and press the plus to save a route on the working day. **More details** opens every other field. Leave both times blank for an undecided schedule. Reopen it or drag it from the sidebar to set a time. Use **Add connection** to continue from the last stop. The panel then lists the legs with the time between them, and each leg opens to its own details.
 
-On group trips, use **Traveling** on the journey or on one of its parts to change who goes. Switch travelers to see their journeys, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.
+On group trips, use **Traveling** for all legs or on one of them to change who goes. Switch travelers to see their transport, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.

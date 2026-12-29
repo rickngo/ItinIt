@@ -2,12 +2,13 @@ import { useState } from "react";
 import { type Mode, type SavedMode, type Trip } from "@/lib/model";
 import { FieldProblem } from "../ui/windows/EditWindow";
 import { inspectLegs, type LegCheck, type LegField } from "./inspectLegs";
-import { type LegDraft, routeName } from "./journeyDraft";
+import { type LegDraft, routeName } from "./transportDraft";
 import { findZones } from "./useAirportZones";
 
-export type JourneyWindowName = "when" | "route" | "kind" | "booking" | "travelers" | "notes" | "connection";
+export type TransportWindowName =
+  "when" | "route" | "kind" | "booking" | "travelers" | "notes" | "connection";
 
-export type JourneyWindowProps = {
+export type TransportWindowProps = {
   trip: Trip;
   legs: LegDraft[];
   person?: string;
@@ -19,10 +20,10 @@ export type JourneyWindowProps = {
   close: () => void;
 };
 
-export const journeyOf = (trip: Trip, legs: { id: string }[]) =>
-  trip.journeys.find((journey) => journey.legs.some((l) => legs.some((leg) => leg.id === l.id)));
+export const transportOf = (trip: Trip, legs: { id: string }[]) =>
+  trip.transport.find((transport) => transport.legs.some((l) => legs.some((leg) => leg.id === l.id)));
 
-export function useLegDraft(props: JourneyWindowProps, id: string, added?: LegDraft) {
+export function useLegDraft(props: TransportWindowProps, id: string, added?: LegDraft) {
   const { person, placed } = props;
   const [trip, setTrip] = useState(props.trip);
   const [original] = useState(props.legs);

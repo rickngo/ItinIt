@@ -2,7 +2,7 @@
 
 import { memo, useState } from "react";
 import { CalendarPlus, ChevronRight, GripVertical } from "lucide-react";
-import { areaLabel, formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
+import { areaLabel, formatDate, type Stay, type SavedActivity, stayStatus } from "@/lib/model";
 import { useSidebarDrag } from "../agenda/dragging/useSidebarDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -12,7 +12,7 @@ import { InterestButton } from "./ActivityInterest";
 
 export type LibraryRow = {
   a: SavedActivity;
-  stays: HotelStay[];
+  stays: Stay[];
   scheduled: boolean;
   regionName: string;
 };
@@ -51,7 +51,7 @@ export const SidebarRow = memo(function SidebarRow({
   const sidebarDrag = useSidebarDrag("activity");
   const [pressed, setPressed] = useState(false);
   const category = iconLabel(a.kind, a.subcategory);
-  const showInterest = a.kind !== "hotel" && (!!people?.length || pressed);
+  const showInterest = a.kind !== "stay" && (!!people?.length || pressed);
   const stay = stays[0];
   const detail = occurrence
     ? formatDate(occurrence.day, { weekday: "short", month: "short", day: "numeric" })
@@ -60,9 +60,9 @@ export const SidebarRow = memo(function SidebarRow({
         " · " +
         (!stay.primaryActivityId ? "Option" : stay.primaryActivityId === a.id ? stayStatus(stay) : "Backup")
       : areaLabel(regionName, a.subRegion);
-  const repeat = a.kind !== "hotel" && (occurrence || scheduled);
+  const repeat = a.kind !== "stay" && (occurrence || scheduled);
   const scheduleLabel =
-    (a.kind === "hotel" ? "Add stay at " : repeat ? "Add another visit to " : "Schedule ") + a.name;
+    (a.kind === "stay" ? "Add stay at " : repeat ? "Add another visit to " : "Schedule ") + a.name;
   const editButton = (
     <button
       className="idea-card"
@@ -79,7 +79,7 @@ export const SidebarRow = memo(function SidebarRow({
           className="library-grip"
           size={14}
           aria-hidden="true"
-          data-hint={a.kind === "hotel" ? "Drag to a night" : "Drag to a time"}
+          data-hint={a.kind === "stay" ? "Drag to a night" : "Drag to a time"}
         />
       )}
       <span
@@ -124,7 +124,7 @@ export const SidebarRow = memo(function SidebarRow({
           className="icon library-schedule"
           aria-label={scheduleLabel}
           aria-description={detail || undefined}
-          data-hint={repeat ? "Add another visit" : a.kind === "hotel" ? "Add stay" : "Schedule"}
+          data-hint={repeat ? "Add another visit" : a.kind === "stay" ? "Add stay" : "Schedule"}
           disabled={disabled}
           onClick={() => actions.schedule(a)}
         >

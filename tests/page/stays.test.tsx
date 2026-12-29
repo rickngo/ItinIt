@@ -55,9 +55,9 @@ const pickSaved = async (name: string) => {
   await user.type(await field("Name", await panel()), name);
   await user.click(await within(await panel()).findByRole("option", { name }));
 };
-const openHotel = async (name: string) =>
+const openPlaceToStay = async (name: string) =>
   user.click(
-    within(await screen.findByRole("list", { name: "Hotels" })).getByRole("button", {
+    within(await screen.findByRole("list", { name: "Places to stay" })).getByRole("button", {
       name: RegExp("^" + name),
     }),
   );
@@ -95,13 +95,13 @@ test("a new stay suggests a type from its name, and is added in its window", asy
   await says(() => night(1), /River hotel/);
   const { activities, stays } = await read();
   expect(activities.find((a) => a.name === "River hotel")).toMatchObject({
-    kind: "hotel",
+    kind: "stay",
     subcategory: "Guesthouse",
   });
   expect(stays).toMatchObject([{ checkIn: "2027-04-06", checkOut: "2027-04-08" }]);
 });
 
-test("a saved hotel is chosen from the list, keeps its type, and is only added by the button", async () => {
+test("a saved place to stay is chosen from the list, keeps its type, and is only added by the button", async () => {
   await start(bare);
   await openNight(1);
   await user.keyboard("{ArrowDown}hana{Enter}");
@@ -118,7 +118,7 @@ test("a saved hotel is chosen from the list, keeps its type, and is only added b
   await says(() => night(1), /Hana House/);
   const { activities, stays } = await read();
   expect(stays).toMatchObject([{ checkIn: "2027-04-06", checkOut: "2027-04-07" }]);
-  expect(activities.filter((a) => a.kind === "hotel")).toHaveLength(1);
+  expect(activities.filter((a) => a.kind === "stay")).toHaveLength(1);
 });
 
 const planned = (checkIn: string, checkOut: string): Trip => ({
@@ -126,7 +126,7 @@ const planned = (checkIn: string, checkOut: string): Trip => ({
   stays: [{ ...sampleTrip.stays[0]!, checkIn, checkOut, bookings: [] }],
 });
 
-test("the hotel of the night before extends its stay, picked or typed", async () => {
+test("the place to stay of the night before extends its stay, picked or typed", async () => {
   await start(planned("2027-04-05", "2027-04-07"));
   await openNight(2);
   await click(/^Hana House/, await popup());
@@ -151,7 +151,7 @@ test("the hotel of the night before extends its stay, picked or typed", async ()
   await says(() => night(3), /Hana House/);
   const { activities, stays } = await read();
   expect(stays).toMatchObject([{ checkIn: "2027-04-05", checkOut: "2027-04-09" }]);
-  expect(activities.filter((a) => a.kind === "hotel")).toHaveLength(1);
+  expect(activities.filter((a) => a.kind === "stay")).toHaveLength(1);
 });
 
 test("the night before a stay extends it too, and a switch keeps the nights separate", async () => {
@@ -225,7 +225,7 @@ test("a night that needs no stay takes one press, and Undo takes it back", async
   await says(() => night(2), /No stay yet/);
 });
 
-test("saved hotels are suggested only once you type, so they never cover the types", async () => {
+test("saved places to stay are suggested only once you type, so they never cover the types", async () => {
   await start(bare);
   await startStay();
   const name = await field("Name", await panel());
@@ -236,7 +236,7 @@ test("saved hotels are suggested only once you type, so they never cover the typ
   await screen.findByRole("option", { name: "Hana House" });
 });
 
-test("three hotels can be compared, and choosing one keeps the others and confirms nothing", async () => {
+test("three places to stay can be compared, and choosing one keeps the others and confirms nothing", async () => {
   await start(bare);
   await startStay();
   await fill("Name", "Kamo House", await panel());
@@ -245,10 +245,10 @@ test("three hotels can be compared, and choosing one keeps the others and confir
   await change("Price", { Price: "40000", Currency: "JPY" });
   await book("KEEP-123");
   for (const [i, name] of ["Garden Hotel", "Hilltop Inn"].entries()) {
-    await click(i ? "Add a hotel to compare" : "Compare hotels", await panel());
-    await fill("Hotel", name);
+    await click(i ? "Add a place to stay to compare" : "Compare places to stay", await panel());
+    await fill("Place to stay", name);
     await done();
-    await openHotel(name);
+    await openPlaceToStay(name);
     await pickType("General", "Stay");
     const price = await openLine("Price");
     expect((await field("Currency", price)).value).toBe("JPY");
@@ -258,7 +258,7 @@ test("three hotels can be compared, and choosing one keeps the others and confir
     await click(/^Comparing/, await panel());
   }
   expect(options()).toHaveLength(3);
-  await says(() => screen.getByLabelText("Compare hotels", { selector: "section" }), /36,000/);
+  await says(() => screen.getByLabelText("Compare places to stay", { selector: "section" }), /36,000/);
   await add();
   await says(() => night(), /Comparing · 3 options/);
   expect(night().textContent).not.toContain("Booked");
@@ -294,7 +294,7 @@ test("three hotels can be compared, and choosing one keeps the others and confir
   expect(await said("Price")).toMatch(/Price for Apr 5 – Apr 7/);
 });
 
-test("each traveler sees their own hotel and missing nights, and can say a night needs none", async () => {
+test("each traveler sees their own stay and missing nights, and can say a night needs none", async () => {
   const names = [me, "Maya"].map((id) => ({ ...newRow(bare, id), name: id === me ? "Alex" : id }));
   await start(addTravelers(bare, names));
   for (const [i, name] of ["Kyoto Inn", "Nara Lodge"].entries()) {
@@ -328,7 +328,7 @@ test("each traveler sees their own hotel and missing nights, and can say a night
   expect(row()!.textContent).not.toContain("Nara Lodge");
 });
 
-test("a night in transit can be overruled and restored, and gives way to a hotel", async () => {
+test("a night in transit can be overruled and restored, and gives way to a stay", async () => {
   const t = structuredClone(bare);
   const leg = {
     id: "night-train",
@@ -336,11 +336,11 @@ test("a night in transit can be overruled and restored, and gives way to a hotel
     time: makeRange(day, "23:00", "06:00", t.timeZone),
     route: { from: "Kyoto", to: "Osaka" },
   };
-  t.journeys.push({ ...newRow(t), legs: [leg] });
+  t.transport.push({ ...newRow(t), legs: [leg] });
   await start(t);
   await says(() => night(), /In transit/);
   await says(next, /Apr 6/);
-  for (const status of ["Needs accommodation", ""]) {
+  for (const status of ["No stay yet", ""]) {
     await openNight();
     await click(/Change/, await popup());
     await select(/^Mon, Apr 5/, status);
@@ -358,11 +358,11 @@ test("a night in transit can be overruled and restored, and gives way to a hotel
 test("a stay's check-in goes on the calendar at the planned arrival", async () => {
   await start();
   await user.click(document.querySelector<HTMLElement>(".ideas.full .idea-card")!);
-  await change("Hotel hours", { "Hotel check-in": "14:00", "Hotel checkout": "10:00" });
+  await change("Check-in and checkout", { "Check-in from": "14:00", "Checkout by": "10:00" });
   await openNight();
   await change("Arrival and departure", { "You arrive": "21:30" });
   await noWindow();
-  expect(await said("Arrival and departure")).toBe("Arrive 9:30 PM, Hotel: in from 2:00 PM, out by 10:00 AM");
+  expect(await said("Arrival and departure")).toBe("Arrive 9:30 PM, Check in from 2:00 PM, out by 10:00 AM");
   await openLine("Arrival and departure");
   await click("Add check-in to the itinerary");
   await says(() => line("Day and time"), /9:30–9:45 PM/);
@@ -370,7 +370,7 @@ test("a stay's check-in goes on the calendar at the planned arrival", async () =
   await screen.findByRole("button", { name: /^Check in,.*9:30–9:45 PM/ });
 });
 
-test("a booking and price follow the hotel, a fee keeps the price's dates, and a wrong link is shown", async () => {
+test("a booking and price follow the place to stay, a fee keeps the price's dates, and a wrong link is shown", async () => {
   await start(bare);
   await startStay();
   await fill("Name", "Lodge", await panel());
@@ -396,7 +396,7 @@ test("a booking and price follow the hotel, a fee keeps the price's dates, and a
   expect((await read()).stays[0].options).toMatchObject([{ link: "https://example.test" }]);
 });
 
-test("a link to a hotel that isn’t booked yet can be seen without opening it", async () => {
+test("a link to a place to stay that isn’t booked yet can be seen without opening it", async () => {
   await start(bare);
   await startStay();
   await fill("Name", "Lodge", await panel());
@@ -431,7 +431,7 @@ test("a cancellation deadline is flagged from seven days ahead", async () => {
   expect(options()).toHaveLength(2);
 });
 
-test("two reservations at one hotel stay separate, from every place that opens them", async () => {
+test("two reservations at one place to stay stay separate, from every place that opens them", async () => {
   const t = { ...structuredClone(bare), endDate: addDays(day, 13) };
   const activityId = sampleTrip.stays[0].primaryActivityId!;
   for (const [from, to, reference, amount] of [
@@ -454,7 +454,7 @@ test("two reservations at one hotel stay separate, from every place that opens t
   for (const n of [1, 4, 5, 6, 7, 8]) expect(nights(n)[0].textContent).toContain("Hana House");
   const checkout = (n: number) => nights(n)[0].querySelector(".night-checkout")?.textContent!.trim();
   expect([1, 5, 9].map(checkout)).toEqual([undefined, "Hana House", "Hana House"]);
-  const bookings = [...document.querySelectorAll<HTMLElement>(".hotel-reservations button")];
+  const bookings = [...document.querySelectorAll<HTMLElement>(".place-to-stay-reservations button")];
   expect(bookings.map((booking) => booking.textContent)).toEqual(["Booked · Apr 6", "Booked · Apr 10"]);
   const cell = (n: number) => within(nights(n)[0]).getAllByRole("button").at(-1)!;
   for (const [trigger, early] of [
@@ -472,7 +472,7 @@ test("two reservations at one hotel stay separate, from every place that opens t
 });
 
 test("the next night without a stay moves on, wraps, skips what needs none and disappears", async () => {
-  const trip = save(lisbon("Three nights"), "hotel", "Hana House");
+  const trip = save(lisbon("Three nights"), "stay", "Hana House");
   await start(trip);
   const visit = async (n: number) => {
     await user.click(next()!);
@@ -507,36 +507,38 @@ test("Departure goes to the calendar", async () => {
   await screen.findByRole("region", { name: /daily agenda/ });
 });
 
-test("saved hotels start sorted from A to Z", async () => {
+test("saved places to stay start sorted from A to Z", async () => {
   const t = structuredClone(bare);
-  const hotel = t.activities.find((a) => a.kind === "hotel")!;
-  for (const name of ["River House", "Inn", "Garden"]) t.activities.push({ ...hotel, ...newRow(t), name });
+  const placeToStay = t.activities.find((a) => a.kind === "stay")!;
+  for (const name of ["River House", "Inn", "Garden"])
+    t.activities.push({ ...placeToStay, ...newRow(t), name });
   await start(t);
-  const names = [...document.querySelectorAll(".hotel-name")].map((name) => name.textContent);
+  const names = [...document.querySelectorAll(".place-to-stay-name")].map((name) => name.textContent);
   expect(names).toEqual(["Garden", "Hana House", "Inn", "River House"]);
 });
 
-test("saved hotels can be grouped, searched and compared together for one stay", async () => {
+test("saved places to stay can be grouped, searched and compared together for one stay", async () => {
   const t = manyRegions(bare);
-  const hotel = t.activities.find((a) => a.kind === "hotel")!;
+  const placeToStay = t.activities.find((a) => a.kind === "stay")!;
   for (const [name, region] of [
     ["Garden", "Gion"],
     ["River House", undefined],
-    ["Inn", hotel.region],
+    ["Inn", placeToStay.region],
   ] as const)
-    t.activities.push({ ...hotel, ...newRow(t), name, region });
+    t.activities.push({ ...placeToStay, ...newRow(t), name, region });
   validateTrip(t);
   await start(t);
-  const regions = () => [...document.querySelectorAll(".hotel-region")].map((region) => region.textContent);
+  const regions = () =>
+    [...document.querySelectorAll(".place-to-stay-region")].map((region) => region.textContent);
   expect(regions()).toEqual([
     expect.stringMatching(/Gion.*1/),
     expect.stringMatching(/Higashiyama.*2/),
     expect.stringMatching(/Unassigned.*1/),
   ]);
-  const names = () => [...document.querySelectorAll(".hotel-name")].map((name) => name.textContent);
-  await fill("Search saved hotels", "River House");
+  const names = () => [...document.querySelectorAll(".place-to-stay-name")].map((name) => name.textContent);
+  await fill("Search saved places to stay", "River House");
   await waitFor(() => expect(names()).toEqual(["River House"]));
-  await fill("Search saved hotels", "");
+  await fill("Search saved places to stay", "");
   await choose("Group", "None");
   await reload();
   await click("Stays");
@@ -544,10 +546,10 @@ test("saved hotels can be grouped, searched and compared together for one stay",
   expect(regions()).toEqual([]);
   await click("Compare");
   for (const name of ["Garden", "Hana House", "River House", "Inn"]) await click(name);
-  await fill("Search saved hotels", "Garden");
+  await fill("Search saved places to stay", "Garden");
   await says(() => document.querySelector(".selection-bar"), /4 selected/);
-  await fill("Search saved hotels", "");
-  await click("Compare hotels");
+  await fill("Search saved places to stay", "");
+  await click("Compare places to stay");
   expect(options()).toHaveLength(4);
   expect(options()[0].textContent).toContain("No price");
   expect(await said("Dates")).toMatch(/Apr 5 –/);
@@ -562,7 +564,7 @@ test("saved hotels can be grouped, searched and compared together for one stay",
 
 test("two stays on the same nights are both shown, and the last night can be booked", async () => {
   const t = structuredClone(sampleTrip);
-  const second = { ...t.activities.find((a) => a.kind === "hotel")!, ...newRow(t), name: "Garden House" };
+  const second = { ...t.activities.find((a) => a.kind === "stay")!, ...newRow(t), name: "Garden House" };
   t.activities.push(second);
   t.stays.push({
     ...newRow(t),
@@ -590,8 +592,8 @@ test("a new comparison waits when its panel closes, and only Cancel discards it"
   await startStay();
   await pickSaved("Hana House");
   await change("Dates", { Checkout: "2027-04-08" });
-  await click("Compare hotels", await panel());
-  await fill("Hotel", "Bay House");
+  await click("Compare places to stay", await panel());
+  await fill("Place to stay", "Bay House");
   await done();
   await click("Close panel");
   await focused(await button("Resume"));
@@ -605,17 +607,17 @@ test("a new comparison waits when its panel closes, and only Cancel discards it"
   expect((await panel()).textContent).not.toContain("Bay House");
 });
 
-test("a hotel leaves the comparison, and the one that is left is where the stay is planned", async () => {
+test("a place to stay leaves the comparison, and the one that is left is where the stay is planned", async () => {
   await start();
   await openNight();
-  await click("Compare hotels", await panel());
-  await fill("Hotel", "Bay House");
+  await click("Compare places to stay", await panel());
+  await fill("Place to stay", "Bay House");
   await done();
   await noWindow();
   await says(() => night(), /Hana House/);
-  await openHotel("Bay House");
+  await openPlaceToStay("Bay House");
   await click("Remove from comparison", await panel());
-  await button("Compare hotels", await panel());
+  await button("Compare places to stay", await panel());
   expect((await read()).stays).toMatchObject([
     { primaryActivityId: sampleTrip.stays[0].primaryActivityId, bookings: sampleTrip.stays[0].bookings },
   ]);

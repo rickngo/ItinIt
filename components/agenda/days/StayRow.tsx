@@ -2,7 +2,6 @@
 
 import { memo } from "react";
 import { BedDouble, Plus } from "lucide-react";
-import { stayWord } from "@/lib/accommodation";
 import { CompactItem } from "../cards/CompactItem";
 import type { AgendaState, CalendarState } from "../useAgenda";
 
@@ -55,18 +54,16 @@ export const StayCell = memo(function StayCell({ agenda, day }: { agenda: Agenda
         <div className={"ag-stay-group " + (hasTransition ? "ag-stay-checkin" : "ag-stay-ongoing")}>
           {showAdd ? (
             <button className="ag-empty" type="button" disabled={!canAdd} onClick={() => onAddStay?.(day)}>
-              {night.status === "Needs accommodation" ? (
+              {night.status === "No stay yet" ? (
                 <>
                   <Plus size={14} aria-hidden="true" /> Add stay
                 </>
               ) : (
-                stayWord(night.status)
+                night.status
               )}
             </button>
           ) : (
-            <span className="ag-dash">
-              {night.status === "Needs accommodation" ? "—" : stayWord(night.status)}
-            </span>
+            <span className="ag-dash">{night.status === "No stay yet" ? "—" : night.status}</span>
           )}
         </div>
       )}

@@ -5,7 +5,7 @@ import {
   focusBefore,
   focusCard,
   focusIsLost,
-  focusJourney,
+  focusTransport,
   focusResume,
   focusSave,
   focusStay,
@@ -20,7 +20,7 @@ type FocusTarget =
   | "resume"
   | "visit"
   | "retry"
-  | { journey: string | undefined }
+  | { transport: string | undefined }
   | { card: string }
   | { added: string; night?: string }
   | { activity: string; visit?: string }
@@ -31,7 +31,7 @@ function moveFocus(target: FocusTarget) {
   else if (target === "visit") focusVisitField();
   else if (target === "retry") {
     if (focusIsLost()) focusSave();
-  } else if ("journey" in target) focusJourney(target.journey);
+  } else if ("transport" in target) focusTransport(target.transport);
   else if ("card" in target) focusCard(target.card);
   else if ("added" in target) {
     if (focusIsLost()) focusCard(target.added, target.night);
@@ -84,9 +84,9 @@ export function usePanelFocus({
   }, [sideOpen, busy]);
 
   function leave({ initial, fresh }: VisitEditor, activityId?: string) {
-    if (tab === "transport" && initial.category === "transport") next.current = { journey: initial.id };
+    if (tab === "transport" && initial.category === "transport") next.current = { transport: initial.id };
     else if (tab === "agenda" && initial.kind === "visit" && !fresh) next.current = { card: initial.id };
-    else if (tab === "hotel" && initial.category === "hotel") leaveStay();
+    else if (tab === "stay" && initial.category === "stay") leaveStay();
     else if (activityId) next.current = { activity: activityId, visit: fresh ? undefined : initial.id };
   }
   function focusNext(target: FocusTarget) {

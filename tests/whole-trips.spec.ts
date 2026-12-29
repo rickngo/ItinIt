@@ -194,7 +194,7 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
     await window.getByLabel("Arrive", { exact: true }).fill(arrival);
     await done();
   }
-  await line(page, "Part of").click();
+  await line(page, "Leg of").click();
   await expect(form).toContainText("4h between flights in LAX");
   await form.getByRole("button", { name: "Add to Wednesday" }).click();
   await expect(form).toHaveCount(0);
@@ -375,7 +375,7 @@ test("on the last day three separate plans open to the left, below their time", 
   for (const name of ["Maya", "Sam"]) {
     const plan = page.getByRole("region", { name, exact: true });
     await expect(plan).toBeInViewport({ ratio: 1 });
-    await expect(plan.locator(".ag-split-edge")).toHaveText(name[0]!);
+    await expect(plan.locator(".ag-separate-plans-edge")).toHaveText(name[0]!);
     const { x, width } = (await plan.boundingBox())!;
     expect(x + width).toBeLessThanOrEqual(own.x);
   }
@@ -391,7 +391,7 @@ test("with more separate plans than fit, the names scroll inside the card", asyn
   await open(page, allApart("Maya", "Sam", "Priya", "Leo", "Nora", "Kai", "Ivy"));
   await page.getByRole("button", { name: /^Separate plans for/ }).click();
   const names = page.getByRole("group", { name: "View plan on 2027-04-10" });
-  const card = (await page.locator(".ag-split-frame").boundingBox())!;
+  const card = (await page.locator(".ag-separate-plans-frame").boundingBox())!;
   const close = (await button(page, "Close separate plans").boundingBox())!;
   expect((await names.boundingBox())!.x).toBeGreaterThanOrEqual(card.x);
   expect(close.x + close.width).toBeLessThanOrEqual(card.x + card.width);
@@ -411,7 +411,7 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
   const row = (id: string) => newRow(trip, id);
   const range = (a: string, b: string) => makeRange("2027-04-08", a, b, trip.timeZone);
   trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map((name) => ({ ...row(name), name }));
-  trip.activities.push({ ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "hotel" });
+  trip.activities.push({ ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "stay" });
   trip.stays.push({
     ...row("bay"),
     options: [{ activityId: "inn" }],
@@ -436,7 +436,7 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
       bookings: id === "art" ? [{ activityId, reference: "Fictional" }] : [],
     });
   }
-  trip.splits.push({
+  trip.separatePlans.push({
     ...row("paths"),
     title: "Free time",
     time: range("14:00", "16:00"),

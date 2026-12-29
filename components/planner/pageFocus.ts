@@ -10,9 +10,9 @@ export const detailWindowOpen = () => !!find(openVisit + " .detail-window");
 export const focusResume = () => find(".resume-draft")?.focus();
 export const focusLibraryType = () => find("#planning-sidebar .library-type")?.focus();
 
-export function focusJourney(id?: string) {
-  const row = id && find(".journeys.full " + named("journey", id));
-  (row || find(".journeys.full .library-new"))?.focus();
+export function focusTransport(id?: string) {
+  const row = id && find(".transport-list.full " + named("transport", id));
+  (row || find(".transport-list.full .library-new"))?.focus();
 }
 
 export function focusCard(id: string, night?: string) {
@@ -44,7 +44,7 @@ export function focusStay(trigger: StayTrigger | undefined) {
   const date = trigger?.day && button((stay ? stay + " " : "") + named("night", trigger.day));
   const target = date || trigger?.button || (stay ? button(stay) : null);
   if (target?.isConnected && !target.disabled) target.focus();
-  else find(".hotel-library .search-input input")?.focus();
+  else find(".place-to-stay-library .search-input input")?.focus();
 }
 
 /** A browser only takes the focus from what is hidden or switched off when it draws the next frame. */

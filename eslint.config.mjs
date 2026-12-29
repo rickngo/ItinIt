@@ -10,10 +10,10 @@ const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "requestId
 const timer = "Act when the page has changed, not after a guess. For a real pause, use useTimer.";
 const effect = "CallExpression[callee.name=/^use(Layout|Insertion)?Effect$/]";
 
-const splitWord = String.raw`/(^|\s)splits?(?=[\s.,:;·]|$)/i`;
+const oldWord = String.raw`/(^|\s)(?<!hotel )(splits?|journeys?|accommodations?|hotels|alternatives?)(?=[\s.,:;·]|$)/i`;
 const wording = {
-  selector: `:matches(JSXText[value=${splitWord}], Literal[value=${splitWord}][value=/\\s/], TemplateElement[value.raw=${splitWord}][value.raw=/\\s/])`,
-  message: "Travelers read “separate plans”.",
+  selector: `:matches(JSXText[value=${oldWord}], Literal[value=${oldWord}][value=/\\s/], TemplateElement[value.raw=${oldWord}][value.raw=/\\s/])`,
+  message: "Travelers read the words in GLOSSARY.md: separate plans, transport, stay, place to stay, option.",
 };
 
 const clock = "CallExpression[callee.name=/^(formatTime|clockLabel|endpointLabel)$/]";
@@ -33,17 +33,18 @@ const hours = {
 
 // Tests and saved copies still use these.
 const kept =
-  "moveEntry|startEntry|deleteEntry|collections|Collection|entries|getEntriesByType|agEntry|fromEntries";
+  "moveEntry|startEntry|deleteEntry|collections|Collection|entries|getEntriesByType|agEntry|fromEntries|Hotel";
 const manyInputs = {
   selector: "ObjectPattern.params[properties.length>16], :function[params.length>7]",
   message: "It takes more than 16 inputs. Group those that belong together, or split it.",
 };
 const names = {
   selector: [
-    String.raw`Identifier[name=/entr(y|ies)|collection|accommodation/i]:not([name=/^(${kept})$/]):not(MemberExpression > .property):not(Property > .key)`,
-    String.raw`ImportDeclaration > Literal[value=/\/[^\/]*(entr(y|ies)|collection)[^\/]*$/i]`,
+    String.raw`Identifier[name=/entr(y|ies)|collection|accommodation|hotel|journey|splits?($|[A-Z])|alternative/i]:not([name=/^(${kept})$/]):not(MemberExpression > .property):not(Property > .key)`,
+    String.raw`ImportDeclaration > Literal[value=/\/[^\/]*(entr(y|ies)|collection|accommodation|hotel|journey|split|alternative)[^\/]*$/i]`,
   ].join(", "),
-  message: "Use the words in GLOSSARY.md: item, visit or stay, library, hotel.",
+  message:
+    "Use the words in GLOSSARY.md: item, visit, stay, place to stay, library, transport, leg, separate plans, option.",
 };
 
 export default defineConfig([

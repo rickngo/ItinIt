@@ -1,6 +1,6 @@
 import { eraseStored, keepStored, readStored } from "./storage";
 
-const sections = { agenda: "", activity: "/activities", hotel: "/stays", transport: "/transport" };
+const sections = { agenda: "", activity: "/activities", stay: "/stays", transport: "/transport" };
 
 export type TripSection = keyof typeof sections;
 export type Place = { trip: string; section: TripSection };

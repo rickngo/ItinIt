@@ -107,7 +107,7 @@ function CarryQuestion({
   skipWarning,
   onError,
 }: {
-  question: Question<"parent" | "split">;
+  question: Question<"parent" | "separatePlans">;
   answer: (reply: Reply) => void;
   skipWarning: () => Promise<void>;
   onError: (e: unknown) => void;
@@ -118,7 +118,8 @@ function CarryQuestion({
   return (
     <div className="form">
       <p>
-        Moves {count} {count === 1 ? "visit" : "visits"} with {question.kind === "split" ? "them" : "it"}
+        Moves {count} {count === 1 ? "visit" : "visits"} with{" "}
+        {question.kind === "separatePlans" ? "them" : "it"}
         {booked > 0 && ". " + booked + " booked: check the time with the venue"}.
       </p>
       {changes.map((change, i) => (
@@ -209,7 +210,7 @@ function questionTitle(question: EditQuestion) {
       return "Move a booked visit?";
     case "parent":
       return "Move parent activity?";
-    case "split":
+    case "separatePlans":
       return "Move separate plans?";
     case "share":
       return "Share " + question.name + " with everyone?";
@@ -233,7 +234,7 @@ function QuestionBody({ question, answer, skipWarning, onError }: QuestionProps)
     case "attendance":
       return <AttendanceQuestion question={question} answer={answer} />;
     case "parent":
-    case "split":
+    case "separatePlans":
       return (
         <CarryQuestion question={question} answer={answer} skipWarning={skipWarning} onError={onError} />
       );

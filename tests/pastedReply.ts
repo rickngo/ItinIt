@@ -34,7 +34,7 @@ export const train = {
   "arrival date": "2027-04-07",
   "arrival time": "11:15",
 };
-export const hotel = {
+export const placeToStay = {
   name: "Kamo Garden Hotel: East Wing",
   address: "12 Riverside, Kyoto",
   "check-in date": "2027-04-07",
@@ -44,4 +44,4 @@ export const hotel = {
   "free cancellation until": "",
   "confirmation number": "5521904",
 };
-export const airReply = reply(transport(flight), stay(hotel), transport(train));
+export const airReply = reply(transport(flight), stay(placeToStay), transport(train));

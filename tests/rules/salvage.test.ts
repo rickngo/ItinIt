@@ -17,7 +17,7 @@ const put = (record: object, fields: Fields) => void Object.assign(record, field
 const of = <K extends Collection>(trip: Trip, kind: K, id: string) =>
   (trip[kind] as Trip[K][number][]).find((r) => r.id === id)!;
 const late = (record: { time: TimeRange }) => put(record, { time: years(record.time) });
-const ids = (trip: Trip, kind: "visits" | "stays" | "journeys" | "dayIdeas" | "splits") =>
+const ids = (trip: Trip, kind: "visits" | "stays" | "transport" | "dayIdeas" | "separatePlans") =>
   trip[kind].map((r) => r.id);
 
 test("only the plan that breaks a rule is left out, by its name", () => {
@@ -26,19 +26,19 @@ test("only the plan that breaks a rule is left out, by its name", () => {
     ["Either", (t) => put(of(t, "visits", "v4").plan, { candidateActivityIds: undefined })],
     ["Museum", (t) => put(of(t, "dayIdeas", "i1").placement, { date: "2029-01-01" })],
     ["Hotel A, Hotel B", (t) => put(of(t, "stays", "st1"), { checkOut: "2029-01-01" })],
-    ["Tokyo → Nara", (t) => put(of(t, "journeys", "j2").legs[1]!.pending!, { arrivalDate: "2027-04-01" })],
-    ["Transport", (t) => put(of(t, "journeys", "j1"), { legs: null })],
+    ["Tokyo → Nara", (t) => put(of(t, "transport", "j2").legs[1]!.pending!, { arrivalDate: "2027-04-01" })],
+    ["Transport", (t) => put(of(t, "transport", "j1"), { legs: null })],
     ["Night without a stay", (t) => put(of(t, "nightOverrides", "n1"), { day: "2029-01-01" })],
     ["Night without a stay", (t) => put(of(t, "nightOverrides", "n1"), { id: "a1" })],
-    ["Apart", (t) => put(of(t, "splits", "s1"), { paths: null })],
+    ["Apart", (t) => put(of(t, "separatePlans", "s1"), { paths: null })],
   ];
   const whole = everyDetail("me");
   const count = (trip: Trip) =>
     ids(trip, "visits").length +
     ids(trip, "stays").length +
-    ids(trip, "journeys").length +
+    ids(trip, "transport").length +
     ids(trip, "dayIdeas").length +
-    ids(trip, "splits").length +
+    ids(trip, "separatePlans").length +
     trip.nightOverrides.length;
   for (const [title, change] of cases) {
     const { trip, plans } = broken(change)!;
@@ -64,10 +64,10 @@ test("what belonged to a damaged plan stays on the itinerary", () => {
   expect(parent.plans.map((p) => p.title)).toEqual(["Museum"]);
   expect(parent.trip.visits.find((v) => v.id === "v2")!.parentId).toBeUndefined();
   expect(ids(parent.trip, "dayIdeas")).toEqual(["i1", "i2"]);
-  const split = broken((t) => late(of(t, "splits", "s1")))!;
-  expect(split.plans.map((p) => p.title)).toEqual(["Apart"]);
-  expect(ids(split.trip, "visits")).toEqual(["v1", "v2", "v3", "v4"]);
-  expect(split.trip.visits.some((v) => v.pathId)).toBe(false);
+  const separatePlans = broken((t) => late(of(t, "separatePlans", "s1")))!;
+  expect(separatePlans.plans.map((p) => p.title)).toEqual(["Apart"]);
+  expect(ids(separatePlans.trip, "visits")).toEqual(["v1", "v2", "v3", "v4"]);
+  expect(separatePlans.trip.visits.some((v) => v.pathId)).toBe(false);
 });
 
 test("a trip whose own details are wrong isn’t opened without its plans", () => {

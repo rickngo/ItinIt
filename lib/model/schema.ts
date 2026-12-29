@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type Category = "activity" | "food" | "transport" | "hotel";
+export type Category = "activity" | "food" | "transport" | "stay";
 
 interface Described {
   id: string;
@@ -61,7 +61,7 @@ export interface StayItem extends Described, FromActivity, Untimed {
   comparing: boolean;
   booked: boolean;
   bookingReference?: string;
-  reservedStay?: Pick<HotelStay, "checkIn" | "checkOut">;
+  reservedStay?: Pick<Stay, "checkIn" | "checkOut">;
   attendeeIds?: string[];
 }
 
@@ -208,7 +208,7 @@ export const MAX_SUGGESTED_DURATION = 1439;
 
 const activity = row.extend({
   name: text.trim().min(1),
-  kind: z.enum(["activity", "food", "hotel"]),
+  kind: z.enum(["activity", "food", "stay"]),
   subcategory: text.trim().min(1).optional(),
   subRegion: text.trim().min(1).optional(),
   suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
@@ -289,11 +289,11 @@ const leg = z
   .refine((l) => !l.type !== !l.modeId, "Transport is either a usual type or a mode of this trip")
   .refine((l) => !l.time !== !l.pending, "Transport has either times or only days");
 
-const journey = row.extend({ legs: z.array(leg).min(1) });
+const transport = row.extend({ legs: z.array(leg).min(1) });
 
-export type Journey = z.infer<typeof journey>;
+export type Transport = z.infer<typeof transport>;
 
-export type JourneyLeg = Journey["legs"][number];
+export type Leg = Transport["legs"][number];
 
 const visit = row.extend({
   attendance: z
@@ -335,7 +335,7 @@ export type StayOption = z.infer<typeof stayOption>;
 const nightOverride = row.extend({
   day: date,
   travelerId: id.optional(),
-  status: z.enum(["No accommodation needed", "Needs accommodation", "In transit"]),
+  status: z.enum(["No stay needed", "No stay yet", "In transit"]),
   reason: text.optional(),
 });
 
@@ -355,7 +355,7 @@ const stay = row.extend({
   ),
 });
 
-const split = row.extend({
+const separatePlans = row.extend({
   title: text.trim().min(1),
   time: range,
   paths: z
@@ -369,14 +369,14 @@ const split = row.extend({
     .min(2, "Separate plans need at least two groups."),
 });
 
-export type Split = z.infer<typeof split>;
+export type SeparatePlans = z.infer<typeof separatePlans>;
 
-export type Path = Split["paths"][number];
+export type Path = SeparatePlans["paths"][number];
 
 export type Traveler = Trip["travelers"][number];
 
 /** Goes up with every change to what a saved trip looks like. Migrations that convert trips use it too. */
-export const TRIP_FORMAT = 3;
+export const TRIP_FORMAT = 4;
 
 export const tripSchema = z.object({
   schemaVersion: z.literal(TRIP_FORMAT),
@@ -391,10 +391,10 @@ export const tripSchema = z.object({
   dayIdeas: z.array(idea),
   visits: z.array(visit),
   stays: z.array(stay),
-  journeys: z.array(journey),
+  transport: z.array(transport),
   nightOverrides: z.array(nightOverride),
   travelers: z.array(named),
-  splits: z.array(split),
+  separatePlans: z.array(separatePlans),
 });
 
 /** The database refuses a time zone that doesn’t exist, so this device is behind and the trip is fine. */
@@ -405,7 +405,7 @@ export type SavedActivity = z.infer<typeof activity>;
 
 export type TimedVisit = z.infer<typeof visit>;
 
-export type HotelStay = z.infer<typeof stay>;
+export type Stay = z.infer<typeof stay>;
 
 export type TimeRange = z.infer<typeof range>;
 
@@ -417,10 +417,10 @@ export const collections = [
   "dayIdeas",
   "visits",
   "stays",
-  "journeys",
+  "transport",
   "nightOverrides",
   "travelers",
-  "splits",
+  "separatePlans",
 ] as const;
 
 export type Collection = (typeof collections)[number];

@@ -15,7 +15,14 @@ import {
   minuteTime,
   rangeLabel,
 } from "@/lib/model";
-import { applyItem, moveEntry, moveSplit, resizeSplit, splitVisits, startEntry } from "@/lib/planning";
+import {
+  applyItem,
+  moveEntry,
+  moveSeparatePlans,
+  resizeSeparatePlans,
+  visitsInSeparatePlans,
+  startEntry,
+} from "@/lib/planning";
 import { message } from "../ui/message";
 import { quickItem } from "../visits/quickItems";
 import { durationLabel } from "./cards/AgendaCard";
@@ -44,15 +51,15 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     if ("end" in change) {
       const edge = change.start === undefined ? "end" : "start";
       const time = minuteTime(change[edge]!);
-      if (!source) next = resizeSplit(trip, change.id, time, edge);
+      if (!source) next = resizeSeparatePlans(trip, change.id, time, edge);
       else if (edge === "start") next = startEntry(trip, change.id, time);
       else next = applyItem(trip, { ...source, endTime: time });
     } else if (id === QUICK_ITEM) {
       const item = quickItem(change.day, minuteTime(change.minute), "Quick item", change.parentId);
       next = applyItem(trip, item, travelerId);
       target = next.visits.at(-1)?.id;
-    } else if (trip.splits.some((row) => row.id === id)) {
-      next = moveSplit(trip, id!, change.day, minuteTime(change.minute));
+    } else if (trip.separatePlans.some((row) => row.id === id)) {
+      next = moveSeparatePlans(trip, id!, change.day, minuteTime(change.minute));
     } else if (id) {
       next = moveEntry(trip, id, {
         date: change.day,
@@ -63,11 +70,11 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
       if (!source) target = next.visits.at(-1)?.id;
     }
     if (next !== trip) validateTrip(next);
-    const split = next.splits.find((row) => row.id === target);
+    const separatePlans = next.separatePlans.find((row) => row.id === target);
     const plans = timedPlans(next);
     const plan = plans.find((row) => row.id === target);
     const range =
-      (split ?? plan)?.time ??
+      (separatePlans ?? plan)?.time ??
       ("minute" in change &&
         makeRange(
           change.day,
@@ -81,8 +88,8 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     const end = timeMinutes(endTime);
     const planned = next === trip ? items : agendaItems(next);
     const onto = planned.filter(isTimed).find((row) => row.id === target);
-    const carried = split && next !== trip ? splitVisits(next, split) : [];
-    const conflicts = split
+    const carried = separatePlans && next !== trip ? visitsInSeparatePlans(next, separatePlans) : [];
+    const conflicts = separatePlans
       ? carriedConflicts(planned, new Set(carried.map((row) => row.id)))
       : plans.flatMap((row) => {
           if (onto ? !onto.conflictIds.includes(row.id) : !timeOverlaps(range, row.time)) return [];

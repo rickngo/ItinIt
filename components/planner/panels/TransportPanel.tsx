@@ -1,21 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { type Journey, periodLabel, transportLeg, type Trip } from "@/lib/model";
-import { saveJourney } from "@/lib/planning";
+import { type Transport, periodLabel, transportLeg, type Trip } from "@/lib/model";
+import { saveTransport } from "@/lib/planning";
 import { NameHeading } from "../../library/NameHeading";
 import { inspectLegs } from "../../transport/inspectLegs";
-import { JourneyLines } from "../../transport/JourneyLines";
-import { journeyName, type LegDraft, savedLegs } from "../../transport/journeyDraft";
+import { TransportLines } from "../../transport/TransportLines";
+import { transportName, type LegDraft, savedLegs } from "../../transport/transportDraft";
 import { nightChanges } from "../../transport/nightChanges";
-import { journeyOf, type JourneyWindowName } from "../../transport/useLegDraft";
+import { transportOf, type TransportWindowName } from "../../transport/useLegDraft";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
 import { RemoveDialog } from "../../ui/windows/RemoveDialog";
 import { ItemPanel } from "./ItemPanel";
 import type { Planner } from "../usePlanner";
-import type { JourneyTarget } from "./useVisitPanels";
+import type { TransportTarget } from "./useVisitPanels";
 
-export function JourneyPanel({
+export function TransportPanel({
   view,
   page,
   panels,
@@ -24,43 +24,43 @@ export function JourneyPanel({
   notices,
   status,
   target,
-  journey,
+  transport,
 }: Pick<Planner, "view" | "page" | "panels" | "saves" | "changes" | "notices" | "status"> & {
-  target: JourneyTarget;
-  journey: Journey;
+  target: TransportTarget;
+  transport: Transport;
 }) {
   const { colors, planningFor } = view;
   const { panelFocus } = panels;
   const { busy } = saves;
-  const { changeJourney, keepMode } = changes;
+  const { changeTransport, keepMode } = changes;
   const { travelerId, trip } = view;
   const { tab } = page;
-  const { removeJourney } = changes;
+  const { removeTransport } = changes;
   const { report } = notices;
-  const { id } = journey;
-  const [part, openPart] = useState(target.part);
-  const [removing, setRemoving] = useState<{ part?: string }>();
-  const window = useOpenWindow<JourneyWindowName>(target.open, panels.settled);
-  const legs = savedLegs(trip, journey, travelerId);
-  const one = legs.length > 1 ? legs.find((l) => l.id === part) : legs[0]!;
-  const link = journey.legs.find((l) => l.id === one?.id);
-  const name = link ? transportLeg(trip, link).label : journeyName(legs);
+  const { id } = transport;
+  const [legId, openLeg] = useState(target.legId);
+  const [removing, setRemoving] = useState<{ legId?: string }>();
+  const window = useOpenWindow<TransportWindowName>(target.open, panels.settled);
+  const legs = savedLegs(trip, transport, travelerId);
+  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : legs[0]!;
+  const link = transport.legs.find((l) => l.id === one?.id);
+  const name = link ? transportLeg(trip, link).label : transportName(legs);
   const person = planningFor.id;
   const plansOf = (base: Trip, next: LegDraft[]) => inspectLegs(base, next, person).map((c) => c.plan);
 
   const save = (next: LegDraft[], base: Trip) => {
     const added = next.find((l) => !legs.some((old) => old.id === l.id));
-    return changeJourney(saveJourney(base, journeyOf(base, next), plansOf(base, next)), base, id, {
+    return changeTransport(saveTransport(base, transportOf(base, next), plansOf(base, next)), base, id, {
       afterShown: () => {
         window.close();
-        if (added) openPart(added.id);
+        if (added) openLeg(added.id);
       },
       reopen: () =>
-        panels.switchTo({ kind: "journey", id, part: one?.id, open: window.name, unsaved: next, base }),
+        panels.switchTo({ kind: "transport", id, legId: one?.id, open: window.name, unsaved: next, base }),
     });
   };
-  const left = removing?.part ? legs.filter((l) => l.id !== removing.part) : [];
-  const asked = removing && journey.legs.filter((l) => !left.some((leg) => leg.id === l.id));
+  const left = removing?.legId ? legs.filter((l) => l.id !== removing.legId) : [];
+  const asked = removing && transport.legs.filter((l) => !left.some((leg) => leg.id === l.id));
   return (
     <ItemPanel
       panels={panels}
@@ -88,14 +88,14 @@ export function JourneyPanel({
               remove={async () => {
                 setRemoving(undefined);
                 if (left.length) {
-                  openPart(undefined);
+                  openLeg(undefined);
                   return save(left, trip).catch((e: unknown) => report("remove " + name, e));
                 }
-                if (tab === "transport") panelFocus.focusNext({ journey: undefined });
-                await removeJourney(journey);
+                if (tab === "transport") panelFocus.focusNext({ transport: undefined });
+                await removeTransport(transport);
               }}
             >
-              {nightChanges(trip, journey, plansOf(trip, left)).map((text) => (
+              {nightChanges(trip, transport, plansOf(trip, left)).map((text) => (
                 <p key={text}>{text}</p>
               ))}
               {asked.map((link) => {
@@ -116,10 +116,10 @@ export function JourneyPanel({
         </>
       }
     >
-      <JourneyLines
+      <TransportLines
         trip={trip}
         legs={legs}
-        part={one?.id}
+        legId={one?.id}
         person={person}
         placed
         window={window}
@@ -127,12 +127,12 @@ export function JourneyPanel({
         disabled={busy}
         save={save}
         saveMode={keepMode}
-        openPart={(next) => {
+        openLeg={(next) => {
           window.close();
-          openPart(next);
+          openLeg(next);
         }}
         remove={() => setRemoving({})}
-        removePart={(part) => setRemoving({ part })}
+        removeLeg={(legId) => setRemoving({ legId })}
       />
     </ItemPanel>
   );

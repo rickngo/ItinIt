@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { BedDouble, MoonStar } from "lucide-react";
-import { stayWord } from "@/lib/accommodation";
-import { formatDate, type HotelStay, type ItemDraft, staysFor, leadHotel } from "@/lib/model";
+import { formatDate, type Stay, type ItemDraft, staysFor, leadPlaceToStay } from "@/lib/model";
 import { suggestedStay } from "@/lib/suggestedType";
 import { TypePicker } from "../library/TypePicker";
 import { moveCheckIn, nightsOf, wrongDates } from "../stays/checkDates";
@@ -17,13 +16,14 @@ import type { Pasting, StartedStay } from "./adding";
 import { ChooseSaved } from "./ChooseSaved";
 import { BackToSaved, NameField } from "./NameField";
 import { PasteRow } from "./PasteRow";
-import { choiceGroups, plannedHotels, regionsNear } from "./savedChoices";
-import { SameHotel } from "./SameHotel";
+import { choiceGroups, plannedPlacesToStay, regionsNear } from "./savedChoices";
+import { SamePlaceToStay } from "./SamePlaceToStay";
 import { useAddWindow } from "./useAddWindow";
 import { useProblem } from "./useProblem";
 import { WindowActions, WindowForm } from "./WindowForm";
 
-const typeOf = (hotel: ItemDraft) => (hotel.typed ? (hotel.subcategory ?? "") : suggestedStay(hotel.title));
+const typeOf = (placeToStay: ItemDraft) =>
+  placeToStay.typed ? (placeToStay.subcategory ?? "") : suggestedStay(placeToStay.title);
 
 export function AddStayWindow({
   editor,
@@ -42,7 +42,7 @@ export function AddStayWindow({
   anchor: string;
   onClose: () => void;
   save: (stay: StartedStay) => void;
-  extend: (stay: HotelStay) => void;
+  extend: (stay: Stay) => void;
   openDetails: (stay: StartedStay) => void;
   pause: (stay: StartedStay) => void;
   skipNight: (day: string) => void;
@@ -52,23 +52,23 @@ export function AddStayWindow({
   const state = useAddWindow(onClose);
   const problem = useProblem(state.form);
   const draft = useNewStay(editor, problem.clear);
-  const { hotels, name = "", night, plan } = draft;
+  const { placesToStay, name = "", night, plan } = draft;
   const [query, setQuery] = useState("");
-  const [choosing, setChoosing] = useState(hotels.length > 0 && !initial.activityId);
+  const [choosing, setChoosing] = useState(placesToStay.length > 0 && !initial.activityId);
   const [dated, setDated] = useState(false);
-  const hotel = plan.added[0];
-  const entered = dated || !!hotel?.typed || !!hotel?.title.trim();
+  const placeToStay = plan.added[0];
+  const entered = dated || !!placeToStay?.typed || !!placeToStay?.title.trim();
   useTyping(entered);
-  const saved = hotels.find((each) => each.id === leadHotel(plan.stay));
+  const saved = placesToStay.find((each) => each.id === leadPlaceToStay(plan.stay));
   const settled = draft.settled();
-  const known = hotels.find((each) => each.id === leadHotel(settled.stay));
+  const known = placesToStay.find((each) => each.id === leadPlaceToStay(settled.stay));
   const day = initial.date!;
   const { choice, longer, change: changeLonger } = useLongerStay(trip, editor.travelerId, day, settled);
   const dates = longer ?? plan.stay;
   const stayed = staysFor(trip, editor.travelerId).some((s) => s.checkIn <= day && day < s.checkOut);
   const search = query.trim();
-  const planned = plannedHotels(trip);
-  const groups = choosing ? choiceGroups(trip, hotels, search, regionsNear(near), planned) : [];
+  const planned = plannedPlacesToStay(trip);
+  const groups = choosing ? choiceGroups(trip, placesToStay, search, regionsNear(near), planned) : [];
 
   function started(): StartedStay {
     const { stay, added } = draft.settled();
@@ -115,7 +115,7 @@ export function AddStayWindow({
       return;
     }
     if (!name.trim()) return problem.show("Enter a name.", "name");
-    if (draft.unclear) return problem.show("Choose the saved hotel you mean.", "name");
+    if (draft.unclear) return problem.show("Choose which saved place to stay you mean.", "name");
     whenDated(() => (longer ? extend(longer) : save(started())));
   }
   const details = () => whenDated(() => openDetails(started()));
@@ -124,7 +124,7 @@ export function AddStayWindow({
     const dates = { checkIn: day, checkOut: initial.endDate! };
     return { ...stay, plan: { ...stay.plan, stay: { ...stay.plan.stay, ...dates } } };
   }
-  const open = night.status === "Needs accommodation" && !night.override;
+  const open = night.status === "No stay yet" && !night.override;
   const leave = () => entered && !longer && pause(withDates(started()));
   if (pasting.shown) return pasting.show(leave);
   return (
@@ -148,7 +148,7 @@ export function AddStayWindow({
               }
             >
               <MoonStar size={16} aria-hidden="true" />
-              <span>{open ? "No stay needed this night" : stayWord(night.status) + " · Change"}</span>
+              <span>{open ? "No stay needed this night" : night.status + " · Change"}</span>
               <small>{formatDate(day)}</small>
             </button>
           )}
@@ -161,8 +161,8 @@ export function AddStayWindow({
         <ChooseSaved
           icon={BedDouble}
           words="New stay"
-          noun="hotels"
-          or="Or choose a saved hotel"
+          noun="places to stay"
+          or="Or choose a saved place to stay"
           query={query}
           setQuery={setQuery}
           startNew={startNew}
@@ -172,13 +172,8 @@ export function AddStayWindow({
         />
       ) : (
         <>
-          {hotels.length > 0 && <BackToSaved noun="hotels" back={() => setChoosing(true)} />}
-          <NameField
-            icon={BedDouble}
-            placeholder="Hotel or place to stay"
-            value={name}
-            change={draft.rename}
-          />
+          {placesToStay.length > 0 && <BackToSaved noun="places to stay" back={() => setChoosing(true)} />}
+          <NameField icon={BedDouble} placeholder="Place to stay" value={name} change={draft.rename} />
           <div className="form add-fields">
             <StayDates
               trip={trip}
@@ -191,18 +186,19 @@ export function AddStayWindow({
             />
             <div className="add-same-place" data-same={!!choice}>
               <TypePicker
-                among={["hotel"]}
+                among={["stay"]}
                 chosen={{
-                  category: "hotel",
-                  subcategory: known ? (known.subcategory ?? "") : hotel ? typeOf(hotel) : "",
+                  category: "stay",
+                  subcategory: known ? (known.subcategory ?? "") : placeToStay ? typeOf(placeToStay) : "",
                 }}
                 pick={({ subcategory }) =>
-                  hotel && draft.save({ ...plan, added: [{ ...hotel, subcategory, typed: true }] })
+                  placeToStay &&
+                  draft.save({ ...plan, added: [{ ...placeToStay, subcategory, typed: true }] })
                 }
                 disabled={!!known}
               />
               {choice && (
-                <SameHotel
+                <SamePlaceToStay
                   separate={choice.separate}
                   change={(separate) => {
                     problem.clear();

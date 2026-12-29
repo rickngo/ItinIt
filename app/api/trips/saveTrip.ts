@@ -41,7 +41,7 @@ const saveChange = (db: SupabaseClient, id: string, revision: number, change: ob
 
 /** The trip is there when an earlier answer got lost. The traveler may have changed the form since. */
 async function finishCreating(db: SupabaseClient, trip: Trip, refused: Refused) {
-  const { data: found } = await call(db, "itinit_load_trip", { p_id: trip.id });
+  const { data: found } = await call(db, "itinit_load_trip", { p_id: trip.id, p_format: TRIP_FORMAT });
   const made = read(savedTrip, found);
   if (!made) return failed(refused, 409);
   try {
@@ -72,7 +72,7 @@ async function mergeAndSave(db: SupabaseClient, input: z.infer<typeof wholeEdit>
   for (let attempt = 0; attempt < 12; attempt++) {
     if (attempt) await pause(Math.random() * Math.min(1000, 50 * 2 ** attempt));
     const { id } = input.trip;
-    const found = await call(db, "itinit_load_trip", { p_id: id });
+    const found = await call(db, "itinit_load_trip", { p_id: id, p_format: TRIP_FORMAT });
     if (found.error) return failed(found, 502);
     const latest = read(savedTrip, found.data);
     if (latest === undefined) return damaged(id);

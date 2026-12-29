@@ -71,7 +71,7 @@ test("ordinary saves cannot rewrite links, remove travelers or restore a retired
   expect(saved.access.linkedIds).toEqual([owner]);
 });
 
-test("creator, retries and concurrent identical names stay distinct with a split and confirmed stays", async () => {
+test("creator, retries and concurrent identical names stay distinct with separate plans and confirmed stays", async () => {
   const empty = copyTrip(sampleTrip);
   const created = await rpc(1, "save_trip", empty, null);
   expect(created.trip.travelers).toMatchObject([{ id: created.access.selfId, name: "Kai" }]);
@@ -110,7 +110,7 @@ test("creator, retries and concurrent identical names stay distinct with a split
   expect(current.access.selfId).toBe(current.trip.travelers[2].id);
   expect(current.access.prompt).toBe(false);
   expect(current.members).toBeUndefined();
-  expect(current.trip.splits[0].paths[0].travelerIds).toEqual([
+  expect(current.trip.separatePlans[0].paths[0].travelerIds).toEqual([
     owner,
     ...current.trip.travelers.slice(2).map((r: { id: string }) => r.id),
   ]);

@@ -56,7 +56,7 @@ function Stage({ planner }: { planner: Planner }) {
         <div
           className="collection-view"
           onClickCapture={(event) => {
-            if (tab === "hotel") panels.panelFocus.rememberStay(event.target as Element);
+            if (tab === "stay") panels.panelFocus.rememberStay(event.target as Element);
           }}
         >
           <Part key={view.trip.id + tab} name="This page">

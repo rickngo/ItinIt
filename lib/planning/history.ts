@@ -13,8 +13,8 @@ export function personalEdit(before: Trip, after: Trip, label?: string): Persona
   const keys = collections.filter((k) => changedRecords<RecordRow>(before[k], after[k]).size);
   if (!keys.length && tripDetailKeys.every((k) => before[k] === after[k])) return;
   if (!label) {
-    if (keys.includes("splits")) label = "Separate plans";
-    else if (keys.includes("journeys")) label = "Transport";
+    if (keys.includes("separatePlans")) label = "Separate plans";
+    else if (keys.includes("transport")) label = "Transport";
     else if (keys.includes("nightOverrides")) label = "Stay";
     else if (keys.length) {
       const priority: Collection[] = ["visits", "dayIdeas", "stays", "activities", "travelers"];

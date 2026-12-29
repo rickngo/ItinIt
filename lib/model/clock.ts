@@ -1,6 +1,6 @@
 import { addDays } from "./dates";
-import { modeOf, timedLegs } from "./journeys";
-import type { JourneyLeg, TimedVisit, TimeRange, Trip } from "./schema";
+import { modeOf, timedLegs } from "./transport";
+import type { Leg, TimedVisit, TimeRange, Trip } from "./schema";
 import { clockFields, differentTicketTime, instantAt, instantOf, localEndpoint } from "./time";
 
 export type ZoneChange = {
@@ -22,7 +22,7 @@ type Ride = Pick<ZoneChange, "leg" | "from" | "zone" | "flight"> & {
 
 type Departure = { leg: string; zone: string; date: string; timed: boolean; instant: string };
 
-function rideOf(trip: Trip, link: JourneyLeg, counts: boolean): Ride {
+function rideOf(trip: Trip, link: Leg, counts: boolean): Ride {
   const { id, time, pending } = link;
   const flight = modeOf(trip, link).type === "Flight";
   const ride = { leg: id, counts, assumed: !!link.zoneAssumed, flight };
@@ -50,11 +50,11 @@ function departureOf(ride: Ride): Departure[] {
 const byInstant = (a: { instant: string }, b: { instant: string }) =>
   Date.parse(a.instant) - Date.parse(b.instant);
 
-function clockOf(journeys: Ride[][], timeZone: string): TravelClock {
+function clockOf(rides: Ride[][], timeZone: string): TravelClock {
   const changes: ZoneChange[] = [];
-  for (const journey of journeys) {
+  for (const legs of rides) {
     let earliest = -Infinity;
-    for (const ride of journey) {
+    for (const ride of legs) {
       const { leg, from, zone, flight, counts } = ride;
       const timed = "arrival" in ride;
       const reached = timed ? ride.arrival : dayStart(ride.arrivalDate, zone);
@@ -65,12 +65,12 @@ function clockOf(journeys: Ride[][], timeZone: string): TravelClock {
   }
   changes.sort(byInstant);
   const clock = { first: changes[0]?.from ?? timeZone, changes };
-  const departures = journeys.flat().flatMap(departureOf).sort(byInstant);
+  const departures = rides.flat().flatMap(departureOf).sort(byInstant);
   for (const departure of departures) placeDeparture(clock, departure);
   return clock;
 }
 
-/** Transport that leaves from another zone than the itinerary is in shows that a journey there is missing. */
+/** Transport that leaves from another zone than the itinerary is in shows that transport to that zone is missing. */
 function placeDeparture(clock: TravelClock, { leg, zone, date, timed, instant }: Departure) {
   const from = zoneAtInstant(clock, instant);
   if (from === zone) return;
@@ -85,11 +85,11 @@ function placeDeparture(clock: TravelClock, { leg, zone, date, timed, instant }:
 }
 
 export function travelClock(trip: Trip, person?: string, without?: ReadonlySet<string>): TravelClock {
-  const counts = ({ id, travelerIds }: JourneyLeg) =>
+  const counts = ({ id, travelerIds }: Leg) =>
     !without?.has(id) && (!travelerIds || (!!person && travelerIds.includes(person)));
-  const read = (legs: JourneyLeg[]) => legs.map((link) => rideOf(trip, link, counts(link)));
+  const read = (legs: Leg[]) => legs.map((link) => rideOf(trip, link, counts(link)));
   return clockOf(
-    trip.journeys.map((j) => read(j.legs)),
+    trip.transport.map((j) => read(j.legs)),
     trip.timeZone,
   );
 }
@@ -101,7 +101,7 @@ export type SharedLeg = {
   pending?: Pick<Ride, "from" | "zone" | "flight"> & { date?: string; arrivalDate: string };
 };
 
-export function sharedClock(trip: Trip, journeys: SharedLeg[][]): TravelClock {
+export function sharedClock(trip: Trip, transport: SharedLeg[][]): TravelClock {
   const shown = new Map(timedLegs(trip).map((l) => [l.id, l]));
   const read = ({ id, counts, assumed, pending }: SharedLeg): Ride[] => {
     if (pending) return [{ leg: id, counts, assumed: !!assumed, ...pending }];
@@ -109,7 +109,7 @@ export function sharedClock(trip: Trip, journeys: SharedLeg[][]): TravelClock {
     return leg ? [rideOf(trip, { ...leg, zoneAssumed: assumed || undefined }, counts)] : [];
   };
   return clockOf(
-    journeys.map((legs) => legs.flatMap(read)),
+    transport.map((legs) => legs.flatMap(read)),
     trip.timeZone,
   );
 }
@@ -184,7 +184,7 @@ export function calendarTime(clock: TravelClock, time: TimeRange): TimeRange {
 }
 
 export function applyTravelClock(trip: Trip, clock = travelClock(trip)) {
-  for (const record of [...trip.visits, ...trip.splits]) {
+  for (const record of [...trip.visits, ...trip.separatePlans]) {
     const previous = record.time;
     const visit = "bookings" in record ? record : undefined;
     if (visit && fixedByBooking(visit)) {

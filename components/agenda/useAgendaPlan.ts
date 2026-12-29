@@ -1,5 +1,5 @@
 import { type HTMLAttributes, useMemo } from "react";
-import { nightInfo } from "@/lib/accommodation";
+import { nightInfo } from "@/lib/stays";
 import {
   agendaItems,
   clockChanges,
@@ -13,7 +13,7 @@ import type { Selection } from "../selection/selection";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { dayPlaces } from "./days/DayPlaces";
 import { suggestedTransport } from "./days/suggestedTransport";
-import { agendaScale, splitSpans, transportSpans } from "./agendaLayout";
+import { agendaScale, separatePlansSpans, transportSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
 import { withNewZone, zoneLines } from "./zoneLines";
@@ -71,8 +71,8 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   const planningEnd = timeMinutes(settings.end) + (settings.end <= settings.start ? 1440 : 0);
   const today = now && timeMinutes(now.time);
   const bounds = useMemo(() => {
-    const windows = trip.splits.map((split) => {
-      const clock = clockFields(split.time);
+    const windows = trip.separatePlans.map((separatePlans) => {
+      const clock = clockFields(separatePlans.time);
       const end = timeMinutes(clock.endTime);
       const last = end % 1440;
       const start = timeMinutes(clock.time);
@@ -86,7 +86,7 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
       start: Math.min(...spans.map((span) => span.start)),
       end: Math.max(...spans.map((span) => span.end)),
     };
-  }, [trip.splits, timed]);
+  }, [trip.separatePlans, timed]);
   const from = Math.floor(Math.min(planningStart, bounds.start, today ?? Infinity) / 60);
   const until = Math.ceil(Math.max(planningEnd, bounds.end, today === undefined ? 0 : today + 1) / 60);
   const hourHeight = { Compact: 40, Comfortable: 53, Detailed: 86, "Fit day": available / (until - from) }[
@@ -94,8 +94,11 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   ];
   const { layoutDay, placement, cardMinimum } = useMemo(() => agendaScale(hourHeight), [hourHeight]);
   const dayAgenda = useMemo(
-    () => days.map((day) => layoutDay(day, timed, splitSpans(trip.splits, day, from * 60, until * 60))),
-    [days, layoutDay, timed, trip.splits, from, until],
+    () =>
+      days.map((day) =>
+        layoutDay(day, timed, separatePlansSpans(trip.separatePlans, day, from * 60, until * 60)),
+      ),
+    [days, layoutDay, timed, trip.separatePlans, from, until],
   );
   const widths = dayAgenda.map(({ columns, regions }) => {
     if (settings.phone) return "var(--ag-day-min)";
@@ -116,7 +119,10 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
             ? stays
             : source?.kind === "idea"
               ? items.filter((i) => i.kind === "idea" && i.parentId === source.parentId)
-              : [...items.filter(isTimed), ...trip.splits.map((s) => ({ id: s.id, ...clockFields(s.time) }))];
+              : [
+                  ...items.filter(isTimed),
+                  ...trip.separatePlans.map((s) => ({ id: s.id, ...clockFields(s.time) })),
+                ];
         return [...rows]
           .sort((a, b) => (a.date + "T" + a.time).localeCompare(b.date + "T" + b.time))
           .map((i) => i.id);

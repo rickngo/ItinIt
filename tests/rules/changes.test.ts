@@ -32,7 +32,15 @@ const edits: [string, Trip, Trip][] = [
   ["every kind of detail", { ...sampleTrip, ...emptied(everyDetail("me")) }, everyDetail("me")],
 ];
 function emptied(trip: Trip): Trip {
-  return { ...trip, dayIdeas: [], visits: [], stays: [], journeys: [], nightOverrides: [], splits: [] };
+  return {
+    ...trip,
+    dayIdeas: [],
+    visits: [],
+    stays: [],
+    transport: [],
+    nightOverrides: [],
+    separatePlans: [],
+  };
 }
 
 test.each(edits)("sending only what changed saves the same trip: %s", (_, base, next) => {

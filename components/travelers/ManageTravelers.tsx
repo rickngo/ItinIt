@@ -6,7 +6,7 @@ import { addTravelers } from "@/lib/planning";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { useItineraryNames } from "./ItineraryNames";
 import { NewTravelerButton } from "./JoinTraveler";
-import { GuestField } from "./SplitParts";
+import { GuestField } from "./SeparatePlansParts";
 import { TravelerDialog, type TravelerScreen } from "./TravelerDialog";
 
 function TravelerRow({

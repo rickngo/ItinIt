@@ -136,7 +136,7 @@ test("early trains and late visits show in both views, whatever the planning hou
   }
 });
 
-test("an overnight journey shows on both days, and opens from either", async () => {
+test("overnight transport shows on both days, and opens from either", async () => {
   await open();
   await click("Add transport");
   await moreDetails();
@@ -399,7 +399,7 @@ test("two flights in a row show each landing by its own local clock", async () =
       start: ticketEndpoint(startDay, start, zone!),
       end: ticketEndpoint(endDay, end, arrival!),
     };
-    trip.journeys.push({ ...newRow(trip), legs: [{ id: from, type: "Flight", route: { from, to }, time }] });
+    trip.transport.push({ ...newRow(trip), legs: [{ id: from, type: "Flight", route: { from, to }, time }] });
   }
   validateTrip(trip);
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-04-16T04:00:00Z") });

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { airportCode, type LegDraft } from "./journeyDraft";
+import { airportCode, type LegDraft } from "./transportDraft";
 
 let zones: Record<string, string> | undefined;
 

@@ -1,4 +1,4 @@
-import { journeysFor, transportLeg, type Trip } from "@/lib/model";
+import { transportFor, transportLeg, type Trip } from "@/lib/model";
 import { addFound } from "../../adding/paste/addFound";
 import type { Found } from "../../adding/paste/found";
 import type { AfterSaving } from "./afterSaving";
@@ -20,17 +20,17 @@ export function newBookings({
   setResult,
 }: AfterSaving & { planningFor: { id: string } }) {
   function reveal(next: Trip, base: Trip) {
-    const old = new Set([...base.stays, ...base.journeys].map(({ id }) => id));
+    const old = new Set([...base.stays, ...base.transport].map(({ id }) => id));
     const stay = next.stays
       .filter(({ id }) => !old.has(id))
       .sort((a, b) => a.checkIn.localeCompare(b.checkIn))[0];
-    const legs = journeysFor(next, travelerId)
+    const legs = transportFor(next, travelerId)
       .filter(({ id }) => !old.has(id))
-      .map(({ id, legs }) => ({ journey: id, ...transportLeg(next, legs[0]!) }))
+      .map(({ id, legs }) => ({ transport: id, ...transportLeg(next, legs[0]!) }))
       .sort((a, b) => a.date.localeCompare(b.date));
     const leg = legs[0];
-    if (tab === "transport" && leg) panelFocus.focusNext({ journey: leg.journey });
-    if (tab === "hotel" && stay) panelFocus.focusNext({ stay: { stay: stay.id, day: stay.checkIn } });
+    if (tab === "transport" && leg) panelFocus.focusNext({ transport: leg.transport });
+    if (tab === "stay" && stay) panelFocus.focusNext({ stay: { stay: stay.id, day: stay.checkIn } });
     if (tab !== "agenda") return;
     if (leg && (!stay || leg.date <= stay.checkIn)) {
       if (leg.departure) panelFocus.focusNext({ added: leg.id });

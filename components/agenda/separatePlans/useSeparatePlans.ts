@@ -4,26 +4,34 @@ import {
   agendaItems,
   type Path,
   pathFor,
-  type Split,
+  type SeparatePlans,
   timeOverlaps,
   type TravelClock,
   type Trip,
 } from "@/lib/model";
-import type { SplitSpan } from "../agendaLayout";
+import type { SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaOptions } from "../agendaProps";
 
-export type OpenSplit = {
+export type OpenSeparatePlans = {
   id: string;
   day: string;
   side: "left" | "right" | "over" | "switch";
   width: number;
 };
 
-export const showsOpen = (opened: OpenSplit | undefined, span: SplitSpan) =>
-  opened?.id === span.split.id && opened.day === span.day;
+export const showsOpen = (opened: OpenSeparatePlans | undefined, span: SeparatePlansSpan) =>
+  opened?.id === span.separatePlans.id && opened.day === span.day;
 
-export function pathItems(trip: Trip, split: Split, path: Path, follows?: string, own?: TravelClock) {
-  const during = new Set(trip.visits.filter((v) => timeOverlaps(split.time, v.time)).map((v) => v.id));
+export function pathItems(
+  trip: Trip,
+  separatePlans: SeparatePlans,
+  path: Path,
+  follows?: string,
+  own?: TravelClock,
+) {
+  const during = new Set(
+    trip.visits.filter((v) => timeOverlaps(separatePlans.time, v.time)).map((v) => v.id),
+  );
   const items = agendaItems(trip, path.travelerIds[0] ?? path.id, follows, own);
   const visits = items.filter((item) => item.kind === "visit" && !item.holds && during.has(item.id));
   const parents = new Set(visits.map((visit) => visit.kind === "visit" && visit.parentId));
@@ -34,21 +42,24 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
   const { onPublicGroup, overview, ownClock, publicGroups, travelerId, trip } = options;
   const { follows, list } = options.settings;
   const [viewed, setViewed] = useState<Record<string, string>>({});
-  const [opened, openSplit] = useState<OpenSplit>();
+  const [opened, openSeparatePlans] = useState<OpenSeparatePlans>();
   const scope = `${list ? "list" : "grid"}/${travelerId ?? ""}/`;
-  const key = (split: Split) => scope + split.id;
+  const key = (separatePlans: SeparatePlans) => scope + separatePlans.id;
 
-  const ownPath = (split: Split) => pathFor(split, travelerId ?? "") ?? split.paths[0]!;
-  function shownPath(split: Split) {
-    if (onPublicGroup) return split.paths[publicGroups?.[split.id] ?? 0]!;
-    return split.paths.find((path) => path.id === viewed[key(split)]) ?? ownPath(split);
+  const ownPath = (separatePlans: SeparatePlans) =>
+    pathFor(separatePlans, travelerId ?? "") ?? separatePlans.paths[0]!;
+  function shownPath(separatePlans: SeparatePlans) {
+    if (onPublicGroup) return separatePlans.paths[publicGroups?.[separatePlans.id] ?? 0]!;
+    return (
+      separatePlans.paths.find((path) => path.id === viewed[key(separatePlans)]) ?? ownPath(separatePlans)
+    );
   }
-  function showPath(split: Split, path?: Path) {
-    if (onPublicGroup) return path && onPublicGroup(split.id, split.paths.indexOf(path));
+  function showPath(separatePlans: SeparatePlans, path?: Path) {
+    if (onPublicGroup) return path && onPublicGroup(separatePlans.id, separatePlans.paths.indexOf(path));
     setViewed((shown) => {
       const next = { ...shown };
-      if (path) next[key(split)] = path.id;
-      else delete next[key(split)];
+      if (path) next[key(separatePlans)] = path.id;
+      else delete next[key(separatePlans)];
       return next;
     });
   }
@@ -57,13 +68,17 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
     let items = own;
     const guests = new Set<string>();
     if (overview) return { items, guests };
-    for (const split of trip.splits) {
-      const path = split.paths.find((p) => p.id === viewed[scope + split.id]);
-      if (!path || path === pathFor(split, travelerId ?? "")) continue;
-      const theirs = pathItems(trip, split, path, follows, ownClock).filter((i) => i.kind === "visit");
+    for (const separatePlans of trip.separatePlans) {
+      const path = separatePlans.paths.find((p) => p.id === viewed[scope + separatePlans.id]);
+      if (!path || path === pathFor(separatePlans, travelerId ?? "")) continue;
+      const theirs = pathItems(trip, separatePlans, path, follows, ownClock).filter(
+        (i) => i.kind === "visit",
+      );
       const ids = new Set(theirs.map((item) => item.id));
       const known = new Set(own.map((item) => item.id));
-      const during = new Set(trip.visits.filter((v) => timeOverlaps(split.time, v.time)).map((v) => v.id));
+      const during = new Set(
+        trip.visits.filter((v) => timeOverlaps(separatePlans.time, v.time)).map((v) => v.id),
+      );
       items = items.filter((item) => !during.has(item.id) || ids.has(item.id));
       for (const item of theirs)
         if (!known.has(item.id)) {
@@ -79,8 +94,9 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
     guests,
     shownPath,
     showPath,
-    guestPlan: (split: Split) => !onPublicGroup && !overview && shownPath(split) !== ownPath(split),
+    guestPlan: (separatePlans: SeparatePlans) =>
+      !onPublicGroup && !overview && shownPath(separatePlans) !== ownPath(separatePlans),
     opened: selecting ? undefined : opened,
-    openSplit,
+    openSeparatePlans,
   };
 }

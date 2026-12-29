@@ -2,7 +2,7 @@
 
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
-import { dateRange, nightsLabel, quoteAmounts, sameDates } from "@/lib/accommodation";
+import { dateRange, nightsLabel, quoteAmounts, sameDates } from "@/lib/stays";
 import { areaLabel, formatDate } from "@/lib/model";
 import type { ActivityDetails } from "../library/activityDetails";
 import { policyLabel } from "../library/ActivityLines";
@@ -31,7 +31,7 @@ export function StayComparison({
   const wide = useWide();
   if (!wide) return null;
   return createPortal(
-    <section ref={scrollIntoView} className="stay-comparison" aria-label="Compare hotels">
+    <section ref={scrollIntoView} className="stay-comparison" aria-label="Compare places to stay">
       <div className="buttons">
         <h3>{dateRange(stay) + " · " + nightsLabel(stay)}</h3>
         {chosen && (
@@ -42,11 +42,11 @@ export function StayComparison({
       </div>
       <div className="stay-options">
         {stay.options.map(({ activityId, quote, deadline, notes }) => {
-          const { title, region, subRegion, activityNotes, ...hotel } = detailsOf(activityId).values;
+          const { title, region, subRegion, activityNotes, ...placeToStay } = detailsOf(activityId).values;
           const price = quote && quoteAmounts(quote, stay);
           const booking = stay.bookings.find((b) => b.activityId === activityId);
           const selected = chosen === activityId;
-          const hours = policyLabel(hotel);
+          const hours = policyLabel(placeToStay);
           return (
             <article key={activityId} data-active={activityId === active}>
               <button

@@ -190,8 +190,8 @@ test("a long form keeps Save in reach, and long names inside it", async ({ page 
       expect(await form.locator(part).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   };
   await fits();
-  await line(page, "Part of").click();
-  await expect(form).toContainText("10m between parts");
+  await line(page, "Leg of").click();
+  await expect(form).toContainText("10m between legs");
   await fits();
   await save.press("Enter");
   await expect(form).toHaveCount(0);

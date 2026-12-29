@@ -1,7 +1,7 @@
-import type { AgendaItem, Split, Trip } from "@/lib/model";
+import type { AgendaItem, SeparatePlans, Trip } from "@/lib/model";
 
 export type OwnEdit = { trip: Trip; kind: "edited" | "returned" };
-type Plans = { items: AgendaItem[]; splits: Split[] };
+type Plans = { items: AgendaItem[]; separatePlans: SeparatePlans[] };
 
 const day = (item: AgendaItem) => [item.kind, item.date, "parentId" in item && item.parentId];
 const times = (item: AgendaItem) => [item.time, item.endTime];
@@ -12,7 +12,7 @@ const look = ({ title, location, region, subRegion, booked }: AgendaItem) => [
   subRegion,
   booked,
 ];
-const people = (split: Split) => split.paths.map((path) => path.travelerIds);
+const people = (separatePlans: SeparatePlans) => separatePlans.paths.map((path) => path.travelerIds);
 
 const differ = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
 
@@ -35,9 +35,10 @@ export function movedPlans(before: Plans, after: Plans) {
       (old, item) => differ(day(old), day(item)) || (old.time !== item.time && old.endTime !== item.endTime),
     ),
     ...changed(
-      before.splits,
-      after.splits,
-      (old, split) => differ(old.time.start, split.time.start) && differ(old.time.end, split.time.end),
+      before.separatePlans,
+      after.separatePlans,
+      (old, separatePlans) =>
+        differ(old.time.start, separatePlans.time.start) && differ(old.time.end, separatePlans.time.end),
     ),
   ];
 }
@@ -48,9 +49,10 @@ export function changedPlans(before: Plans, after: Plans) {
       [day, times, look].some((read) => differ(read(old), read(item))),
     ),
     ...changed(
-      before.splits,
-      after.splits,
-      (old, split) => differ(old.time, split.time) || differ(people(old), people(split)),
+      before.separatePlans,
+      after.separatePlans,
+      (old, separatePlans) =>
+        differ(old.time, separatePlans.time) || differ(people(old), people(separatePlans)),
     ),
   ];
 }

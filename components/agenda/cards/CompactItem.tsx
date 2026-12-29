@@ -2,7 +2,7 @@
 
 import { createElement } from "react";
 import { LogIn, LogOut, type LucideProps } from "lucide-react";
-import { dateRange } from "@/lib/accommodation";
+import { dateRange } from "@/lib/stays";
 import { formatDate, type IdeaItem, itemTitle, type StayItem } from "@/lib/model";
 import { BookingMark } from "../../ui/marks/BookingMark";
 import { itemIcon } from "../../ui/marks/itemIcons";

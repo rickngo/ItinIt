@@ -7,7 +7,7 @@ import { PlaceField } from "../ui/fields/PlaceField";
 import { RequiredLabel } from "../ui/fields/RequiredLabel";
 import { TimeZoneField } from "../ui/fields/TimeZoneField";
 import { zoneFrom } from "./changeMode";
-import { airportCode, changeDay, type Clock, type LegDraft } from "./journeyDraft";
+import { airportCode, changeDay, type Clock, type LegDraft } from "./transportDraft";
 import { airportZone, useAirportZones } from "./useAirportZones";
 import type { LegEditing } from "./useLegDraft";
 
@@ -189,7 +189,7 @@ export function TimeFields({ draft }: { draft: LegEditing }) {
           [
             elapsedTime(time.start, time.end),
             walk && "Arrive " + (end.date === l.start.date ? formatTime(end.time) : endpointLabel(time.end)),
-            connection && connection + " after the previous part",
+            connection && connection + " after the previous leg",
           ]
             .filter(Boolean)
             .join(" · ")}

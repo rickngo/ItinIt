@@ -1,10 +1,16 @@
-import { fitsSplit, pathFor, timeOverlaps, type TimedVisit } from "@/lib/model";
+import { fitsSeparatePlans, pathFor, timeOverlaps, type TimedVisit } from "@/lib/model";
 import { affectedVisits, type VisitAction } from "@/lib/planning";
-import type { SplitFormState } from "./useSplitForm";
+import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 
 /** Who can still leave the current plan at that time. */
-export function companions({ draft: { guests, joining }, people, time, trip, viewer }: SplitFormState) {
-  const existing = time && trip.splits.find((s) => timeOverlaps(s.time, time));
+export function companions({
+  draft: { guests, joining },
+  people,
+  time,
+  trip,
+  viewer,
+}: SeparatePlansFormState) {
+  const existing = time && trip.separatePlans.find((s) => timeOverlaps(s.time, time));
   const source =
     existing &&
     (pathFor(existing, viewer.id) ??
@@ -28,10 +34,10 @@ export function companions({ draft: { guests, joining }, people, time, trip, vie
 export type Companions = ReturnType<typeof companions>;
 
 /** What is already planned at that time, and what happens to it. */
-export function visitsInside({ draft, time, trip, viewer, visit }: SplitFormState) {
+export function visitsInside({ draft, time, trip, viewer, visit }: SeparatePlansFormState) {
   const { action, choices, keepBookings } = draft;
   const affected = time ? affectedVisits(trip, time, viewer.id).filter((v) => v !== visit) : [];
-  const crosses = (v: TimedVisit) => !!time && !fitsSplit(time, v.time);
+  const crosses = (v: TimedVisit) => !!time && !fitsSeparatePlans(time, v.time);
   const inside = affected.filter((v) => !crosses(v));
   return {
     affected,

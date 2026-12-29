@@ -204,7 +204,7 @@ test("without free travelers you join at once, and can choose to only help", asy
   await button("This is me", await group("Alex"));
 });
 
-const splitUp = (trip: Trip) =>
+const planApart = (trip: Trip) =>
   planSeparately(trip, {
     time: makeRange(trip.startDate, "10:00", "14:00", trip.timeZone),
     forId: kai(),
@@ -217,12 +217,12 @@ const splitUp = (trip: Trip) =>
 const company = () => dialog("Who are you going with?");
 const goingWith = async () => {
   const { trip, access } = await mine();
-  const path = trip.splits[0]!.paths.find((p) => p.travelerIds.includes(access.selfId!))!;
+  const path = trip.separatePlans[0]!.paths.find((p) => p.travelerIds.includes(access.selfId!))!;
   return path.travelerIds.filter((id) => id !== access.selfId);
 };
 
 test("somebody added at once is asked who they go with, and a failed save keeps the choice", async () => {
-  await invited(["Amy"], splitUp, async () => {
+  await invited(["Amy"], planApart, async () => {
     const amy = person.n + 600_000;
     await invite(owner, person.id, amy);
     await stored(amy, person.id);
@@ -254,7 +254,7 @@ test("somebody added at once is asked who they go with, and a failed save keeps 
 });
 
 test("a new traveler is asked who they go with, and closing keeps the original plan", async () => {
-  await invited(["Amy"], splitUp);
+  await invited(["Amy"], planApart);
   await arrive();
   await click("I’m a new traveler");
   await fill("Your name", "River");

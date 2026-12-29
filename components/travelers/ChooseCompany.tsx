@@ -40,7 +40,7 @@ export function ChooseCompany({
       .filter((item) => item.kind === "visit" && item.pathId === path.id)
       .map(itemTitle)
       .join(", ") || "Nothing planned";
-  const splits = trip.splits.toSorted(
+  const separatePlans = trip.separatePlans.toSorted(
     (a, b) => Date.parse(a.time.start.instant) - Date.parse(b.time.start.instant),
   );
   return (
@@ -66,19 +66,19 @@ export function ChooseCompany({
       <p>
         You joined as <strong>{labels.get(me.id) ?? me.name}</strong>.
       </p>
-      {splits.map((split) => (
-        <fieldset key={split.id} className="company" disabled={locked}>
-          <legend>{periodLabel(split.time)}</legend>
-          {split.paths.map((path) => {
-            const current = path.id === (chosen[split.id] ?? pathFor(split, me.id)?.id);
+      {separatePlans.map((separatePlans) => (
+        <fieldset key={separatePlans.id} className="company" disabled={locked}>
+          <legend>{periodLabel(separatePlans.time)}</legend>
+          {separatePlans.paths.map((path) => {
+            const current = path.id === (chosen[separatePlans.id] ?? pathFor(separatePlans, me.id)?.id);
             const Mark = current ? CircleCheck : Circle;
             return (
               <label key={path.id}>
                 <input
                   type="radio"
-                  name={group + split.id}
+                  name={group + separatePlans.id}
                   checked={current}
-                  onChange={() => choose({ ...chosen, [split.id]: path.id })}
+                  onChange={() => choose({ ...chosen, [separatePlans.id]: path.id })}
                 />
                 <Mark size={18} aria-hidden="true" />
                 <strong>{names(path)}</strong>

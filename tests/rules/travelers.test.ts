@@ -17,11 +17,11 @@ import {
   personalEdit,
   planSeparately,
   reverseEdit,
-  saveJourney,
+  saveTransport,
   travelerPlans,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { coverage } from "../../lib/accommodation";
+import { coverage } from "../../lib/stays";
 
 const travelers = ["local-traveler", "Amy", "Kai", "Rin"].map((id) => ({
   ...newRow(sampleTrip, id),
@@ -52,7 +52,7 @@ function plans() {
     travelerIds: ["Amy"],
     bookings: [{ activityId: stay.primaryActivityId!, reference: "ROOM" }],
   });
-  const night = changeNight(trip, trip.startDate, "Amy", "No accommodation needed", "Personal note");
+  const night = changeNight(trip, trip.startDate, "Amy", "No stay needed", "Personal note");
   const mode = { name: "Train", type: "Train" };
   const common = {
     mode,
@@ -62,7 +62,7 @@ function plans() {
     date: trip.startDate,
     arrivalDate: trip.startDate,
   };
-  return saveJourney(night, undefined, [
+  return saveTransport(night, undefined, [
     {
       ...common,
       id: "one",
@@ -110,9 +110,9 @@ test("deletion removes only exclusive records and keeps the other travelers’ a
   expect(result.stays).toHaveLength(1);
   expect(result.stays[0].travelerIds).toEqual(["Rin"]);
   expect(result.stays[0].bookings).toEqual(t.stays[0].bookings);
-  expect(result.journeys.at(-1)!.legs.map((l) => l.id)).toEqual(["two", "four"]);
-  expect(result.journeys.at(-1)!.legs[0].travelerIds).toEqual(["Kai"]);
-  expect(result.journeys.at(-1)!.legs[0].booking!.reference).toBe("TWO");
+  expect(result.transport.at(-1)!.legs.map((l) => l.id)).toEqual(["two", "four"]);
+  expect(result.transport.at(-1)!.legs[0].travelerIds).toEqual(["Kai"]);
+  expect(result.transport.at(-1)!.legs[0].booking!.reference).toBe("TWO");
   expect(result.visits.some((v) => v.id === t.visits[1].id)).toBe(false);
   const lunch = result.visits.find((v) => v.id === t.visits[2].id)!;
   expect(lunch.bookings).toEqual(t.visits[2].bookings);
@@ -127,17 +127,17 @@ test("deletion removes only exclusive records and keeps the other travelers’ a
   expect(t.travelers).toHaveLength(4);
 });
 
-test("ends a split if everyone remaining attends, keeps an unaffected path and clears an empty journey", () => {
+test("ends separate plans if everyone remaining attends, keeps an unaffected path and clears empty transport", () => {
   const t = plans();
   t.visits[2].attendance = { include: ["Kai", "Rin", "local-traveler"], exclude: [] };
-  const only = t.journeys.at(-1)!.legs.splice(2, 1);
-  t.journeys.push({ ...newRow(t), legs: only });
+  const only = t.transport.at(-1)!.legs.splice(2, 1);
+  t.transport.push({ ...newRow(t), legs: only });
   const next = deleteTraveler(t, "Amy", true, []);
-  expect(next.splits).toHaveLength(0);
-  expect(next.journeys).toHaveLength(sampleTrip.journeys.length + 1);
+  expect(next.separatePlans).toHaveLength(0);
+  expect(next.transport).toHaveLength(sampleTrip.transport.length + 1);
   expect(next.visits.find((v) => v.id === t.visits[2].id)?.attendance).toBeUndefined();
   const more = planSeparately(t, {
-    time: t.splits[0].time,
+    time: t.separatePlans[0].time,
     forId: "Rin",
     joining: ["Rin"],
     guests: [],
@@ -146,14 +146,14 @@ test("ends a split if everyone remaining attends, keeps an unaffected path and c
     keepBookings: true,
   });
   const remaining = deleteTraveler(more, "Amy", true, []);
-  expect(remaining.splits[0].paths).toHaveLength(2);
+  expect(remaining.separatePlans[0].paths).toHaveLength(2);
   for (const person of remaining.travelers)
     expect(schedule(remaining, person.id)).toEqual(schedule(more, person.id));
 });
 
 test("an excluded attendee does not trigger an unrelated confirmation or change who attends", () => {
   const t = plans();
-  const customized = changeAttendance(t, t.splits[0].id, t.visits[1].id, ["Rin", "Kai"]);
+  const customized = changeAttendance(t, t.separatePlans[0].id, t.visits[1].id, ["Rin", "Kai"]);
   expect(
     travelerPlans(customized, "Amy")
       .flatMap((p) => p.bookings)
@@ -183,7 +183,7 @@ test("a stale delete, ordinary removal, and personal history cannot recreate a t
   expect(undo.title).toBe(t.title);
 });
 
-test("undo of a split started with guests preserves the roster and Redo cannot restore a deleted participant", () => {
+test("undo of separate plans started with guests preserves the roster and Redo cannot restore a deleted participant", () => {
   const t = planSeparately(sampleTrip, {
     time: makeRange(sampleTrip.startDate, "10:00", "14:00", sampleTrip.timeZone),
     forId: "Amy",
@@ -196,7 +196,7 @@ test("undo of a split started with guests preserves the roster and Redo cannot r
   const step = personalEdit(sampleTrip, t)!;
   const undo = reverseEdit(step, t);
   expect(undo.travelers).toEqual(t.travelers);
-  expect(undo.splits).toEqual([]);
+  expect(undo.separatePlans).toEqual([]);
   const deleted = deleteTraveler(undo, "Amy", true, []);
   expect(() => reverseEdit({ ...step, before: step.after, after: step.before }, deleted)).toThrow(
     /Someone else changed/,

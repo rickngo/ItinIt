@@ -68,8 +68,8 @@ function visit(day: string, start: string, end: string, place: Place, booked = f
 
 function ride(day: string, start: string, end: string, route: Route) {
   const id = nextId();
-  sampleTrip.journeys.push({
-    ...row("journey-" + id),
+  sampleTrip.transport.push({
+    ...row("transport-" + id),
     legs: [{ id, type: "Train", route, time: at(day, start, end) }],
   });
 }
@@ -166,12 +166,12 @@ visit("2027-04-08", "12:00", "13:00", [
 visit("2027-04-09", "10:00", "12:00", ["Uji tea houses", "activity", "Café", "Uji", "Uji"]);
 ride("2027-04-10", "10:30", "12:00", { from: "Kyoto Station", to: "Kansai Airport" });
 
-const hotel = save(["Hana House", "hotel", "Guesthouse", "Higashiyama", "Kyoto", "Higashiyama"]);
+const placeToStay = save(["Hana House", "stay", "Guesthouse", "Higashiyama", "Kyoto", "Higashiyama"]);
 sampleTrip.stays.push({
-  ...row(hotel.id),
-  options: [{ activityId: hotel.activityId }],
-  primaryActivityId: hotel.activityId,
-  bookings: [{ activityId: hotel.activityId }],
+  ...row(placeToStay.id),
+  options: [{ activityId: placeToStay.activityId }],
+  primaryActivityId: placeToStay.activityId,
+  bookings: [{ activityId: placeToStay.activityId }],
   notes: "",
   checkIn: "2027-04-05",
   checkOut: "2027-04-10",
@@ -234,7 +234,7 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     keepBookings: true,
     choices: {},
   });
-  const path = next.splits[0]!.paths[1]!;
+  const path = next.separatePlans[0]!.paths[1]!;
   const museum = next.activities.find((a) => a.name === "Kyoto Railway Museum")!;
   const ramen: SavedActivity = {
     ...newRow(next),

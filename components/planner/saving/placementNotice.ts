@@ -1,4 +1,4 @@
-import { dateRange } from "@/lib/accommodation";
+import { dateRange } from "@/lib/stays";
 import { commitmentName } from "@/lib/editQuestions";
 import {
   type AgendaItem,

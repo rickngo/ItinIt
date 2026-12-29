@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import type { Mode } from "@/lib/model";
 import { TypeChip } from "../library/TypePicker";
 import { changeMode } from "../transport/changeMode";
-import { modeChoices, modeKey } from "../transport/journeyDraft";
+import { modeChoices, modeKey } from "../transport/transportDraft";
 import type { LegEditing } from "../transport/useLegDraft";
 
 export function TransportKinds({

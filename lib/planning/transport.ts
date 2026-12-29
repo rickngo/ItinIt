@@ -1,7 +1,7 @@
 import {
   differentTicketTime,
-  type Journey,
-  type JourneyLeg,
+  type Transport,
+  type Leg,
   type Mode,
   newRow,
   rideTypes,
@@ -32,7 +32,7 @@ export function saveMode(trip: Trip, mode: SavedMode) {
 }
 
 export function deleteMode(trip: Trip, id: string) {
-  if (trip.journeys.some((j) => j.legs.some((l) => l.modeId === id)))
+  if (trip.transport.some((j) => j.legs.some((l) => l.modeId === id)))
     throw Error("Choose another mode for its transport before deleting this one.");
   return { ...trip, modes: trip.modes.filter((m) => m.id !== id) };
 }
@@ -59,7 +59,7 @@ export type LegPlan = {
 const sameTime = (a: TimeRange, b: TimeRange) =>
   a.start.zone === b.start.zone && a.end.zone === b.end.zone && !differentTicketTime(a, b);
 
-function legOf(plan: LegPlan, previous?: JourneyLeg): JourneyLeg {
+function legOf(plan: LegPlan, previous?: Leg): Leg {
   const { mode, date, arrivalDate, departureZone, arrivalZone } = plan;
   const route = { from: plan.route.from.trim(), to: plan.route.to.trim() };
   const kept = plan.time && previous?.time && sameTime(previous.time, plan.time);
@@ -84,18 +84,18 @@ function legOf(plan: LegPlan, previous?: JourneyLeg): JourneyLeg {
   };
 }
 
-export function saveJourney(trip: Trip, original: Journey | undefined, plans: LegPlan[]) {
+export function saveTransport(trip: Trip, original: Transport | undefined, plans: LegPlan[]) {
   const t = structuredClone(trip);
   const old = new Map(structuredClone(original?.legs ?? []).map((l) => [l.id, l]));
-  t.journeys = t.journeys.filter((j) => j.id !== original?.id);
+  t.transport = t.transport.filter((j) => j.id !== original?.id);
   const legs = plans.map((plan) => legOf(plan, old.get(plan.id)));
   for (const { mode } of plans) {
     const { id } = mode;
     if (id && !t.modes.some((m) => m.id === id)) t.modes.push({ ...newRow(t), ...mode, id });
   }
   if (legs.length) {
-    const row = trip.journeys.find((j) => j.id === original?.id) ?? newRow(t);
-    t.journeys.push({ ...row, legs });
+    const row = trip.transport.find((j) => j.id === original?.id) ?? newRow(t);
+    t.transport.push({ ...row, legs });
   }
   finishTravelEdit(trip, t);
   validateTrip(t);

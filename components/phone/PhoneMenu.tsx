@@ -12,7 +12,7 @@ import { ViewSettingsWindow } from "../agenda/controls/ViewSettings";
 import { type RecoveryState, RecoveryButtons } from "../planner/saving/Recovery";
 import type { Planner } from "../planner/usePlanner";
 import { MenuChoice } from "../ui/lists/MenuChoice";
-import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
+import { SeparatePlansIcon, TrainPlus } from "../ui/marks/toolIcons";
 import { ViewMenu } from "../ui/lists/ViewMenu";
 
 export function PhoneMenu({
@@ -26,7 +26,7 @@ export function PhoneMenu({
 }: Pick<Planner, "view" | "page" | "agenda" | "group" | "openers" | "saves"> & { recovery: RecoveryState }) {
   const { cloudTrip, colors, trip } = view;
   const { tab } = page;
-  const { addJourney, show } = openers;
+  const { addTransport, show } = openers;
   const { busy } = saves;
   const planning = busy || group.active || agenda.review;
   const icon = { size: 16, "aria-hidden": true } as const;
@@ -45,13 +45,13 @@ export function PhoneMenu({
               >
                 Select
               </MenuChoice>
-              <MenuChoice mark={<TrainPlus {...icon} />} disabled={planning} choose={() => addJourney()}>
+              <MenuChoice mark={<TrainPlus {...icon} />} disabled={planning} choose={() => addTransport()}>
                 Add transport
               </MenuChoice>
               <MenuChoice
-                mark={<SplitDown {...icon} />}
+                mark={<SeparatePlansIcon {...icon} />}
                 disabled={planning}
-                choose={() => show({ kind: "split", base: trip })}
+                choose={() => show({ kind: "separatePlans", base: trip })}
               >
                 Plan separately
               </MenuChoice>

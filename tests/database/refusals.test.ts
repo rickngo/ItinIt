@@ -19,16 +19,16 @@ async function saved(trip = copyTrip(sampleTrip)) {
 
 test("the database refuses a trip whose records don't fit together", async () => {
   const { trip, revision } = await saved(copyTrip(allApart("Maya")));
-  const [split] = trip.splits;
+  const [separatePlans] = trip.separatePlans;
   const [stay] = trip.stays;
-  const [journey] = trip.journeys;
+  const [transport] = trip.transport;
   const first = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId)!;
   const visit = (change: object) => ({
     visits: trip.visits.map((v) => (v.id === first.id ? { ...v, ...change } : v)),
   });
   const inStay = (change: object) => ({ stays: [{ ...stay, ...change }] });
   const onLeg = (change: object) => ({
-    journeys: [{ ...journey, legs: [{ ...journey.legs[0], ...change }] }],
+    transport: [{ ...transport, legs: [{ ...transport.legs[0], ...change }] }],
   });
   const wrong: [string, object][] = [
     ["no title", { title: " " }],
@@ -42,31 +42,44 @@ test("the database refuses a trip whose records don't fit together", async () =>
     ["a visit that ends first", visit({ time: { start: first.time.end, end: first.time.start } })],
     ["a visit without times", visit({ time: undefined })],
     ["a booking for something else", visit({ bookings: [{ activityId: "nobody" }] })],
-    ["attendance without a split", visit({ attendance: { include: [trip.travelers[0].id], exclude: [] } })],
-    ["one path", { splits: [{ ...split, paths: split.paths.slice(0, 1) }] }],
-    ["overlapping splits", { splits: [split, { ...split, id: newId(), paths: [] }] }],
+    [
+      "attendance without separate plans",
+      visit({ attendance: { include: [trip.travelers[0].id], exclude: [] } }),
+    ],
+    ["one path", { separatePlans: [{ ...separatePlans, paths: separatePlans.paths.slice(0, 1) }] }],
+    [
+      "overlapping separate plans",
+      { separatePlans: [separatePlans, { ...separatePlans, id: newId(), paths: [] }] },
+    ],
     [
       "one person on two paths",
       {
-        splits: [
-          { ...split, paths: split.paths.map((p) => ({ ...p, travelerIds: [trip.travelers[0].id] })) },
+        separatePlans: [
+          {
+            ...separatePlans,
+            paths: separatePlans.paths.map((p) => ({ ...p, travelerIds: [trip.travelers[0].id] })),
+          },
         ],
       },
     ],
     [
       "a path for nobody, and somebody without one",
-      { splits: [{ ...split, paths: split.paths.map((p, i) => (i ? { ...p, travelerIds: [] } : p)) }] },
+      {
+        separatePlans: [
+          { ...separatePlans, paths: separatePlans.paths.map((p, i) => (i ? { ...p, travelerIds: [] } : p)) },
+        ],
+      },
     ],
     ["a stay outside the trip", inStay({ checkOut: "2028-01-01" })],
     [
-      "a stay that isn't in a hotel",
+      "a stay that isn't in a place to stay",
       inStay({ options: [{ activityId: trip.activities[0].id }], primaryActivityId: trip.activities[0].id }),
     ],
     ["an unknown guest", inStay({ travelerIds: ["nobody"] })],
     ["a stay for nobody", inStay({ travelerIds: [] })],
     ["an unknown night", { nightOverrides: [{ ...newRow(trip), day: trip.startDate, status: "Other" }] }],
-    ["an empty journey", { journeys: [{ ...journey, legs: [] }] }],
-    ["a leg without its ride", { journeys: [{ ...journey, legs: [{ id: newId() }] }] }],
+    ["transport without legs", { transport: [{ ...transport, legs: [] }] }],
+    ["a leg without its ride", { transport: [{ ...transport, legs: [{ id: newId() }] }] }],
     ["an unknown passenger", onLeg({ travelerIds: ["nobody"] })],
     ["transport for nobody", onLeg({ travelerIds: [] })],
     ["an unknown mode", onLeg({ type: undefined, modeId: "nobody" })],
@@ -83,9 +96,9 @@ test("the database refuses what the app would not open", async () => {
   const { trip, revision } = await saved();
   const activity = trip.activities.find((a) => a.kind === "activity")!;
   const plain = trip.visits.find((v) => v.plan.kind === "activity" && !v.holds && !v.parentId)!;
-  const [journey] = trip.journeys;
-  const [ride] = journey.legs;
-  const onRide = (values: object) => ({ journeys: [{ ...journey, legs: [{ ...ride, ...values }] }] });
+  const [transport] = trip.transport;
+  const [ride] = transport.legs;
+  const onRide = (values: object) => ({ transport: [{ ...transport, legs: [{ ...ride, ...values }] }] });
   const [stay] = trip.stays;
   const change = <T extends { id: string }>(rows: T[], { id }: T, values: object) =>
     rows.map((r) => (r.id === id ? { ...r, ...values } : r));
@@ -137,7 +150,10 @@ test("the database refuses what the app would not open", async () => {
     ],
     ["transport without a route", onRide({ route: undefined })],
     ["a landing after the trip", onRide({ time: { ...ride.time!, end: years(ride.time!).end } })],
-    ["two bookings for one hotel", { stays: change(trip.stays, stay, { bookings: [booking, booking] }) }],
+    [
+      "two bookings for one place to stay",
+      { stays: change(trip.stays, stay, { bookings: [booking, booking] }) },
+    ],
   ];
   for (const [name, values] of wrong) {
     const request = JSON.parse(JSON.stringify({ ...trip, ...values }));

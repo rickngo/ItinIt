@@ -3,9 +3,9 @@ import type { DragEvent } from "react";
 export const ACTIVITY_DRAG_TYPE = "application/x-itinit-activity";
 export const ITEM_DRAG_TYPE = "application/x-itinit-entry";
 export const DRAFT_DRAG_TYPE = "application/x-itinit-draft";
-export const JOURNEY_DRAG_TYPE = "application/x-itinit-journey";
+export const TRANSPORT_DRAG_TYPE = "application/x-itinit-transport";
 export const QUICK_ITEM = "quick-item";
-export type DraftKind = "split" | "transport";
+export type DraftKind = "separatePlans" | "transport";
 
 export function startDraftDrag(event: DragEvent<HTMLButtonElement>, kind: DraftKind) {
   event.dataTransfer.setData(DRAFT_DRAG_TYPE, kind);

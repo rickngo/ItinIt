@@ -1,6 +1,6 @@
-import { type Dragged, type DropTarget, isSplit } from "./useAgendaDrag";
+import { type Dragged, type DropTarget, isSeparatePlans } from "./useAgendaDrag";
 
-export type Lifted = { id: string; kind: "plan" | "activity" | "journey"; stay: boolean; plan?: Dragged };
+export type Lifted = { id: string; kind: "plan" | "activity" | "transport"; stay: boolean; plan?: Dragged };
 
 type Place = { list: boolean; planningStart: number; timeAtY: (column: Element, y: number) => number };
 
@@ -24,14 +24,14 @@ export function touchTarget(
   const column = under?.closest<HTMLElement>("[data-ag-day]");
   const day = strip?.dataset.agStripDay ?? column?.dataset.agDay;
   if (!day) return;
-  const journey = kind === "journey";
-  if (journey && strip) return;
-  const sourceId = journey ? undefined : id;
+  const transport = kind === "transport";
+  if (transport && strip) return;
+  const sourceId = transport ? undefined : id;
   if (stay) return { day, strip: "stay", sourceId };
   if (strip) return { day, strip: strip.dataset.agStrip as DropTarget["strip"], sourceId };
   const minute = list ? (nearestGap(column!, y) ?? planningStart) : timeAtY(column!, y - offset);
   const parentId =
-    journey || (plan && (isSplit(plan) || (plan.kind === "visit" && plan.holds)))
+    transport || (plan && (isSeparatePlans(plan) || (plan.kind === "visit" && plan.holds)))
       ? undefined
       : under?.closest<HTMLElement>(".ag-region")?.dataset.agEntry;
   if (parentId && under?.closest(".ag-suggestions")) return { day, parentId, sourceId };

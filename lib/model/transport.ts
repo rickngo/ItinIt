@@ -1,7 +1,7 @@
 import { addDays } from "./dates";
 import {
-  type Journey,
-  type JourneyLeg,
+  type Transport,
+  type Leg,
   type Mode,
   rideTypes,
   type TimedVisit,
@@ -16,8 +16,8 @@ export const usualModes: Mode[] = rideTypes.map((type) => ({
   type,
 }));
 
-export function journeysFor(t: Trip, person?: string): Journey[] {
-  return t.journeys
+export function transportFor(t: Trip, person?: string): Transport[] {
+  return t.transport
     .map((j) => ({
       ...j,
       legs: j.legs.filter((l) => !person || !l.travelerIds || l.travelerIds.includes(person)),
@@ -25,14 +25,14 @@ export function journeysFor(t: Trip, person?: string): Journey[] {
     .filter((j) => j.legs.length);
 }
 
-export type TimedLeg = JourneyLeg & { time: TimeRange };
+export type TimedLeg = Leg & { time: TimeRange };
 
-export const isTimedLeg = (leg: JourneyLeg): leg is TimedLeg => !!leg.time;
+export const isTimedLeg = (leg: Leg): leg is TimedLeg => !!leg.time;
 
-export const timedLegs = (t: Trip) => t.journeys.flatMap((j) => j.legs.filter(isTimedLeg));
+export const timedLegs = (t: Trip) => t.transport.flatMap((j) => j.legs.filter(isTimedLeg));
 
 export type TimedPlan = Pick<TimedVisit, "id" | "time" | "parentId"> &
-  Partial<Pick<JourneyLeg, "route">> & {
+  Partial<Pick<Leg, "route">> & {
     bookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: string })[];
   };
 
@@ -47,10 +47,10 @@ export const timedPlans = (t: Trip): TimedPlan[] => [
   })),
 ];
 
-export const modeOf = (t: Trip, { type, modeId }: Pick<JourneyLeg, "type" | "modeId">): Mode =>
+export const modeOf = (t: Trip, { type, modeId }: Pick<Leg, "type" | "modeId">): Mode =>
   (modeId ? t.modes.find((m) => m.id === modeId) : usualModes.find((m) => m.type === type))!;
 
-export function transportLeg(t: Trip, leg: JourneyLeg) {
+export function transportLeg(t: Trip, leg: Leg) {
   const { route, time, pending, booking } = leg;
   return {
     ...leg,

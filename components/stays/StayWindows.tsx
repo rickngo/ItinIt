@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import { dateRange, datesOf, nightCount, nightsLabel, sameDates } from "@/lib/accommodation";
+import { dateRange, datesOf, nightCount, nightsLabel, sameDates } from "@/lib/stays";
 import type { StayOption } from "@/lib/model";
-import { changeHotel } from "@/lib/planning";
+import { changePlaceToStay } from "@/lib/planning";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EditWindow, FieldProblem } from "../ui/windows/EditWindow";
@@ -13,7 +13,7 @@ import { missingNights } from "./missingNights";
 import { StayDates } from "./StayDates";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
-type HotelWindowProps = StayWindowProps & { hotel: string };
+type PlaceToStayWindowProps = StayWindowProps & { placeToStay: string };
 
 function OpenNights({ draft, placed }: { draft: ReturnType<typeof useStayDraft>; placed: boolean }) {
   const { trip, original, stay } = draft;
@@ -74,25 +74,28 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
   );
 }
 
-export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
+export function BookingWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   const [adding] = useState(() => {
     const { stay } = props.plan;
-    const { deadline, link } = stay.options.find((o) => o.activityId === hotel)!;
-    return !props.unsaved && !deadline && !link && !stay.bookings.some((b) => b.activityId === hotel);
+    const { deadline, link } = stay.options.find((o) => o.activityId === placeToStay)!;
+    return !props.unsaved && !deadline && !link && !stay.bookings.some((b) => b.activityId === placeToStay);
   });
   const [original] = useState(props.plan.stay);
   const draft = useStayDraft({
     ...props,
     plan: adding
-      ? { ...props.plan, stay: changeHotel(original, hotel, { booking: { activityId: hotel } }) }
+      ? {
+          ...props.plan,
+          stay: changePlaceToStay(original, placeToStay, { booking: { activityId: placeToStay } }),
+        }
       : props.plan,
   });
   const { stay } = draft;
-  const option = stay.options.find((o) => o.activityId === hotel)!;
-  const booking = stay.bookings.find((b) => b.activityId === hotel);
-  const before = original.bookings.find((b) => b.activityId === hotel);
-  const update = (changes: Parameters<typeof changeHotel>[2]) =>
-    draft.change((now) => changeHotel(now, hotel, changes));
+  const option = stay.options.find((o) => o.activityId === placeToStay)!;
+  const booking = stay.bookings.find((b) => b.activityId === placeToStay);
+  const before = original.bookings.find((b) => b.activityId === placeToStay);
+  const update = (changes: Parameters<typeof changePlaceToStay>[2]) =>
+    draft.change((now) => changePlaceToStay(now, placeToStay, changes));
   function keep() {
     if (option.link && !isWebsite(option.link))
       throw new FieldProblem("link", "Start the booking link with https:// or http://.");
@@ -105,7 +108,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
           type="checkbox"
           checked={!!booking}
           onChange={(event) =>
-            update({ booking: event.target.checked ? (before ?? { activityId: hotel }) : null })
+            update({ booking: event.target.checked ? (before ?? { activityId: placeToStay }) : null })
           }
         />
         Booked
@@ -118,7 +121,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
           onChange={(event) =>
             update({
               booking: {
-                ...(booking ?? before ?? { activityId: hotel }),
+                ...(booking ?? before ?? { activityId: placeToStay }),
                 reference: event.target.value || undefined,
               },
             })
@@ -150,12 +153,12 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
 
 type Quote = NonNullable<StayOption["quote"]>;
 
-export function PriceWindow({ hotel, ...props }: HotelWindowProps) {
+export function PriceWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   const draft = useStayDraft(props);
   const { stay } = draft;
   const currencies = useId();
   const quotes = stay.options;
-  const quote = quotes.find((o) => o.activityId === hotel)!.quote;
+  const quote = quotes.find((o) => o.activityId === placeToStay)!.quote;
   const [amount, setAmount] = useState(quote?.amount.toString() ?? "");
   const [currency, setCurrency] = useState(
     quote?.currency ?? quotes.find((o) => o.quote)?.quote!.currency ?? "",
@@ -172,7 +175,7 @@ export function PriceWindow({ hotel, ...props }: HotelWindowProps) {
       throw new FieldProblem("currency", "Enter a three-letter currency, such as JPY.");
     const dates = quote && !confirmed && price === quote.amount ? quote.dates : datesOf(stay);
     const next = amount ? { amount: price, currency, basis, fees, dates } : undefined;
-    return draft.keep(changeHotel(stay, hotel, { quote: next }));
+    return draft.keep(changePlaceToStay(stay, placeToStay, { quote: next }));
   }
   const change =
     <T,>(set: (value: T) => void) =>

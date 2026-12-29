@@ -1,25 +1,25 @@
-import { nightCount, sameDates } from "@/lib/accommodation";
-import { type HotelStay, type SavedActivity } from "@/lib/model";
+import { nightCount, sameDates } from "@/lib/stays";
+import { type Stay, type SavedActivity } from "@/lib/model";
 import { compare } from "./activityRows";
 
-export const hotelOrders = [
+export const placeToStayOrders = [
   { value: "name", label: "Name" },
   { value: "price", label: "Price" },
   { value: "area", label: "Subregion" },
   { value: "saved", label: "Saved order" },
 ] as const satisfies { value: string; label: string }[];
-export type HotelOrder = (typeof hotelOrders)[number]["value"];
-export type HotelRow = { a: SavedActivity; regionName: string; stays: HotelStay[] };
+export type PlaceToStayOrder = (typeof placeToStayOrders)[number]["value"];
+export type PlaceToStayRow = { a: SavedActivity; regionName: string; stays: Stay[] };
 
-export const staysAt = (stays: HotelStay[], hotel: string) =>
-  stays.filter((stay) => stay.options.some((o) => o.activityId === hotel));
+export const staysAt = (stays: Stay[], placeToStay: string) =>
+  stays.filter((stay) => stay.options.some((o) => o.activityId === placeToStay));
 
-function roleOf(stay: HotelStay, hotel: string) {
+function roleOf(stay: Stay, placeToStay: string) {
   if (!stay.primaryActivityId) return "Option";
-  return stay.primaryActivityId === hotel ? "" : "Backup";
+  return stay.primaryActivityId === placeToStay ? "" : "Backup";
 }
 
-export function reservations({ a, stays }: HotelRow) {
+export function reservations({ a, stays }: PlaceToStayRow) {
   return stays
     .map((stay) => {
       const { quote, deadline } = stay.options.find((o) => o.activityId === a.id)!;
@@ -31,7 +31,7 @@ export function reservations({ a, stays }: HotelRow) {
 }
 export type Reservation = ReturnType<typeof reservations>[number];
 
-function lowestRate(row: HotelRow) {
+function lowestRate(row: PlaceToStayRow) {
   return reservations(row)
     .flatMap(({ quote, stay }) => {
       if (!quote || !sameDates(quote.dates, stay)) return [];
@@ -41,11 +41,11 @@ function lowestRate(row: HotelRow) {
     .sort((a, b) => compare(a.currency, b.currency) || a.amount - b.amount)[0];
 }
 
-export function sortHotels(rows: HotelRow[], order: HotelOrder, descending: boolean) {
+export function sortPlacesToStay(rows: PlaceToStayRow[], order: PlaceToStayOrder, descending: boolean) {
   const direction = descending ? -1 : 1;
-  const byName = (x: HotelRow, y: HotelRow) => compare(x.a.name, y.a.name);
-  const byArea = (x: HotelRow, y: HotelRow) => compare(x.a.subRegion ?? "", y.a.subRegion ?? "");
-  function byPrice(x: HotelRow, y: HotelRow) {
+  const byName = (x: PlaceToStayRow, y: PlaceToStayRow) => compare(x.a.name, y.a.name);
+  const byArea = (x: PlaceToStayRow, y: PlaceToStayRow) => compare(x.a.subRegion ?? "", y.a.subRegion ?? "");
+  function byPrice(x: PlaceToStayRow, y: PlaceToStayRow) {
     const a = lowestRate(x);
     const b = lowestRate(y);
     if (a && b) return compare(a.currency, b.currency) || direction * (a.amount - b.amount);

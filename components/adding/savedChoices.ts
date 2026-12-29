@@ -13,7 +13,7 @@ export const plannedActivities = (trip: Trip) =>
     ),
   ]);
 
-export const plannedHotels = (trip: Trip) =>
+export const plannedPlacesToStay = (trip: Trip) =>
   new Set(trip.stays.flatMap((stay) => stay.options.map((option) => option.activityId)));
 
 export const regionsNear = (items: (AgendaItem | undefined)[]) =>

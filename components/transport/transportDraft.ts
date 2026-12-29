@@ -2,7 +2,7 @@ import {
   addDays,
   daysBetween,
   isCalendarDate,
-  type Journey,
+  type Transport,
   type Mode,
   type Route,
   makeRange,
@@ -70,8 +70,8 @@ export function placeLeg(l: LegDraft, day: string, time: string) {
   };
 }
 
-export function savedLegs(trip: Trip, journey: Journey, travelerId?: string): LegDraft[] {
-  return journey.legs.map((link) => {
+export function savedLegs(trip: Trip, transport: Transport, travelerId?: string): LegDraft[] {
+  return transport.legs.map((link) => {
     const l = transportLeg(trip, link);
     const zone = zoneForClock(travelClock(trip, travelerId), l.date, "09:00");
     return {
@@ -123,7 +123,7 @@ export function routeName(l: LegDraft) {
   return l.from.trim() || l.to.trim() ? (l.from.trim() || "…") + " → " + (l.to.trim() || "…") : "";
 }
 
-export const journeyName = (legs: LegDraft[]) =>
+export const transportName = (legs: LegDraft[]) =>
   routeName({ ...legs[0]!, to: legs.at(-1)!.to }) || "New transport";
 
 export function changeDay(l: LegDraft, date: string) {

@@ -159,10 +159,16 @@ export function PlacedPanel({
         renderInterest={renderInterest}
         openItem={edit}
         separate={(mode) => {
-          const split = trip.splits.find((s) =>
+          const separatePlans = trip.separatePlans.find((s) =>
             trip.visits.some((v) => v.id === id && timeOverlaps(s.time, v.time)),
           );
-          show({ kind: "split", base: trip, fromVisit: id, mode, splitId: split?.id });
+          show({
+            kind: "separatePlans",
+            base: trip,
+            fromVisit: id,
+            mode,
+            separatePlansId: separatePlans?.id,
+          });
         }}
         keepQuick={() => void keepQuick(placed)}
         remove={() => setRemoving(true)}

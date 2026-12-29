@@ -18,8 +18,8 @@ const edit = (trip: Trip, change: (trip: Trip) => void) => {
   change(next);
   return next;
 };
-const [split] = apart.splits;
-const during = apart.visits.find((v) => v.time.start.instant === split!.time.start.instant)!;
+const [separatePlans] = apart.separatePlans;
+const during = apart.visits.find((v) => v.time.start.instant === separatePlans!.time.start.instant)!;
 const coffee = apart.visits[0]!;
 const pottery = apart.visits.find((v) => v.bookings.length)!;
 const note = (id: string) => (t: Trip) => void (t.visits.find((v) => v.id === id)!.notes = "Changed");
@@ -34,16 +34,16 @@ test("a new traveler competes with bookings and plans that name people, and noth
   const joined = guest(apart);
   expect(competes(apart, joined, edit(apart, note(pottery.id)))).toBe(true);
   expect(competes(apart, joined, edit(apart, note(coffee.id)))).toBe(false);
-  const renamed = edit(apart, (t) => (t.splits[0]!.title = "Apart"));
+  const renamed = edit(apart, (t) => (t.separatePlans[0]!.title = "Apart"));
   expect(competes(apart, joined, renamed)).toBe(true);
-  const rerouted = edit(apart, (t) => (t.journeys[0]!.legs[0]!.service = "Rapid"));
+  const rerouted = edit(apart, (t) => (t.transport[0]!.legs[0]!.service = "Rapid"));
   expect(competes(apart, joined, rerouted)).toBe(true);
   const rebooked = edit(apart, (t) => (t.stays[0]!.notes = "Late arrival"));
   expect(competes(apart, joined, rebooked)).toBe(true);
 });
 
 test("a changed separate plan competes only with visits at the same time", () => {
-  const renamed = edit(apart, (t) => (t.splits[0]!.title = "Apart"));
+  const renamed = edit(apart, (t) => (t.separatePlans[0]!.title = "Apart"));
   expect(competes(apart, renamed, edit(apart, note(during.id)))).toBe(true);
   expect(competes(apart, renamed, edit(apart, note(coffee.id)))).toBe(false);
   expect(competes(apart, renamed, edit(apart, note(pottery.id)))).toBe(false);
@@ -60,20 +60,20 @@ test("a reviewed change goes stale when anything that belongs to it changes", ()
     return reviewIsStale({ base: apart, next: apart, latest }, ids);
   };
   const child = apart.visits.find((v) => v.parentId)!;
-  const [journey] = apart.journeys;
-  expect(stale([split!.id], note(during.id))).toBe(true);
-  expect(stale([split!.id], note(coffee.id))).toBe(false);
+  const [transport] = apart.transport;
+  expect(stale([separatePlans!.id], note(during.id))).toBe(true);
+  expect(stale([separatePlans!.id], note(coffee.id))).toBe(false);
   expect(stale([child.parentId!], note(child.id))).toBe(true);
   expect(stale([child.parentId!], (t) => (t.dayIdeas.find((i) => i.id === "idea-matcha")!.notes = "x"))).toBe(
     true,
   );
-  expect(stale([journey!.legs[0]!.id], (t) => (t.journeys[0]!.legs[0]!.seat = "12A"))).toBe(true);
+  expect(stale([transport!.legs[0]!.id], (t) => (t.transport[0]!.legs[0]!.seat = "12A"))).toBe(true);
   expect(stale([], note(coffee.id))).toBe(false);
 });
 
 test("once a flight sets the clock, a new home time zone competes only with added plans", () => {
   const base = edit(sampleTrip, (t) => {
-    for (const leg of t.journeys.flatMap((j) => j.legs)) leg.type = "Flight";
+    for (const leg of t.transport.flatMap((j) => j.legs)) leg.type = "Flight";
   });
   const next = { ...base, timeZone: "America/Edmonton" };
   const clash = (latest: Trip) => clockConflict({ base, next, latest });
@@ -113,7 +113,7 @@ test("undo remembers changes to plans and to the trip itself, and nothing when n
 test("a moved separate plan is still found by its own time", () => {
   const later = makeRange("2027-04-07", "10:00", "11:30", apart.timeZone);
   const moved = edit(apart, (t) => {
-    t.splits[0]!.time = later;
+    t.separatePlans[0]!.time = later;
     for (const v of t.visits) delete v.pathId;
   });
   const [, , , , , , , , tea] = apart.visits;
@@ -123,7 +123,7 @@ test("a moved separate plan is still found by its own time", () => {
 
 test("a new traveler competes with a booking even when the trip only has stays", () => {
   const booked = plan(lisbon("Stays only"), "Museum", "2027-05-05", "10:00", { booked: true });
-  const trip = edit(save(booked, "hotel", "Inn"), (t) => {
+  const trip = edit(save(booked, "stay", "Inn"), (t) => {
     const activityId = t.activities.at(-1)!.id;
     t.stays.push({
       ...newRow(t),

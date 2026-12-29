@@ -298,7 +298,7 @@ export function enteredVisit(base: VisitBase, draft: VisitDraft): ItemDraft | Fi
     title: item.title.trim(),
     kind: timed ? "visit" : "idea",
     route: undefined,
-    category: choice && item.category === "hotel" ? "activity" : item.category,
+    category: choice && item.category === "stay" ? "activity" : item.category,
     date: itineraryDay,
     parentId: itineraryDay === read.date ? item.parentId : undefined,
     ...times,

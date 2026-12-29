@@ -1,15 +1,15 @@
 "use client";
 
-import { dateRange } from "@/lib/accommodation";
+import { dateRange } from "@/lib/stays";
 import { differentStayDates, stayStatus } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { useOpenWindow } from "../ui/windows/DetailLine";
 import { savedDetails } from "./activityDetails";
-import { type ActivityWindow, HotelLines, windowOf } from "./ActivityLines";
+import { type ActivityWindow, PlaceToStayLines, windowOf } from "./ActivityLines";
 import { useSavedFocus } from "./useSavedFocus";
 import { invalidField, SavedPanelFrame, type SavedPanelProps } from "./SavedPanelFrame";
 
-export function HotelPanel(props: SavedPanelProps) {
+export function PlaceToStayPanel(props: SavedPanelProps) {
   const { actions, trip, activity, items, busy, focusField, edit } = props;
   const { id } = activity;
   const details = savedDetails(trip, activity, actions.edits);
@@ -49,7 +49,7 @@ export function HotelPanel(props: SavedPanelProps) {
           })}
         </ul>
       )}
-      <HotelLines details={details} window={window} disabled={busy} first={part} />
+      <PlaceToStayLines details={details} window={window} disabled={busy} first={part} />
     </SavedPanelFrame>
   );
 }

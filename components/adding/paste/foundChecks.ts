@@ -1,8 +1,8 @@
-import { sameDates } from "@/lib/accommodation";
-import { formatDate, leadHotel, sameName, transportLeg, type Trip } from "@/lib/model";
+import { sameDates } from "@/lib/stays";
+import { formatDate, leadPlaceToStay, sameName, transportLeg, type Trip } from "@/lib/model";
 import { wrongDates } from "../../stays/checkDates";
 import { inspectLegs, type LegCheck, type LegField } from "../../transport/inspectLegs";
-import { airportCode } from "../../transport/journeyDraft";
+import { airportCode } from "../../transport/transportDraft";
 import type { Found, FoundStay, FoundTransport } from "./found";
 
 export type Problem = { short: string; error: string; field?: string };
@@ -13,11 +13,11 @@ export function inTrip(trip: Trip, found: Found) {
   if (found.kind === "stay") {
     const { name, reference } = found.stay;
     return trip.stays.some((stay) => {
-      const hotel = trip.activities.find((a) => a.id === leadHotel(stay));
-      const booking = stay.bookings.find((b) => b.activityId === hotel?.id);
+      const placeToStay = trip.activities.find((a) => a.id === leadPlaceToStay(stay));
+      const booking = stay.bookings.find((b) => b.activityId === placeToStay?.id);
       return (
-        !!hotel &&
-        sameName(hotel.name, name) &&
+        !!placeToStay &&
+        sameName(placeToStay.name, name) &&
         sameDates(stay, found.stay) &&
         !otherBooking(booking?.reference, reference)
       );
@@ -25,8 +25,8 @@ export function inTrip(trip: Trip, found: Found) {
   }
   const { leg } = found;
   const time = inspectLegs(trip, [leg])[0]!.time;
-  return trip.journeys.some((journey) =>
-    journey.legs.some((link) => {
+  return trip.transport.some((transport) =>
+    transport.legs.some((link) => {
       const { route, date, departure } = transportLeg(trip, link);
       return (
         sameName(route.from, leg.from) &&
@@ -38,23 +38,23 @@ export function inTrip(trip: Trip, found: Found) {
   );
 }
 
-/** Parts that connect are one journey, unless the part before was left out. */
-export function journeysIn(found: Found[]) {
-  const journeys: FoundTransport[][] = [];
+/** Legs that connect are saved together, unless the leg before was left out. */
+export function transportIn(found: Found[]) {
+  const transport: FoundTransport[][] = [];
   let before: FoundTransport | undefined;
   for (const each of found) {
     if (each.kind === "stay") continue;
-    if (each.connects && before && before.picked === each.picked) journeys.at(-1)!.push(each);
-    else journeys.push([each]);
+    if (each.connects && before && before.picked === each.picked) transport.at(-1)!.push(each);
+    else transport.push([each]);
     before = each;
   }
-  return journeys;
+  return transport;
 }
 
 export function checkLegs(trip: Trip, found: Found[], person: string) {
   const checks = new Map<string, LegCheck>();
-  for (const journey of journeysIn(found)) {
-    const legs = journey.map((part) => part.leg);
+  for (const transport of transportIn(found)) {
+    const legs = transport.map((ride) => ride.leg);
     for (const check of inspectLegs(trip, legs, person)) checks.set(legs[check.index]!.id, check);
   }
   return checks;

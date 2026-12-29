@@ -1,4 +1,4 @@
-import { addDays, type HotelStay, type Trip } from "@/lib/model";
+import { addDays, type Stay, type Trip } from "@/lib/model";
 import { latestCheckOut } from "./checkDates";
 
 export function StayDates({
@@ -9,7 +9,7 @@ export function StayDates({
   startAtCheckOut,
 }: {
   trip: Trip;
-  stay: Pick<HotelStay, "checkIn" | "checkOut">;
+  stay: Pick<Stay, "checkIn" | "checkOut">;
   changeCheckIn: (day: string) => void;
   changeCheckOut: (day: string) => void;
   startAtCheckOut?: boolean;

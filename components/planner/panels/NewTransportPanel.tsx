@@ -4,16 +4,16 @@ import { useState } from "react";
 import { formatDate } from "@/lib/model";
 import { NameHeading } from "../../library/NameHeading";
 import { inspectLegs, type LegCheck } from "../../transport/inspectLegs";
-import { JourneyLines } from "../../transport/JourneyLines";
-import { journeyName, type LegDraft, newLeg, routeName } from "../../transport/journeyDraft";
-import { windowFor } from "../../transport/JourneyWindows";
-import type { JourneyWindowName } from "../../transport/useLegDraft";
+import { TransportLines } from "../../transport/TransportLines";
+import { transportName, type LegDraft, newLeg, routeName } from "../../transport/transportDraft";
+import { windowFor } from "../../transport/TransportWindows";
+import type { TransportWindowName } from "../../transport/useLegDraft";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, useDraftSave, useFirstField } from "./DraftPanel";
 
-export function NewJourneyPanel({
+export function NewTransportPanel({
   view,
   panels,
   saves,
@@ -21,18 +21,18 @@ export function NewJourneyPanel({
   editor,
 }: Pick<Planner, "view" | "panels" | "saves" | "changes"> & { editor: VisitEditor }) {
   const { colors } = view;
-  const { keepMode, saveNewJourney } = changes;
+  const { keepMode, saveNewTransport } = changes;
   const { base, travelerId: person } = editor;
-  const [legs, setLegs] = useState(() => editor.journey?.legs ?? [newLeg(editor)]);
-  const [part, openPart] = useState(editor.journey?.part);
+  const [legs, setLegs] = useState(() => editor.transport?.legs ?? [newLeg(editor)]);
+  const [legId, openLeg] = useState(editor.transport?.legId);
   const [wrong, setWrong] = useState<LegCheck | undefined>(
-    () => editor.journey?.open && inspectLegs(base, legs, person).find((c) => c.error),
+    () => editor.transport?.open && inspectLegs(base, legs, person).find((c) => c.error),
   );
-  const window = useOpenWindow<JourneyWindowName>(editor.journey?.open, () => setWrong(undefined));
+  const window = useOpenWindow<TransportWindowName>(editor.transport?.open, () => setWrong(undefined));
   const form = useDraftSave({ panels, saves }, editor, "transport", window.name);
   const { busy } = form;
-  const one = legs.length > 1 ? legs.find((l) => l.id === part) : legs[0]!;
-  const name = one ? routeName(one) || "New transport" : journeyName(legs);
+  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : legs[0]!;
+  const name = one ? routeName(one) || "New transport" : transportName(legs);
   useFirstField();
 
   function change(next: LegDraft[]) {
@@ -46,12 +46,12 @@ export function NewJourneyPanel({
       async () => {
         const invalid = inspectLegs(base, legs, person).find((c) => c.error);
         if (invalid) {
-          openPart(invalid.plan.id);
+          openLeg(invalid.plan.id);
           setWrong(invalid);
           return window.open(windowFor(invalid.field));
         }
-        await saveNewJourney(editor, legs, (part) => {
-          openPart(part);
+        await saveNewTransport(editor, legs, (legId) => {
+          openLeg(legId);
           window.open("when");
         });
       },
@@ -74,10 +74,10 @@ export function NewJourneyPanel({
       action={"Add to " + formatDate(legs[0]!.start.date, { weekday: "long" })}
       submit={submit}
     >
-      <JourneyLines
+      <TransportLines
         trip={base}
         legs={legs}
-        part={one?.id}
+        legId={one?.id}
         person={person}
         placed={false}
         window={window}
@@ -87,19 +87,19 @@ export function NewJourneyPanel({
           const added = next.find((l) => !legs.some((old) => old.id === l.id));
           change(next);
           window.close();
-          if (added) openPart(added.id);
+          if (added) openLeg(added.id);
         }}
         saveMode={async (mode, remove, trip) => {
           const next = await keepMode(mode, remove, trip);
           panels.update(editor, { base: next });
           return next;
         }}
-        openPart={(next) => {
+        openLeg={(next) => {
           window.close();
-          openPart(next);
+          openLeg(next);
         }}
-        removePart={(id) => {
-          openPart(undefined);
+        removeLeg={(id) => {
+          openLeg(undefined);
           change(legs.filter((l) => l.id !== id));
         }}
       />

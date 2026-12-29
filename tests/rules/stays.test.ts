@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { coverage, defaultGuests, nightInfo, quoteAmounts } from "../../lib/accommodation";
+import { coverage, defaultGuests, nightInfo, quoteAmounts } from "../../lib/stays";
 import {
   addDays,
   agendaItems,
@@ -30,8 +30,8 @@ test("measures the entire overnight window on the departure clock across DST and
     ["2027-04-05", "Pacific/Kiritimati", 5],
   ] as const) {
     const t = structuredClone(bare);
-    const [journey] = t.journeys;
-    t.journeys = [journey!];
+    const [transport] = t.transport;
+    t.transport = [transport!];
     const [v] = timedLegs(t) as [TimedLeg];
     const morning = addDays(evening, 1);
     const start = Date.parse(instantAt(morning, "00:00", zone));
@@ -41,18 +41,18 @@ test("measures the entire overnight window on the departure clock across DST and
     };
     expect(nightInfo(t, evening).status).toBe("In transit");
     v.time.end.instant = new Date(start + hours * 3600000 - 60000).toISOString();
-    expect(nightInfo(t, evening).status).toBe("Needs accommodation");
+    expect(nightInfo(t, evening).status).toBe("No stay yet");
     v.time.start.instant = new Date(start + 60000).toISOString();
     v.time.end.instant = new Date(start + 10 * 3600000).toISOString();
-    expect(nightInfo(t, evening).status).toBe("Needs accommodation");
-    t.journeys = [];
+    expect(nightInfo(t, evening).status).toBe("No stay yet");
+    t.transport = [];
     expect(nightInfo(t, evening).leg).toBeUndefined();
   }
 });
 
-test("stays snapshot split guests, keep their own attendees, and survive cloud copy and competing edits", () => {
+test("stays keep the guests of separate plans, keep their own attendees, and survive cloud copy and competing edits", () => {
   const t = structuredClone(people);
-  t.splits.push({
+  t.separatePlans.push({
     ...newRow(t),
     title: "Two plans",
     time: makeRange(day, "14:00", "20:00", t.timeZone),
@@ -75,7 +75,7 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
     first,
     addDays(day, 1),
     "local-traveler",
-    "No accommodation needed",
+    "No stay needed",
     "Staying with family",
   );
   const changed = saveStay(first, { ...s, notes: "Updated" });
@@ -89,7 +89,7 @@ test("stays snapshot split guests, keep their own attendees, and survive cloud c
   expect(() => saveStay(first, { ...s, options: [{ activityId: "missing" }] })).toThrow(/properties/);
 });
 
-test("reservations retain their dates and quotes while alternatives move together", () => {
+test("reservations retain their dates and quotes while options move together", () => {
   const t = sampleTrip;
   const s = t.stays[0];
   const saved = t.activities.find((a) => a.id === s.primaryActivityId)!;
@@ -126,13 +126,13 @@ test("reservations retain their dates and quotes while alternatives move togethe
 
 test("a stay from Friday to Sunday covers two nights, for the people on it", () => {
   const [friday, sunday] = ["2027-04-09", "2027-04-11"];
-  const hotel = people.activities.find((a) => a.kind === "hotel")!;
+  const placeToStay = people.activities.find((a) => a.kind === "stay")!;
   const trip = saveStay(
     { ...people, endDate: sunday },
     {
       ...newRow(people),
-      options: [{ activityId: hotel.id }],
-      primaryActivityId: hotel.id,
+      options: [{ activityId: placeToStay.id }],
+      primaryActivityId: placeToStay.id,
       checkIn: friday,
       checkOut: sunday,
       travelerIds: ["Maya"],
@@ -147,10 +147,7 @@ test("a stay from Friday to Sunday covers two nights, for the people on it", () 
     [friday, "Planned"],
     ["2027-04-10", "Planned"],
   ]);
-  expect(nights("local-traveler").map(([, status]) => status)).toEqual([
-    "Needs accommodation",
-    "Needs accommodation",
-  ]);
+  expect(nights("local-traveler").map(([, status]) => status)).toEqual(["No stay yet", "No stay yet"]);
 });
 
 test("prices convert between nights and totals", () => {

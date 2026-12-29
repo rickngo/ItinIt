@@ -1,18 +1,18 @@
 import { CalendarDays, Columns2, LogIn, LogOut } from "lucide-react";
-import { quoteAmounts, sameDates } from "@/lib/accommodation";
-import { differentStayDates, type HotelStay, sameName, stayStatus, type Trip, leadHotel } from "@/lib/model";
+import { quoteAmounts, sameDates } from "@/lib/stays";
+import { differentStayDates, type Stay, sameName, stayStatus, type Trip, leadPlaceToStay } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 
-export function stayTitle(trip: Trip, stay: HotelStay) {
-  const hotel = (id: string) => trip.activities.find((a) => a.id === id);
-  const property = hotel(leadHotel(stay));
+export function stayTitle(trip: Trip, stay: Stay) {
+  const placeToStay = (id: string) => trip.activities.find((a) => a.id === id);
+  const property = placeToStay(leadPlaceToStay(stay));
   const area = property?.region;
   if (!!stay.primaryActivityId) return { title: property?.name, area };
-  const common = stay.options.every((o) => sameName(hotel(o.activityId)?.region, area));
-  return { title: (common && area) || "Compare hotels" };
+  const common = stay.options.every((o) => sameName(placeToStay(o.activityId)?.region, area));
+  return { title: (common && area) || "Compare places to stay" };
 }
 
-export function checkInNotes(stay: HotelStay) {
+export function checkInNotes(stay: Stay) {
   if (!stay.primaryActivityId) return {};
   const quote = stay.options.find((o) => o.activityId === stay.primaryActivityId)?.quote;
   return {
@@ -30,7 +30,7 @@ export function CheckOuts({ names }: { names: string[] }) {
   ));
 }
 
-export function StayStatus({ stay }: { stay: HotelStay }) {
+export function StayStatus({ stay }: { stay: Stay }) {
   const status = stayStatus(stay);
   return (
     <>
@@ -53,7 +53,7 @@ export function NightCopy({
   checkOuts,
 }: {
   trip: Trip;
-  stay: HotelStay;
+  stay: Stay;
   day: string;
   checkOuts: string[];
 }) {

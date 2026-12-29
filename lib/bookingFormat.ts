@@ -59,7 +59,7 @@ Rules:
 - Reply with one code block and nothing else.
 - Start with "${START}" and finish with "${END}".
 - Write one [stay] for each hotel or other place to stay, and one [transport] for each flight, train, bus, car, ferry or taxi.
-- A return trip is two [transport] blocks. For a connection, write each part as its own [transport], and add "connects: yes" to every part after the first.
+- A return trip is two [transport] blocks. For a connection, write each leg as its own [transport], and add "connects: yes" to every leg after the first.
 - Copy dates and times exactly as the booking shows them, in local time. Do not convert time zones.
 - Write dates like 2027-04-05 and times like 18:30.
 - "from" and "to" are the station, stop or port. "from city" and "to city" are the city and country, such as "Paris, France".

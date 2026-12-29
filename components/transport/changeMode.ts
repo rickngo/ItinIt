@@ -1,5 +1,5 @@
 import type { Mode, Place, TimeRange, Trip } from "@/lib/model";
-import type { LegDraft } from "./journeyDraft";
+import type { LegDraft } from "./transportDraft";
 import { airportZone, unknownAirport } from "./useAirportZones";
 
 export function changeMode(

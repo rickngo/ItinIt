@@ -33,8 +33,8 @@ export const everyDetail = (me: string): Trip => ({
     },
     { ...r("a2"), name: "Lunch", kind: "food", address: "", website: "", notes: "" },
     { ...r("a3"), name: "Quick", kind: "activity", itineraryOnly: true },
-    { ...r("h1"), name: "Hotel A", kind: "hotel", policyIn: "15:00", policyOut: "11:00" },
-    { ...r("h2"), name: "Hotel B", kind: "hotel" },
+    { ...r("h1"), name: "Hotel A", kind: "stay", policyIn: "15:00", policyOut: "11:00" },
+    { ...r("h2"), name: "Hotel B", kind: "stay" },
   ],
   modes: [
     { ...r("m1"), name: "Scooter", type: "Rental", notes: "k", website: "https://m.test" },
@@ -84,7 +84,7 @@ export const everyDetail = (me: string): Trip => ({
       bookings: [],
     },
   ],
-  splits: [
+  separatePlans: [
     {
       ...r("s1"),
       title: "Apart",
@@ -134,7 +134,7 @@ export const everyDetail = (me: string): Trip => ({
       bookings: [],
     },
   ],
-  journeys: [
+  transport: [
     {
       ...r("j2"),
       legs: [
@@ -179,6 +179,6 @@ export const everyDetail = (me: string): Trip => ({
   ],
   nightOverrides: [
     { ...r("n1"), day: "2027-04-03", travelerId: "cy", status: "In transit", reason: "bus" },
-    { ...r("n2"), day: "2027-04-03", status: "Needs accommodation" },
+    { ...r("n2"), day: "2027-04-03", status: "No stay yet" },
   ],
 });

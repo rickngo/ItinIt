@@ -65,10 +65,10 @@ const kinds: Record<Collection, string> = {
   dayIdeas: "Activity",
   visits: "Activity",
   stays: "Stay",
-  journeys: "Transport",
+  transport: "Transport",
   nightOverrides: "Night without a stay",
   travelers: "Traveler",
-  splits: "Separate plans",
+  separatePlans: "Separate plans",
 };
 
 const onDay = (day?: string) =>
@@ -113,7 +113,7 @@ const kindOf = (trip: Trip, record: RecordRow) =>
 
 /** What belonged to a plan that is left out stays on the itinerary by itself. */
 function detach(trip: Trip) {
-  const paths = new Set(trip.splits.flatMap((s) => s.paths.map((p) => p.id)));
+  const paths = new Set(trip.separatePlans.flatMap((s) => s.paths.map((p) => p.id)));
   const visits = new Set(trip.visits.map((v) => v.id));
   for (const visit of trip.visits) {
     if (visit.pathId && !paths.has(visit.pathId)) shareVisit(visit);
@@ -133,7 +133,7 @@ function brokenRecord(trip: Trip): RecordRow | Trip | undefined {
   }
 }
 
-const plans = ["dayIdeas", "visits", "stays", "journeys", "splits"] as const;
+const plans = ["dayIdeas", "visits", "stays", "transport", "separatePlans"] as const;
 
 const document = z
   .looseObject(Object.fromEntries(collections.map((kind) => [kind, z.array(z.unknown())])))

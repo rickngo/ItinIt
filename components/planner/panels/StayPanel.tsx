@@ -2,9 +2,9 @@
 
 import { quickItem } from "../../visits/quickItems";
 import { useState } from "react";
-import { dateRange } from "@/lib/accommodation";
+import { dateRange } from "@/lib/stays";
 import { type StayItem, type Trip } from "@/lib/model";
-import { chooseHotel, saveStay } from "@/lib/planning";
+import { choosePlaceToStay, saveStay } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading } from "../../library/NameHeading";
@@ -38,27 +38,28 @@ export function StayPanel({
   const { report } = notices;
   const { edits } = library;
   const { id } = item;
-  const [hotel, openHotel] = useState(target.hotel);
+  const [placeToStay, openPlaceToStay] = useState(target.placeToStay);
   const [removing, setRemoving] = useState(false);
   const window = useOpenWindow<StayWindowName>(target.open, panels.settled);
   const stay = trip.stays.find((s) => s.id === id)!;
   const plan: StayPlan = { stay, added: [] };
   const options = stay.options;
   const several = options.length > 1;
-  const shown = several && options.find((o) => o.activityId === hotel);
+  const shown = several && options.find((o) => o.activityId === placeToStay);
   const about = shown ? shown.activityId : (stay.primaryActivityId ?? undefined);
   const activity = about ? edits.find(about) : undefined;
   const details = activity && savedDetails(trip, activity, edits);
-  const detailsOf = (hotel: string) => savedDetails(trip, edits.find(hotel)!, edits);
+  const detailsOf = (placeToStay: string) => savedDetails(trip, edits.find(placeToStay)!, edits);
 
   const save = (next: StayPlan, base: Trip) =>
     changeStay(saveStay(base, next.stay, next.added), base, id, {
       afterShown: window.close,
-      reopen: () => panels.switchTo({ kind: "stay", id, hotel, open: window.name, unsaved: next, base }),
+      reopen: () =>
+        panels.switchTo({ kind: "stay", id, placeToStay, open: window.name, unsaved: next, base }),
     });
   const act = (next: StayPlan) =>
     void save(next, trip).catch((e: unknown) => report("change " + item.title, e));
-  function schedule(hotel: string, kind: "check-in" | "check-out", time?: string) {
+  function schedule(placeToStay: string, kind: "check-in" | "check-out", time?: string) {
     const arriving = kind === "check-in";
     panels.visit({
       kind: "item",
@@ -71,11 +72,11 @@ export function StayPanel({
           time || (arriving ? "15:00" : "11:00"),
           arriving ? "Check in" : "Check out",
         ),
-        notes: detailsOf(hotel).values.title,
+        notes: detailsOf(placeToStay).values.title,
       },
     });
   }
-  const name = details ? details.values.title.trim() || details.activity.name : "Choosing a hotel";
+  const name = details ? details.values.title.trim() || details.activity.name : "Choosing a place to stay";
   return (
     <ItemPanel
       panels={panels}
@@ -87,7 +88,7 @@ export function StayPanel({
         <NameHeading
           key={about}
           name={name}
-          kind="hotel"
+          kind="stay"
           subcategory={details?.activity.subcategory}
           colors={colors}
           disabled={busy}
@@ -102,11 +103,11 @@ export function StayPanel({
             <StayComparison
               plan={plan}
               place={comparison}
-              active={hotel}
+              active={placeToStay}
               disabled={busy}
               detailsOf={detailsOf}
-              open={openHotel}
-              choose={(id) => act({ ...plan, stay: chooseHotel(stay, id) })}
+              open={openPlaceToStay}
+              choose={(id) => act({ ...plan, stay: choosePlaceToStay(stay, id) })}
             />
           )}
           {removing && (
@@ -136,18 +137,18 @@ export function StayPanel({
       <StayLines
         trip={trip}
         plan={plan}
-        hotel={hotel}
+        placeToStay={placeToStay}
         placed
         detailsOf={detailsOf}
-        hotels={trip.activities.filter((a) => a.kind === "hotel")}
+        placesToStay={trip.activities.filter((a) => a.kind === "stay")}
         window={window}
         unsaved={target.unsaved && target.base && { plan: target.unsaved, base: target.base }}
         disabled={busy}
         save={save}
         act={act}
-        openHotel={(next) => {
+        openPlaceToStay={(next) => {
           window.close();
-          openHotel(next);
+          openPlaceToStay(next);
         }}
         schedule={schedule}
         remove={() => setRemoving(true)}

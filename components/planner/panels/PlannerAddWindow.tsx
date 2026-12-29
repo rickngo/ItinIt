@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAnchor } from "../../ui/hooks/useAnchor";
-import { AddHotelWindow } from "../../adding/AddHotelWindow";
+import { AddPlaceToStayWindow } from "../../adding/AddPlaceToStayWindow";
 import { AddStayWindow } from "../../adding/AddStayWindow";
 import { AddTransportWindow } from "../../adding/AddTransportWindow";
 import type { Pasting } from "../../adding/adding";
@@ -28,7 +28,7 @@ function OpenWindow({
 }: Pick<Planner, "view" | "changes" | "adding"> & { shown: ShownWindow }) {
   const { items } = view;
   const { skipNight } = changes;
-  const { addBookings, addingJourney, addingStay, addWindows } = adding;
+  const { addBookings, addingTransport, addingStay, addWindows } = adding;
   const { paste, setPaste } = adding;
   const { editor, spot } = shown;
   const { base, initial } = editor;
@@ -70,7 +70,7 @@ function OpenWindow({
     <>
       <span className="add-spot" style={{ ...spot, anchorName: anchor }} />
       {transport ? (
-        <AddTransportWindow {...window} {...addingJourney(editor)} editor={editor} pasting={pasting} />
+        <AddTransportWindow {...window} {...addingTransport(editor)} editor={editor} pasting={pasting} />
       ) : initial.date ? (
         <AddStayWindow
           {...window}
@@ -81,7 +81,7 @@ function OpenWindow({
           skipNight={(day) => void skipNight(day)}
         />
       ) : (
-        <AddHotelWindow {...window} adding={adding.adding} initial={initial} />
+        <AddPlaceToStayWindow {...window} adding={adding.adding} initial={initial} />
       )}
     </>
   );

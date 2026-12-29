@@ -1,7 +1,7 @@
 "use client";
 
 import { draftDetails } from "../../library/activityDetails";
-import { type ActivityWindow, HotelLines, IdeaLines } from "../../library/ActivityLines";
+import { type ActivityWindow, PlaceToStayLines, IdeaLines } from "../../library/ActivityLines";
 import { NewNameHeading, NewStayHeading } from "../../library/NameHeading";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
 import type { Planner } from "../usePlanner";
@@ -20,19 +20,19 @@ export function NewSavedPanel({
   const { saveItem } = changes;
   const { added } = library;
   const { initial: draft, base } = editor;
-  const hotel = draft.category === "hotel";
-  const noun = hotel ? "hotel" : "activity";
+  const placeToStay = draft.category === "stay";
+  const noun = placeToStay ? "place to stay" : "activity";
   const window = useOpenWindow<ActivityWindow | "notes" | "times">();
   const form = useDraftSave({ panels, saves }, editor, noun, window.name);
   const { busy } = form;
   const details = draftDetails(base, draft, (change) => panels.revise(editor, change));
   const title = draft.title.trim();
-  const Lines = hotel ? HotelLines : IdeaLines;
+  const Lines = placeToStay ? PlaceToStayLines : IdeaLines;
 
   const submit = () =>
     void form.submit(
       () => (title ? "" : "Enter a name."),
-      () => saveItem({ ...draft, title }, editor, { shown: hotel ? undefined : added }),
+      () => saveItem({ ...draft, title }, editor, { shown: placeToStay ? undefined : added }),
     );
   const name = (
     <NameForm submit={submit}>
@@ -40,7 +40,7 @@ export function NewSavedPanel({
         autoFocus
         required
         aria-label="Name"
-        placeholder={hotel ? "Hotel or place to stay" : "Activity name"}
+        placeholder={placeToStay ? "Place to stay" : "Activity name"}
         autoComplete="off"
         value={draft.title}
         onChange={(event) => {
@@ -56,7 +56,7 @@ export function NewSavedPanel({
       editor={editor}
       label={"Add " + (title || noun)}
       title={
-        hotel ? (
+        placeToStay ? (
           <NewStayHeading subcategory={draft.subcategory} colors={colors}>
             {name}
           </NewStayHeading>

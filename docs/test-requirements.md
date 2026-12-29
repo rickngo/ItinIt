@@ -79,7 +79,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.18 | A quick item is in no list, and leaves nothing behind when it is deleted. Undo brings all of it back. Copies are separate, and Save as activity puts it in the lists. Dropped from the sidebar, it asks for a name, and a usual one brings its length. | Rule, page |
 | 3.19 | A view link marks quick items. | Database |
 | 3.20 | A pasted reply is read with chat text around it, other markup or a part cut off, and only values that can’t be right are left out. | Rule |
-| 3.21 | Pasted bookings are added together, only after the review, and one Undo takes them back. Missing details, unknown time zones and what is already in the trip are marked. Connecting parts become one journey. | Page |
+| 3.21 | Pasted bookings are added together, only after the review, and one Undo takes them back. Missing details, unknown time zones and what is already in the trip are marked. Connecting legs become one transport item. | Page |
 | 3.22 | Closing, going back or a failed save keeps what was pasted and the form behind it. | Page |
 | 3.23 | The paste window’s main button stays in place, and closing it returns the focus to what opened it. | Browser |
 
@@ -92,7 +92,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 4.3 | Shared activity details save themselves. A failed field stays available when switching rows. | Page |
 | 4.4 | Escape closes one thing at a time: a menu, the search, then the panel. Never the Library. | Page |
 | 4.5 | Something that just closed no longer reacts to a press. | Page |
-| 4.6 | A new activity or hotel suggests a type from its name until one is picked. Nothing is saved before its button. | Rule, page |
+| 4.6 | A new activity or place to stay suggests a type from its name until one is picked. Nothing is saved before its button. | Rule, page |
 | 4.7 | A panel says Saved only when everything is, and marks the line that was just saved. | Page |
 | 4.8 | Enter on a name that matches nothing starts a new activity with that name. | Page |
 
@@ -114,14 +114,14 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 
 | | What must always work | Proved by |
 |---|---|---|
-| 6.1 | Only transport changes the calendar’s time zone, for its own passengers, from the arrival. When the journey there is missing, the transport that leaves next sets it for that day. | Rule |
+| 6.1 | Only transport changes the calendar’s time zone, for its own passengers, from the arrival. When the transport there is missing, the transport that leaves next sets it for that day. | Rule |
 | 6.2 | Adding, changing or removing transport never moves another plan to a different day or hour, except a booking whose zone was chosen by hand. | Rule |
 | 6.3 | Clock changes, repeated hours and the date line give the right day, length and order. A time that doesn’t exist is refused. | Rule |
 | 6.4 | Everyone’s calendar and the view link follow the owner, or the traveler chosen in View settings. | Rule |
 | 6.5 | Transport without times keeps its day and can’t count as a night. Connections that can’t work are refused. | Rule |
 | 6.6 | Editing one leg leaves the other legs, their confirmations and passengers alone. | Rule |
 | 6.7 | Overnight and backwards-clock transport is drawn on the right days. | Rule |
-| 6.8 | Transport shows the fields of its mode, suggests the next connection, and opens the part and field that is wrong. | Page |
+| 6.8 | Transport shows the fields of its mode, suggests the next connection, and opens the leg and field that is wrong. | Page |
 | 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
 | 6.11 | A line with the new time zone stands right below the transport that changes it, and only for its passengers. | Rule, page, browser |
@@ -135,11 +135,11 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 7.2 | In transit needs one leg over the whole midnight to 5 am window, on the departure clock. | Rule |
 | 7.3 | Moving or resizing keeps the reservation’s original dates and names the nights left without a stay. | Rule |
 | 7.4 | Nightly and total prices convert correctly, and an old quote is flagged after new dates. | Rule |
-| 7.5 | Comparing hotels can stay undecided. Choosing one keeps the others and never confirms a booking. | Page |
+| 7.5 | Comparing places to stay can stay undecided. Choosing one keeps the others and never confirms a booking. | Page |
 | 7.6 | Next uncovered night advances, wraps, skips nights that need nothing and disappears when all are covered. | Page |
-| 7.6a | A saved hotel fills in a new stay, which is added only by its button. A closed or failed window keeps what was entered. | Page |
-| 7.6b | On a night beside a stay, its hotel extends that stay, and a switch makes a separate one. A booked stay asks first. | Page |
-| 7.7 | Two reservations at one hotel stay separate, and cancellation deadlines are flagged seven days ahead. | Rule |
+| 7.6a | A saved place to stay fills in a new stay, which is added only by its button. A closed or failed window keeps what was entered. | Page |
+| 7.6b | On a night beside a stay, its place extends that stay, and a switch makes a separate one. A booked stay asks first. | Page |
+| 7.7 | Two reservations at one place stay separate, and cancellation deadlines are flagged seven days ahead. | Rule |
 
 ## 8. Travelers and separate plans
 
@@ -162,7 +162,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 |---|---|---|
 | 9.1 | Only members can read or change a trip. A stranger, signed in or not, gets nothing. Every database function is checked. | Database |
 | 9.2 | Only the owner can invite, remove people, manage links, link accounts and delete the trip. An editor can leave. | Database |
-| 9.3 | The view link returns nothing private: names, notes, prices, bookings, ideas, undecided hotels. | Database |
+| 9.3 | The view link returns nothing private: names, notes, prices, bookings, ideas, undecided places to stay. | Database |
 | 9.4 | Resetting or turning off a link stops the old one at once, for both kinds of link. | Database |
 | 9.5 | Joining by link works once, and nobody can be added without joining. An email invitation from before still works. A removed person loses access at once, and so does the link they had. | Database |
 | 9.6 | One account per traveler and one traveler per account, also when two people claim at once. | Database |
@@ -263,7 +263,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 15.8 | Each page starts with only the code it needs. The planner’s pages and windows open without loading more, and say so when their code didn’t load. | Browser |
 | 15.9 | A click or a drag in a large trip redraws only the days that change, and days far off screen aren’t drawn. | Browser |
 
-## 16. Whole journeys
+## 16. Whole trips
 
 | | What must always work | Proved by |
 |---|---|---|
@@ -294,7 +294,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 |---|---|
 | The exact place of small decorations, such as the “1h” at the left of a gap, the centered traveler name or how hearts overlap | A test for them fails whenever the design changes, even for the better. A few of those places were chosen on purpose and are listed in [DESIGN.md](../DESIGN.md). Areas 13 and 14 still check that nothing jumps and the same thing looks the same. |
 | The same look on many separate screens, themes and widths | One sweep over all themes and one over four widths cover them. |
-| The same rule twice, once directly and once through a browser | The direct check is enough. One journey shows that the screen uses the rule. |
+| The same rule twice, once directly and once through a browser | The direct check is enough. One whole trip shows that the screen uses the rule. |
 | Hover hints and icon names one button at a time | One sweep checks every icon. |
 | Selecting several plans by touch | It uses the same rules as on desktop. |
 | Exact wording of messages | Tests look for the fact a message must give, such as the name of the overlapping visit. |

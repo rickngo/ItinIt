@@ -28,7 +28,7 @@ test("only types that can be picked are suggested", () => {
   expect(new Set(suggested.map((type) => type.subcategory)).size).toBe(names.length);
 });
 
-test("a hotel's name suggests its type, and never one for an activity", () => {
+test("the name of a place to stay suggests its type, and never one for an activity", () => {
   const types = Object.fromEntries(
     ["Kamo Riverside Inn", "Harbor hostel", "Apartment by the museum", "Lake campsite", "Ramen House"].map(
       (name) => [name, suggestedStay(name)],

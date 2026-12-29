@@ -1,10 +1,9 @@
 "use client";
 
-import { leadHotel } from "@/lib/model";
+import { leadPlaceToStay } from "@/lib/model";
 import { useState } from "react";
 import { MoonStar } from "lucide-react";
-import { stayWord } from "@/lib/accommodation";
-import { changeNight, chooseHotel } from "@/lib/planning";
+import { changeNight, choosePlaceToStay } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewStayHeading } from "../../library/NameHeading";
@@ -34,7 +33,7 @@ export function NewStayPanel({
   const { base, initial } = editor;
   const day = initial.date!;
   const [fromSaved] = useState(!!initial.activityId);
-  const [hotel, openHotel] = useState<string>();
+  const [placeToStay, openPlaceToStay] = useState<string>();
   const window = useOpenWindow<StayWindowName>(editor.stay?.open);
   const form = useDraftSave({ panels, saves }, editor, "stay", window.name);
   const draft = useNewStay(editor, () => {
@@ -42,8 +41,11 @@ export function NewStayPanel({
     panels.touch(editor);
   });
   const { plan, several, night } = draft;
-  const shown = several && hotel && plan.stay.options.some((o) => o.activityId === hotel) ? hotel : undefined;
-  const about = several ? shown : leadHotel(plan.stay);
+  const shown =
+    several && placeToStay && plan.stay.options.some((o) => o.activityId === placeToStay)
+      ? placeToStay
+      : undefined;
+  const about = several ? shown : leadPlaceToStay(plan.stay);
   const activity = about ? edits.find(about) : undefined;
   const detailsOf = (id: string) => draft.newDetails(id) ?? savedDetails(base, edits.find(id)!, edits);
   const details = about ? detailsOf(about) : undefined;
@@ -52,7 +54,7 @@ export function NewStayPanel({
   const submit = () =>
     void form.submit(
       () => {
-        if (draft.unclear) return "Choose the saved hotel you mean.";
+        if (draft.unclear) return "Choose which saved place to stay you mean.";
         return several || draft.name?.trim() ? "" : "Enter a name.";
       },
       () => saveNewStay(editor, draft.settled()),
@@ -78,8 +80,8 @@ export function NewStayPanel({
         several || fromSaved ? (
           <NameHeading
             key={about}
-            name={details ? details.values.title.trim() || details.activity.name : "Choosing a hotel"}
-            kind="hotel"
+            name={details ? details.values.title.trim() || details.activity.name : "Choosing a place to stay"}
+            kind="stay"
             subcategory={details?.values.subcategory}
             colors={colors}
             disabled={busy}
@@ -90,7 +92,7 @@ export function NewStayPanel({
             <NameForm submit={submit}>
               <SuggestField
                 label="Name"
-                input={{ placeholder: "Hotel or place to stay", autoFocus: true }}
+                input={{ placeholder: "Place to stay", autoFocus: true }}
                 value={draft.name ?? ""}
                 options={draft.matches.map((each) => ({
                   id: each.id,
@@ -120,8 +122,8 @@ export function NewStayPanel({
             active={shown}
             disabled={busy}
             detailsOf={detailsOf}
-            open={openHotel}
-            choose={(id) => draft.save({ ...plan, stay: chooseHotel(plan.stay, id) })}
+            open={openPlaceToStay}
+            choose={(id) => draft.save({ ...plan, stay: choosePlaceToStay(plan.stay, id) })}
           />
         )
       }
@@ -129,10 +131,10 @@ export function NewStayPanel({
       <StayLines
         trip={base}
         plan={plan}
-        hotel={shown}
+        placeToStay={shown}
         placed={false}
         detailsOf={detailsOf}
-        hotels={draft.hotels}
+        placesToStay={draft.placesToStay}
         window={window}
         disabled={busy}
         save={(next) => {
@@ -140,18 +142,18 @@ export function NewStayPanel({
           window.close();
         }}
         act={draft.save}
-        openHotel={(next) => {
+        openPlaceToStay={(next) => {
           window.close();
-          openHotel(next);
+          openPlaceToStay(next);
         }}
       >
         {!several && (
           <DetailAction
             icon={MoonStar}
             words={
-              night.status === "Needs accommodation" && !night.override
+              night.status === "No stay yet" && !night.override
                 ? "No stay needed this night"
-                : stayWord(night.status) + " · Change"
+                : night.status + " · Change"
             }
             disabled={busy}
             expanded={window.name === "night"}

@@ -9,7 +9,7 @@ const joining: Overlay = { kind: "travelers", first: "join" };
 export function useOverlay({ access, automatic, trip }: CloudTrip, historyKey: string) {
   const [chosen, open] = useState<Overlay | null>(null);
   const deferral = useStored("itinit.defer." + historyKey, "session");
-  const [apartOnArrival] = useScoped(historyKey, trip.splits.length > 0);
+  const [apartOnArrival] = useScoped(historyKey, trip.separatePlans.length > 0);
   const question = () => {
     if (deferral.value !== null) return null;
     if (access.prompt) return joining;

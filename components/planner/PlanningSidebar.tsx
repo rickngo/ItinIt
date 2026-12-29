@@ -19,7 +19,7 @@ function TypePicker({ workspace }: Pick<Planner["page"], "workspace">) {
     >
       <option value="all">All types</option>
       <option value="activity">Activities</option>
-      <option value="hotel">Stays</option>
+      <option value="stay">Stays</option>
       <option value="transport">Transport</option>
     </select>
   );
@@ -47,9 +47,9 @@ export function PlanningSidebar({
         key={trip.id}
         person={travelerId}
         searches={library.searches}
-        selected={panels.journey?.id}
-        onAdd={() => openers.addJourney()}
-        onOpen={(journey) => openers.openJourney(journey)}
+        selected={panels.transport?.id}
+        onAdd={() => openers.addTransport()}
+        onOpen={(transport) => openers.openTransport(transport)}
       />
     );
   return (
@@ -64,10 +64,10 @@ export function PlanningSidebar({
       interest={interest}
       onEdit={openers.edit}
       onQuick={() => void changes.addQuick(workingDay)}
-      onAddHotel={openers.addHotel}
+      onAddPlaceToStay={openers.addPlaceToStay}
       onAddStay={() => openers.addStay(workingDay)}
-      onAddJourney={() => openers.addJourney()}
-      onJourney={(journey) => openers.openJourney(journey)}
+      onAddTransport={() => openers.addTransport()}
+      onTransport={(transport) => openers.openTransport(transport)}
     />
   );
 }

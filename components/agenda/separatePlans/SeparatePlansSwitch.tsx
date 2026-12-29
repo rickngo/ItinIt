@@ -6,15 +6,15 @@ import type { Path } from "@/lib/model";
 import { MenuChoice } from "../../ui/lists/MenuChoice";
 import { useListener } from "../../ui/hooks/useListener";
 import { ViewMenu } from "../../ui/lists/ViewMenu";
-import { CloseSplit, planNames, SplitPeople } from "./SplitParts";
-import type { SplitSpan } from "../agendaLayout";
+import { CloseSeparatePlans, planNames, SeparatePlansPeople } from "./SeparatePlansParts";
+import type { SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 
 const narrowestNames = 100;
 
 type Switch = {
   agenda: AgendaState;
-  span: SplitSpan;
+  span: SeparatePlansSpan;
   onEdit?: () => void;
   onClose?: () => void;
 };
@@ -49,18 +49,18 @@ function useRoom(agenda: AgendaState, current: Path) {
   return { row, room };
 }
 
-export function SplitSwitch({ agenda, span, onEdit, onClose }: Switch) {
+export function SeparatePlansSwitch({ agenda, span, onEdit, onClose }: Switch) {
   const { shownPath, showPath } = agenda;
-  const { split, day } = span;
-  const current = shownPath(split);
+  const { separatePlans, day } = span;
+  const current = shownPath(separatePlans);
   const { row, room } = useRoom(agenda, current);
   const label = "View plan on " + day;
   const alone = room === "alone";
   return (
     <>
       {room === "row" ? (
-        <div ref={row} className="ag-split-names" role="group" aria-label={label}>
-          {split.paths.map((path) => {
+        <div ref={row} className="ag-separate-plans-names" role="group" aria-label={label}>
+          {separatePlans.paths.map((path) => {
             const names = planNames(agenda, path);
             return (
               <button
@@ -69,7 +69,7 @@ export function SplitSwitch({ agenda, span, onEdit, onClose }: Switch) {
                 aria-pressed={path === current}
                 aria-label={names}
                 data-hint={names}
-                onClick={() => showPath(split, path)}
+                onClick={() => showPath(separatePlans, path)}
               >
                 <span>{names}</span>
                 <span>{shortName(agenda, path)}</span>
@@ -82,19 +82,19 @@ export function SplitSwitch({ agenda, span, onEdit, onClose }: Switch) {
           label={`${label}: ${planNames(agenda, current)}`}
           icon={null}
           text={alone ? shortName(agenda, current) : planNames(agenda, current)}
-          menuClass="ag-split-menu"
+          menuClass="ag-separate-plans-menu"
         >
           <div className="pill-choices">
-            {split.paths.map((path) => (
+            {separatePlans.paths.map((path) => (
               <MenuChoice
                 key={path.id}
                 mark={
-                  <span className="ag-split-initials">
-                    <SplitPeople agenda={agenda} path={path} initialsThatFit={2} />
+                  <span className="ag-separate-plans-initials">
+                    <SeparatePlansPeople agenda={agenda} path={path} initialsThatFit={2} />
                   </span>
                 }
                 chosen={path === current}
-                choose={() => showPath(split, path)}
+                choose={() => showPath(separatePlans, path)}
               >
                 {planNames(agenda, path)}
               </MenuChoice>
@@ -124,7 +124,7 @@ export function SplitSwitch({ agenda, span, onEdit, onClose }: Switch) {
           <Pencil size={16} />
         </button>
       )}
-      {!alone && onClose && <CloseSplit onClose={onClose} />}
+      {!alone && onClose && <CloseSeparatePlans onClose={onClose} />}
     </>
   );
 }

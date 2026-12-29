@@ -1,5 +1,5 @@
 import type { AgendaPlan } from "../useAgendaPlan";
-import type { OpenSplit } from "../separatePlans/useSeparatePlans";
+import type { OpenSeparatePlans } from "../separatePlans/useSeparatePlans";
 import type { DropTarget } from "./useAgendaDrag";
 import type { AgendaResize } from "./useAgendaResize";
 import type { usePlacementFeedback } from "./usePlacementFeedback";
@@ -12,7 +12,7 @@ export type Moving = {
   openRegion: string | null;
   lifted?: string;
   held?: string;
-  opened?: OpenSplit;
+  opened?: OpenSeparatePlans;
   now?: AgendaPlan["now"];
   today?: number;
 };
@@ -45,7 +45,7 @@ export function useMovingDays({ dayAgenda, items }: AgendaPlan, moving: Moving) 
     if (
       (dropTarget && parents.length) ||
       visible.some((span) => ids.has(span.item.id)) ||
-      windows.some((period) => ids.has(period.split.id)) ||
+      windows.some((period) => ids.has(period.separatePlans.id)) ||
       parents.some((parent) => parent.visits.some((span) => ids.has(span.item.id)))
     )
       days.add(day);

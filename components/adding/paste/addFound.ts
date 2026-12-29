@@ -1,31 +1,31 @@
-import { defaultGuests } from "@/lib/accommodation";
+import { defaultGuests } from "@/lib/stays";
 import { newRow, sameName, type Trip } from "@/lib/model";
-import { saveJourney, saveStay } from "@/lib/planning";
+import { saveTransport, saveStay } from "@/lib/planning";
 import { suggestedStay } from "@/lib/suggestedType";
 import { inspectLegs } from "../../transport/inspectLegs";
 import { blankItem } from "../../ui/items";
 import type { Found, StayFields } from "./found";
-import { journeysIn } from "./foundChecks";
+import { transportIn } from "./foundChecks";
 
 export const stayType = ({ name, type }: StayFields) => type ?? suggestedStay(name);
 
-export function savedHotel(trip: Trip, name: string) {
-  const called = trip.activities.filter((a) => a.kind === "hotel" && sameName(a.name, name));
+export function savedPlaceToStay(trip: Trip, name: string) {
+  const called = trip.activities.filter((a) => a.kind === "stay" && sameName(a.name, name));
   return called.length === 1 ? called[0] : undefined;
 }
 
 function addStay(trip: Trip, stay: StayFields, person: string) {
   const { address, checkIn, checkOut, deadline, policyIn, policyOut, reference } = stay;
-  const saved = savedHotel(trip, stay.name);
-  const hotel = {
-    ...blankItem(null, null, "hotel"),
+  const saved = savedPlaceToStay(trip, stay.name);
+  const placeToStay = {
+    ...blankItem(null, null, "stay"),
     title: stay.name.trim(),
     subcategory: stayType(stay),
     location: address,
     policyIn,
     policyOut,
   };
-  const activityId = saved?.id ?? hotel.id;
+  const activityId = saved?.id ?? placeToStay.id;
   const guests = defaultGuests(trip, person, checkIn, saved?.policyIn ?? policyIn);
   return saveStay(
     trip,
@@ -38,17 +38,17 @@ function addStay(trip: Trip, stay: StayFields, person: string) {
       checkOut,
       bookings: [{ activityId, reference: reference.trim() || undefined }],
     },
-    saved ? [] : [hotel],
+    saved ? [] : [placeToStay],
   );
 }
 
 /** The trip with everything that is ticked. */
 export function addFound(trip: Trip, found: Found[], person: string): Trip {
   let next = trip;
-  for (const journey of journeysIn(found)) {
-    if (!journey[0]!.picked) continue;
-    const legs = journey.map((part) => part.leg);
-    next = saveJourney(
+  for (const transport of transportIn(found)) {
+    if (!transport[0]!.picked) continue;
+    const legs = transport.map((ride) => ride.leg);
+    next = saveTransport(
       next,
       undefined,
       inspectLegs(next, legs, person).map((check) => check.plan),

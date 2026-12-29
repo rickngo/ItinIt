@@ -48,12 +48,12 @@ test("joining the others on a visit they had without you can be undone once it i
     copyTrip(everyDetail("member-" + uid(owner))),
     null,
   );
-  const [split] = trip.splits;
-  const [first, second] = split!.paths;
+  const [separatePlans] = trip.separatePlans;
+  const [first, second] = separatePlans!.paths;
   const [skips] = trip.visits.find((v) => v.pathId === first!.id)!.attendance!.exclude;
-  const next = joinPlans(trip, skips!, { [split!.id]: second!.id });
+  const next = joinPlans(trip, skips!, { [separatePlans!.id]: second!.id });
   await rpc(owner, "save_trip", next, revision);
   const { trip: saved } = await row(owner, trip.id);
   const back = reverseEdit(personalEdit(trip, next)!, saved);
-  expect(back.splits[0]!.paths).toEqual(split!.paths);
+  expect(back.separatePlans[0]!.paths).toEqual(separatePlans!.paths);
 });

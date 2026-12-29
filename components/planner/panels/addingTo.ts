@@ -1,6 +1,6 @@
-import { type AgendaItem, type HotelStay, type ItemDraft, type Trip, leadHotel } from "@/lib/model";
+import { type AgendaItem, type Stay, type ItemDraft, type Trip, leadPlaceToStay } from "@/lib/model";
 import { saveStay } from "@/lib/planning";
-import type { Adding, StartedJourney, StartedStay } from "../../adding/adding";
+import type { Adding, StartedTransport, StartedStay } from "../../adding/adding";
 import { message } from "../../ui/message";
 import type { useNotices } from "../header/useNotices";
 import type { NewPlans } from "../saving/newPlans";
@@ -19,7 +19,7 @@ export function addingTo({
   panelFocus,
   openers: { openDraft },
   visits: { addQuick, changeStay, move, saveItem },
-  plans: { saveNewStay, saveNewJourney },
+  plans: { saveNewStay, saveNewTransport },
   report,
   added,
   paused,
@@ -72,7 +72,7 @@ export function addingTo({
     paused(panels.keep(draft).initial.id);
   }
   const nounOf = ({ category, date }: ItemDraft) =>
-    category === "hotel" ? "hotel" : date ? "visit" : "activity";
+    category === "stay" ? "place to stay" : date ? "visit" : "activity";
   const adding: Adding = {
     trip,
     items,
@@ -83,7 +83,7 @@ export function addingTo({
       void send(editorOf(draft, base), nounOf(draft), (editor, reopenWith) =>
         saveItem(draft, editor, {
           adjust: () => reopenWith({ open: "when" }),
-          shown: draft.category === "hotel" ? undefined : added,
+          shown: draft.category === "stay" ? undefined : added,
         }),
       ),
     openDetails: (draft, base, entered) => openDraft({ ...editorOf(draft, base), dirty: entered }),
@@ -97,22 +97,25 @@ export function addingTo({
       ...editor.initial,
       title: name,
       date: plan.stay.checkIn || editor.initial.date,
-      activityId: plan.added.length ? undefined : leadHotel(plan.stay),
+      activityId: plan.added.length ? undefined : leadPlaceToStay(plan.stay),
     },
     stay: { plan, open: window },
   });
-  const journeyEditor = (editor: VisitEditor, { entered, legs, window }: StartedJourney): VisitEditor => ({
+  const transportEditor = (
+    editor: VisitEditor,
+    { entered, legs, window }: StartedTransport,
+  ): VisitEditor => ({
     ...editor,
     dirty: entered,
     initial: { ...editor.initial, date: legs[0]!.start.date || editor.initial.date },
-    journey: { legs, open: window },
+    transport: { legs, open: window },
   });
-  async function extend(stay: HotelStay, base: Trip, day: string): Promise<void> {
+  async function extend(stay: Stay, base: Trip, day: string): Promise<void> {
     try {
       await changeStay(saveStay(base, stay), base, stay.id, {
         day,
         afterShown: () => {
-          if (tab === "hotel") panelFocus.focusNext({ stay: { stay: stay.id, day } });
+          if (tab === "stay") panelFocus.focusNext({ stay: { stay: stay.id, day } });
           else panelFocus.focusNext({ added: stay.id, night: day });
         },
       });
@@ -123,21 +126,21 @@ export function addingTo({
   return {
     adding,
     addingStay: (editor: VisitEditor) => ({
-      extend: (stay: HotelStay) => void extend(stay, editor.base, editor.initial.date!),
+      extend: (stay: Stay) => void extend(stay, editor.base, editor.initial.date!),
       save: (stay: StartedStay) =>
         void send(stayEditor(editor, stay), "stay", (kept) => saveNewStay(kept, stay.plan)),
       openDetails: (stay: StartedStay) => openDraft(stayEditor(editor, stay)),
       pause: (stay: StartedStay) => pause(stayEditor(editor, stay)),
     }),
-    addingJourney: (editor: VisitEditor) => ({
-      save: (journey: StartedJourney) =>
-        void send(journeyEditor(editor, journey), "transport", (kept, reopenWith) =>
-          saveNewJourney(kept, journey.legs, (part) =>
-            reopenWith({ journey: { legs: journey.legs, part, open: "when" } }),
+    addingTransport: (editor: VisitEditor) => ({
+      save: (transport: StartedTransport) =>
+        void send(transportEditor(editor, transport), "transport", (kept, reopenWith) =>
+          saveNewTransport(kept, transport.legs, (legId) =>
+            reopenWith({ transport: { legs: transport.legs, legId, open: "when" } }),
           ),
         ),
-      openDetails: (journey: StartedJourney) => openDraft(journeyEditor(editor, journey)),
-      pause: (journey: StartedJourney) => pause(journeyEditor(editor, journey)),
+      openDetails: (transport: StartedTransport) => openDraft(transportEditor(editor, transport)),
+      pause: (transport: StartedTransport) => pause(transportEditor(editor, transport)),
     }),
   };
 }

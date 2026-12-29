@@ -3,7 +3,7 @@ import {
   agendaItems,
   clockFields,
   daysBetween,
-  type HotelStay,
+  type Stay,
   libraryItem,
   makeRange,
   type TimedLeg,
@@ -60,7 +60,7 @@ function moveLeg(leg: TimedLeg, { date, time, parentId }: Placement) {
   leg.time = moveRange(leg.time, date, time, leg.time.start.zone);
 }
 
-function moveStay(stay: HotelStay, date: string) {
+function moveStay(stay: Stay, date: string) {
   const nights = daysBetween(stay.checkIn, stay.checkOut);
   preserveReservations(stay, stay);
   stay.checkIn = date;
@@ -68,11 +68,11 @@ function moveStay(stay: HotelStay, date: string) {
 }
 
 function endWithin(trip: Trip, { date, time, pathId }: Placement) {
-  const split = pathId && trip.splits.find((s) => s.paths.some((p) => p.id === pathId));
-  if (!split || !time) return null;
+  const separatePlans = pathId && trip.separatePlans.find((s) => s.paths.some((p) => p.id === pathId));
+  if (!separatePlans || !time) return null;
   const usual = makeRange(date, time, null, zoneForClock(travelClock(trip), date, time));
-  return Date.parse(usual.end.instant) > Date.parse(split.time.end.instant)
-    ? clockFields(split.time).endTime
+  return Date.parse(usual.end.instant) > Date.parse(separatePlans.time.end.instant)
+    ? clockFields(separatePlans.time).endTime
     : null;
 }
 
@@ -83,7 +83,7 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
   const leg = timedLegs(t).find((l) => l.id === id);
   const stay = t.stays.find((s) => s.id === id);
   const activity = t.activities.find((a) => a.id === id);
-  if (pathId && (!time || parentId || visit?.holds || leg || stay || activity?.kind === "hotel"))
+  if (pathId && (!time || parentId || visit?.holds || leg || stay || activity?.kind === "stay"))
     throw Error("Only timed visits can be placed on a group path.");
   if (visit && time) {
     moveVisit(t, visit, date, time, to);
@@ -125,7 +125,7 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
 export function startEntry(trip: Trip, id: string, time: string): Trip {
   const item = agendaItems(trip).find((i) => i.id === id);
   if (item?.kind !== "visit") throw Error("This plan is no longer available.");
-  if (item.departure) throw Error("Change the times of transport in its journey.");
+  if (item.departure) throw Error("Change the times of transport in its own details.");
   if (!item.holds) return applyItem(trip, { ...item, time });
   const t = structuredClone(trip);
   const visit = t.visits.find((v) => v.id === id)!;

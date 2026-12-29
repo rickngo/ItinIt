@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
 import { changedPlans, movedPlans } from "../../components/agenda/motion/changedPlans";
 import { agendaItems, type Trip } from "../../lib/model";
-import { applyItem, moveEntry, moveSplit, resizeSplit } from "../../lib/planning";
+import { applyItem, moveEntry, moveSeparatePlans, resizeSeparatePlans } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { apart } from "../trips";
 
-const plans = (trip: Trip) => ({ items: agendaItems(trip), splits: trip.splits });
+const plans = (trip: Trip) => ({ items: agendaItems(trip), separatePlans: trip.separatePlans });
 const compare = (before: Trip, after: Trip) => ({
   moved: movedPlans(plans(before), plans(after)),
   changed: changedPlans(plans(before), plans(after)),
@@ -40,11 +40,11 @@ test("a plan nobody touched is left out, also when a neighbor starts to overlap 
 });
 
 test("separate plans count like any other plan", () => {
-  const { id } = apart.splits[0]!;
-  const moved = compare(apart, moveSplit(apart, id, "2027-04-07", "15:00"));
+  const { id } = apart.separatePlans[0]!;
+  const moved = compare(apart, moveSeparatePlans(apart, id, "2027-04-07", "15:00"));
   expect(moved.moved).toContain(id);
   expect(moved.changed).toContain(id);
-  const longer = compare(apart, resizeSplit(apart, id, "11:45", "end"));
+  const longer = compare(apart, resizeSeparatePlans(apart, id, "11:45", "end"));
   expect(longer.moved).not.toContain(id);
   expect(longer.changed).toContain(id);
 });

@@ -11,7 +11,7 @@ import { NameField } from "./NameField";
 import { useAddWindow } from "./useAddWindow";
 import { WindowActions, WindowForm } from "./WindowForm";
 
-export function AddHotelWindow({
+export function AddPlaceToStayWindow({
   initial,
   adding,
   anchor,
@@ -36,7 +36,7 @@ export function AddHotelWindow({
     <WindowForm
       state={state}
       anchor={anchor}
-      label="New hotel"
+      label="New place to stay"
       error={nameMissing ? "Enter a name." : ""}
       leave={() => entered && adding.pause(draft, trip)}
       submit={() => {
@@ -47,7 +47,7 @@ export function AddHotelWindow({
     >
       <NameField
         icon={BedDouble}
-        placeholder="Hotel or place to stay"
+        placeholder="Place to stay"
         value={title}
         change={(value) => {
           setTitle(value);
@@ -56,12 +56,12 @@ export function AddHotelWindow({
       />
       <div className="form add-fields">
         <TypePicker
-          among={["hotel"]}
-          chosen={{ category: "hotel", subcategory }}
+          among={["stay"]}
+          chosen={{ category: "stay", subcategory }}
           pick={(type) => pick(type.subcategory)}
         />
         <WindowActions
-          words="Save hotel"
+          words="Save place to stay"
           openDetails={() => state.finish(() => adding.openDetails(draft, trip, entered))}
         />
       </div>

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { defaultGuests, nightInfo } from "@/lib/accommodation";
-import { addDays, type HotelStay, newRow, leadHotel } from "@/lib/model";
-import { chooseHotel } from "@/lib/planning";
+import { defaultGuests, nightInfo } from "@/lib/stays";
+import { addDays, type Stay, newRow, leadPlaceToStay } from "@/lib/model";
+import { choosePlaceToStay } from "@/lib/planning";
 import { type ActivityDetails, draftDetails } from "../library/activityDetails";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 import { blankItem } from "../ui/items";
@@ -9,26 +9,26 @@ import type { StayPlan } from "./stayPlan";
 
 export function useNewStay(editor: VisitEditor, changed: () => void) {
   const { base: trip, initial, travelerId, stayCandidates } = editor;
-  const hotels = trip.activities
-    .filter((a) => a.kind === "hotel")
+  const placesToStay = trip.activities
+    .filter((a) => a.kind === "stay")
     .sort((a, b) => a.name.localeCompare(b.name));
   const [plan, setPlan] = useState<StayPlan>(() => {
     if (editor.stay) return editor.stay.plan;
-    const hotel = { ...blankItem(null, null, "hotel"), title: initial.title };
+    const placeToStay = { ...blankItem(null, null, "stay"), title: initial.title };
     const first = stayCandidates?.[0] ?? initial.activityId;
-    const stay: HotelStay = {
+    const stay: Stay = {
       ...newRow(trip, initial.id),
-      options: (stayCandidates ?? [first ?? hotel.id]).map((activityId) => ({ activityId })),
-      primaryActivityId: stayCandidates ? null : (first ?? hotel.id),
+      options: (stayCandidates ?? [first ?? placeToStay.id]).map((activityId) => ({ activityId })),
+      primaryActivityId: stayCandidates ? null : (first ?? placeToStay.id),
       checkIn: initial.date!,
       checkOut: initial.endDate ?? addDays(initial.date!, 1),
       bookings: [],
     };
-    return { stay, added: first ? [] : [hotel] };
+    return { stay, added: first ? [] : [placeToStay] };
   });
   const [chosen, choose] = useState(false);
-  const activityId = leadHotel(plan.stay);
-  const hours = plan.added.find((h) => h.id === activityId) ?? hotels.find((h) => h.id === activityId);
+  const activityId = leadPlaceToStay(plan.stay);
+  const hours = plan.added.find((h) => h.id === activityId) ?? placesToStay.find((h) => h.id === activityId);
   const guests = chosen
     ? plan.stay.travelerIds
     : plan.stay.checkIn &&
@@ -44,9 +44,9 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const several = stay.options.length > 1;
   const unsaved = several ? undefined : plan.added[0];
   const query = unsaved?.title.trim().toLowerCase() ?? "";
-  const called = query ? hotels.filter((hotel) => hotel.name.toLowerCase() === query) : [];
+  const called = query ? placesToStay.filter((placeToStay) => placeToStay.name.toLowerCase() === query) : [];
 
-  function at({ stay }: StayPlan, id: string): HotelStay {
+  function at({ stay }: StayPlan, id: string): Stay {
     const move = <T extends { activityId: string }>(row: T) => ({ ...row, activityId: id });
     return {
       ...stay,
@@ -58,17 +58,17 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const pick = (id: string) => update((now) => ({ stay: at(now, id), added: [] }));
   function rename(title: string) {
     update((now) => {
-      const [hotel] = now.added;
-      if (hotel) return { ...now, added: [{ ...hotel, title }] };
-      const other = { ...blankItem(null, null, "hotel"), title };
+      const [placeToStay] = now.added;
+      if (placeToStay) return { ...now, added: [{ ...placeToStay, title }] };
+      const other = { ...blankItem(null, null, "stay"), title };
       return { stay: at(now, other.id), added: [other] };
     });
   }
   function newDetails(id: string): ActivityDetails | undefined {
-    const hotel = plan.added.find((item) => item.id === id);
+    const placeToStay = plan.added.find((item) => item.id === id);
     return (
-      hotel &&
-      draftDetails(trip, hotel, (revise) =>
+      placeToStay &&
+      draftDetails(trip, placeToStay, (revise) =>
         update((now) => ({
           ...now,
           added: now.added.map((item) => (item.id === id ? revise(item) : item)),
@@ -79,16 +79,18 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   return {
     plan: { ...plan, stay },
     several,
-    hotels,
+    placesToStay,
     night: nightInfo(trip, initial.date!, trip.travelers.find((t) => t.id === travelerId)?.id),
     save: (next: StayPlan) => {
       if (next.stay.travelerIds !== stay.travelerIds) choose(true);
       const comparing = !several && next.stay.options.length > 1;
-      update(() => ({ ...next, stay: comparing ? chooseHotel(next.stay) : next.stay }));
+      update(() => ({ ...next, stay: comparing ? choosePlaceToStay(next.stay) : next.stay }));
     },
     newDetails,
-    name: unsaved ? unsaved.title : hotels.find((hotel) => hotel.id === activityId)?.name,
-    matches: query ? hotels.filter((hotel) => hotel.name.toLowerCase().includes(query)) : [],
+    name: unsaved ? unsaved.title : placesToStay.find((placeToStay) => placeToStay.id === activityId)?.name,
+    matches: query
+      ? placesToStay.filter((placeToStay) => placeToStay.name.toLowerCase().includes(query))
+      : [],
     unclear: called.length > 1,
     pick,
     rename,

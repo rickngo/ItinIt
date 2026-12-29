@@ -8,22 +8,23 @@ import {
   travelClock,
   type Trip,
 } from "../model";
-import { splitVisits } from "./attendance";
+import { visitsInSeparatePlans } from "./attendance";
 import type { Edits } from "./oneClock";
 import { stable, timedLists } from "./records";
 
 const differs = (a: Trip, b: Trip, key: keyof Trip) => stable(a[key]) !== stable(b[key]);
-const onCalendar = [...timedLists, "journeys"] as const;
+const onCalendar = [...timedLists, "transport"] as const;
 const timesDiffer = (a: Trip, b: Trip) => onCalendar.some((key) => differs(a, b, key));
 
 export function reviewIsStale({ base, latest }: Edits, reviewed: string[]) {
   const ids = new Set(reviewed);
   const snapshot = (trip: Trip) => {
     const needed = new Set(ids);
-    for (const journey of trip.journeys)
-      if (journey.legs.some((leg) => ids.has(leg.id))) needed.add(journey.id);
-    for (const split of trip.splits)
-      if (ids.has(split.id)) for (const visit of splitVisits(trip, split)) needed.add(visit.id);
+    for (const transport of trip.transport)
+      if (transport.legs.some((leg) => ids.has(leg.id))) needed.add(transport.id);
+    for (const separatePlans of trip.separatePlans)
+      if (ids.has(separatePlans.id))
+        for (const visit of visitsInSeparatePlans(trip, separatePlans)) needed.add(visit.id);
     for (const visit of trip.visits) if (visit.parentId && ids.has(visit.parentId)) needed.add(visit.id);
     for (const { id, placement } of trip.dayIdeas)
       if (placement.kind === "parent" && ids.has(placement.parentId)) needed.add(id);
@@ -47,21 +48,24 @@ function touched<T extends { id: string }>(before: T[], after: T[]) {
 
 function regroups(base: Trip, groups: Trip, edits: Trip) {
   const roster = touched(base.travelers, groups.travelers).length > 0;
-  const periods = touched(base.splits, groups.splits);
+  const periods = touched(base.separatePlans, groups.separatePlans);
   if (!roster && !periods.length) return false;
   const namesPeople =
-    touched(base.splits, edits.splits).length > 0 ||
-    touched(base.journeys, edits.journeys).length > 0 ||
+    touched(base.separatePlans, edits.separatePlans).length > 0 ||
+    touched(base.transport, edits.transport).length > 0 ||
     touched(base.stays, edits.stays).some((stay) => !stay.travelerIds && stay.bookings.length);
   if (roster && namesPeople) return true;
   return touched(timedPlans(base), timedPlans(edits)).some(
     (visit) =>
-      (roster && visit.bookings.length > 0) || periods.some((split) => timeOverlaps(visit.time, split.time)),
+      (roster && visit.bookings.length > 0) ||
+      periods.some((separatePlans) => timeOverlaps(visit.time, separatePlans.time)),
   );
 }
 
 export function peopleConflict({ base, next, latest }: Edits) {
-  const grouped = [base, next, latest].some((t) => t.journeys.length || t.splits.length || t.stays.length);
+  const grouped = [base, next, latest].some(
+    (t) => t.transport.length || t.separatePlans.length || t.stays.length,
+  );
   return grouped && (regroups(base, next, latest) || regroups(base, latest, next));
 }
 

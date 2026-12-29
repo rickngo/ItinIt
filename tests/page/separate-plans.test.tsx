@@ -271,7 +271,7 @@ test("moving separate plans asks about bookings, and carries each visit along", 
   expect(await named("Pottery studio visit")).toMatch(/3:00–4:30 PM.*Booked/);
 });
 
-test("another group can split off for days without disturbing the first", async () => {
+test("another group can plan separately for days without disturbing the first", async () => {
   await open();
   await start(["Maya", "Jonah", "Alice"]);
   await fill("End date", wednesday);
@@ -419,7 +419,7 @@ test("separate plans dragged onto others stay put, and the message offers no use
   await drag(await header(), wednesday, "18:00");
   await screen.findByText(/^Couldn’t move the separate plans/);
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-  expect((await read()).splits[0]!.time).toEqual(apart.splits[0]!.time);
+  expect((await read()).separatePlans[0]!.time).toEqual(apart.separatePlans[0]!.time);
 });
 
 test("ending separate plans can be cancelled without losing the people and plans just changed", async () => {
@@ -452,7 +452,7 @@ test("a plan left without people goes away and gives everyone what it held", asy
   await screen.findByText(/^Plan B will go away/);
   await click("Save changes", await dialog());
   await closed();
-  expect((await read()).splits[0]!.paths.map((p) => p.travelerIds)).toEqual([
+  expect((await read()).separatePlans[0]!.paths.map((p) => p.travelerIds)).toEqual([
     ["local-traveler", "Maya"],
     ["Kai"],
   ]);

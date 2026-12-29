@@ -1,6 +1,6 @@
 export { updateTripDetails } from "./clocks";
 export { changedRecords, stable } from "./records";
-export { splitVisits, affectedVisits, changeAttendance, shareOutside } from "./attendance";
+export { visitsInSeparatePlans, affectedVisits, changeAttendance, shareOutside } from "./attendance";
 export { addTravelers, travelerPlans, deleteTraveler } from "./travelers";
 export {
   type VisitAction,
@@ -9,17 +9,17 @@ export {
   arrangePlans,
   joinPlans,
   removePlan,
-  moveSplit,
-  resizeSplit,
-} from "./splits";
+  moveSeparatePlans,
+  resizeSeparatePlans,
+} from "./separatePlans";
 export { isQuickItem, savedKind } from "./records";
 export { applyItem } from "./items";
 export { canUnplan } from "./parents";
 export { moveEntry, startEntry, keepQuickItem, deleteEntry } from "./placement";
 export { saveStay, changeNight } from "./stays";
-export { changeHotel, chooseHotel, compareWith, dropHotel } from "./stayOptions";
+export { changePlaceToStay, choosePlaceToStay, compareWith, dropPlaceToStay } from "./stayOptions";
 export { addOption, bookingFor, chooseOption, dropOption, optionBookings } from "./visitOptions";
-export { saveMode, deleteMode, type LegPlan, saveJourney } from "./journeys";
+export { saveMode, deleteMode, type LegPlan, saveTransport } from "./transport";
 export {
   type ActivityChanges,
   editActivities,

@@ -1,24 +1,24 @@
 "use client";
 
-import { localEndpoint, type Split } from "@/lib/model";
-import { arrangePlans, moveSplit, splitVisits } from "@/lib/planning";
+import { localEndpoint, type SeparatePlans } from "@/lib/model";
+import { arrangePlans, moveSeparatePlans, visitsInSeparatePlans } from "@/lib/planning";
 import { PlanGrid } from "./PlanGrid";
-import { PeriodFields, PlanDialog } from "./SplitParts";
-import type { Clock } from "./splitDraft";
-import type { SplitFormState } from "./useSplitForm";
+import { PeriodFields, PlanDialog } from "./SeparatePlansParts";
+import type { Clock } from "./separatePlansDraft";
+import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 
 const same = (a: Clock, b: Clock) => a.date === b.date && a.time === b.time;
 
-export function EditPlans({ form, initial }: { form: SplitFormState; initial: Split }) {
+export function EditPlans({ form, initial }: { form: SeparatePlansFormState; initial: SeparatePlans }) {
   const { change, draft, fill, saving, time, trip } = form;
   const { carry, end, groups, start } = draft;
-  const inside = splitVisits(trip, initial).length;
+  const inside = visitsInSeparatePlans(trip, initial).length;
   const alone = groups.filter((ids) => ids.length).length < 2;
   const moved = !same(start, localEndpoint(initial.time.start));
 
   function arrange() {
-    const base = moved && carry ? moveSplit(trip, initial.id, start.date, start.time) : trip;
-    const { time: shifted } = base.splits.find((s) => s.id === initial.id)!;
+    const base = moved && carry ? moveSeparatePlans(trip, initial.id, start.date, start.time) : trip;
+    const { time: shifted } = base.separatePlans.find((s) => s.id === initial.id)!;
     const kept = same(start, localEndpoint(shifted.start)) && same(end, localEndpoint(shifted.end));
     return arrangePlans(base, initial.id, groups, kept ? shifted : time!);
   }

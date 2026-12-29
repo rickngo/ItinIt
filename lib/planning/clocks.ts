@@ -33,7 +33,7 @@ export function updateTripDetails(trip: Trip, details: TripDetails): Trip {
 }
 
 function settleAssumedZones(trip: Trip) {
-  for (const { legs } of trip.journeys)
+  for (const { legs } of trip.transport)
     for (const [i, link] of legs.entries()) {
       if (!link.zoneAssumed) continue;
       const before = legs[i - 1];

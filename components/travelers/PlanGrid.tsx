@@ -10,7 +10,7 @@ import {
   periodLabel,
   localEndpoint,
   type Path,
-  type Split,
+  type SeparatePlans,
   timeOverlaps,
   type TimeRange,
 } from "@/lib/model";
@@ -18,7 +18,7 @@ import { ViewMenu } from "../ui/lists/ViewMenu";
 import { lookOf } from "../ui/items";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { ItemIcon } from "../ui/marks/ItemIcon";
-import type { SplitFormState } from "./useSplitForm";
+import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 
 const planName = (index: number) => "Plan " + String.fromCharCode(65 + index);
 
@@ -33,8 +33,8 @@ function PlanActivities({
   name,
   path,
 }: {
-  form: SplitFormState;
-  initial: Split;
+  form: SeparatePlansFormState;
+  initial: SeparatePlans;
   name: string;
   path?: Path;
 }) {
@@ -76,7 +76,7 @@ function PlanActivities({
   );
 }
 
-export function PlanGrid({ form, initial }: { form: SplitFormState; initial: Split }) {
+export function PlanGrid({ form, initial }: { form: SeparatePlansFormState; initial: SeparatePlans }) {
   const { fill, people, selfId } = form;
   const { groups } = form.draft;
   const setGroups = (groups: string[][]) => fill({ groups });

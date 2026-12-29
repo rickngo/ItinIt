@@ -19,7 +19,7 @@ export default function SharedAgenda({
 }) {
   const [selection, select] = useState<Record<string, number>>({});
   const hidden = new Set<string>();
-  const splits = plans.map(({ time, groups }, i) => {
+  const separatePlans = plans.map(({ time, groups }, i) => {
     const id = "period-" + i;
     const visible = new Set(groups[selection[id] ?? 0]);
     for (const group of groups) for (const visit of group) if (!visible.has(visit)) hidden.add(visit);
@@ -36,7 +36,7 @@ export default function SharedAgenda({
       })),
     };
   });
-  const shown = { ...trip, splits, visits: trip.visits.filter((v) => !hidden.has(v.id)) };
+  const shown = { ...trip, separatePlans, visits: trip.visits.filter((v) => !hidden.has(v.id)) };
   const settings = useAgendaSettings(trip, "share", { ownClock: clock, phone: usePhone() });
   return (
     <ReadOnlyTrip

@@ -290,12 +290,12 @@ async function rename(name: string) {
   await user.keyboard("{Enter}");
 }
 
-test("hotels are saved by name, open their details and are deleted after a question", async () => {
+test("places to stay are saved by name, open their details and are deleted after a question", async () => {
   await open();
   await click("Stays");
   const listed = () => document.querySelector(".ideas.full")!.textContent;
-  for (const button of ["Cancel", "Save hotel"]) {
-    await click("New hotel");
+  for (const button of ["Cancel", "Save place to stay"]) {
+    await click("New place to stay");
     await moreDetails();
     await fill("Name", "City inn", await panel());
     await pickType("General", "Stay");
@@ -313,16 +313,16 @@ test("hotels are saved by name, open their details and are deleted after a quest
   expect((await read()).stays).toHaveLength(1);
 });
 
-test("a saved hotel needs only a name, and its type is suggested", async () => {
+test("a saved place to stay needs only a name, and its type is suggested", async () => {
   await open();
   await click("Stays");
-  await click("New hotel");
-  await click("Save hotel", await popup());
+  await click("New place to stay");
+  await click("Save place to stay", await popup());
   await says(popup, /Enter a name/);
   await fill("Name", "Harbor hostel");
   await user.keyboard("{Enter}");
   await screen.findByText("Harbor hostel");
-  expect((await read()).activities.at(-1)).toMatchObject({ kind: "hotel", subcategory: "Guesthouse" });
+  expect((await read()).activities.at(-1)).toMatchObject({ kind: "stay", subcategory: "Guesthouse" });
 });
 
 test("wrong input puts the cursor in the field at fault and keeps what was typed", async () => {
@@ -465,9 +465,9 @@ test("the Library searches across types and offers what each type can create", a
   const create = await button("New", library);
   await user.click(create);
   await user.keyboard("{Escape}");
-  expect(screen.queryByRole("button", { name: "New hotel" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "New place to stay" })).toBeNull();
   await user.click(create);
-  await click("New hotel", library);
+  await click("New place to stay", library);
   await field("Name", await popup());
   await user.keyboard("{Escape}");
   await select("Library type", "transport");

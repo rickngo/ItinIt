@@ -28,7 +28,7 @@ export function useWorkspaceLayout() {
 }
 
 export type LibraryType = LibrarySection | "all";
-const sections: LibraryType[] = ["activity", "hotel", "transport", "all"];
+const sections: LibraryType[] = ["activity", "stay", "transport", "all"];
 
 type Preferences = {
   day: string;

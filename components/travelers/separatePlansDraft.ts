@@ -2,18 +2,18 @@ import {
   attendees,
   localEndpoint,
   makeRange,
-  type Split,
+  type SeparatePlans,
   travelClock,
   type Traveler,
   type Trip,
   zoneForClock,
 } from "@/lib/model";
-import { splitVisits, type VisitAction } from "@/lib/planning";
+import { visitsInSeparatePlans, type VisitAction } from "@/lib/planning";
 
 export type PlanMode = "new" | "edit" | "end" | "attendance" | "independent";
 export type Clock = ReturnType<typeof localEndpoint>;
 
-export type SplitDraft = {
+export type SeparatePlansDraft = {
   mode: PlanMode;
   start: Clock;
   end: Clock;
@@ -33,8 +33,8 @@ export type SplitDraft = {
   error: string;
 };
 
-export type SplitChange =
-  | { type: "fill"; values: Partial<Omit<SplitDraft, "start" | "end" | "length" | "carry">> }
+export type SeparatePlansChange =
+  | { type: "fill"; values: Partial<Omit<SeparatePlansDraft, "start" | "end" | "length" | "carry">> }
   | { type: "start"; start: Clock }
   | { type: "end"; end: Clock }
   | { type: "period"; start: Clock; end: Clock }
@@ -42,10 +42,10 @@ export type SplitChange =
   | { type: "guest"; guest: Traveler }
   | { type: "choose"; visit: string; action: VisitAction };
 
-export type SplitStart = {
+export type SeparatePlansStart = {
   trip: Trip;
   viewer: Traveler;
-  initial?: Split;
+  initial?: SeparatePlans;
   fromVisit?: string;
   day: string;
   startTime?: string;
@@ -59,7 +59,7 @@ function lengthOf(start: Clock, end: Clock, before: number) {
   return length > 0 ? length : before;
 }
 
-export function openSplit({
+export function openSeparatePlans({
   trip,
   viewer,
   initial,
@@ -67,7 +67,7 @@ export function openSplit({
   day,
   startTime = "10:00",
   mode = "new",
-}: SplitStart): SplitDraft {
+}: SeparatePlansStart): SeparatePlansDraft {
   const visit = trip.visits.find((v) => v.id === fromVisit);
   const seed =
     initial?.time ??
@@ -80,7 +80,7 @@ export function openSplit({
     start,
     end,
     length: instant(end) - instant(start),
-    carry: !!initial && splitVisits(trip, initial).length > 0,
+    carry: !!initial && visitsInSeparatePlans(trip, initial).length > 0,
     groups: initial?.paths.map((p) => p.travelerIds) ?? [],
     guests,
     guestName: "",
@@ -95,7 +95,7 @@ export function openSplit({
   };
 }
 
-function endFor({ carry, end, length, start }: SplitDraft, next: Clock): Clock {
+function endFor({ carry, end, length, start }: SeparatePlansDraft, next: Clock): Clock {
   if (carry && !Number.isNaN(instant(next))) {
     const [date, time] = new Date(instant(next) + length).toISOString().split("T");
     return { ...end, date: date!, time: time!.slice(0, 5) };
@@ -104,7 +104,10 @@ function endFor({ carry, end, length, start }: SplitDraft, next: Clock): Clock {
   return follows ? { ...end, date: next.date } : end;
 }
 
-export function changeSplit(draft: SplitDraft, change: SplitChange): SplitDraft {
+export function changeSeparatePlans(
+  draft: SeparatePlansDraft,
+  change: SeparatePlansChange,
+): SeparatePlansDraft {
   switch (change.type) {
     case "fill":
       return { ...draft, ...change.values };

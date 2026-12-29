@@ -16,7 +16,7 @@ import {
   type Trip,
   zoneForClock,
 } from "../../lib/model";
-import { type LegPlan, mergeEdit, moveEntry, saveJourney, updateTripDetails } from "../../lib/planning";
+import { type LegPlan, mergeEdit, moveEntry, saveTransport, updateTripDetails } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { plan } from "../trips";
 
@@ -56,7 +56,7 @@ function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, unti
     booked: false,
   };
 }
-const ride = (t: Trip, ...legs: LegPlan[]) => saveJourney(t, undefined, legs);
+const ride = (t: Trip, ...legs: LegPlan[]) => saveTransport(t, undefined, legs);
 const flightOut = (t: Trip) =>
   leg(t, "Flight", ["2027-06-10", "13:00", toronto], ["2027-06-11", "15:00", tokyo]);
 
@@ -82,7 +82,7 @@ test("for everyone, a plan shows the clock that most of its people are on", () =
 test("a booked plan keeps its day and hours when a flight is added and removed", () => {
   const before = plan(trip(toronto), "Dinner", "2027-06-14", "19:00", { booked: true });
   const flown = ride(before, flightOut(before));
-  for (const t of [flown, saveJourney(flown, flown.journeys[0], [])]) {
+  for (const t of [flown, saveTransport(flown, flown.transport[0], [])]) {
     const dinner = find(t, "Dinner");
     expect(dinner).toMatchObject({ date: "2027-06-14", time: "19:00", mismatchedBookings: [] });
     expect(dinner.ticketTime!.start.zone).toBe(dinner.agendaZone);
@@ -142,7 +142,7 @@ test("everyone's calendar follows one traveler, and each plan is where its peopl
   expect(find(t, "Lunch", "alex").agendaZone).toBe(taipei);
   const day = addDays("2027-06-12", 1);
   lunch.pathId = "a";
-  t.splits.push({
+  t.separatePlans.push({
     ...newRow(t, "apart"),
     title: "Apart",
     time: makeRange(day, "08:00", "20:00", tokyo),
@@ -244,7 +244,7 @@ function bangkokWithoutFlight() {
   t = plan(t, "Lunch", "2027-06-14", "12:00");
   t = plan(t, "Day before", "2027-06-13", "12:00");
   t = ride(t, local(t, "Train", "2027-06-14", "10:00", "11:30", bangkok));
-  return saveJourney(t, t.journeys[0], []);
+  return saveTransport(t, t.transport[0], []);
 }
 
 test("transport that stays after its flight is removed keeps its day in its own zone", () => {
@@ -277,7 +277,7 @@ test("a zone nobody chose, and transport from where the itinerary already is, ch
   expect(travelClock(ride(moved, taxi))).toEqual(travelClock(moved));
 });
 
-test("a missing journey on the day of another arrival counts from the departure", () => {
+test("missing transport on the day of another arrival counts from the departure", () => {
   const flown = ride(trip(), flightOut(trip()));
   const t = ride(flown, local(flown, "Train", "2027-06-11", "18:00", "19:00", bangkok));
   const clock = travelClock(t);
@@ -295,9 +295,9 @@ test("a trip saved before this rule opens on today's clock, at the same hours", 
   expect(decodeTrip(t)).toEqual(t);
 });
 
-test("a view link learns of a missing journey from the transport that stays", () => {
+test("a view link learns of missing transport from the transport that stays", () => {
   const t = bangkokWithoutFlight();
-  const { id } = t.journeys[0]!.legs[0]!;
+  const { id } = t.transport[0]!.legs[0]!;
   const clock = (leg: object) => decodeSharedTrip({ ...t, plans: [], legs: [[leg]] }).clock;
   expect(clock({ id, counts: true })).toEqual(travelClock(t));
   expect(clock({ id, counts: true, assumed: true }).changes).toEqual([]);

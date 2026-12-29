@@ -1,6 +1,6 @@
 import {
-  type JourneyLeg,
-  type Split,
+  type Leg,
+  type SeparatePlans,
   type TimedVisit,
   type TravelerAccess,
   type Trip,
@@ -37,17 +37,17 @@ export function validTravelerAccess(trip: Trip, value: unknown): value is Travel
   );
 }
 
-export function pathFor(split: Split, travelerId: string) {
-  return split.paths.find((p) => p.travelerIds.includes(travelerId));
+export function pathFor(separatePlans: SeparatePlans, travelerId: string) {
+  return separatePlans.paths.find((p) => p.travelerIds.includes(travelerId));
 }
 
 export function visitPath(trip: Trip, { pathId }: Pick<TimedVisit, "pathId">) {
-  return pathId ? trip.splits.flatMap((s) => s.paths).find((p) => p.id === pathId) : undefined;
+  return pathId ? trip.separatePlans.flatMap((s) => s.paths).find((p) => p.id === pathId) : undefined;
 }
 
 const everyone = (trip: Trip) => trip.travelers.map((t) => t.id);
 
-export const passengers = (trip: Trip, leg: JourneyLeg) => leg.travelerIds ?? everyone(trip);
+export const passengers = (trip: Trip, leg: Leg) => leg.travelerIds ?? everyone(trip);
 
 export function attendees(trip: Trip, visit: TimedVisit, path = visitPath(trip, visit)) {
   if (!path) return everyone(trip);

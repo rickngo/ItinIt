@@ -32,7 +32,7 @@ export function activityActions({
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
     fill: (id, focus) => panels.switchTo({ kind: "details", id, visits: false, focus }),
     schedule: (a) => {
-      if (a.kind === "hotel") return addStay(workingDay, a.id);
+      if (a.kind === "stay") return addStay(workingDay, a.id);
       const values = edits.values(a);
       if (edits.draft(a.id)?.error) return actions.details(a.id);
       panels.visit({

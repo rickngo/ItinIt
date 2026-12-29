@@ -6,6 +6,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## The whole app
 
+- **One word for each thing, in the app, the code and the database:** stay, place to stay, transport, leg, separate plans and option, as in the [glossary](../GLOSSARY.md). Not every place to stay is a hotel, and two words for one thing made both the app and the code harder to follow. **Hotel** stays as one type beside Guesthouse and Apartment.
 - **A name is enough to start.** Every other detail is optional and can wait. Comparing, customizing and group controls appear only when somebody asks for them. A weekend trip must stay as easy as a two-week trip for six.
 - **Travelers decide what moves.** Never rearrange the day or later days automatically, even when a gap shrinks or plans overlap. Show the overlap and let people keep it.
 - **ItinIt never changes a real reservation.** Moving or removing a booked plan asks first, always, and keeps the original date and time. Copies carry no booking.
@@ -23,7 +24,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **The trip opens on the itinerary,** with days side by side and time from top to bottom, so openings can be compared.
 - **Auto changes the number of days, not their width.** Big screens show more days instead of wider ones.
 - **The menu's place depends only on the window's width,** so opening a panel never moves it or the calendar.
-- **The Stay row is split by day,** with check-in and checkout marked, however many hotels there are. No bar across several days.
+- **The Stay row is divided by day,** with check-in and checkout marked, however many stays there are. No bar across several days.
 - **Free time stays quiet** until somebody points at it. On a touch screen the first tap shows the controls and the next one uses them, because otherwise they fill every gap.
 - **On a phone the whole trip opens first,** and today during the trip. Holding a plan lifts it, so that scrolling never moves or resizes anything by accident.
 - **Only a change you could miss is animated:** where a plan went, what Undo did and what a friend changed. Nothing bounces, and no animation makes anybody wait.
@@ -39,16 +40,16 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Quick items are only on the itinerary.** They are for small things such as a walk or picking up a rental car, and replaced reusable activities. Removing one deletes it. Anything that changes the time zone is transport instead.
 - **A parent activity is an ordinary activity that holds others.** It needs no region. A parent can't go inside a parent and can't have options or a separate plan. Going back to a single activity asks what happens to what is inside, and booked visits always stay on the calendar.
 - **The question before moving a parent can be turned off, but never for bookings.**
-- **Options can stay undecided for as long as people like.** Any editor can choose, and the others stay as backups. Choosing never confirms a booking. The same goes for compared hotels.
+- **Options can stay undecided for as long as people like.** Any editor can choose, and the others stay as backups. Choosing never confirms a booking. The same goes for compared places to stay.
 - **Interest is the only way to set priorities.** There are no priority levels.
 - **A heart that couldn't be saved** says so and offers Reload interest, not Retry. The traveler taps the heart again.
 - **A new activity stays at the top of the list until dismissed,** even when it doesn't match the filters. It never disappears on a timer.
 - **Something new has one button that saves it.** Nothing is saved before that. Afterwards changes save by themselves and the panel says Saved, because it wasn’t clear when something was saved.
-- **Everything new is added in one small window where the plus was pressed:** activities, stays, saved hotels and transport, with only what is needed to start. More details opens the side panel. The panel far from the plus, with types that opened by themselves, held travelers by the hand and covered the other details.
+- **Everything new is added in one small window where the plus was pressed:** activities, stays, saved places to stay and transport, with only what is needed to start. More details opens the side panel. The panel far from the plus, with types that opened by themselves, held travelers by the hand and covered the other details.
 - **A plus keeps new and saved apart:** a New activity or New stay button, and below it the saved ones with their own search. One box for both looked like a search only.
-- **A new activity or hotel gets a type suggested from words in its name,** and is General when none fits. It can be added without choosing one, and a type somebody picks is never replaced. The words are a list in the app, so the name isn’t sent anywhere.
-- **A saved hotel fills in a new stay but doesn’t add it,** because a stay needs a checkout and a guess could give the wrong nights.
-- **The hotel you just stayed at extends that stay,** also when its name is typed, or the night before it. A switch keeps it separate, for a second reservation. Two stays in a row looked like checking out and back in.
+- **A new activity or place to stay gets a type suggested from words in its name,** and is General when none fits. It can be added without choosing one, and a type somebody picks is never replaced. The words are a list in the app, so the name isn’t sent anywhere.
+- **A saved place to stay fills in a new stay but doesn’t add it,** because a stay needs a checkout and a guess could give the wrong nights.
+- **The place you just stayed at extends that stay,** also when its name is typed, or the night before it. A switch keeps it separate, for a second reservation. Two stays in a row looked like checking out and back in.
 - **Enter on a name that isn’t saved yet starts a new activity.** A quick item is the second choice, because it never reaches the list of activities.
 - **Bookings can be pasted from a traveler’s own AI,** from the bottom of Add transport and Add stay. ItinIt gives the prompt and reads the reply, so it needs no AI of its own and gets no booking documents. One reply can hold several stays and transport. Nothing is added before a review, and what the booking doesn’t say stays empty instead of being guessed.
 - **A pasted time stays as the booking shows it.** The airport or city gives the time zone, and an unknown place asks for it.
@@ -56,7 +57,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## Stays
 
-- **Every night shows its hotel.** Never one wide block for the whole stay.
+- **Every night shows its stay.** Never one wide block for the whole stay.
 - **A night counts as In transit only when one leg covers midnight to 5 am** where it leaves. Layovers and shorter legs added together don't count. Travelers can overrule it.
 - **Several stays on one night are allowed.** Rooms within a stay are not planned yet.
 - **Cancellation deadlines are flagged in the app from seven days ahead.** There are no notifications outside it.
@@ -73,7 +74,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A line on the calendar shows where the time zone changes,** at the end of the transport that changes it, with the new zone’s name just above it on the transport’s card. It replaced a row above the hours that said the same thing far from where it happens. The name is on the card so that it stays in place when a plan starts right at the landing.
 - **No home airport in Profile.** It only filled in the first and last flight.
 - **A place sets the time zone and nothing else.** An unknown place, or one with several zones, leaves the choice to the traveler. Free text is always allowed.
-- **Each part of a journey has its own travelers and its own booking.** Transport can be saved for a day before anybody knows the times.
+- **Each leg of transport has its own travelers and its own booking.** Transport can be saved for a day before anybody knows the times.
 
 ## Separate plans
 
@@ -106,7 +107,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Every invited friend can edit the whole trip.** The group is small and plans together. Somebody who should only look gets the view link. A view-only role and approving each change were considered and set aside.
 - **The invite link is the only way to invite.** Two ways were confusing, and an email invitation put a trip on somebody's list without asking. An invitation therefore can't be limited to one Google account, so removing a person also replaces the link.
 - **One lasting invite link and one lasting view link per trip.** The owner can copy them again at any time, and only resetting replaces them. The database stores the links themselves, so anybody with full access to it could read them.
-- **The view link shows the hotel's name and address,** so family knows where the group is. It never shows names, notes, prices, bookings or unplanned ideas.
+- **The view link shows the name and address of each stay,** so family knows where the group is. It never shows names, notes, prices, bookings or unplanned ideas.
 - **Anyone with a Google account can sign in.** A stranger sees only their own trips.
 - **One account can own 100 trips,** far more than anybody plans, so that a stranger who signs in can’t fill the database.
 - **Trips live only in the cloud.** Signed-out visitors see no sample trip. An account without trips shows which Google address is in use, so that a friend notices a wrong one. On beta, **Use sample trip** fills in the fictional one.

@@ -12,16 +12,22 @@ import {
 } from "@/lib/model";
 import { message } from "../ui/message";
 import { useItineraryNames } from "./ItineraryNames";
-import { changeSplit, openSplit, type SplitChange, type SplitDraft, type SplitStart } from "./splitDraft";
+import {
+  changeSeparatePlans,
+  openSeparatePlans,
+  type SeparatePlansChange,
+  type SeparatePlansDraft,
+  type SeparatePlansStart,
+} from "./separatePlansDraft";
 
-export type SplitFormProps = SplitStart & {
+export type SeparatePlansFormProps = SeparatePlansStart & {
   selfId?: string;
   busy: boolean;
   onSave: (next: Trip, notice: string) => Promise<void>;
   onCancel: () => void;
 };
 
-function period(trip: Trip, { start, end }: SplitDraft) {
+function period(trip: Trip, { start, end }: SeparatePlansDraft) {
   const clock = travelClock(trip);
   try {
     const time = {
@@ -34,11 +40,12 @@ function period(trip: Trip, { start, end }: SplitDraft) {
   }
 }
 
-export function useSplitForm(props: SplitFormProps) {
+export function useSeparatePlansForm(props: SeparatePlansFormProps) {
   const { trip, initial, viewer, selfId, busy, onCancel, onSave, fromVisit } = props;
   const labels = useItineraryNames();
-  const [draft, change] = useReducer(changeSplit, props, openSplit);
-  const fill = (values: Extract<SplitChange, { type: "fill" }>["values"]) => change({ type: "fill", values });
+  const [draft, change] = useReducer(changeSeparatePlans, props, openSeparatePlans);
+  const fill = (values: Extract<SeparatePlansChange, { type: "fill" }>["values"]) =>
+    change({ type: "fill", values });
   const visit = trip.visits.find((v) => v.id === fromVisit);
   const people = [
     ...trip.travelers.map((p) => ({ ...p, name: labels.get(p.id) ?? p.name })),
@@ -76,4 +83,4 @@ export function useSplitForm(props: SplitFormProps) {
     saving,
   };
 }
-export type SplitFormState = ReturnType<typeof useSplitForm>;
+export type SeparatePlansFormState = ReturnType<typeof useSeparatePlansForm>;

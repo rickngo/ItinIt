@@ -36,7 +36,7 @@ test("plans that only touch don’t overlap, and one shared minute does", () => 
   expect(conflicts()).toEqual([true, true]);
 });
 
-test("a stay is Booked only by the hotel that was chosen, and names other dates than it was reserved for", () => {
+test("a stay is Booked only by the place to stay that was chosen, and names other dates than it was reserved for", () => {
   const dates = { checkIn: day, checkOut: "2027-04-07" };
   const option = (activityId: string) => ({ ...newRow(emptyTrip(sampleTrip)), activityId });
   const stay = {

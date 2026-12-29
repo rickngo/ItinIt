@@ -356,7 +356,7 @@ button.ag-count:hover {
 .ag-marks + :is(.ag-event-meta, .ag-activity-title) {
   padding-right: var(--mark-space, 0);
 }
-:is(.ag-event, .ag-region, .ag-split):is(:hover, :has(:focus-visible)) > .ag-resize span {
+:is(.ag-event, .ag-region, .ag-separate-plans):is(:hover, :has(:focus-visible)) > .ag-resize span {
   opacity: 1;
 }
 .ag-region:has(.ag-region-visit:hover, .ag-region-visit :focus-visible)

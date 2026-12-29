@@ -2,7 +2,7 @@
 
 import { CalendarPlus } from "lucide-react";
 import { type SavedActivity } from "@/lib/model";
-import { changeHotel, compareWith } from "@/lib/planning";
+import { changePlaceToStay, compareWith } from "@/lib/planning";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
 import { usePlacePick } from "../library/usePlacePick";
@@ -84,18 +84,18 @@ export function TimesWindow({
 
 export function StayNotesWindow({
   details,
-  hotel,
+  placeToStay,
   whole,
   ...props
 }: StayWindowProps & {
   details?: ActivityDetails;
-  hotel?: string;
+  placeToStay?: string;
   whole: boolean;
 }) {
   const draft = useStayDraft(props);
   const shared = useDetailsDraft(details);
   const { original, stay, change } = draft;
-  const notes = (from: typeof stay) => from.options.find((o) => o.activityId === hotel)?.notes;
+  const notes = (from: typeof stay) => from.options.find((o) => o.activityId === placeToStay)?.notes;
   return (
     <EditWindow label="Notes" dirty={draft.dirty} shared={shared} close={props.close} keep={draft.keep}>
       {details && (
@@ -117,7 +117,7 @@ export function StayNotesWindow({
           />
         </label>
       )}
-      {hotel && (!whole || notes(original)) && (
+      {placeToStay && (!whole || notes(original)) && (
         <label>
           Booking notes
           <textarea
@@ -125,7 +125,7 @@ export function StayNotesWindow({
             placeholder="Optional"
             value={notes(stay) ?? ""}
             onChange={(event) =>
-              change((now) => changeHotel(now, hotel, { notes: event.target.value || undefined }))
+              change((now) => changePlaceToStay(now, placeToStay, { notes: event.target.value || undefined }))
             }
           />
         </label>
@@ -135,24 +135,24 @@ export function StayNotesWindow({
 }
 
 export function CompareWindow({
-  hotels,
+  placesToStay,
   ...props
 }: StayWindowProps & {
-  hotels: SavedActivity[];
+  placesToStay: SavedActivity[];
 }) {
   const { plan, trip } = props;
   const taken = new Set(plan.stay.options.map((o) => o.activityId));
   const place = usePlacePick(
-    hotels.filter((hotel) => !taken.has(hotel.id)),
+    placesToStay.filter((placeToStay) => !taken.has(placeToStay.id)),
     {
-      label: "Hotel",
-      placeholder: "Name or saved hotel",
-      missing: "Name a hotel or choose a saved one.",
+      label: "Place to stay",
+      placeholder: "Name or saved place to stay",
+      missing: "Name a place to stay or choose a saved one.",
     },
   );
   function keep() {
     const { saved, name } = place.read();
-    const added = saved ? undefined : { ...blankItem(null, null, "hotel"), title: name };
+    const added = saved ? undefined : { ...blankItem(null, null, "stay"), title: name };
     return props.save(
       {
         stay: compareWith(plan.stay, (saved ?? added)!.id),
@@ -162,7 +162,7 @@ export function CompareWindow({
     );
   }
   return (
-    <EditWindow label="Compare hotels" dirty={place.dirty} close={props.close} keep={keep}>
+    <EditWindow label="Compare places to stay" dirty={place.dirty} close={props.close} keep={keep}>
       {place.field}
     </EditWindow>
   );

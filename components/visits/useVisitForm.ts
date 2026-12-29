@@ -1,6 +1,6 @@
 import { useId, useReducer, useState } from "react";
 import { flushSync } from "react-dom";
-import { fitsSplit, type ItemDraft, timeOverlaps, type Trip } from "@/lib/model";
+import { fitsSeparatePlans, type ItemDraft, timeOverlaps, type Trip } from "@/lib/model";
 import { clearMarks, markField } from "../ui/fields/markField";
 import { message } from "../ui/message";
 import {
@@ -25,7 +25,7 @@ export function useVisitForm(props: VisitFormProps) {
   const errorId = useId();
   const { initial, travel, trip } = base;
   const occurrence = trip.visits.find((v) => v.id === initial.id)?.time;
-  const period = occurrence && trip.splits.find((s) => timeOverlaps(s.time, occurrence));
+  const period = occurrence && trip.separatePlans.find((s) => timeOverlaps(s.time, occurrence));
 
   async function submit(fields: HTMLFormElement, save = onSave) {
     clearMarks(fields, errorId);
@@ -54,7 +54,7 @@ export function useVisitForm(props: VisitFormProps) {
       dispatch({ type: "item", values: { [key]: value } }),
     entered: () => enteredVisit(base, draft),
     severalZones: travel.changes.length > 0,
-    outside: period && !fitsSplit(period.time, occurrence),
+    outside: period && !fitsSeparatePlans(period.time, occurrence),
     error,
     errorId,
     submit,

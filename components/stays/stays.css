@@ -1,10 +1,10 @@
-.accommodation,
-.hotel-library.full {
+.stays,
+.place-to-stay-library.full {
   font-variant-numeric: tabular-nums;
 }
 .night-summary,
 .night-copy > span,
-.hotel-results button:not(.hotel-name) {
+.place-to-stay-results button:not(.place-to-stay-name) {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -56,14 +56,14 @@
 .night-segment[data-status="Booked"] .night-copy > span:has([data-mismatch="false"]) {
   color: var(--booked);
 }
-.night-segment[data-status="Needs accommodation"] {
+.night-segment[data-status="No stay yet"] {
   border-style: dashed;
   border-color: var(--field);
 }
-.night-segment[data-status="Needs accommodation"] .night-copy b {
+.night-segment[data-status="No stay yet"] .night-copy b {
   color: var(--action);
 }
-.night-segment:is(.departure, [data-status="No accommodation needed"], [data-status="In transit"]) {
+.night-segment:is(.departure, [data-status="No stay needed"], [data-status="In transit"]) {
   background: var(--canvas);
 }
 .night-cells {
@@ -144,7 +144,7 @@
   font: 550 0.8125rem/1.3 var(--sans);
 }
 .night-copy svg,
-.hotel-results svg {
+.place-to-stay-results svg {
   flex: none;
 }
 .stay-rows {
@@ -177,30 +177,30 @@
   right: 0;
 }
 
-.hotel-library.full {
+.place-to-stay-library.full {
   container-type: inline-size;
 }
-.hotel-library.full .shelf-heading h2 {
+.place-to-stay-library.full .shelf-heading h2 {
   font-size: 1.25rem;
 }
 @media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
-  .hotel-compare + .view-tools {
+  .place-to-stay-compare + .view-tools {
     margin-left: 0;
   }
 }
-.hotel-compare {
+.place-to-stay-compare {
   margin-left: auto;
 }
-.hotel-compare[aria-pressed="true"] {
+.place-to-stay-compare[aria-pressed="true"] {
   background: var(--selected);
 }
-.hotel-results {
-  --hotel-grid: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 3fr) 98px;
+.place-to-stay-results {
+  --place-to-stay-grid: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 3fr) 98px;
   font-size: 0.8125rem;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.hotel-results button {
+.place-to-stay-results button {
   border: 0;
   background: transparent;
   color: var(--action);
@@ -209,45 +209,45 @@
   padding: 4px 6px;
   text-align: left;
 }
-.hotel-results button:enabled:hover {
+.place-to-stay-results button:enabled:hover {
   background: var(--selected);
 }
-.hotel-labels,
-.hotel-row,
-.hotel-reservations > div {
+.place-to-stay-labels,
+.place-to-stay-row,
+.place-to-stay-reservations > div {
   display: grid;
   align-items: center;
-  grid-template-columns: var(--hotel-grid);
+  grid-template-columns: var(--place-to-stay-grid);
 }
-.hotel-labels {
+.place-to-stay-labels {
   background: color-mix(in srgb, var(--canvas) 65%, var(--paper));
   font: 650 0.75rem/1.2 var(--sans);
   min-height: 34px;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) repeat(3, minmax(0, 1fr)) 98px;
 }
-.hotel-labels span:first-child {
+.place-to-stay-labels span:first-child {
   padding-left: 35px;
 }
-.hotel-labels span:last-child {
+.place-to-stay-labels span:last-child {
   text-align: right;
 }
-.hotel-results .hotel-region {
+.place-to-stay-results .place-to-stay-region {
   width: 100%;
   background: color-mix(in srgb, var(--selected) 65%, var(--paper));
   padding-left: 12px;
 }
-.hotel-region span {
+.place-to-stay-region span {
   font-weight: 450;
   color: var(--muted);
 }
-.hotel-row {
+.place-to-stay-row {
   min-height: 49px;
   border-bottom: 1px solid var(--line);
 }
-.hotel-row[data-selected="true"] {
+.place-to-stay-row[data-selected="true"] {
   background: var(--selected);
 }
-.hotel-results .hotel-name {
+.place-to-stay-results .place-to-stay-name {
   display: flex;
   gap: 7px;
   align-items: center;
@@ -255,102 +255,102 @@
   color: var(--ink);
   padding: 8px 6px 8px 12px;
 }
-.hotel-name svg {
+.place-to-stay-name svg {
   flex: none;
   color: var(--muted);
 }
-.hotel-name .compare-check {
+.place-to-stay-name .compare-check {
   color: var(--action);
 }
-.hotel-area {
+.place-to-stay-area {
   color: var(--ink);
   padding-right: 8px;
 }
-.hotel-results .area-prompt {
+.place-to-stay-results .area-prompt {
   min-height: 36px;
   margin-left: -6px;
   color: var(--muted);
   font-weight: inherit;
 }
-.hotel-reservations > div {
+.place-to-stay-reservations > div {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 4px 0;
 }
-.hotel-reservations > div + div {
+.place-to-stay-reservations > div + div {
   border-top: 1px solid var(--line);
 }
-.hotel-reservations > div > span:last-child {
+.place-to-stay-reservations > div > span:last-child {
   text-align: right;
   font-weight: 650;
   color: var(--ink);
 }
-.hotel-reservations small {
+.place-to-stay-reservations small {
   display: block;
   color: var(--muted);
   font-weight: 450;
   font-size: 0.75rem;
 }
-.hotel-results .hotel-reservations button {
+.place-to-stay-results .place-to-stay-reservations button {
   justify-self: start;
   gap: 4px;
   padding-left: 0;
 }
-.hotel-reservations button:has([data-mismatch="false"]) {
+.place-to-stay-reservations button:has([data-mismatch="false"]) {
   color: var(--booked);
 }
-.hotel-add {
+.place-to-stay-add {
   justify-self: end;
 }
-.hotel-results[data-cards="true"] .hotel-group {
+.place-to-stay-results[data-cards="true"] .place-to-stay-group {
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(auto-fill, minmax(min(315px, 100%), 1fr));
   padding-block: 10px;
 }
-.hotel-results[data-cards="true"] .hotel-row {
+.place-to-stay-results[data-cards="true"] .place-to-stay-row {
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-.hotel-results[data-cards="true"] .hotel-labels {
+.place-to-stay-results[data-cards="true"] .place-to-stay-labels {
   display: none;
 }
-.hotel-item {
+.place-to-stay-item {
   container-type: inline-size;
 }
 @container (max-width: 760px) {
-  .hotel-labels {
+  .place-to-stay-labels {
     display: none;
   }
-  .hotel-row {
+  .place-to-stay-row {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 6px;
   }
-  .hotel-row .hotel-name {
+  .place-to-stay-row .place-to-stay-name {
     padding: 4px 0;
   }
-  .hotel-area {
+  .place-to-stay-area {
     grid-column: 1;
     padding-left: 23px;
   }
-  .hotel-add {
+  .place-to-stay-add {
     grid-area: 1 / 2;
   }
-  .hotel-reservations {
+  .place-to-stay-reservations {
     grid-column: 1 / -1;
   }
-  .hotel-reservations > div {
+  .place-to-stay-reservations > div {
     grid-template-columns: 1fr auto;
     gap: 4px;
     padding: 6px;
   }
-  .hotel-reservations > div > span:nth-child(2) {
+  .place-to-stay-reservations > div > span:nth-child(2) {
     grid-row: 2;
   }
-  .hotel-reservations > div > span:last-child {
+  .place-to-stay-reservations > div > span:last-child {
     grid-area: 1 / 2 / span 2;
     max-width: 145px;
   }
-  .hotel-rate::after {
+  .place-to-stay-rate::after {
     content: " / night";
     font-weight: 400;
   }

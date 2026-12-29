@@ -1,9 +1,9 @@
 import { type SavedActivity, staysFor, type Trip } from "@/lib/model";
 import { compare } from "./activityRows";
-import { staysAt } from "./hotelRows";
+import { staysAt } from "./placeToStayRows";
 import type { LibraryRow } from "./SidebarRow";
 
-/** Saved activities and hotels by what is planned with them. */
+/** Saved activities and places to stay by what is planned with them. */
 export function sidebarLists({
   trip,
   items,

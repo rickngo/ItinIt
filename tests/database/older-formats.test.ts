@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
 import {
+  addDays,
+  collections,
   decodeTrip,
-  type JourneyLeg,
+  type Leg,
   makeRange,
   modeOf,
   newId,
@@ -13,11 +15,12 @@ import {
 } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, uid } from "../cloudFixture";
+import { everyDetail } from "../everyDetail";
 import { apart, copyTrip } from "../trips";
 
 const byId = <T extends { id: string }>(rows: T[]) => rows.toSorted((a, b) => (a.id < b.id ? -1 : 1));
 
-const modeId = (leg: JourneyLeg) => leg.modeId ?? "mode-" + leg.type;
+const modeId = (leg: Leg) => leg.modeId ?? "mode-" + leg.type;
 
 function rideVisit(trip: Trip, { id, ...leg }: ReturnType<typeof timedLegs>[number]) {
   const { ticketTime, ...booking } = leg.booking ?? {};
@@ -34,7 +37,7 @@ function rideVisit(trip: Trip, { id, ...leg }: ReturnType<typeof timedLegs>[numb
   };
 }
 
-function plainLeg(leg: JourneyLeg) {
+function plainLeg(leg: Leg) {
   const { type: _type, modeId: _mode, time: _time, pending, route, notes, booking, ...more } = leg;
   const activityId = modeId(leg);
   if (!pending) return more;
@@ -44,19 +47,38 @@ function plainLeg(leg: JourneyLeg) {
   };
 }
 
+const oldStatus = {
+  "No stay yet": "Needs accommodation",
+  "No stay needed": "No accommodation needed",
+  "In transit": "In transit",
+};
+
+/** A trip as format 3 saved it, with the words from before "stay", "transport" and "separate plans". */
+function thirdFormat({ transport, separatePlans, ...trip }: Trip) {
+  return {
+    ...trip,
+    schemaVersion: 3,
+    journeys: transport,
+    splits: separatePlans,
+    activities: trip.activities.map((a) => ({ ...a, kind: a.kind === "stay" ? "hotel" : a.kind })),
+    nightOverrides: trip.nightOverrides.map((n) => ({ ...n, status: oldStatus[n.status] })),
+  };
+}
+
 /** A trip as format 2 saved it: plans listed their visits, a ride was a visit to an activity such as
  * "Train", and an undecided stay named its first option. */
 function secondFormat(trip: Trip) {
   const regions = regionNames(trip).map((name) => ({ ...newRow(trip, "region-" + name), name }));
-  const legs = trip.journeys.flatMap((j) => j.legs);
+  const third = thirdFormat(trip);
+  const legs = trip.transport.flatMap((j) => j.legs);
   const modes = new Map(legs.map((leg) => [modeId(leg), modeOf(trip, leg)]));
   return {
-    ...trip,
+    ...third,
     schemaVersion: 2,
     regions,
     modes: undefined,
     activities: [
-      ...trip.activities.map(({ region, ...a }) => ({
+      ...third.activities.map(({ region, ...a }) => ({
         ...a,
         regionId: region ? "region-" + region : null,
       })),
@@ -75,8 +97,8 @@ function secondFormat(trip: Trip) {
       ...(!primaryActivityId && { comparing: true }),
       activityId: primaryActivityId ?? options[0]!.activityId,
     })),
-    journeys: trip.journeys.map((j) => ({ ...j, legs: j.legs.map(plainLeg) })),
-    splits: trip.splits.map((s) => ({
+    journeys: third.journeys.map((j) => ({ ...j, legs: j.legs.map(plainLeg) })),
+    splits: third.splits.map((s) => ({
       ...s,
       paths: s.paths.map((p) => ({
         ...p,
@@ -137,7 +159,7 @@ async function carryOver(migration: string, saved: object) {
   return { db, read, ...opened! };
 }
 
-test("a trip in the first format keeps its plans, and its rides become journeys", async () => {
+test("a trip in the first format keeps its plans, and its rides become transport", async () => {
   const trip = copyTrip(sampleTrip);
   trip.activities[0]!.subcategory = "Sightseeing";
   const { db, read, revision, access } = await carryOver("_flat_functions", firstFormat(trip));
@@ -145,7 +167,7 @@ test("a trip in the first format keeps its plans, and its rides become journeys"
   expect(access.selfId).toBe("member-" + uid(1));
   const rides = timedLegs(trip);
   expect(read.modes).toEqual([]);
-  expect(read.journeys).toHaveLength(rides.length);
+  expect(read.transport).toHaveLength(rides.length);
   expect(byId(timedLegs(read))).toEqual(
     byId(
       rides.map(({ id, time }, i) => ({
@@ -159,7 +181,7 @@ test("a trip in the first format keeps its plans, and its rides become journeys"
   await db.close();
 });
 
-test("a trip in format 2 keeps its separate plans, regions, transport and hotels", async () => {
+test("a trip in format 2 keeps its separate plans, regions, transport and stays", async () => {
   const day = "2027-04-07";
   const trip = copyTrip(apart);
   const zone = trip.timeZone;
@@ -169,7 +191,7 @@ test("a trip in format 2 keeps its separate plans, regions, transport and hotels
   const pending = { date: day, arrivalDate: day, departureZone: zone, arrivalZone: zone };
   const booking = { reference: "TICKET" };
   trip.modes = [boat];
-  trip.journeys.push(
+  trip.transport.push(
     {
       ...newRow(trip),
       legs: [
@@ -199,7 +221,7 @@ test("a trip in format 2 keeps its separate plans, regions, transport and hotels
     },
   );
   const [stay] = trip.stays;
-  const other = { ...trip.activities.find((a) => a.kind === "hotel")!, ...newRow(trip), name: "Other hotel" };
+  const other = { ...trip.activities.find((a) => a.kind === "stay")!, ...newRow(trip), name: "Other inn" };
   trip.activities.push(other);
   stay!.options.push({ activityId: other.id, notes: "Closer to the river" });
   stay!.primaryActivityId = null;
@@ -211,10 +233,41 @@ test("a trip in format 2 keeps its separate plans, regions, transport and hotels
   const { db, read } = await carryOver("_trip_tables", saved);
   for (const list of ["activities", "modes", "visits", "dayIdeas", "stays"] as const)
     expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(before[list]));
-  expect(read.journeys).toEqual(before.journeys);
-  expect(read.splits.map((s) => s.paths.map((p) => p.id))).toEqual(
-    before.splits.map((s) => s.paths.map((p) => p.id)),
+  expect(read.transport).toEqual(before.transport);
+  expect(read.separatePlans.map((s) => s.paths.map((p) => p.id))).toEqual(
+    before.separatePlans.map((s) => s.paths.map((p) => p.id)),
   );
   await expect(db.rpc(1, "save_trip", { ...saved, id: newId() }, null)).rejects.toThrow(/Reload the page/);
+  await db.close();
+});
+
+function withEveryNight() {
+  const trip = everyDetail("member-" + uid(1));
+  trip.nightOverrides = (["No stay yet", "No stay needed", "In transit"] as const).map((status, i) => ({
+    ...newRow(trip, "night-" + i),
+    ...{ day: addDays(trip.startDate, i), status },
+  }));
+  return decodeTrip(trip);
+}
+
+test("a trip saved in format 3 opens in today’s words", async () => {
+  const trip = withEveryNight();
+  const { db, read } = await carryOver("_one_word_per_thing", thirdFormat(trip));
+  for (const list of collections)
+    expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
+  await db.close();
+});
+
+test("an app that still uses format 3 opens and saves trips in its own words", async () => {
+  const db = await database();
+  const trip = withEveryNight();
+  const old = thirdFormat(trip);
+  const saved = await db.rpc(1, "save_trip", old, null);
+  expect(saved.trip).toEqual(old);
+  expect((await db.rpc(1, "load_trip", trip.id, 3))!.trip).toEqual(old);
+  expect((await db.rpc(1, "load_trips", null, null, null, 3))[0]!.trip).toEqual(old);
+  expect((await db.rpc(1, "load_trip", trip.id))!.trip).toEqual(trip);
+  const renamed = await db.rpc(1, "save_trip", { ...old, title: "Renamed" }, saved.revision);
+  expect(renamed.trip).toEqual({ ...old, title: "Renamed" });
   await db.close();
 });

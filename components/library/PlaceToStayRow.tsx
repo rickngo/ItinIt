@@ -1,10 +1,10 @@
 import { CalendarDays, ChevronRight, GripVertical, Square, SquareCheck } from "lucide-react";
-import { dateRange, quoteAmounts, sameDates } from "@/lib/accommodation";
+import { dateRange, quoteAmounts, sameDates } from "@/lib/stays";
 import { areaLabel, differentStayDates, formatDate, type SavedActivity } from "@/lib/model";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
-import { type HotelRow, type Reservation, reservations } from "./hotelRows";
+import { type PlaceToStayRow, type Reservation, reservations } from "./placeToStayRows";
 
 function ReservationLine({
   stay,
@@ -12,17 +12,19 @@ function ReservationLine({
   status,
   deadline,
   quote,
-  hotel,
+  placeToStay,
   dated,
   disabled,
   open,
-}: Reservation & { hotel: SavedActivity; dated: boolean; disabled: boolean; open: () => void }) {
-  const mismatch = !!differentStayDates(stay, hotel.id);
+}: Reservation & { placeToStay: SavedActivity; dated: boolean; disabled: boolean; open: () => void }) {
+  const mismatch = !!differentStayDates(stay, placeToStay.id);
   return (
     <div>
       <button
         disabled={disabled}
-        aria-label={"Open " + hotel.name + " stay starting " + formatDate(stay.checkIn) + " · " + status}
+        aria-label={
+          "Open " + placeToStay.name + " stay starting " + formatDate(stay.checkIn) + " · " + status
+        }
         onClick={open}
       >
         {booked ? <BookingMark mismatch={mismatch} /> : status === "Planned" && <CalendarDays size={16} />}
@@ -37,7 +39,7 @@ function ReservationLine({
       <span>
         {quote ? (
           <>
-            <span className="hotel-rate">{quoteAmounts(quote, quote.dates).nightly}</span>
+            <span className="place-to-stay-rate">{quoteAmounts(quote, quote.dates).nightly}</span>
             {!sameDates(quote.dates, stay) && (
               <small className="booking-warning">Review · {dateRange(quote.dates)}</small>
             )}
@@ -53,7 +55,7 @@ function ReservationLine({
   );
 }
 
-export function HotelLine({
+export function PlaceToStayLine({
   row,
   grouped,
   selected,
@@ -66,7 +68,7 @@ export function HotelLine({
   add,
   open,
 }: {
-  row: HotelRow;
+  row: PlaceToStayRow;
   grouped: boolean;
   selected: boolean;
   comparing: boolean;
@@ -84,10 +86,10 @@ export function HotelLine({
   const location = areaLabel(grouped ? "" : regionName, a.subRegion);
   const missing = missingArea(regionName, a.subRegion);
   return (
-    <div className="hotel-item">
-      <div className="hotel-row" data-selected={comparing ? checked : selected}>
+    <div className="place-to-stay-item">
+      <div className="place-to-stay-row" data-selected={comparing ? checked : selected}>
         <button
-          className="idea-card hotel-name"
+          className="idea-card place-to-stay-name"
           draggable={!disabled && !comparing}
           disabled={disabled}
           aria-pressed={comparing ? checked : undefined}
@@ -102,7 +104,7 @@ export function HotelLine({
           )}
           {a.name}
         </button>
-        <span className="hotel-area">
+        <span className="place-to-stay-area">
           {location}
           {location && missing && " · "}
           {missing && (
@@ -116,7 +118,7 @@ export function HotelLine({
             </button>
           )}
         </span>
-        <div className="hotel-reservations">
+        <div className="place-to-stay-reservations">
           {!stays.length && (
             <div>
               <span>Saved</span>
@@ -128,7 +130,7 @@ export function HotelLine({
             <ReservationLine
               key={each.stay.id}
               {...each}
-              hotel={a}
+              placeToStay={a}
               dated={stays.length > 1}
               disabled={disabled}
               open={() => open(each.stay.id, a.id)}
@@ -136,7 +138,7 @@ export function HotelLine({
           ))}
         </div>
         <button
-          className="hotel-add"
+          className="place-to-stay-add"
           disabled={disabled}
           aria-label={"Add stay at " + a.name}
           onClick={() => add(a.id)}

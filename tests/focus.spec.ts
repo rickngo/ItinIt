@@ -20,10 +20,10 @@ test("closing a panel gives the focus back without waiting for a frame", async (
   await expect(visit).toBeFocused();
 
   await tab(page, "Transport").click();
-  const journey = page.locator(".journeys.full [data-journey]").first();
-  await journey.press("Enter");
+  const transport = page.locator(".transport-list.full [data-transport]").first();
+  await transport.press("Enter");
   await button(page, "Close panel").press("Enter");
-  await expect(journey).toBeFocused();
+  await expect(transport).toBeFocused();
 
   await tab(page, "Stays").click();
   const night = page.locator('[data-night="2027-04-07"] button').first();

@@ -1,9 +1,9 @@
 "use client";
 
-import { coverage } from "@/lib/accommodation";
+import { coverage } from "@/lib/stays";
 import { saveStay } from "@/lib/planning";
 import { ActivityList } from "../library/ActivityList";
-import { HotelList } from "../library/HotelList";
+import { PlacesToStay } from "../library/PlacesToStay";
 import { Stays } from "../stays/Stays";
 import { TransportList } from "../transport/Transport";
 import { ProfileSwitch } from "./header/ProfileSwitch";
@@ -53,7 +53,7 @@ function StaysPage({
         }}
         onAdd={openers.addStay}
       />
-      <HotelList
+      <PlacesToStay
         key={travelerId}
         trip={trip}
         travelerId={travelerId}
@@ -61,13 +61,13 @@ function StaysPage({
         memory={memory}
         open={actions.selected}
         disabled={saves.busy}
-        create={openers.addHotel}
+        create={openers.addPlaceToStay}
         onEdit={openers.edit}
         onFill={actions.fill}
         onAdd={(id) => openers.addStay(workingDay, id)}
-        onOpen={(id, hotel) => panels.switchTo({ kind: "stay", id, hotel })}
+        onOpen={(id, placeToStay) => panels.switchTo({ kind: "stay", id, placeToStay })}
         onCompare={(ids) => {
-          const open = coverage(trip, travelerId).find((n) => n.status === "Needs accommodation");
+          const open = coverage(trip, travelerId).find((n) => n.status === "No stay yet");
           openers.compareStays(open?.day ?? workingDay, ids);
         }}
       />
@@ -82,7 +82,7 @@ export function SectionPage(props: Props) {
   switch (page.tab) {
     case "agenda":
       return null;
-    case "hotel":
+    case "stay":
       return <StaysPage {...props} />;
     case "activity":
       return (
@@ -107,9 +107,9 @@ export function SectionPage(props: Props) {
           colors={colors}
           disabled={saves.busy}
           profiles={<ProfileSwitch view={view} page={page} agenda={agenda} />}
-          selected={panels.journey?.id}
-          onAdd={() => openers.addJourney()}
-          onOpen={(journey) => openers.openJourney(journey)}
+          selected={panels.transport?.id}
+          onAdd={() => openers.addTransport()}
+          onOpen={(transport) => openers.openTransport(transport)}
         />
       );
   }

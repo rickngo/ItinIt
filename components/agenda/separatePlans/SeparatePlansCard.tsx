@@ -3,25 +3,31 @@
 import { type CSSProperties, useRef } from "react";
 import { OtherPlans } from "./OtherPlans";
 import { ResizeHandle } from "../cards/ResizeHandle";
-import { CloseSplit, periodLabel, planNames, shownHours, SplitMark } from "./SplitParts";
-import { SplitSwitch } from "./SplitSwitch";
-import { type SplitSpan, splitEdge } from "../agendaLayout";
+import {
+  CloseSeparatePlans,
+  periodLabel,
+  planNames,
+  shownHours,
+  SeparatePlansMark,
+} from "./SeparatePlansParts";
+import { SeparatePlansSwitch } from "./SeparatePlansSwitch";
+import { type SeparatePlansSpan, separatePlansEdge } from "../agendaLayout";
 import { panelCover } from "../scrolling/agendaViewport";
 import type { AgendaState } from "../useAgenda";
 import { useLiftScroll } from "../dragging/useLiftScroll";
-import { type OpenSplit, showsOpen } from "./useSeparatePlans";
+import { type OpenSeparatePlans, showsOpen } from "./useSeparatePlans";
 import { useEscape, useListener } from "../../ui/hooks/useListener";
 
-const narrowestPlan = 130 + splitEdge;
+const narrowestPlan = 130 + separatePlansEdge;
 
-function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" | "width"> {
+function findRoom(column: HTMLElement, others: number): Pick<OpenSeparatePlans, "side" | "width"> {
   const box = column.closest<HTMLElement>(".ag-scroll")!;
   const day = column.getBoundingClientRect();
   const view = box.getBoundingClientRect();
   const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
   const right = view.left + box.clientWidth - panelCover(box) - day.right;
   const left = day.left - view.left - gutter;
-  const wanted = others * Math.max(narrowestPlan, Math.min(240 + splitEdge, day.width));
+  const wanted = others * Math.max(narrowestPlan, Math.min(240 + separatePlansEdge, day.width));
   if (right >= wanted) return { side: "right", width: wanted };
   if (left >= wanted) return { side: "left", width: wanted };
   const most = Math.max(left, right);
@@ -30,38 +36,46 @@ function findRoom(column: HTMLElement, others: number): Pick<OpenSplit, "side" |
   return { side: "switch", width: 0 };
 }
 
-export function SplitCard({
+export function SeparatePlansCard({
   agenda,
   span,
   aimed,
   topMinute,
 }: {
   agenda: AgendaState;
-  span: SplitSpan;
+  span: SeparatePlansSpan;
   aimed: boolean;
   topMinute: number;
 }) {
-  const { from, hourHeight, onEditSplit, onPublicGroup, onResizeSplit, opened, openSplit } = agenda;
+  const {
+    from,
+    hourHeight,
+    onEditSeparatePlans,
+    onPublicGroup,
+    onResizeSeparatePlans,
+    opened,
+    openSeparatePlans,
+  } = agenda;
   const { canResize, dragProps, held, lifted } = agenda;
   const { overview, pick, readOnly, selecting, settings, shownPath, showPath } = agenda;
-  const { split, start, day, last } = span;
+  const { separatePlans, start, day, last } = span;
   const card = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLDivElement>(null);
   const open = showsOpen(opened, span);
   const { start: top, end } = shownHours(agenda, span);
   const height = ((end - top) / 60) * hourHeight;
-  const drag = span.offset ? {} : dragProps(split);
-  const resizes = canResize && !!onResizeSplit;
-  const names = overview ? "Everyone" : planNames(agenda, shownPath(split));
+  const drag = span.offset ? {} : dragProps(separatePlans);
+  const resizes = canResize && !!onResizeSeparatePlans;
+  const names = overview ? "Everyone" : planNames(agenda, shownPath(separatePlans));
   const period = periodLabel(agenda, span);
   const label = `Separate plans for ${names} · ${period}`;
-  const canEdit = !readOnly && !!onEditSplit;
+  const canEdit = !readOnly && !!onEditSeparatePlans;
   useLiftScroll(header, edge, open);
 
   function close(focus: boolean) {
-    openSplit(undefined);
-    if (!onPublicGroup) showPath(split);
+    openSeparatePlans(undefined);
+    if (!onPublicGroup) showPath(separatePlans);
     if (focus) edge.current?.focus({ preventScroll: true });
   }
   useEscape(() => close(true), open);
@@ -86,60 +100,60 @@ export function SplitCard({
     const place =
       settings.phone || onPublicGroup
         ? ({ side: "switch", width: 0 } as const)
-        : findRoom(column, split.paths.length - 1);
-    openSplit({ id: split.id, day, ...place });
+        : findRoom(column, separatePlans.paths.length - 1);
+    openSeparatePlans({ id: separatePlans.id, day, ...place });
   }
 
   const initialsThatFit = Math.floor((height - 24) / 21);
-  const mark = <SplitMark agenda={agenda} span={span} initialsThatFit={initialsThatFit} />;
+  const mark = <SeparatePlansMark agenda={agenda} span={span} initialsThatFit={initialsThatFit} />;
   const side = open ? opened!.side : undefined;
   return (
     <div
       ref={card}
-      className="ag-split"
-      data-ag-entry={split.id}
+      className="ag-separate-plans"
+      data-ag-entry={separatePlans.id}
       data-minute={start}
       data-side={side}
       data-aimed={aimed}
-      data-held={held === split.id}
-      data-lifted={lifted === split.id}
+      data-held={held === separatePlans.id}
+      data-lifted={lifted === separatePlans.id}
       style={
         {
           top: (top / 60 - from) * hourHeight,
           height,
           "--rise": ((start - topMinute) / 60) * hourHeight + "px",
-          "--share": 100 / split.paths.length + "%",
+          "--share": 100 / separatePlans.paths.length + "%",
           "--others": (open ? opened!.width : 0) + "px",
         } as CSSProperties
       }
     >
-      <div className="ag-split-frame" aria-hidden="true" />
+      <div className="ag-separate-plans-frame" aria-hidden="true" />
       {overview ? (
-        <div className="ag-split-edge" data-hint="Separate plans">
+        <div className="ag-separate-plans-edge" data-hint="Separate plans">
           {mark}
         </div>
       ) : (
         <button
           ref={edge}
           type="button"
-          className="ag-split-edge"
+          className="ag-separate-plans-edge"
           aria-label={label}
           data-hint={names}
           aria-expanded={selecting ? undefined : open}
           {...drag}
-          {...pick(split.id)}
+          {...pick(separatePlans.id)}
           onClick={toggle}
         >
           {mark}
         </button>
       )}
       {open && (
-        <div className="ag-split-header" ref={header}>
+        <div className="ag-separate-plans-header" ref={header}>
           {side === "switch" ? (
-            <SplitSwitch
+            <SeparatePlansSwitch
               agenda={agenda}
               span={span}
-              onEdit={canEdit ? () => onEditSplit!(split.id) : undefined}
+              onEdit={canEdit ? () => onEditSeparatePlans!(separatePlans.id) : undefined}
               onClose={() => close(true)}
             />
           ) : canEdit ? (
@@ -147,22 +161,22 @@ export function SplitCard({
               type="button"
               aria-label="Edit separate plans"
               data-hint="Edit separate plans"
-              onClick={() => onEditSplit!(split.id)}
+              onClick={() => onEditSeparatePlans!(separatePlans.id)}
             >
               {period}
             </button>
           ) : (
             <div>{period}</div>
           )}
-          {side === "left" && <CloseSplit onClose={() => close(true)} />}
+          {side === "left" && <CloseSeparatePlans onClose={() => close(true)} />}
         </div>
       )}
       {open && side !== "switch" && (
         <OtherPlans agenda={agenda} span={span} topMinute={topMinute} initialsThatFit={initialsThatFit}>
-          {side !== "left" && <CloseSplit onClose={() => close(true)} />}
+          {side !== "left" && <CloseSeparatePlans onClose={() => close(true)} />}
         </OtherPlans>
       )}
-      {resizes && held === split.id && !span.offset && (
+      {resizes && held === separatePlans.id && !span.offset && (
         <ResizeHandle agenda={agenda} span={span} edge="start" />
       )}
       {resizes && last && <ResizeHandle agenda={agenda} span={span} />}

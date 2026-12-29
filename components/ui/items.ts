@@ -10,7 +10,7 @@ import {
 export const categoryNames: Record<Category, string> = {
   activity: "Activity",
   food: "Food & drink",
-  hotel: "Stay",
+  stay: "Stay",
   transport: "Transport",
 };
 
@@ -37,7 +37,7 @@ export function blankItem(date: string | null, time: string | null, category: Ca
     date,
     time,
     endTime: time ? defaultEnd(time) : null,
-    endDate: category === "hotel" && date ? addDays(date, 1) : null,
+    endDate: category === "stay" && date ? addDays(date, 1) : null,
     location: "",
     notes: "",
     url: "",

@@ -1,6 +1,6 @@
 export {
   newId,
-  leadHotel,
+  leadPlaceToStay,
   stayStatus,
   differentStayDates,
   staysFor,
@@ -26,20 +26,20 @@ export {
   DEFAULT_VISIT_DURATION,
   MAX_SUGGESTED_DURATION,
   type Place,
-  type Journey,
+  type Transport,
   type Mode,
   type SavedMode,
   rideTypes,
-  type JourneyLeg,
+  type Leg,
   type Option,
   type StayOption,
   type NightOverride,
-  type Split,
+  type SeparatePlans,
   type Path,
   type Traveler,
   type SavedActivity,
   type TimedVisit,
-  type HotelStay,
+  type Stay,
   type TimeRange,
   type Trip,
   collections,
@@ -70,8 +70,8 @@ export {
   ticketEndpoint,
   shiftRange,
   timeOverlaps,
-  fitsSplit,
-  staysInSplit,
+  fitsSeparatePlans,
+  staysInSeparatePlans,
 } from "./time";
 export {
   applyTravelClock,
@@ -86,7 +86,7 @@ export {
   clocksDiffer,
 } from "./clock";
 export {
-  journeysFor,
+  transportFor,
   modeOf,
   pendingArrival,
   type TimedLeg,
@@ -95,7 +95,7 @@ export {
   timedPlans,
   transportLeg,
   usualModes,
-} from "./journeys";
+} from "./transport";
 export {
   activityVisit,
   areaLabel,
@@ -109,7 +109,13 @@ export {
   isTimed,
   itemTitle,
 } from "./items";
-export { checkRecords, type RecordRow, RecordError, SplitWindowError, validateTrip } from "./validate";
+export {
+  checkRecords,
+  type RecordRow,
+  RecordError,
+  SeparatePlansWindowError,
+  validateTrip,
+} from "./validate";
 export { decodeTrip, onItsClock, type SharedPlan, decodeSharedTrip } from "./decode";
 export {
   addDays,

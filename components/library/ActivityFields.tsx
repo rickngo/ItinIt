@@ -36,8 +36,8 @@ export function ActivityField({
       ? "Name"
       : field === "duration"
         ? labels.duration + " (min)"
-        : field === "activityNotes" && activity.kind === "hotel"
-          ? "Hotel notes"
+        : field === "activityNotes" && activity.kind === "stay"
+          ? "Notes about the place"
           : labels[field];
   const invalid = edits.draft(activity.id)?.invalid === field;
   const problem = {
@@ -71,7 +71,7 @@ export function ActivityField({
       edits.change(activity, field, e.target.value),
   };
   const options =
-    subcategories[values.category === "hotel" ? "hotel" : values.category === "food" ? "food" : "activity"];
+    subcategories[values.category === "stay" ? "stay" : values.category === "food" ? "food" : "activity"];
   const control =
     field === "category" ? (
       <select {...props}>

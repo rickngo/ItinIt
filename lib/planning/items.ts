@@ -1,10 +1,10 @@
-import { defaultGuests } from "../accommodation";
+import { defaultGuests } from "../stays";
 import {
   activityVisit,
   addDays,
   agendaItems,
   clockFields,
-  fitsSplit,
+  fitsSeparatePlans,
   inZone,
   type ItemDraft,
   makeRange,
@@ -50,16 +50,21 @@ function activityOf(t: Trip, draft: ItemDraft): SavedActivity {
   return added;
 }
 
-function addStay(t: Trip, draft: ItemDraft & { date: string }, hotel: SavedActivity, travelerId?: string) {
+function addStay(
+  t: Trip,
+  draft: ItemDraft & { date: string },
+  placeToStay: SavedActivity,
+  travelerId?: string,
+) {
   return saveStay(t, {
     ...newRow(t),
-    travelerIds: defaultGuests(t, travelerId, draft.date, hotel.policyIn),
-    options: [{ activityId: hotel.id }],
-    primaryActivityId: hotel.id,
+    travelerIds: defaultGuests(t, travelerId, draft.date, placeToStay.policyIn),
+    options: [{ activityId: placeToStay.id }],
+    primaryActivityId: placeToStay.id,
     checkIn: draft.date,
     checkOut: draft.endDate || addDays(draft.date, 1),
     notes: draft.notes,
-    bookings: draft.booked ? [{ activityId: hotel.id, reference: draft.bookingReference }] : [],
+    bookings: draft.booked ? [{ activityId: placeToStay.id, reference: draft.bookingReference }] : [],
   });
 }
 
@@ -187,8 +192,8 @@ function addVisit(
   t.visits.push(visit);
   setVisitPath(t, visit, draft.pathId === undefined ? pathBefore : draft.pathId);
   if (before.visit || !travelerId || draft.pathId !== undefined) return;
-  const split = t.splits.find((s) => fitsSplit(s.time, time));
-  if (split && activityVisit(visit)) setVisitPath(t, visit, pathFor(split, travelerId)?.id);
+  const separatePlans = t.separatePlans.find((s) => fitsSeparatePlans(s.time, time));
+  if (separatePlans && activityVisit(visit)) setVisitPath(t, visit, pathFor(separatePlans, travelerId)?.id);
 }
 
 export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Trip {
@@ -204,7 +209,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
   const id = original?.id ?? newId();
   if (before.visit?.holds && !draft.holds) emptyParent(t, id, before.visit.time, draft.inside);
   if (original) removePlacement(t, id);
-  if (draft.date && draft.category === "hotel")
+  if (draft.date && draft.category === "stay")
     return addStay(t, { ...draft, date: draft.date }, source, travelerId);
   if (isTimedDraft(draft)) addVisit(t, id, draft, source, before, travelerId);
   else if (draft.date) addIdea(t, id, { ...draft, date: draft.date }, source.id);

@@ -1,14 +1,21 @@
 import { expect, test } from "vitest";
 import { editQuestions } from "../../lib/editQuestions";
-import { agendaItems, makeRange, newRow, SplitWindowError, validateTrip, type Trip } from "../../lib/model";
+import {
+  agendaItems,
+  makeRange,
+  newRow,
+  SeparatePlansWindowError,
+  validateTrip,
+  type Trip,
+} from "../../lib/model";
 import {
   addTravelers,
   applyItem,
   changeAttendance,
   moveEntry,
-  moveSplit,
+  moveSeparatePlans,
   planSeparately,
-  resizeSplit,
+  resizeSeparatePlans,
   shareOutside,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
@@ -89,11 +96,11 @@ test("moving a booked visit compares the reservation with the new plan", () => {
 });
 
 test("moving separate plans counts the visits they carry, and changing an edge asks nothing", () => {
-  const [{ id }] = apart.splits;
-  expect(editQuestions(apart, moveSplit(apart, id, "2027-04-06", "10:15"))).toMatchObject([
-    { kind: "split", count: 1 },
+  const [{ id }] = apart.separatePlans;
+  expect(editQuestions(apart, moveSeparatePlans(apart, id, "2027-04-06", "10:15"))).toMatchObject([
+    { kind: "separatePlans", count: 1 },
   ]);
-  expect(editQuestions(apart, resizeSplit(apart, id, "09:45", "start"))).toEqual([]);
+  expect(editQuestions(apart, resizeSeparatePlans(apart, id, "09:45", "start"))).toEqual([]);
 });
 
 test("moving a parent activity counts the visits it carries, with their bookings", () => {
@@ -126,11 +133,11 @@ test("an overlap is asked about once, after the booking", () => {
 
 test("a visit that a traveler joins can overlap without moving", () => {
   const base = separateTrip();
-  const [split] = base.splits;
+  const [separatePlans] = base.separatePlans;
   const visits = agendaItems(base).filter((item) => item.title === "Kiyomizu-dera");
   expect(visits).toHaveLength(2);
   const [joined] = visits.filter((item) => item.kind === "visit" && item.attendeeIds.includes("Emi"));
-  const next = changeAttendance(base, split.id, joined.id, ["Alex", "Emi"]);
+  const next = changeAttendance(base, separatePlans.id, joined.id, ["Alex", "Emi"]);
   expect(editQuestions(base, next)).toMatchObject([{ kind: "overlap", visit: { id: joined.id } }]);
 });
 
@@ -138,7 +145,7 @@ test("a visit outside its separate plans has its own error", () => {
   const base = separateTrip();
   const own = agendaItems(base).find((item) => item.kind === "visit" && item.pathId)!;
   const next = applyItem(base, { ...own, time: "18:00", endTime: "19:00" }, "Alex");
-  expect(() => validateTrip(next)).toThrow(SplitWindowError);
+  expect(() => validateTrip(next)).toThrow(SeparatePlansWindowError);
 });
 
 test("an activity dragged out of separate plans asks before everyone gets it", () => {
@@ -162,7 +169,7 @@ test("an activity dragged out of separate plans asks before everyone gets it", (
     ...agendaItems(apart).find((i) => i.id === inside.id)!,
     endTime: "12:30",
   });
-  expect(() => validateTrip(longer)).toThrow(SplitWindowError);
+  expect(() => validateTrip(longer)).toThrow(SeparatePlansWindowError);
   shareOutside(longer, inside.id);
   validateTrip(longer);
   expect(kinds(apart, longer)).toContain("share");

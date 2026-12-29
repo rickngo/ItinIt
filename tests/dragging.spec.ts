@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { coverage } from "../lib/accommodation";
+import { coverage } from "../lib/stays";
 import { addDays, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
-import { addTravelers, planSeparately, resizeSplit, saveJourney } from "../lib/planning";
+import { addTravelers, planSeparately, resizeSeparatePlans, saveTransport } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { line, open, read, test } from "./app";
 import { apart, lisbon } from "./trips";
@@ -230,7 +230,9 @@ test("a parent activity never goes inside another, and none lights up for it", a
   expect(moved.parentId).toBeUndefined();
 });
 
-test("a hotel is dropped on its first night, and both of its ends can be dragged", async ({ page }) => {
+test("a place to stay is dropped on its first night, and both of its ends can be dragged", async ({
+  page,
+}) => {
   await open(page, { ...sampleTrip, stays: [] });
   await button(page, "Stays").click();
   const edit = page.locator(".add-window");
@@ -284,7 +286,7 @@ test("a route saved without times lands once when dropped, with its details", as
   const { timeZone, startDate: date } = trip;
   await open(
     page,
-    saveJourney(trip, undefined, [
+    saveTransport(trip, undefined, [
       {
         id: "leg",
         mode,
@@ -299,7 +301,7 @@ test("a route saved without times lands once when dropped, with its details", as
     ]),
   );
   const before = await read(page);
-  expect(coverage(before)[0].status).toBe("Needs accommodation");
+  expect(coverage(before)[0].status).toBe("No stay yet");
   await page.getByLabel("Library type").selectOption("transport");
   const route = page.getByRole("button", { name: /Tokyo → Kyoto/ });
   const tuesday = day(page, "2027-04-06");
@@ -310,9 +312,9 @@ test("a route saved without times lands once when dropped, with its details", as
   await window.getByRole("button", { name: "Done" }).click();
   await expect(tuesday.getByRole("button", { name: /Tokyo → Kyoto/ })).toHaveCount(1);
   const after = await read(page);
-  expect(timedLegs(after).map((l) => l.id)).toEqual(before.journeys[0].legs.map((l) => l.id));
-  expect(after.journeys).toHaveLength(1);
-  expect(JSON.stringify(after.journeys)).toContain("Test 21");
+  expect(timedLegs(after).map((l) => l.id)).toEqual(before.transport[0].legs.map((l) => l.id));
+  expect(after.transport).toHaveLength(1);
+  expect(JSON.stringify(after.transport)).toContain("Test 21");
 });
 
 test("dragging an edge resizes a visit and a separate plan, and names what it overlaps", async ({ page }) => {
@@ -377,7 +379,7 @@ test("dragging an edge resizes a visit and a separate plan, and names what it ov
   await saved(page);
   await page.reload();
   await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/10:15 AM.*Time conflict/);
-  expect((await read(page)).splits[0].time.end.instant).toBe(
+  expect((await read(page)).separatePlans[0].time.end.instant).toBe(
     makeRange("2027-04-08", "16:00", "18:00", sampleTrip.timeZone).end.instant,
   );
 });
@@ -385,9 +387,9 @@ test("dragging an edge resizes a visit and a separate plan, and names what it ov
 test("separate plans move by their edge or free time, also while open, and carry what is inside", async ({
   page,
 }) => {
-  const [split] = apart.splits;
-  await open(page, resizeSplit(apart, split.id, "12:00"));
-  const card = page.locator(".ag-split");
+  const [separatePlans] = apart.separatePlans;
+  await open(page, resizeSeparatePlans(apart, separatePlans.id, "12:00"));
+  const card = page.locator(".ag-separate-plans");
   await card.scrollIntoViewIfNeeded();
   const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
   const walk = visit(page, "Bamboo grove walk").locator(".ag-event-title");
@@ -414,7 +416,7 @@ test("separate plans move by their edge or free time, also while open, and carry
   await ask.getByRole("button", { name: "Move", exact: true }).click();
   await expect(walk).toHaveAccessibleName(/5:00–6:30 PM/);
   await saved(page);
-  expect((await read(page)).splits[0].time.start.instant).toBe(
+  expect((await read(page)).separatePlans[0].time.start.instant).toBe(
     makeRange("2027-04-06", "17:00", "19:00", apart.timeZone).start.instant,
   );
 });
@@ -431,13 +433,13 @@ const shownLines = (page: Page) =>
 test("separate plans show the same resize line as other cards, clear of the words in free time", async ({
   page,
 }) => {
-  await open(page, resizeSplit(apart, apart.splits[0].id, "12:00"));
+  await open(page, resizeSeparatePlans(apart, apart.separatePlans[0].id, "12:00"));
   const place = async (card: Locator, name: string) => {
     const box = (await card.boundingBox())!;
     const line = (await button(page, name).locator("span").boundingBox())!;
     return { center: line.x + line.width / 2 - box.x - box.width / 2, up: box.y + box.height - line.y };
   };
-  const card = page.locator(".ag-split");
+  const card = page.locator(".ag-separate-plans");
   await card.scrollIntoViewIfNeeded();
   const plans = await place(card, "Resize separate plans");
   expect(plans).toEqual(await place(visit(page, "Riverside soba"), "Resize Riverside soba"));
@@ -458,7 +460,7 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
   const trip = planSeparately(
     {
       ...apart,
-      splits: [],
+      separatePlans: [],
       visits: apart.visits.map(({ pathId: _, ...v }) =>
         v.parentId === "explore-gion" ? { ...v, time: { ...v.time, end: time.end } } : v,
       ),
@@ -477,7 +479,7 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
   const walk = page.locator(".ag-region-visit").filter({ hasText: "Walk through Gion" });
   await walk.scrollIntoViewIfNeeded();
   const box = (await walk.boundingBox())!;
-  const plans = (await page.locator(".ag-split").boundingBox())!;
+  const plans = (await page.locator(".ag-separate-plans").boundingBox())!;
   const parent = (await page.locator('[data-ag-entry="explore-gion"]').boundingBox())!;
   expect([parent.y, parent.height]).toEqual([plans.y, plans.height]);
   const x = box.x + box.width / 2 - 8;
@@ -509,7 +511,7 @@ test("a press on free time in separate plans adds an activity there, for that si
     keepBookings: true,
   };
   await open(page, planSeparately(addTravelers(trip, friends), separate));
-  const card = page.locator(".ag-split");
+  const card = page.locator(".ag-separate-plans");
   await card.scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: /^Separate plans for/ }).click();
   const box = (await card.boundingBox())!;
@@ -519,10 +521,10 @@ test("a press on free time in separate plans adds an activity there, for that si
   await choices.getByRole("button", { name: "Quick item" }).click();
   await expect(visit(page, "Tea tasting")).toBeVisible();
   await saved(page);
-  const { activities, visits, splits } = await read(page);
+  const { activities, visits, separatePlans } = await read(page);
   const activity = activities.find(({ name }) => name === "Tea tasting")!;
   const added = visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === activity.id)!;
-  const sides = splits[0].paths.filter(({ id }) => id === added.pathId);
+  const sides = separatePlans[0].paths.filter(({ id }) => id === added.pathId);
   expect(sides.map(({ travelerIds }) => travelerIds)).toEqual([["local-traveler"]]);
 });
 

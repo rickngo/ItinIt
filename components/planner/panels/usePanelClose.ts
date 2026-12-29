@@ -34,8 +34,9 @@ export function usePanelClose({
     if (active) {
       paused(active.initial.id);
       panelFocus.focusNext("resume");
-    } else if (panel?.kind === "stay" && tab === "hotel") panelFocus.leaveStay();
-    else if (panel?.kind === "journey" && tab === "transport") panelFocus.focusNext({ journey: panel.id });
+    } else if (panel?.kind === "stay" && tab === "stay") panelFocus.leaveStay();
+    else if (panel?.kind === "transport" && tab === "transport")
+      panelFocus.focusNext({ transport: panel.id });
   }
   useEscape(close, escape, "window");
   return { cancel, close };

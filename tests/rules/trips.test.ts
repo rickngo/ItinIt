@@ -73,7 +73,7 @@ test("a date-only visit edit preserves elapsed duration across daylight saving",
 test("a visit stays in its separate plan through edits", () => {
   const trip = spring();
   for (const name of ["guest", "friend"]) trip.travelers.push({ ...newRow(trip, name), name });
-  trip.splits.push({
+  trip.separatePlans.push({
     ...newRow(trip, "afternoon"),
     title: "Afternoon",
     time: makeRange(startDate, "12:00", "18:00", timeZone),

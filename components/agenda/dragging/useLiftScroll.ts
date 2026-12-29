@@ -22,7 +22,7 @@ export function useLiftScroll(header: ElementRef, edge: ElementRef, lifted: bool
     const select = (event: Event) => {
       if (
         (event.target as Element).closest(
-          ".ag-event,.ag-region-header .ag-event-title,.ag-parent-edge,.ag-split-edge,.ag-resize",
+          ".ag-event,.ag-region-header .ag-event-title,.ag-parent-edge,.ag-separate-plans-edge,.ag-resize",
         ) &&
         !edge.current?.contains(event.target as Node)
       )

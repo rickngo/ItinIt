@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { emptyTrip, newRow, transportLeg, type Trip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { airReply, flight, hotel, reply, stay, train, transport } from "../pastedReply";
+import { airReply, flight, placeToStay, reply, stay, train, transport } from "../pastedReply";
 import {
   button,
   click,
@@ -30,7 +30,7 @@ function trip(timeZone = "America/Edmonton"): Trip {
 }
 const alert = async () => (await within(await popup()).findByRole("alert")).textContent;
 const rows = async () => within(await popup()).findAllByRole("listitem");
-const legsOf = (t: Trip) => t.journeys.map((j) => j.legs.map((leg) => transportLeg(t, leg)));
+const legsOf = (t: Trip) => t.transport.map((j) => j.legs.map((leg) => transportLeg(t, leg)));
 
 async function start(t = trip(), section = "Transport", plus = "Add transport") {
   await open(t);
@@ -78,12 +78,12 @@ test("one reply adds flights, trains and stays as booked, each in its own time z
   await user.click(await within(await dialog()).findByRole("checkbox"));
   await click("Undo change", await dialog());
   await waitFor(async () => expect((await read()).stays).toEqual([]));
-  expect((await read()).journeys).toEqual([]);
+  expect((await read()).transport).toEqual([]);
 });
 
 test("a missing detail stays empty, and adding goes to it first", async () => {
   await start();
-  await review(reply(transport({ ...flight, "arrival time": "" }), stay(hotel)));
+  await review(reply(transport({ ...flight, "arrival time": "" }), stay(placeToStay)));
   await says(async () => (await rows())[0]!, /No arrival time/);
   await click("Add 2 bookings");
   await focused(await field("Arrive"));
@@ -92,7 +92,7 @@ test("a missing detail stays empty, and adding goes to it first", async () => {
   await click("Done");
   expect((await rows())[0]!.textContent).not.toMatch("No arrival time");
   await click("Add 2 bookings");
-  await waitFor(async () => expect((await read()).journeys).toHaveLength(1));
+  await waitFor(async () => expect((await read()).transport).toHaveLength(1));
 });
 
 test("a reply without bookings or cut off says so, and keeps the text", async () => {
@@ -124,14 +124,14 @@ test("an unknown place asks for its time zone, and Done keeps the one shown", as
   await click("Done");
   expect((await rows())[0]!.textContent).not.toMatch("Check time zone");
   await click("Add 1 booking");
-  await waitFor(async () => expect((await read()).journeys).toHaveLength(1));
-  expect((await read()).journeys[0]!.legs[0]).toMatchObject({
+  await waitFor(async () => expect((await read()).transport).toHaveLength(1));
+  expect((await read()).transport[0]!.legs[0]).toMatchObject({
     time: { start: { instant: "2027-04-07T00:00:00Z", zone: "Asia/Tokyo" } },
   });
-  expect((await read()).journeys[0]!.legs[0]!.zoneAssumed).toBeUndefined();
+  expect((await read()).transport[0]!.legs[0]!.zoneAssumed).toBeUndefined();
 });
 
-test("parts that connect are one journey, and a part left out splits it", async () => {
+test("legs that connect are saved together, and a leg left out separates the rest", async () => {
   await start();
   const first = {
     ...flight,
@@ -149,13 +149,13 @@ test("parts that connect are one journey, and a part left out splits it", async 
   };
   await review(reply(transport(first), transport(second), transport({ ...train, connects: "" })));
   await click("Add 3 bookings");
-  await waitFor(async () => expect((await read()).journeys).toHaveLength(2));
-  expect((await read()).journeys.map((j) => j.legs.length).sort()).toEqual([1, 2]);
+  await waitFor(async () => expect((await read()).transport).toHaveLength(2));
+  expect((await read()).transport.map((j) => j.legs.length).sort()).toEqual([1, 2]);
 });
 
 test("what is already in the trip starts unticked, and can still be added", async () => {
   await start(trip(), "Stays", "Add stay");
-  await review(reply(stay(hotel)));
+  await review(reply(stay(placeToStay)));
   await click("Add 1 booking");
   await waitFor(async () => expect((await read()).stays).toHaveLength(1));
   await click("Add stay");
@@ -194,21 +194,21 @@ test("a failed save offers Retry and keeps what was pasted", async () => {
   failNextSave("Down");
   await click("Add 3 bookings");
   await click("Retry");
-  await waitFor(async () => expect((await read()).journeys).toHaveLength(2));
+  await waitFor(async () => expect((await read()).transport).toHaveLength(2));
   expect((await read()).stays).toHaveLength(1);
 });
 
 test("an overlap is named, and Adjust time returns to that booking", async () => {
   await start(sampleTrip);
   const early = { ...train, "departure date": "2027-04-05", "arrival date": "2027-04-05" };
-  await review(reply(stay({ ...hotel, "check-in date": "2027-04-05" }), transport(early)));
+  await review(reply(stay({ ...placeToStay, "check-in date": "2027-04-05" }), transport(early)));
   await click("Add 2 bookings");
   await click("Adjust time", await dialog());
   await fill("Depart", "18:15");
   await fill("Arrive", "20:30");
   await click("Done");
   await click("Add 2 bookings");
-  await waitFor(async () => expect((await read()).journeys).toHaveLength(sampleTrip.journeys.length + 1));
+  await waitFor(async () => expect((await read()).transport).toHaveLength(sampleTrip.transport.length + 1));
 });
 
 test("the prompt is copied with one press", async () => {

@@ -3,7 +3,7 @@ import {
   agendaScale,
   dayGaps,
   type Span,
-  splitSpans,
+  separatePlansSpans,
   transportSpans,
 } from "../../components/agenda/agendaLayout";
 import { placementPreview } from "../../components/agenda/agendaPreview";
@@ -20,7 +20,7 @@ import {
   travelClock,
   type Trip,
 } from "../../lib/model";
-import { saveJourney } from "../../lib/planning";
+import { saveTransport } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { lisbon, plan } from "../trips";
 
@@ -74,13 +74,14 @@ test("free time is found around plans, with overlaps counted once", () => {
 
 test("separate plans over two days fill both", () => {
   const trip = lisbon("Two days");
-  const split = {
+  const separatePlans = {
     ...newRow(trip),
     title: "Apart",
     time: makeRange(day, "20:00", "34:00", trip.timeZone),
     paths: [],
   };
-  const on = (date: string) => splitSpans([split], date, 0, 1440).map((s) => [s.start, s.end, s.last]);
+  const on = (date: string) =>
+    separatePlansSpans([separatePlans], date, 0, 1440).map((s) => [s.start, s.end, s.last]);
   expect(on(day)).toEqual([[1200, 1440, false]]);
   expect(on("2027-05-06")).toEqual([[0, 600, true]]);
   expect(on("2027-05-07")).toEqual([]);
@@ -88,7 +89,7 @@ test("separate plans over two days fill both", () => {
 
 function flown([date, time, from]: string[], [arrivalDate, until, to]: string[]) {
   const trip = { ...lisbon("Flight"), timeZone: from };
-  return saveJourney(trip, undefined, [
+  return saveTransport(trip, undefined, [
     {
       id: "flight",
       mode: { name: "Flight", type: "Flight" },

@@ -8,13 +8,13 @@ import { EditWindow } from "../ui/windows/EditWindow";
 import { PeopleField } from "../ui/fields/PeopleField";
 import { changeMode } from "./changeMode";
 import type { LegField } from "./inspectLegs";
-import { hasSeat, type LegDraft, modeChoices, modeKey, nextLeg, train } from "./journeyDraft";
+import { hasSeat, type LegDraft, modeChoices, modeKey, nextLeg, train } from "./transportDraft";
 import { RouteFields, TimeFields } from "./LegFields";
 import ModeDialog from "./ModeDialog";
 import { nightChanges } from "./nightChanges";
-import { journeyOf, type JourneyWindowProps, type LegDraftState, useLegDraft } from "./useLegDraft";
+import { transportOf, type TransportWindowProps, type LegDraftState, useLegDraft } from "./useLegDraft";
 
-type PartWindowProps = JourneyWindowProps & { leg: string };
+type PartWindowProps = TransportWindowProps & { leg: string };
 
 const timeFields: LegField[] = [
   "date",
@@ -36,7 +36,7 @@ function Nights({ draft }: { draft: LegDraftState }) {
   return (
     <small className="booking-warning" role="status">
       {known &&
-        nightChanges(trip, journeyOf(trip, legs), plans).map((text) => <span key={text}>{text}</span>)}
+        nightChanges(trip, transportOf(trip, legs), plans).map((text) => <span key={text}>{text}</span>)}
     </small>
   );
 }
@@ -268,7 +268,7 @@ export function NotesWindow({ leg: id, ...props }: PartWindowProps) {
   );
 }
 
-export function ConnectionWindow(props: JourneyWindowProps) {
+export function ConnectionWindow(props: TransportWindowProps) {
   const [added] = useState<LegDraft>(() => {
     const last = props.legs.at(-1)!;
     return props.unsaved ? last : nextLeg(last);

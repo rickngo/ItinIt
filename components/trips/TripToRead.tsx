@@ -9,7 +9,7 @@ import {
   type Trip,
   timedPlans,
 } from "@/lib/model";
-import { dateRange } from "@/lib/accommodation";
+import { dateRange } from "@/lib/stays";
 import { commitmentName, visitTime } from "@/lib/editQuestions";
 import type { CloudTrip } from "@/lib/cloud";
 import Agenda from "../agenda/Agenda";
@@ -40,7 +40,7 @@ function Details({
   close: () => void;
 }) {
   const record = timedPlans(trip).find((v) => v.id === item.id) ?? trip.stays.find((s) => s.id === item.id);
-  const leg = trip.journeys.flatMap((j) => j.legs).find((l) => l.id === item.id);
+  const leg = trip.transport.flatMap((j) => j.legs).find((l) => l.id === item.id);
   const activity = trip.activities.find((a) => a.id === item.activityId);
   const visit = item.kind === "visit" ? item : undefined;
   const travelers = item.kind === "visit" || item.kind === "stay" ? item.attendeeIds : undefined;
@@ -56,8 +56,8 @@ function Details({
     ["Booking", bookings.join("\n")],
     ["Service", [leg?.service, leg?.seat && "Seat " + leg.seat].filter(Boolean).join(" · ")],
     [
-      "Hotel hours",
-      activity?.kind === "hotel" &&
+      "Check-in and checkout",
+      activity?.kind === "stay" &&
         [
           activity.policyIn && "Check-in from " + formatTime(activity.policyIn),
           activity.policyOut && "Checkout by " + formatTime(activity.policyOut),

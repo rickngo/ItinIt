@@ -2,10 +2,10 @@
 
 import { type ReactNode, useState } from "react";
 import { Check, LoaderCircle, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
-import { dateRange } from "@/lib/accommodation";
+import { dateRange } from "@/lib/stays";
 import { clockFields, type Trip } from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
-import SplitEditor from "../../travelers/SplitEditor";
+import SeparatePlansEditor from "../../travelers/SeparatePlansEditor";
 import { Travelers } from "../../travelers/Travelers";
 import { EditTrip } from "../../trips/EditTrip";
 import { NewTrip } from "../../trips/NewTrip";
@@ -108,7 +108,7 @@ export function OverlayDialog({
       );
     case "remove":
       return <Removal app={app} view={view} page={page} panels={panels} dialogs={dialogs} />;
-    case "split":
+    case "separatePlans":
       return (
         <SeparatePlans
           view={view}
@@ -185,7 +185,7 @@ function SeparatePlans({
   notices,
   overlay,
 }: Pick<Planner, "view" | "page" | "panels" | "dialogs" | "saves" | "notices"> & {
-  overlay: OverlayOf<"split">;
+  overlay: OverlayOf<"separatePlans">;
 }) {
   const { identity, planningFor, viewer } = view;
   const { jump, setTab, workingDay } = page;
@@ -193,10 +193,10 @@ function SeparatePlans({
   const { busy, commitEdit, repeated } = saves;
   const { setResult } = notices;
   return (
-    <SplitEditor
+    <SeparatePlansEditor
       onCancel={() => open(null)}
       trip={overlay.base}
-      initial={overlay.base.splits.find((s) => s.id === overlay.splitId)}
+      initial={overlay.base.separatePlans.find((s) => s.id === overlay.separatePlansId)}
       day={overlay.slot?.day ?? workingDay}
       startTime={overlay.slot?.time}
       busy={busy}
@@ -216,16 +216,17 @@ function SeparatePlans({
         panels.switchTo();
         open(null);
         setTab("agenda");
-        const split = next.splits.find(
-          (s) => s.id === overlay.splitId || !overlay.base.splits.some((old) => old.id === s.id),
+        const separatePlans = next.separatePlans.find(
+          (s) =>
+            s.id === overlay.separatePlansId || !overlay.base.separatePlans.some((old) => old.id === s.id),
         );
         if (
-          split &&
-          !overlay.base.splits.some(
-            (s) => s.id === split.id && split.time.start.instant === s.time.start.instant,
+          separatePlans &&
+          !overlay.base.separatePlans.some(
+            (s) => s.id === separatePlans.id && separatePlans.time.start.instant === s.time.start.instant,
           )
         )
-          jump(clockFields(split.time).date, split.id);
+          jump(clockFields(separatePlans.time).date, separatePlans.id);
         setResult(notice);
       }}
     />

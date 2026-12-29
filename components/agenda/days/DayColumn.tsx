@@ -8,10 +8,10 @@ import { ZoneLine } from "./ZoneLine";
 import { AddWindow } from "../../adding/AddWindow";
 import { useAnchor } from "../../ui/hooks/useAnchor";
 import { ParentCard } from "../cards/ParentCard";
-import { SplitCard } from "../separatePlans/SplitCard";
-import { SplitList } from "../separatePlans/SplitList";
+import { SeparatePlansCard } from "../separatePlans/SeparatePlansCard";
+import { SeparatePlansList } from "../separatePlans/SeparatePlansList";
 import { VisitCard } from "../cards/VisitCard";
-import { dayGaps, during, isParent, isVisit, type Positioned, type SplitSpan } from "../agendaLayout";
+import { dayGaps, during, isParent, isVisit, type Positioned, type SeparatePlansSpan } from "../agendaLayout";
 import { readOnlyPlan } from "../readOnlyPlan";
 import { showsOpen } from "../separatePlans/useSeparatePlans";
 import type { AgendaState } from "../useAgenda";
@@ -21,8 +21,9 @@ const wordsAndLine = 24;
 const wayHeight = 40;
 
 function plansUnder({ target, pointerType }: PointerEvent) {
-  const gap = pointerType !== "touch" && (target as Element).closest<HTMLElement>(".ag-gap[data-split]");
-  return gap && gap.clientHeight >= wordsAndLine ? gap.dataset.split : undefined;
+  const gap =
+    pointerType !== "touch" && (target as Element).closest<HTMLElement>(".ag-gap[data-separate-plans]");
+  return gap && gap.clientHeight >= wordsAndLine ? gap.dataset.separatePlans : undefined;
 }
 
 export const DayColumn = memo(function DayColumn({
@@ -88,7 +89,7 @@ export const DayColumn = memo(function DayColumn({
   const resizing =
     preview &&
     (timed.find((span) => span.item.id === preview.id)?.item.date === day ||
-      periods.some((span) => span.last && span.split.id === preview.id));
+      periods.some((span) => span.last && span.separatePlans.id === preview.id));
   const proposed = resizing
     ? (preview.start ?? preview.end)
     : dropTarget?.day === day
@@ -103,11 +104,11 @@ export const DayColumn = memo(function DayColumn({
   function draw(row: (typeof rows)[number]) {
     const key = "item" in row ? row.item.id + (row.legSegment ?? "") : "gap" + row.start;
     const period = periods.find((w) => during(row, w));
-    const raisedShare = opened?.side === "over" && period ? 1 / period.split.paths.length : 1;
+    const raisedShare = opened?.side === "over" && period ? 1 / period.separatePlans.paths.length : 1;
     const span: typeof row = !list && period && showsOpen(opened, period) ? { ...row, raisedShare } : row;
     const own = "item" in row && guests.has(row.item.id) ? reading : agenda;
     const shown =
-      "item" in row && period && period.split.id === lifted ? { ...own, lifted: row.item.id } : own;
+      "item" in row && period && period.separatePlans.id === lifted ? { ...own, lifted: row.item.id } : own;
     return (
       <Fragment key={key}>
         {active === row && nowLine}
@@ -118,10 +119,10 @@ export const DayColumn = memo(function DayColumn({
         )}
         {!("item" in span) && (
           <DayGap
-            agenda={period && guestPlan(period.split) ? reading : agenda}
+            agenda={period && guestPlan(period.separatePlans) ? reading : agenda}
             day={day}
             gap={span}
-            split={period}
+            period={period}
             raised={!!period && !list && showsOpen(opened, period)}
           />
         )}
@@ -129,7 +130,8 @@ export const DayColumn = memo(function DayColumn({
     );
   }
   function listed() {
-    const inside = (row: { start: number }, w: SplitSpan) => row.start >= w.start && row.start < w.end;
+    const inside = (row: { start: number }, w: SeparatePlansSpan) =>
+      row.start >= w.start && row.start < w.end;
     const blocks = [
       ...withoutCard.map(({ name, minute }) => ({
         start: minute,
@@ -141,9 +143,9 @@ export const DayColumn = memo(function DayColumn({
       ...periods.map((w) => ({
         start: w.start,
         content: (
-          <SplitList key={w.split.id} agenda={agenda} span={w}>
+          <SeparatePlansList key={w.separatePlans.id} agenda={agenda} span={w}>
             {rows.filter((row) => inside(row, w)).map(draw)}
-          </SplitList>
+          </SeparatePlansList>
         ),
       })),
     ];
@@ -180,11 +182,11 @@ export const DayColumn = memo(function DayColumn({
     >
       {!list &&
         periods.map((w) => (
-          <SplitCard
-            key={w.split.id}
+          <SeparatePlansCard
+            key={w.separatePlans.id}
             agenda={agenda}
             span={w}
-            aimed={aimedPlans === w.split.id}
+            aimed={aimedPlans === w.separatePlans.id}
             topMinute={Math.min(w.start, ...visible.filter((row) => during(row, w)).map((row) => row.start))}
           />
         ))}

@@ -1,10 +1,10 @@
 import { Moon, Plus, TrainFront } from "lucide-react";
-import { dateRange, type Dates, nightsLabel, stayWord } from "@/lib/accommodation";
-import { addDays, formatDate, type HotelStay, stayStatus, type Trip } from "@/lib/model";
+import { dateRange, type Dates, nightsLabel } from "@/lib/stays";
+import { addDays, formatDate, type Stay, stayStatus, type Trip } from "@/lib/model";
 import type { Night } from "./NightCell";
 import { checkInNotes, StayStatus, stayTitle } from "./NightCopy";
 
-type Row = Dates & { stay?: HotelStay; night: Night };
+type Row = Dates & { stay?: Stay; night: Night };
 
 function rowsOf(nights: Night[]): Row[] {
   const rows: Row[] = [];
@@ -19,7 +19,7 @@ function rowsOf(nights: Night[]): Row[] {
       rows.push({ stay, night, checkIn: stay.checkIn, checkOut: stay.checkOut });
     }
     if (stays.length) continue;
-    const gap = status === "Needs accommodation";
+    const gap = status === "No stay yet";
     if (gap && last && !last.stay && last.checkOut === day && last.night.status === status)
       last.checkOut = next;
     else rows.push({ night, checkIn: day, checkOut: next });
@@ -46,7 +46,7 @@ export function StayRows({
     <ol className="stay-rows" aria-label="Nights">
       {rowsOf(nights).map(({ stay, night, ...dates }) => {
         const status = stay ? stayStatus(stay) : night.status;
-        const gap = status === "Needs accommodation";
+        const gap = status === "No stay yet";
         const { title, area } = stay ? stayTitle(trip, stay) : { title: undefined, area: undefined };
         const { warning, total } = stay ? checkInNotes(stay) : {};
         const route = status === "In transit" && night.leg?.route;
@@ -68,7 +68,7 @@ export function StayRows({
               >
                 <span className="night-copy">
                   <b>
-                    {stay ? title : gap ? "Add stay" : stayWord(status)}
+                    {stay ? title : gap ? "Add stay" : status}
                     {area && <small>{area}</small>}
                   </b>
                   <span>
@@ -77,7 +77,7 @@ export function StayRows({
                     ) : (
                       <>
                         <Icon size={16} aria-hidden="true" />
-                        {gap ? stayWord(status) : reason || "Change"}
+                        {gap ? status : reason || "Change"}
                       </>
                     )}
                   </span>

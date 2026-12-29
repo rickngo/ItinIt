@@ -1,7 +1,7 @@
 import type { PastedBooking, PastedTransport } from "@/lib/bookingFormat";
 import { isCalendarDate, newId, travelClock, type Trip, usualModes, zoneForClock } from "@/lib/model";
 import { zoneFrom } from "../../transport/changeMode";
-import { blankLeg, type LegDraft, train } from "../../transport/journeyDraft";
+import { blankLeg, type LegDraft, train } from "../../transport/transportDraft";
 import { findZones } from "../../transport/useAirportZones";
 import { findCity } from "./cityZone";
 import { inTrip } from "./foundChecks";

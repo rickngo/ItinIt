@@ -9,7 +9,7 @@ import {
   personalEdit,
   reverseEdit,
   planSeparately,
-  saveJourney,
+  saveTransport,
   selectionScope,
 } from "../../lib/planning";
 import { changeReview } from "../../components/selection/changeReview";
@@ -17,7 +17,7 @@ import { lisbon, plan } from "../trips";
 const monday = sampleTrip.startDate;
 const [coffee, temple, lunch] = sampleTrip.visits;
 const visit = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id)!;
-function splitTrip() {
+function tripApart() {
   const trip = addTravelers(
     sampleTrip,
     ["Alex", "Emi", "Leo"].map((name, i) => ({ ...newRow(sampleTrip, i ? name : "local-traveler"), name })),
@@ -66,10 +66,10 @@ test("a move to a day without that hour is refused", () => {
   expect(visit(move("2027-03-29"), id).time).toBe("01:30");
 });
 
-test("split move and copy cover all paths once, reject escaping visits, and keep shared plans when dissolved", () => {
-  const t = splitTrip();
-  const split = t.splits[0];
-  const ids = [split.id, temple.id, lunch.id];
+test("moving and copying separate plans covers all paths once, rejects escaping visits, and keeps shared plans when dissolved", () => {
+  const t = tripApart();
+  const separatePlans = t.separatePlans[0];
+  const ids = [separatePlans.id, temple.id, lunch.id];
   expect(selectionScope(t, ids).visits).toHaveLength(3);
   expect(() => changeSelection(t, [temple.id], { kind: "shift", minutes: -60 })).toThrow(
     /within its separate plans/,
@@ -83,18 +83,18 @@ test("split move and copy cover all paths once, reject escaping visits, and keep
     expect(view.filter((i) => i.id === lunch.id)).toMatchObject([{ time: "13:00" }]);
   }
   const copy = changeSelection(t, ids, { kind: "duplicate", date: "2027-04-09" });
-  expect(copy.splits).toHaveLength(2);
+  expect(copy.separatePlans).toHaveLength(2);
   expect(visit(copy, lunch.id).date).toBe(monday);
   expect(copy.visits.slice(0, t.visits.length)).toEqual(t.visits);
   expect(copy.visits).toHaveLength(t.visits.length + 3);
-  expect(copy.splits[1].paths.map((p) => p.id)).not.toContain(
+  expect(copy.separatePlans[1].paths.map((p) => p.id)).not.toContain(
     copy.visits.find((v) => v.id === temple.id)!.pathId,
   );
-  expect(() => changeSelection(t, [split.id], { kind: "duplicate", date: monday })).toThrow(
+  expect(() => changeSelection(t, [separatePlans.id], { kind: "duplicate", date: monday })).toThrow(
     /overlap other separate plans/,
   );
   const dissolved = changeSelection(t, ids, { kind: "remove" });
-  expect(dissolved.splits).toHaveLength(0);
+  expect(dissolved.separatePlans).toHaveLength(0);
   expect(dissolved.visits).toEqual(t.visits.map((v) => ({ ...v, pathId: undefined })));
   validateTrip(dissolved);
 });
@@ -102,7 +102,7 @@ test("split move and copy cover all paths once, reject escaping visits, and keep
 test("booked transport and stays preserve original references, protect connections and omit tickets on copies", () => {
   const t = structuredClone(sampleTrip);
   const mode = { name: "Train", type: "Train" };
-  const connected = saveJourney(
+  const connected = saveTransport(
     t,
     undefined,
     ["07:00", "08:30"].map((time, i) => ({
@@ -131,12 +131,12 @@ test("booked transport and stays preserve original references, protect connectio
   expect(changeReview(connected, moved).bookings).toHaveLength(2);
   expect(changeReview(connected, moved).connections.join()).toContain("30 min");
   const copy = changeSelection(connected, ids, { kind: "duplicate", date: "2027-04-06" });
-  expect(copy.journeys.at(-1)?.legs).toHaveLength(2);
-  expect(JSON.stringify(copy.journeys.at(-1))).not.toMatch(/seat|reservedRoute/);
+  expect(copy.transport.at(-1)?.legs).toHaveLength(2);
+  expect(JSON.stringify(copy.transport.at(-1))).not.toMatch(/seat|reservedRoute/);
   expect(copy.stays.at(-1)?.bookings).toEqual([]);
   expect(copy.visits.at(-2)?.bookings).toEqual([]);
   const removed = changeSelection(connected, ids, { kind: "remove" });
-  expect(removed.journeys).toEqual(t.journeys);
+  expect(removed.transport).toEqual(t.transport);
   expect(removed.stays).toHaveLength(0);
 });
 

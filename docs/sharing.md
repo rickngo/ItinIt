@@ -16,7 +16,7 @@ This page explains the current design. The reasons are in the [decisions](decisi
 | | Owner | Editor | Anyone with the view link |
 | --- | --- | --- | --- |
 | See the schedule | Yes | Yes | Yes |
-| See place names, addresses and the chosen hotel | Yes | Yes | Yes |
+| See place names, addresses and the chosen place to stay | Yes | Yes | Yes |
 | See traveler names, notes, prices, booking details and unscheduled ideas | Yes | Yes | No |
 | Change or remove plans, and delete an unlinked traveler | Yes | Yes | No |
 | Mark interest in an activity | Yes | Yes | No |
@@ -30,7 +30,7 @@ This page explains the current design. The reasons are in the [decisions](decisi
 
 There is no signed-in, view-only role. A friend either edits the whole trip or uses the view link.
 
-The view link can show that the group is away, on which dates, and the name and address of the hotel. An undecided hotel comparison shows only its dates and the number of options. The calendar follows the owner’s clock. For that, the link’s data says which transport changes it, and the arrival day and time zones of transport without times, but not who travels.
+The view link can show that the group is away, on which dates, and the name and address of the place to stay. An undecided comparison shows only its dates and the number of options. The calendar follows the owner’s clock. For that, the link’s data says which transport changes it, and the arrival day and time zones of transport without times, but not who travels.
 
 ## Signing in with Google
 
@@ -50,7 +50,7 @@ Any Google account can sign in and create its own trips. Signing in shows nobody
 - Each trip and section has its own address: `/trips/<trip id>`, then `/activities`, `/stays` or `/transport`. Refresh, Back, Forward and bookmarks keep the place. The plain site address opens the last trip.
 - The address gives no access. Somebody who can't open the trip is told so, with the Google address in use. The page doesn't say whether the trip exists.
 - Google always returns to the plain address, which is the one on the allowlist. The browser tab remembers where the person was going and takes them there.
-- Back never reaches behind an open form. A changed visit, stay or journey is paused, like when switching tabs.
+- Back never reaches behind an open form. A changed visit, stay or transport is paused, like when switching tabs.
 - One page serves every address ([lib/address.ts](../lib/address.ts)), so switching loads nothing. The view link keeps its own address.
 
 ## What a page may do
@@ -107,7 +107,7 @@ The person chooses who takes over each trip that a friend has joined. That frien
 2. Each account can listen only to its own private channel, and the database decides who is addressed. Someone removed from a trip gets one last signal and nothing after it.
 3. The app then asks about that trip only. It says which version it has and loads the items that changed since, through the usual permission checks. It loads at most once a second, so several changes at once arrive together. It also loads when a person returns to the tab, reconnects or gets back online, so a lost signal only delays a change, and then it asks about all trips.
 4. Opening the app loads one trip with its plans. My trips shows the others, and each loads when it is opened for the first time.
-5. A change waits while it could disturb something: a drag, a group selection, an open trip, traveler or separate-plan form, or a question on screen. An open visit, stay or journey keeps what was typed. If the same item changed, saving asks for a review.
+5. A change waits while it could disturb something: a drag, a group selection, an open trip, traveler or separate-plan form, or a question on screen. An open visit, stay or transport keeps what was typed. If the same item changed, saving asks for a review.
 
 ## The view link
 

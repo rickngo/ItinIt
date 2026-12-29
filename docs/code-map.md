@@ -16,7 +16,7 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 
 | Where | What |
 | --- | --- |
-| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `dates`, `people` and `journeys` |
+| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `dates`, `people` and `transport` |
 | [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, `history` is behind Undo, and `salvage` finds the plans that are damaged |
 | [lib/problems.ts](../lib/problems.ts) | The one place that every unexpected error goes through |
 | [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |
@@ -38,11 +38,11 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels in groups, and each part takes only the groups it needs |
 | [agenda](../components/agenda/Agenda.tsx) | The calendar and the list. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
-| [library](../components/library/Sidebar.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |
-| [adding](../components/adding/WindowForm.tsx) | The small windows behind every plus: activities, stays, saved hotels and transport. `paste` reads bookings from an AI’s reply, in the format of [lib/bookingFormat.ts](../lib/bookingFormat.ts). The suggested types are in [lib/suggestedType.ts](../lib/suggestedType.ts) |
+| [library](../components/library/Sidebar.tsx) | Saved activities and places to stay, in the sidebar and in full, with their panels |
+| [adding](../components/adding/WindowForm.tsx) | The small windows behind every plus: activities, stays, saved places to stay and transport. `paste` reads bookings from an AI’s reply, in the format of [lib/bookingFormat.ts](../lib/bookingFormat.ts). The suggested types are in [lib/suggestedType.ts](../lib/suggestedType.ts) |
 | [visits](../components/visits/VisitLines.tsx) | The details of a visit or idea, a line each, and the small windows that change them |
-| [stays](../components/stays/StayLines.tsx) | Hotels and nights |
-| [transport](../components/transport/JourneyLines.tsx) | Journeys and their legs |
+| [stays](../components/stays/StayLines.tsx) | Places to stay and nights |
+| [transport](../components/transport/TransportLines.tsx) | Transport and its legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link, the offline page and trips that can’t be opened |
@@ -73,7 +73,7 @@ The three largest folders are grouped:
 
 A large form or screen has one hook that holds its state, such as `useStayForm`. Its sections receive what the hook returns as one property.
 
-The larger forms keep their steps in a file without a screen, such as [visitDraft](../components/visits/visitDraft.ts) and [splitDraft](../components/travelers/splitDraft.ts), so that rule tests can check them.
+The larger forms keep their steps in a file without a screen, such as [visitDraft](../components/visits/visitDraft.ts) and [separatePlansDraft](../components/travelers/separatePlansDraft.ts), so that rule tests can check them.
 
 ## What loads when
 

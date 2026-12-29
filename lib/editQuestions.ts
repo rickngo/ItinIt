@@ -1,4 +1,4 @@
-import { dateRange, sameDates } from "./accommodation";
+import { dateRange, sameDates } from "./stays";
 import {
   addDays,
   agendaItems,
@@ -9,7 +9,7 @@ import {
   isTimed,
   periodLabel,
   samePeople,
-  type Split,
+  type SeparatePlans,
   timeMinutes,
   transportLeg,
   travelerNames,
@@ -21,7 +21,7 @@ import {
   type Trip,
   visitPath,
 } from "./model";
-import { splitVisits } from "./planning";
+import { visitsInSeparatePlans } from "./planning";
 
 export type BookingChange = { name: string; reservation: TimeRange; plan: VisitItem };
 
@@ -30,7 +30,7 @@ export type EditQuestion =
   | { kind: "attendance"; bookings: string[] }
   | { kind: "bookings"; changes: BookingChange[] }
   | { kind: "parent"; count: number; booked: number; changes: BookingChange[] }
-  | { kind: "split"; count: number }
+  | { kind: "separatePlans"; count: number }
   | { kind: "share"; name: string; booked: boolean }
   | { kind: "overlap"; visit: VisitItem; commitments: VisitItem[] };
 
@@ -100,7 +100,7 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       const path = old && visitPath(base, old);
       return (
         path &&
-        next.splits.some((split) => byId(split.paths, path.id)) &&
+        next.separatePlans.some((separatePlans) => byId(separatePlans.paths, path.id)) &&
         !byId(next.visits, item.id)?.pathId &&
         (item.kind === "idea" || byId(movedVisits, item.id))
       );
@@ -115,8 +115,8 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       movedVisits.some((v) => v.parentId === visit.id)
     );
   });
-  const split = base.splits.find((row) => {
-    const after = byId(next.splits, row.id);
+  const separatePlans = base.separatePlans.find((row) => {
+    const after = byId(next.separatePlans, row.id);
     return after && after.time.start.instant !== row.time.start.instant && carried(edit, row).length;
   });
   const changes = bookingChanges(edit);
@@ -129,7 +129,7 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
     ...stayQuestions(edit),
     ...attendanceQuestions(edit),
     ...(parent ? [parentQuestion(edit, parent.id, changes)] : []),
-    ...(split && !changes.length ? [splitQuestion(edit, split)] : []),
+    ...(separatePlans && !changes.length ? [separatePlansQuestion(edit, separatePlans)] : []),
     ...(!parent && changes.length ? [{ kind: "bookings", changes } as const] : []),
     ...overlapQuestions(edit, parent?.id),
   ];
@@ -196,7 +196,7 @@ function attendanceQuestions({ base, next, regrouped, shared, labels, selfId }: 
     for (const stay of next.stays.filter((s) => !s.travelerIds))
       for (const b of stay.bookings)
         bookings.push(byId(next.activities, b.activityId)!.name + " · " + formatDate(stay.checkIn));
-    for (const leg of next.journeys.flatMap((j) => j.legs))
+    for (const leg of next.transport.flatMap((j) => j.legs))
       if (leg.pending && leg.booking && !leg.travelerIds)
         bookings.push(transportLeg(next, leg).label + " · " + formatDate(leg.pending.date));
   }
@@ -213,12 +213,12 @@ function parentQuestion({ base }: Edit, parentId: string, changes: BookingChange
   };
 }
 
-const carried = ({ base, movedVisits }: Edit, split: Split) =>
-  splitVisits(base, split).filter((visit) => byId(movedVisits, visit.id));
+const carried = ({ base, movedVisits }: Edit, separatePlans: SeparatePlans) =>
+  visitsInSeparatePlans(base, separatePlans).filter((visit) => byId(movedVisits, visit.id));
 
-const splitQuestion = (edit: Edit, split: Split): EditQuestion => ({
-  kind: "split",
-  count: carried(edit, split).length,
+const separatePlansQuestion = (edit: Edit, separatePlans: SeparatePlans): EditQuestion => ({
+  kind: "separatePlans",
+  count: carried(edit, separatePlans).length,
 });
 
 function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {

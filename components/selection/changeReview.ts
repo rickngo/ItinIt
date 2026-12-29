@@ -9,7 +9,7 @@ import {
   travelerNames,
   type Trip,
 } from "@/lib/model";
-import { coverage, dateRange } from "@/lib/accommodation";
+import { coverage, dateRange } from "@/lib/stays";
 import { commitmentName, visitTime } from "@/lib/editQuestions";
 import { changedRecords, stable } from "@/lib/planning";
 
@@ -57,12 +57,12 @@ function reviewOf(base: Trip, next: Trip, labels?: Map<string, string>): Review 
   return { base, next, before: before!, after: after!, changed, labels };
 }
 
-function splitRows({ base, next }: Review) {
+function separatePlansRows({ base, next }: Review) {
   const period = (trip: Trip, id: string) => {
-    const split = trip.splits.find((s) => s.id === id);
-    return split && periodLabel(split.time, true);
+    const separatePlans = trip.separatePlans.find((s) => s.id === id);
+    return separatePlans && periodLabel(separatePlans.time, true);
   };
-  return [...changedRecords(base.splits, next.splits)].flatMap((id) => {
+  return [...changedRecords(base.separatePlans, next.separatePlans)].flatMap((id) => {
     const start = period(base, id);
     const end = period(next, id);
     return start === end
@@ -132,8 +132,8 @@ function bookingRows({ base, next, before, after }: Review, id: string) {
 
 /** Booked transport without times is not among the timed plans. */
 function untimedBookingRows({ base, next }: Review) {
-  return [...changedRecords(base.journeys, next.journeys)].flatMap((id) => {
-    const legsIn = (trip: Trip) => trip.journeys.find((j) => j.id === id)?.legs ?? [];
+  return [...changedRecords(base.transport, next.transport)].flatMap((id) => {
+    const legsIn = (trip: Trip) => trip.transport.find((j) => j.id === id)?.legs ?? [];
     return legsIn(base).flatMap((leg) => {
       if (!leg.pending || !leg.booking) return [];
       const current = legsIn(next).find((l) => l.id === leg.id);
@@ -147,12 +147,12 @@ function untimedBookingRows({ base, next }: Review) {
 
 function connectionRows({ base, next, changed }: Review) {
   const rows: string[] = [];
-  for (const journey of next.journeys) {
-    const legs = [...journey.legs, ...(base.journeys.find((b) => b.id === journey.id)?.legs ?? [])];
+  for (const transport of next.transport) {
+    const legs = [...transport.legs, ...(base.transport.find((b) => b.id === transport.id)?.legs ?? [])];
     if (!legs.some((leg) => changed.has(leg.id))) continue;
-    const parts = journey.legs.map((leg) => transportLeg(next, leg));
-    parts.slice(1).forEach((to, i) => {
-      const from = parts[i]!;
+    const rides = transport.legs.map((leg) => transportLeg(next, leg));
+    rides.slice(1).forEach((to, i) => {
+      const from = rides[i]!;
       if (!from.arrival || !to.departure) return;
       const wait = Date.parse(to.departure.instant) - Date.parse(from.arrival.instant);
       rows.push(from.label + " to " + to.label + " · " + Math.round(wait / 60000) + " min between legs");
@@ -185,7 +185,7 @@ export function changeReview(base: Trip, next: Trip, labels?: Map<string, string
   const review = reviewOf(base, next, labels);
   const changed = [...review.changed];
   return {
-    rows: [...splitRows(review), ...changed.map((id) => itemRow(review, id))],
+    rows: [...separatePlansRows(review), ...changed.map((id) => itemRow(review, id))],
     bookings: [...changed.flatMap((id) => bookingRows(review, id)), ...untimedBookingRows(review)],
     overlaps: overlapRows(review),
     nights: nightRows(review),

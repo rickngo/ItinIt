@@ -4,12 +4,12 @@ import { useState } from "react";
 import { Ellipsis } from "lucide-react";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 import { inspectLegs, type LegField } from "../transport/inspectLegs";
-import { changeDay, type LegDraft, newLeg } from "../transport/journeyDraft";
-import { windowFor } from "../transport/JourneyWindows";
+import { changeDay, type LegDraft, newLeg } from "../transport/transportDraft";
+import { windowFor } from "../transport/TransportWindows";
 import { findZones } from "../transport/useAirportZones";
-import { type JourneyWindowName, useLegDraft } from "../transport/useLegDraft";
+import { type TransportWindowName, useLegDraft } from "../transport/useLegDraft";
 import { useTyping } from "../ui/windows/DetailLine";
-import type { Pasting, StartedJourney } from "./adding";
+import type { Pasting, StartedTransport } from "./adding";
 import { PasteRow } from "./PasteRow";
 import { TransportKinds } from "./TransportKinds";
 import { TransportRoute } from "./TransportRoute";
@@ -32,9 +32,9 @@ export function AddTransportWindow({
   editor: VisitEditor;
   anchor: string;
   onClose: () => void;
-  save: (journey: StartedJourney) => void;
-  openDetails: (journey: StartedJourney) => void;
-  pause: (journey: StartedJourney) => void;
+  save: (transport: StartedTransport) => void;
+  openDetails: (transport: StartedTransport) => void;
+  pause: (transport: StartedTransport) => void;
   pasting: Pasting;
 }) {
   const { base: trip, travelerId: person } = editor;
@@ -60,7 +60,7 @@ export function AddTransportWindow({
     draft.change(update);
   };
   const fields = { ...draft, change };
-  const details = (window?: JourneyWindowName, legs = [leg]) => {
+  const details = (window?: TransportWindowName, legs = [leg]) => {
     if (check.field === "date") problem.show(check.error, "date");
     else state.finish(() => openDetails({ entered: dirty, legs, window }));
   };

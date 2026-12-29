@@ -1,10 +1,10 @@
 "use client";
 
 import { type ReactNode, useRef } from "react";
-import { type AgendaItem, type Journey, journeysFor, savedActivities, type Trip } from "@/lib/model";
+import { type AgendaItem, type Transport, transportFor, savedActivities, type Trip } from "@/lib/model";
 import { AddWindow } from "../adding/AddWindow";
-import { JourneyList } from "../transport/JourneyList";
-import { journeyRow } from "../transport/journeyRows";
+import { TransportItems } from "../transport/TransportItems";
+import { transportRow } from "../transport/transportRows";
 import type { Memory } from "../ui/hooks/memory";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
 import { useFar } from "../ui/hooks/useFar";
@@ -18,7 +18,7 @@ import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
 import type { Interest } from "./ActivityInterest";
 import { activityRows, matches, sortChoices } from "./activityRows";
-import { hotelFacets, hotelFits } from "./hotelFilters";
+import { placeToStayFacets, placeToStayFits } from "./placeToStayFilters";
 import { type LibraryMemory, type SavedSection, useLibraryView } from "./libraryMemory";
 import { QuickItemRow } from "./QuickItemRow";
 import { sidebarLists } from "./sidebarLists";
@@ -37,11 +37,11 @@ const texts = {
     noMatch: "No matching activities.",
     empty: "Save an idea here, or use + beside a day to schedule it.",
   },
-  hotel: {
+  stay: {
     action: "Add stay",
     search: "Search stays",
     noMatch: "No matching stays.",
-    empty: "Save a hotel by name or pick a night to plan a stay.",
+    empty: "Save a place to stay by name or pick a night to plan a stay.",
   },
 };
 
@@ -94,10 +94,10 @@ export function Sidebar({
   disabled,
   onEdit,
   onQuick,
-  onAddHotel,
+  onAddPlaceToStay,
   onAddStay,
-  onAddJourney,
-  onJourney,
+  onAddTransport,
+  onTransport,
 }: {
   trip: Trip;
   items: AgendaItem[];
@@ -111,31 +111,31 @@ export function Sidebar({
   disabled: boolean;
   onEdit: (id: string) => void;
   onQuick: () => void;
-  onAddHotel: () => void;
+  onAddPlaceToStay: () => void;
   onAddStay: () => void;
-  onAddJourney: () => void;
-  onJourney: (journey: Journey) => void;
+  onAddTransport: () => void;
+  onTransport: (transport: Transport) => void;
 }) {
   const adding = useAnchoredWindow("--new");
   const library = useLibraryView(memory, trip.id, section);
   const { activities, clear, filtered, query, remember, sortOrder } = library;
   const { filters = {}, sort = "name" } = activities;
   const mixed = section === "all";
-  const hotelsOnly = section === "hotel";
+  const placesToStayOnly = section === "stay";
   const text = texts[section];
-  const rows = hotelsOnly ? [] : activityRows(trip, items, interest.byActivity);
+  const rows = placesToStayOnly ? [] : activityRows(trip, items, interest.byActivity);
   const matching = new Map(rows.filter((r) => matches(r, query, filters)).map((r) => [r.a.id, r]));
-  const saved = savedActivities(trip).filter((a) => mixed || (a.kind === "hotel") === hotelsOnly);
+  const saved = savedActivities(trip).filter((a) => mixed || (a.kind === "stay") === placesToStayOnly);
   const lists = sidebarLists({
     trip,
-    items: saved.filter((a) => (a.kind === "hotel" ? hotelFits(a, library) : matching.has(a.id))),
+    items: saved.filter((a) => (a.kind === "stay" ? placeToStayFits(a, library) : matching.has(a.id))),
     travelerId,
     order: (a) => matching.get(a.id)?.[sort] ?? a.name,
     descending: sortOrder === "za",
   });
-  const journeys = mixed
-    ? journeysFor(trip, travelerId)
-        .map((j) => journeyRow(trip, j))
+  const transport = mixed
+    ? transportFor(trip, travelerId)
+        .map((j) => transportRow(trip, j))
         .filter((row) => row.search.toLowerCase().includes(query.trim().toLowerCase()))
         .sort((a, b) => a.order - b.order)
     : [];
@@ -160,8 +160,8 @@ export function Sidebar({
       waiting={interest.disabled}
     />
   );
-  const facets = hotelsOnly
-    ? hotelFacets(saved, library)
+  const facets = placesToStayOnly
+    ? placeToStayFacets(saved, library)
     : activityFacets({
         rows,
         viewer: interest.viewer,
@@ -169,9 +169,9 @@ export function Sidebar({
         update: (filters) => remember({ activities: { ...activities, filters } }),
       });
   const { unplanned, anytime, scheduled } = lists;
-  const nothing = !unplanned.length && !anytime.length && !scheduled.length && !journeys.length;
+  const nothing = !unplanned.length && !anytime.length && !scheduled.length && !transport.length;
   return (
-    <section className={hotelsOnly ? "ideas hotel-library" : "ideas activity-library"}>
+    <section className={placesToStayOnly ? "ideas place-to-stay-library" : "ideas activity-library"}>
       <SidebarHeading
         action={text.action}
         search={
@@ -187,8 +187,8 @@ export function Sidebar({
             <div className="library-options">
               <FilterMenu facets={facets} clear={clear} compact />
               <SortMenu
-                choices={hotelsOnly ? sortChoices().slice(0, 1) : sortChoices()}
-                value={hotelsOnly ? "name" : sort}
+                choices={placesToStayOnly ? sortChoices().slice(0, 1) : sortChoices()}
+                value={placesToStayOnly ? "name" : sort}
                 descending={sortOrder === "za"}
                 change={(sort, descending) =>
                   remember({ sortOrder: descending ? "za" : "az", activities: { ...activities, sort } })
@@ -204,14 +204,14 @@ export function Sidebar({
             <CreateMenu
               creating={[
                 ["New activity", adding.show],
-                ["New hotel", onAddHotel],
-                ["Add transport", onAddJourney],
+                ["New place to stay", onAddPlaceToStay],
+                ["Add transport", onAddTransport],
               ]}
             />
           )
         }
         disabled={disabled}
-        create={hotelsOnly ? onAddStay : adding}
+        create={placesToStayOnly ? onAddStay : adding}
       />
       {adding.open && <AddWindow anchor={adding.anchor} onClose={adding.close} />}
       <div className="idea-list view-list" ref={list}>
@@ -221,15 +221,15 @@ export function Sidebar({
         <Fold title="Anytime" count={anytime.length} open={filtered}>
           <div className="activity-submenu-items">{anytime.map((item) => line(item.row, item))}</div>
         </Fold>
-        <Fold title="Scheduled" count={scheduled.length} open={filtered || hotelsOnly}>
+        <Fold title="Scheduled" count={scheduled.length} open={filtered || placesToStayOnly}>
           <div className="activity-submenu-items">{scheduled.map((row) => line(row))}</div>
         </Fold>
-        <Fold title="Transport" count={journeys.length} open className=" journeys">
-          <JourneyList rows={journeys} disabled={disabled} onOpen={onJourney} />
+        <Fold title="Transport" count={transport.length} open className=" transport-list">
+          <TransportItems rows={transport} disabled={disabled} onOpen={onTransport} />
         </Fold>
         {nothing && <p className="shelf-caption">{filtered ? text.noMatch : text.empty}</p>}
       </div>
-      {!hotelsOnly && <QuickItemRow disabled={disabled} open={onQuick} />}
+      {!placesToStayOnly && <QuickItemRow disabled={disabled} open={onQuick} />}
     </section>
   );
 }
