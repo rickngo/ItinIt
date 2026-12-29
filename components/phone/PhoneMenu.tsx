@@ -1,5 +1,6 @@
 import {
   Ellipsis,
+  MessageSquareWarning,
   Palette,
   Pencil,
   Settings,
@@ -85,6 +86,9 @@ export function PhoneMenu({
           )}
           <MenuChoice mark={<Palette {...icon} />} choose={() => show({ kind: "legend" })}>
             Legend
+          </MenuChoice>
+          <MenuChoice mark={<MessageSquareWarning {...icon} />} choose={() => show({ kind: "feedback" })}>
+            Send feedback
           </MenuChoice>
           <MenuChoice mark={<UserRound {...icon} />} choose={() => show({ kind: "account" })}>
             Profile

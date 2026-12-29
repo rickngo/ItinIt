@@ -12,6 +12,7 @@ import { NewTrip } from "../../trips/NewTrip";
 import { Profile } from "../../trips/Profile";
 import { RemoveTrip } from "../../trips/RemoveTrip";
 import { Sharing } from "../../trips/Sharing";
+import { SendFeedback } from "../../feedback/SendFeedback";
 import { Dialog } from "../../ui/windows/Dialog";
 import { CategoryKey } from "../header/Legend";
 import { useClosed } from "../../ui/hooks/useClosed";
@@ -103,6 +104,18 @@ export function OverlayDialog({
           done={() => {
             open(null);
             setResult("Profile saved");
+          }}
+        />
+      );
+    case "feedback":
+      return (
+        <SendFeedback
+          trip={trip.id}
+          section={page.tab}
+          close={close}
+          done={() => {
+            open(null);
+            setResult("Feedback sent. Thank you!");
           }}
         />
       );

@@ -18,3 +18,4 @@ import "../phone/landscape.css";
 import "../ui/windows/part.css";
 import "../travelers/plan-grid.css";
 import "../travelers/choose-company.css";
+import "../feedback/feedback.css";

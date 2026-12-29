@@ -54,7 +54,7 @@ test("every section, panel and window on a desktop follows WCAG", async ({ page 
   await page.locator(".ag-add").first().click();
   await check(page, "Add activity");
   await close(page);
-  for (const window of ["Profile", "Share trip", "Plan separately", "Add transport"]) {
+  for (const window of ["Profile", "Share trip", "Send feedback", "Plan separately", "Add transport"]) {
     await button(page, window).click();
     await check(page, window);
     await close(page);
@@ -65,7 +65,7 @@ test("Profile, Share and the itinerary on a phone follow WCAG", async ({ page })
   await page.setViewportSize({ width: 390, height: 780 });
   await open(page);
   await check(page, "Itinerary");
-  for (const window of ["Profile", "Share trip"]) {
+  for (const window of ["Profile", "Share trip", "Send feedback"]) {
     await button(page, "More").click();
     await check(page, "More");
     await button(page, window).click();

@@ -1,6 +1,13 @@
 "use client";
 
-import { ChevronDown, Palette as PaletteIcon, Pencil, Share2, Users } from "lucide-react";
+import {
+  ChevronDown,
+  Palette as PaletteIcon,
+  MessageSquareWarning,
+  Pencil,
+  Share2,
+  Users,
+} from "lucide-react";
 import { formatDate, tripDays } from "@/lib/model";
 import { hasArtwork, Swallow, TripArtwork } from "../../trips/TripArtwork";
 import { Avatar } from "../../ui/marks/Avatar";
@@ -139,6 +146,14 @@ export function TripHeader({
               <Share2 size={16} aria-hidden="true" />
             </button>
           )}
+          <button
+            className="send-feedback"
+            aria-label="Send feedback"
+            data-hint="Send feedback"
+            onClick={() => show({ kind: "feedback" })}
+          >
+            <MessageSquareWarning size={16} aria-hidden="true" />
+          </button>
           <button
             className="profile"
             aria-label="Profile"
