@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import type { useDetailsDraft } from "../../library/activityDetails";
 import { DetailWindow } from "./DetailLine";
 import { clearMarks, markField } from "../fields/markField";
+import { attempt } from "@/lib/attempt";
 import { message } from "../message";
 
 export class FieldProblem extends Error {
@@ -54,14 +55,17 @@ export function EntryWindow({
       done={async (form, leaving) => {
         clearMarks(form, errorId);
         setError("");
-        try {
+        const finish = async () => {
           if (dirty || (prefilled && !leaving)) await keep();
           else close();
           shared?.commit(leaving);
-        } catch (e) {
-          flushSync(() => setError(message(e, "Couldn’t save this. Try again.")));
-          if (e instanceof FieldProblem) markField(form, e.field, errorId);
-        }
+        };
+        await attempt(finish, {
+          failed: (e) => {
+            flushSync(() => setError(message(e, "Couldn’t save this. Try again.")));
+            if (e instanceof FieldProblem) markField(form, e.field, errorId);
+          },
+        });
       }}
     >
       {opened && <div ref={mark} hidden />}

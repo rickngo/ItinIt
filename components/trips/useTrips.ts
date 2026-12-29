@@ -106,24 +106,25 @@ export function useTrips() {
         wanted.current = undefined;
         lastLoad.current = performance.now();
         const before = writes.current;
-        try {
-          const { trips: rows, closed } = await loadTripList(latestList, { only: idsOf(asked) });
-          if (visit !== signOuts.current) break;
-          setClosed(closed);
-          // A list that raced a save can miss a new trip. Ask again.
-          if (locked() || writes.current !== before) wanted.current = joined(wanted.current, asked);
-          else hold(rows);
-        } catch {
+        const loaded = await loadTripList(latestList, { only: idsOf(asked) }).catch(() => undefined);
+        if (!loaded) {
           if (pause > 32_000) break;
           wanted.current = joined(wanted.current, asked);
+          const wait = pause;
           await new Promise<void>((resolve) => {
             wake.current = resolve;
             // eslint-disable-next-line no-restricted-properties -- A failing server gets a pause between tries.
-            window.setTimeout(resolve, pause);
+            window.setTimeout(resolve, wait);
           });
           wake.current = undefined;
           pause *= 2;
+          continue;
         }
+        if (visit !== signOuts.current) break;
+        setClosed(loaded.closed);
+        // A list that raced a save can miss a new trip. Ask again.
+        if (locked() || writes.current !== before) wanted.current = joined(wanted.current, asked);
+        else hold(loaded.trips);
       }
       loading.current = false;
     },

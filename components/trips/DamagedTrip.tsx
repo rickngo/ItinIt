@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { attempt } from "@/lib/attempt";
 import { type Closed, CloudConflictError, type CloudTrip, removeDamagedPlans } from "@/lib/cloud";
 import type { Design } from "@/lib/accountSettings";
 import type { DamagedPlan } from "@/lib/planning";
@@ -53,16 +54,20 @@ function RemovePlans({
   const [only, ...others] = plans;
   async function remove() {
     store.begin();
-    try {
-      const saved = await removeDamagedPlans(entry, plans);
-      store.wrote(saved);
-      store.setTrips((trips) => trips.map((t) => (t.trip.id === saved.trip.id ? saved : t)));
-    } catch (e) {
-      if (e instanceof CloudConflictError) store.apply(await store.reload({ only: [entry.trip.id] }));
-      throw e;
-    } finally {
-      store.settle();
-    }
+    await attempt(
+      async () => {
+        const saved = await removeDamagedPlans(entry, plans);
+        store.wrote(saved);
+        store.setTrips((trips) => trips.map((t) => (t.trip.id === saved.trip.id ? saved : t)));
+      },
+      {
+        failed: async (e) => {
+          if (e instanceof CloudConflictError) store.apply(await store.reload({ only: [entry.trip.id] }));
+          throw e;
+        },
+        done: () => store.settle(),
+      },
+    );
   }
   return (
     <RemoveDialog

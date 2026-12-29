@@ -71,9 +71,13 @@ export function useAppearance(account: Account | null) {
 
   const [adopted, setAdopted] = useState<string>();
   if (account && adopted !== account.id) {
-    const { design = value.design, dark = value.dark, illustration = value.illustration } = account.settings;
+    const { settings } = account;
     setAdopted(account.id);
-    setValue({ design, dark, illustration });
+    setValue({
+      design: settings.design ?? value.design,
+      dark: settings.dark ?? value.dark,
+      illustration: settings.illustration ?? value.illustration,
+    });
   }
   const keepAdopted = useEffectEvent(() => void keepOnDevice(value));
   useEffect(() => {

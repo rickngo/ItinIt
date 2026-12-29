@@ -9,7 +9,7 @@ import type { LegEditing } from "../transport/useLegDraft";
 
 export function TransportKinds({
   draft: { trip, leg, check, change },
-  chosen = leg.mode,
+  chosen: only,
   picked,
   children,
 }: {
@@ -18,6 +18,7 @@ export function TransportKinds({
   picked?: () => void;
   children?: ReactNode;
 }) {
+  const chosen = only === undefined ? leg.mode : only;
   const [choices] = useState(() => modeChoices(trip));
   return (
     <div className="type-picker">

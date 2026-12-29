@@ -11,21 +11,28 @@ import { MainTimeZone, PlaceAndDates, TripError } from "./TripFields";
 import { useTripDetails } from "./useTripDetails";
 import "./new-trip.css";
 
+type Creator = Pick<Account, "id" | "first" | "preferred">;
+
+async function makeSample({ id, first, preferred }: Creator) {
+  const { newSampleTrip } = await import("@/lib/sampleTrip");
+  return newSampleTrip({ id, name: preferred || first });
+}
+
 export function NewTrip({
   account,
   busy,
   onSave,
   onClose,
 }: {
-  account: Pick<Account, "id" | "first" | "preferred">;
+  account: Creator;
   busy: boolean;
   onSave: (trip: Trip) => Promise<void>;
   onClose: () => void;
 }) {
   const details = useTripDetails();
   const [step, setStep] = useState<1 | 2>(1);
-  const tripId = useRef<string | null>(null);
-  const sample = useRef<Trip | null>(null);
+  const [tripId] = useState(newId);
+  const [sample, keepSample] = useState<Trip>();
   const steps = useRef<HTMLDivElement>(null);
 
   function show(next: 1 | 2) {
@@ -43,15 +50,13 @@ export function NewTrip({
       return;
     }
     if (!details.acceptZone()) return;
-    tripId.current ??= newId();
-    const id = tripId.current;
-    void details.save(() => onSave(emptyTrip({ ...details.values(), id })));
+    void details.save(() => onSave(emptyTrip({ ...details.values(), id: tripId })));
   }
 
   async function saveSample() {
-    const { newSampleTrip } = await import("@/lib/sampleTrip");
-    sample.current ??= newSampleTrip({ id: account.id, name: account.preferred || account.first });
-    await onSave(sample.current);
+    const trip = sample ?? (await makeSample(account));
+    keepSample(trip);
+    await onSave(trip);
   }
 
   return (

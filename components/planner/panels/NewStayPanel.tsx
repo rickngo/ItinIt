@@ -49,9 +49,10 @@ export function NewStayPanel(props: DraftPanelProps) {
   const person = base.travelers.find((t) => t.id === travelerId);
   const everyone = !!night.override && !night.override.travelerId;
   async function saveNight(status: NightStatus, reason: string) {
+    const whose = everyone ? undefined : person?.id;
+    const next = changeNight(base, day, whose, status || undefined, reason);
     try {
-      const whose = everyone ? undefined : person?.id;
-      await saveNights(editor, changeNight(base, day, whose, status || undefined, reason), day);
+      await saveNights(editor, next, day);
     } catch (e) {
       panels.update(editor, { failed: true });
       throw e;

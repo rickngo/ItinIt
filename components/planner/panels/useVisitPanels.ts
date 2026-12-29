@@ -129,12 +129,12 @@ export function useVisitPanels(tripId: string) {
       current?.kind === "visit" && current.id === editor.initial.id ? undefined : current,
     );
   }
+  function sent(editor: VisitEditor) {
+    setSessions((all) => all.filter((s) => !same(s, editor)));
+  }
   function discard(editor: VisitEditor) {
     sent(editor);
     deselect(editor);
-  }
-  function sent(editor: VisitEditor) {
-    setSessions((all) => all.filter((s) => !same(s, editor)));
   }
   function send(editor: VisitEditor) {
     update(editor, { saving: true, failed: false, problem: undefined });

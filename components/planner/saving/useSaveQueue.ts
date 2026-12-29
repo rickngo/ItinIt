@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { attempt } from "@/lib/attempt";
 import type { Trip } from "@/lib/model";
 import type { TripsStore } from "../../trips/useTrips";
 
@@ -22,8 +23,10 @@ export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin"
   });
 
   function show(id: string, trip?: Trip) {
-    const { [id]: _, ...rest } = queue.current.ahead;
-    queue.current.ahead = trip ? { ...rest, [id]: trip } : rest;
+    const next = { ...queue.current.ahead };
+    if (trip) next[id] = trip;
+    else delete next[id];
+    queue.current.ahead = next;
     setAhead(queue.current.ahead);
   }
 
@@ -42,30 +45,36 @@ export function useSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin"
     begin();
     setPending(true);
     if (plan) show(id, plan);
-    try {
-      await before;
-      if (q.failures[id] !== failures) throw new EarlierEditError();
-      return await write();
-    } catch (e) {
-      if (q.failures[id] === failures) {
-        q.failures[id] = (failures ?? 0) + 1;
-        show(id);
-      }
-      throw e;
-    } finally {
-      q.size--;
-      if (!background) {
-        q.foreground = false;
-        setBusy(false);
-      }
-      if (!q.size) {
-        q.ahead = {};
-        setAhead(q.ahead);
-        setPending(false);
-        settle();
-      }
-      release();
-    }
+    return attempt(
+      async () => {
+        await before;
+        if (q.failures[id] !== failures) throw new EarlierEditError();
+        return write();
+      },
+      {
+        failed: (e) => {
+          if (q.failures[id] === failures) {
+            q.failures[id] = (failures ?? 0) + 1;
+            show(id);
+          }
+          throw e;
+        },
+        done: () => {
+          q.size--;
+          if (!background) {
+            q.foreground = false;
+            setBusy(false);
+          }
+          if (!q.size) {
+            q.ahead = {};
+            setAhead(q.ahead);
+            setPending(false);
+            settle();
+          }
+          release();
+        },
+      },
+    );
   }
 
   return {

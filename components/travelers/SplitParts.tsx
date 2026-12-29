@@ -93,7 +93,7 @@ export function PlanDialog({
   confirm,
   submit,
   disabled = false,
-  cancel = form.onCancel,
+  cancel,
   children,
 }: {
   form: SplitFormState;
@@ -125,7 +125,7 @@ export function PlanDialog({
               {error}
             </div>
           )}
-          <button type="button" disabled={busy} onClick={cancel}>
+          <button type="button" disabled={busy} onClick={cancel ?? onCancel}>
             {confirm ? "Cancel" : "Close"}
           </button>
           {confirm && (

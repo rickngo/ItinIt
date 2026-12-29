@@ -37,7 +37,8 @@ export function useAgendaScroll(
     horizontalPosition.current = box.scrollLeft;
     firstDay.current = nearestDay(box);
   };
-  const alignDay = useEffectEvent((box: HTMLElement, day = firstDay.current ?? focusDay) => {
+  const alignDay = useEffectEvent((box: HTMLElement, asked?: string) => {
+    const day = asked ?? firstDay.current ?? focusDay;
     if (!day || !box.clientWidth) return;
     const first = box.querySelector<HTMLElement>("[data-ag-header]");
     const header = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(day)}"]`);

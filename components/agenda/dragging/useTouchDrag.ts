@@ -16,6 +16,16 @@ const sideZone = 32;
 const headed = 20;
 const dayTurnDelay = 850;
 
+/* eslint-disable no-restricted-globals -- The page scrolls a little in each frame while a finger is held near the edge. */
+function eachFrame(draw: (now: number) => void) {
+  let frame = requestAnimationFrame(function step(now) {
+    draw(now);
+    frame = requestAnimationFrame(step);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+/* eslint-enable no-restricted-globals */
+
 type Grab = {
   what: Lifted;
   night?: string;
@@ -64,7 +74,7 @@ export function useTouchDrag(
     if (!state?.lifted || !box || !ghost.current) return;
     const { x, y } = state.at;
     const { what } = state;
-    state.moved ||= Math.hypot(x - state.from.x, y - state.from.y) > scrollSlop;
+    if (Math.hypot(x - state.from.x, y - state.from.y) > scrollSlop) state.moved = true;
     const bounds = box.getBoundingClientRect();
     carry(state);
     if (what.kind !== "plan") {
@@ -81,8 +91,9 @@ export function useTouchDrag(
       const top = bounds.top + (parseFloat(box.style.scrollPaddingTop) || 0) + scrollZone;
       const bottom = bounds.bottom - scrollZone;
       const past = y < top && dy < -headed ? y - top : y > bottom && dy > headed ? y - bottom : 0;
-      state.pace ??= startPace(now);
-      const step = nextStep(state.pace, Math.max(-topSpeed, Math.min(topSpeed, past * 10)), now);
+      const pace = state.pace ?? startPace(now);
+      state.pace = pace;
+      const step = nextStep(pace, Math.max(-topSpeed, Math.min(topSpeed, past * 10)), now);
       if (step) box.scrollTop += step;
       const direction =
         x > bounds.right - sideZone && x - state.from.x > headed
@@ -108,13 +119,7 @@ export function useTouchDrag(
   });
   useEffect(() => {
     if (!lifted) return;
-    /* eslint-disable no-restricted-globals -- The page scrolls a little in each frame while a finger is held near the edge. */
-    let frame = requestAnimationFrame(function step(now) {
-      follow(now);
-      frame = requestAnimationFrame(step);
-    });
-    /* eslint-enable no-restricted-globals */
-    return () => cancelAnimationFrame(frame);
+    return eachFrame((now) => follow(now));
   }, [lifted]);
 
   const lift = useEffectEvent(() => {

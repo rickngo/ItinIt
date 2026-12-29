@@ -98,32 +98,30 @@ export function useRecovery(planner: Planner) {
   async function commit(proposal: Decision) {
     if (disabled) return;
     const { direction, next } = proposal;
+    const notice = (direction === "Undo" ? "Undone" : "Redone") + " · " + label(direction);
     show(undefined);
     try {
-      await save(
-        next,
-        (direction === "Undo" ? "Undone" : "Redone") + " · " + label(direction),
-        proposal.base,
-        () => {
-          flushSync(() => finish(direction));
-          if (focusIsLost()) document.querySelector<HTMLButtonElement>(".recovery button:enabled")?.focus();
-        },
-      );
+      await save(next, notice, proposal.base, () => {
+        flushSync(() => finish(direction));
+        if (focusIsLost()) document.querySelector<HTMLButtonElement>(".recovery button:enabled")?.focus();
+      });
     } catch (e) {
       if (e instanceof EarlierEditError) return;
       if (e instanceof EditConflict || e instanceof CloudConflictError) block(direction);
       else show({ ...proposal, error: saveError(e) });
     }
   }
+  function propose(proposal: Decision) {
+    const { bookings, overlaps } = proposal.review;
+    if (bookings.length || overlaps.length) show(proposal);
+    else void commit(proposal);
+  }
   function perform(direction: Direction) {
     const step = history[direction].at(-1);
     if (!step || disabled || decision || conflict) return;
     try {
       const next = reverseEdit(step, trip);
-      const review = changeReview(trip, next, labels);
-      const proposal = { base: trip, direction, next, review };
-      if (review.bookings.length || review.overlaps.length) show(proposal);
-      else void commit(proposal);
+      propose({ base: trip, direction, next, review: changeReview(trip, next, labels) });
     } catch {
       block(direction);
     }

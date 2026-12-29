@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { type Account, saveAccountName, saveAccountSettings, savePhoto, signOut } from "@/lib/cloud";
 import { type useAppearance, usePreview } from "../planner/layout/Appearance";
+import { attempt } from "@/lib/attempt";
 import { squarePhoto } from "@/lib/photo";
 import { message } from "../ui/message";
 import { Avatar } from "../ui/marks/Avatar";
@@ -43,13 +44,10 @@ export function Profile({
     if (busy) return;
     report(status);
     setError("");
-    try {
-      await action();
-    } catch (e) {
-      setError(message(e, "Check your connection and try again."));
-    } finally {
-      report("");
-    }
+    await attempt(action, {
+      failed: (e) => setError(message(e, "Check your connection and try again.")),
+      done: () => report(""),
+    });
   }
   function rename(updated: Account) {
     store.setAccount(updated);

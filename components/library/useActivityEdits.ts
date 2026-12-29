@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { attempt } from "@/lib/attempt";
 import {
   type Category,
   type ItemDraft,
@@ -134,8 +135,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
 
   const send = useEffectEvent(async (sent: Draft) => {
     const { id, changes } = sent;
-    sending.current = true;
-    try {
+    const keep = async () => {
       const a = find(id);
       if (!a || a.revision !== sent.revision) throw new EditConflict();
       const before = fields(trip, a);
@@ -149,7 +149,8 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
         for (const f of Object.keys(changes) as Field[]) if (remaining[f] === changes[f]) delete remaining[f];
         if (Object.keys(remaining).length) return { ...current, revision, changes: remaining };
       });
-    } catch (error) {
+    };
+    const failed = (error: unknown) =>
       replace(
         id,
         (current) =>
@@ -161,9 +162,8 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
             final: isFinal(error),
           },
       );
-    } finally {
-      sending.current = false;
-    }
+    sending.current = true;
+    await attempt(keep, { failed, done: () => (sending.current = false) });
   });
   useEffect(() => {
     if (!next || busy || sending.current) return;

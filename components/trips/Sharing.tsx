@@ -10,6 +10,7 @@ import {
   getViewLink,
   removeEditor,
 } from "@/lib/cloud";
+import { attempt } from "@/lib/attempt";
 import { message } from "../ui/message";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { useLoaded } from "../ui/hooks/useLoaded";
@@ -31,13 +32,10 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
     if (pending) return;
     setPending(true);
     setStatus("");
-    try {
-      setStatus((await action()) ?? "");
-    } catch (e) {
-      setStatus(message(e));
-    } finally {
-      setPending(false);
-    }
+    await attempt(async () => setStatus((await action()) ?? ""), {
+      failed: (e) => setStatus(message(e)),
+      done: () => setPending(false),
+    });
   }
   const copy = (text: string, done: string) =>
     void run(async () => {
@@ -100,14 +98,15 @@ export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () =>
           close={() => setRemoving(undefined)}
           remove={async () => {
             setPending(true);
-            try {
-              await removeEditor(trip.id, removing.id);
-              invite.set(await getInviteLink(trip.id));
-              await onRevoke();
-              setRemoving(undefined);
-            } finally {
-              setPending(false);
-            }
+            await attempt(
+              async () => {
+                await removeEditor(trip.id, removing.id);
+                invite.set(await getInviteLink(trip.id));
+                await onRevoke();
+                setRemoving(undefined);
+              },
+              { done: () => setPending(false) },
+            );
           }}
         >
           <p>

@@ -42,7 +42,12 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
   }
   function showPath(split: Split, path?: Path) {
     if (onPublicGroup) return path && onPublicGroup(split.id, split.paths.indexOf(path));
-    setViewed(({ [key(split)]: _, ...others }) => (path ? { ...others, [key(split)]: path.id } : others));
+    setViewed((shown) => {
+      const next = { ...shown };
+      if (path) next[key(split)] = path.id;
+      else delete next[key(split)];
+      return next;
+    });
   }
 
   const { items, guests } = useMemo(() => {

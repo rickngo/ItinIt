@@ -105,10 +105,11 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     if (!canMove || readOnly || target.day < trip.startDate || target.day > trip.endDate) return false;
     if (source && isSplit(source))
       return !!onMoveSplit && target.minute !== undefined && !target.strip && !target.parentId;
-    hotel ??= source?.kind === "stay";
     if (source?.kind === "visit" && source.departure && (target.strip || target.parentId)) return false;
     if (source?.kind === "visit" && source.holds && (target.strip || target.parentId)) return false;
-    return hotel ? !target.parentId && target.strip !== "idea" : target.strip !== "stay";
+    return (hotel ?? source?.kind === "stay")
+      ? !target.parentId && target.strip !== "idea"
+      : target.strip !== "stay";
   }
 
   function canStart(target: DropTarget) {
@@ -155,21 +156,6 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     return true;
   }
 
-  function drop(event: DragEvent, target: DropTarget) {
-    if (!acceptsDrop(event, target)) return false;
-    event.preventDefault();
-    event.stopPropagation();
-    aim(null);
-    const draft = event.dataTransfer.getData(DRAFT_DRAG_TYPE);
-    if (draft === "split" || draft === "transport")
-      return start(draft, target, event.dataTransfer.getData(JOURNEY_DRAG_TYPE));
-    const id = event.dataTransfer.getData(ACTIVITY_DRAG_TYPE) || event.dataTransfer.getData(ENTRY_DRAG_TYPE);
-    if (!id) return false;
-    const night = dragEntryRef.current?.night;
-    dragEntryRef.current = null;
-    return place(id, target, night);
-  }
-
   function place(id: string, target: DropTarget, night?: string) {
     if (trip.splits.some((split) => split.id === id)) {
       if (target.minute === undefined) return false;
@@ -194,6 +180,21 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     if (id === QUICK_ITEM) onQuick?.(day, time, undefined, target.parentId);
     else onMove?.(id, day, time, target.parentId, "drag");
     return true;
+  }
+
+  function drop(event: DragEvent, target: DropTarget) {
+    if (!acceptsDrop(event, target)) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    aim(null);
+    const draft = event.dataTransfer.getData(DRAFT_DRAG_TYPE);
+    if (draft === "split" || draft === "transport")
+      return start(draft, target, event.dataTransfer.getData(JOURNEY_DRAG_TYPE));
+    const id = event.dataTransfer.getData(ACTIVITY_DRAG_TYPE) || event.dataTransfer.getData(ENTRY_DRAG_TYPE);
+    if (!id) return false;
+    const night = dragEntryRef.current?.night;
+    dragEntryRef.current = null;
+    return place(id, target, night);
   }
 
   function timeAtY(element: Element, clientY: number) {

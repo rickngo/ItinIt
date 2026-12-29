@@ -9,7 +9,7 @@ export function ViewMenu({
   count = 0,
   choice = "",
   className = "outline-new",
-  hint = label + (choice && ": " + choice),
+  hint,
   menuClass = "",
   children,
 }: {
@@ -24,6 +24,7 @@ export function ViewMenu({
   children: ReactNode;
 }) {
   const id = useAnchor("view-menu");
+  const chosen = choice && ": " + choice;
   const anchor = { "--menu-anchor": "--" + id } as CSSProperties;
   return (
     <>
@@ -32,8 +33,8 @@ export function ViewMenu({
         className={className + " view-menu-button"}
         style={anchor}
         popoverTarget={id}
-        aria-label={label + (count ? " · " + count : "") + (choice && ": " + choice)}
-        data-hint={text ? undefined : hint}
+        aria-label={label + (count ? " · " + count : "") + chosen}
+        data-hint={text ? undefined : (hint ?? label + chosen)}
         data-active={count > 0 || !!choice}
       >
         {icon}

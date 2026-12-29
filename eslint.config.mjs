@@ -131,6 +131,11 @@ export default defineConfig([
     },
   },
   {
+    // React Compiler leaves out what it can't handle without a word, and that code redraws needlessly.
+    files: ["app/**", "components/**"],
+    rules: { "react-hooks/todo": "error", "react-hooks/invariant": "error", "react-hooks/syntax": "error" },
+  },
+  {
     // Every unexpected error goes through noteProblem, so that alerts need connecting only once.
     files: ["app/**", "components/**", "lib/**"],
     ignores: ["lib/problems.ts"],

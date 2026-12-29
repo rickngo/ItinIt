@@ -1,29 +1,11 @@
 import { useRef, useState } from "react";
-import {
-  changeCloudTraveler,
-  CloudConflictError,
-  type CloudTrip,
-  createCloudTrip,
-  DamagedTripError,
-  isOpened,
-  saveAccountSettings,
-  saveCloudTrip,
-  TripAccessError,
-} from "@/lib/cloud";
+import { CloudConflictError, type CloudTrip, saveAccountSettings } from "@/lib/cloud";
 import { editQuestions } from "@/lib/editQuestions";
 import { type VisitItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
-import {
-  afterOwnEdits,
-  type Edit,
-  editName,
-  foreseeEdit,
-  keepMine,
-  personalEdit,
-  sameTrip,
-  sentVersions,
-} from "@/lib/planning";
+import { type Edit, editName, foreseeEdit, keepMine, personalEdit } from "@/lib/planning";
 import { changeReview } from "../../selection/changeReview";
 import type { TripsStore } from "../../trips/useTrips";
+import { sendEdit } from "./sendEdit";
 import { useEditQuestions } from "../dialogs/EditQuestions";
 import type { OwnEdit } from "../../agenda/motion/changedPlans";
 import { usePersonalHistory } from "./Recovery";
@@ -48,8 +30,21 @@ type CommitOptions = EditOptions & {
   countShown?: boolean;
 };
 
-function unlessConflict(e: unknown) {
-  if (!(e instanceof CloudConflictError)) throw e;
+function foreseen({ base, next }: Edit, shown: Trip, reviewed?: string[]) {
+  try {
+    return foreseeEdit(base, next, shown, reviewed);
+  } catch {
+    // The server decides, and the edit shows once it has.
+    return;
+  }
+}
+
+function mineFirst(base: Trip, next: Trip, latest: Trip) {
+  try {
+    return keepMine(base, next, latest);
+  } catch {
+    return;
+  }
 }
 
 export function useTripSaves({
@@ -87,13 +82,19 @@ export function useTripSaves({
     const { base, next } = create ? { base: from, next: changed } : repeated({ base: from, next: changed });
     const { traveler, editor } = options;
     const background = !!(options.background || editor);
-    let plan: Trip | undefined;
-    if (background)
-      try {
-        plan = foreseeEdit(base, next, saves.current(cloudEntry.trip), options.reviewed);
-      } catch {
-        // The server decides, and the edit shows once it has.
-      }
+    const edit = { base, next };
+    const plan = background ? foreseen(edit, saves.current(cloudEntry.trip), options.reviewed) : undefined;
+    const write = () =>
+      sendEdit({
+        edit,
+        entry: cloudEntry,
+        store,
+        sent: sent.current,
+        create,
+        traveler,
+        reviewed: options.reviewed,
+        plan,
+      });
     const step = !create && !options.recovery && !traveler && personalEdit(base, next, options.label);
     const restoreHistory = history.snapshot();
     const saving = saves.run(trip.id, write, background, plan);
@@ -108,7 +109,7 @@ export function useTripSaves({
     if (plan) shown(plan);
     try {
       const saved = await saving;
-      failed.current.delete(editName({ base, next }));
+      failed.current.delete(editName(edit));
       if (!plan) shown(saved.trip);
       return saved.trip;
     } catch (e) {
@@ -117,69 +118,25 @@ export function useTripSaves({
           restoreHistory();
           setOwnEdit({ trip: store.latest(trip.id) ?? trip, kind: "returned" });
         }
-        if (!create && !traveler) failed.current.set(editName({ base, next }), { base, next });
+        if (!create && !traveler) failed.current.set(editName(edit), edit);
       }
       if (editor) panels.bringBack(editor);
       setFailedEdit(overlay);
       throw e;
     }
-
-    function send(edit: Edit, latest: CloudTrip) {
-      for (const version of sentVersions(edit)) sent.current.add(version);
-      return saveCloudTrip(edit, latest, options.reviewed);
-    }
-
-    function keep(saved: CloudTrip) {
-      if (plan && sameTrip(plan, saved.trip)) saved.trip = plan;
-      store.wrote(saved);
-      store.setTrips((prev) => [saved, ...prev.filter((c) => c.trip.id !== next.id)]);
-      return saved;
-    }
-
-    async function write() {
-      try {
-        if (traveler) return keep(await changeCloudTraveler(cloudEntry, traveler));
-        return keep(
-          await (create ? createCloudTrip(next) : send({ base, next }, store.entry(trip.id) ?? cloudEntry)),
-        );
-      } catch (e) {
-        if (e instanceof DamagedTripError) store.hold(await store.reload({ only: [trip.id] }));
-        else if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) {
-          const latest = await store.reload({ only: [trip.id] });
-          const refreshed = latest.filter(isOpened).find((row) => row.trip.id === trip.id);
-          if (!refreshed) {
-            store.hold(latest);
-            throw new TripAccessError();
-          }
-          if (e instanceof CloudConflictError && !create && !traveler) {
-            const own = afterOwnEdits({ base, next }, refreshed.trip, sent.current);
-            const saved = own && (await send(own, refreshed).catch(unlessConflict));
-            if (saved) return keep(saved);
-          }
-          store.apply(latest);
-          if (traveler && refreshed.revision !== cloudEntry.revision) throw new CloudConflictError();
-          if (e instanceof CloudConflictError) e.latest = refreshed.trip;
-        }
-        throw e;
-      }
-    }
   }
-  async function settle(
+  const settle = async (
     next: Trip,
     base: Trip,
     { theirs, ...options }: EditOptions = {},
-  ): Promise<Trip | undefined> {
+  ): Promise<Trip | undefined> => {
     try {
       return await persist(next, false, base, options);
     } catch (e) {
       if (!(e instanceof CloudConflictError) || !e.latest || options.traveler) throw e;
       const { latest } = e;
-      let mine: Trip;
-      try {
-        mine = keepMine(base, next, latest);
-      } catch {
-        throw e;
-      }
+      const mine = mineFirst(base, next, latest);
+      if (!mine) throw e;
       const choice = await new Promise<"mine" | "theirs" | undefined>((resolve) =>
         setClash({ theirs: changeReview(mine, latest, labels).rows, resolve }),
       );
@@ -187,7 +144,7 @@ export function useTripSaves({
       if (choice === "theirs") theirs?.();
       return choice === "mine" ? settle(mine, latest, { theirs, ...options }) : undefined;
     }
-  }
+  };
   async function commitEdit(next: Trip, base: Trip, { adjust, countShown, ...options }: CommitOptions = {}) {
     validateTrip(next);
     for (const question of editQuestions(base, next, { labels, selfId: identity })) {

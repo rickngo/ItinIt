@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { catchError, type ErrorInfo } from "next/error";
 import { Plus } from "lucide-react";
+import { attempt } from "@/lib/attempt";
 import { askedPlace, setAddress } from "@/lib/address";
 import { type Account, type ClosedTrip, createCloudTrip, isOpened } from "@/lib/cloud";
 import type { useAppearance } from "../planner/layout/Appearance";
@@ -60,16 +61,21 @@ function StartPage({
           onSave={async (trip) => {
             setBusy(true);
             store.begin();
-            try {
-              const saved = await createCloudTrip(trip);
-              store.wrote();
-              setAddress({ trip: saved.trip.id, section: "agenda" }, true);
-              store.setTrips((trips) => [saved, ...trips]);
-              created?.();
-            } finally {
-              setBusy(false);
-              store.settle();
-            }
+            await attempt(
+              async () => {
+                const saved = await createCloudTrip(trip);
+                store.wrote();
+                setAddress({ trip: saved.trip.id, section: "agenda" }, true);
+                store.setTrips((trips) => [saved, ...trips]);
+                created?.();
+              },
+              {
+                done: () => {
+                  setBusy(false);
+                  store.settle();
+                },
+              },
+            );
           }}
         />
       )}

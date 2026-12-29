@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { attempt } from "@/lib/attempt";
 import { message } from "../message";
 
 export function useTask() {
@@ -10,14 +11,13 @@ export function useTask() {
     running.current = true;
     setBusy(true);
     setError("");
-    try {
-      await task();
-    } catch (e) {
-      setError(message(e, fallback));
-    } finally {
-      running.current = false;
-      setBusy(false);
-    }
+    await attempt(task, {
+      failed: (e) => setError(message(e, fallback)),
+      done: () => {
+        running.current = false;
+        setBusy(false);
+      },
+    });
   }
   return { busy, error, run, clearError: () => setError("") };
 }

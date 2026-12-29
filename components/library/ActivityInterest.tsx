@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { type ActivityInterest, loadActivityInterests, setActivityInterest } from "@/lib/cloud";
+import { attempt } from "@/lib/attempt";
 import { joined, only, type Scope } from "@/lib/scope";
 import { message } from "../ui/message";
 import { hintDelayMs } from "../ui/windows/Hints";
@@ -49,20 +50,18 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
       const asked: Scope = wanted.current;
       asking.current = asked;
       wanted.current = undefined;
-      try {
-        const rows = await loadActivityInterests(tripId, asked);
-        if (request !== generation.current) return;
-        replace(asked, rows);
-      } catch (err) {
-        if (request !== generation.current) return;
-        setState((previous) => ({
-          scope,
-          rows: previous?.scope === scope ? previous.rows : [],
-          error: message(err, "Couldn’t load activity interest."),
-        }));
+      const answer = await loadActivityInterests(tripId, asked).then(
+        (rows) => ({ rows }),
+        (e: unknown) => ({ error: message(e, "Couldn’t load activity interest.") }),
+      );
+      if (request !== generation.current) return;
+      if ("error" in answer) {
+        const { error } = answer;
+        setState((previous) => ({ scope, rows: previous?.scope === scope ? previous.rows : [], error }));
         wanted.current = joined(wanted.current, asked);
         break;
       }
+      replace(asked, answer.rows);
     }
     asking.current = undefined;
   }
@@ -87,27 +86,29 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
     const request = ++generation.current;
     if (asking.current) wanted.current = joined(wanted.current, asking.current);
     asking.current = undefined;
-    try {
-      const others = rows.filter((r) => r.activityId !== activityId || r.userId !== viewer);
-      const interested = others.length === rows.length;
-      setState({ scope, rows: interested ? [...rows, { activityId, userId: viewer, name: "" }] : others });
-      const next = await setActivityInterest(tripId, activityId, interested);
-      if (request === generation.current) replace(only(activityId), next);
-    } catch (err) {
-      if (request === generation.current)
-        setState({
-          scope,
-          rows,
-          error: message(err, "Couldn’t save activity interest."),
-          unsaved: true,
-        });
-    } finally {
-      if (request === generation.current) {
-        writeLock.current = false;
-        setWriting(false);
-        if (wanted.current) void load(wanted.current);
-      }
-    }
+    const others = rows.filter((r) => r.activityId !== activityId || r.userId !== viewer);
+    const interested = others.length === rows.length;
+    setState({ scope, rows: interested ? [...rows, { activityId, userId: viewer, name: "" }] : others });
+    const current = () => request === generation.current;
+    await attempt(
+      async () => {
+        const next = await setActivityInterest(tripId, activityId, interested);
+        if (current()) replace(only(activityId), next);
+      },
+      {
+        failed: (err) => {
+          if (!current()) return;
+          const error = message(err, "Couldn’t save activity interest.");
+          setState({ scope, rows, error, unsaved: true });
+        },
+        done: () => {
+          if (!current()) return;
+          writeLock.current = false;
+          setWriting(false);
+          if (wanted.current) void load(wanted.current);
+        },
+      },
+    );
   }
   const byActivity = useMemo(() => {
     const groups = new Map<string, ActivityInterest[]>();

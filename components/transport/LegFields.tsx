@@ -11,17 +11,18 @@ import { airportCode, changeDay, type Clock, type LegDraft } from "./journeyDraf
 import { airportZone, useAirportZones } from "./useAirportZones";
 import type { LegEditing } from "./useLegDraft";
 
-function Repeated({ value, label, onChange }: { value: Clock; label: string; onChange: (v: Clock) => void }) {
+function happensTwice({ date, time, zone }: Clock) {
   try {
-    if (
-      !value.time ||
-      ticketEndpoint(value.date, value.time, value.zone).instant ===
-        ticketEndpoint(value.date, value.time, value.zone, true).instant
-    )
-      return null;
+    return (
+      !!time && ticketEndpoint(date, time, zone).instant !== ticketEndpoint(date, time, zone, true).instant
+    );
   } catch {
-    return null;
+    return false;
   }
+}
+
+function Repeated({ value, label, onChange }: { value: Clock; label: string; onChange: (v: Clock) => void }) {
+  if (!happensTwice(value)) return null;
   return (
     <label>
       {label} · repeated hour

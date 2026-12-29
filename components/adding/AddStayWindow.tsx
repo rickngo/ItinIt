@@ -102,6 +102,11 @@ export function AddStayWindow({
     draft.pick(id);
     setChoosing(false);
   }
+  function whenDated(act: () => void) {
+    const wrong = wrongDates(trip, dates);
+    if (wrong) problem.show(wrong.problem, wrong.field);
+    else state.finish(act);
+  }
   function submit() {
     const first = groups[0]?.activities[0];
     if (choosing) {
@@ -112,11 +117,6 @@ export function AddStayWindow({
     if (!name.trim()) return problem.show("Enter a name.", "name");
     if (draft.unclear) return problem.show("Choose the saved hotel you mean.", "name");
     whenDated(() => (longer ? extend(longer) : save(started())));
-  }
-  function whenDated(act: () => void) {
-    const wrong = wrongDates(trip, dates);
-    if (wrong) problem.show(wrong.problem, wrong.field);
-    else state.finish(act);
   }
   const details = () => whenDated(() => openDetails(started()));
   function withDates(stay: StartedStay): StartedStay {
