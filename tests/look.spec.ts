@@ -158,7 +158,7 @@ test("names every icon on hover after a short delay, without moving anything", a
   await expect(hint).toHaveText("Legend");
 
   await button(page, "Legend").focus();
-  for (const label of ["Edit trip", "Manage travelers", "Share trip", "Profile"]) {
+  for (const label of ["Edit trip", "Manage travelers", "Share trip", "Send feedback", "Profile"]) {
     await page.keyboard.press("Tab");
     await expect(button(page, label)).toBeFocused();
     await expect(hint).toHaveText(label);

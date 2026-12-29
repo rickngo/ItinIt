@@ -72,7 +72,7 @@ export function SendFeedback({
               {error}
             </p>
           ) : (
-            <p>Goes to Rick, who reads it with AI. Your name, the trip, page and browser are included.</p>
+            <p>Feel free to ping Rick that you’ve sent feedback.</p>
           )}
         </div>
         <footer>

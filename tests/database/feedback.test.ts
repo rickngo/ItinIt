@@ -50,7 +50,7 @@ test("feedback that arrived without its answer is kept once", async () => {
   await db.close();
 });
 
-test("feedback needs an account, words and a real picture, and stops at 20 a day", async () => {
+test("feedback needs an account, words and a real picture, and stops at 100 a day", async () => {
   const { db, send } = await start();
   await expect(send(0)).rejects.toThrow(/permission denied/);
   for (const message of ["", " \n", "a".repeat(5001)])
@@ -62,7 +62,7 @@ test("feedback needs an account, words and a real picture, and stops at 20 a day
   ])
     await expect(send(1, { screenshot: wrong })).rejects.toThrow(/violates check constraint/);
   await expect(send(1, { section: "elsewhere" })).rejects.toThrow(/violates check constraint/);
-  for (let i = 0; i < 20; i++) await send(1);
+  for (let i = 0; i < 100; i++) await send(1);
   await expect(send(1)).rejects.toThrow("Try again tomorrow");
   await send(2);
   await db.close();

@@ -40,7 +40,7 @@
 .feedback-note {
   display: grid;
   align-content: center;
-  min-height: 42px;
+  min-height: 36px;
 }
 .form .feedback-note > p {
   font-size: 0.75rem;

@@ -42,7 +42,7 @@ begin
     raise exception 'Write up to 5,000 characters' using errcode='22023'; end if;
   perform pg_advisory_xact_lock(hashtext('itinit feedback'));
   if exists(select from itinit_private.feedback where id=p_report and account_id=who) then return; end if;
-  if (select count(*) from itinit_private.feedback where account_id=who and sent_at>now()-interval '1 day')>=20 then
+  if (select count(*) from itinit_private.feedback where account_id=who and sent_at>now()-interval '1 day')>=100 then
     raise exception 'You sent a lot of feedback today. Try again tomorrow.' using errcode='22023'; end if;
   if (select count(*) from itinit_private.feedback where status in ('new','planned'))>=500 then
     raise exception 'Feedback is full right now. Try again in a few days.' using errcode='22023'; end if;
