@@ -170,6 +170,9 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 9.13 | An ordinary save can’t add, remove or relink travelers around Manage travelers. | Database |
 | 9.14 | Deleting a trip first names everyone who loses access. | Page |
 | 9.15 | An invitation shows up by itself, on the empty page and during planning. | Page |
+| 9.16 | A page runs only its own scripts and connects only to ItinIt and its database. | Browser |
+| 9.17 | A refused sign-in is renewed once. One that has ended says so and keeps what was typed. | Page |
+| 9.18 | One account can own at most 100 trips. | Database |
 
 ## 10. Friends’ changes and offline
 
@@ -182,6 +185,9 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 10.5 | After a lost signal or a failed load, the page catches up without a reload. | Page |
 | 10.6 | A friend’s change never redraws the calendar under a drag. | Browser |
 | 10.7 | What a friend added, moved or changed lights up, and nothing else does. | Rule, browser |
+| 10.8 | Loading brings only trips and photos that are newer, once when returning to the tab, and once for changes that come close together. | Database, page |
+| 10.9 | A save sends only what changed, and gives the same trip as the whole edit. | Rule, database, page |
+| 10.10 | Many people saving different things in one trip at once all succeed. | Database |
 
 ## 11. Finding and listing
 

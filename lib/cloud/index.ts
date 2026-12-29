@@ -15,6 +15,7 @@ export {
 } from "./account";
 export {
   changeCloudTraveler,
+  createCloudTrip,
   type CloudTrip,
   type Closed,
   type ClosedTrip,

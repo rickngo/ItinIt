@@ -1,0 +1,142 @@
+import { expect, test } from "vitest";
+import { sampleTrip } from "../../lib/sampleTrip";
+import { agendaItems } from "../../lib/model";
+import { rpc, session } from "../cloudFixture";
+import {
+  act,
+  button,
+  card,
+  change,
+  copyTrip,
+  hear,
+  intercept,
+  noWindow,
+  open,
+  person,
+  read,
+  says,
+  screen,
+  user,
+  visitNotes,
+  waitFor,
+  within,
+  write,
+} from "./app";
+
+const loads = "/rest/v1/rpc/itinit_load_trips";
+const real = globalThis.fetch;
+
+/** What the page asks for, and how much goes each way. */
+function listen(path: string) {
+  const seen: { sent: string; got: string }[] = [];
+  globalThis.fetch = async (input, init) => {
+    const answer = await real(input, init);
+    // The tests ask the made-up cloud too, but never say what they know.
+    const own = path === "/api/trips" || String(init?.body).includes("p_known");
+    if (own && String(input instanceof Request ? input.url : input).endsWith(path))
+      seen.push({ sent: String(init?.body), got: await answer.clone().text() });
+    return answer;
+  };
+  return Object.assign(seen, { stop: () => (globalThis.fetch = real) });
+}
+
+async function note(text: string) {
+  await user.click(await card("2027-04-05", "Morning coffee,"));
+  await change("Notes", { [visitNotes]: text });
+  await noWindow();
+}
+const coffee = async () =>
+  agendaItems(await read()).find((item) => item.title === "Morning coffee" && item.kind === "visit")!;
+
+test("coming back to the tab asks once, and gets no plans that are already there", async () => {
+  await open();
+  await rpc(person.n, "save_trip", { ...copyTrip(sampleTrip), title: "Porto" }, null);
+  await hear();
+  const seen = listen(loads);
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await waitFor(() => expect(seen).toHaveLength(1));
+  await hear();
+  seen.stop();
+  expect(seen).toHaveLength(1);
+  expect(seen[0]!.got).not.toContain("Morning coffee");
+});
+
+test("a friend’s change brings only the trip they changed", async () => {
+  await open();
+  await rpc(person.n, "save_trip", { ...copyTrip(sampleTrip), title: "Porto" }, null);
+  await hear();
+  const seen = listen(loads);
+  const trip = await read();
+  await write({ ...trip, title: "Kyoto again" });
+  await screen.findByRole("heading", { name: "Kyoto again" });
+  seen.stop();
+  const plans = seen.flatMap(({ got }) =>
+    (JSON.parse(got) as { trip?: { title: string } }[]).map((r) => r.trip),
+  );
+  expect(plans.filter(Boolean).map((trip) => trip!.title)).toEqual(["Kyoto again"]);
+});
+
+test("a note is sent alone, and with the whole edit when a friend saved just before", async () => {
+  await open();
+  const seen = listen("/api/trips");
+  await note("By the window");
+  await waitFor(async () => expect((await coffee()).notes).toBe("By the window"));
+  expect(seen).toHaveLength(1);
+  expect(seen[0]!.sent.length).toBeLessThan(1500);
+
+  const trip = await read();
+  intercept((path, ask) => {
+    if (path !== "/api/trips") return;
+    intercept();
+    return write({ ...trip, title: "Kyoto again" }).then(ask);
+  });
+  await note("Upstairs");
+  await waitFor(async () => expect((await coffee()).notes).toBe("Upstairs"));
+  expect((await read()).title).toBe("Kyoto again");
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  seen.stop();
+  expect(seen).toHaveLength(3);
+});
+
+const refuseOnce = (renew: () => Response) => {
+  let refused = false;
+  intercept((path) => {
+    if (path === "/auth/v1/token") return Promise.resolve(renew());
+    if (path !== "/api/trips" || refused) return;
+    refused = true;
+    return Promise.resolve(Response.json({ error: "Sign in again." }, { status: 401 }));
+  });
+};
+
+test("a refused sign-in is renewed, and the change is saved", async () => {
+  await open();
+  refuseOnce(() => Response.json({ ...session(person.n), expires_in: 3600 }));
+  await note("By the window");
+  await waitFor(async () => expect((await coffee()).notes).toBe("By the window"));
+});
+
+test("a sign-in that has ended says so, and keeps the change until then", async () => {
+  await open();
+  refuseOnce(() => Response.json({ code: 400, error_code: "refresh_token_not_found" }, { status: 400 }));
+  await note("By the window");
+  const alert = () => within(screen.getByRole("main")).queryByRole("alert");
+  await says(alert, "Your sign-in has ended. Reload the page to sign in again.");
+  await button("Retry");
+});
+
+test("changes that come close together are loaded together", async () => {
+  await open();
+  await hear();
+  const seen = listen(loads);
+  let trip = await read();
+  for (const title of ["One", "Two", "Three", "Four", "Five"]) {
+    trip = { ...trip, title };
+    await write(trip);
+  }
+  await screen.findByRole("heading", { name: "Five" });
+  seen.stop();
+  expect(seen.length).toBeLessThanOrEqual(2);
+});

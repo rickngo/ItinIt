@@ -7,11 +7,15 @@ export function usePhotos(accountId: string | undefined, trips: CloudTrip[] | un
   const [state, setState] = useState<{ account?: string; loaded: Photos }>({ loaded: none });
   const people = JSON.stringify(trips?.map((c) => [c.trip.id, c.access.selfId, c.access.linkedIds]));
   const asked = useRef(0);
+  const known = useRef(state);
   const load = useCallback(async () => {
     if (!accountId) return;
     const request = ++asked.current;
-    const loaded = await loadPhotos().catch(() => undefined);
-    if (loaded && request === asked.current) setState({ account: accountId, loaded });
+    const { account, loaded: before } = known.current;
+    const loaded = await loadPhotos(account === accountId ? before : undefined).catch(() => undefined);
+    if (!loaded || request !== asked.current) return;
+    known.current = { account: accountId, loaded };
+    setState(known.current);
   }, [accountId]);
   const drop = useCallback(() => void asked.current++, []);
   useEffect(() => {

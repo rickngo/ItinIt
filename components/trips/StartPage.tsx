@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { catchError, type ErrorInfo } from "next/error";
 import { Plus } from "lucide-react";
 import { askedPlace, setAddress } from "@/lib/address";
-import { type Account, type ClosedTrip, saveCloudTrip } from "@/lib/cloud";
+import { type Account, type ClosedTrip, createCloudTrip } from "@/lib/cloud";
 import type { useAppearance } from "../planner/layout/Appearance";
 import { useProblem } from "../ui/hooks/useProblem";
 import { NewTrip } from "./NewTrip";
@@ -59,7 +59,7 @@ function StartPage({
             setBusy(true);
             store.begin();
             try {
-              const saved = await saveCloudTrip(trip, null);
+              const saved = await createCloudTrip(trip);
               store.wrote();
               setAddress({ trip: saved.trip.id, section: "agenda" }, true);
               store.setTrips((trips) => [saved, ...trips]);

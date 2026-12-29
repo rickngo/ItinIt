@@ -15,6 +15,13 @@ export class TripAccessError extends Error {
   }
 }
 
+export class SignInError extends Error {
+  constructor(options?: ErrorOptions) {
+    super("Your sign-in has ended. Reload the page to sign in again.", options);
+    this.name = "SignInError";
+  }
+}
+
 export class DamagedTripError extends Error {
   constructor() {
     super("This trip is damaged, so changes can’t be saved.");

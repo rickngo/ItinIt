@@ -45,6 +45,8 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 28 | `202612280001_trip_tables` | A table for each kind of record, and trip format 3. Apply it right before the app that reads it goes live, because the app before it can’t open a trip after it |
 | 29 | `202612280002_drop_trip_documents` | Drops where trips were stored before migration 28. Apply it once the app after migration 28 is live and every trip opens |
 | 30 | `202612280003_drop_home_airport` | Drops the home airport from the profile |
+| 31 | `202612290001_load_what_changed` | Leaves out the trips and photos that the page already has. Apply it before the app that asks for this |
+| 32 | `202612290002_limit_trips` | Lets one account own at most 100 trips |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

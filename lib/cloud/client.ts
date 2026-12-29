@@ -1,10 +1,10 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { noteProblem } from "../problems";
 import { call } from "./call";
 import { cloudConfigured, supabaseKey, supabaseUrl } from "./config";
 import { limitedFetch } from "./limitedFetch";
-import { ConnectionError, databaseMessage, TripAccessError } from "./errors";
+import { ConnectionError, databaseMessage, SignInError, TripAccessError } from "./errors";
 
 /** Milliseconds that the server may take before the traveler can try again. */
 export const answerLimit = 30_000;
@@ -28,9 +28,26 @@ export function failure(error: Failure, status?: number) {
     : new Error(databaseMessage(error), { cause: error });
 }
 
+/** A device whose clock is wrong keeps using a sign-in that has ended, so a refused one is renewed once. */
+export async function signedInCall<T extends { status: number }>(ask: () => PromiseLike<T>): Promise<T> {
+  const answer = await ask();
+  if (answer.status !== 401) return answer;
+  const { error } = await browserClient().auth.refreshSession();
+  if (error)
+    throw isAuthRetryableFetchError(error)
+      ? new ConnectionError({ cause: error })
+      : new SignInError({ cause: error });
+  const again = await ask();
+  if (again.status === 401) throw new SignInError();
+  return again;
+}
+
+export const askDatabase = (name: string, args?: Record<string, unknown>) =>
+  signedInCall(() => call(browserClient(), name, args));
+
 export async function rpc<T>(name: string, answer: z.ZodType<T>, args?: Record<string, unknown>): Promise<T> {
-  const { data, error, status } = await call(browserClient(), name, args);
-  if (error) throw error.code === "42501" && args ? new TripAccessError() : failure(error, status);
+  const { data, error, status } = await askDatabase(name, args);
+  if (error) throw error.code === "42501" && args?.p_id ? new TripAccessError() : failure(error, status);
   const read = answer.safeParse(data);
   if (!read.success) throw new Error("The answer from the server could not be read.", { cause: read.error });
   return read.data;

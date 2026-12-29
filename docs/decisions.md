@@ -108,6 +108,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **One lasting invite link and one lasting view link per trip.** The owner can copy them again at any time, and only resetting replaces them. The database stores the links themselves, so anybody with full access to it could read them.
 - **The view link shows the hotel's name and address,** so family knows where the group is. It never shows names, notes, prices, bookings or unplanned ideas.
 - **Anyone with a Google account can sign in.** A stranger sees only their own trips.
+- **One account can own 100 trips,** far more than anybody plans, so that a stranger who signs in can’t fill the database.
 - **Trips live only in the cloud.** Signed-out visitors see no sample trip. An account without trips shows which Google address is in use, so that a friend notices a wrong one. On beta, **Use sample trip** fills in the fictional one.
 - **Friends' changes appear live, but never disturb an edit in progress.**
 - **Without a connection, the last trip can only be read.** Its page is simpler than the planner, which is an approved special case that the view link shares. Signing out erases the copy.

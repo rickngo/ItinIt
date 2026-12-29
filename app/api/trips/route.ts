@@ -1,8 +1,9 @@
-import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { setTimeout as pause } from "node:timers/promises";
+import type { PostgrestError, PostgrestSingleResponse, SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { call } from "@/lib/cloud/call";
 import { cloudConfigured } from "@/lib/cloud/config";
-import { databaseMessage } from "@/lib/cloud/errors";
+import { databaseMessage, SignInError } from "@/lib/cloud/errors";
 import { requestDatabase } from "@/lib/cloud/server";
 import { noteProblem } from "@/lib/problems";
 import { decodeTrip, newRow, travelerAction, type TravelerAction, type Trip, TRIP_FORMAT } from "@/lib/model";
@@ -13,11 +14,19 @@ import {
   mergeEdit,
   salvageTrip,
   sameTrip,
+  tripChange,
   updateTripDetails,
+  withChange,
 } from "@/lib/planning";
 
 const trip = z.unknown().transform(decodeTrip);
 const edit = z.union([
+  z.object({
+    id: z.string(),
+    revision: z.int(),
+    change: tripChange,
+    reviewed: z.array(z.string()).optional(),
+  }),
   z.object({ trip, revision: z.null() }),
   z
     .object({ trip, revision: z.int(), base: trip, reviewed: z.array(z.string()).optional() })
@@ -26,8 +35,10 @@ const edit = z.union([
 const damagedPlans = z.object({ id: z.string(), revision: z.int(), plans: z.array(z.string()).min(1) });
 const travelerEdit = z.object({ id: z.string(), revision: z.int(), change: travelerAction });
 
+const invalid = "Invalid edit. Check the trip and activity references.";
 const updated = "ItinIt was updated. Reload the page, then make this change again.";
-const olderApp = z.object({ trip: z.object({ schemaVersion: z.number().lt(TRIP_FORMAT) }) });
+const older = z.object({ schemaVersion: z.number().lt(TRIP_FORMAT) });
+const olderApp = z.union([older, z.object({ trip: older })]);
 const tooLarge = "This trip is too large to save. Shorten its notes or delete saved activities.";
 const fits = (next: Trip) => JSON.stringify(next).length <= 2_000_000;
 
@@ -45,9 +56,11 @@ function damaged(id: string) {
   noteProblem("Trip " + id, "It can’t be read");
   return refuse(422, "This trip is damaged.");
 }
+type Refused = Pick<PostgrestSingleResponse<unknown>, "status"> & { error: PostgrestError };
 const unavailable = () => refuse(403, "Trip access required.");
 
-function failed(error: PostgrestError, status: number) {
+function failed({ error, status: answered }: Refused, status: number) {
+  if (answered === 401) return refuse(401, new SignInError().message);
   noteProblem("Trip request", error);
   return refuse(error.code === "42501" ? 403 : status, databaseMessage(error));
 }
@@ -68,18 +81,15 @@ function open(request: Request) {
 }
 
 /** The trip is there when an earlier answer got lost. The traveler may have changed the form since. */
-async function finishCreating(db: SupabaseClient, trip: Trip, error: PostgrestError) {
+async function finishCreating(db: SupabaseClient, trip: Trip, refused: Refused) {
   const { data: found } = await call(db, "itinit_load_trip", { p_id: trip.id });
   const made = read(savedTrip, found);
-  if (!made) return failed(error, 409);
+  if (!made) return failed(refused, 409);
   try {
     const next = updateTripDetails(made.trip, trip);
     if (sameTrip(next, made.trip)) return Response.json(found);
-    const { data, error: refused } = await call(db, "itinit_save_trip", {
-      p_trip: next,
-      p_revision: made.revision,
-    });
-    return refused ? failed(refused, 409) : Response.json(data);
+    const saved = await call(db, "itinit_save_trip", { p_trip: next, p_revision: made.revision });
+    return saved.error ? failed(saved, 409) : Response.json(saved.data);
   } catch (e) {
     return refuse(400, e instanceof Error ? e.message : "Invalid edit.");
   }
@@ -91,33 +101,39 @@ export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
   if (olderApp.safeParse(body).success) return refuse(400, updated);
   const input = read(edit, body);
-  if (!input) return refuse(400, "Invalid edit. Check the trip and activity references.");
+  if (!input) return refuse(400, invalid);
   const save = (next: Trip, revision: number | null) =>
     call(db, "itinit_save_trip", { p_trip: next, p_revision: revision });
   if (input.revision === null) {
     if (!fits(input.trip)) return refuse(400, tooLarge);
-    const { data, error } = await save(input.trip, null);
-    if (!error) return Response.json(data);
-    return error.code === "40001" ? finishCreating(db, input.trip, error) : failed(error, 400);
+    const saved = await save(input.trip, null);
+    if (!saved.error) return Response.json(saved.data);
+    return saved.error.code === "40001" ? finishCreating(db, input.trip, saved) : failed(saved, 400);
   }
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: input.trip.id });
-    if (unread) return failed(unread, 502);
-    const latest = read(savedTrip, found);
-    if (latest === undefined) return damaged(input.trip.id);
+  const id = "change" in input ? input.id : input.trip.id;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (attempt) await pause(Math.random() * Math.min(1000, 50 * 2 ** attempt));
+    const found = await call(db, "itinit_load_trip", { p_id: id });
+    if (found.error) return failed(found, 502);
+    const latest = read(savedTrip, found.data);
+    if (latest === undefined) return damaged(id);
     if (!latest) return unavailable();
+    if ("change" in input && input.revision !== latest.revision) return refuse(412, "Send the whole edit.");
+    const next = "change" in input ? read(trip, withChange(latest.trip, input.change)) : input.trip;
+    if (!next) return refuse(400, invalid);
+    const base = "change" in input ? latest.trip : input.base;
     let merged: Trip;
     try {
-      merged = mergeEdit(input.base, input.trip, latest.trip, input.reviewed);
+      merged = mergeEdit(base, next, latest.trip, input.reviewed);
     } catch (e) {
       return refuse(e instanceof EditConflict ? 409 : 400, e instanceof Error ? e.message : "Invalid edit.");
     }
     if (!fits(merged)) return refuse(400, tooLarge);
-    const { data, error } = await save(merged, latest.revision);
-    if (!error) return Response.json(data);
-    if (error.code !== "40001") return failed(error, 400);
+    const saved = await save(merged, latest.revision);
+    if (!saved.error) return Response.json(saved.data);
+    if (saved.error.code !== "40001") return failed(saved, 400);
   }
-  return refuse(409, "The trip changed. Retry with the latest plan.");
+  return refuse(503, "Too many people are changing this trip right now. Try again in a moment.");
 }
 
 type Change = { traveler: string | null; trip?: Trip };
@@ -143,9 +159,9 @@ export async function PATCH(request: Request) {
   const { id, revision, change } = input;
   const conflict = () =>
     refuse(409, "The trip or traveler link changed. Review the latest travelers before trying again.");
-  const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: id });
-  if (unread) return failed(unread, 502);
-  const row = read(savedTrip, found);
+  const found = await call(db, "itinit_load_trip", { p_id: id });
+  if (found.error) return failed(found, 502);
+  const row = read(savedTrip, found.data);
   if (row === undefined) return damaged(id);
   if (!row) return unavailable();
   if (row.revision !== revision) return conflict();
@@ -158,7 +174,7 @@ export async function PATCH(request: Request) {
   } catch (e) {
     return refuse(400, e instanceof Error ? e.message : "Check the traveler details.");
   }
-  const { data, error } =
+  const saved =
     change.action === "assign"
       ? await call(db, "itinit_assign_traveler", {
           p_id: id,
@@ -175,8 +191,8 @@ export async function PATCH(request: Request) {
           p_trip: next.trip ?? null,
           p_confirm_bookings: change.action === "delete" && change.confirmBookings,
         });
-  if (!error) return Response.json(data);
-  return error.code === "40001" ? conflict() : failed(error, 400);
+  if (!saved.error) return Response.json(saved.data);
+  return saved.error.code === "40001" ? conflict() : failed(saved, 400);
 }
 
 export async function DELETE(request: Request) {
@@ -184,9 +200,9 @@ export async function DELETE(request: Request) {
   if (db instanceof Response) return db;
   const input = read(damagedPlans, await request.json().catch(() => null));
   if (!input) return refuse(400, "Check the plans to remove.");
-  const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: input.id });
-  if (unread) return failed(unread, 502);
-  const row = read(savedDocument, found);
+  const found = await call(db, "itinit_load_trip", { p_id: input.id });
+  if (found.error) return failed(found, 502);
+  const row = read(savedDocument, found.data);
   if (row === undefined) return damaged(input.id);
   if (!row) return unavailable();
   const salvaged = salvageTrip(row.trip);
@@ -194,10 +210,10 @@ export async function DELETE(request: Request) {
   const broken = new Set(salvaged?.plans.map((plan) => plan.id));
   const seen = new Set(input.plans).symmetricDifference(broken).size === 0;
   if (!salvaged || !seen || row.revision !== input.revision) return changed();
-  const { data, error } = await call(db, "itinit_save_trip", {
+  const saved = await call(db, "itinit_save_trip", {
     p_trip: salvaged.trip,
     p_revision: row.revision,
   });
-  if (!error) return Response.json(data);
-  return error.code === "40001" ? changed() : failed(error, 400);
+  if (!saved.error) return Response.json(saved.data);
+  return saved.error.code === "40001" ? changed() : failed(saved, 400);
 }

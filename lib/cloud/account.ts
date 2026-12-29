@@ -3,8 +3,7 @@ import { z } from "zod";
 import { accountSettings, type AccountSettings } from "../accountSettings";
 import { rememberAddress, returnToAddress } from "../address";
 import { accountName, type AccountName } from "../model";
-import { browserClient, failure, rpc } from "./client";
-import { call } from "./call";
+import { askDatabase, browserClient, failure, rpc } from "./client";
 import { cloudConfigured } from "./config";
 import { loadTripList, type TripList } from "./trips";
 
@@ -52,7 +51,7 @@ export async function openAccount(): Promise<{ account: Account | null } & TripL
 }
 
 export async function saveAccountName(account: Account, first: string, last: string, preferred: string) {
-  const { data, error, status } = await call(browserClient(), "itinit_save_name", {
+  const { data, error, status } = await askDatabase("itinit_save_name", {
     p_first: first.trim(),
     p_last: last.trim(),
     p_preferred: preferred.trim(),
@@ -74,11 +73,16 @@ export async function saveAccountSettings(change: Partial<AccountSettings>): Pro
 const photos = z.object({
   photos: z.record(z.string(), z.string().startsWith("data:image/jpeg;base64,")),
   travelers: z.record(z.string(), z.record(z.string(), z.string())),
+  versions: z.record(z.string(), z.string()).optional(),
 });
 export type Photos = z.infer<typeof photos>;
 
-export async function loadPhotos(): Promise<Photos> {
-  return rpc("itinit_photos", photos);
+/** Photos that are known already aren't sent again. */
+export async function loadPhotos(known?: Photos): Promise<Photos> {
+  const { versions = {}, ...loaded } = await rpc("itinit_photos", photos, { p_known: known?.versions ?? {} });
+  const all = { ...known?.photos, ...loaded.photos };
+  const current = Object.entries(all).filter(([account]) => account in versions);
+  return { ...loaded, versions, photos: Object.fromEntries(current) };
 }
 
 export async function savePhoto(photo: string | null): Promise<void> {

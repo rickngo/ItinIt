@@ -9,21 +9,23 @@ import {
   validTravelerAccess,
   workspaceIdentity,
 } from "../model";
-import { type DamagedPlan, salvageTrip } from "../planning";
+import { changeOf, type DamagedPlan, type Edit, salvageTrip, sameTrip } from "../planning";
 import { noteProblem } from "../problems";
-import { answerLimit, browserClient, failure, rpc } from "./client";
+import { answerLimit, browserClient, failure, rpc, signedInCall } from "./client";
 import { CloudConflictError, ConnectionError, DamagedTripError, TripAccessError } from "./errors";
 
 /** Why a trip can’t be opened. "browser" and "app" mean that the trip itself is fine. */
 export type Closed = "damaged" | "browser" | "app";
 export type ClosedTrip = { id: string; title: string; reason: Closed };
 
-const cloudTrip = workspaceIdentity.extend({
-  trip: z.unknown().transform(decodeTrip),
+const membership = workspaceIdentity.extend({
   revision: z.int(),
   role: z.enum(["owner", "editor"]),
   access: travelerAccess,
 });
+const cloudTrip = membership.extend({ trip: z.unknown().transform(decodeTrip) });
+/** A trip that the page has already, in the same version. */
+const unchanged = membership.extend({ id: z.string() });
 export type CloudTrip = z.infer<typeof cloudTrip> & {
   /** The trip can only be read: some plans are left out, or it is the last version that could be read. */
   trouble?: { plans: DamagedPlan[] } | { reason: Closed };
@@ -46,7 +48,7 @@ export function decodeCloudTrip(value: unknown): CloudTrip {
   return entry;
 }
 
-const workspace = cloudTrip.extend({ trip: z.unknown() });
+const workspace = membership.extend({ trip: z.unknown() });
 
 function salvageCloudTrip(value: unknown): CloudTrip | undefined {
   const row = workspace.safeParse(value).data;
@@ -68,9 +70,18 @@ function closedBecause(trip: z.infer<typeof named>["trip"]): Closed {
 }
 
 export async function loadTripList(known: CloudTrip[] = []): Promise<TripList> {
-  const rows = await rpc("itinit_load_trips", z.array(z.unknown()));
+  const rows = await rpc("itinit_load_trips", z.array(z.unknown()), {
+    p_known: Object.fromEntries(known.map((c) => [c.trip.id, c.revision])),
+  });
   const list: TripList = { trips: [], closed: [] };
   for (const row of rows) {
+    const same = unchanged.safeParse(row).data;
+    const shown = same && known.find((c) => c.trip.id === same.id);
+    if (shown) {
+      const { id: _, ...member } = same;
+      list.trips.push({ ...member, trip: shown.trip, trouble: shown.trouble });
+      continue;
+    }
     try {
       list.trips.push(decodeCloudTrip(row));
     } catch (e) {
@@ -88,13 +99,22 @@ export async function loadTripList(known: CloudTrip[] = []): Promise<TripList> {
   return list;
 }
 
-export async function saveCloudTrip(
-  trip: Trip,
-  revision: number | null,
-  base?: Trip,
-  reviewed?: string[],
-): Promise<CloudTrip> {
-  return writeCloud("POST", { trip, revision, base, reviewed });
+export const createCloudTrip = (trip: Trip) => writeCloud("POST", { trip, revision: null });
+
+class NewerTripError extends Error {}
+
+/** Sends only what changed. The whole edit follows when somebody else saved since, so that both can be merged. */
+export async function saveCloudTrip(edit: Edit, latest: CloudTrip, reviewed?: string[]): Promise<CloudTrip> {
+  const { base, next } = edit;
+  const { revision } = latest;
+  if (sameTrip(base, latest.trip))
+    try {
+      const change = { id: next.id, schemaVersion: TRIP_FORMAT, revision, change: changeOf(edit), reviewed };
+      return await writeCloud("POST", change);
+    } catch (e) {
+      if (!(e instanceof NewerTripError)) throw e;
+    }
+  return writeCloud("POST", { trip: next, revision, base, reviewed });
 }
 
 export function changeCloudTraveler(entry: CloudTrip, change: TravelerAction) {
@@ -112,14 +132,14 @@ export function removeDamagedPlans(entry: CloudTrip, plans: DamagedPlan[]) {
 
 const refusal = z.object({ error: z.string() });
 
-async function writeCloud(method: "POST" | "PATCH" | "DELETE", body: unknown): Promise<CloudTrip> {
+async function send(method: "POST" | "PATCH" | "DELETE", body: unknown) {
   const {
     data: { session },
     error,
   } = await browserClient().auth.getSession();
   if (error) throw failure(error, error.status);
   if (!session) throw new Error("Sign in to save this trip.");
-  const response = await fetch("/api/trips", {
+  return fetch("/api/trips", {
     method,
     headers: {
       "Content-Type": "application/json",
@@ -130,6 +150,11 @@ async function writeCloud(method: "POST" | "PATCH" | "DELETE", body: unknown): P
   }).catch((cause: unknown) => {
     throw new ConnectionError({ cause });
   });
+}
+
+async function writeCloud(...request: Parameters<typeof send>): Promise<CloudTrip> {
+  const [method] = request;
+  const response = await signedInCall(() => send(...request));
   // A server that is down answers with a page instead.
   const result: unknown = await response.json().catch((cause: unknown) => {
     if (cause instanceof SyntaxError) return {};
@@ -138,6 +163,7 @@ async function writeCloud(method: "POST" | "PATCH" | "DELETE", body: unknown): P
   const problem = refusal.safeParse(result).data?.error;
   if (response.status === 403 && method === "POST") throw new TripAccessError();
   if (response.status === 409) throw new CloudConflictError(method !== "POST" ? problem : undefined);
+  if (response.status === 412) throw new NewerTripError();
   if (response.status === 422) throw new DamagedTripError();
   if (!response.ok) throw new Error(problem || "The trip could not be saved.");
   return decodeCloudTrip(result);

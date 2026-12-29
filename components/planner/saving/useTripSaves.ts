@@ -3,6 +3,7 @@ import {
   changeCloudTraveler,
   CloudConflictError,
   type CloudTrip,
+  createCloudTrip,
   DamagedTripError,
   saveAccountSettings,
   saveCloudTrip,
@@ -122,9 +123,9 @@ export function useTripSaves({
       throw e;
     }
 
-    function send(edit: Edit, revision: number) {
+    function send(edit: Edit, latest: CloudTrip) {
       for (const version of sentVersions(edit)) sent.current.add(version);
-      return saveCloudTrip(edit.next, revision, edit.base, options.reviewed);
+      return saveCloudTrip(edit, latest, options.reviewed);
     }
 
     function keep(saved: CloudTrip) {
@@ -137,7 +138,9 @@ export function useTripSaves({
     async function write() {
       try {
         if (traveler) return keep(await changeCloudTraveler(cloudEntry, traveler));
-        return keep(await (create ? saveCloudTrip(next, null) : send({ base, next }, cloudEntry.revision)));
+        return keep(
+          await (create ? createCloudTrip(next) : send({ base, next }, store.entry(trip.id) ?? cloudEntry)),
+        );
       } catch (e) {
         if (e instanceof DamagedTripError) store.hold(await store.reload());
         else if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) {
@@ -149,7 +152,7 @@ export function useTripSaves({
           }
           if (e instanceof CloudConflictError && !create && !traveler) {
             const own = afterOwnEdits({ base, next }, refreshed.trip, sent.current);
-            const saved = own && (await send(own, refreshed.revision).catch(unlessConflict));
+            const saved = own && (await send(own, refreshed).catch(unlessConflict));
             if (saved) return keep(saved);
           }
           store.apply(latest);

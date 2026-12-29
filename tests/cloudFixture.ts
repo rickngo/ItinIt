@@ -95,13 +95,13 @@ type Answers = {
 type Method = keyof Answers;
 
 const methods: Record<Method, string[]> = {
-  load_trips: [],
+  load_trips: ["known"],
   load_trip: ["id"],
   account_name: [],
   save_name: ["first", "last", "preferred", "revision"],
   account_settings: [],
   save_settings: ["settings"],
-  photos: [],
+  photos: ["known"],
   save_photo: ["photo"],
   delete_account: ["heirs"],
   assign_traveler: ["id", "revision", "traveler", "account"],

@@ -15,6 +15,9 @@ import { message } from "../ui/message";
 import { useListener } from "../ui/hooks/useListener";
 import { usePhotos } from "./usePhotos";
 
+/** Milliseconds. Many changes at once are loaded together, while a single one shows right away. */
+const loadGap = 1000;
+
 export type TripsStore = ReturnType<typeof useTrips>;
 
 const sameEntry = (a: CloudTrip, b: CloudTrip) =>
@@ -45,6 +48,7 @@ export function useTrips() {
   const [photoSignal, setPhotoSignal] = useState(0);
   const photos = usePhotos(account?.id, trips, photoSignal);
   const known = useRef<CloudTrip[]>([]);
+  const entry = useCallback((id: string) => known.current.find((c) => c.trip.id === id), []);
   const setTrips = useCallback((change: CloudTrip[] | ((current: CloudTrip[]) => CloudTrip[])) => {
     known.current = typeof change === "function" ? change(known.current) : change;
     showTrips(known.current);
@@ -55,6 +59,7 @@ export function useTrips() {
   const loading = useRef(false);
   const wanted = useRef(false);
   const wake = useRef<(() => void) | undefined>(undefined);
+  const lastLoad = useRef(-loadGap);
   const heard = useRef(new Map<string, number>());
   const signOuts = useRef(0);
 
@@ -65,9 +70,17 @@ export function useTrips() {
     loading.current = true;
     let pause = 1000;
     const locked = () => lock.current;
+    const done = () => !wanted.current || locked();
     const visit = signOuts.current;
-    while (wanted.current && !locked()) {
+    while (!done()) {
+      const early = lastLoad.current + loadGap - performance.now();
+      if (early > 0) {
+        // eslint-disable-next-line no-restricted-properties -- Changes that come close together share one load.
+        await new Promise((resolve) => window.setTimeout(resolve, early));
+        if (done()) break;
+      }
       wanted.current = false;
+      lastLoad.current = performance.now();
       const before = writes.current;
       try {
         const { trips: rows, closed } = await loadTripList(known.current);
@@ -143,8 +156,8 @@ export function useTrips() {
         const { trip, revision } = signal;
         if (lock.current && revision !== null)
           return void heard.current.set(trip, Math.max(revision, heard.current.get(trip) ?? 0));
-        const entry = known.current.find((c) => c.trip.id === trip);
-        if (entry && revision !== null && entry.revision >= revision) return;
+        const shown = entry(trip);
+        if (shown && revision !== null && shown.revision >= revision) return;
         void refresh();
       },
       () => {
@@ -158,9 +171,10 @@ export function useTrips() {
       wanted.current = false;
       wake.current?.();
     };
-  }, [accountId, refresh]);
+  }, [accountId, entry, refresh]);
+  // Coming back to the tab is told in two ways at once. A load that has just begun answers both.
   const returned = () => {
-    if (document.visibilityState === "visible") void refresh();
+    if (document.visibilityState === "visible" && (!loading.current || wake.current)) void refresh();
   };
   useListener("window", ["focus", "online"], returned, { active: !!accountId });
   useListener("document", "visibilitychange", returned, { active: !!accountId });
@@ -193,7 +207,8 @@ export function useTrips() {
     incoming,
     interestSignal,
     photos,
-    latest: (id: string) => known.current.find((c) => c.trip.id === id)?.trip,
+    entry,
+    latest: (id: string) => entry(id)?.trip,
     wrote: (saved?: CloudTrip) => {
       writes.current++;
       if (saved) known.current = known.current.map((c) => (c.trip.id === saved.trip.id ? saved : c));
@@ -206,8 +221,8 @@ export function useTrips() {
     settle: () => {
       lock.current = false;
       for (const [id, revision] of heard.current) {
-        const entry = known.current.find((c) => c.trip.id === id);
-        if (!entry || entry.revision < revision) wanted.current = true;
+        const shown = entry(id);
+        if (!shown || shown.revision < revision) wanted.current = true;
       }
       heard.current.clear();
       if (wanted.current) void refresh();
