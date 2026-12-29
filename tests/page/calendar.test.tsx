@@ -68,12 +68,12 @@ test("a tool dropped on the calendar starts its form at that time, and saves onl
   await change("From and to", { From: "North gate" });
   await click("Add to Tuesday");
   await says(form, "Enter both the departure and arrival locations.");
-  await fill("To", "South gate");
+  await fill("To", "Garden gate");
   await done();
   await noWindow();
   await click("Add to Tuesday");
   await noPanel();
-  expect(await label(tuesday, ".*North gate → South gate")).toContain("7:15");
+  expect(await label(tuesday, ".*North gate → Garden gate")).toContain("7:15");
 
   await drag(await button("Plan separately"), wednesday, "18:00");
   expect((await field("Start date", await dialog())).value).toBe(wednesday);

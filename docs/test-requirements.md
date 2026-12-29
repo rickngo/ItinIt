@@ -12,6 +12,8 @@ What must always work, and the cheapest kind of test that can prove it. Rick app
 | Browser | Uses a real browser. Only for dragging, scrolling, size, position, the look, and what browsers do themselves | `tests/*.spec.ts` |
 | Lint | Reads the code and the styles without running them | `eslint.config.mjs`, `stylelint.config.mjs` |
 
+Every Monday, [Planted mistakes](../.github/workflows/mistakes.yml) changes the rules in `lib/model/` in small ways, one at a time, and lists the changes that no rule test notices. It fails when they notice less than 78%. GitHub runs it only once it is on `main`. Start it by hand on another branch, under Actions.
+
 Choose the first kind in this table that can prove the requirement. A simulated page has no layout, no scrolling and no real dragging, and its pop-up windows are stand-ins.
 
 ## 1. Trips and their data
@@ -245,6 +247,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 14.5 | Shortened names expand where they are. | Browser |
 | 14.6 | The same thing looks the same everywhere: the Booked mark, toggles, category colors, written times, toolbar icons and panel width. | Browser |
 | 14.7 | A new device starts in its own light or dark, and follows it until somebody chooses. | Page |
+| 14.8 | Every screen and window on desktop and phone follows WCAG 2.2, levels A and AA: contrast, names, headings and the size of what can be clicked. | Browser |
 
 ## 15. The browser itself
 
@@ -254,6 +257,9 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 15.2 | Keyboard focus follows the visual order, goes into a panel or dialog and comes back after it closes. | Browser |
 | 15.3 | The view link opens without signing in, isn’t indexed, and other sites can’t show the app inside theirs. | Browser |
 | 15.4 | A photo is cropped to the part shown, kept, and shown to friends. | Browser |
+| 15.5 | A browser that can’t place a window beside its button opens it in the middle of the screen. | Browser |
+| 15.6 | A link sent to somebody shows ItinIt’s picture and nothing about the trip. | Browser |
+| 15.7 | A wrong address says so and leads back to the trips. | Browser |
 
 ## 16. Whole journeys
 

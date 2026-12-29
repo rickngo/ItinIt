@@ -10,7 +10,7 @@ import {
   field,
   fill,
   focused,
-  gone,
+  noAddWindow,
   me,
   open,
   popup,
@@ -48,7 +48,7 @@ test("one reply adds flights, trains and stays as booked, each in its own time z
   await review(airReply);
   expect(await rows()).toHaveLength(3);
   await click("Add 3 bookings");
-  await gone(() => document.querySelector(".add-window"));
+  await noAddWindow();
   const saved = await read();
   const [[plane], [rail]] = legsOf(saved);
   expect(plane).toMatchObject({

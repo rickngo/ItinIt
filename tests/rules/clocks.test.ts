@@ -66,6 +66,19 @@ function find(t: Trip, title: string, person?: string, follows?: string) {
   return item;
 }
 
+test("for everyone, a plan shows the clock that most of its people are on", () => {
+  const before = plan(trip(tokyo, ["alex", "maya", "jonah"]), "Dinner", "2027-06-14", "19:00");
+  const zoneWhen = (away: string[], follows?: string) => {
+    const flight = leg(before, "Flight", ["2027-06-12", "13:00", tokyo], ["2027-06-12", "12:00", toronto]);
+    return find(ride(before, { ...flight, travelerIds: away }), "Dinner", undefined, follows).agendaZone;
+  };
+  expect(zoneWhen(["maya", "jonah"])).toBe(toronto);
+  expect(zoneWhen(["alex", "maya"])).toBe(toronto);
+  expect(zoneWhen(["maya"])).toBe(tokyo);
+  expect(zoneWhen(["alex"])).toBe(tokyo);
+  expect(zoneWhen(["maya", "jonah"], "alex")).toBe(tokyo);
+});
+
 test("a booked plan keeps its day and hours when a flight is added and removed", () => {
   const before = plan(trip(toronto), "Dinner", "2027-06-14", "19:00", { booked: true });
   const flown = ride(before, flightOut(before));

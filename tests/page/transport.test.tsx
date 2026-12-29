@@ -18,6 +18,7 @@ import {
   line,
   me,
   moreDetails,
+  noAddWindow,
   noPanel,
   noWindow,
   open,
@@ -112,9 +113,9 @@ test("a train without times keeps its details and its day, and leaves the night 
   await openJourney(/Tokyo → Kyoto/);
   await says(() => line("Kind of transport"), "Test 21");
   await says(() => line("Notes"), "Meet at north gate");
-  await change("Notes", { Notes: "Meet at south gate" });
+  await change("Notes", { Notes: "Meet at garden gate" });
   await noWindow();
-  expect((await read()).journeys[0].legs[0].notes).toBe("Meet at south gate");
+  expect((await read()).journeys[0].legs[0].notes).toBe("Meet at garden gate");
 });
 
 test("the first and last day suggest transport until it is added in any way, or closed", async () => {
@@ -147,26 +148,27 @@ test("transport is added in its window, which names what is missing and keeps wh
   await says(popup, /Enter both the departure and arrival locations/);
   await focused(await field("From"));
   await fill("From", "North gate");
-  await fill("To", "South gate");
+  await fill("To", "Garden gate");
   await fill("Depart", "09:00");
   await click("Add transport", await popup());
   await says(popup, /Enter both times/);
   await focused(await field("Arrive"));
   await user.keyboard("{Escape}");
   await click("Resume");
-  await says(() => line("From and to"), /North gate.*South gate/);
+  await says(() => line("From and to"), /North gate.*Garden gate/);
   await click("Cancel", await panel());
 
   await click("Add transport");
   await fill("From", "North gate");
-  await fill("To", "South gate");
+  await fill("To", "Garden gate");
   await click("Walk", await popup());
   await fill("Depart", "09:00");
   await fill("Duration (min)", "20");
   await user.keyboard("{Enter}");
-  await journey(/North gate → South gate/);
+  await noAddWindow();
+  await journey(/North gate → Garden gate/);
   await click("Add transport");
-  await fill("From", "South gate");
+  await fill("From", "Garden gate");
   await fill("To", "East gate");
   await fill("Depart", "09:10");
   await fill("Arrive", "09:30");
@@ -633,14 +635,14 @@ test("a custom mode is used again by other routes, and can be canceled and delet
   // Made-up places, because the time zone of a real one would arrive while the form is filled in.
   await done();
   await noWindow();
-  await route("North gate", "South gate", "08:30", "09:15");
+  await route("North gate", "Garden gate", "08:30", "09:15");
   await noWindow();
   await save();
   await noPanel();
   await add();
   await travelBy("Regional train");
   await noWindow();
-  await route("South gate", "North gate", "11:00", "11:45");
+  await route("Garden gate", "North gate", "11:00", "11:45");
   await noWindow();
   await save();
   await noPanel();

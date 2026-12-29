@@ -1,0 +1,11 @@
+{
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "vitest": { "configFile": "tests/mistakes/vitest.config.mts", "related": false },
+  "mutate": ["lib/model/**/*.ts"],
+  "coverageAnalysis": "perTest",
+  "ignoreStatic": true,
+  "thresholds": { "high": 90, "low": 80, "break": 78 },
+  "reporters": ["clear-text"],
+  "clearTextReporter": { "allowColor": false, "logTests": false, "allowEmojis": false }
+}

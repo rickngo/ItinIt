@@ -191,6 +191,7 @@ test("a booking stays one shared visit, until somebody gets a copy without it", 
   await click("Make independent", await dialog());
   const copy = () => dialog("Make independent");
   await says(copy, /Maya, Jonah.*You will keep the original/);
+  await says(copy, "Your booking won’t change");
   await click("Create independent visit");
   await says(() => dialog("Review confirmed bookings"), pottery);
   await click("Cancel", await dialog("Review confirmed bookings"));
@@ -198,6 +199,11 @@ test("a booking stays one shared visit, until somebody gets a copy without it", 
   await click("Confirm attendance");
   await closed();
   expect(await named(pottery)).not.toMatch(/Booked|conflict/);
+  await user.click(await visit(pottery));
+  await openLine("Attending");
+  await click("Customize", await panel());
+  expect((await dialog("Customize attendance")).textContent).not.toContain("booking");
+  await click("Cancel", await dialog());
   await viewAs("Alex (you)");
   expect(await named(pottery)).toContain("Booked");
   const copies = (await read()).visits.filter((v) => v.notes === "Bring a bag");

@@ -396,6 +396,19 @@ test("a booking and price follow the hotel, a fee keeps the price's dates, and a
   expect((await read()).stays[0].options).toMatchObject([{ link: "https://example.test" }]);
 });
 
+test("a link to a hotel that isn’t booked yet can be seen without opening it", async () => {
+  await start(bare);
+  await startStay();
+  await fill("Name", "Lodge", await panel());
+  await pickType("General", "Stay");
+  await openLine("Booking");
+  await user.click(await field("Booked"));
+  await fill("Booking link", "https://example.test");
+  await done();
+  await noWindow();
+  expect(await said("Booking")).toBe("Link");
+});
+
 test("a cancellation deadline is flagged from seven days ahead", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-21T07:00:00Z") });
   const t = structuredClone(sampleTrip);

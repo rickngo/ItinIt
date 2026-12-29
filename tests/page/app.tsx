@@ -218,6 +218,9 @@ export const panel = () =>
 export const noPanel = () =>
   gone(() => [...document.querySelectorAll(panels)].find((panel) => !isInaccessible(panel)) ?? null);
 
+/** The window behind Add stays until its plan is saved, and another one opened before that would close with it. */
+export const noAddWindow = () => gone(() => document.querySelector(".add-window"));
+
 export const row = (name: string) =>
   waitFor(() => {
     const rows = [...document.querySelectorAll<HTMLElement>(".activity-row")];

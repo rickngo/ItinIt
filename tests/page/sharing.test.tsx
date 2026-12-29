@@ -70,9 +70,11 @@ for (const [name, works] of [
     await waitFor(async () =>
       expect((await button("Create link", await section())).hasAttribute("disabled")).toBe(false),
     );
+    expect((await field(name)).disabled).toBe(true);
     await act("Create link");
     await button("Reset link…", await section());
     const first = await link();
+    expect((await field(name)).disabled).toBe(false);
     expect(first).toMatch(/^http.*\/(share|invite)\/[a-f0-9]{64}$/);
     await load();
     await click("Share trip");
