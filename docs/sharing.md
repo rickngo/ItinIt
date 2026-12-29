@@ -83,6 +83,10 @@ These are three separate things:
 
 How the agenda is shown (**View settings** in its toolbar) stays on the device.
 
+### Send feedback
+
+Anyone signed in can report a problem or an idea from the header, up to 20 times a day. The app adds the trip’s ID, the section, its own version, the browser and the size of the window. The database adds the account and the time. A picture of the page is sent only when the person adds it, and they see it first. [Only Rick and the AI that reads for Rick](feedback.md) see a report. It is deleted with the account.
+
 ### Deleting an account
 
 The person chooses who takes over each trip that a friend has joined. That friend becomes the owner and keeps the same traveler. All plans, other editors and the view link stay, and the former owner’s traveler stays without an account. Trips nobody else has joined are deleted. The database does all of it in one transaction and stops if somebody joined or left in the meantime.

@@ -12,6 +12,7 @@ ItinIt is a trip planner for groups: an agenda, saved activities, stays, transpo
 | Sharing, sign-in or accounts | [How sign-in and sharing work](docs/sharing.md) |
 | The database or a site’s settings | [Google sign-in and shared trips](docs/cloud.md) |
 | Releasing, or undoing a release | [Releases](docs/releases.md) |
+| Reading what people reported | [Reading feedback](docs/feedback.md) |
 | Tests | [Test requirements](docs/test-requirements.md) |
 | Running and checking the app | [README](README.md) |
 | What to build next | [Backlog](docs/backlog.md) |

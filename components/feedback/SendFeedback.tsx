@@ -62,7 +62,7 @@ export function SendFeedback({
         <PageScreenshot
           picture={draft.screenshot}
           capture={capture}
-          disabled={waiting}
+          disabled={busy}
           take={() => void capture.run(async () => change(changed({ screenshot: await capturePage() })))}
           remove={() => change(changed({ screenshot: undefined }))}
         />

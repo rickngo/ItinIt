@@ -34,6 +34,8 @@ Choose **Manage travelers**, the people button at the top right, to add traveler
 
 Open **Profile** to add a photo and to edit your first name, optional last name and preferred name. Your itinerary uses the preferred name or your first name. Matching names get a last initial when available. You can also delete your account there.
 
+Use **Send feedback**, beside it, to report a problem or an idea. **Add screenshot of this page** shows what you were looking at.
+
 Creating a trip links you to your traveler. On your first visit as an invited editor, choose an available name, join as a new traveler, help plan or decide later. If everyone is already linked, you start on your own new itinerary. Choose **I'm just helping plan → Help plan only** to unlink yourself and keep editing access. The traveler and their plans stay on the trip.
 
 Use the person icon, **This is me**, in **Manage travelers** to claim an available profile later. Once you have one, a switch icon stands there instead. Owners can also use **Link an account** to correct an association for someone already on the trip. Review who will be unlinked before confirming. All profiles and plans stay intact. Use **Share trip** to copy the invite link or the view link, and remove people. **Edit trip** also has **Delete trip** for the owner and **Leave trip** for editors.

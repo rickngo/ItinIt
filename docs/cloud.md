@@ -52,6 +52,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 35 | `202612290005_note_every_change` | Notes what changed when somebody joins, or travelers and their links change |
 | 36 | `202612290006_load_only_what_is_open` | Sends whole only the trips a page opens, answers about one trip or one activity's interest, and names that activity in the signal |
 | 37 | `202612290007_one_word_per_thing` | Renames tables, columns and values to the words in the [glossary](../GLOSSARY.md), and trip format 4. The app before it still gets format 3. Apply it before the app that asks for format 4 |
+| 38 | `202612290008_feedback` | Keeps [what people report](feedback.md) from the app, which can add to it but not read it. Apply it before the app that sends it |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

@@ -178,6 +178,8 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 9.16 | A page runs only its own scripts and connects only to ItinIt and its database. | Browser |
 | 9.17 | A refused sign-in is renewed once. One that has ended says so and keeps what was typed. | Page |
 | 9.18 | One account can own at most 100 trips. | Database |
+| 9.19 | Feedback says who sent it and when, whatever the page claims, names only a trip of that person, is kept once, and can’t be read through the app. | Database |
+| 9.20 | Feedback takes a true picture of the page behind the form, which can be opened and removed. What was typed survives closing the form and a failed send. | Browser |
 
 ## 10. Friends’ changes and offline
 

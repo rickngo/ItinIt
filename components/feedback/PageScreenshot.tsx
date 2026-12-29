@@ -26,7 +26,13 @@ export function PageScreenshot({
     return (
       <div className="page-screenshot">
         <div>
-          <button type="button" className="outline-new" autoFocus disabled={disabled} onClick={take}>
+          <button
+            type="button"
+            className="outline-new"
+            autoFocus
+            disabled={disabled || capture.busy}
+            onClick={take}
+          >
             <Camera size={16} aria-hidden="true" />
             {capture.busy ? "Taking screenshot…" : "Add screenshot of this page"}
           </button>
@@ -40,7 +46,6 @@ export function PageScreenshot({
         type="button"
         className="screenshot-picture"
         aria-label="Open screenshot"
-        data-hint="Open screenshot"
         onClick={() => openLarge(picture)}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- A small picture that is part of the data, so there is nothing to optimize. */}
