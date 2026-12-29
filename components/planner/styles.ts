@@ -1,0 +1,20 @@
+// Every style of the planner, in the order in which one rule replaces another.
+import "../library/activities.css";
+import "../selection/group-edits.css";
+import "../ui/marks/avatar.css";
+import "../travelers/split-editor.css";
+import "../travelers/travelers.css";
+import "../agenda/styles/agenda.css";
+import "../agenda/styles/phone-agenda.css";
+import "../transport/transport.css";
+import "../ui/fields/search-field.css";
+import "../ui/windows/details.css";
+import "../stays/stays.css";
+import "../trips/welcome.css";
+import "../ui/windows/no-anchors.css";
+import "../trips/new-trip.css";
+import "../phone/phone.css";
+import "../phone/landscape.css";
+import "../ui/windows/part.css";
+import "../travelers/plan-grid.css";
+import "../travelers/choose-company.css";

@@ -9,7 +9,6 @@ import { TrainPlus } from "../ui/marks/toolIcons";
 import { Dialog } from "../ui/windows/Dialog";
 import { MainTimeZone, PlaceAndDates, TripError } from "./TripFields";
 import { useTripDetails } from "./useTripDetails";
-import "./new-trip.css";
 
 type Creator = Pick<Account, "id" | "first" | "preferred">;
 

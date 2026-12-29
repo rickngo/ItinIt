@@ -36,7 +36,15 @@ export const keepStored = (key: string, value: string, area: StorageArea = "loca
 export const eraseStored = (key: string, area: StorageArea = "local") =>
   attempt(() => open(area).removeItem(key));
 
+export function storedKeys(): string[] {
+  try {
+    return Object.keys(localStorage);
+  } catch {
+    return [];
+  }
+}
+
 export const eraseDevice = () =>
-  attempt(() => {
-    for (const key of Object.keys(localStorage)) if (key.startsWith("itinit.")) localStorage.removeItem(key);
-  });
+  storedKeys()
+    .filter((key) => key.startsWith("itinit."))
+    .every((key) => eraseStored(key));

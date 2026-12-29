@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { cloudConfigured } from "./lib/cloud/config";
+import { signedInBefore } from "./lib/cloud/signedIn";
 
 const config: NextConfig = {
   devIndicators: false,
@@ -22,11 +24,17 @@ const config: NextConfig = {
       ],
     },
   ],
-  rewrites: () => [
-    { source: "/trips/:trip", destination: "/" },
-    { source: "/trips/:trip/:section(activities|stays|transport)", destination: "/" },
-    { source: "/invite/:token", destination: "/" },
-  ],
+  // Someone who was signed in last time gets the planner along with the page. Others load it once needed.
+  rewrites: () => {
+    const pages = ["/", "/trips/:trip", "/trips/:trip/:section(activities|stays|transport)"];
+    const signedIn = pages.map((source) => ({
+      source,
+      has: [{ type: "cookie" as const, key: signedInBefore }],
+      destination: "/signed-in",
+    }));
+    const others = [...pages.slice(1), "/invite/:token"].map((source) => ({ source, destination: "/" }));
+    return { beforeFiles: cloudConfigured ? signedIn : [], afterFiles: others, fallback: [] };
+  },
   // SAMPLE_TRIP offers a sample trip on beta and in local development, never in production.
   env: {
     RELEASE: process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "",

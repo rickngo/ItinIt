@@ -1,0 +1,39 @@
+"use client";
+
+import { keepOfflineShell } from "../trips/offlineShell";
+import { NotLoaded, Opening } from "../trips/WelcomePage";
+import { later } from "../ui/later";
+import { DialogProblem, PanelProblem } from "../ui/windows/Part";
+
+export const SidePanels = later(async () => (await import("./panels/SidePanels")).SidePanels, {
+  problem: (problem, { panels }) => panels.sideOpen && <PanelProblem close={panels.close} {...problem} />,
+});
+
+export const PlannerAddWindow = later(
+  async () => (await import("./panels/PlannerAddWindow")).PlannerAddWindow,
+  {
+    problem: (problem, { adding: { addWindows } }) =>
+      addWindows.shown && <DialogProblem close={addWindows.close} {...problem} />,
+  },
+);
+
+export const PlannerDialogs = later(async () => (await import("./dialogs/PlannerDialogs")).PlannerDialogs, {
+  problem: (problem, { dialogs }) =>
+    dialogs.overlay && <DialogProblem close={() => dialogs.open(null)} {...problem} />,
+});
+
+export const OverlayDialog = later(async () => (await import("./dialogs/OverlayDialog")).OverlayDialog, {
+  problem: (problem, { dialogs }) => <DialogProblem close={() => dialogs.open(null)} {...problem} />,
+});
+
+export const OfflineTrip = later(async () => (await import("../trips/OfflineTrip")).OfflineTrip, {
+  waiting: <Opening />,
+  problem: ({ retry }) => <NotLoaded retry={retry} />,
+});
+
+/** Nothing that a traveler opens afterwards has to load first, with or without a connection. */
+export async function loadParts() {
+  const all = [SidePanels, PlannerAddWindow, PlannerDialogs, OverlayDialog, OfflineTrip];
+  await Promise.all(all.map((part) => part.preload()));
+  await keepOfflineShell();
+}

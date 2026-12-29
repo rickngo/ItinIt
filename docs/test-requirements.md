@@ -260,6 +260,8 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 15.5 | A browser that can’t place a window beside its button opens it in the middle of the screen. | Browser |
 | 15.6 | A link sent to somebody shows ItinIt’s picture and nothing about the trip. | Browser |
 | 15.7 | A wrong address says so and leads back to the trips. | Browser |
+| 15.8 | Each page starts with only the code it needs. The planner’s pages and windows open without loading more, and say so when their code didn’t load. | Browser |
+| 15.9 | A click or a drag in a large trip redraws only the days that change, and days far off screen aren’t drawn. | Browser |
 
 ## 16. Whole journeys
 

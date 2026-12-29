@@ -1,4 +1,6 @@
 import Planner from "@/components/planner/Planner";
-export default function Home() {
+import "@/components/planner/styles";
+
+export default function Page() {
   return <Planner />;
 }

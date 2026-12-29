@@ -13,7 +13,6 @@ import {
 import { joinPlans } from "@/lib/planning";
 import { useItineraryNames } from "./ItineraryNames";
 import { TravelerDialog, type TravelerScreen } from "./TravelerDialog";
-import "./choose-company.css";
 
 export function ChooseCompany({
   screen,

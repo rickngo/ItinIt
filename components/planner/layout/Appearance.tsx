@@ -1,15 +1,8 @@
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useState } from "react";
 import { type Design, designs } from "@/lib/accountSettings";
 import type { Account } from "@/lib/cloud";
 import { useListener } from "../../ui/hooks/useListener";
+import { useOnDevice } from "../../ui/hooks/useOnDevice";
 import { useDarkDevice } from "../../ui/hooks/useMedia";
 import { eraseStored, keepStored, readStored } from "@/lib/storage";
 
@@ -39,17 +32,10 @@ const keepOnDevice = ({ design, dark, illustration }: Preferences) =>
   (dark === undefined ? eraseStored(keys.dark) : keepStored(keys.dark, dark ? "dark" : "light")) &&
   keepStored(keys.illustration, illustration ? "shown" : "hidden");
 
-const never = () => () => {};
-
 export function useAppearance(account: Account | null) {
   const [chosen, setValue] = useState<Preferences>();
   const [previewed, setPreviewed] = useState<Partial<Preferences>>({});
-  // The server can't read this device, so the first render uses the defaults.
-  const onDevice = useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
+  const onDevice = useOnDevice();
   const value = useMemo(() => chosen ?? (onDevice ? readAppearance() : initial), [chosen, onDevice]);
   const deviceDark = useDarkDevice();
   const shown = { ...value, ...previewed };

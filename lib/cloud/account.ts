@@ -5,6 +5,7 @@ import { rememberAddress, returnToAddress } from "../address";
 import { accountName, type AccountName } from "../model";
 import { askDatabase, browserClient, failure, rpc } from "./client";
 import { cloudConfigured } from "./config";
+import { rememberSignedIn } from "./signedIn";
 import { loadTripList, noTrips, type TripList } from "./tripList";
 
 const authFailure = (error: AuthError) => failure(error, isAuthRetryableFetchError(error) ? 0 : error.status);
@@ -49,6 +50,7 @@ export async function openAccount(): Promise<{ account: Account | null } & TripL
     returnToAddress();
     return loadTripList(() => noTrips);
   });
+  rememberSignedIn(!!opened);
   return { account: opened?.account ?? null, ...(opened?.loaded ?? noTrips) };
 }
 
@@ -100,6 +102,7 @@ export async function deleteAccount(heirs: Record<string, string>): Promise<void
 
 export async function signInGoogle(): Promise<void> {
   rememberAddress();
+  rememberSignedIn(true);
   const { error } = await browserClient().auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: window.location.origin + "/" },
@@ -114,7 +117,9 @@ export async function signOut(): Promise<void> {
 
 export function onSignedOut(run: () => void) {
   const { data } = browserClient().auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") run();
+    if (event !== "SIGNED_OUT") return;
+    rememberSignedIn(false);
+    run();
   });
   return () => data.subscription.unsubscribe();
 }

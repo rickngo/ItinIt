@@ -19,7 +19,6 @@ import { lookOf } from "../ui/items";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import type { SplitFormState } from "./useSplitForm";
-import "./plan-grid.css";
 
 const planName = (index: number) => "Plan " + String.fromCharCode(65 + index);
 

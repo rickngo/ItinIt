@@ -8,12 +8,25 @@ import { askedPlace, setAddress } from "@/lib/address";
 import { type Account, type ClosedTrip, createCloudTrip, isOpened } from "@/lib/cloud";
 import type { useAppearance } from "../planner/layout/Appearance";
 import { useProblem } from "../ui/hooks/useProblem";
+import { usePreload } from "../ui/hooks/usePreload";
 import { useTask } from "../ui/hooks/useTask";
-import { NewTrip } from "./NewTrip";
-import { Profile } from "./Profile";
+import { later } from "../ui/later";
+import { DialogProblem } from "../ui/windows/Part";
 import type { TripsStore } from "./useTrips";
+import { keepOfflineShell } from "./offlineShell";
 import { OtherAccount } from "./Welcome";
 import { Welcome } from "./WelcomePage";
+
+const NewTrip = later(async () => (await import("./NewTrip")).NewTrip, {
+  problem: (problem, { onClose }) => <DialogProblem close={onClose} {...problem} />,
+});
+const Profile = later(async () => (await import("./Profile")).Profile, {
+  problem: (problem, { close }) => <DialogProblem close={close} {...problem} />,
+});
+async function loadWindows() {
+  await Promise.all([NewTrip.preload(), Profile.preload()]);
+  await keepOfflineShell();
+}
 
 export type StartProps = {
   account: Account;
@@ -33,6 +46,7 @@ function StartPage({
   const [profile, openProfile] = useState(false);
   const [creating, create] = useState(false);
   const [busy, setBusy] = useState(false);
+  usePreload(loadWindows);
   return (
     <>
       <Welcome>

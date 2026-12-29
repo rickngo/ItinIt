@@ -10,7 +10,7 @@ supabase/     database migrations
 tests/        automated tests, one folder per kind (see test-requirements.md)
 ```
 
-Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code and style files under 500 lines.
+Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code and style files under 500 lines. It also limits the length, branches and inputs of a function, and refuses repeated code and the words that the [glossary](../GLOSSARY.md) retired.
 
 ## Trip rules
 
@@ -35,7 +35,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 
 | Folder | What |
 | --- | --- |
-| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels |
+| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels in groups, and each part takes only the groups it needs |
 | [agenda](../components/agenda/Agenda.tsx) | The calendar and the list. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
 | [library](../components/library/Sidebar.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |
@@ -73,6 +73,18 @@ The three largest folders are grouped:
 
 A large form or screen has one hook that holds its state, such as `useStayForm`. Its sections receive what the hook returns as one property.
 
+The larger forms keep their steps in a file without a screen, such as [visitDraft](../components/visits/visitDraft.ts) and [splitDraft](../components/travelers/splitDraft.ts), so that rule tests can check them.
+
+## What loads when
+
+- `/` is the sign-in page. It loads the planner only for someone who has an account or an invitation.
+- `/signed-in` is the same address with the planner included. [next.config.ts](../next.config.ts) shows it to a device with the cookie from [signedIn.ts](../lib/cloud/signedIn.ts), which holds only that somebody was signed in.
+- [parts.tsx](../components/planner/parts.tsx) lists the panels and windows that load right after the planner appears. Make a new large one with [later](../components/ui/later.tsx) and add it there.
+
+## What redraws
+
+A click must redraw only what it changes, also in a trip of 60 days. Days and rows are memoized, so pass them nothing that is new each time. [useSame](../components/ui/hooks/useSame.ts) keeps equal values, [useSteady](../components/ui/hooks/useSteady.ts) keeps handlers for events, and [useFar](../components/ui/hooks/useFar.ts) lets the browser skip what is far off screen.
+
 ## How an edit is saved
 
 1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/saving/useTripSaves.ts), which asks any questions first.
@@ -82,4 +94,4 @@ A large form or screen has one hook that holds its state, such as `useStayForm`.
 
 ## Styles
 
-[Planner.tsx](../components/planner/Planner.tsx) imports the planner's styles in one list, and a long style file is a list of its parts, such as [agenda.css](../components/agenda/styles/agenda.css). Their order decides which rule wins, so add a new file there and keep the order. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.
+[styles.ts](../components/planner/styles.ts) imports the planner's styles in one list, and a long style file is a list of its parts, such as [agenda.css](../components/agenda/styles/agenda.css). Their order decides which rule wins, so add a new file there and keep the order. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.

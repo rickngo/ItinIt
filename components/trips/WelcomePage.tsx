@@ -45,3 +45,7 @@ export function Unavailable({
     </Welcome>
   );
 }
+
+export const NotLoaded = ({ retry }: { retry: () => void }) => (
+  <Unavailable message="Couldn’t connect. Check your connection and try again." retry={retry} />
+);

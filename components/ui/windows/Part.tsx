@@ -6,7 +6,7 @@ import { PanelHeader } from "../../library/PanelHeader";
 import { Dialog } from "./Dialog";
 import "./part.css";
 
-function Message({ name, error, retry }: { name: string; error: unknown; retry: () => void }) {
+function PartProblem({ name, error, retry }: { name: string; error: unknown; retry: () => void }) {
   useProblem(name, error);
   return (
     <div className="part-problem" role="alert">
@@ -20,31 +20,37 @@ function Message({ name, error, retry }: { name: string; error: unknown; retry: 
 
 /** Keeps a crash to one part of the page. */
 export const Part = catchError(({ name }: { name: string }, { error, reset }: ErrorInfo) => (
-  <Message name={name} error={error} retry={reset} />
+  <PartProblem name={name} error={error} retry={reset} />
 ));
 
-export const PanelPart = catchError(({ close }: { close: () => void }, { error, reset }: ErrorInfo) => (
+type Closed = { close: () => void; retry: () => void; error: unknown };
+
+export const PanelProblem = ({ close, ...problem }: Closed) => (
   <section role="dialog" aria-modal="false" aria-label="Details" className="activity-panel visit-panel">
-    <PanelHeader
-      title=""
-      close={() => {
-        close();
-        reset();
-      }}
-      disabled={false}
-    />
-    <Message name="These details" error={error} retry={reset} />
+    <PanelHeader title="" close={close} disabled={false} />
+    <PartProblem name="These details" {...problem} />
   </section>
+);
+
+export const DialogProblem = ({ close, ...problem }: Closed) => (
+  <Dialog title="Something went wrong" onClose={close}>
+    <PartProblem name="This window" {...problem} />
+  </Dialog>
+);
+
+const closing = ({ close }: { close: () => void }, { error, reset }: ErrorInfo): Closed => ({
+  error,
+  retry: reset,
+  close: () => {
+    close();
+    reset();
+  },
+});
+
+export const PanelPart = catchError((props: { close: () => void }, info: ErrorInfo) => (
+  <PanelProblem {...closing(props, info)} />
 ));
 
-export const DialogPart = catchError(({ close }: { close: () => void }, { error, reset }: ErrorInfo) => (
-  <Dialog
-    title="Something went wrong"
-    onClose={() => {
-      close();
-      reset();
-    }}
-  >
-    <Message name="This window" error={error} retry={reset} />
-  </Dialog>
+export const DialogPart = catchError((props: { close: () => void }, info: ErrorInfo) => (
+  <DialogProblem {...closing(props, info)} />
 ));

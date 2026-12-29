@@ -8,18 +8,16 @@ import { ItineraryNames } from "../travelers/ItineraryNames";
 import { DamagedTrip } from "../trips/DamagedTrip";
 import { ClosedTripPage } from "../trips/StartPage";
 import { TravelerPhotos } from "../ui/marks/Avatar";
+import { usePreload } from "../ui/hooks/usePreload";
 import { TripPalette } from "../ui/marks/CategoryColors";
 import { Typing } from "../ui/windows/DetailLine";
 import { DialogPart, Part } from "../ui/windows/Part";
 import { AgendaView } from "./AgendaView";
-import { OverlayDialog } from "./dialogs/OverlayDialog";
-import { PlannerDialogs } from "./dialogs/PlannerDialogs";
 import { DraftNotice } from "./drafts/DraftNotice";
 import { PausedDrafts } from "./drafts/PausedDrafts";
 import { TripHeader } from "./header/TripHeader";
 import { TripMessages } from "./header/TripMessages";
-import { PlannerAddWindow } from "./panels/PlannerAddWindow";
-import { SidePanels } from "./panels/SidePanels";
+import { loadParts, OverlayDialog, PlannerAddWindow, PlannerDialogs, SidePanels } from "./parts";
 import { RecoveryDialogs } from "./saving/Recovery";
 import { SectionPage } from "./SectionPage";
 import { TripSections } from "./TripSections";
@@ -193,6 +191,7 @@ function Workspace({ planner }: { planner: Planner }) {
 
 export function Planning(props: PlannerProps) {
   const planner = usePlanner(props);
+  usePreload(loadParts);
   const { app, view, page, panels, dialogs, saves, travelers, notices, adding, work } = planner;
   const { account, appearance, store } = app;
   const { cloudTrip, trip } = view;
