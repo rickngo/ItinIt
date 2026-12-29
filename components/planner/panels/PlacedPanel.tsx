@@ -12,18 +12,18 @@ import { RemoveDialog } from "../../ui/windows/RemoveDialog";
 import { InsideQuestion } from "../../visits/InsideQuestion";
 import { useParents } from "../../visits/useParents";
 import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
-import { EntryPanel } from "./EntryPanel";
+import { ItemPanel } from "./ItemPanel";
 import type { Planner } from "../usePlanner";
 import type { PlacedTarget } from "./useVisitPanels";
 
 export function PlacedPanel({
   planner,
   target,
-  entry,
+  placed,
 }: {
   planner: Planner;
   target: PlacedTarget;
-  entry: PlacedActivity;
+  placed: PlacedActivity;
 }) {
   const {
     changeVisit,
@@ -41,18 +41,18 @@ export function PlacedPanel({
     travelerId,
     trip,
   } = planner;
-  const { id } = entry;
+  const { id } = placed;
   const window = useOpenWindow<VisitWindowName>(target.open, panels.settled);
   const [removing, setRemoving] = useState(false);
   const [emptying, setEmptying] = useState(false);
   const { inside } = useParents(trip, id);
-  const quick = !!entry.itineraryOnly;
+  const quick = !!placed.itineraryOnly;
   const [opened, openOption] = useState<string>();
-  const options = entry.kind === "visit" ? entry.options : undefined;
+  const options = placed.kind === "visit" ? placed.options : undefined;
   const option = options?.find((o) => o.id === opened);
-  const title = option?.title ?? itemTitle(entry);
-  const named = entry.kind !== "visit" || !entry.primaryOptionId || option;
-  const activity = options && !option ? undefined : edits.find(option?.id ?? entry.activityId!);
+  const title = option?.title ?? itemTitle(placed);
+  const named = placed.kind !== "visit" || !placed.primaryOptionId || option;
+  const activity = options && !option ? undefined : edits.find(option?.id ?? placed.activityId!);
   const details = activity && savedDetails(trip, activity, edits);
 
   const change = (item: ItemDraft) =>
@@ -60,17 +60,17 @@ export function PlacedPanel({
   function changeHolds(holds: boolean) {
     if (holds)
       change({
-        ...entry,
+        ...placed,
         kind: "visit",
         holds,
-        time: entry.time ?? "09:00",
-        endTime: entry.endTime ?? "10:00",
+        time: placed.time ?? "09:00",
+        endTime: placed.endTime ?? "10:00",
       });
     else if (inside.some(canUnplan)) setEmptying(true);
-    else change({ ...entry, holds: undefined });
+    else change({ ...placed, holds: undefined });
   }
   return (
-    <EntryPanel
+    <ItemPanel
       planner={planner}
       id={id}
       label={title}
@@ -78,7 +78,7 @@ export function PlacedPanel({
         <NameHeading
           key={option?.id}
           name={details?.values.title.trim() || title}
-          kind={activity && !quick ? activity.kind : lookOf(entry)}
+          kind={activity && !quick ? activity.kind : lookOf(placed)}
           subcategory={activity?.subcategory}
           colors={colors}
           disabled={busy}
@@ -86,7 +86,7 @@ export function PlacedPanel({
             named
               ? (name) => {
                   if (details) details.change({ title: name });
-                  else if (name.trim()) change({ ...entry, title: name });
+                  else if (name.trim()) change({ ...placed, title: name });
                 }
               : undefined
           }
@@ -102,29 +102,29 @@ export function PlacedPanel({
               close={() => setEmptying(false)}
               answer={(answer) => {
                 setEmptying(false);
-                change({ ...entry, holds: undefined, inside: answer });
+                change({ ...placed, holds: undefined, inside: answer });
               }}
             />
           )}
           {removing && (
             <RemoveDialog
-              name={itemTitle(entry)}
+              name={itemTitle(placed)}
               verb={quick ? "Delete" : "Remove"}
               busy={busy}
               close={() => setRemoving(false)}
               remove={async () => {
                 setRemoving(false);
-                await removeVisit(entry);
+                await removeVisit(placed);
               }}
             >
-              {entry.kind === "visit" && entry.unusualAttendance && (
+              {placed.kind === "visit" && placed.unusualAttendance && (
                 <p>
-                  Removes the linked visit for {travelerNames(trip, entry.attendeeIds, undefined, labels)}.
+                  Removes the linked visit for {travelerNames(trip, placed.attendeeIds, undefined, labels)}.
                 </p>
               )}
               {inside.length > 0 && <p>The activities inside stay on the calendar.</p>}
               {quick && <p>It isn’t saved anywhere else.</p>}
-              {entry.booked && <p>Your booking won’t be canceled.</p>}
+              {placed.booked && <p>Your booking won’t be canceled.</p>}
             </RemoveDialog>
           )}
         </>
@@ -132,8 +132,8 @@ export function PlacedPanel({
     >
       <VisitLines
         trip={trip}
-        item={entry}
-        placed={entry}
+        item={placed}
+        placed={placed}
         details={quick ? undefined : details}
         option={option?.id}
         openOption={(next) => {
@@ -154,16 +154,16 @@ export function PlacedPanel({
         act={change}
         changeHolds={changeHolds}
         renderInterest={renderInterest}
-        openEntry={edit}
+        openItem={edit}
         separate={(mode) => {
           const split = trip.splits.find((s) =>
             trip.visits.some((v) => v.id === id && timeOverlaps(s.time, v.time)),
           );
           show({ kind: "split", base: trip, fromVisit: id, mode, splitId: split?.id });
         }}
-        keepQuick={() => void keepQuick(entry)}
+        keepQuick={() => void keepQuick(placed)}
         remove={() => setRemoving(true)}
       />
-    </EntryPanel>
+    </ItemPanel>
   );
 }

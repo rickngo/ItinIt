@@ -15,7 +15,7 @@ import type { TravelerScreen, TravelerView } from "./TravelerDialog";
 
 type Props = {
   trip: Trip;
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   accountName?: string;
   first?: TravelerView;
   refresh: () => Promise<void>;
@@ -28,7 +28,7 @@ type Props = {
 
 export function Travelers({
   trip,
-  entry,
+  cloudTrip,
   accountName = "",
   first = "manage",
   refresh,
@@ -42,8 +42,8 @@ export function Travelers({
   const [person, choose] = useState<Traveler>();
   const [returnTo, setReturnTo] = useState<string>();
   const task = useTask();
-  const me = trip.travelers.find((t) => t.id === entry.access.selfId);
-  const available = trip.travelers.filter((t) => !entry.access.linkedIds.includes(t.id));
+  const me = trip.travelers.find((t) => t.id === cloudTrip.access.selfId);
+  const available = trip.travelers.filter((t) => !cloudTrip.access.linkedIds.includes(t.id));
   const joining = first === "join";
   const arriving = first === "company" && !!me;
   const choosing = joining && !me && available.length ? "join" : "manage";
@@ -73,16 +73,16 @@ export function Travelers({
     if (locked) return;
     if (view === "help" && !arriving) close();
     else if (view !== "join" && view !== "manage" && view !== "company") show(home);
-    else if (joining || (arriving && entry.automatic)) submit({ action: "dismiss" });
+    else if (joining || (arriving && cloudTrip.automatic)) submit({ action: "dismiss" });
     else close();
   }
 
   const { error } = task;
-  const screen: TravelerScreen = { trip, entry, me, locked, error, returnTo, show, submit, run, cancel };
-  if (view === "links" && entry.role === "owner")
+  const screen: TravelerScreen = { trip, cloudTrip, me, locked, error, returnTo, show, submit, run, cancel };
+  if (view === "links" && cloudTrip.role === "owner")
     return (
       <AccountLinks
-        entry={entry}
+        cloudTrip={cloudTrip}
         busy={locked}
         error={error}
         clearError={task.clearError}

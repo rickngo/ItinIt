@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent } from "react";
-import type { TripEntry } from "@/lib/cloud";
+import type { ListedTrip } from "@/lib/cloud";
 
 export function useWaitingTrips(
-  incoming: TripEntry[] | undefined,
+  incoming: ListedTrip[] | undefined,
   waits: boolean,
-  show: (incoming: TripEntry[]) => void,
+  show: (incoming: ListedTrip[]) => void,
 ) {
   const ready = useEffectEvent(show);
   useEffect(() => {

@@ -16,7 +16,7 @@ import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
 import { ViewMenu } from "../ui/lists/ViewMenu";
 
 export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
-  const { agenda, cloudEntry, colors, busy, group, addJourney, show, tab, trip } = planner;
+  const { agenda, cloudTrip, colors, busy, group, addJourney, show, tab, trip } = planner;
   const planning = busy || group.active || agenda.review;
   const icon = { size: 16, "aria-hidden": true } as const;
   return (
@@ -67,7 +67,7 @@ export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: R
           >
             Manage travelers
           </MenuChoice>
-          {cloudEntry.role === "owner" && (
+          {cloudTrip.role === "owner" && (
             <MenuChoice mark={<Share2 {...icon} />} choose={() => show({ kind: "share" })}>
               Share trip
             </MenuChoice>

@@ -135,7 +135,7 @@ export function NewVisitPanel(props: DraftPanelProps) {
           }))
         }
         renderInterest={renderInterest}
-        openEntry={edit}
+        openItem={edit}
       />
     </DraftPanel>
   );

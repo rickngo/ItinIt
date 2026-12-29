@@ -42,7 +42,7 @@ export function People({
   );
 }
 
-export function GuestEntry({
+export function GuestField({
   people,
   add,
   name,

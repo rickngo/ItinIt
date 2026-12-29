@@ -11,7 +11,7 @@ import {
   sameName,
 } from "../model";
 
-export const timedCollections = ["visits", "splits"] as const;
+export const timedLists = ["visits", "splits"] as const;
 
 export const clean = (s?: string) => s?.trim() || "";
 

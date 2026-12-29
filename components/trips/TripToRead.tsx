@@ -85,18 +85,18 @@ function Details({
 
 export function TripToRead({
   account,
-  entry,
+  cloudTrip,
   design,
   notice,
   children,
 }: {
   account: string;
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   design: Design;
   notice: ReactNode;
   children?: ReactNode;
 }) {
-  const { trip, access, labels: names } = entry;
+  const { trip, access, labels: names } = cloudTrip;
   const labels = useMemo(() => itineraryNames(trip, names), [trip, names]);
   const [person, choose] = useState(access.selfId ?? trip.travelers[0]?.id);
   const [selected, select] = useState<string>();

@@ -10,7 +10,7 @@ import { useSavedFocus } from "./useSavedFocus";
 import { invalidField, SavedPanelFrame, type SavedPanelProps } from "./SavedPanelFrame";
 
 export function HotelPanel(props: SavedPanelProps) {
-  const { actions, trip, activity, entries, busy, focusField, edit } = props;
+  const { actions, trip, activity, items, busy, focusField, edit } = props;
   const { id } = activity;
   const details = savedDetails(trip, activity, actions.edits);
   const invalid = invalidField(props);
@@ -35,7 +35,7 @@ export function HotelPanel(props: SavedPanelProps) {
                   type="button"
                   className="detail-entry"
                   aria-label={"Open stay · " + dateRange(stay) + " · " + status}
-                  onClick={() => edit(entries.find((e) => e.id === stay.id)!)}
+                  onClick={() => edit(items.find((e) => e.id === stay.id)!)}
                 >
                   {booked && <BookingMark mismatch={mismatch} />}
                   <strong>{dateRange(stay)}</strong>

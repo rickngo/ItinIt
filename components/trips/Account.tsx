@@ -7,21 +7,21 @@ import { useItineraryNames } from "../travelers/ItineraryNames";
 import { Dialog } from "../ui/windows/Dialog";
 
 export function JoinedTrip({
-  entry,
+  cloudTrip,
   busy,
   help,
   dismiss,
 }: {
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   busy: boolean;
   help: () => void;
   dismiss: () => void;
 }) {
   const labels = useItineraryNames();
-  const person = entry.trip.travelers.find((t) => t.id === entry.access.selfId);
+  const person = cloudTrip.trip.travelers.find((t) => t.id === cloudTrip.access.selfId);
   const booked = useMemo(
-    () => person && travelerPlans(entry.trip, person.id).some((p) => p.bookings.length),
-    [entry.trip, person],
+    () => person && travelerPlans(cloudTrip.trip, person.id).some((p) => p.bookings.length),
+    [cloudTrip.trip, person],
   );
   if (!person) return null;
   return (
@@ -49,14 +49,14 @@ function useRetryFocus(failed: boolean) {
 }
 
 export function AccountLinks({
-  entry,
+  cloudTrip,
   busy,
   error,
   clearError,
   cancel,
   apply,
 }: {
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   busy: boolean;
   error: string;
   clearError: () => void;
@@ -66,8 +66,8 @@ export function AccountLinks({
   const [personId, selectPerson] = useState("");
   const [accountId, selectAccount] = useState("");
   const confirm = useRetryFocus(!!error && !busy);
-  const profiles = entry.trip.travelers;
-  const members = entry.members ?? [];
+  const profiles = cloudTrip.trip.travelers;
+  const members = cloudTrip.members ?? [];
   const person = profiles.find((p) => p.id === personId);
   const account = members.find((m) => m.id === accountId);
   const before = members.find((m) => m.travelerId === personId);
@@ -78,8 +78,8 @@ export function AccountLinks({
       <div className="form traveler-form">
         <div className="traveler-body">
           <p>
-            Choose a traveler and an account already on {entry.trip.title}. Plans and reservations stay with
-            each traveler. Access stays the same.
+            Choose a traveler and an account already on {cloudTrip.trip.title}. Plans and reservations stay
+            with each traveler. Access stays the same.
           </p>
           <label>
             Traveler

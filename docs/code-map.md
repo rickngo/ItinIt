@@ -31,7 +31,7 @@ A new saved field touches more than the model. Also check `lib/cloud`, the API r
 
 ## Components
 
-The build runs [React Compiler](https://react.dev/learn/react-compiler), which redraws only what changed. It leaves a component or hook as written when it can't handle the code, for example `try` with `finally`.
+The build runs [React Compiler](https://react.dev/learn/react-compiler), which redraws only what changed. The linter refuses code it can't handle, such as `try` with `finally`. Use [attempt](../lib/attempt.ts) there.
 
 | Folder | What |
 | --- | --- |
@@ -52,7 +52,7 @@ The three largest folders are grouped:
 
 | Folder | What |
 | --- | --- |
-| planner/panels | The side panels. `DraftPanel` is for something new, and `EntryPanel` for something saved |
+| planner/panels | The side panels. `DraftPanel` is for something new, and `ItemPanel` for something saved |
 | planner/drafts | Unfinished forms that wait to be resumed |
 | planner/dialogs | The questions and windows in front of the page |
 | planner/saving | Sending edits, showing friends' changes, and Undo |

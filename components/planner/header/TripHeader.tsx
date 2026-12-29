@@ -40,7 +40,7 @@ function ViewTools({ planner, recovery }: Props) {
 }
 
 export function TripHeader({ planner, recovery }: Props) {
-  const { account, agenda, appearance, cloudEntry, busy, group, layout, show, store, tab, trip } = planner;
+  const { account, agenda, appearance, cloudTrip, busy, group, layout, show, store, tab, trip } = planner;
   const days = tripDays(trip).length;
   const dateLabel =
     formatDate(trip.startDate, { month: "short", day: "numeric" }) +
@@ -102,7 +102,7 @@ export function TripHeader({ planner, recovery }: Props) {
           >
             <Users size={16} aria-hidden="true" />
           </button>
-          {cloudEntry.role === "owner" && (
+          {cloudTrip.role === "owner" && (
             <button
               className="share-trip"
               aria-label="Share trip"

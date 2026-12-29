@@ -14,7 +14,7 @@ import {
 import type { Palette } from "../ui/marks/CategoryColors";
 import { AddWindow } from "../adding/AddWindow";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
-import { SidebarHeading } from "../ui/lists/CollectionHeading";
+import { SidebarHeading } from "../ui/lists/ListHeading";
 import { subcategories } from "../ui/marks/itemIcons";
 import { JourneyList } from "../transport/JourneyList";
 import { journeyRow } from "../transport/journeyRows";
@@ -22,15 +22,15 @@ import { type FacetList, FilterMenu } from "../ui/lists/FilterMenu";
 import { LayoutToggle } from "../ui/lists/ViewMenu";
 import { type Memory, useMemory } from "../ui/hooks/memory";
 import { SortMenu } from "../ui/lists/ListMenus";
-import ActivityCollection from "./ActivityCollection";
+import ActivityList from "./ActivityList";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
 import { activityRows, type ActivityView, type Column, matches, sortChoices } from "./activityRows";
-import { HotelCollection } from "./HotelCollection";
+import { HotelList } from "./HotelList";
 import type { HotelOrder } from "./hotelRows";
 import { QuickItemRow } from "./QuickItemRow";
 import { type HotelFilters, hotelFits, libraryLists } from "./libraryLists";
-import { LibraryEntry, type LibraryRow, type Occurrence } from "./LibraryEntry";
+import { SidebarRow, type LibraryRow, type Occurrence } from "./SidebarRow";
 
 export type LibrarySection = "activity" | "hotel" | "transport";
 
@@ -61,7 +61,7 @@ const sectionTitles = {
 
 export default function Library({
   trip,
-  entries,
+  items,
   actions,
   typePicker,
   mixed,
@@ -92,7 +92,7 @@ export default function Library({
   onAddJourney: () => void;
   onJourney: (journey: Journey) => void;
   section?: Exclude<LibrarySection, "transport">;
-  entries: AgendaItem[];
+  items: AgendaItem[];
   onOpenStay: (id: string, activityId: string) => void;
   onCompareHotels: (ids: string[]) => void;
   onAddStay: (id?: string) => void;
@@ -127,7 +127,7 @@ export default function Library({
   const search = (query: string) => remember({ query });
   const groupActivities = section === "activity";
   const sidebarTitle = section === "hotel" ? "Stays" : "Activities";
-  const rows = groupActivities ? activityRows(trip, entries, interestByActivity) : [];
+  const rows = groupActivities ? activityRows(trip, items, interestByActivity) : [];
   const { filters, sort = "name" } = activities;
   const matching = new Map(rows.filter((r) => matches(r, query, filters)).map((r) => [r.a.id, r]));
   const hasFilters = Boolean(
@@ -169,8 +169,8 @@ export default function Library({
     onToggleInterest,
     onEdit,
   };
-  const renderEntry = (row: LibraryRow, occurrence?: Occurrence) => (
-    <LibraryEntry key={occurrence?.id ?? row.a.id} {...row} occurrence={occurrence} {...shared} />
+  const renderRow = (row: LibraryRow, occurrence?: Occurrence) => (
+    <SidebarRow key={occurrence?.id ?? row.a.id} {...row} occurrence={occurrence} {...shared} />
   );
 
   const searchLabel = mixed
@@ -254,7 +254,7 @@ export default function Library({
   const filterMenu = <FilterMenu {...filterProps} />;
   if (groupActivities && full)
     return (
-      <ActivityCollection
+      <ActivityList
         trip={trip}
         actions={actions}
         rows={rows}
@@ -283,7 +283,7 @@ export default function Library({
     );
   if (full)
     return (
-      <HotelCollection
+      <HotelList
         key={travelerId}
         viewer={viewer}
         hotels={sectionItems}
@@ -349,7 +349,7 @@ export default function Library({
             <summary>
               Unplanned <span className="count">{unplanned.length}</span>
             </summary>
-            <div className="activity-submenu-items">{unplanned.map((row) => renderEntry(row))}</div>
+            <div className="activity-submenu-items">{unplanned.map((row) => renderRow(row))}</div>
           </details>
         )}
         {anytime.length > 0 && (
@@ -357,7 +357,7 @@ export default function Library({
             <summary>
               Anytime <span className="count">{anytime.length}</span>
             </summary>
-            <div className="activity-submenu-items">{anytime.map((item) => renderEntry(item.row, item))}</div>
+            <div className="activity-submenu-items">{anytime.map((item) => renderRow(item.row, item))}</div>
           </details>
         )}
         {scheduled.length > 0 && (
@@ -365,7 +365,7 @@ export default function Library({
             <summary>
               Scheduled <span className="count">{scheduled.length}</span>
             </summary>
-            <div className="activity-submenu-items">{scheduled.map((row) => renderEntry(row))}</div>
+            <div className="activity-submenu-items">{scheduled.map((row) => renderRow(row))}</div>
           </details>
         )}
         {journeys.length > 0 && (

@@ -198,7 +198,7 @@ export function removePlan(trip: Trip, splitId: string, pathId: string, unschedu
 
 export function moveSplit(trip: Trip, id: string, day: string, time: string) {
   const next = structuredClone(trip);
-  const split = next.splits.find((entry) => entry.id === id);
+  const split = next.splits.find((row) => row.id === id);
   if (!split) throw Error("These separate plans are no longer available.");
 
   const visitIds = new Set(splitVisits(next, split).map((v) => v.id));
@@ -221,7 +221,7 @@ export function moveSplit(trip: Trip, id: string, day: string, time: string) {
 }
 
 export function resizeSplit(trip: Trip, id: string, clock: string, edge: "start" | "end" = "end"): Trip {
-  const split = trip.splits.find((entry) => entry.id === id);
+  const split = trip.splits.find((row) => row.id === id);
   if (!split) throw Error("These separate plans are no longer available.");
 
   const shown = (range: TimeRange) => clockFields(range)[edge === "start" ? "time" : "endTime"];
@@ -232,7 +232,7 @@ export function resizeSplit(trip: Trip, id: string, clock: string, edge: "start"
     throw Error(`Choose ${edge === "start" ? "a start" : "an end"} time that exists on this date.`);
   const next = {
     ...trip,
-    splits: trip.splits.map((entry) => (entry.id === id ? { ...entry, time } : entry)),
+    splits: trip.splits.map((row) => (row.id === id ? { ...row, time } : row)),
   };
   validateTrip(next);
   return next;

@@ -17,9 +17,9 @@ import { useLoaded } from "../ui/hooks/useLoaded";
 import { RemoveDialog } from "../ui/windows/RemoveDialog";
 import { ShareLink } from "./ShareLink";
 
-export function Sharing({ entry, onRevoke }: { entry: CloudTrip; onRevoke: () => Promise<void> }) {
-  const { trip, members = [] } = entry;
-  const owner = entry.role === "owner";
+export function Sharing({ cloudTrip, onRevoke }: { cloudTrip: CloudTrip; onRevoke: () => Promise<void> }) {
+  const { trip, members = [] } = cloudTrip;
+  const owner = cloudTrip.role === "owner";
   const [removing, setRemoving] = useState<(typeof members)[number]>();
   const view = useLoaded(() => getViewLink(trip.id), owner);
   const invite = useLoaded(() => getInviteLink(trip.id), owner);

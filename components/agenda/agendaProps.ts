@@ -25,7 +25,7 @@ export type AgendaProps = {
   onAnytime?: () => void;
   onTransport?: (day: string, time: string, from: string, to: string) => void;
   workspaceAgenda?: boolean;
-  reveal?: { day: string; entry?: string; region?: string };
+  reveal?: { day: string; item?: string; region?: string };
   onVisibleDay?: (day: string) => void;
   travelerId?: string;
   ownClock?: TravelClock;

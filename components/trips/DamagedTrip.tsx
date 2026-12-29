@@ -32,12 +32,12 @@ function PlanDetails({ plan, named }: { plan: DamagedPlan; named: boolean }) {
 }
 
 function RemovePlans({
-  entry,
+  cloudTrip,
   plans,
   store,
   close,
 }: {
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   plans: DamagedPlan[];
   store: TripsStore;
   close: () => void;
@@ -47,13 +47,13 @@ function RemovePlans({
     store.begin();
     await attempt(
       async () => {
-        const saved = await removeDamagedPlans(entry, plans);
+        const saved = await removeDamagedPlans(cloudTrip, plans);
         store.wrote(saved);
         store.setTrips((trips) => trips.map((t) => (t.trip.id === saved.trip.id ? saved : t)));
       },
       {
         failed: async (e) => {
-          if (e instanceof CloudConflictError) store.apply(await store.reload({ only: [entry.trip.id] }));
+          if (e instanceof CloudConflictError) store.apply(await store.reload({ only: [cloudTrip.trip.id] }));
           throw e;
         },
         done: () => store.settle(),
@@ -86,14 +86,14 @@ function damagedNames(plans: DamagedPlan[]) {
 }
 
 export function DamagedTrip({
-  entry,
+  cloudTrip,
   trouble,
   account,
   design,
   store,
   openTrips,
 }: {
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   trouble: Trouble;
   account: string;
   design: Design;
@@ -110,7 +110,7 @@ export function DamagedTrip({
     <>
       <TripToRead
         account={account}
-        entry={entry}
+        cloudTrip={cloudTrip}
         design={design}
         notice={
           <>
@@ -130,7 +130,7 @@ export function DamagedTrip({
         </button>
       </TripToRead>
       {removing && plans && (
-        <RemovePlans entry={entry} plans={plans} store={store} close={() => setRemoving(false)} />
+        <RemovePlans cloudTrip={cloudTrip} plans={plans} store={store} close={() => setRemoving(false)} />
       )}
     </>
   );

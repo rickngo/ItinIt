@@ -14,7 +14,7 @@ import type { TripsStore } from "../../trips/useTrips";
 
 type Sending = {
   edit: Edit;
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   store: TripsStore;
   /** Every version this page has sent, to tell own edits from those of friends. */
   sent: Set<string>;
@@ -31,8 +31,8 @@ function unlessConflict(e: unknown) {
 
 /** Sends one edit. When a friend was faster, it loads their version and tries once more if both can stay. */
 export async function sendEdit(sending: Sending): Promise<CloudTrip> {
-  const { edit, entry, store, sent, create, traveler, reviewed, plan } = sending;
-  const { id } = entry.trip;
+  const { edit, cloudTrip, store, sent, create, traveler, reviewed, plan } = sending;
+  const { id } = cloudTrip.trip;
 
   function send(edit: Edit, latest: CloudTrip) {
     for (const version of sentVersions(edit)) sent.add(version);
@@ -57,14 +57,14 @@ export async function sendEdit(sending: Sending): Promise<CloudTrip> {
       if (saved) return keep(saved);
     }
     store.apply(latest);
-    if (traveler && refreshed.revision !== entry.revision) throw new CloudConflictError();
+    if (traveler && refreshed.revision !== cloudTrip.revision) throw new CloudConflictError();
     if (e instanceof CloudConflictError) e.latest = refreshed.trip;
     throw e;
   }
 
   try {
-    if (traveler) return keep(await changeCloudTraveler(entry, traveler));
-    return keep(await (create ? createCloudTrip(edit.next) : send(edit, store.entry(id) ?? entry)));
+    if (traveler) return keep(await changeCloudTraveler(cloudTrip, traveler));
+    return keep(await (create ? createCloudTrip(edit.next) : send(edit, store.openedTrip(id) ?? cloudTrip)));
   } catch (e) {
     if (e instanceof DamagedTripError) store.hold(await store.reload({ only: [id] }));
     else if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) return catchUp(e);

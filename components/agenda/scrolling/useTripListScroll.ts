@@ -40,8 +40,8 @@ export function useTripListScroll(plan: AgendaPlan, scrollRef: RefObject<HTMLDiv
     const box = scrollRef.current;
     if (!box || !reveal || shown.current === reveal) return;
     shown.current = reveal;
-    const { day, entry, region } = reveal;
-    const card = entry && box.querySelector<HTMLElement>(`[data-ag-entry="${CSS.escape(region || entry)}"]`);
+    const { day, item, region } = reveal;
+    const card = item && box.querySelector<HTMLElement>(`[data-ag-entry="${CSS.escape(region || item)}"]`);
     const top = dayTop(box, day);
     if (!card) {
       if (top !== undefined) glide(box, top, true);

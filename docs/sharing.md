@@ -115,7 +115,7 @@ Each trip has at most one working link, with no end date. The owner can copy it 
 
 ## Reading without a connection
 
-- The device keeps one read-only copy of the last trip opened, including booking details. It shows the agenda and the details of each entry. Unscheduled ideas are not shown.
+- The device keeps one read-only copy of the last trip opened, including booking details. It shows the agenda and the details of each item. Unscheduled ideas are not shown.
 - The copy opens when the device is offline or the server does not answer. It says when it was saved. The planner returns by itself once there is a connection.
 - Signing out erases the copy. So does the next successful load after a person loses access to their trips.
 - The page itself is kept by [a service worker](../public/sw.js), in production builds only. It never stores trips.

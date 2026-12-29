@@ -12,13 +12,13 @@ import {
   decodeCloudTrip,
   isOpened,
   membership,
-  type TripEntry,
+  type ListedTrip,
   unopenedTrip,
   withLatest,
 } from "./trips";
 
 export type ClosedTrip = { id: string; title: string; reason: Closed };
-export type TripList = { trips: TripEntry[]; closed: ClosedTrip[] };
+export type TripList = { trips: ListedTrip[]; closed: ClosedTrip[] };
 export const noTrips: TripList = { trips: [], closed: [] };
 
 /** Which trips to ask about, and which of those to open. */
@@ -36,8 +36,8 @@ function salvageCloudTrip(value: unknown): CloudTrip | undefined {
   const salvaged = row && salvageTrip(row.trip);
   if (!salvaged) return;
   const { trip, plans } = salvaged;
-  const entry: CloudTrip = { ...row, trip, trouble: { plans } };
-  return checked(entry) ? entry : undefined;
+  const cloudTrip: CloudTrip = { ...row, trip, trouble: { plans } };
+  return checked(cloudTrip) ? cloudTrip : undefined;
 }
 
 function closedBecause(trip: z.infer<typeof named>["trip"]): Closed {
@@ -48,7 +48,7 @@ function closedBecause(trip: z.infer<typeof named>["trip"]): Closed {
 const placeToOpen = () => askedPlace()?.trip ?? lastTrip();
 
 /** The trip in the address, the last one, one that was just joined, or the first. */
-export const openingTrip = <T extends TripEntry>(trips: T[]) =>
+export const openingTrip = <T extends ListedTrip>(trips: T[]) =>
   [askedPlace()?.trip, lastTrip()].flatMap((id) => trips.filter((c) => c.trip.id === id))[0] ??
   trips.find((c) => c.access.prompt || c.automatic) ??
   trips[0]!;
@@ -100,7 +100,7 @@ async function ask({ trips, closed }: TripList, { only, open }: TripRequest): Pr
 }
 
 /** Never steps back behind a save, or a trip that was opened, while an older answer was on its way. */
-export function laterOf(known: TripEntry | undefined, row: TripEntry) {
+export function laterOf(known: ListedTrip | undefined, row: ListedTrip) {
   if (!known) return row;
   if (isOpened(known) !== isOpened(row)) return isOpened(known) ? known : row;
   return known.revision > row.revision ? known : row;

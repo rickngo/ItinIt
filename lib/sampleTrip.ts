@@ -55,15 +55,15 @@ function save([name, kind, subcategory, address, region, subRegion]: Place) {
 
 function visit(day: string, start: string, end: string, place: Place, booked = false) {
   const { id, activityId } = save(place);
-  const entry: TimedVisit = {
+  const plan: TimedVisit = {
     ...row(id),
     time: at(day, start, end),
     notes: "",
     bookings: booked ? [{ activityId }] : [],
     plan: { kind: "activity" as const, activityId },
   };
-  sampleTrip.visits.push(entry);
-  return entry;
+  sampleTrip.visits.push(plan);
+  return plan;
 }
 
 function ride(day: string, start: string, end: string, route: Route) {

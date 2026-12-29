@@ -17,15 +17,15 @@ export type SavedPanelProps = {
   actions: ActivityActions;
   trip: Trip;
   activity: SavedActivity;
-  entries: AgendaItem[];
+  items: AgendaItem[];
   busy: boolean;
   colors: Palette;
   focusVisits: boolean;
   focusField?: "name" | "error" | AreaPart;
   close: () => void;
   remove: () => Promise<void>;
-  edit: (entry: AgendaItem) => void;
-  view: (entry: AgendaItem) => void;
+  edit: (item: AgendaItem) => void;
+  view: (item: AgendaItem) => void;
   interest: ReactNode;
   status: ReactNode;
 };

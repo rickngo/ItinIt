@@ -137,7 +137,7 @@ function rideItem(
 }
 
 export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?: TravelClock): AgendaItem[] {
-  // Every entry is compared with every other one, so read each time once.
+  // Every plan is compared with every other one, so read each time once.
   const spans = new Map<TimeRange, [number, number]>();
   const span = (t: TimeRange) => {
     let known = spans.get(t);
@@ -219,17 +219,17 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     });
   }
   function conflicts(id: string) {
-    const entry = placed.find((p) => p.id === id)!;
+    const plan = placed.find((p) => p.id === id)!;
     const conflictIds = placed
       .filter(
         (o) =>
           o.id !== id &&
-          o.id !== entry.parentId &&
+          o.id !== plan.parentId &&
           o.parentId !== id &&
-          (!entry.individual ||
+          (!plan.individual ||
             !o.individual ||
             attendance.get(id)!.some((person) => attendance.get(o.id)!.includes(person))) &&
-          visitsOverlap(o, entry),
+          visitsOverlap(o, plan),
       )
       .map((o) => o.id);
     return { conflict: conflictIds.length > 0, conflictIds };

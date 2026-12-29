@@ -34,24 +34,24 @@ export const unopenedTrip = membership.extend({
   unopened: z.literal(true),
   trip: tripSchema.pick({ id: true, title: true, destination: true, startDate: true, endDate: true }),
 });
-export type TripEntry = CloudTrip | (z.infer<typeof unopenedTrip> & { trouble?: undefined });
-export const isOpened = (entry: TripEntry): entry is CloudTrip => !entry.unopened;
+export type ListedTrip = CloudTrip | (z.infer<typeof unopenedTrip> & { trouble?: undefined });
+export const isOpened = (cloudTrip: ListedTrip): cloudTrip is CloudTrip => !cloudTrip.unopened;
 
-export const checked = (entry: CloudTrip) =>
-  validTravelerAccess(entry.trip, entry.access) &&
-  entry.labels.every((l) => entry.access.linkedIds.includes(l.id)) &&
-  (entry.role === "owner") === !!entry.members;
+export const checked = (cloudTrip: CloudTrip) =>
+  validTravelerAccess(cloudTrip.trip, cloudTrip.access) &&
+  cloudTrip.labels.every((l) => cloudTrip.access.linkedIds.includes(l.id)) &&
+  (cloudTrip.role === "owner") === !!cloudTrip.members;
 
 export function decodeCloudTrip(value: unknown): CloudTrip {
   const problem = "The shared trip data could not be read.";
-  let entry: CloudTrip;
+  let found: CloudTrip;
   try {
-    entry = cloudTrip.parse(value);
+    found = cloudTrip.parse(value);
   } catch (cause) {
     throw new Error(problem, { cause });
   }
-  if (!checked(entry)) throw new Error(problem);
-  return entry;
+  if (!checked(found)) throw new Error(problem);
+  return found;
 }
 
 export function withLatest(
@@ -96,14 +96,18 @@ export async function saveCloudTrip(edit: Edit, latest: CloudTrip, reviewed?: st
   return decodeCloudTrip(await writeCloud("POST", { trip: next, revision, base, reviewed }));
 }
 
-export async function changeCloudTraveler(entry: CloudTrip, change: TravelerAction) {
-  const request = { id: entry.trip.id, revision: entry.revision, change };
-  return updated(entry, await writeCloud("PATCH", request));
+export async function changeCloudTraveler(cloudTrip: CloudTrip, change: TravelerAction) {
+  const request = { id: cloudTrip.trip.id, revision: cloudTrip.revision, change };
+  return updated(cloudTrip, await writeCloud("PATCH", request));
 }
 
 /** Deletes the damaged plans that the traveler has seen, so that the trip can be changed again. */
-export async function removeDamagedPlans(entry: CloudTrip, plans: DamagedPlan[]) {
-  const removal = { id: entry.trip.id, revision: entry.revision, plans: plans.map((plan) => plan.id) };
+export async function removeDamagedPlans(cloudTrip: CloudTrip, plans: DamagedPlan[]) {
+  const removal = {
+    id: cloudTrip.trip.id,
+    revision: cloudTrip.revision,
+    plans: plans.map((plan) => plan.id),
+  };
   return decodeCloudTrip(await writeCloud("DELETE", removal));
 }
 

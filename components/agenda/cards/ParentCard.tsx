@@ -65,7 +65,7 @@ export function ParentCard({
   const day = item.date;
   const { title } = item;
   const suggestions = items.filter(
-    (entry): entry is IdeaItem => entry.kind === "idea" && entry.parentId === item.id,
+    (plan): plan is IdeaItem => plan.kind === "idea" && plan.parentId === item.id,
   );
   const expanded = openRegion === item.id;
   const showSuggestions = suggestions.length > 0 || showAdd || canMove;

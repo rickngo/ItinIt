@@ -3,10 +3,10 @@ import type { CloudTrip } from "@/lib/cloud";
 import { itineraryNames, newRow, type Trip } from "@/lib/model";
 import { useStored } from "../ui/hooks/useStored";
 
-export function useTripView(trip: Trip, cloudEntry: CloudTrip, accountId: string) {
+export function useTripView(trip: Trip, cloudTrip: CloudTrip, accountId: string) {
   const viewKey = "itinit.traveler-view." + accountId + "." + trip.id;
-  const identity = cloudEntry.access.selfId ?? undefined;
-  const labels = useMemo(() => itineraryNames(trip, cloudEntry.labels), [trip, cloudEntry]);
+  const identity = cloudTrip.access.selfId ?? undefined;
+  const labels = useMemo(() => itineraryNames(trip, cloudTrip.labels), [trip, cloudTrip]);
   const self = trip.travelers.find((t) => t.id === identity);
   const view = useStored(viewKey, "session");
   const defaultPerson = self ??

@@ -11,12 +11,12 @@ import { useSavedFocus } from "./useSavedFocus";
 import { invalidField, SavedPanelFrame, type SavedPanelProps } from "./SavedPanelFrame";
 
 export default function ActivityPanel(props: SavedPanelProps) {
-  const { actions, trip, activity, entries, busy, focusVisits, focusField, edit, view, interest } = props;
+  const { actions, trip, activity, items, busy, focusVisits, focusField, edit, view, interest } = props;
   const { id } = activity;
   const details = savedDetails(trip, activity, actions.edits);
   const invalid = invalidField(props);
   const window = useOpenWindow<ActivityWindow | "notes">(windowOf(invalid));
-  const visits = entries
+  const visits = items
     .filter(isPlacedActivity)
     .filter((v) => placedActivityIds(v).includes(id))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));

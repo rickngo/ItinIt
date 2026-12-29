@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export type Category = "activity" | "food" | "transport" | "hotel";
 
-interface Entry {
+interface Described {
   id: string;
   title: string;
   category: Category;
@@ -39,14 +39,14 @@ interface OnTheClock {
 
 export type Option = { id: string; title: string };
 
-export interface ActivityItem extends Entry, FromActivity, Untimed {
+export interface ActivityItem extends Described, FromActivity, Untimed {
   kind: "activity";
   activityId: string;
   date: null;
   booked: false;
 }
 
-export interface IdeaItem extends Entry, FromActivity, Untimed {
+export interface IdeaItem extends Described, FromActivity, Untimed {
   kind: "idea";
   activityId: string;
   date: string;
@@ -54,7 +54,7 @@ export interface IdeaItem extends Entry, FromActivity, Untimed {
   booked: false;
 }
 
-export interface StayItem extends Entry, FromActivity, Untimed {
+export interface StayItem extends Described, FromActivity, Untimed {
   kind: "stay";
   date: string;
   endDate: string;
@@ -65,7 +65,7 @@ export interface StayItem extends Entry, FromActivity, Untimed {
   attendeeIds?: string[];
 }
 
-export interface VisitItem extends Entry, FromActivity, OnTheClock {
+export interface VisitItem extends Described, FromActivity, OnTheClock {
   kind: "visit";
   agendaZone: string;
   holds?: boolean;
@@ -95,7 +95,7 @@ export type AgendaItem = IdeaItem | VisitItem | StayItem;
 
 export type Item = AgendaItem | ActivityItem;
 
-export type ItemDraft = Omit<Entry, "region"> &
+export type ItemDraft = Omit<Described, "region"> &
   Partial<Omit<FromActivity, "activityId">> & {
     kind?: Item["kind"];
     activityId?: string;

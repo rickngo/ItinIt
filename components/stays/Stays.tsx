@@ -11,7 +11,7 @@ import {
   type Trip,
 } from "@/lib/model";
 import { coverage, type Dates, stayWord } from "@/lib/accommodation";
-import { CollectionHeading } from "../ui/lists/CollectionHeading";
+import { ListHeading } from "../ui/lists/ListHeading";
 import { usePhone } from "../ui/hooks/useMedia";
 import { useResize } from "../ui/hooks/useResize";
 import { type Night, NightCell, type NightDrag } from "./NightCell";
@@ -33,7 +33,7 @@ function segments(week: Night[]) {
 
 const narrowestNight = 104;
 
-export function Accommodation({
+export function Stays({
   trip,
   person,
   profiles,
@@ -103,9 +103,9 @@ export function Accommodation({
   );
   return (
     <section className="logistics accommodation">
-      <CollectionHeading title="Stays" action="Add stay" disabled={disabled} create={() => onAdd(workingDay)}>
+      <ListHeading title="Stays" action="Add stay" disabled={disabled} create={() => onAdd(workingDay)}>
         {profiles}
-      </CollectionHeading>
+      </ListHeading>
       <div className="night-summary">
         {nights.length ? (
           <>

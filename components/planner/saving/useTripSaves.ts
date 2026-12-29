@@ -49,7 +49,7 @@ function mineFirst(base: Trip, next: Trip, latest: Trip) {
 
 export function useTripSaves({
   trip,
-  cloudEntry,
+  cloudTrip,
   store,
   saves,
   history,
@@ -60,7 +60,7 @@ export function useTripSaves({
   starting,
 }: {
   trip: Trip;
-  cloudEntry: CloudTrip;
+  cloudTrip: CloudTrip;
   store: TripsStore;
   saves: ReturnType<typeof useSaveQueue>;
   history: ReturnType<typeof usePersonalHistory>;
@@ -83,11 +83,11 @@ export function useTripSaves({
     const { traveler, editor } = options;
     const background = !!(options.background || editor);
     const edit = { base, next };
-    const plan = background ? foreseen(edit, saves.current(cloudEntry.trip), options.reviewed) : undefined;
+    const plan = background ? foreseen(edit, saves.current(cloudTrip.trip), options.reviewed) : undefined;
     const write = () =>
       sendEdit({
         edit,
-        entry: cloudEntry,
+        cloudTrip,
         store,
         sent: sent.current,
         create,

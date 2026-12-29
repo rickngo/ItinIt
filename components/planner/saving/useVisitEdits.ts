@@ -44,7 +44,7 @@ import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
 
 export function useVisitEdits({
   trip,
-  entries,
+  items,
   tab,
   travelerId,
   identity,
@@ -64,7 +64,7 @@ export function useVisitEdits({
   showOnAgenda,
 }: {
   trip: Trip;
-  entries: AgendaItem[];
+  items: AgendaItem[];
   tab: PlannerTab;
   travelerId: string;
   identity?: string;
@@ -80,7 +80,7 @@ export function useVisitEdits({
   adjust: (visit: ItemDraft) => void;
   edit: (id: string) => void;
   show: (editor: VisitEditor) => void;
-  jump: (day: string, entry?: string, region?: string) => void;
+  jump: (day: string, item?: string, region?: string) => void;
   showOnAgenda: (item: AgendaItem) => void;
 }) {
   const [keeping, setKeeping] = useState(false);
@@ -288,7 +288,7 @@ export function useVisitEdits({
     if (!name) return show({ kind: "item", initial: item, fresh: true, base: trip });
     const add = async () => {
       const { next } = repeated({ base: trip, next: applyItem(trip, item, travelerId) });
-      const placed = agendaItems(next).find((row) => !entries.some((old) => old.id === row.id))!;
+      const placed = agendaItems(next).find((row) => !items.some((old) => old.id === row.id))!;
       const applied = await commitEdit(next, trip, {
         adjust: () => adjust(item),
         background: true,
@@ -313,7 +313,7 @@ export function useVisitEdits({
     }
   };
   const move = async (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => {
-    const planned = entries.find((item) => item.id === id);
+    const planned = items.find((item) => item.id === id);
     const name = planned
       ? commitmentName(planned)
       : (trip.activities.find((a) => a.id === id)?.name ?? "this");
@@ -329,11 +329,11 @@ export function useVisitEdits({
       if (!personalEdit(trip, next)) return;
       retry = () => move(id, day, time, parentId, origin);
       const placed = agendaItems(next).find(
-        (i) => i.id === id || (i.activityId === id && !entries.some((old) => old.id === i.id)),
+        (i) => i.id === id || (i.activityId === id && !items.some((old) => old.id === i.id)),
       );
       const applied = await commitEdit(next, trip, {
         adjust: (visit) => {
-          const original = entries.find((item) => item.id === id);
+          const original = items.find((item) => item.id === id);
           if (original?.kind === "visit" && (original.holds || original.departure)) return edit(id);
           adjust({ ...visit, id });
         },
@@ -351,7 +351,7 @@ export function useVisitEdits({
     });
   };
   const resize = async (id: string, edge: { start: string } | { end: string }) => {
-    const item = entries.find((i) => i.id === id);
+    const item = items.find((i) => i.id === id);
     if (!item) return;
     const subject = "time/" + id;
     forget(subject);

@@ -9,7 +9,7 @@ export type AfterSaving = {
   travelerId: string;
   panelFocus: ReturnType<typeof usePanelFocus>;
   commitEdit: TripSaves["commitEdit"];
-  jump: (day: string, entry?: string) => void;
+  jump: (day: string, item?: string) => void;
   report: ReturnType<typeof useNotices>["report"];
   setResult: (text: string, undoable?: boolean) => void;
 };

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { setAddress, type TripSection } from "@/lib/address";
-import { type Account, isOpened, type TripEntry } from "@/lib/cloud";
+import { type Account, isOpened, type ListedTrip } from "@/lib/cloud";
 import { agendaItems, type AgendaItem, isPlacedActivity, type StayItem } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { emptyPaste } from "../adding/paste/found";
@@ -44,7 +44,7 @@ const sectionNames = { agenda: "", activity: "Activities", hotel: "Stays", trans
 export type PlannerProps = {
   store: TripsStore;
   account: Account;
-  cloud: TripEntry[];
+  cloud: ListedTrip[];
   appearance: ReturnType<typeof useAppearance>;
 };
 export function usePlanner({ store, account, cloud, appearance }: PlannerProps) {
@@ -58,19 +58,19 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { setNotice, setResult } = notices;
   const [closed, showClosed] = useState<string>();
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
-  const cloudEntry = opened.find((c) => c.trip.id === selection) ?? opened[0]!;
-  const trip = queue.shown(cloudEntry.trip);
+  const cloudTrip = opened.find((c) => c.trip.id === selection) ?? opened[0]!;
+  const trip = queue.shown(cloudTrip.trip);
   const historyKey = account.id + "/" + trip.id;
-  const { overlay, open, deferral } = useOverlay(cloudEntry, historyKey);
-  const [reveal, setReveal] = useState<{ day: string; entry?: string; region?: string }>();
+  const { overlay, open, deferral } = useOverlay(cloudTrip, historyKey);
+  const [reveal, setReveal] = useState<{ day: string; item?: string; region?: string }>();
   const history = usePersonalHistory(historyKey);
   const recoveryDecision = useScoped<Decision | undefined>(historyKey, undefined);
   const panels = useVisitPanels(trip.id);
   const { panel } = panels;
   const [libraryMemory] = useState(createMemory<LibraryMemory>);
-  function jump(day: string, entry?: string, region?: string) {
+  function jump(day: string, item?: string, region?: string) {
     workspace.focus(day);
-    setReveal({ day, entry, region });
+    setReveal({ day, item, region });
   }
   function showOnAgenda(item: AgendaItem) {
     panels.switchTo();
@@ -81,14 +81,14 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     jump(item.date, item.id, item.kind === "idea" ? item.parentId : undefined);
     open(null);
   }
-  const view = useTripView(trip, cloudEntry, account.id);
+  const view = useTripView(trip, cloudTrip, account.id);
   const { identity, labels, planningFor, travelerId } = view;
   const layout = useWorkspaceLayout();
   const compact = layout.navigation === "compact";
   const agenda = useAgendaSettings(trip, account.id, {
     phone: compact,
     person: travelerId,
-    owner: cloudEntry.clockTraveler ?? (cloudEntry.role === "owner" ? cloudEntry.access.selfId : undefined),
+    owner: cloudTrip.clockTraveler ?? (cloudTrip.role === "owner" ? cloudTrip.access.selfId : undefined),
   });
   const workspace = useWorkspace(
     "itinit.workspace." + account.id + "." + trip.id,
@@ -110,13 +110,13 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setResult("");
     view.select(id);
   }
-  const entries = useMemo(() => agendaItems(trip), [trip]);
+  const items = useMemo(() => agendaItems(trip), [trip]);
   const interest = useActivityInterest(trip.id, account.id, store.onInterest);
   const colors = useTripColors("itinit.colors." + account.id + "." + trip.id, appearance.design);
   const [editingColors, editColors] = useState(false);
   const saves = useTripSaves({
     trip,
-    cloudEntry,
+    cloudTrip,
     store,
     saves: queue,
     history,
@@ -129,7 +129,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { persist, asking } = saves;
   const travelers = useTravelerChanges({
     trip,
-    automatic: !!cloudEntry.automatic,
+    automatic: !!cloudTrip.automatic,
     travelerId,
     deferral,
     open,
@@ -154,7 +154,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const addWindows = useAddWindows();
   const openers = panelOpeners({
     trip,
-    entries,
+    items,
     tab,
     travelerId,
     planningFor,
@@ -169,7 +169,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { adjust, edit, openJourney } = openers;
   const visits = useVisitEdits({
     trip,
-    entries,
+    items,
     tab,
     travelerId,
     identity,
@@ -210,10 +210,10 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   }
   const selected = panel?.kind === "details" ? edits.find(panel.id) : undefined;
   const placed =
-    panel?.kind === "placed" ? entries.filter(isPlacedActivity).find((e) => e.id === panel.id) : undefined;
+    panel?.kind === "placed" ? items.filter(isPlacedActivity).find((e) => e.id === panel.id) : undefined;
   const stay =
     panel?.kind === "stay"
-      ? entries.find((e): e is StayItem => e.kind === "stay" && e.id === panel.id)
+      ? items.find((e): e is StayItem => e.kind === "stay" && e.id === panel.id)
       : undefined;
   const journey = panel?.kind === "journey" ? trip.journeys.find((j) => j.id === panel.id) : undefined;
   const actions = activityActions({
@@ -276,7 +276,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   });
   const adding = addingTo({
     trip,
-    entries,
+    items,
     travelerId,
     tab,
     panels,
@@ -313,7 +313,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     store,
     account,
     cloud,
-    cloudEntry,
+    cloudTrip,
     trip,
     busy,
     inUse,
@@ -378,17 +378,17 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     account,
     appearance,
     cloud,
-    cloudEntry,
+    cloudTrip,
     store,
     historyKey,
     history,
     trip,
-    entries,
+    items,
     ...view,
     ...colors,
     ...saves,
     ...travelers,
-    choiceDeferred: cloudEntry.access.prompt && deferral.value !== null,
+    choiceDeferred: cloudTrip.access.prompt && deferral.value !== null,
     ...openers,
     ...visits,
     ...drafts,

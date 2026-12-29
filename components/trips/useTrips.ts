@@ -9,7 +9,7 @@ import {
   loadTripList,
   onSignedOut,
   openAccount,
-  type TripEntry,
+  type ListedTrip,
   type TripList,
   type TripRequest,
   watchTrips,
@@ -26,7 +26,7 @@ const loadGap = 1000;
 
 export type TripsStore = ReturnType<typeof useTrips>;
 
-const sameEntry = (a: TripEntry, b: TripEntry) =>
+const sameTrip = (a: ListedTrip, b: ListedTrip) =>
   a.revision === b.revision &&
   a.unopened === b.unopened &&
   a.role === b.role &&
@@ -35,10 +35,10 @@ const sameEntry = (a: TripEntry, b: TripEntry) =>
     JSON.stringify([b.access, b.labels, b.members, b.trouble]);
 
 // Keep the object of an unchanged trip.
-function adopt(current: TripEntry[], rows: TripEntry[]) {
+function adopt(current: ListedTrip[], rows: ListedTrip[]) {
   return rows.map((row) => {
     const known = current.find((c) => c.trip.id === row.trip.id);
-    return known && sameEntry(known, row) ? known : laterOf(known, row);
+    return known && sameTrip(known, row) ? known : laterOf(known, row);
   });
 }
 
@@ -46,24 +46,27 @@ type InterestListener = (activities: Scope, tripId?: string) => void;
 
 export function useTrips() {
   const [account, setAccount] = useState<Account | null>(null);
-  const [trips, showTrips] = useState<TripEntry[]>();
+  const [trips, showTrips] = useState<ListedTrip[]>();
   const [closed, showClosed] = useState<ClosedTrip[]>([]);
   const [offline, setOffline] = useState<OfflineCopy | null>(null);
   const [error, setError] = useState("");
   const [loadedAt, setLoadedAt] = useState(0);
-  const [incoming, setIncoming] = useState<TripEntry[]>();
+  const [incoming, setIncoming] = useState<ListedTrip[]>();
   const [photoSignal, setPhotoSignal] = useState(0);
   const photos = usePhotos(account?.id, trips, photoSignal);
-  const known = useRef<TripEntry[]>([]);
+  const known = useRef<ListedTrip[]>([]);
   const knownClosed = useRef<ClosedTrip[]>([]);
-  const waiting = useRef<TripEntry[]>(undefined);
+  const waiting = useRef<ListedTrip[]>(undefined);
   const interestListeners = useRef(new Set<InterestListener>());
-  const entry = useCallback((id: string) => known.current.filter(isOpened).find((c) => c.trip.id === id), []);
+  const openedTrip = useCallback(
+    (id: string) => known.current.filter(isOpened).find((c) => c.trip.id === id),
+    [],
+  );
   const setClosed = useCallback((closed: ClosedTrip[]) => {
     knownClosed.current = closed;
     showClosed(closed);
   }, []);
-  const hold = useCallback((rows?: TripEntry[]) => {
+  const hold = useCallback((rows?: ListedTrip[]) => {
     waiting.current = rows;
     setIncoming(rows);
   }, []);
@@ -71,7 +74,7 @@ export function useTrips() {
     (): TripList => ({ trips: waiting.current ?? known.current, closed: knownClosed.current }),
     [],
   );
-  const setTrips = useCallback((change: TripEntry[] | ((current: TripEntry[]) => TripEntry[])) => {
+  const setTrips = useCallback((change: ListedTrip[] | ((current: ListedTrip[]) => ListedTrip[])) => {
     known.current = typeof change === "function" ? change(known.current) : change;
     showTrips(known.current);
   }, []);
@@ -226,17 +229,17 @@ export function useTrips() {
   }, []);
 
   async function openTrip(id: string): Promise<"opened" | "closed" | "gone"> {
-    if (!entry(id)) {
+    if (!openedTrip(id)) {
       const { trips: rows, closed } = await loadTripList(latestList, { only: [id], open: [id] });
       setClosed(closed);
       writes.current++;
       const opened = rows.find((c) => c.trip.id === id);
-      const put = (list: TripEntry[]) =>
+      const put = (list: ListedTrip[]) =>
         list.flatMap((c) => (c.trip.id !== id ? [c] : opened ? [laterOf(c, opened)] : []));
       if (waiting.current) hold(put(waiting.current));
       setTrips(put);
     }
-    if (entry(id)) return "opened";
+    if (openedTrip(id)) return "opened";
     return knownClosed.current.some((t) => t.id === id) ? "closed" : "gone";
   }
 
@@ -258,8 +261,8 @@ export function useTrips() {
     incoming,
     onInterest,
     photos,
-    entry,
-    latest: (id: string) => entry(id)?.trip,
+    openedTrip,
+    latest: (id: string) => openedTrip(id)?.trip,
     wrote: (saved?: CloudTrip) => {
       writes.current++;
       if (saved) known.current = known.current.map((c) => (c.trip.id === saved.trip.id ? saved : c));
@@ -279,7 +282,7 @@ export function useTrips() {
       heard.current.clear();
       if (wanted.current) void refresh(wanted.current);
     },
-    apply: (rows: TripEntry[]) => {
+    apply: (rows: ListedTrip[]) => {
       setTrips((current) => adopt(current, rows));
       setLoadedAt(Date.now());
       hold(rows === incoming && waiting.current !== rows ? waiting.current : undefined);

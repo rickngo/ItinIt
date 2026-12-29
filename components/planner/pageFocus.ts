@@ -55,7 +55,7 @@ export function focusIsLost() {
 
 export function focusBefore(before: HTMLElement | null) {
   if (!focusIsLost()) return;
-  const entry = before?.closest<HTMLElement>("[data-ag-entry]")?.dataset.agEntry;
-  const target = before?.isConnected ? before : entry && find(named("ag-entry", entry) + " button");
+  const card = before?.closest<HTMLElement>("[data-ag-entry]")?.dataset.agEntry;
+  const target = before?.isConnected ? before : card && find(named("ag-entry", card) + " button");
   (target || find("[role=tab][aria-selected=true]"))?.focus({ preventScroll: true });
 }

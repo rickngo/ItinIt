@@ -80,12 +80,12 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     const start = timeMinutes(time);
     const end = timeMinutes(endTime);
     const planned = next === trip ? items : agendaItems(next);
-    const entry = planned.filter(isTimed).find((row) => row.id === target);
+    const onto = planned.filter(isTimed).find((row) => row.id === target);
     const carried = split && next !== trip ? splitVisits(next, split) : [];
     const conflicts = split
       ? carriedConflicts(planned, new Set(carried.map((row) => row.id)))
       : plans.flatMap((row) => {
-          if (entry ? !entry.conflictIds.includes(row.id) : !timeOverlaps(range, row.time)) return [];
+          if (onto ? !onto.conflictIds.includes(row.id) : !timeOverlaps(range, row.time)) return [];
           const other = planned.find((item) => item.id === row.id);
           if (!other) return [];
           const minutes =
@@ -95,7 +95,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
           return [itemTitle(other) + " · " + durationLabel(Math.round(minutes))];
         });
     const booked =
-      entry?.booked ||
+      onto?.booked ||
       carried.some((row) => row.bookings.length) ||
       (!!plan && plans.some((row) => row.parentId === plan.id && row.bookings.length));
     return {

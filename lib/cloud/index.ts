@@ -24,7 +24,7 @@ export {
   isOpened,
   removeDamagedPlans,
   saveCloudTrip,
-  type TripEntry,
+  type ListedTrip,
 } from "./trips";
 export {
   type ClosedTrip,

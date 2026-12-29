@@ -15,7 +15,7 @@ export {
 export { isQuickItem, savedKind } from "./records";
 export { applyItem } from "./items";
 export { canUnplan } from "./parents";
-export { moveEntry, startEntry, keepQuickItem, deleteEntry } from "./entries";
+export { moveEntry, startEntry, keepQuickItem, deleteEntry } from "./placement";
 export { saveStay, changeNight } from "./stays";
 export { changeHotel, chooseHotel, compareWith, dropHotel } from "./stayOptions";
 export { addOption, bookingFor, chooseOption, dropOption, optionBookings } from "./visitOptions";

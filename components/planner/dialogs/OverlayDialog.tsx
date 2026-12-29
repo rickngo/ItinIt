@@ -24,7 +24,7 @@ export function OverlayDialog({ planner, overlay }: { planner: Planner; overlay:
     account,
     appearance,
     busy,
-    cloudEntry,
+    cloudTrip,
     colors,
     editColors,
     open,
@@ -68,7 +68,7 @@ export function OverlayDialog({ planner, overlay }: { planner: Planner; overlay:
         <Dialog title="Share trip" onClose={close}>
           <Sharing
             key={trip.id}
-            entry={cloudEntry}
+            cloudTrip={cloudTrip}
             onRevoke={async () => store.apply(await store.reload({ only: [trip.id] }))}
           />
         </Dialog>
@@ -118,7 +118,7 @@ function TravelerList({ planner, overlay }: { planner: Planner; overlay: Overlay
     account,
     changeTraveler,
     goWith,
-    cloudEntry,
+    cloudTrip,
     commitEdit,
     historyKey,
     open,
@@ -131,7 +131,7 @@ function TravelerList({ planner, overlay }: { planner: Planner; overlay: Overlay
     <Travelers
       key={historyKey + (overlay.first ?? "")}
       trip={trip}
-      entry={cloudEntry}
+      cloudTrip={cloudTrip}
       first={overlay.first}
       refresh={async () => store.apply(await store.reload({ only: [trip.id] }))}
       busy={pending}
@@ -205,10 +205,10 @@ function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: Overla
 }
 
 function Removal({ planner }: { planner: Planner }) {
-  const { cloudEntry, open, panels, setActive, store, trip } = planner;
+  const { cloudTrip, open, panels, setActive, store, trip } = planner;
   return (
     <RemoveTrip
-      entry={cloudEntry}
+      cloudTrip={cloudTrip}
       close={() => open(null)}
       prepare={() => store.openAnother(trip.id)}
       removed={(next) => {
@@ -224,7 +224,7 @@ function Removal({ planner }: { planner: Planner }) {
 }
 
 function TripSettings({ planner, base }: { planner: Planner; base: Trip }) {
-  const { busy, cloudEntry, jump, open, settle, workingDay } = planner;
+  const { busy, cloudTrip, jump, open, settle, workingDay } = planner;
   return (
     <EditTrip
       initial={base}
@@ -236,7 +236,7 @@ function TripSettings({ planner, base }: { planner: Planner; base: Trip }) {
           disabled={busy}
           onClick={() => open({ kind: "remove" })}
         >
-          {cloudEntry.role === "owner" ? "Delete trip" : "Leave trip"}
+          {cloudTrip.role === "owner" ? "Delete trip" : "Leave trip"}
         </button>
       }
       onSave={async (next) => {

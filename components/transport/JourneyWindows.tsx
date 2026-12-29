@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Mode, SavedMode } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
-import { EntryWindow } from "../ui/windows/EntryWindow";
+import { EditWindow } from "../ui/windows/EditWindow";
 import { PeopleField } from "../ui/fields/PeopleField";
 import { changeMode } from "./changeMode";
 import type { LegField } from "./inspectLegs";
@@ -44,7 +44,7 @@ function Nights({ draft }: { draft: LegDraftState }) {
 export function WhenWindow({ leg, ...props }: PartWindowProps) {
   const draft = useLegDraft(props, leg);
   return (
-    <EntryWindow
+    <EditWindow
       label="Day and time"
       dirty={draft.dirty}
       wrong={props.wrong}
@@ -53,14 +53,14 @@ export function WhenWindow({ leg, ...props }: PartWindowProps) {
     >
       <TimeFields draft={draft} />
       <Nights draft={draft} />
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
 export function RouteWindow({ leg, ...props }: PartWindowProps) {
   const draft = useLegDraft(props, leg);
   return (
-    <EntryWindow
+    <EditWindow
       label="From and to"
       dirty={draft.dirty}
       wrong={props.wrong}
@@ -68,7 +68,7 @@ export function RouteWindow({ leg, ...props }: PartWindowProps) {
       keep={() => draft.keep(...routeFields)}
     >
       <RouteFields draft={draft} />
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
@@ -152,7 +152,7 @@ export function KindWindow({ leg: id, ...props }: PartWindowProps) {
   const places = (type === "Flight") !== (before.mode.type === "Flight");
   return (
     <>
-      <EntryWindow
+      <EditWindow
         label="Kind of transport"
         dirty={draft.dirty}
         close={props.close}
@@ -182,7 +182,7 @@ export function KindWindow({ leg: id, ...props }: PartWindowProps) {
             )}
           </div>
         )}
-      </EntryWindow>
+      </EditWindow>
       {modes.dialog}
     </>
   );
@@ -195,7 +195,7 @@ export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
   const draft = useLegDraft({ ...props, legs }, id);
   const { leg, change } = draft;
   return (
-    <EntryWindow
+    <EditWindow
       label="Booking"
       dirty={draft.dirty}
       prefilled={adding}
@@ -219,14 +219,14 @@ export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
         />
       </label>
       {props.placed && before.booked && !leg.booked && <BookingWarning reference={before.reference} />}
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
 export function TravelersWindow({ leg: id, all, ...props }: PartWindowProps & { all: boolean }) {
   const draft = useLegDraft(props, id);
   return (
-    <EntryWindow
+    <EditWindow
       label="Traveling"
       dirty={draft.dirty}
       wrong={props.wrong}
@@ -244,14 +244,14 @@ export function TravelersWindow({ leg: id, all, ...props }: PartWindowProps & { 
         }}
       />
       <Nights draft={draft} />
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
 export function NotesWindow({ leg: id, ...props }: PartWindowProps) {
   const draft = useLegDraft(props, id);
   return (
-    <EntryWindow label="Notes" dirty={draft.dirty} close={props.close} keep={() => draft.keep()}>
+    <EditWindow label="Notes" dirty={draft.dirty} close={props.close} keep={() => draft.keep()}>
       <label>
         Notes
         <textarea
@@ -264,7 +264,7 @@ export function NotesWindow({ leg: id, ...props }: PartWindowProps) {
           }}
         />
       </label>
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
@@ -278,7 +278,7 @@ export function ConnectionWindow(props: JourneyWindowProps) {
   const modes = useModeDialog(draft);
   return (
     <>
-      <EntryWindow
+      <EditWindow
         label="Add connection"
         dirty={draft.dirty}
         close={props.close}
@@ -286,7 +286,7 @@ export function ConnectionWindow(props: JourneyWindowProps) {
       >
         <ModeField draft={draft} manage={modes.manage} />
         <RouteFields draft={draft} />
-      </EntryWindow>
+      </EditWindow>
       {modes.dialog}
     </>
   );

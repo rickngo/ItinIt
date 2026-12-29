@@ -18,20 +18,20 @@ export function SavedPanel({
   activity: SavedActivity;
   target: DetailsTarget;
 }) {
-  const { actions, colors, busy, edit, edits, entries, panels, persist, renderInterest, showOnAgenda, trip } =
+  const { actions, colors, busy, edit, edits, items, panels, persist, renderInterest, showOnAgenda, trip } =
     planner;
   const props = {
     activity,
     actions,
     colors,
     trip,
-    entries,
+    items,
     busy,
     focusVisits: target.visits,
     focusField: target.focus,
     close: () => closePanel(planner),
     interest: renderInterest(activity.id),
-    edit: (entry: { id: string }) => edit(entry.id),
+    edit: (item: { id: string }) => edit(item.id),
     view: showOnAgenda,
     status: <PanelStatus planner={planner} />,
     remove: async () => {

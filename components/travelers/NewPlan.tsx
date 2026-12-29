@@ -3,7 +3,7 @@
 import { UserPlus } from "lucide-react";
 import { fitsSplit, localEndpoint, newRow, pathFor, periodLabel, timeOverlaps } from "@/lib/model";
 import { affectedVisits, planSeparately, type VisitAction } from "@/lib/planning";
-import { GuestEntry, People, PeriodFields, PlanDialog } from "./SplitParts";
+import { GuestField, People, PeriodFields, PlanDialog } from "./SplitParts";
 import type { SplitFormState } from "./useSplitForm";
 
 const actions = {
@@ -115,7 +115,7 @@ export function NewPlan({ form }: { form: SplitFormState }) {
       </div>
       {(!source || source === existing.paths[0]) &&
         (addOpen ? (
-          <GuestEntry
+          <GuestField
             people={people}
             name={pending}
             setName={setPending}

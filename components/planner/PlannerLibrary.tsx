@@ -26,7 +26,7 @@ export function PlannerLibrary({
     busy,
     dismissRecent,
     edit,
-    entries,
+    items,
     interest,
     journeySearches,
     libraryMemory,
@@ -82,7 +82,7 @@ export function PlannerLibrary({
       onAddJourney={() => addJourney()}
       onJourney={(row) => openJourney(row)}
       section={section}
-      entries={entries}
+      items={items}
       travelerId={travelerId}
       onAddStay={(id) => addStay(workingDay, id)}
       onOpenStay={(id, activityId) => {

@@ -13,7 +13,7 @@ type HeadingProps = {
 const opening = (create: HeadingProps["create"]) =>
   typeof create === "function" ? { onClick: create } : { style: create.style, ...create.button };
 
-export function CollectionHeading({ title, action, disabled, create, children }: HeadingProps) {
+export function ListHeading({ title, action, disabled, create, children }: HeadingProps) {
   return (
     <header className="shelf-heading collection-heading">
       <div className="collection-title">

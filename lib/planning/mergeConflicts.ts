@@ -10,10 +10,10 @@ import {
 } from "../model";
 import { splitVisits } from "./attendance";
 import type { Edits } from "./oneClock";
-import { stable, timedCollections } from "./records";
+import { stable, timedLists } from "./records";
 
 const differs = (a: Trip, b: Trip, key: keyof Trip) => stable(a[key]) !== stable(b[key]);
-const onCalendar = [...timedCollections, "journeys"] as const;
+const onCalendar = [...timedLists, "journeys"] as const;
 const timesDiffer = (a: Trip, b: Trip) => onCalendar.some((key) => differs(a, b, key));
 
 export function reviewIsStale({ base, latest }: Edits, reviewed: string[]) {

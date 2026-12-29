@@ -11,12 +11,13 @@ const stored = z.object({
 export type OfflineCopy = {
   account: Pick<Account, "id" | "email">;
   savedAt: string;
+  // eslint-disable-next-line no-restricted-syntax -- Copies already on devices use this name.
   entry: CloudTrip;
 };
 
-export function keepOffline({ id, email }: Account, entry: CloudTrip) {
-  if (entry.trouble) return;
-  const copy = JSON.stringify({ account: { id, email }, savedAt: new Date().toISOString(), entry });
+export function keepOffline({ id, email }: Account, cloudTrip: CloudTrip) {
+  if (cloudTrip.trouble) return;
+  const copy = JSON.stringify({ account: { id, email }, savedAt: new Date().toISOString(), cloudTrip });
   if (!keepStored(key, copy)) eraseOffline();
 }
 

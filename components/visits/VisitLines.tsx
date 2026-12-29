@@ -57,7 +57,7 @@ export type VisitLinesProps = {
   act: (item: ItemDraft) => void;
   changeHolds: (holds: boolean) => void;
   renderInterest: (id: string, name?: string) => ReactNode;
-  openEntry: (id: string) => void;
+  openItem: (id: string) => void;
   separate?: (mode: "new" | "attendance") => void;
   keepQuick?: () => void;
   remove?: () => void;
@@ -70,8 +70,8 @@ export function VisitLines(props: VisitLinesProps) {
   const { day, time } = whenLabel(trip, item, travelerId);
   const quick = !!item.itineraryOnly;
   const holds = !!item.holds;
-  const parent = parents.find((entry) => entry.id === item.parentId);
-  const canJoin = !holds && !(item.time && item.pathId) && parents.some((entry) => entry.date === item.date);
+  const parent = parents.find((plan) => plan.id === item.parentId);
+  const canJoin = !holds && !(item.time && item.pathId) && parents.some((plan) => plan.date === item.date);
   const booking = placed?.kind === "visit" ? placed.mismatchedBookings[0] : undefined;
   const notes = [details?.values.activityNotes, item.notes].map((text) => text?.trim()).filter(Boolean);
 
@@ -112,7 +112,7 @@ export function VisitLines(props: VisitLinesProps) {
               className="icon"
               aria-label={"Open " + parent.title}
               data-hint={"Open " + parent.title}
-              onClick={() => props.openEntry(parent.id)}
+              onClick={() => props.openItem(parent.id)}
             >
               <ChevronRight size={18} aria-hidden="true" />
             </button>
@@ -134,7 +134,7 @@ export function VisitLines(props: VisitLinesProps) {
       </DetailLine>
       {item.options && <OptionList {...props} form={form} />}
       {details && <AddressLine details={details} window={window} disabled={disabled} />}
-      {holds && <InsideList inside={inside} disabled={disabled} open={props.openEntry} parent={placed} />}
+      {holds && <InsideList inside={inside} disabled={disabled} open={props.openItem} parent={placed} />}
       {!quick && !item.options && (
         <DetailLine
           label="Booking"

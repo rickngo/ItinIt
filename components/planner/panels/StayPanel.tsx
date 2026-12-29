@@ -13,22 +13,22 @@ import { StayLines } from "../../stays/StayLines";
 import type { StayPlan, StayWindowName } from "../../stays/stayPlan";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
 import { RemoveDialog } from "../../ui/windows/RemoveDialog";
-import { EntryPanel } from "./EntryPanel";
+import { ItemPanel } from "./ItemPanel";
 import type { Planner } from "../usePlanner";
 import type { StayTarget } from "./useVisitPanels";
 
 export function StayPanel({
   planner,
   target,
-  entry,
+  item,
 }: {
   planner: Planner;
   target: StayTarget;
-  entry: StayItem;
+  item: StayItem;
 }) {
   const { changeStay, colors, comparison, busy, edits, panels, removeVisit, report, travelerId, trip } =
     planner;
-  const { id } = entry;
+  const { id } = item;
   const [hotel, openHotel] = useState(target.hotel);
   const [removing, setRemoving] = useState(false);
   const window = useOpenWindow<StayWindowName>(target.open, panels.settled);
@@ -48,7 +48,7 @@ export function StayPanel({
       reopen: () => panels.switchTo({ kind: "stay", id, hotel, open: window.name, unsaved: next, base }),
     });
   const act = (next: StayPlan) =>
-    void save(next, trip).catch((e: unknown) => report("change " + entry.title, e));
+    void save(next, trip).catch((e: unknown) => report("change " + item.title, e));
   function schedule(hotel: string, kind: "check-in" | "check-out", time?: string) {
     const arriving = kind === "check-in";
     panels.visit({
@@ -68,7 +68,7 @@ export function StayPanel({
   }
   const name = details ? details.values.title.trim() || details.activity.name : "Choosing a hotel";
   return (
-    <EntryPanel
+    <ItemPanel
       planner={planner}
       id={id}
       label={name}
@@ -105,7 +105,7 @@ export function StayPanel({
               close={() => setRemoving(false)}
               remove={async () => {
                 setRemoving(false);
-                await removeVisit(entry);
+                await removeVisit(item);
               }}
             >
               <p>{dateRange(stay)}</p>
@@ -141,6 +141,6 @@ export function StayPanel({
         schedule={schedule}
         remove={() => setRemoving(true)}
       />
-    </EntryPanel>
+    </ItemPanel>
   );
 }

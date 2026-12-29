@@ -1,6 +1,6 @@
 import { sameName, type SavedActivity, staysFor, type Trip } from "@/lib/model";
 import { compare } from "./activityRows";
-import type { LibraryRow } from "./LibraryEntry";
+import type { LibraryRow } from "./SidebarRow";
 
 export type HotelFilters = Record<"region" | "category", string[]>;
 

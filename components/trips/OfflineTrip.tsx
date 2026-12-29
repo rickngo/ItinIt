@@ -11,7 +11,7 @@ export function OfflineTrip({ copy, design }: { copy: OfflineCopy; design: Desig
   return (
     <TripToRead
       account={copy.account.id}
-      entry={copy.entry}
+      cloudTrip={copy.entry}
       design={design}
       notice={
         <>

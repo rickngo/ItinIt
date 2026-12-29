@@ -17,7 +17,7 @@ export function PlannerAddWindow({ planner }: { planner: Planner }) {
 }
 
 function OpenWindow({ planner, shown }: { planner: Planner; shown: ShownWindow }) {
-  const { addBookings, adding, addingJourney, addingStay, addWindows, entries, skipNight } = planner;
+  const { addBookings, adding, addingJourney, addingStay, addWindows, items, skipNight } = planner;
   const { paste, setPaste } = planner;
   const { editor, spot } = shown;
   const { base, initial } = editor;
@@ -66,7 +66,7 @@ function OpenWindow({ planner, shown }: { planner: Planner; shown: ShownWindow }
           {...addingStay(editor)}
           editor={editor}
           pasting={pasting}
-          near={entries.filter((item) => item.date === initial.date)}
+          near={items.filter((item) => item.date === initial.date)}
           skipNight={(day) => void skipNight(day)}
         />
       ) : (

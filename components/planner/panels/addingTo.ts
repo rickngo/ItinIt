@@ -12,7 +12,7 @@ import type { useVisitPanels, VisitEditor } from "./useVisitPanels";
 
 export function addingTo({
   trip,
-  entries,
+  items,
   travelerId,
   tab,
   panels,
@@ -25,7 +25,7 @@ export function addingTo({
   paused,
 }: {
   trip: Trip;
-  entries: AgendaItem[];
+  items: AgendaItem[];
   travelerId: string;
   tab: PlannerTab;
   panels: ReturnType<typeof useVisitPanels>;
@@ -75,7 +75,7 @@ export function addingTo({
     category === "hotel" ? "hotel" : date ? "visit" : "activity";
   const adding: Adding = {
     trip,
-    entries,
+    items,
     travelerId,
     plan: (id, day, time, parentId) => void move(id, day, time, parentId, "drag"),
     quick: (day, time, name, parentId) => void addQuick(day, time, name, parentId),

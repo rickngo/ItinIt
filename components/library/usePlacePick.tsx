@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SavedActivity } from "@/lib/model";
-import { FieldProblem } from "../ui/windows/EntryWindow";
+import { FieldProblem } from "../ui/windows/EditWindow";
 import { SuggestField } from "../ui/fields/SuggestField";
 
 export function usePlacePick(

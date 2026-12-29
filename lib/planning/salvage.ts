@@ -30,7 +30,7 @@ export type DamagedPlan = {
 export type Salvaged = { trip: Trip; plans: DamagedPlan[] };
 
 const text = z.string().trim().min(1).optional().catch(undefined);
-const list = <T extends z.ZodType>(entry: T) => z.array(entry).catch([]);
+const list = <T extends z.ZodType>(record: T) => z.array(record).catch([]);
 const booked = z.object({ reference: text });
 const readable = z.object({
   id: z.string(),

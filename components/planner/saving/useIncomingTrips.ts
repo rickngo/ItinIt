@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useWaitingTrips } from "../../trips/useWaitingTrips";
-import { type Account, type CloudTrip, isOpened, type TripEntry } from "@/lib/cloud";
+import { type Account, type CloudTrip, isOpened, type ListedTrip } from "@/lib/cloud";
 import type { Trip } from "@/lib/model";
 import { eraseOffline, keepOffline } from "@/lib/offline";
 import { hasRecord, sameRecord } from "../../trips/liveChanges";
@@ -25,7 +25,7 @@ export function useIncomingTrips({
   store,
   account,
   cloud,
-  cloudEntry,
+  cloudTrip,
   trip,
   busy,
   inUse,
@@ -39,8 +39,8 @@ export function useIncomingTrips({
 }: {
   store: TripsStore;
   account: Account;
-  cloud: TripEntry[];
-  cloudEntry: CloudTrip;
+  cloud: ListedTrip[];
+  cloudTrip: CloudTrip;
   trip: Trip;
   busy: boolean;
   inUse: boolean;
@@ -55,7 +55,7 @@ export function useIncomingTrips({
   const { incoming, loadedAt } = store;
   const quiet = useQuiet(!!incoming);
   const gone = !!incoming && !incoming.some((c) => c.trip.id === trip.id);
-  const damaged = !!(incoming?.find((c) => c.trip.id === trip.id) ?? cloudEntry).trouble;
+  const damaged = !!(incoming?.find((c) => c.trip.id === trip.id) ?? cloudTrip).trouble;
   const waits = inUse || ((gone || damaged) && unsaved) || !quiet;
   useWaitingTrips(incoming, waits, (rows) => {
     if (gone) {
@@ -84,8 +84,8 @@ export function useIncomingTrips({
     reopen(id);
   });
   useEffect(() => {
-    keepOffline(account, cloudEntry);
-  }, [account, cloudEntry, loadedAt]);
+    keepOffline(account, cloudTrip);
+  }, [account, cloudTrip, loadedAt]);
 
   return { gone, damaged };
 }

@@ -2,7 +2,7 @@ import { type ReactNode, useMemo } from "react";
 import { Clock3, Search } from "lucide-react";
 import { type Journey, journeysFor, type Trip } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
-import { CollectionHeading, SidebarHeading } from "../ui/lists/CollectionHeading";
+import { ListHeading, SidebarHeading } from "../ui/lists/ListHeading";
 import { type Memory, useMemory } from "../ui/hooks/memory";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { startDraftDrag } from "../agenda/agendaDrag";
@@ -96,7 +96,7 @@ export default function Transport({
     >
       {full ? (
         <>
-          <CollectionHeading {...heading}>{profiles}</CollectionHeading>
+          <ListHeading {...heading}>{profiles}</ListHeading>
           <div className="list-tools">{field}</div>
           {!!visible.length && <JourneySummary rows={visible} />}
         </>

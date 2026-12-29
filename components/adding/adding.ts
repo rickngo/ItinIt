@@ -12,7 +12,7 @@ export type Pasting = { shown: boolean; start: () => void; show: (leave: () => v
 
 export type Adding = {
   trip: Trip;
-  entries: AgendaItem[];
+  items: AgendaItem[];
   travelerId: string;
   plan: (id: string, day: string, time?: string, parentId?: string) => void;
   quick: (day: string, time?: string, name?: string, parentId?: string) => void;

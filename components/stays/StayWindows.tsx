@@ -6,7 +6,7 @@ import type { StayOption } from "@/lib/model";
 import { changeHotel } from "@/lib/planning";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
-import { EntryWindow, FieldProblem } from "../ui/windows/EntryWindow";
+import { EditWindow, FieldProblem } from "../ui/windows/EditWindow";
 import { PeopleField } from "../ui/fields/PeopleField";
 import { moveCheckIn, wrongDates } from "./checkDates";
 import { missingNights } from "./missingNights";
@@ -36,7 +36,7 @@ export function DatesWindow({ placed, ...props }: StayWindowProps & { placed: bo
     return draft.keep();
   }
   return (
-    <EntryWindow label="Dates" dirty={draft.dirty} close={props.close} keep={keep}>
+    <EditWindow label="Dates" dirty={draft.dirty} close={props.close} keep={keep}>
       <StayDates
         trip={trip}
         stay={stay}
@@ -50,7 +50,7 @@ export function DatesWindow({ placed, ...props }: StayWindowProps & { placed: bo
         Keep {nightsLabel(original)} when check-in moves
       </label>
       <OpenNights draft={draft} placed={placed} />
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
@@ -62,7 +62,7 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
     return draft.keep();
   }
   return (
-    <EntryWindow label="Staying" dirty={draft.dirty} close={props.close} keep={keep}>
+    <EditWindow label="Staying" dirty={draft.dirty} close={props.close} keep={keep}>
       <PeopleField
         trip={trip}
         ids={stay.travelerIds}
@@ -70,7 +70,7 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
         onChange={(travelerIds) => draft.change((now) => ({ ...now, travelerIds }))}
       />
       <OpenNights draft={draft} placed={placed} />
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
@@ -99,7 +99,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
     return draft.keep();
   }
   return (
-    <EntryWindow label="Booking" dirty={draft.dirty} prefilled={adding} close={props.close} keep={keep}>
+    <EditWindow label="Booking" dirty={draft.dirty} prefilled={adding} close={props.close} keep={keep}>
       <label className="check">
         <input
           type="checkbox"
@@ -144,7 +144,7 @@ export function BookingWindow({ hotel, ...props }: HotelWindowProps) {
         />
       </label>
       {before && !booking && <BookingWarning reference={before.reference} />}
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
@@ -181,7 +181,7 @@ export function PriceWindow({ hotel, ...props }: HotelWindowProps) {
       set(value);
     };
   return (
-    <EntryWindow label="Price" dirty={edited} close={props.close} keep={keep}>
+    <EditWindow label="Price" dirty={edited} close={props.close} keep={keep}>
       <div className="fields">
         <label>
           Price
@@ -239,6 +239,6 @@ export function PriceWindow({ hotel, ...props }: HotelWindowProps) {
           Also the price for {dateRange(stay)}
         </label>
       )}
-    </EntryWindow>
+    </EditWindow>
   );
 }

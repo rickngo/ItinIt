@@ -17,7 +17,7 @@ export class FieldProblem extends Error {
   }
 }
 
-export function EntryWindow({
+export function EditWindow({
   label,
   dirty,
   prefilled,

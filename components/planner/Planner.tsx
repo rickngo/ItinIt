@@ -10,7 +10,7 @@ import "../agenda/styles/agenda.css";
 import "../transport/transport.css";
 import "../ui/fields/search-field.css";
 import "../ui/windows/details.css";
-import "../stays/accommodation.css";
+import "../stays/stays.css";
 import "../trips/welcome.css";
 import "../ui/windows/no-anchors.css";
 
@@ -40,7 +40,7 @@ import { RecoveryDialogs, useRecovery } from "./saving/Recovery";
 import { SavedPanel } from "./panels/SavedPanel";
 import { TripHeader } from "./header/TripHeader";
 import { TripSections } from "./TripSections";
-import { Accommodation } from "../stays/Accommodation";
+import { Stays } from "../stays/Stays";
 import { TripMessages } from "./header/TripMessages";
 import { Invited } from "../trips/Invited";
 import { ClosedTripPage, NoTrips, type StartProps, TripPart } from "../trips/StartPage";
@@ -143,9 +143,9 @@ function Planning(props: PlannerProps) {
   } = planner;
   const { on } = planner.store.photos;
   const photos = useMemo(() => on(trip.id), [on, trip.id]);
-  const { account, appearance, closed, cloudEntry, failing, open, overlay, setActive, store, unsaved } =
+  const { account, appearance, closed, cloudTrip, failing, open, overlay, setActive, store, unsaved } =
     planner;
-  const { trouble } = cloudEntry;
+  const { trouble } = cloudTrip;
   if (closed)
     return (
       <ClosedTripPage
@@ -165,7 +165,7 @@ function Planning(props: PlannerProps) {
       <>
         <DamagedTrip
           key={trip.id}
-          entry={cloudEntry}
+          cloudTrip={cloudTrip}
           trouble={trouble}
           account={account.id}
           design={appearance.design}
@@ -203,7 +203,7 @@ function Planning(props: PlannerProps) {
                         >
                           <Part key={trip.id + tab} name="This page">
                             {tab === "hotel" && (
-                              <Accommodation
+                              <Stays
                                 key={trip.id + "/" + travelerId}
                                 onDeparture={() => {
                                   navigate("agenda");
@@ -247,10 +247,10 @@ function Planning(props: PlannerProps) {
                           />
                         )}
                         {placed && panel?.kind === "placed" && (
-                          <PlacedPanel key={panel.serial} planner={planner} target={panel} entry={placed} />
+                          <PlacedPanel key={panel.serial} planner={planner} target={panel} placed={placed} />
                         )}
                         {stay && panel?.kind === "stay" && (
-                          <StayPanel key={panel.serial} planner={planner} target={panel} entry={stay} />
+                          <StayPanel key={panel.serial} planner={planner} target={panel} item={stay} />
                         )}
                         {journey && panel?.kind === "journey" && (
                           <JourneyPanel

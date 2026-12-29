@@ -26,7 +26,7 @@ import { type Field, labels } from "./useActivityEdits";
 
 export type InlineEdit = { id: string; field: Field; original: string };
 
-export function CollectionRow({
+export function SavedRow({
   row,
   trip,
   actions,

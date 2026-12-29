@@ -10,7 +10,7 @@ import { usePlacePick } from "../library/usePlacePick";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ChoiceList } from "../ui/fields/ChoiceList";
 import { BackLine, DetailAction, DetailLine, ListHeading } from "../ui/windows/DetailLine";
-import { EntryWindow } from "../ui/windows/EntryWindow";
+import { EditWindow } from "../ui/windows/EditWindow";
 import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import type { VisitLinesProps } from "./VisitLines";
 import type { VisitFormProps } from "./useVisitForm";
@@ -156,7 +156,7 @@ export function AddOptionWindow({ initial: item, trip, onSave, close }: FormProp
     );
   }
   return (
-    <EntryWindow label="Options" dirty={place.dirty || title !== own} close={close} keep={keep}>
+    <EditWindow label="Options" dirty={place.dirty || title !== own} close={close} keep={keep}>
       {place.field}
       {!item.options && (
         <label>
@@ -164,7 +164,7 @@ export function AddOptionWindow({ initial: item, trip, onSave, close }: FormProp
           <input placeholder="Group lunch" value={title} onChange={(event) => setTitle(event.target.value)} />
         </label>
       )}
-    </EntryWindow>
+    </EditWindow>
   );
 }
 

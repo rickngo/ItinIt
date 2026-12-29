@@ -68,7 +68,7 @@ export function ChooseTraveler({
 }
 
 export function JoinAsNewTraveler({ screen, accountName }: { screen: TravelerScreen; accountName: string }) {
-  const { entry, locked, submit, trip } = screen;
+  const { cloudTrip, locked, submit, trip } = screen;
   const [name, setName] = useState(accountName);
   const duplicate = trip.travelers.find((t) => t.name.toLowerCase() === name.trim().toLowerCase());
   return (
@@ -92,7 +92,7 @@ export function JoinAsNewTraveler({ screen, accountName }: { screen: TravelerScr
       </label>
       {duplicate && (
         <p role="alert">
-          {entry.access.linkedIds.includes(duplicate.id)
+          {cloudTrip.access.linkedIds.includes(duplicate.id)
             ? "That name is linked to an account. Enter a distinct name."
             : "That name is already on this trip. Go back to choose it or enter a distinct name."}
         </p>

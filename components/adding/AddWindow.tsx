@@ -72,7 +72,7 @@ function OpenAddWindow({
         trip,
         saved,
         search,
-        regionsNear([...near, ...adding.entries.filter((item) => item.date === day)]),
+        regionsNear([...near, ...adding.items.filter((item) => item.date === day)]),
         planned,
       )
     : [];

@@ -6,7 +6,7 @@ import { addTravelers } from "@/lib/planning";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { useItineraryNames } from "./ItineraryNames";
 import { NewTravelerButton } from "./JoinTraveler";
-import { GuestEntry } from "./SplitParts";
+import { GuestField } from "./SplitParts";
 import { TravelerDialog, type TravelerScreen } from "./TravelerDialog";
 
 function TravelerRow({
@@ -20,11 +20,11 @@ function TravelerRow({
   disabled: boolean;
   remove?: () => void;
 }) {
-  const { entry, locked, me, returnTo, show, submit } = screen;
+  const { cloudTrip, locked, me, returnTo, show, submit } = screen;
   const label = useItineraryNames().get(t.id) ?? t.name;
   const photos = useTravelerPhotos();
-  const claimed = entry.access.linkedIds.includes(t.id);
-  const member = entry.members?.find((m) => m.travelerId === t.id);
+  const claimed = cloudTrip.access.linkedIds.includes(t.id);
+  const member = cloudTrip.members?.find((m) => m.travelerId === t.id);
   const draft = !!remove;
   return (
     <div role="group" aria-label={t.name} className="traveler-row">
@@ -42,7 +42,7 @@ function TravelerRow({
           Remove
         </button>
       ) : claimed ? (
-        (t === me || entry.role === "owner") && (
+        (t === me || cloudTrip.role === "owner") && (
           <button
             className="activity-link"
             disabled={disabled}
@@ -89,7 +89,7 @@ export function ManageTravelers({
   refresh: () => Promise<void>;
   save: (next: Trip) => Promise<void>;
 }) {
-  const { entry, locked, me, returnTo, run, show, trip } = screen;
+  const { cloudTrip, locked, me, returnTo, run, show, trip } = screen;
   const [pending, setPending] = useState("");
   const [guests, setGuests] = useState<Traveler[]>([]);
   const editing = !!pending.trim() || !!guests.length;
@@ -120,7 +120,7 @@ export function ManageTravelers({
       }
     >
       {!trip.travelers.length && <p>Add everyone who’s coming.</p>}
-      {entry.role === "owner" && trip.travelers.length > 0 && (
+      {cloudTrip.role === "owner" && trip.travelers.length > 0 && (
         <button
           className="outline-new"
           disabled={locked || editing}
@@ -151,7 +151,7 @@ export function ManageTravelers({
       {!me && <NewTravelerButton screen={screen} disabled={locked || editing} />}
       <div ref={guestArea}>
         <strong>Add a traveler</strong>
-        <GuestEntry
+        <GuestField
           people={roster}
           name={pending}
           setName={setPending}

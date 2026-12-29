@@ -19,10 +19,10 @@ export function ParentWindow({ parents, close, ...props }: Props & { parents: Vi
         >
           <option value="">None</option>
           {parents
-            .filter((entry) => entry.date === item.date || entry.id === item.parentId)
-            .map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.title}
+            .filter((parent) => parent.date === item.date || parent.id === item.parentId)
+            .map((parent) => (
+              <option key={parent.id} value={parent.id}>
+                {parent.title}
               </option>
             ))}
         </select>

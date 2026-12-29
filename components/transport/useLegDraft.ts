@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type Mode, type SavedMode, type Trip } from "@/lib/model";
-import { FieldProblem } from "../ui/windows/EntryWindow";
+import { FieldProblem } from "../ui/windows/EditWindow";
 import { inspectLegs, type LegCheck, type LegField } from "./inspectLegs";
 import { type LegDraft, routeName } from "./journeyDraft";
 import { findZones } from "./useAirportZones";

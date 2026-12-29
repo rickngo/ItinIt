@@ -1,5 +1,5 @@
 import { applyTravelClock, travelClock, type TravelClock, type Trip, type RecordRow } from "../model";
-import { sameRecord, stable, timedCollections } from "./records";
+import { sameRecord, stable, timedLists } from "./records";
 
 export type Edits = { base: Trip; next: Trip; latest: Trip };
 
@@ -22,7 +22,7 @@ export function onLatestClock(edits: Edits): Edits {
   const before = onClock(base, clock);
   const after = onClock(next, clock);
   const onlyMoved = onClock(base, travelClock(next));
-  for (const key of timedCollections) {
+  for (const key of timedLists) {
     const current = byId(latest[key]);
     for (const row of before[key]) {
       const saved = current.get(row.id);
@@ -43,7 +43,7 @@ export function onLatestClock(edits: Edits): Edits {
 export function settleClock(result: Trip, latest: Trip) {
   if (sameClock(result, latest)) return;
   applyTravelClock(result);
-  for (const key of timedCollections) {
+  for (const key of timedLists) {
     const saved = byId(latest[key]);
     for (const row of result[key]) {
       const old = saved.get(row.id);

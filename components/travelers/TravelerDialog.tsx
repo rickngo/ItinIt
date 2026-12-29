@@ -8,7 +8,7 @@ export type TravelerView =
 
 export type TravelerScreen = {
   trip: Trip;
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   me?: Traveler;
   locked: boolean;
   error: string;

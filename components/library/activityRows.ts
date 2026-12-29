@@ -82,9 +82,9 @@ export function mismatchedActivity(plan: PlacedActivity, id: string) {
   return plan.kind === "visit" && plan.mismatchedBookings.some((b) => b.activityId === id);
 }
 
-export function activityRows(trip: Trip, entries: AgendaItem[], interests: Map<string, ActivityInterest[]>) {
+export function activityRows(trip: Trip, items: AgendaItem[], interests: Map<string, ActivityInterest[]>) {
   const placements = new Map<string, PlacedActivity[]>();
-  for (const v of entries) {
+  for (const v of items) {
     if (!isPlacedActivity(v)) continue;
     for (const id of placedActivityIds(v)) {
       const list = placements.get(id) ?? [];

@@ -6,19 +6,19 @@ import { useLoaded } from "../ui/hooks/useLoaded";
 import { useTask } from "../ui/hooks/useTask";
 
 export function RemoveTrip({
-  entry,
+  cloudTrip,
   close,
   prepare,
   removed,
 }: {
-  entry: CloudTrip;
+  cloudTrip: CloudTrip;
   close: () => void;
   /** Loads what is shown afterwards, before anything is lost. */
   prepare: () => Promise<string | undefined>;
   removed: (next?: string) => void;
 }) {
-  const { trip, members = [] } = entry;
-  const owner = entry.role === "owner";
+  const { trip, members = [] } = cloudTrip;
+  const owner = cloudTrip.role === "owner";
   const link = useLoaded(() => getViewLink(trip.id), owner);
   const { busy, error, run } = useTask();
   const problem = link.error || error;

@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { ChevronDown, ChevronRight, Columns2 } from "lucide-react";
 import type { SavedActivity } from "@/lib/model";
-import { CollectionHeading } from "../ui/lists/CollectionHeading";
+import { ListHeading } from "../ui/lists/ListHeading";
 import { ListCount } from "../ui/lists/ListCount";
 import { GroupMenu, SortMenu } from "../ui/lists/ListMenus";
 import { useScoped } from "../ui/hooks/useScoped";
@@ -15,7 +15,7 @@ const nothing = new Set<string>();
 const none: string[] = [];
 const regionKey = (name = "") => name.trim().toLowerCase();
 
-export function HotelCollection({
+export function HotelList({
   viewer,
   hotels,
   open: openHotel,
@@ -85,12 +85,7 @@ export function HotelCollection({
   const ordered = [...groups].sort(([x, a], [y, b]) => (!x ? 1 : !y ? -1 : compare(a.label, b.label)));
   return (
     <section className="ideas full hotel-library">
-      <CollectionHeading
-        title="Saved hotels"
-        action="New hotel"
-        disabled={disabled || comparing}
-        create={create}
-      >
+      <ListHeading title="Saved hotels" action="New hotel" disabled={disabled || comparing} create={create}>
         {comparing && (
           <div className="selection-bar" role="group" aria-label="Hotels to compare">
             <strong role="status">
@@ -115,7 +110,7 @@ export function HotelCollection({
             </button>
           </div>
         )}
-      </CollectionHeading>
+      </ListHeading>
       <div className="list-tools hotel-tools">
         {search}
         {filters}

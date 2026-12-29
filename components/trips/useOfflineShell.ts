@@ -8,7 +8,7 @@ export function useOfflineShell() {
       const { active } = await navigator.serviceWorker.ready;
       const assets = performance
         .getEntriesByType("resource")
-        .map((entry) => entry.name)
+        .map((resource) => resource.name)
         .filter((url) => url.startsWith(location.origin + "/_next/static/"));
       active?.postMessage({ keep: assets, release: process.env.RELEASE ?? "" });
     }

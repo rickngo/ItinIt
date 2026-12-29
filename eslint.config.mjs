@@ -31,6 +31,17 @@ const hours = {
   message: "Write times from and to with hoursLabel or periodLabel, as on the cards.",
 };
 
+// Tests and saved copies still use these.
+const kept =
+  "moveEntry|startEntry|deleteEntry|collections|Collection|entries|getEntriesByType|agEntry|fromEntries";
+const names = {
+  selector: [
+    String.raw`Identifier[name=/entr(y|ies)|collection|accommodation/i]:not([name=/^(${kept})$/]):not(MemberExpression > .property):not(Property > .key)`,
+    String.raw`ImportDeclaration > Literal[value=/\/[^\/]*(entr(y|ies)|collection)[^\/]*$/i]`,
+  ].join(", "),
+  message: "Use the words in GLOSSARY.md: item, visit or stay, library, hotel.",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
@@ -127,6 +138,7 @@ export default defineConfig([
         wording,
         hours,
         instants,
+        names,
       ],
     },
   },
@@ -141,7 +153,7 @@ export default defineConfig([
     ignores: ["lib/problems.ts"],
     rules: { "no-console": "error" },
   },
-  { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording, hours, instants] } },
+  { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording, hours, instants, names] } },
   {
     // Only the app's own files: following imports into the test database's build overflows the parser.
     files: ["app/**", "components/**", "lib/**"],

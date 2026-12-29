@@ -19,10 +19,10 @@ function undecided(item: PlacedActivity) {
 
 export function dayPlaces(items: AgendaItem[]) {
   const byDay = new Map<string, PlacedActivity[]>();
-  for (const entry of items) {
-    if (entry.kind !== "visit" && (entry.kind !== "idea" || entry.parentId)) continue;
+  for (const plan of items) {
+    if (plan.kind !== "visit" && (plan.kind !== "idea" || plan.parentId)) continue;
     const item =
-      entry.kind === "visit" && entry.departure ? { ...entry, ...localEndpoint(entry.departure) } : entry;
+      plan.kind === "visit" && plan.departure ? { ...plan, ...localEndpoint(plan.departure) } : plan;
     const rows = byDay.get(item.date) ?? [];
     rows.push(item);
     byDay.set(item.date, rows);

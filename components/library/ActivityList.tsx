@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react"
 import type { Trip } from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
 import { ColumnGrip } from "./ColumnGrip";
-import { CollectionHeading } from "../ui/lists/CollectionHeading";
+import { ListHeading } from "../ui/lists/ListHeading";
 import type { AnchoredWindow } from "../ui/hooks/useAnchoredWindow";
 import { AddWindow } from "../adding/AddWindow";
 import { useInView } from "../ui/hooks/useInView";
@@ -35,7 +35,7 @@ import {
   matches,
   sortChoices,
 } from "./activityRows";
-import { CollectionRow, type InlineEdit } from "./CollectionRow";
+import { SavedRow, type InlineEdit } from "./SavedRow";
 import { useTopAfter } from "./listEffects";
 
 const sizes = {
@@ -49,7 +49,7 @@ const sizes = {
 
 const nothing = new Set<string>();
 
-export default function ActivityCollection({
+export default function ActivityList({
   trip,
   rows,
   actions,
@@ -170,14 +170,14 @@ export default function ActivityCollection({
   return (
     <section className="ideas full activity-library activity-collection">
       <div className="activity-controls">
-        <CollectionHeading
+        <ListHeading
           title="Activities"
           action="New activity"
           disabled={disabled || selection.active}
           create={create}
         >
           <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length} />
-        </CollectionHeading>
+        </ListHeading>
         {create.open && <AddWindow anchor={create.anchor} onClose={create.close} />}
         <div className="activity-toolbar">
           {search}
@@ -262,7 +262,7 @@ export default function ActivityCollection({
                 </button>
               </div>
               {pinned.map((row) => (
-                <CollectionRow key={row.a.id} row={row} {...shared} />
+                <SavedRow key={row.a.id} row={row} {...shared} />
               ))}
               {!!rest.length && (
                 <h3>{shown.length === rows.length ? "Other activities" : "Matching activities"}</h3>
@@ -280,7 +280,7 @@ export default function ActivityCollection({
                   </button>
                 </h3>
               ),
-              !closed && items.map((row) => <CollectionRow key={row.a.id} row={row} {...shared} />),
+              !closed && items.map((row) => <SavedRow key={row.a.id} row={row} {...shared} />),
             ];
           })}
           {!shown.length && !pinned.length && (

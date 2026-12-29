@@ -7,7 +7,7 @@ import { type ActivityDetails, useDetailsDraft } from "../library/activityDetail
 import { ActivityField } from "../library/ActivityFields";
 import { usePlacePick } from "../library/usePlacePick";
 import { DetailAction } from "../ui/windows/DetailLine";
-import { EntryWindow } from "../ui/windows/EntryWindow";
+import { EditWindow } from "../ui/windows/EditWindow";
 import { blankItem } from "../ui/items";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
@@ -33,7 +33,7 @@ export function TimesWindow({
     schedule!(kind, time);
   }
   return (
-    <EntryWindow
+    <EditWindow
       label="Arrival and departure"
       dirty={draft.dirty}
       shared={shared}
@@ -78,7 +78,7 @@ export function TimesWindow({
           )}
         </div>
       )}
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
@@ -97,7 +97,7 @@ export function StayNotesWindow({
   const { original, stay, change } = draft;
   const notes = (from: typeof stay) => from.options.find((o) => o.activityId === hotel)?.notes;
   return (
-    <EntryWindow label="Notes" dirty={draft.dirty} shared={shared} close={props.close} keep={draft.keep}>
+    <EditWindow label="Notes" dirty={draft.dirty} shared={shared} close={props.close} keep={draft.keep}>
       {details && (
         <ActivityField
           trip={details.trip}
@@ -130,7 +130,7 @@ export function StayNotesWindow({
           />
         </label>
       )}
-    </EntryWindow>
+    </EditWindow>
   );
 }
 
@@ -162,8 +162,8 @@ export function CompareWindow({
     );
   }
   return (
-    <EntryWindow label="Compare hotels" dirty={place.dirty} close={props.close} keep={keep}>
+    <EditWindow label="Compare hotels" dirty={place.dirty} close={props.close} keep={keep}>
       {place.field}
-    </EntryWindow>
+    </EditWindow>
   );
 }

@@ -4,7 +4,7 @@ import { MarksSaved, PanelStatus } from "../saving/SaveState";
 import { closePanel } from "./usePanelClose";
 import type { Planner } from "../usePlanner";
 
-export function EntryPanel({
+export function ItemPanel({
   planner,
   id,
   label,

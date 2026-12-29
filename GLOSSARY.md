@@ -38,8 +38,13 @@ The plan for a **Trip**, including visits, transport and overnight stays.
 **Agenda**:
 The day-by-day view of an **Itinerary** that travelers use to see and change their plans.
 
-**Collection**:
-A set of saved activities or accommodations within a **Trip**. Items remain in their collection when added to the **Itinerary**.
+**Library**:
+The saved activities and hotels of a **Trip**. They stay in the library when added to the **Itinerary**.
+_Avoid_: Collection
+
+**Item**:
+Anything on the **Itinerary**: a **Visit**, a **Stay** or an idea for a day without a time. The code uses this word; the app names the kind.
+_Avoid_: Entry
 
 **Planning hours**:
 The usual span of a traveler’s day. Plans can start or finish outside these hours.
@@ -64,11 +69,12 @@ _Avoid_: Outing, region block
 **Confirmed booking**:
 A reservation made with a provider. Its confirmed date, time and time zone can differ from the current plan in the **Itinerary**.
 
-**Accommodation**:
-A place the group can stay, such as a hotel. Saving a place does not commit the group to dates. The app says **hotel**.
+**Hotel**:
+A place the group can stay, of any type. Saving a place does not commit the group to dates.
+_Avoid_: Accommodation
 
 **Stay**:
-A period at one **Accommodation**, from check-in through the night before checkout. A stay can be planned before it has a **Confirmed booking**.
+A period at one **Hotel**, from check-in through the night before checkout. A stay can be planned before it has a **Confirmed booking**.
 
 **Journey**:
 Travel from an origin to a destination across one or more **Legs**. A journey can be assigned to a day before the traveler knows the times. The app says **transport**.

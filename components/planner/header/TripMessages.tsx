@@ -13,7 +13,7 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
     busy,
     changeTraveler,
     choiceDeferred,
-    cloudEntry,
+    cloudTrip,
     compact,
     damaged,
     dismiss,
@@ -39,9 +39,9 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
   const failed = edits.drafts.find((d) => d.error);
   return (
     <div className="workspace-messages">
-      {cloudEntry.automatic && overlay !== chooseCompany && (
+      {cloudTrip.automatic && overlay !== chooseCompany && (
         <JoinedTrip
-          entry={cloudEntry}
+          cloudTrip={cloudTrip}
           busy={busy}
           help={() => show({ kind: "travelers", first: "help" })}
           dismiss={() =>

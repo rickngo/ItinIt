@@ -11,7 +11,7 @@ import { nightChanges } from "../../transport/nightChanges";
 import { journeyOf, type JourneyWindowName } from "../../transport/useLegDraft";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
 import { RemoveDialog } from "../../ui/windows/RemoveDialog";
-import { EntryPanel } from "./EntryPanel";
+import { ItemPanel } from "./ItemPanel";
 import type { Planner } from "../usePlanner";
 import type { JourneyTarget } from "./useVisitPanels";
 
@@ -51,7 +51,7 @@ export function JourneyPanel({
   const left = removing?.part ? legs.filter((l) => l.id !== removing.part) : [];
   const asked = removing && journey.legs.filter((l) => !left.some((leg) => leg.id === l.id));
   return (
-    <EntryPanel
+    <ItemPanel
       planner={planner}
       id={id}
       label={name}
@@ -121,6 +121,6 @@ export function JourneyPanel({
         remove={() => setRemoving({})}
         removePart={(part) => setRemoving({ part })}
       />
-    </EntryPanel>
+    </ItemPanel>
   );
 }

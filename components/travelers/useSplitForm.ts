@@ -79,8 +79,8 @@ export function useSplitForm(props: SplitFormProps) {
   const current = initial && pathFor(initial, viewer.id);
   const attending = visit ? attendees(trip, visit) : [];
   const [selected, setSelected] = useState(attending);
-  const entries = useMemo(() => new Map(agendaItems(trip).map((i) => [i.id, i])), [trip]);
-  const label = (id: string) => itemTitle(entries.get(id)!);
+  const items = useMemo(() => new Map(agendaItems(trip).map((i) => [i.id, i])), [trip]);
+  const label = (id: string) => itemTitle(items.get(id)!);
   const names = (ids: string[]) => travelerNames({ ...trip, travelers: people }, ids, selfId);
   const mine = viewer.id === selfId;
   const saving = (next: () => Trip, notice: string) => async () => {

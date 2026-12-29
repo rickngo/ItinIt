@@ -16,7 +16,7 @@ import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 
 export function panelOpeners({
   trip,
-  entries,
+  items,
   tab,
   travelerId,
   planningFor,
@@ -29,7 +29,7 @@ export function panelOpeners({
   setResult,
 }: {
   trip: Trip;
-  entries: AgendaItem[];
+  items: AgendaItem[];
   tab: PlannerTab;
   travelerId: string;
   planningFor: { id: string };
@@ -100,7 +100,7 @@ export function panelOpeners({
     const journey = trip.journeys.find((j) => j.legs.some((l) => l.id === id));
     if (journey) return openJourney(journey, id, undefined, day);
     const activity = trip.activities.find((a) => a.id === id);
-    const item = activity ? libraryItem(trip, activity) : entries.find((i) => i.id === id);
+    const item = activity ? libraryItem(trip, activity) : items.find((i) => i.id === id);
     if (!item) return;
     ready();
     if (activity) return panels.switchTo({ kind: "details", id, visits: false });
@@ -108,7 +108,7 @@ export function panelOpeners({
     panels.switchTo({ kind: item.kind === "stay" ? "stay" : "placed", id, clicked });
   };
   const adjust = (visit: ItemDraft) => {
-    if (entries.some((item) => item.id === visit.id))
+    if (items.some((item) => item.id === visit.id))
       panels.switchTo({ kind: "placed", id: visit.id, open: "when", unsaved: visit });
     else show({ kind: "item", initial: visit, fresh: true, base: trip, open: "when" });
   };

@@ -21,7 +21,7 @@ export type LibraryRow = {
 
 export type Occurrence = { id: string; day: string };
 
-export function LibraryEntry({
+export function SidebarRow({
   a,
   regionName,
   stays,
