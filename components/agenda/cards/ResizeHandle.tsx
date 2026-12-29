@@ -20,7 +20,6 @@ export function ResizeHandle({
 }) {
   const {
     beginResize,
-    from,
     onEdit,
     onEditSeparatePlans,
     onResize,
@@ -55,7 +54,7 @@ export function ResizeHandle({
         .map((v) => timeMinutes(clockFields(v.time).time))
     : timed.filter(({ item }) => item.parentId === id).map((visit) => visit.start);
   const latestStart = Math.min(span.end - 1, ...starts);
-  const limits = edge === "start" ? { min: from * 60, max: latestStart } : { min: minimumEnd, max: lastEnd };
+  const limits = edge === "start" ? { min: 0, max: latestStart } : { min: minimumEnd, max: lastEnd };
   const grip = { id, edge, start: span.start, end: span.end, ...limits };
   function save(minute: number) {
     if (minute === span[edge]) return;

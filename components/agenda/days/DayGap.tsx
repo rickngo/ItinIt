@@ -30,7 +30,6 @@ export function DayGap({
     dragProps,
     dropTarget,
     pressClosesStops,
-    from,
     hourHeight,
     list,
     onMenu,
@@ -105,7 +104,7 @@ export function DayGap({
           list
             ? undefined
             : {
-                top: (start / 60 - from) * hourHeight,
+                top: (start / 60) * hourHeight,
                 height: (minutes / 60) * hourHeight,
               }
         }

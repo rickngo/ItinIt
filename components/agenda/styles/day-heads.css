@@ -357,10 +357,6 @@ button + .day-places .day-areas {
   .planner .ag-stays .ag-chip {
     background: color-mix(in srgb, var(--action) 9%, var(--paper));
   }
-  .planner .ag-anytime {
-    position: sticky;
-    z-index: 10;
-  }
   .planner [data-overview="true"] .ag-surface {
     --ag-lane-min: clamp(108px, var(--ag-day-min) / 2, 122px);
   }

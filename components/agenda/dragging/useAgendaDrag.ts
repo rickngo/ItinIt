@@ -38,7 +38,6 @@ export const isSeparatePlans = (dragged: Dragged): dragged is SeparatePlans => "
 export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaResize) {
   const {
     canMove,
-    from,
     hourHeight,
     items,
     list,
@@ -206,7 +205,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   function timeAtY(element: Element, clientY: number) {
     const elapsed = Math.floor(((clientY - element.getBoundingClientRect().top) / hourHeight) * 4) * 15;
-    return Math.max(from * 60, Math.min(until * 60 - 15, elapsed + from * 60));
+    return Math.max(0, Math.min(until * 60 - 15, elapsed));
   }
 
   function timeAtDrag(event: DragEvent, column: Element) {

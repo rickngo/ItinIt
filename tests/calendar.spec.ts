@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { newRow } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
-import { change, clickDay, open, test, viewAs, viewer, visitNotes } from "./app";
+import { change, clickDay, open, test, tick, viewAs, viewer, visitNotes } from "./app";
 import { apart, manyRegions, plan } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
@@ -241,8 +241,8 @@ test("dates, stays and hours stay in sight, and each view returns to its place",
   const [a, b] = await Promise.all([date.boundingBox(), stay.boundingBox()]);
   await openSettings(page);
   await zoom.selectOption("Detailed");
-  await grid(page).evaluate((el) => (el.scrollTop = 390));
-  await expect(page.locator(".ag-tick").getByText("2 PM", { exact: true })).toBeInViewport();
+  await grid(page).evaluate((el) => (el.scrollTop = 992));
+  await expect(tick(page, "2 PM")).toBeInViewport();
   expect((await date.boundingBox())!.y).toEqual(a!.y);
   expect((await stay.boundingBox())!.y).toEqual(b!.y);
   expect((await day(page, "2027-04-06").boundingBox())!.width).toBeCloseTo(a!.width, 0);
@@ -251,10 +251,10 @@ test("dates, stays and hours stay in sight, and each view returns to its place",
   await expect(zoom).toHaveCount(0);
   await expect(date).toBeInViewport();
   await button(page, "Grid").press("Enter");
-  await expect.poll(() => grid(page).evaluate((el) => el.scrollTop)).toBe(390);
+  await expect.poll(() => grid(page).evaluate((el) => el.scrollTop)).toBe(992);
   await openSettings(page);
   await zoom.selectOption("Fit day");
-  await expect.poll(() => grid(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThan(2);
+  for (const hour of ["7 AM", "11 PM"]) await expect(tick(page, hour)).toBeInViewport({ ratio: 0.9 });
   await button(page, "Anytime").click();
   await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "false");
   await button(page, "Focus mode").click();
@@ -460,4 +460,37 @@ test("initials never cover a long name or its time, and pointing at the card sho
   await expect(whole).toHaveText(name);
   await page.locator(".ag-event").filter({ hasText: "Morning coffee" }).hover();
   await expect(whole).toBeHidden();
+});
+
+test("the calendar opens at the planning hours, and earlier hours are a scroll away", async ({ page }) => {
+  await open(page, plan(sampleTrip, "Night flight", "2027-04-06", "00:20", { endTime: "02:00" }));
+  const flight = page.locator(".ag-event").filter({ hasText: "Night flight" });
+  const firstHour = async (hour: string) => {
+    const [shown, above] = [tick(page, hour), page.locator(".ag-anytime")];
+    const gap = async () => {
+      const { y, height } = (await above.boundingBox())!;
+      return Math.abs((await shown.boundingBox())!.y - y - height);
+    };
+    await expect.poll(gap).toBeLessThanOrEqual(1);
+  };
+  await expect(flight).not.toBeInViewport();
+  await firstHour("7 AM");
+  await button(page, "Anytime").click();
+  await firstHour("7 AM");
+  for (const zoom of ["Compact", "Detailed", "Fit day"]) {
+    await openSettings(page);
+    await page.getByLabel("Grid zoom").selectOption(zoom);
+    await firstHour("7 AM");
+  }
+  await openSettings(page);
+  await page.getByLabel("Start", { exact: true }).selectOption({ label: "9:00 AM" });
+  await firstHour("9 AM");
+  await page.keyboard.press("Escape");
+  await button(page, "Activities").click();
+  await page.reload();
+  await button(page, "Itinerary").click();
+  await firstHour("9 AM");
+  await grid(page).evaluate((el) => (el.scrollTop = 0));
+  await firstHour("12 AM");
+  await expect(flight).toBeInViewport();
 });

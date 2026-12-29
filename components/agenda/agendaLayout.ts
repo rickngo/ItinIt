@@ -46,7 +46,7 @@ export type SeparatePlansSpan = MinuteSpan & {
   minimumEnd: number;
 };
 
-export function separatePlansSpans(separatePlans: SeparatePlans[], day: string, from: number, until: number) {
+export function separatePlansSpans(separatePlans: SeparatePlans[], day: string, until: number) {
   return separatePlans
     .flatMap((separatePlans): SeparatePlansSpan[] => {
       const clock = clockFields(separatePlans.time);
@@ -61,7 +61,7 @@ export function separatePlansSpans(separatePlans: SeparatePlans[], day: string, 
           day,
           offset,
           last,
-          start: Math.max(from, start),
+          start: Math.max(0, start),
           end: last ? end : until,
           minimumEnd: Math.max(start + 1, 1),
         },

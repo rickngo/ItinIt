@@ -23,7 +23,7 @@ export function OtherPlans({
   initialsThatFit: number;
   children: ReactNode;
 }) {
-  const { from, hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
+  const { hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
   const { separatePlans, day } = span;
   const current = shownPath(separatePlans);
   const plans = useMemo(
@@ -49,16 +49,14 @@ export function OtherPlans({
           </div>
           <div className="ag-separate-plans-plan">
             {!rows.length && <p className="shelf-caption">Nothing planned</p>}
-            <div style={{ top: -(topMinute / 60 - from) * hourHeight }}>
+            <div style={{ top: -(topMinute / 60) * hourHeight }}>
               {rows.map((row) => {
                 const key = row.item.id + (row.legSegment ?? "");
                 if (isParent(row))
                   return (
                     <ParentCard key={key} agenda={reading} span={row} layout={regions.get(row.item.id)!} />
                   );
-                return (
-                  isVisit(row) && <VisitCard key={key} agenda={reading} span={row} baseline={from * 60} />
-                );
+                return isVisit(row) && <VisitCard key={key} agenda={reading} span={row} />;
               })}
             </div>
           </div>

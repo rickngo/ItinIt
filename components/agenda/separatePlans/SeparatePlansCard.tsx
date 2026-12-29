@@ -48,7 +48,6 @@ export function SeparatePlansCard({
   topMinute: number;
 }) {
   const {
-    from,
     hourHeight,
     onEditSeparatePlans,
     onMenu,
@@ -121,7 +120,7 @@ export function SeparatePlansCard({
       data-lifted={lifted === separatePlans.id}
       style={
         {
-          top: (top / 60 - from) * hourHeight,
+          top: (top / 60) * hourHeight,
           height,
           "--rise": ((start - topMinute) / 60) * hourHeight + "px",
           "--share": 100 / separatePlans.paths.length + "%",

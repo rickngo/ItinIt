@@ -3,7 +3,7 @@ import { coverage } from "../lib/stays";
 import { addDays, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
 import { addTravelers, planSeparately, resizeSeparatePlans, saveTransport } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
-import { line, open, read, test } from "./app";
+import { hourTop, line, open, read, test, tick } from "./app";
 import { apart, lisbon } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
@@ -96,7 +96,7 @@ test("holding a drag near an edge scrolls, faster closer to it, and stops elsewh
     .locator("aside .idea-card")
     .filter({ hasText: "Kyoto Railway Museum" })
     .boundingBox())!;
-  const y = (await day(page).boundingBox())!.y + 25;
+  const y = (await tick(page, "7 AM").boundingBox())!.y + 25;
   const aim = async (x: number) => {
     await page.mouse.move(x, y, { steps: 4 });
     await page.mouse.move(x + 1, y);
@@ -133,7 +133,7 @@ test("a drag near an edge scrolls just as fast when the page draws slowly", asyn
   await open(page, { ...sampleTrip, endDate: "2027-04-14" });
   const board = grid(page);
   const right = await board.evaluate((el) => el.getBoundingClientRect().left + el.clientWidth);
-  const y = (await day(page).boundingBox())!.y + 25;
+  const y = (await tick(page, "7 AM").boundingBox())!.y + 25;
   await page.evaluate(() => {
     const drawSlowly = () => {
       const start = performance.now();
@@ -178,7 +178,9 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
   await expect(coffee).toHaveCount(0);
 
   await saved(page);
-  await chip.dragTo(day(page, "2027-04-08"), { targetPosition: { x: 60, y: 7 } });
+  await chip.dragTo(day(page, "2027-04-08"), {
+    targetPosition: { x: 60, y: (await hourTop(page, "7 AM")) + 20 },
+  });
   await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/7:00–8:00 AM/);
   await expect(coffee).toHaveAttribute("data-ag-entry", id);
 
@@ -305,7 +307,7 @@ test("a route saved without times lands once when dropped, with its details", as
   await page.getByLabel("Library type").selectOption("transport");
   const route = page.getByRole("button", { name: /Tokyo → Kyoto/ });
   const tuesday = day(page, "2027-04-06");
-  await route.dragTo(tuesday, { targetPosition: { x: 40, y: 20 } });
+  await route.dragTo(tuesday, { targetPosition: { x: 40, y: (await hourTop(page, "7 AM")) + 20 } });
   const window = page.locator(".detail-window");
   await expect(window.getByLabel("Day", { exact: true })).toHaveValue("2027-04-06");
   await expect(window.getByLabel("Depart", { exact: true })).toHaveValue("07:15");

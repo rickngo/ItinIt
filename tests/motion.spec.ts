@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { agendaItems, type Trip } from "../lib/model";
 import { applyItem, moveEntry } from "../lib/planning";
-import { change, failNextSave, open, read, test, write } from "./app";
+import { change, failNextSave, hourTop, open, read, test, write } from "./app";
 import { plan } from "./trips";
 
 type Motion = { name: string; kind: "highlight" | "glide"; x: number; y: number };
@@ -36,10 +36,10 @@ const names = async (page: Page) =>
   (await motions(page)).map(({ kind, name }) => kind + " " + name).toSorted();
 const settled = (page: Page) => expect(page.locator(".save-state")).toHaveText("Saved");
 
-const dragSoba = (page: Page) =>
+const dragSoba = async (page: Page) =>
   card(page, "Riverside soba").dragTo(day(page, "2027-04-09"), {
     sourcePosition: { x: 12, y: 8 },
-    targetPosition: { x: 90, y: 330 },
+    targetPosition: { x: 90, y: (await hourTop(page, "1 PM")) + 12 },
   });
 const sobaOn = (page: Page, date: string) =>
   expect(day(page, date).locator(".ag-event", { hasText: "Riverside soba" })).toBeVisible();

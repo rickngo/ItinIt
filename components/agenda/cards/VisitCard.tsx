@@ -78,12 +78,12 @@ function LegContent({
 export function VisitCard({
   agenda,
   span,
-  baseline,
+  baseline = 0,
   container,
 }: {
   agenda: AgendaState;
   span: Positioned<Span>;
-  baseline: number;
+  baseline?: number;
   container?: "region";
 }) {
   const {

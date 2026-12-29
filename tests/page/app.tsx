@@ -306,7 +306,7 @@ export async function drag(source: HTMLElement, day: string, time: string) {
   const hourHeight = parseFloat(
     column.closest<HTMLElement>("[style*='--ag-hour']")!.style.getPropertyValue("--ag-hour"),
   );
-  const at = { dataTransfer, clientX: 1, clientY: (hours + minutes / 60 - 7) * hourHeight + 1 };
+  const at = { dataTransfer, clientX: 1, clientY: (hours + minutes / 60) * hourHeight + 1 };
   fireEvent.dragStart(from, { dataTransfer });
   fireEvent.dragOver(column, at);
   fireEvent.drop(column, at);

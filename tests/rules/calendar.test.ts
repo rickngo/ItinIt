@@ -81,7 +81,7 @@ test("separate plans over two days fill both", () => {
     paths: [],
   };
   const on = (date: string) =>
-    separatePlansSpans([separatePlans], date, 0, 1440).map((s) => [s.start, s.end, s.last]);
+    separatePlansSpans([separatePlans], date, 1440).map((s) => [s.start, s.end, s.last]);
   expect(on(day)).toEqual([[1200, 1440, false]]);
   expect(on("2027-05-06")).toEqual([[0, 600, true]]);
   expect(on("2027-05-07")).toEqual([]);

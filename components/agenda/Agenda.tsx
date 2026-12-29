@@ -91,7 +91,7 @@ export default function Agenda({
 
 function Calendar({ options, view }: { options: AgendaOptions; view: AgendaView }) {
   const agenda = useCalendar(options, view);
-  const { dayAgenda, hasFlexible, hourHeight, hours, list, settings, widths } = agenda;
+  const { dayAgenda, hasFlexible, hourHeight, hours, list, opening, settings, widths } = agenda;
   return (
     <AgendaBoard
       agenda={agenda}
@@ -99,6 +99,7 @@ function Calendar({ options, view }: { options: AgendaOptions; view: AgendaView 
       style={
         {
           "--ag-hour": hourHeight + "px",
+          "--ag-opening": list ? undefined : opening * hourHeight + "px",
           "--ag-days": settings.days === "Auto" ? 5 : Number(settings.days),
           "--ag-columns": widths.map((width) => `minmax(${width}, 1fr)`).join(" "),
           "--ag-grid-min": `calc(var(--ag-gutter) + ${widths.join(" + ")})`,

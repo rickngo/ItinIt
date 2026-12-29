@@ -43,6 +43,7 @@
 .ag-surface {
   position: relative;
   min-width: var(--ag-grid-min);
+  min-height: calc(100% + var(--ag-opening, 0px));
 }
 .ag-surface::after {
   content: "";
@@ -157,6 +158,22 @@
   position: relative;
   border-bottom: 1px solid var(--ag-grid);
   background: var(--paper);
+}
+
+.ag-surface > .ag-anytime {
+  position: sticky;
+  top: var(--ag-header-height, 0px);
+  z-index: 10;
+}
+.ag-pinned *,
+.ag-surface > .ag-anytime * {
+  scroll-margin-top: calc(-1 * var(--ag-pinned-height, 0px));
+}
+.ag-surface > .ag-anytime > .ag-strip-cell {
+  justify-content: safe center;
+  max-height: max(34px, var(--ag-anytime-room, 100vh));
+  overflow: hidden auto;
+  scrollbar-width: thin;
 }
 
 .ag-label {

@@ -111,6 +111,12 @@ export async function clickDay(page: Page, day: string) {
   await page.mouse.up();
 }
 
+export const tick = (page: Page, hour: string) => page.locator(".ag-tick").getByText(hour, { exact: true });
+
+/** How far an hour is from the top of its day. */
+export const hourTop = (page: Page, hour: string) =>
+  tick(page, hour).evaluate((el: HTMLElement) => el.offsetTop);
+
 export const viewer = (page: Page) => page.getByRole("button", { name: /^Viewing itinerary: / });
 
 export async function viewAs(page: Page, name: string) {

@@ -70,42 +70,30 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   const planningStart = timeMinutes(settings.start);
   const planningEnd = timeMinutes(settings.end) + (settings.end <= settings.start ? 1440 : 0);
   const today = now && timeMinutes(now.time);
-  const bounds = useMemo(() => {
+  const lastEnd = useMemo(() => {
     const windows = trip.separatePlans.map((separatePlans) => {
       const clock = clockFields(separatePlans.time);
       const end = timeMinutes(clock.endTime);
-      const last = end % 1440;
-      const start = timeMinutes(clock.time);
-      return {
-        start: end > 1440 && last ? Math.min(start, Math.max(0, last - 60)) : start,
-        end: end > 1440 ? Math.max(1440, start + 60, last) : end,
-      };
+      return end > 1440 ? Math.max(1440, timeMinutes(clock.time) + 60, end % 1440) : end;
     });
-    const spans = [...timed, ...windows];
-    return {
-      start: Math.min(...spans.map((span) => span.start)),
-      end: Math.max(...spans.map((span) => span.end)),
-    };
+    return Math.max(...timed.map((span) => span.end), ...windows);
   }, [trip.separatePlans, timed]);
-  const from = Math.floor(Math.min(planningStart, bounds.start, today ?? Infinity) / 60);
-  const until = Math.ceil(Math.max(planningEnd, bounds.end, today === undefined ? 0 : today + 1) / 60);
-  const hourHeight = { Compact: 40, Comfortable: 53, Detailed: 86, "Fit day": available / (until - from) }[
+  const opening = Math.floor(planningStart / 60);
+  const until = Math.ceil(Math.max(planningEnd, lastEnd, today === undefined ? 0 : today + 1) / 60);
+  const hourHeight = { Compact: 40, Comfortable: 53, Detailed: 86, "Fit day": available / (until - opening) }[
     settings.zoom
   ];
   const { layoutDay, placement, cardMinimum } = useMemo(() => agendaScale(hourHeight), [hourHeight]);
   const dayAgenda = useMemo(
-    () =>
-      days.map((day) =>
-        layoutDay(day, timed, separatePlansSpans(trip.separatePlans, day, from * 60, until * 60)),
-      ),
-    [days, layoutDay, timed, trip.separatePlans, from, until],
+    () => days.map((day) => layoutDay(day, timed, separatePlansSpans(trip.separatePlans, day, until * 60))),
+    [days, layoutDay, timed, trip.separatePlans, until],
   );
   const widths = dayAgenda.map(({ columns, regions }) => {
     if (settings.phone) return "var(--ag-day-min)";
     const lane = regions.size ? "--ag-region-lane-min" : "--ag-lane-min";
     return !list && columns > 1 ? `max(var(--ag-day-min), ${columns} * var(${lane}))` : "var(--ag-day-min)";
   });
-  const hours = Array.from({ length: until - from }, (_, index) => from + index);
+  const hours = Array.from({ length: until }, (_, hour) => hour);
   const hasFlexible = items.some((item) => item.kind === "idea" && !item.parentId);
   const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
   function pick(id: string): HTMLAttributes<HTMLElement> {
@@ -152,7 +140,7 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
     planningStart,
     planningEnd,
     today,
-    from,
+    opening,
     until,
     hourHeight,
     placement,
