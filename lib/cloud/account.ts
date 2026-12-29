@@ -77,13 +77,13 @@ export async function saveAccountSettings(change: Partial<AccountSettings>): Pro
 const photos = z.object({
   photos: z.record(z.string(), z.string().startsWith("data:image/jpeg;base64,")),
   travelers: z.record(z.string(), z.record(z.string(), z.string())),
-  versions: z.record(z.string(), z.string()).optional(),
+  versions: z.record(z.string(), z.string()),
 });
 export type Photos = z.infer<typeof photos>;
 
 /** Photos that are known already aren't sent again. */
 export async function loadPhotos(known?: Photos): Promise<Photos> {
-  const { versions = {}, ...loaded } = await rpc("itinit_photos", photos, { p_known: known?.versions ?? {} });
+  const { versions, ...loaded } = await rpc("itinit_photos", photos, { p_known: known?.versions ?? {} });
   const all = { ...known?.photos, ...loaded.photos };
   const current = Object.entries(all).filter(([account]) => account in versions);
   return { ...loaded, versions, photos: Object.fromEntries(current) };

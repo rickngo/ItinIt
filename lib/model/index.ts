@@ -116,7 +116,7 @@ export {
   SeparatePlansWindowError,
   validateTrip,
 } from "./validate";
-export { decodeTrip, onItsClock, type SharedPlan, decodeSharedTrip } from "./decode";
+export { decodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
 export {
   addDays,
   daysBetween,

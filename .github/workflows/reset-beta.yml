@@ -1,0 +1,35 @@
+name: Reset beta
+
+# Deletes every trip and account on beta, except the test users. It never runs on live.
+
+on:
+  push:
+    branches: [codex/beta]
+    paths: [.github/beta-reset.txt]
+
+permissions:
+  contents: read
+
+concurrency: database-beta
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: beta
+    env:
+      TARGET: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that this is the beta database
+        run: |
+          case "$TARGET" in
+            *zltlkvhtclwffwjhkakf*) ;;
+            *) echo "::error::DATABASE_URL isn’t the beta database."; exit 1;;
+          esac
+      - run: psql "$TARGET" -v ON_ERROR_STOP=1 -qf .github/scripts/reset-beta.sql
+      - name: Check that only the test users are left
+        run: |
+          left=$(psql "$TARGET" -v ON_ERROR_STOP=1 -Atc "select (select count(*) from itinit_private.trips)
+            + (select count(*) from auth.users where email not like '%@example.test')")
+          if [ "$left" != 0 ]; then echo "::error::$left trips or accounts are left."; exit 1; fi

@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { AccountSettings } from "../lib/accountSettings";
 import type { ActivityInterest, CloudTrip, InvitedTrip, Photos } from "../lib/cloud";
-import { type AccountName, type Trip, TRIP_FORMAT } from "../lib/model";
+import { type AccountName, type Trip } from "../lib/model";
 
 // Vitest and Playwright each have their own, so both can run at once.
 const port = Number(process.env.FIXTURE_PORT ?? 3165);
@@ -97,8 +97,8 @@ type Answers = {
 type Method = keyof Answers;
 
 const methods: Record<Method, string[]> = {
-  load_trips: ["known", "open", "only", "format"],
-  load_trip: ["id", "format"],
+  load_trips: ["known", "open", "only"],
+  load_trip: ["id"],
   account_name: [],
   save_name: ["first", "last", "preferred", "revision"],
   account_settings: [],
@@ -106,7 +106,7 @@ const methods: Record<Method, string[]> = {
   photos: ["known"],
   save_photo: ["photo"],
   delete_account: ["heirs"],
-  assign_traveler: ["id", "revision", "traveler", "account", "format"],
+  assign_traveler: ["id", "revision", "traveler", "account"],
   save_trip: ["trip", "revision"],
   save_change: ["id", "revision", "change", "exact"],
   remove_editor: ["id", "account"],
@@ -119,17 +119,15 @@ const methods: Record<Method, string[]> = {
   invitation: ["token"],
   join_trip: ["token"],
   send_feedback: ["report", "message", "trip", "section", "version", "browser", "screenshot"],
-  read_link: ["token", "format"],
+  read_link: ["token"],
   activity_interests: ["id", "activities"],
   set_activity_interest: ["id", "activity_id", "interested", "alone"],
-  change_traveler: ["id", "revision", "action", "traveler", "from", "trip", "confirm_bookings", "format"],
+  change_traveler: ["id", "revision", "action", "traveler", "from", "trip", "confirm_bookings"],
 };
 
 const named = (method: Method, args: unknown[]) =>
   Object.fromEntries(
-    methods[method]
-      .map((key, i) => ["p_" + key, args[i] ?? (key === "format" ? TRIP_FORMAT : args[i])])
-      .filter(([, value]) => value !== undefined),
+    methods[method].map((key, i) => ["p_" + key, args[i]]).filter(([, value]) => value !== undefined),
   ) as Record<string, unknown>;
 
 const migrations = readdirSync("supabase/migrations")

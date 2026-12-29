@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  applyTravelClock,
   checkRecords,
   clockFields,
   type Collection,
@@ -7,11 +8,13 @@ import {
   formatDate,
   hoursLabel,
   isCalendarDate,
-  onItsClock,
   RecordError,
   type RecordRow,
   type TimeRange,
+  travelClock,
   type Trip,
+  validateTrip,
+  zoneForClock,
 } from "../model";
 import { range, tripSchema } from "../model/schema";
 import { shareVisit } from "./attendance";
@@ -138,6 +141,24 @@ const plans = ["dayIdeas", "visits", "stays", "transport", "separatePlans"] as c
 const document = z
   .looseObject(Object.fromEntries(collections.map((kind) => [kind, z.array(z.unknown())])))
   .transform((value) => value as Record<string, unknown> & Record<Collection, unknown[]>);
+
+/** Without damaged transport, the plans around it can be on another clock. They keep their hours. */
+function onItsClock(trip: Trip): Trip {
+  const clock = travelClock(trip);
+  const current = [...trip.visits, ...trip.separatePlans].every(({ time }) => {
+    const { date, time: start } = clockFields(time);
+    return time.start.zone === zoneForClock(clock, date, start);
+  });
+  if (current) return trip;
+  try {
+    const next = structuredClone(trip);
+    applyTravelClock(next);
+    return validateTrip(next);
+  } catch {
+    // An hour that a clock change skips in the other zone. The trip still opens as it was saved.
+    return trip;
+  }
+}
 
 /**
  * The trip without the plans that break a rule. Nothing comes back when the trip itself is damaged,

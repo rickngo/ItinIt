@@ -2,14 +2,9 @@
 
 A release changes two things: the database, then the app. Each step on the live site needs [Rick’s approval](../AGENTS.md#release-workflow).
 
-## Database changes come in two releases
+## A release converts everything at once
 
-The app from before a release must keep working with the updated database. Pages that are still open use it, and so does everybody after an undo.
-
-1. **Add first.** The first release adds the new table, column or function, and the app starts using it.
-2. **Remove later.** What the app before no longer needs goes in the next release, once nothing uses it.
-
-The `live-app` check proves this. It runs the app that is live now, with its own tests, on the new database. When it fails, split the change. Don’t skip the check.
+A migration converts all saved trips to the new form, and removes the old one in the same step. The app and the database never support both. The app from before therefore stops working until the new one is live, which takes a few minutes.
 
 ## Releasing
 
@@ -23,10 +18,13 @@ A push to `codex/beta` with a new migration updates the beta database by itself.
 
 ## Undoing a release
 
-1. **Bring back the app.** In Vercel, open the project and choose **Instant Rollback**. It takes effect at once. The free plan offers only the release right before this one.
-2. **Leave the database as it is.** The app from before works with it. Never undo a migration by hand.
-3. **Check** that a trip opens and saves.
-4. **Fix it with a new release.** A rollback stops new releases from going live by themselves, so press **Manage** on the live version in Vercel and promote the new one.
+**With a new migration in the release,** the app from before can’t work with the database. Fix the mistake and release again. Never undo a migration by hand.
+
+**Without one,** bring back the app:
+
+1. In Vercel, open the project and choose **Instant Rollback**. It takes effect at once. The free plan offers only the release right before this one.
+2. Check that a trip opens and saves.
+3. Fix it with a new release. A rollback stops new releases from going live by themselves, so press **Manage** on the live version in Vercel and promote the new one.
 
 If trips were changed wrongly, the app alone can’t bring them back. Stop, keep the last copy, and write a migration that repairs them. Try it on beta first.
 

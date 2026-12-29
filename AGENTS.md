@@ -51,9 +51,9 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 
 ## Database rules
 
-- Try every change on the beta database first.
-- Never break existing trips. Write each migration so that trips already saved still open and keep their data.
-- Add first and remove in a later release, so that [a release can be undone](docs/releases.md).
+- Try every change on the beta database first. Its data can be [emptied](docs/cloud.md#beta-setup) at any time, so never keep or convert it for its own sake.
+- When saved data changes form, one migration converts all of it. The app and the database know only the new form, and copies that devices keep offline don’t count.
+- Never break trips on live. Each one still opens after a migration, with all its data.
 - When a rule about trips changes, change it in both the app and the database, and test a wrong trip against both.
 - Ask Rick before touching the live database, each time, and back it up before every change.
 

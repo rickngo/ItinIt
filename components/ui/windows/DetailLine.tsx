@@ -8,7 +8,6 @@ import {
   type SubmitEvent,
   createContext,
   use,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -34,7 +33,8 @@ function useSavedMark(value: string, expanded: boolean) {
 
 export function useTyping(dirty: boolean) {
   const tell = use(Typing);
-  useEffect(() => {
+  // Back can come right after a key, and has to know of it by then.
+  useLayoutEffect(() => {
     if (!dirty) return;
     tell(true);
     return () => tell(false);

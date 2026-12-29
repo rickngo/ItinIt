@@ -60,7 +60,7 @@ test("only people on a shared trip can load a photo", async () => {
   const seen = await db.rpc(2, "photos");
   expect(seen.photos).toEqual({ [uid(1)]: photo });
   expect(Object.values(seen.travelers[trip.id]!)).toEqual([uid(1)]);
-  expect(await db.rpc(3, "photos")).toEqual({ photos: {}, travelers: {} });
+  expect(await db.rpc(3, "photos")).toEqual({ photos: {}, travelers: {}, versions: {} });
   await expect(db.rpc(0, "photos")).rejects.toThrow(/permission denied/);
   await expect(db.rpc(0, "save_photo", photo)).rejects.toThrow(/permission denied/);
   const link = await db.rpc(1, "change_view_link", trip.id, "create");
@@ -75,7 +75,7 @@ test("only people on a shared trip can load a photo", async () => {
   await db.rpc(2, "leave_trip", trip.id);
   expect((await db.rpc(2, "photos")).photos).toEqual({});
   await db.rpc(1, "save_photo", null);
-  expect(await db.rpc(1, "photos")).toEqual({ photos: {}, travelers: {} });
+  expect(await db.rpc(1, "photos")).toEqual({ photos: {}, travelers: {}, versions: {} });
   await db.rpc(1, "save_photo", photo);
   await db.rpc(1, "delete_account", {});
   expect((await db.rpc(1, "photos")).photos).toEqual({});

@@ -32,7 +32,6 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 1.10 | A trip with a damaged plan can only be read until somebody removes that plan. Only the plans they saw are removed. | Page |
 | 1.11 | A trip that this browser or this version of the app is too old for is not called damaged. | Page |
 | 1.12 | The app and the database have the same rules. What one takes, the other can save and open. | Database |
-| 1.13 | The app that is live now works with the updated database, so a release can be undone. | The `live-app` check on GitHub |
 
 ## 2. Saving
 
@@ -166,7 +165,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 9.2 | Only the owner can invite, remove people, manage links, link accounts and delete the trip. An editor can leave. | Database |
 | 9.3 | The view link returns nothing private: names, notes, prices, bookings, ideas, undecided places to stay. | Database |
 | 9.4 | Resetting or turning off a link stops the old one at once, for both kinds of link. | Database |
-| 9.5 | Joining by link works once, and nobody can be added without joining. An email invitation from before still works. A removed person loses access at once, and so does the link they had. | Database |
+| 9.5 | Joining by link works once, and nobody can be added without joining. A removed person loses access at once, and so does the link they had. | Database |
 | 9.6 | One account per traveler and one traveler per account, also when two people claim at once. | Database |
 | 9.7 | Deleting an account passes on the chosen trips, deletes the rest, and stops if somebody joined or left meanwhile. | Database |
 | 9.8 | Photos reach people on the same trips and nobody else. | Database |
@@ -257,7 +256,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 
 | | What must always work | Proved by |
 |---|---|---|
-| 15.1 | Refresh, Back, Forward, a copied address and signing in return to the same trip and section. Back never drops a form and passes over a deleted trip. | Browser |
+| 15.1 | Refresh, Back, Forward, a copied address and signing in return to the same trip and section. Back after a refresh doesn’t load the page again, never drops a form and passes over a deleted trip. | Browser |
 | 15.2 | Keyboard focus follows the visual order, goes into a panel or dialog and comes back after it closes. | Browser |
 | 15.3 | The view link opens without signing in, isn’t indexed, and other sites can’t show the app inside theirs. | Browser |
 | 15.4 | A photo is cropped to the part shown, kept, and shown to friends. | Browser |

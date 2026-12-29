@@ -130,6 +130,8 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **The free Supabase plan for now.** Accepted risks: a project pauses after a week without activity, and Supabase makes no backups.
 - **Google's sign-in screen names the Supabase address.** Changing that needs a custom domain. Tell friends to expect it.
 - **Each kind of record has its own table,** with a column for each detail and no blocks of mixed data, so that the database itself guards values and links. A shared table with blocks was less code, but that is no reason to keep it.
+- **A release converts all saved data at once,** and the app and the database know only the new form. Code that supports two forms makes both harder to change, and a few minutes without the live site are fine.
+- **Beta’s data can be deleted at any time,** and copies kept offline on devices never hold back a change, because neither is the only copy of a real trip.
 - **An app from before a change to saved trips has to reload.** Otherwise it could save a trip without the new details.
 - **Keep the built-in date polyfill.** Swapping it was considered and turned down.
 - **Browser tests only where a browser is needed,** and every test proves a line in the [requirements](test-requirements.md).

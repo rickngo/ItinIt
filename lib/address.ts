@@ -26,10 +26,16 @@ const inviteAt = (path: string) => /^\/invite\/([a-f0-9]{64})\/?$/.exec(path)?.[
 
 export const leaveAddress = () => window.history.replaceState(null, "", "/");
 
+/**
+ * Every place is on one page, so the planner writes the addresses without Next.js, which leaves Back to
+ * an entry without a state alone. On its own entries it asks the server for the page they were made on,
+ * and loads everything again when a refresh has brought the other one.
+ */
 export function setAddress(place: Place, replace = false) {
   const path = addressOf(place);
-  if (path === window.location.pathname) return;
-  window.history[replace ? "replaceState" : "pushState"](null, "", path);
+  const same = path === window.location.pathname;
+  if (same && (!replace || window.history.state === null)) return;
+  History.prototype[replace ? "replaceState" : "pushState"].call(window.history, null, "", path);
 }
 
 const last = "itinit.active";

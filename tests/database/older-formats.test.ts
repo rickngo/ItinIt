@@ -257,17 +257,3 @@ test("a trip saved in format 3 opens in today’s words", async () => {
     expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
   await db.close();
 });
-
-test("an app that still uses format 3 opens and saves trips in its own words", async () => {
-  const db = await database();
-  const trip = withEveryNight();
-  const old = thirdFormat(trip);
-  const saved = await db.rpc(1, "save_trip", old, null);
-  expect(saved.trip).toEqual(old);
-  expect((await db.rpc(1, "load_trip", trip.id, 3))!.trip).toEqual(old);
-  expect((await db.rpc(1, "load_trips", null, null, null, 3))[0]!.trip).toEqual(old);
-  expect((await db.rpc(1, "load_trip", trip.id))!.trip).toEqual(trip);
-  const renamed = await db.rpc(1, "save_trip", { ...old, title: "Renamed" }, saved.revision);
-  expect(renamed.trip).toEqual({ ...old, title: "Renamed" });
-  await db.close();
-});

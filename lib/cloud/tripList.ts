@@ -60,7 +60,6 @@ async function ask({ trips, closed }: TripList, { only, open }: TripRequest): Pr
   const damaged = [...opened.filter((c) => c.trouble).map((c) => c.trip), ...closed];
   const toOpen = open ?? [placeToOpen()].filter((id) => id !== undefined);
   const rows = await rpc("itinit_load_trips", z.array(z.unknown()), {
-    p_format: TRIP_FORMAT,
     p_known: Object.fromEntries(whole.map((c) => [c.trip.id, c.revision])),
     p_open: [...toOpen, ...damaged.map((t) => t.id)],
     p_only: only ?? null,

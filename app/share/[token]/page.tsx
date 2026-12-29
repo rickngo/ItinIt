@@ -3,7 +3,7 @@ import SharedAgenda from "@/components/trips/SharedAgenda";
 import { call } from "@/lib/cloud/call";
 import { cloudConfigured } from "@/lib/cloud/config";
 import { requestDatabase } from "@/lib/cloud/server";
-import { decodeSharedTrip, TRIP_FORMAT } from "@/lib/model";
+import { decodeSharedTrip } from "@/lib/model";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -17,7 +17,6 @@ export default async function SharedTrip({ params }: { params: Promise<{ token: 
   if (!cloudConfigured || !/^[a-f0-9]{64}$/.test(token)) notFound();
   const { data, error } = await call(requestDatabase(), "itinit_read_link", {
     p_token: token,
-    p_format: TRIP_FORMAT,
   });
   if (error) throw new Error("The shared itinerary could not be loaded.");
   if (!data) notFound();

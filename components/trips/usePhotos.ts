@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadPhotos, type Photos, type ListedTrip } from "@/lib/cloud";
 
-const none: Photos = { photos: {}, travelers: {} };
+const none: Photos = { photos: {}, travelers: {}, versions: {} };
 
 export function usePhotos(accountId: string | undefined, trips: ListedTrip[] | undefined, signal: number) {
   const [state, setState] = useState<{ account?: string; loaded: Photos }>({ loaded: none });

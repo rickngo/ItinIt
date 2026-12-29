@@ -51,8 +51,9 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 34 | `202612290004_drop_whole_trip_functions` | Drops the functions that the one before replaced |
 | 35 | `202612290005_note_every_change` | Notes what changed when somebody joins, or travelers and their links change |
 | 36 | `202612290006_load_only_what_is_open` | Sends whole only the trips a page opens, answers about one trip or one activity's interest, and names that activity in the signal |
-| 37 | `202612290007_one_word_per_thing` | Renames tables, columns and values to the words in the [glossary](../GLOSSARY.md), and trip format 4. The app before it still gets format 3. Apply it before the app that asks for format 4 |
+| 37 | `202612290007_one_word_per_thing` | Renames tables, columns and values to the words in the [glossary](../GLOSSARY.md), and trip format 4. |
 | 38 | `202612290008_feedback` | Keeps [what people report](feedback.md) from the app, which can add to it but not read it. Apply it before the app that sends it |
+| 39 | `202612290009_only_todays_words` | Drops the translation to the words and trip format from before migration 37 |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
@@ -64,11 +65,11 @@ Each kind of record has a table with a column for each detail, and so does each 
 
 `itinit_save_change` saves one change. The `changes` table notes in which revision each record last changed. That tells whether two people changed the same or related things, and what a friend’s page still has to load. Everything that raises a trip’s revision goes through `raise_revision`, which writes those notes. A page loads a trip whole only when it opens it for the first time, or when its version is from before the notes began.
 
-`TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that `check_document` expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details. A function that answers with a trip takes the format as `p_format`. Without it, the answer is in format 3, for the app from before migration 37.
+`TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that `check_document` expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details.
 
 ## Beta setup
 
-Beta uses its own Supabase project, holding only test data. Set it up in this order. Never commit the Google client secret, the database password or a Supabase secret key.
+Beta uses its own Supabase project, holding only test data. Set it up in this order. Never commit the Google client secret, the database password or a Supabase secret key. To empty it, change the date in [beta-reset.txt](../.github/beta-reset.txt) and push. Everything goes except the test users.
 
 1. **Database.** Apply the migrations as described above. Beta's list of applied migrations matches the file names, so `supabase migration list` and `supabase db push` work. The Supabase connector records its own timestamp instead. After applying a file with it, set that row's `version` in `supabase_migrations.schema_migrations` to the number at the start of the file name.
 2. **Google Cloud.** Use an **External** audience and only the `openid`, `userinfo.email` and `userinfo.profile` scopes. Create a **Web application** client for beta.

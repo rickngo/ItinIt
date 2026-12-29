@@ -13,6 +13,6 @@ test("photos that arrive after the page has closed are ignored", async () => {
   act(() => void (late = result.current.load()));
   unmount();
   vi.stubGlobal("window", undefined);
-  resolve({ photos: {}, travelers: {} });
+  resolve({ photos: {}, travelers: {}, versions: {} });
   await expect(late).resolves.toBeUndefined();
 });

@@ -4,7 +4,6 @@ Only what is still open. Take an item out when it is built.
 
 ## To fix
 
-- In the release after the one with trip format 4, drop what only the app before it needs: `new_words`, `in_words`, `in_format` and `reworded` in the database, and format 3 as the default of `p_format`.
 - When a friend deletes a trip while you are offline, coming back shows only **No trips yet**. It should say that the trip was deleted.
 - Opening another trip’s address while offline shows the last opened trip, the only one kept on the device, without saying so.
 - View links have no offline copy, so reloading one offline shows the browser’s own page.
@@ -21,6 +20,8 @@ Only what is still open. Take an item out when it is built.
 
 ## Later
 
+- Have TypeScript check calls to the database. `lib/cloud/call.ts` takes any function name and arguments, so only a test finds a typo. Supabase can generate the types.
+- Replace the places where the code tells TypeScript that a value is always there (`!`), about 285 outside the tests, with a check or a better type. Each wrong one could crash part of the app. Add a lint against new ones.
 - A review of security and privacy, and alerts about packages with known security problems.
 - An AI of the app’s own that reads emails, PDFs and screenshots, in place of the prompt for the traveler’s own AI. Review data handling and verification first.
 - Adding many activities at once. How it works is open.

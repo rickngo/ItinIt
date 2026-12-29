@@ -1,32 +1,13 @@
 import { z } from "zod";
-import { applyTravelClock, sharedClock, travelClock, zoneForClock } from "./clock";
+import { sharedClock } from "./clock";
 import { id, range, type Trip, tripSchema } from "./schema";
-import { clockFields } from "./time";
 import { validateTrip } from "./validate";
 
 export function decodeTrip(value: unknown): Trip {
   try {
-    return onItsClock(validateTrip(value));
+    return validateTrip(value);
   } catch (cause) {
     throw Error("The saved trip could not be read.", { cause });
-  }
-}
-
-/** A trip saved under an older clock rule is read with today's, at the same hours. */
-export function onItsClock(trip: Trip): Trip {
-  const clock = travelClock(trip);
-  const current = [...trip.visits, ...trip.separatePlans].every(({ time }) => {
-    const { date, time: start } = clockFields(time);
-    return time.start.zone === zoneForClock(clock, date, start);
-  });
-  if (current) return trip;
-  try {
-    const next = structuredClone(trip);
-    applyTravelClock(next);
-    return validateTrip(next);
-  } catch {
-    // An hour that a clock change skips in the other zone. The trip still opens as it was saved.
-    return trip;
   }
 }
 

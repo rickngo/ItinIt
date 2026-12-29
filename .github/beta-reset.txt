@@ -1,0 +1,2 @@
+A push to codex/beta that changes this file deletes every trip and account on beta, except the test users.
+Last reset: 2026-12-29

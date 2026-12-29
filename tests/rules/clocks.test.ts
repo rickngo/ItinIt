@@ -5,7 +5,6 @@ import {
   clockChanges,
   clockFields,
   decodeSharedTrip,
-  decodeTrip,
   emptyTrip,
   localEndpoint,
   makeRange,
@@ -283,16 +282,6 @@ test("missing transport on the day of another arrival counts from the departure"
   const clock = travelClock(t);
   expect(zoneForClock(clock, "2027-06-11", "15:30")).toBe(tokyo);
   expect(zoneForClock(clock, "2027-06-11", "18:00")).toBe(bangkok);
-});
-
-test("a trip saved before this rule opens on today's clock, at the same hours", () => {
-  const t = bangkokWithoutFlight();
-  const saved = structuredClone(t);
-  for (const visit of saved.visits) visit.time = makeRange("2027-06-14", "12:00", "13:00", tokyo);
-  const opened = decodeTrip(saved);
-  expect(find(opened, "Lunch")).toMatchObject({ date: "2027-06-14", time: "12:00", conflict: true });
-  expect(opened.visits.map((v) => v.time.start.zone)).toEqual(Array(3).fill(bangkok));
-  expect(decodeTrip(t)).toEqual(t);
 });
 
 test("a view link learns of missing transport from the transport that stays", () => {

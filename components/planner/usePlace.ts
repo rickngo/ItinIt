@@ -24,8 +24,6 @@ export function usePlace(cloud: CloudTrip[]) {
 }
 
 export function useBackButton(place: Place, arrive: (next: Place) => boolean) {
-  // Next.js hears Back first and can draw the page again before this does. A listener that
-  // was replaced by then would never be called, and this one stays the same.
   useListener("window", "popstate", () => {
     const next = askedPlace();
     if (!next || !arrive(next)) setAddress(place);

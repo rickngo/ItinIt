@@ -31,7 +31,7 @@ const hours = {
   message: "Write times from and to with hoursLabel or periodLabel, as on the cards.",
 };
 
-// Tests and saved copies still use these.
+// Tests still use these.
 const kept =
   "moveEntry|startEntry|deleteEntry|collections|Collection|entries|getEntriesByType|agEntry|fromEntries|Hotel";
 const manyInputs = {

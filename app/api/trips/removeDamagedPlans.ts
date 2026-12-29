@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { call } from "@/lib/cloud/call";
-import { TRIP_FORMAT } from "@/lib/model";
 import { salvageTrip } from "@/lib/planning";
 import { damaged, failed, open, read, refuse, unavailable } from "./answers";
 
@@ -13,7 +12,7 @@ export async function DELETE(request: Request) {
   if (db instanceof Response) return db;
   const input = read(damagedPlans, await request.json().catch(() => null));
   if (!input) return refuse(400, "Check the plans to remove.");
-  const found = await call(db, "itinit_load_trip", { p_id: input.id, p_format: TRIP_FORMAT });
+  const found = await call(db, "itinit_load_trip", { p_id: input.id });
   if (found.error) return failed(found, 502);
   const row = read(savedDocument, found.data);
   if (row === undefined) return damaged(input.id);

@@ -54,6 +54,30 @@ test("each section keeps its address through a refresh, Back and Forward, and lo
   await current(page, "Transport");
 });
 
+test("Back and Forward after a refresh keep the page as it is", async ({ page }) => {
+  await open(page);
+  await section(page, "Activities").click();
+  await current(page, "Activities");
+  await page.reload();
+  await section(page, "Stays").click();
+  await current(page, "Stays");
+  const loaded: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() || request.url().includes("_rsc")) loaded.push(request.url());
+  });
+  for (const name of ["Activities", "Itinerary"]) {
+    await page.goBack();
+    await current(page, name);
+  }
+  await page.goForward();
+  await current(page, "Activities");
+  await section(page, "Transport").click();
+  await current(page, "Transport");
+  await at(page, "/transport");
+  await page.waitForLoadState("networkidle");
+  expect(loaded).toEqual([]);
+});
+
 test("the plain address opens the last trip, and Back returns to the one before unless it is gone", async ({
   page,
 }) => {
