@@ -169,18 +169,27 @@ export async function database(before?: string) {
   const key = String(start);
   if (!templates.has(key)) templates.set(key, startDatabase(migrations.slice(0, start)));
   const db = (await (await templates.get(key)!).clone()) as PGlite;
-  async function rpc<M extends Method>(n: number, method: M, ...args: unknown[]) {
+  async function ask<M extends Method>(keep: boolean, n: number, method: M, ...args: unknown[]) {
     return db.transaction(async (tx) => {
       await tx.exec("set local role " + (n ? "authenticated" : "anon"));
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [n ? uid(n) : ""]);
-      const params = args.map((_, i) => "$" + (i + 1)).join(",");
+      const params = args.map((_, i) => `p_${methods[method][i]} => $${i + 1}`).join(",");
       const result = await tx.query<{ value: Answers[M] }>(
         "select public.itinit_" + method + "(" + params + ") as value",
         args,
       );
+      if (!keep) {
+        // Links between records are checked when a transaction ends.
+        await tx.exec("reset role; set constraints all immediate");
+        await tx.rollback();
+      }
       return result.rows[0].value;
     });
   }
+  const rpc = <M extends Method>(n: number, method: M, ...args: unknown[]) => ask(true, n, method, ...args);
+  /** Answers like the real call and leaves nothing behind. */
+  const trial = <M extends Method>(n: number, method: M, ...args: unknown[]) =>
+    ask(false, n, method, ...args);
   async function register(n: number) {
     if (n > 5)
       await db.query("insert into auth.users values($1,$2,now(),$3) on conflict do nothing", [
@@ -283,6 +292,8 @@ export async function database(before?: string) {
       const method = req.url?.split("?")[0].replace(/^\/rest\/v1\/rpc\/itinit_/, "") as Method;
       if (!Object.hasOwn(methods, method)) throw Error("Unexpected fixture request " + req.url);
       const args = JSON.parse(body || "{}");
+      const unknown = Object.keys(args).filter((name) => !methods[method].includes(name.replace("p_", "")));
+      if (unknown.length) throw Error(method + " doesn’t take " + unknown.join(", "));
       const result = await rpc(n, method, ...methods[method].map((k) => args["p_" + k] ?? null));
       res.end(JSON.stringify(result ?? null));
       await deliver();
@@ -309,6 +320,7 @@ export async function database(before?: string) {
   });
   return {
     rpc,
+    trial,
     signals,
     canListen,
     functions,

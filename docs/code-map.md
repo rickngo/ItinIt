@@ -77,7 +77,7 @@ A large form or screen has one hook that holds its state, such as `useStayForm`.
 
 1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/saving/useTripSaves.ts), which asks any questions first.
 2. The change shows at once and joins a queue, [useSaveQueue](../components/planner/saving/useSaveQueue.ts).
-3. The app sends [only what changed](../lib/planning/changes.ts). [The API route](../app/api/trips/route.ts) passes it to the database, which checks access and the rules and writes only that. When others changed something it depends on, the route asks for the whole edit and [merges both](../lib/planning/merging.ts).
+3. The app sends [only what changed](../lib/planning/changes.ts). [The API route](../app/api/trips/saveTrip.ts) passes it to the database, which checks access and the rules and writes only that. When others changed something it depends on, the route asks for the whole edit and [merges both](../lib/planning/merging.ts).
 4. If the save fails, the change is taken back. A form returns, and a line or a drag offers Retry in a message.
 
 ## Styles
