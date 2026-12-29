@@ -11,14 +11,25 @@ import { PasteWindow } from "../../adding/paste/PasteWindow";
 import type { Planner } from "../usePlanner";
 import type { ShownWindow } from "./useAddWindows";
 
-export function PlannerAddWindow({ planner }: { planner: Planner }) {
-  const { shown } = planner.addWindows;
-  return shown && <OpenWindow key={shown.editor.initial.id} planner={planner} shown={shown} />;
+export function PlannerAddWindow({ view, changes, adding }: Pick<Planner, "view" | "changes" | "adding">) {
+  const { shown } = adding.addWindows;
+  return (
+    shown && (
+      <OpenWindow key={shown.editor.initial.id} view={view} changes={changes} adding={adding} shown={shown} />
+    )
+  );
 }
 
-function OpenWindow({ planner, shown }: { planner: Planner; shown: ShownWindow }) {
-  const { addBookings, adding, addingJourney, addingStay, addWindows, items, skipNight } = planner;
-  const { paste, setPaste } = planner;
+function OpenWindow({
+  view,
+  changes,
+  adding,
+  shown,
+}: Pick<Planner, "view" | "changes" | "adding"> & { shown: ShownWindow }) {
+  const { items } = view;
+  const { skipNight } = changes;
+  const { addBookings, addingJourney, addingStay, addWindows } = adding;
+  const { paste, setPaste } = adding;
   const { editor, spot } = shown;
   const { base, initial } = editor;
   const anchor = useAnchor("--add");
@@ -37,7 +48,7 @@ function OpenWindow({ planner, shown }: { planner: Planner; shown: ShownWindow }
       <PasteWindow
         {...window}
         trip={base}
-        person={planner.planningFor.id}
+        person={view.planningFor.id}
         paste={paste}
         setPaste={setPaste}
         from={transport ? "Add transport" : "Add stay"}
@@ -70,7 +81,7 @@ function OpenWindow({ planner, shown }: { planner: Planner; shown: ShownWindow }
           skipNight={(day) => void skipNight(day)}
         />
       ) : (
-        <AddHotelWindow {...window} adding={adding} initial={initial} />
+        <AddHotelWindow {...window} adding={adding.adding} initial={initial} />
       )}
     </>
   );

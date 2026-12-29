@@ -1,8 +1,9 @@
 import { FilePen } from "lucide-react";
 import type { Planner } from "../usePlanner";
 
-export function ResumeDraft({ planner }: { planner: Planner }) {
-  const { compact, draftLabel, paused, resumable, resume } = planner;
+export function ResumeDraft({ page, drafts }: Pick<Planner, "page" | "drafts">) {
+  const { compact } = page;
+  const { draftLabel, paused, resumable, resume } = drafts;
   if (compact && !resumable) return null;
   const label =
     paused.length > 1 ? paused.length + " unsaved drafts" : resumable && "Unsaved " + draftLabel(resumable);

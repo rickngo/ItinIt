@@ -31,8 +31,15 @@ function Swatch({ item, colors }: { item: Shown; colors: Palette }) {
   );
 }
 
-export function NextUp({ planner }: { planner: Planner }) {
-  const { agenda, colors, edit, overview, travelerId, trip } = planner;
+export function NextUp({
+  view,
+  page,
+  agenda,
+  openers,
+}: Pick<Planner, "view" | "page" | "agenda" | "openers">) {
+  const { colors, travelerId, trip } = view;
+  const { overview } = page;
+  const { edit } = openers;
   const [open, setOpen] = useState(false);
   const { now, follows } = agenda;
   if (!now || overview) return null;

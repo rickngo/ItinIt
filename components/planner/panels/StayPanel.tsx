@@ -18,16 +18,25 @@ import type { Planner } from "../usePlanner";
 import type { StayTarget } from "./useVisitPanels";
 
 export function StayPanel({
-  planner,
+  view,
+  panels,
+  saves,
+  changes,
+  notices,
+  library,
+  status,
   target,
   item,
-}: {
-  planner: Planner;
+}: Pick<Planner, "view" | "panels" | "saves" | "changes" | "notices" | "library" | "status"> & {
   target: StayTarget;
   item: StayItem;
 }) {
-  const { changeStay, colors, comparison, busy, edits, panels, removeVisit, report, travelerId, trip } =
-    planner;
+  const { colors, travelerId, trip } = view;
+  const { comparison } = panels;
+  const { busy } = saves;
+  const { changeStay, removeVisit } = changes;
+  const { report } = notices;
+  const { edits } = library;
   const { id } = item;
   const [hotel, openHotel] = useState(target.hotel);
   const [removing, setRemoving] = useState(false);
@@ -69,7 +78,9 @@ export function StayPanel({
   const name = details ? details.values.title.trim() || details.activity.name : "Choosing a hotel";
   return (
     <ItemPanel
-      planner={planner}
+      panels={panels}
+      saves={saves}
+      status={status}
       id={id}
       label={name}
       title={

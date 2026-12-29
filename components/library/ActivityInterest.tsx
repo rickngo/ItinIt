@@ -133,6 +133,7 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
     unsaved: state?.scope === scope && state.unsaved,
   };
 }
+export type Interest = ReturnType<typeof useActivityInterest>;
 
 function InterestHeart({ active, current = false }: { active: boolean; current?: boolean }) {
   return (
@@ -254,13 +255,11 @@ export function InterestGroup({
   activityId,
   name,
   disabled,
-  onToggle,
 }: {
-  interest: ReturnType<typeof useActivityInterest>;
+  interest: Interest;
   activityId: string;
   name?: string;
   disabled: boolean;
-  onToggle: () => void;
 }) {
   return (
     <div
@@ -273,7 +272,7 @@ export function InterestGroup({
         viewer={interest.viewer}
         name={name}
         disabled={disabled || interest.disabled}
-        onToggle={onToggle}
+        onToggle={() => void interest.toggle(activityId)}
       />
       {interest.error && <span role="alert">{interest.error}</span>}
     </div>

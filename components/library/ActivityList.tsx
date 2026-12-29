@@ -1,172 +1,115 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronRight, Columns3 } from "lucide-react";
-import type { Trip } from "@/lib/model";
-import type { Palette } from "../ui/marks/CategoryColors";
-import { ColumnGrip } from "./ColumnGrip";
-import { ListHeading } from "../ui/lists/ListHeading";
-import type { AnchoredWindow } from "../ui/hooks/useAnchoredWindow";
+import { type CSSProperties, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Check, ChevronRight } from "lucide-react";
+import type { AgendaItem, Trip } from "@/lib/model";
 import { AddWindow } from "../adding/AddWindow";
-import { useInView } from "../ui/hooks/useInView";
-import { usePreference } from "../ui/hooks/usePreference";
-import { useScoped } from "../ui/hooks/useScoped";
-import { useStored } from "../ui/hooks/useStored";
 import { selectionWithin } from "../selection/selection";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
-import { ListCount } from "../ui/lists/ListCount";
-import { GroupMenu, SortMenu } from "../ui/lists/ListMenus";
-import { ViewMenu } from "../ui/lists/ViewMenu";
+import type { Memory } from "../ui/hooks/memory";
+import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
+import { useInView } from "../ui/hooks/useInView";
+import { ListHeading } from "../ui/lists/ListHeading";
+import type { Palette } from "../ui/marks/CategoryColors";
 import type { ActivityActions } from "./activityActions";
-import {
-  type ActivityGroup,
-  activityGroups,
-  type ActivityRow,
-  type ActivityView,
-  type Column,
-  columns,
-  columnSettings,
-  compare,
-  compareColumn,
-  facets,
-  groupFields,
-  hasMultipleRegions,
-  initialColumns,
-  matches,
-  sortChoices,
-} from "./activityRows";
-import { SavedRow, type InlineEdit } from "./SavedRow";
+import { activityFacets } from "./activityFilters";
+import type { Interest } from "./ActivityInterest";
+import { type ActivityRow, activityRows, type Column } from "./activityRows";
+import { ActivityToolbar } from "./ActivityToolbar";
+import { ColumnGrip } from "./ColumnGrip";
+import { type LibraryMemory, type LibraryView, useLibraryView } from "./libraryMemory";
 import { useTopAfter } from "./listEffects";
+import { type InlineEdit, SavedRow } from "./SavedRow";
+import { type ActivityColumns, useActivityColumns } from "./useActivityColumns";
+import { useActivityGroups } from "./useActivityGroups";
 
-const sizes = {
-  name: "minmax(165px,1.7fr)",
-  region: "minmax(103px,1fr)",
-  category: "minmax(110px,1fr)",
-  duration: "var(--duration-width, 98px)",
-  interest: "var(--interest-width, 108px)",
-  status: "minmax(140px,1.1fr)",
-};
+function Heading({
+  column,
+  columns,
+  library: { activities, remember, sortOrder },
+}: {
+  column: Column;
+  columns: ActivityColumns;
+  library: LibraryView;
+}) {
+  const label = columns.headers[column];
+  const sorted = (activities.sort ?? "name") === column;
+  const Arrow = sortOrder === "za" ? ArrowDown : ArrowUp;
+  return (
+    <>
+      <button
+        aria-label={"Sort by " + label}
+        onClick={() =>
+          remember({
+            sortOrder: sorted && sortOrder === "az" ? "za" : "az",
+            activities: { ...activities, sort: column },
+          })
+        }
+      >
+        {label}
+        {sorted && <Arrow size={14} data-hint={sortOrder === "za" ? "Descending" : "Ascending"} />}
+      </button>
+      <ColumnGrip label={label} resize={(width) => columns.resize(column, width)} />
+    </>
+  );
+}
 
-const nothing = new Set<string>();
-
-export default function ActivityList({
+export function ActivityList({
   trip,
-  rows,
+  items,
   actions,
-  query,
-  settings,
-  view,
-  descending,
-  sort,
+  memory,
   colors,
-  viewer,
-  toggle,
-  interestDisabled,
+  interest,
   disabled,
   recent,
   dismissRecent,
-  create,
-  search,
-  layout,
-  filters,
 }: {
   trip: Trip;
-  rows: ActivityRow[];
+  items: AgendaItem[];
   actions: ActivityActions;
-  query: string;
-  settings: ActivityView;
-  view: "cards" | "list";
-  descending: boolean;
-  sort: (key: Column, descending?: boolean) => void;
+  memory: Memory<LibraryMemory>;
   colors: Palette;
-  viewer: string;
-  toggle: (id: string) => void;
-  interestDisabled: boolean;
+  interest: Interest;
   disabled: boolean;
   recent: string[];
   dismissRecent: () => void;
-  create: AnchoredWindow;
-  search: ReactNode;
-  layout: ReactNode;
-  filters: ReactNode;
 }) {
+  const create = useAnchoredWindow("--new");
+  const library = useLibraryView(memory, trip.id, "activity");
+  const { activities, query, remember, view } = library;
+  const { viewer } = interest;
+  const rows = activityRows(trip, items, interest.byActivity);
+  const groups = useActivityGroups(rows, library, recent, viewer);
+  const { bulkIds, collapsed, field, fold, matching, order, pinned } = groups;
+  const columns = useActivityColumns(viewer, field);
   const [editing, setEditing] = useState<InlineEdit>();
   const scroller = useRef<HTMLDivElement>(null);
-  const { edits, selected } = actions;
-  useInView(() => scroller.current?.querySelector<HTMLElement>('[data-selected="true"]'), selected, view);
-  const { sort: order = "name" } = settings;
-  const columnView = usePreference("itinit.columns.activities." + viewer, columnSettings, initialColumns);
-  const { widths, hidden } = columnView.value;
-  const preference = "itinit.group.activities." + viewer;
-  const stored = useStored(preference);
-  const preferred: ActivityGroup = groupFields.find((field) => field === stored.value) ?? "";
-  const keys = Object.keys(columns) as Column[];
-  const visible = keys.filter((k) => !hidden.includes(k));
-  const shown = rows.filter((r) => matches(r, query, settings.filters));
-  const matching = new Set(shown.map((r) => r.a.id));
-  const pinned = recent.flatMap((id) => rows.filter((row) => row.a.id === id));
-  const rest = shown.filter((r) => !recent.includes(r.a.id));
-  const canGroupRegions = hasMultipleRegions(rows);
-  const group = preferred === "region" && !canGroupRegions ? "" : preferred;
-  const field = group === "region" && !hasMultipleRegions(rest) ? "" : group;
-  function sortValue(row: ActivityRow) {
-    if (order === "region" && field === "region") return row.subRegion;
-    if (order === "category" && field === "category") return row.a.subcategory ?? "";
-    return row[order];
-  }
-  rest.sort((a, b) => compareColumn(sortValue(a), sortValue(b), descending) || compare(a.name, b.name));
-  const groups = activityGroups(rest, field);
-  const [folded, setFolded] = useState(new Set<string>());
-  const [searchFolded, setSearchFolded] = useScoped(JSON.stringify([query, settings.filters]), nothing);
-  const searching = !!query.trim() || Object.values(settings.filters ?? {}).some((v) => v.length);
-  useTopAfter(scroller, query, settings.filters, recent[0]);
-  const collapsed = searching ? searchFolded : folded;
-  function fold(keys: string[], close: boolean) {
-    const next = new Set(collapsed);
-    for (const key of keys) {
-      if (close) next.add(key);
-      else next.delete(key);
-    }
-    (searching ? setSearchFolded : setFolded)(next);
-  }
-  const foldAll = (close: boolean) =>
-    fold(
-      groups.map((g) => g.key),
-      close,
-    );
-  const headers = {
-    ...columns,
-    region: field === "region" ? "Subregion" : field === "subRegion" ? "Region" : "Location",
-    category: field === "category" ? "Subcategory" : "Category",
-  };
-  const orderIds = [...pinned, ...groups.flatMap((g) => (collapsed.has(g.key) ? [] : g.items))].map(
-    (row) => row.a.id,
+  useInView(
+    () => scroller.current?.querySelector<HTMLElement>('[data-selected="true"]'),
+    actions.selected,
+    view,
   );
-  const bulkIds = orderIds.filter((id) => matching.has(id));
-  const selection = selectionWithin(actions.group, orderIds);
-  const tracks = visible.map((k) => (widths[k] ? widths[k] + "px" : sizes[k])).join(" ") + " 44px";
-  function resize(key: Column, value: number) {
-    columnView.save({
-      hidden,
-      widths: { ...widths, [key]: Math.max(key === "name" ? 160 : 98, Math.min(value, 580)) },
-    });
-  }
-  const shared = {
-    trip,
-    actions: { ...actions, group: selection },
-    colors,
-    viewer,
-    toggle,
-    interestDisabled,
-    disabled,
-    visible,
-    groupedBy: field,
-    matching,
-    bulkIds,
-    editing,
-    setEditing,
-    scroller,
-  };
+  useTopAfter(scroller, query, activities.filters, recent[0]);
+  const selection = selectionWithin(actions.group, order);
+  const line = (row: ActivityRow) => (
+    <SavedRow
+      key={row.a.id}
+      row={row}
+      trip={trip}
+      actions={{ ...actions, group: selection }}
+      colors={colors}
+      interest={interest}
+      disabled={disabled}
+      visible={columns.visible}
+      groupedBy={field}
+      matching={matching}
+      bulkIds={bulkIds}
+      editing={editing}
+      setEditing={setEditing}
+      scroller={scroller}
+    />
+  );
   return (
     <section className="ideas full activity-library activity-collection">
       <div className="activity-controls">
@@ -176,79 +119,32 @@ export default function ActivityList({
           disabled={disabled || selection.active}
           create={create}
         >
-          <SelectionBar selection={selection} order={bulkIds} disabled={disabled || !!edits.drafts.length} />
+          <SelectionBar
+            selection={selection}
+            order={bulkIds}
+            disabled={disabled || !!actions.edits.drafts.length}
+          />
         </ListHeading>
         {create.open && <AddWindow anchor={create.anchor} onClose={create.close} />}
-        <div className="activity-toolbar">
-          {search}
-          {filters}
-          <GroupMenu
-            choices={groupFields
-              .filter((k) => k !== "region" || canGroupRegions)
-              .map((k) => ({ value: k, label: facets[k] }))}
-            value={group}
-            choose={stored.save}
-            folding={!!field}
-            expand={() => foldAll(false)}
-            collapse={() => foldAll(true)}
-          />
-          <SortMenu choices={sortChoices(headers)} value={order} descending={descending} change={sort} />
-          <div className="tools view-tools">
-            <ListCount shown={shown.length} total={rows.length} one="activity" many="activities" />
-            <ViewMenu label="Columns" icon={<Columns3 size={16} />} className="tool columns-toggle">
-              {view === "list" && (
-                <span className="compact-columns-note">Widen the list to see every column.</span>
-              )}
-              {keys.slice(1).map((k) => (
-                <label key={k}>
-                  <input
-                    type="checkbox"
-                    checked={!hidden.includes(k)}
-                    onChange={() =>
-                      columnView.save({
-                        widths,
-                        hidden: hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k],
-                      })
-                    }
-                  />
-                  {headers[k]}
-                </label>
-              ))}
-              <button type="button" className="activity-link" onClick={() => columnView.save(initialColumns)}>
-                Reset columns
-              </button>
-            </ViewMenu>
-            {layout}
-          </div>
-          {(stored.failed || columnView.error) && (
-            <div className="filter-chips" role="alert">
-              Couldn’t save {stored.failed ? "grouping" : "columns"} on this device.
-              <button
-                className="activity-link"
-                onClick={() => (stored.failed ? stored.save(preferred) : columnView.save(columnView.value))}
-              >
-                Retry
-              </button>
-            </div>
-          )}
-        </div>
+        <ActivityToolbar
+          library={library}
+          groups={groups}
+          columns={columns}
+          filters={activityFacets({
+            rows,
+            viewer,
+            filters: activities.filters ?? {},
+            update: (filters) => remember({ activities: { ...activities, filters } }),
+          })}
+        />
       </div>
       <div className={"activity-scroll " + view} ref={scroller}>
-        <div className="activity-table" style={{ "--columns": tracks } as CSSProperties}>
+        <div className="activity-table" style={{ "--columns": columns.tracks } as CSSProperties}>
           <div className="activity-head">
-            {visible.map((k) => (
+            {columns.visible.map((k) => (
               <div key={k} className={"head-" + k}>
                 {k === "name" && <SelectButton selection={selection} disabled={disabled} />}
-                <button aria-label={"Sort by " + headers[k]} onClick={() => sort(k)}>
-                  {headers[k]}
-                  {order === k &&
-                    (descending ? (
-                      <ArrowDown size={14} data-hint="Descending" />
-                    ) : (
-                      <ArrowUp size={14} data-hint="Ascending" />
-                    ))}
-                </button>
-                <ColumnGrip label={headers[k]} resize={(width) => resize(k, width)} />
+                <Heading column={k} columns={columns} library={library} />
               </div>
             ))}
           </div>
@@ -261,29 +157,27 @@ export default function ActivityList({
                   Dismiss
                 </button>
               </div>
-              {pinned.map((row) => (
-                <SavedRow key={row.a.id} row={row} {...shared} />
-              ))}
-              {!!rest.length && (
-                <h3>{shown.length === rows.length ? "Other activities" : "Matching activities"}</h3>
+              {pinned.map(line)}
+              {!!groups.groups.length && (
+                <h3>{groups.shown === rows.length ? "Other activities" : "Matching activities"}</h3>
               )}
             </>
           )}
-          {groups.map(({ key, label, items }) => {
-            const closed = collapsed.has(key);
+          {groups.groups.map((group) => {
+            const closed = collapsed.has(group.key);
             return [
               field && (
-                <h3 className="activity-group" key={key}>
-                  <button aria-expanded={!closed} onClick={() => fold([key], !closed)}>
+                <h3 className="activity-group" key={group.key}>
+                  <button aria-expanded={!closed} onClick={() => fold([group.key], !closed)}>
                     <ChevronRight size={16} aria-hidden="true" />
-                    {label || "Unassigned"} <span>{items.length}</span>
+                    {group.label || "Unassigned"} <span>{group.items.length}</span>
                   </button>
                 </h3>
               ),
-              !closed && items.map((row) => <SavedRow key={row.a.id} row={row} {...shared} />),
+              !closed && group.items.map(line),
             ];
           })}
-          {!shown.length && !pinned.length && (
+          {!groups.shown && !pinned.length && (
             <p>{rows.length ? "No matching activities." : "Add a name to save your first activity."}</p>
           )}
         </div>

@@ -8,46 +8,33 @@ import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { startDraftDrag } from "../agenda/agendaDrag";
 import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
 import { Part } from "../ui/windows/Part";
-import { PlannerLibrary } from "./PlannerLibrary";
+import { PlanningSidebar } from "./PlanningSidebar";
 import { ProfileSwitch } from "./header/ProfileSwitch";
 import { openDay } from "./panels/useVisitPanels";
 import type { Planner } from "./usePlanner";
 
-export function AgendaView({ planner }: { planner: Planner }) {
-  const {
-    addStay,
-    addQuick,
-    agenda,
-    busy,
-    colors,
-    compact,
-    edit,
-    edits,
-    group,
-    identity,
-    interest,
-    jump,
-    move,
-    addJourney,
-    openJourney,
-    ownEdit,
-    overview,
-    panel,
-    panels,
-    placed,
-    resize,
-    resizePlans,
-    movePlans,
-    reveal,
-    review,
-    show,
-    sideOpen,
-    tab,
-    travelerId,
-    trip,
-    workingDay,
-    workspace,
-  } = planner;
+export function AgendaView({
+  view,
+  page,
+  agenda,
+  group,
+  panels,
+  openers,
+  saves,
+  changes,
+  library,
+  interest,
+}: Pick<
+  Planner,
+  "view" | "page" | "agenda" | "group" | "panels" | "openers" | "saves" | "changes" | "library" | "interest"
+>) {
+  const { colors, identity, travelerId, trip } = view;
+  const { compact, jump, overview, reveal, review, tab, workingDay, workspace } = page;
+  const { panel, placed, sideOpen } = panels;
+  const { addStay, edit, addJourney, openJourney, show } = openers;
+  const { busy, ownEdit } = saves;
+  const { addQuick, move, resize, resizePlans, movePlans } = changes;
+  const { edits } = library;
   const days = tripDays(trip);
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
@@ -103,7 +90,7 @@ export function AgendaView({ planner }: { planner: Planner }) {
                 {group.active ? (
                   <SelectionBar selection={group} disabled={busy || !!edits.drafts.length} />
                 ) : (
-                  <ProfileSwitch planner={planner} />
+                  <ProfileSwitch view={view} page={page} agenda={agenda} />
                 )}
               </div>
             )}
@@ -124,9 +111,15 @@ export function AgendaView({ planner }: { planner: Planner }) {
           >
             {tab === "agenda" && workspace.open && (
               <Part key={trip.id + workspace.section} name="This list">
-                <PlannerLibrary
-                  planner={planner}
-                  section={workspace.section === "all" ? "activity" : workspace.section}
+                <PlanningSidebar
+                  view={view}
+                  page={page}
+                  panels={panels}
+                  openers={openers}
+                  saves={saves}
+                  changes={changes}
+                  library={library}
+                  interest={interest}
                 />
               </Part>
             )}

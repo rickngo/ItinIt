@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 import { CalendarPlus, ChevronRight, GripVertical } from "lucide-react";
-import type { ActivityInterest } from "@/lib/cloud";
 import { areaLabel, formatDate, type HotelStay, type SavedActivity, stayStatus } from "@/lib/model";
 import { useSidebarDrag } from "../agenda/dragging/useSidebarDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { iconLabel } from "../ui/items";
 import type { ActivityActions } from "./activityActions";
-import { InterestButton } from "./ActivityInterest";
-import type { LibrarySection } from "./Library";
+import { type Interest, InterestButton } from "./ActivityInterest";
 
 export type LibraryRow = {
   a: SavedActivity;
@@ -28,37 +26,23 @@ export function SidebarRow({
   scheduled,
   occurrence,
   actions,
-  section,
-  full,
-  view,
   colors,
   disabled,
-  viewer,
-  interestByActivity,
-  interestDisabled,
-  onToggleInterest,
+  interest,
   onEdit,
 }: LibraryRow & {
   occurrence?: Occurrence;
   actions: ActivityActions;
-  section: Exclude<LibrarySection, "transport">;
-  full?: boolean;
-  view: "list" | "cards";
   colors: Palette;
   disabled: boolean;
-  viewer: string;
-  interestByActivity: Map<string, ActivityInterest[]>;
-  interestDisabled: boolean;
-  onToggleInterest: (id: string) => void;
+  interest: Interest;
   onEdit: (id: string) => void;
 }) {
   const sidebarDrag = useSidebarDrag("activity");
   const [pressed, setPressed] = useState(false);
-  const groupActivities = section === "activity";
-  const canLike = a.kind !== "hotel";
   const category = iconLabel(a.kind, a.subcategory);
-  const people = interestByActivity.get(a.id) ?? [];
-  const showInterest = canLike && (full || !!people.length || pressed);
+  const people = interest.byActivity.get(a.id) ?? [];
+  const showInterest = a.kind !== "hotel" && (!!people.length || pressed);
   const stay = stays[0];
   const detail = occurrence
     ? formatDate(occurrence.day, { weekday: "short", month: "short", day: "numeric" })
@@ -67,7 +51,6 @@ export function SidebarRow({
         " · " +
         (!stay.primaryActivityId ? "Option" : stay.primaryActivityId === a.id ? stayStatus(stay) : "Backup")
       : areaLabel(regionName, a.subRegion);
-  const line = !full ? detail : areaLabel(regionName, a.subRegion);
   const repeat = a.kind !== "hotel" && (occurrence || scheduled);
   const scheduleLabel =
     (a.kind === "hotel" ? "Add stay at " : repeat ? "Add another visit to " : "Schedule ") + a.name;
@@ -77,14 +60,12 @@ export function SidebarRow({
       aria-label={occurrence ? "Edit " + a.name + " · " + detail : undefined}
       onClick={() => {
         if (occurrence) onEdit(occurrence.id);
-        else if (!full) actions.details(a.id);
-        else if (groupActivities) actions.schedule(a);
-        else onEdit(a.id);
+        else actions.details(a.id);
       }}
       disabled={disabled}
       {...sidebarDrag(a.id, !disabled && !occurrence)}
     >
-      {!full && !occurrence && (
+      {!occurrence && (
         <GripVertical
           className="library-grip"
           size={14}
@@ -102,19 +83,11 @@ export function SidebarRow({
       </span>
       <span className="library-name">
         <strong>{a.name}</strong>
-        {line && <small className="compact-meta">{line}</small>}
+        {detail && <small className="compact-meta">{detail}</small>}
       </span>
       {occurrence && <ChevronRight size={16} aria-hidden="true" />}
-      {full && groupActivities && view === "list" && (
-        <>
-          <span className="column-region">{regionName || "—"}</span>
-          <span className="column-subregion">{a.subRegion || "—"}</span>
-          <span className="column-category">{category}</span>
-        </>
-      )}
     </button>
   );
-  if (full && !showInterest) return editButton;
   return (
     <div className="library-entry" data-activity={a.id} data-occurrence={occurrence?.id}>
       <div
@@ -129,27 +102,25 @@ export function SidebarRow({
         {showInterest && !occurrence && (
           <InterestButton
             people={people}
-            viewer={viewer}
+            viewer={interest.viewer}
             name={a.name}
-            disabled={interestDisabled}
+            disabled={disabled || interest.disabled}
             onToggle={() => {
               setPressed(true);
-              onToggleInterest(a.id);
+              void interest.toggle(a.id);
             }}
           />
         )}
-        {!full && (
-          <button
-            className="icon library-schedule"
-            aria-label={scheduleLabel}
-            aria-description={detail || undefined}
-            data-hint={repeat ? "Add another visit" : a.kind === "hotel" ? "Add stay" : "Schedule"}
-            disabled={disabled}
-            onClick={() => actions.schedule(a)}
-          >
-            <CalendarPlus size={18} aria-hidden="true" />
-          </button>
-        )}
+        <button
+          className="icon library-schedule"
+          aria-label={scheduleLabel}
+          aria-description={detail || undefined}
+          data-hint={repeat ? "Add another visit" : a.kind === "hotel" ? "Add stay" : "Schedule"}
+          disabled={disabled}
+          onClick={() => actions.schedule(a)}
+        >
+          <CalendarPlus size={18} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

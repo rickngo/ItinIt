@@ -3,15 +3,16 @@ import { flushSync } from "react-dom";
 import { Redo2, Undo2 } from "lucide-react";
 import { CloudConflictError } from "@/lib/cloud";
 import { EditConflict, type PersonalEdit, reverseEdit } from "@/lib/planning";
-import type { Trip } from "@/lib/model";
+import type { SavedActivity, Trip } from "@/lib/model";
 import { Dialog } from "../../ui/windows/Dialog";
 import { ConfirmChange, Impact, type Review } from "../../selection/ConfirmChange";
 import { saveError } from "../../ui/saveError";
 import { changeReview } from "../../selection/changeReview";
 import { useScoped } from "../../ui/hooks/useScoped";
 import { focusIsLost } from "../pageFocus";
-import type { Planner } from "../usePlanner";
+import type { useVisitPanels } from "../panels/useVisitPanels";
 import { EarlierEditError } from "./useSaveQueue";
+import type { TripSaves } from "./useTripSaves";
 import { dialogInFront } from "../../ui/windows/openWindows";
 import { useListener } from "../../ui/hooks/useListener";
 
@@ -52,35 +53,37 @@ export function usePersonalHistory(key: string) {
   return { history, record, finish, snapshot };
 }
 
+/** What Undo and Redo can take back on this trip, and a step that waits for an answer. */
+export function useRecall(historyKey: string) {
+  const history = usePersonalHistory(historyKey);
+  const decision = useScoped<Decision | undefined>(historyKey, undefined);
+  return { historyKey, history, decision };
+}
+
 export type Decision = { base: Trip; direction: Direction; next: Trip; review: Review; error?: string };
-export function useRecovery(planner: Planner) {
-  const {
-    agenda,
-    asking,
-    busy,
-    editingColors,
-    edits,
-    group,
+export function useRecovery({
+  disabled,
+  labels,
+  panels,
+  persist,
+  recall: {
     history: { history, finish },
     historyKey,
-    labels,
-    overlay,
-    panels,
-    persist,
-    selected,
-    recoveryDecision: [decision, show],
-    setResult,
-    trip,
-  } = planner;
-  const disabled =
-    busy ||
-    !!edits.drafts.length ||
-    !!panels.active?.dirty ||
-    group.active ||
-    !!overlay ||
-    !!asking ||
-    editingColors ||
-    agenda.review;
+    decision: [decision, show],
+  },
+  selected,
+  setResult,
+  trip,
+}: {
+  disabled: boolean;
+  labels: Map<string, string>;
+  panels: ReturnType<typeof useVisitPanels>;
+  persist: TripSaves["persist"];
+  recall: ReturnType<typeof useRecall>;
+  selected?: SavedActivity;
+  setResult: (text: string) => void;
+  trip: Trip;
+}) {
   const [conflict, block] = useScoped<Direction | undefined>(historyKey, undefined);
   async function save(next: Trip, notice: string, base: Trip, afterShown: () => void) {
     await persist(next, false, base, {

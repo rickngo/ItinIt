@@ -11,7 +11,7 @@ import { iconLabel } from "../ui/items";
 import type { ActivityActions } from "./activityActions";
 import { ActivityField } from "./ActivityFields";
 import { areaPrompts, missingArea } from "./areaPrompt";
-import { InterestButton } from "./ActivityInterest";
+import { type Interest, InterestButton } from "./ActivityInterest";
 import {
   type ActivityGroup,
   type ActivityRow,
@@ -31,9 +31,7 @@ export function SavedRow({
   trip,
   actions,
   colors,
-  viewer,
-  toggle,
-  interestDisabled,
+  interest,
   disabled,
   visible,
   groupedBy,
@@ -47,9 +45,7 @@ export function SavedRow({
   trip: Trip;
   actions: ActivityActions;
   colors: Palette;
-  viewer: string;
-  toggle: (id: string) => void;
-  interestDisabled: boolean;
+  interest: Interest;
   disabled: boolean;
   visible: Column[];
   groupedBy: ActivityGroup;
@@ -193,10 +189,10 @@ export function SavedRow({
     interest: (
       <InterestButton
         people={people}
-        viewer={viewer}
+        viewer={interest.viewer}
         name={a.name}
-        disabled={interestDisabled}
-        onToggle={() => toggle(a.id)}
+        disabled={disabled || interest.disabled}
+        onToggle={() => void interest.toggle(a.id)}
       />
     ),
     status: (

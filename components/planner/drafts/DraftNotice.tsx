@@ -2,8 +2,8 @@
 
 import type { Planner } from "../usePlanner";
 
-export function DraftNotice({ planner }: { planner: Planner }) {
-  const { draftLabel, otherDraft, paused, resume, setResumeId } = planner;
+export function DraftNotice({ drafts }: Pick<Planner, "drafts">) {
+  const { draftLabel, otherDraft, paused, resume, setResumeId } = drafts;
   return (
     otherDraft && (
       <div className="draft-notice paused-drafts">

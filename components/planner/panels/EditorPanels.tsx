@@ -1,32 +1,45 @@
 "use client";
 
 import { DraftNotice } from "../drafts/DraftNotice";
+import { PausedDrafts } from "../drafts/PausedDrafts";
+import type { Planner } from "../usePlanner";
 import { NewJourneyPanel } from "./NewJourneyPanel";
 import { NewSavedPanel } from "./NewSavedPanel";
 import { NewStayPanel } from "./NewStayPanel";
 import { NewVisitPanel } from "./NewVisitPanel";
-import { PausedDrafts } from "../drafts/PausedDrafts";
-import type { Planner } from "../usePlanner";
+import type { VisitEditor } from "./useVisitPanels";
 
-export function EditorPanels({ planner }: { planner: Planner }) {
-  const { panels } = planner;
-  return panels.sessions.map((editor) => {
-    const { initial, base } = editor;
-    const Panel =
-      initial.category === "transport"
-        ? NewJourneyPanel
-        : !initial.date
-          ? NewSavedPanel
-          : initial.category === "hotel"
-            ? NewStayPanel
-            : NewVisitPanel;
-    return (
-      <PausedDrafts.Provider
-        key={base.id + "/" + initial.id + "/" + editor.serial}
-        value={editor === panels.active ? <DraftNotice planner={planner} /> : null}
-      >
-        <Panel planner={planner} editor={editor} />
-      </PausedDrafts.Provider>
-    );
-  });
+type Props = Pick<
+  Planner,
+  "view" | "panels" | "openers" | "saves" | "changes" | "library" | "interest" | "drafts"
+>;
+
+function EditorPanel({
+  view,
+  panels,
+  openers,
+  saves,
+  changes,
+  library,
+  interest,
+  editor,
+}: Omit<Props, "drafts"> & { editor: VisitEditor }) {
+  const { category, date } = editor.initial;
+  const shared = { view, panels, saves, changes, editor };
+  if (category === "transport") return <NewJourneyPanel {...shared} />;
+  if (!date) return <NewSavedPanel {...shared} library={library} />;
+  if (category === "hotel") return <NewStayPanel {...shared} library={library} />;
+  return <NewVisitPanel {...shared} library={library} openers={openers} interest={interest} />;
+}
+
+export function EditorPanels({ drafts, ...shared }: Props) {
+  const { active, sessions } = shared.panels;
+  return sessions.map((editor) => (
+    <PausedDrafts.Provider
+      key={editor.base.id + "/" + editor.initial.id + "/" + editor.serial}
+      value={editor === active ? <DraftNotice drafts={drafts} /> : null}
+    >
+      <EditorPanel {...shared} editor={editor} />
+    </PausedDrafts.Provider>
+  ));
 }

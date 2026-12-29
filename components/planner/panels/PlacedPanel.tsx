@@ -17,30 +17,31 @@ import type { Planner } from "../usePlanner";
 import type { PlacedTarget } from "./useVisitPanels";
 
 export function PlacedPanel({
-  planner,
+  view,
+  panels,
+  openers,
+  saves,
+  changes,
+  notices,
+  library,
+  interest,
+  status,
   target,
   placed,
-}: {
-  planner: Planner;
+}: Pick<
+  Planner,
+  "view" | "panels" | "openers" | "saves" | "changes" | "notices" | "library" | "interest" | "status"
+> & {
   target: PlacedTarget;
   placed: PlacedActivity;
 }) {
-  const {
-    changeVisit,
-    colors,
-    busy,
-    edit,
-    edits,
-    keepQuick,
-    labels,
-    panels,
-    removeVisit,
-    renderInterest,
-    report,
-    show,
-    travelerId,
-    trip,
-  } = planner;
+  const { colors, labels, travelerId, trip } = view;
+  const { edit, show } = openers;
+  const { busy } = saves;
+  const { changeVisit, keepQuick, removeVisit } = changes;
+  const { report } = notices;
+  const { edits } = library;
+  const { renderInterest } = interest;
   const { id } = placed;
   const window = useOpenWindow<VisitWindowName>(target.open, panels.settled);
   const [removing, setRemoving] = useState(false);
@@ -71,7 +72,9 @@ export function PlacedPanel({
   }
   return (
     <ItemPanel
-      planner={planner}
+      panels={panels}
+      saves={saves}
+      status={status}
       id={id}
       label={title}
       title={

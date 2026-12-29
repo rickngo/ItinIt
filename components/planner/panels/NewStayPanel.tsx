@@ -15,17 +15,28 @@ import type { StayWindowName } from "../../stays/stayPlan";
 import { useNewStay } from "../../stays/useNewStay";
 import { DetailAction, useOpenWindow } from "../../ui/windows/DetailLine";
 import { SuggestField } from "../../ui/fields/SuggestField";
-import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
+import type { Planner } from "../usePlanner";
+import type { VisitEditor } from "./useVisitPanels";
+import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";
 
-export function NewStayPanel(props: DraftPanelProps) {
-  const { planner, editor } = props;
-  const { colors, comparison, edits, labels, panels, saveNewStay, saveNights, travelerId } = planner;
+export function NewStayPanel({
+  view,
+  panels,
+  saves,
+  changes,
+  library,
+  editor,
+}: Pick<Planner, "view" | "panels" | "saves" | "changes" | "library"> & { editor: VisitEditor }) {
+  const { colors, labels, travelerId } = view;
+  const { comparison } = panels;
+  const { saveNewStay, saveNights } = changes;
+  const { edits } = library;
   const { base, initial } = editor;
   const day = initial.date!;
   const [fromSaved] = useState(!!initial.activityId);
   const [hotel, openHotel] = useState<string>();
   const window = useOpenWindow<StayWindowName>(editor.stay?.open);
-  const form = useDraftSave(planner, editor, "stay", window.name);
+  const form = useDraftSave({ panels, saves }, editor, "stay", window.name);
   const draft = useNewStay(editor, () => {
     form.clearError();
     panels.touch(editor);
@@ -60,7 +71,8 @@ export function NewStayPanel(props: DraftPanelProps) {
   }
   return (
     <DraftPanel
-      {...props}
+      panels={panels}
+      editor={editor}
       label={"Add " + ((!several && draft.name?.trim()) || "stay")}
       title={
         several || fromSaved ? (

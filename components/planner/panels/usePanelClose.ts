@@ -1,26 +1,42 @@
+import type { ActivityEdits } from "../../library/useActivityEdits";
 import { useEscape } from "../../ui/hooks/useListener";
-import type { Planner } from "../usePlanner";
-import type { VisitEditor } from "./useVisitPanels";
+import type { PlannerTab } from "../usePage";
+import type { usePanelFocus } from "./usePanelFocus";
+import type { useVisitPanels, VisitEditor } from "./useVisitPanels";
 
-export function cancelDraft({ edits, panelFocus, panels }: Planner, editor: VisitEditor) {
-  const { activityId } = editor.initial;
-  panels.discard(editor);
-  panelFocus.leave(editor, activityId && edits.find(activityId)?.id);
-}
-
-export function closePanel(planner: Planner) {
-  const { busy, panel, panelFocus, panels, setResumeId, tab } = planner;
-  const editor = panels.active;
-  if (busy) return;
-  if (editor && !editor.dirty) return cancelDraft(planner, editor);
-  panels.switchTo();
-  if (editor) {
-    setResumeId(editor.initial.id);
-    panelFocus.focusNext("resume");
-  } else if (panel?.kind === "stay" && tab === "hotel") panelFocus.leaveStay();
-  else if (panel?.kind === "journey" && tab === "transport") panelFocus.focusNext({ journey: panel.id });
-}
-
-export function usePanelEscape(planner: Planner) {
-  useEscape(() => closePanel(planner), planner.sideOpen && !planner.group.active, "window");
+export function usePanelClose({
+  panels,
+  panelFocus,
+  edits,
+  tab,
+  busy,
+  escape,
+  paused,
+}: {
+  panels: ReturnType<typeof useVisitPanels>;
+  panelFocus: ReturnType<typeof usePanelFocus>;
+  edits: ActivityEdits;
+  tab: PlannerTab;
+  busy: boolean;
+  escape: boolean;
+  paused: (id: string) => void;
+}) {
+  const { active, panel } = panels;
+  function cancel(editor: VisitEditor) {
+    const { activityId } = editor.initial;
+    panels.discard(editor);
+    panelFocus.leave(editor, activityId && edits.find(activityId)?.id);
+  }
+  function close() {
+    if (busy) return;
+    if (active && !active.dirty) return cancel(active);
+    panels.switchTo();
+    if (active) {
+      paused(active.initial.id);
+      panelFocus.focusNext("resume");
+    } else if (panel?.kind === "stay" && tab === "hotel") panelFocus.leaveStay();
+    else if (panel?.kind === "journey" && tab === "transport") panelFocus.focusNext({ journey: panel.id });
+  }
+  useEscape(close, escape, "window");
+  return { cancel, close };
 }

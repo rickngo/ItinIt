@@ -7,35 +7,45 @@ import { chooseCompany } from "../dialogs/overlay";
 import type { RecoveryState } from "../saving/Recovery";
 import type { Planner } from "../usePlanner";
 
-export function TripMessages({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
-  const {
-    agenda,
-    busy,
-    changeTraveler,
-    choiceDeferred,
-    cloudTrip,
-    compact,
-    damaged,
-    dismiss,
-    edits,
-    error,
-    gone,
-    interest,
-    navigate,
-    online,
-    overlay,
-    panels,
-    placed,
-    persist,
-    result,
-    selected,
-    setNotice,
-    show,
-    tab,
-    trip,
-    undoable,
-    unsaved,
-  } = planner;
+export function TripMessages({
+  view,
+  page,
+  agenda,
+  panels,
+  openers,
+  dialogs,
+  saves,
+  travelers,
+  notices,
+  library,
+  interest,
+  work,
+  recovery,
+}: Pick<
+  Planner,
+  | "view"
+  | "page"
+  | "agenda"
+  | "panels"
+  | "openers"
+  | "dialogs"
+  | "saves"
+  | "travelers"
+  | "notices"
+  | "library"
+  | "interest"
+  | "work"
+> & { recovery: RecoveryState }) {
+  const { cloudTrip, trip } = view;
+  const { compact, navigate, tab } = page;
+  const { placed, selected } = panels;
+  const { show } = openers;
+  const { overlay } = dialogs;
+  const { busy, online, persist } = saves;
+  const { changeTraveler, choiceDeferred } = travelers;
+  const { dismiss, error, result, setNotice, undoable } = notices;
+  const { edits } = library;
+  const { damaged, gone, unsaved } = work;
   const failed = edits.drafts.find((d) => d.error);
   return (
     <div className="workspace-messages">

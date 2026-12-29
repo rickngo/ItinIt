@@ -16,16 +16,27 @@ import type { Planner } from "../usePlanner";
 import type { JourneyTarget } from "./useVisitPanels";
 
 export function JourneyPanel({
-  planner,
+  view,
+  page,
+  panels,
+  saves,
+  changes,
+  notices,
+  status,
   target,
   journey,
-}: {
-  planner: Planner;
+}: Pick<Planner, "view" | "page" | "panels" | "saves" | "changes" | "notices" | "status"> & {
   target: JourneyTarget;
   journey: Journey;
 }) {
-  const { changeJourney, colors, busy, keepMode, panelFocus, panels, planningFor } = planner;
-  const { removeJourney, report, tab, travelerId, trip } = planner;
+  const { colors, planningFor } = view;
+  const { panelFocus } = panels;
+  const { busy } = saves;
+  const { changeJourney, keepMode } = changes;
+  const { travelerId, trip } = view;
+  const { tab } = page;
+  const { removeJourney } = changes;
+  const { report } = notices;
   const { id } = journey;
   const [part, openPart] = useState(target.part);
   const [removing, setRemoving] = useState<{ part?: string }>();
@@ -52,7 +63,9 @@ export function JourneyPanel({
   const asked = removing && journey.legs.filter((l) => !left.some((leg) => leg.id === l.id));
   return (
     <ItemPanel
-      planner={planner}
+      panels={panels}
+      saves={saves}
+      status={status}
       id={id}
       label={name}
       title={

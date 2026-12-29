@@ -6,8 +6,9 @@ function center(day: HTMLElement | null) {
   row?.scrollTo({ left: day!.offsetLeft - (row.clientWidth - day!.offsetWidth) / 2 });
 }
 
-export function DateStrip({ planner }: { planner: Planner }) {
-  const { agenda, jump, trip, workingDay } = planner;
+export function DateStrip({ view, page, agenda }: Pick<Planner, "view" | "page" | "agenda">) {
+  const { trip } = view;
+  const { jump, workingDay } = page;
   return (
     <nav className="date-strip" aria-label="Trip days">
       {tripDays(trip).map((day) => (

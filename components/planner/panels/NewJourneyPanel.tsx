@@ -9,11 +9,19 @@ import { journeyName, type LegDraft, newLeg, routeName } from "../../transport/j
 import { windowFor } from "../../transport/JourneyWindows";
 import type { JourneyWindowName } from "../../transport/useLegDraft";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
-import { DraftPanel, type DraftPanelProps, useDraftSave, useFirstField } from "./DraftPanel";
+import type { Planner } from "../usePlanner";
+import type { VisitEditor } from "./useVisitPanels";
+import { DraftPanel, useDraftSave, useFirstField } from "./DraftPanel";
 
-export function NewJourneyPanel(props: DraftPanelProps) {
-  const { planner, editor } = props;
-  const { colors, keepMode, panels, saveNewJourney } = planner;
+export function NewJourneyPanel({
+  view,
+  panels,
+  saves,
+  changes,
+  editor,
+}: Pick<Planner, "view" | "panels" | "saves" | "changes"> & { editor: VisitEditor }) {
+  const { colors } = view;
+  const { keepMode, saveNewJourney } = changes;
   const { base, travelerId: person } = editor;
   const [legs, setLegs] = useState(() => editor.journey?.legs ?? [newLeg(editor)]);
   const [part, openPart] = useState(editor.journey?.part);
@@ -21,7 +29,7 @@ export function NewJourneyPanel(props: DraftPanelProps) {
     () => editor.journey?.open && inspectLegs(base, legs, person).find((c) => c.error),
   );
   const window = useOpenWindow<JourneyWindowName>(editor.journey?.open, () => setWrong(undefined));
-  const form = useDraftSave(planner, editor, "transport", window.name);
+  const form = useDraftSave({ panels, saves }, editor, "transport", window.name);
   const { busy } = form;
   const one = legs.length > 1 ? legs.find((l) => l.id === part) : legs[0]!;
   const name = one ? routeName(one) || "New transport" : journeyName(legs);
@@ -50,7 +58,8 @@ export function NewJourneyPanel(props: DraftPanelProps) {
     );
   return (
     <DraftPanel
-      {...props}
+      panels={panels}
+      editor={editor}
       label="Add transport"
       title={
         <NameHeading

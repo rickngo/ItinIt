@@ -1,6 +1,6 @@
 import type { useNotices } from "../header/useNotices";
 import type { usePanelFocus } from "../panels/usePanelFocus";
-import type { PlannerTab } from "../usePlanner";
+import type { PlannerTab } from "../usePage";
 import type { TripSaves } from "./useTripSaves";
 
 /** What it takes to save something new, show where it went and say so. */

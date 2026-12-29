@@ -38,7 +38,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels |
 | [agenda](../components/agenda/Agenda.tsx) | The calendar and the list. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
-| [library](../components/library/Library.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |
+| [library](../components/library/Sidebar.tsx) | Saved activities and hotels, in the sidebar and in full, with their panels |
 | [adding](../components/adding/WindowForm.tsx) | The small windows behind every plus: activities, stays, saved hotels and transport. `paste` reads bookings from an AI’s reply, in the format of [lib/bookingFormat.ts](../lib/bookingFormat.ts). The suggested types are in [lib/suggestedType.ts](../lib/suggestedType.ts) |
 | [visits](../components/visits/VisitLines.tsx) | The details of a visit or idea, a line each, and the small windows that change them |
 | [stays](../components/stays/StayLines.tsx) | Hotels and nights |

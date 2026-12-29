@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 import { PanelHeader } from "../../library/PanelHeader";
 import { MarksSaved, PanelStatus } from "../saving/SaveState";
-import { closePanel } from "./usePanelClose";
 import type { Planner } from "../usePlanner";
 
 export function ItemPanel({
-  planner,
+  panels,
+  saves,
+  status,
   id,
   label,
   title,
   problem,
   beside,
   children,
-}: {
-  planner: Planner;
+}: Pick<Planner, "panels" | "saves" | "status"> & {
   id: string;
   label: string;
   title: ReactNode;
@@ -29,14 +29,14 @@ export function ItemPanel({
       data-entry={id}
       className="activity-panel visit-panel"
     >
-      <PanelHeader title={title} close={() => closePanel(planner)} disabled={planner.busy} />
+      <PanelHeader title={title} close={panels.close} disabled={saves.busy} />
       <div className="form">
         <div className="panel-inputs">
-          <MarksSaved planner={planner}>{children}</MarksSaved>
+          <MarksSaved status={status.panel}>{children}</MarksSaved>
         </div>
         <footer>
           {problem}
-          <PanelStatus planner={planner} />
+          <PanelStatus status={status.panel} />
         </footer>
       </div>
       {beside}

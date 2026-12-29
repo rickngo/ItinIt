@@ -5,7 +5,7 @@ import { message } from "../../ui/message";
 import type { useNotices } from "../header/useNotices";
 import type { NewPlans } from "../saving/newPlans";
 import type { useVisitEdits } from "../saving/useVisitEdits";
-import type { PlannerTab } from "../usePlanner";
+import type { PlannerTab } from "../usePage";
 import type { panelOpeners } from "./panelOpeners";
 import type { usePanelFocus } from "./usePanelFocus";
 import type { useVisitPanels, VisitEditor } from "./useVisitPanels";

@@ -9,8 +9,8 @@ const sections = [
   ["transport", "Transport", TrainFront],
 ] as const;
 
-export function TripSections({ planner, children }: { planner: Planner; children?: ReactNode }) {
-  const { navigate, tab } = planner;
+export function TripSections({ page, children }: Pick<Planner, "page"> & { children?: ReactNode }) {
+  const { navigate, tab } = page;
   return (
     <nav className="tabs" aria-label="Trip sections">
       {children}

@@ -15,8 +15,19 @@ import { MenuChoice } from "../ui/lists/MenuChoice";
 import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
 import { ViewMenu } from "../ui/lists/ViewMenu";
 
-export function PhoneMenu({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
-  const { agenda, cloudTrip, colors, busy, group, addJourney, show, tab, trip } = planner;
+export function PhoneMenu({
+  view,
+  page,
+  agenda,
+  group,
+  openers,
+  saves,
+  recovery,
+}: Pick<Planner, "view" | "page" | "agenda" | "group" | "openers" | "saves"> & { recovery: RecoveryState }) {
+  const { cloudTrip, colors, trip } = view;
+  const { tab } = page;
+  const { addJourney, show } = openers;
+  const { busy } = saves;
   const planning = busy || group.active || agenda.review;
   const icon = { size: 16, "aria-hidden": true } as const;
   return (

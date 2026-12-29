@@ -19,21 +19,25 @@ import { useTask } from "../../ui/hooks/useTask";
 import type { Overlay } from "./overlay";
 import type { Planner } from "../usePlanner";
 
-export function OverlayDialog({ planner, overlay }: { planner: Planner; overlay: Overlay }) {
-  const {
-    account,
-    appearance,
-    busy,
-    cloudTrip,
-    colors,
-    editColors,
-    open,
-    persist,
-    setActive,
-    setResult,
-    store,
-    trip,
-  } = planner;
+export function OverlayDialog({
+  app,
+  view,
+  page,
+  panels,
+  dialogs,
+  saves,
+  travelers,
+  notices,
+  overlay,
+}: Pick<Planner, "app" | "view" | "page" | "panels" | "dialogs" | "saves" | "travelers" | "notices"> & {
+  overlay: Overlay;
+}) {
+  const { account, appearance, store } = app;
+  const { cloudTrip, colors, trip } = view;
+  const { setActive } = page;
+  const { editColors, open } = dialogs;
+  const { busy, persist } = saves;
+  const { setResult } = notices;
   const close = () => {
     if (!busy) open(null);
   };
@@ -54,13 +58,13 @@ export function OverlayDialog({ planner, overlay }: { planner: Planner; overlay:
     case "trip-settings":
       return (
         <Dialog title="Edit trip" onClose={close}>
-          <TripSettings planner={planner} base={overlay.base} />
+          <TripSettings view={view} page={page} dialogs={dialogs} saves={saves} base={overlay.base} />
         </Dialog>
       );
     case "trips":
       return (
         <Dialog title="My trips" onClose={close}>
-          <TripChoices planner={planner} />
+          <TripChoices app={app} view={view} page={page} dialogs={dialogs} saves={saves} />
         </Dialog>
       );
     case "share":
@@ -103,30 +107,53 @@ export function OverlayDialog({ planner, overlay }: { planner: Planner; overlay:
         />
       );
     case "remove":
-      return <Removal planner={planner} />;
+      return <Removal app={app} view={view} page={page} panels={panels} dialogs={dialogs} />;
     case "split":
-      return <SeparatePlans planner={planner} overlay={overlay} />;
+      return (
+        <SeparatePlans
+          view={view}
+          page={page}
+          panels={panels}
+          dialogs={dialogs}
+          saves={saves}
+          notices={notices}
+          overlay={overlay}
+        />
+      );
     case "travelers":
-      return <TravelerList planner={planner} overlay={overlay} />;
+      return (
+        <TravelerList
+          app={app}
+          view={view}
+          dialogs={dialogs}
+          saves={saves}
+          travelers={travelers}
+          notices={notices}
+          overlay={overlay}
+        />
+      );
   }
 }
 
 type OverlayOf<K extends Overlay["kind"]> = Extract<Overlay, { kind: K }>;
 
-function TravelerList({ planner, overlay }: { planner: Planner; overlay: OverlayOf<"travelers"> }) {
-  const {
-    account,
-    changeTraveler,
-    goWith,
-    cloudTrip,
-    commitEdit,
-    historyKey,
-    open,
-    setResult,
-    store,
-    trip,
-    pending,
-  } = planner;
+function TravelerList({
+  app,
+  view,
+  dialogs,
+  saves,
+  travelers,
+  notices,
+  overlay,
+}: Pick<Planner, "app" | "view" | "dialogs" | "saves" | "travelers" | "notices"> & {
+  overlay: OverlayOf<"travelers">;
+}) {
+  const { account, store } = app;
+  const { cloudTrip, historyKey, trip } = view;
+  const { open } = dialogs;
+  const { commitEdit, pending } = saves;
+  const { changeTraveler, goWith } = travelers;
+  const { setResult } = notices;
   return (
     <Travelers
       key={historyKey + (overlay.first ?? "")}
@@ -149,21 +176,22 @@ function TravelerList({ planner, overlay }: { planner: Planner; overlay: Overlay
   );
 }
 
-function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: OverlayOf<"split"> }) {
-  const {
-    busy,
-    commitEdit,
-    identity,
-    jump,
-    open,
-    panels,
-    planningFor,
-    repeated,
-    setResult,
-    setTab,
-    viewer,
-    workingDay,
-  } = planner;
+function SeparatePlans({
+  view,
+  page,
+  panels,
+  dialogs,
+  saves,
+  notices,
+  overlay,
+}: Pick<Planner, "view" | "page" | "panels" | "dialogs" | "saves" | "notices"> & {
+  overlay: OverlayOf<"split">;
+}) {
+  const { identity, planningFor, viewer } = view;
+  const { jump, setTab, workingDay } = page;
+  const { open } = dialogs;
+  const { busy, commitEdit, repeated } = saves;
+  const { setResult } = notices;
   return (
     <SplitEditor
       onCancel={() => open(null)}
@@ -204,8 +232,17 @@ function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: Overla
   );
 }
 
-function Removal({ planner }: { planner: Planner }) {
-  const { cloudTrip, open, panels, setActive, store, trip } = planner;
+function Removal({
+  app,
+  view,
+  page,
+  panels,
+  dialogs,
+}: Pick<Planner, "app" | "view" | "page" | "panels" | "dialogs">) {
+  const { store } = app;
+  const { cloudTrip, trip } = view;
+  const { setActive } = page;
+  const { open } = dialogs;
   return (
     <RemoveTrip
       cloudTrip={cloudTrip}
@@ -223,8 +260,17 @@ function Removal({ planner }: { planner: Planner }) {
   );
 }
 
-function TripSettings({ planner, base }: { planner: Planner; base: Trip }) {
-  const { busy, cloudTrip, jump, open, settle, workingDay } = planner;
+function TripSettings({
+  view,
+  page,
+  dialogs,
+  saves,
+  base,
+}: Pick<Planner, "view" | "page" | "dialogs" | "saves"> & { base: Trip }) {
+  const { cloudTrip } = view;
+  const { jump, workingDay } = page;
+  const { open } = dialogs;
+  const { busy, settle } = saves;
   return (
     <EditTrip
       initial={base}
@@ -275,8 +321,18 @@ function TripRow({
   );
 }
 
-function TripChoices({ planner }: { planner: Planner }) {
-  const { cloud, busy, open, visitTrip, showClosed, store, trip } = planner;
+function TripChoices({
+  app,
+  view,
+  page,
+  dialogs,
+  saves,
+}: Pick<Planner, "app" | "view" | "page" | "dialogs" | "saves">) {
+  const { cloud, store } = app;
+  const { trip } = view;
+  const { visitTrip } = page;
+  const { open, showClosed } = dialogs;
+  const { busy } = saves;
   const opening = useTask();
   const [chosen, choose] = useState<string>();
   const left = useClosed();

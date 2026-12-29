@@ -1,0 +1,246 @@
+"use client";
+
+import { type ReactNode, useMemo } from "react";
+import { AddingTo } from "../adding/adding";
+import { NextUp } from "../phone/NextUp";
+import { PhoneHeader } from "../phone/PhoneHeader";
+import { ItineraryNames } from "../travelers/ItineraryNames";
+import { DamagedTrip } from "../trips/DamagedTrip";
+import { ClosedTripPage } from "../trips/StartPage";
+import { TravelerPhotos } from "../ui/marks/Avatar";
+import { TripPalette } from "../ui/marks/CategoryColors";
+import { Typing } from "../ui/windows/DetailLine";
+import { DialogPart, Part } from "../ui/windows/Part";
+import { AgendaView } from "./AgendaView";
+import { OverlayDialog } from "./dialogs/OverlayDialog";
+import { PlannerDialogs } from "./dialogs/PlannerDialogs";
+import { DraftNotice } from "./drafts/DraftNotice";
+import { PausedDrafts } from "./drafts/PausedDrafts";
+import { TripHeader } from "./header/TripHeader";
+import { TripMessages } from "./header/TripMessages";
+import { PlannerAddWindow } from "./panels/PlannerAddWindow";
+import { SidePanels } from "./panels/SidePanels";
+import { RecoveryDialogs } from "./saving/Recovery";
+import { SectionPage } from "./SectionPage";
+import { TripSections } from "./TripSections";
+import { type Planner, type PlannerProps, usePlanner } from "./usePlanner";
+
+function Contexts({
+  app,
+  view,
+  work,
+  adding,
+  children,
+}: Pick<Planner, "app" | "view" | "work" | "adding"> & { children: ReactNode }) {
+  const { on } = app.store.photos;
+  const { id } = view.trip;
+  const photos = useMemo(() => on(id), [on, id]);
+  return (
+    <ItineraryNames.Provider value={view.labels}>
+      <TripPalette.Provider value={view.colors}>
+        <TravelerPhotos.Provider value={photos}>
+          <Typing.Provider value={work.setTyping}>
+            <AddingTo.Provider value={adding.adding}>{children}</AddingTo.Provider>
+          </Typing.Provider>
+        </TravelerPhotos.Provider>
+      </TripPalette.Provider>
+    </ItineraryNames.Provider>
+  );
+}
+
+function Stage({ planner }: { planner: Planner }) {
+  const { view, page, agenda, group, panels, openers, saves, changes, notices } = planner;
+  const { drafts, library, interest, adding, status } = planner;
+  const { tab } = page;
+  return (
+    <div className="activity-stage">
+      {tab !== "agenda" && (
+        <div
+          className="collection-view"
+          onClickCapture={(event) => {
+            if (tab === "hotel") panels.panelFocus.rememberStay(event.target as Element);
+          }}
+        >
+          <Part key={view.trip.id + tab} name="This page">
+            <SectionPage
+              view={view}
+              page={page}
+              agenda={agenda}
+              panels={panels}
+              openers={openers}
+              saves={saves}
+              changes={changes}
+              notices={notices}
+              library={library}
+              interest={interest}
+            />
+          </Part>
+        </div>
+      )}
+      <AgendaView
+        view={view}
+        page={page}
+        agenda={agenda}
+        group={group}
+        panels={panels}
+        openers={openers}
+        saves={saves}
+        changes={changes}
+        library={library}
+        interest={interest}
+      />
+      {page.compact && panels.sideOpen && (
+        <div className="panel-scrim" aria-hidden="true" onClick={panels.close} />
+      )}
+      <SidePanels
+        view={view}
+        page={page}
+        panels={panels}
+        openers={openers}
+        saves={saves}
+        changes={changes}
+        notices={notices}
+        drafts={drafts}
+        library={library}
+        interest={interest}
+        status={status}
+      />
+      <PlannerAddWindow view={view} changes={changes} adding={adding} />
+    </div>
+  );
+}
+
+function Workspace({ planner }: { planner: Planner }) {
+  const { app, view, page, agenda, group, panels, openers, dialogs, saves } = planner;
+  const { travelers, notices, drafts, library, interest, palette, work, recovery, status } = planner;
+  const { compact, layout } = page;
+  return (
+    <>
+      <div className="planner" data-navigation={layout.navigation} style={layout.style}>
+        {compact ? (
+          <PhoneHeader
+            app={app}
+            view={view}
+            page={page}
+            agenda={agenda}
+            group={group}
+            openers={openers}
+            saves={saves}
+            drafts={drafts}
+            status={status}
+            recovery={recovery}
+          />
+        ) : (
+          <TripHeader
+            app={app}
+            view={view}
+            page={page}
+            agenda={agenda}
+            group={group}
+            openers={openers}
+            dialogs={dialogs}
+            saves={saves}
+            drafts={drafts}
+            status={status}
+            recovery={recovery}
+          />
+        )}
+        <main className="workspace">
+          <TripMessages
+            view={view}
+            page={page}
+            agenda={agenda}
+            panels={panels}
+            openers={openers}
+            dialogs={dialogs}
+            saves={saves}
+            travelers={travelers}
+            notices={notices}
+            library={library}
+            interest={interest}
+            work={work}
+            recovery={recovery}
+          />
+          <PausedDrafts.Provider value={<DraftNotice drafts={drafts} />}>
+            <Stage planner={planner} />
+          </PausedDrafts.Provider>
+        </main>
+        {compact && (
+          <>
+            <NextUp view={view} page={page} agenda={agenda} openers={openers} />
+            <TripSections page={page} />
+          </>
+        )}
+      </div>
+      <RecoveryDialogs recovery={recovery} />
+      <DialogPart close={() => dialogs.open(null)}>
+        <PlannerDialogs
+          app={app}
+          view={view}
+          page={page}
+          group={group}
+          panels={panels}
+          dialogs={dialogs}
+          saves={saves}
+          travelers={travelers}
+          notices={notices}
+          palette={palette}
+        />
+      </DialogPart>
+    </>
+  );
+}
+
+export function Planning(props: PlannerProps) {
+  const planner = usePlanner(props);
+  const { app, view, page, panels, dialogs, saves, travelers, notices, adding, work } = planner;
+  const { account, appearance, store } = app;
+  const { cloudTrip, trip } = view;
+  const { closed, open, overlay } = dialogs;
+  if (closed)
+    return (
+      <ClosedTripPage
+        account={account}
+        store={store}
+        appearance={appearance}
+        trip={closed}
+        other={{ title: trip.title, open: () => dialogs.showClosed(undefined) }}
+        retry={() => {
+          page.setActive(closed.id);
+          void store.refresh();
+        }}
+      />
+    );
+  if (cloudTrip.trouble && !work.unsaved && !notices.failing && !saves.busy)
+    return (
+      <>
+        <DamagedTrip
+          key={trip.id}
+          cloudTrip={cloudTrip}
+          trouble={cloudTrip.trouble}
+          account={account.id}
+          design={appearance.design}
+          store={store}
+          openTrips={() => open({ kind: "trips" })}
+        />
+        {(overlay?.kind === "trips" || overlay?.kind === "new") && (
+          <OverlayDialog
+            app={app}
+            view={view}
+            page={page}
+            panels={panels}
+            dialogs={dialogs}
+            saves={saves}
+            travelers={travelers}
+            notices={notices}
+            overlay={overlay}
+          />
+        )}
+      </>
+    );
+  return (
+    <Contexts app={app} view={view} work={work} adding={adding}>
+      <Workspace planner={planner} />
+    </Contexts>
+  );
+}

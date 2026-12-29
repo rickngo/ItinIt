@@ -38,50 +38,34 @@ import { useAgendaSettings } from "../../agenda/controls/AgendaSettings";
 import type { Overlay } from "../dialogs/overlay";
 import { quickItem } from "../../visits/quickItems";
 import { type Retry, useNotices } from "../header/useNotices";
-import type { PlannerTab } from "../usePlanner";
+import type { panelOpeners } from "../panels/panelOpeners";
+import type { Page } from "../usePage";
+import type { useTripView } from "../useTripView";
 import type { TripSaves } from "./useTripSaves";
 import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
 
 export function useVisitEdits({
   trip,
   items,
-  tab,
-  travelerId,
-  identity,
-  labels,
-  compact,
+  names: { identity, labels, travelerId },
+  page: { compact, jump, showOnAgenda, tab },
   agenda,
   panels,
   saves: { commitEdit, persist, repeated, settle },
-  setResult,
-  report,
-  forget,
+  notices: { forget, report, setResult },
   open,
-  adjust,
-  edit,
-  show,
-  jump,
-  showOnAgenda,
+  openers: { adjust, edit, show },
 }: {
   trip: Trip;
   items: AgendaItem[];
-  tab: PlannerTab;
-  travelerId: string;
-  identity?: string;
-  labels: Map<string, string>;
-  compact: boolean;
+  names: ReturnType<typeof useTripView>;
+  page: Page;
   agenda: ReturnType<typeof useAgendaSettings>;
   panels: ReturnType<typeof useVisitPanels>;
   saves: TripSaves;
-  setResult: (text: string, undoable?: boolean) => void;
-  report: ReturnType<typeof useNotices>["report"];
-  forget: ReturnType<typeof useNotices>["forget"];
+  notices: ReturnType<typeof useNotices>;
   open: (overlay: Overlay | null) => void;
-  adjust: (visit: ItemDraft) => void;
-  edit: (id: string) => void;
-  show: (editor: VisitEditor) => void;
-  jump: (day: string, item?: string, region?: string) => void;
-  showOnAgenda: (item: AgendaItem) => void;
+  openers: ReturnType<typeof panelOpeners>;
 }) {
   const [keeping, setKeeping] = useState(false);
   function bookingNotice(item: AgendaItem) {

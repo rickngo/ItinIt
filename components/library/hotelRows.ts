@@ -11,6 +11,9 @@ export const hotelOrders = [
 export type HotelOrder = (typeof hotelOrders)[number]["value"];
 export type HotelRow = { a: SavedActivity; regionName: string; stays: HotelStay[] };
 
+export const staysAt = (stays: HotelStay[], hotel: string) =>
+  stays.filter((stay) => stay.options.some((o) => o.activityId === hotel));
+
 function roleOf(stay: HotelStay, hotel: string) {
   if (!stay.primaryActivityId) return "Option";
   return stay.primaryActivityId === hotel ? "" : "Backup";

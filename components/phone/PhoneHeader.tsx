@@ -20,8 +20,24 @@ const viewIcons = { "Whole trip": List, "One day": Square, "Three days": Columns
   unknown
 >;
 
-export function PhoneHeader({ planner, recovery }: { planner: Planner; recovery: RecoveryState }) {
-  const { agenda, appearance, show, tab, trip } = planner;
+export function PhoneHeader({
+  app,
+  view,
+  page,
+  agenda,
+  group,
+  openers,
+  saves,
+  drafts,
+  status,
+  recovery,
+}: Pick<Planner, "app" | "view" | "page" | "agenda" | "group" | "openers" | "saves" | "drafts" | "status"> & {
+  recovery: RecoveryState;
+}) {
+  const { appearance } = app;
+  const { trip } = view;
+  const { tab } = page;
+  const { show } = openers;
   const ViewIcon = viewIcons[agenda.phoneView];
   return (
     <header className="phone-header">
@@ -41,11 +57,11 @@ export function PhoneHeader({ planner, recovery }: { planner: Planner; recovery:
             </button>
           </h1>
         </div>
-        <SaveState planner={planner} />
-        <ResumeDraft planner={planner} />
+        <SaveState status={status.page} />
+        <ResumeDraft page={page} drafts={drafts} />
         {tab === "agenda" && (
           <>
-            <ProfileSwitch planner={planner} />
+            <ProfileSwitch view={view} page={page} agenda={agenda} />
             <ViewMenu
               label="View"
               choice={agenda.phoneView}
@@ -71,9 +87,19 @@ export function PhoneHeader({ planner, recovery }: { planner: Planner; recovery:
             </ViewMenu>
           </>
         )}
-        <PhoneMenu planner={planner} recovery={recovery} />
+        <PhoneMenu
+          view={view}
+          page={page}
+          agenda={agenda}
+          group={group}
+          openers={openers}
+          saves={saves}
+          recovery={recovery}
+        />
       </div>
-      {tab === "agenda" && agenda.phoneView !== "Three days" && <DateStrip planner={planner} />}
+      {tab === "agenda" && agenda.phoneView !== "Three days" && (
+        <DateStrip view={view} page={page} agenda={agenda} />
+      )}
     </header>
   );
 }

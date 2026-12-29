@@ -11,11 +11,27 @@ import { SuggestField } from "../../ui/fields/SuggestField";
 import { useNewVisit } from "../../visits/useNewVisit";
 import { addTo } from "../../visits/visitLabels";
 import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
-import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
+import type { Planner } from "../usePlanner";
+import type { VisitEditor } from "./useVisitPanels";
+import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";
 
-export function NewVisitPanel(props: DraftPanelProps) {
-  const { planner, editor } = props;
-  const { colors, edit, edits, panels, renderInterest, saveItem, travelerId, trip } = planner;
+export function NewVisitPanel({
+  view,
+  panels,
+  openers,
+  saves,
+  changes,
+  library,
+  interest,
+  editor,
+}: Pick<Planner, "view" | "panels" | "openers" | "saves" | "changes" | "library" | "interest"> & {
+  editor: VisitEditor;
+}) {
+  const { colors, travelerId, trip } = view;
+  const { edit } = openers;
+  const { saveItem } = changes;
+  const { edits } = library;
+  const { renderInterest } = interest;
   const { initial: draft, base } = editor;
   const quick = !!draft.itineraryOnly;
   const [hasName] = useState(!!draft.activityId || (quick && !!draft.title));
@@ -24,7 +40,7 @@ export function NewVisitPanel(props: DraftPanelProps) {
   const window = useOpenWindow<VisitWindowName>(editor.open, () => setPlacing(false));
   const visit = useNewVisit(trip, draft, revise);
   const settled = visit.settle(draft);
-  const form = useDraftSave(planner, editor, "visit", window.name);
+  const form = useDraftSave({ panels, saves }, editor, "visit", window.name);
   const { busy } = form;
   const [opened, openOption] = useState<string>();
   const option = draft.options?.find((o) => o.id === opened);
@@ -52,7 +68,8 @@ export function NewVisitPanel(props: DraftPanelProps) {
   const submit = () => send(form.submit);
   return (
     <DraftPanel
-      {...props}
+      panels={panels}
+      editor={editor}
       label={"Add " + (draft.title.trim() || (quick ? "quick item" : "activity"))}
       title={
         hasName || option ? (

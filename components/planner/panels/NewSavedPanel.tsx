@@ -4,16 +4,26 @@ import { draftDetails } from "../../library/activityDetails";
 import { type ActivityWindow, HotelLines, IdeaLines } from "../../library/ActivityLines";
 import { NewNameHeading, NewStayHeading } from "../../library/NameHeading";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
-import { DraftPanel, type DraftPanelProps, NameForm, useDraftSave } from "./DraftPanel";
+import type { Planner } from "../usePlanner";
+import type { VisitEditor } from "./useVisitPanels";
+import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";
 
-export function NewSavedPanel(props: DraftPanelProps) {
-  const { planner, editor } = props;
-  const { added, colors, panels, saveItem } = planner;
+export function NewSavedPanel({
+  view,
+  panels,
+  saves,
+  changes,
+  library,
+  editor,
+}: Pick<Planner, "view" | "panels" | "saves" | "changes" | "library"> & { editor: VisitEditor }) {
+  const { colors } = view;
+  const { saveItem } = changes;
+  const { added } = library;
   const { initial: draft, base } = editor;
   const hotel = draft.category === "hotel";
   const noun = hotel ? "hotel" : "activity";
   const window = useOpenWindow<ActivityWindow | "notes" | "times">();
-  const form = useDraftSave(planner, editor, noun, window.name);
+  const form = useDraftSave({ panels, saves }, editor, noun, window.name);
   const { busy } = form;
   const details = draftDetails(base, draft, (change) => panels.revise(editor, change));
   const title = draft.title.trim();
@@ -42,7 +52,8 @@ export function NewSavedPanel(props: DraftPanelProps) {
   );
   return (
     <DraftPanel
-      {...props}
+      panels={panels}
+      editor={editor}
       label={"Add " + (title || noun)}
       title={
         hotel ? (

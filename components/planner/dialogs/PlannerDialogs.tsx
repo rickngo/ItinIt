@@ -8,24 +8,19 @@ import { EditQuestionDialog } from "./EditQuestions";
 import { OverlayDialog } from "./OverlayDialog";
 import type { Planner } from "../usePlanner";
 
-export function PlannerDialogs({ planner }: { planner: Planner }) {
-  const {
-    answer,
-    asking,
-    baseColors,
-    busy,
-    clash,
-    editColors,
-    editingColors,
-    group,
-    overlay,
-    persist,
-    personalColors,
-    saveColors,
-    setNotice,
-    setResult,
-    skipParentWarning,
-  } = planner;
+export function PlannerDialogs({
+  group,
+  palette,
+  ...shared
+}: Pick<
+  Planner,
+  "app" | "view" | "page" | "group" | "panels" | "dialogs" | "saves" | "travelers" | "notices" | "palette"
+>) {
+  const { dialogs, notices, saves } = shared;
+  const { editColors, editingColors, overlay } = dialogs;
+  const { answer, asking, busy, clash, persist, skipParentWarning } = saves;
+  const { setNotice, setResult } = notices;
+  const { baseColors, personalColors, saveColors } = palette;
   return (
     <>
       {group.review && (
@@ -49,7 +44,7 @@ export function PlannerDialogs({ planner }: { planner: Planner }) {
           }}
         />
       )}
-      {overlay && <OverlayDialog planner={planner} overlay={overlay} />}
+      {overlay && <OverlayDialog {...shared} overlay={overlay} />}
       {clash && <ClashDialog {...clash} />}
       {asking && (
         <EditQuestionDialog

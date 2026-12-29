@@ -5,20 +5,23 @@ import { formatDate, tripDays } from "@/lib/model";
 import { hasArtwork, Swallow, TripArtwork } from "../../trips/TripArtwork";
 import { Avatar } from "../../ui/marks/Avatar";
 import { CategoryKey } from "./Legend";
-import { RecoveryButtons, type RecoveryState } from "../saving/Recovery";
+import { RecoveryButtons } from "../saving/Recovery";
 import { ResumeDraft } from "../drafts/ResumeDraft";
 import { SaveState } from "../saving/SaveState";
 import { TripSections } from "../TripSections";
 import type { Planner } from "../usePlanner";
 
-type Props = { planner: Planner; recovery: RecoveryState };
+type ToolProps = Pick<Planner, "view" | "page" | "openers" | "dialogs" | "drafts" | "status" | "recovery">;
+type Props = ToolProps & Pick<Planner, "app" | "agenda" | "group" | "saves">;
 
-function ViewTools({ planner, recovery }: Props) {
-  const { colors, overlay, show } = planner;
+function ViewTools({ view, page, openers, dialogs, drafts, status, recovery }: ToolProps) {
+  const { colors } = view;
+  const { show } = openers;
+  const { overlay } = dialogs;
   return (
     <div className="trip-view-tools">
-      <SaveState planner={planner} />
-      <ResumeDraft planner={planner} />
+      <SaveState status={status.page} />
+      <ResumeDraft page={page} drafts={drafts} />
       <RecoveryButtons recovery={recovery} />
       <div className="legend-trigger">
         <button
@@ -39,8 +42,24 @@ function ViewTools({ planner, recovery }: Props) {
   );
 }
 
-export function TripHeader({ planner, recovery }: Props) {
-  const { account, agenda, appearance, cloudTrip, busy, group, layout, show, store, tab, trip } = planner;
+export function TripHeader({
+  app,
+  view,
+  page,
+  agenda,
+  group,
+  openers,
+  dialogs,
+  saves,
+  drafts,
+  status,
+  recovery,
+}: Props) {
+  const { account, appearance, store } = app;
+  const { cloudTrip, trip } = view;
+  const { layout, tab } = page;
+  const { show } = openers;
+  const { busy } = saves;
   const days = tripDays(trip).length;
   const dateLabel =
     formatDate(trip.startDate, { month: "short", day: "numeric" }) +
@@ -60,7 +79,7 @@ export function TripHeader({ planner, recovery }: Props) {
   );
   return (
     <>
-      <TripSections planner={planner}>{brand}</TripSections>
+      <TripSections page={page}>{brand}</TripSections>
       <header className="topbar">
         {layout.navigation === "rail" && (
           <span className="wordmark" aria-hidden="true">
@@ -82,7 +101,15 @@ export function TripHeader({ planner, recovery }: Props) {
         {hasArtwork(appearance.design) && appearance.illustration && (
           <TripArtwork design={appearance.design} destination={trip.destination} />
         )}
-        <ViewTools planner={planner} recovery={recovery} />
+        <ViewTools
+          view={view}
+          page={page}
+          openers={openers}
+          dialogs={dialogs}
+          drafts={drafts}
+          status={status}
+          recovery={recovery}
+        />
         <div className="trip-actions">
           <button
             className="edit-trip"

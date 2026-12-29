@@ -6,8 +6,9 @@ import { MenuChoice } from "../../ui/lists/MenuChoice";
 import { ViewMenu } from "../../ui/lists/ViewMenu";
 import type { Planner } from "../usePlanner";
 
-export function ProfileSwitch({ planner }: { planner: Planner }) {
-  const { agenda, identity, labels, overview, review, switchProfile, tab, travelerId, trip } = planner;
+export function ProfileSwitch({ view, page, agenda }: Pick<Planner, "view" | "page" | "agenda">) {
+  const { identity, labels, travelerId, trip } = view;
+  const { overview, review, switchProfile, tab } = page;
   const photos = useTravelerPhotos();
   if (trip.travelers.length < 2) return null;
   const people = trip.travelers.map((t) => ({ id: t.id, name: labels.get(t.id) ?? t.name }));

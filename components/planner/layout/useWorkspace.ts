@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { isCalendarDate } from "@/lib/model";
 import { parseStored, record } from "@/lib/storage";
-import type { LibrarySection } from "../../library/Library";
+import type { LibrarySection } from "../../library/libraryMemory";
 import { usePhone } from "../../ui/hooks/useMedia";
 import { watchSize } from "../../ui/hooks/useResize";
 import { useScoped } from "../../ui/hooks/useScoped";

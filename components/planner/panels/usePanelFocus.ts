@@ -13,7 +13,7 @@ import {
   stayTrigger,
   type StayTrigger,
 } from "../pageFocus";
-import type { PlannerTab } from "../usePlanner";
+import type { PlannerTab } from "../usePage";
 import type { useVisitPanels, VisitEditor } from "./useVisitPanels";
 
 type FocusTarget =

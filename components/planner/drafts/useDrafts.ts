@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { formatDate, type Traveler } from "@/lib/model";
 import { useAgendaSettings } from "../../agenda/controls/AgendaSettings";
-import type { PlannerTab } from "../usePlanner";
+import type { PlannerTab } from "../usePage";
 import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
 
 function draftKind({ initial: { category, date } }: VisitEditor) {

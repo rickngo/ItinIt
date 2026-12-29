@@ -10,7 +10,7 @@ import type { Selection } from "../../selection/selection";
 import { placeLeg, savedLegs } from "../../transport/journeyDraft";
 import { blankItem } from "../../ui/items";
 import type { Overlay } from "../dialogs/overlay";
-import type { PlannerTab } from "../usePlanner";
+import type { PlannerTab } from "../usePage";
 import type { AddWindows } from "./useAddWindows";
 import { useVisitPanels, type VisitEditor } from "./useVisitPanels";
 

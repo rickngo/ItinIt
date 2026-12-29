@@ -4,17 +4,11 @@ import { type ReactNode, useEffect, useState } from "react";
 import { PanelHeader } from "../../library/PanelHeader";
 import { message } from "../../ui/message";
 import { detailWindowOpen, focusNewName, focusVisitField } from "../pageFocus";
-import { cancelDraft, closePanel } from "./usePanelClose";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
-export type DraftPanelProps = {
-  planner: Planner;
-  editor: VisitEditor;
-};
-
 export function useDraftSave(
-  { busy: planning, panelFocus, panels }: Planner,
+  { panels, panels: { panelFocus }, saves: { busy: planning } }: Pick<Planner, "panels" | "saves">,
   editor: VisitEditor,
   noun: string,
   openWindow?: string,
@@ -62,7 +56,7 @@ export function NameForm({ submit, children }: { submit: () => void; children: R
 }
 
 export function DraftPanel({
-  planner,
+  panels,
   editor,
   label,
   title,
@@ -73,7 +67,8 @@ export function DraftPanel({
   problem,
   beside,
   children,
-}: DraftPanelProps & {
+}: Pick<Planner, "panels"> & {
+  editor: VisitEditor;
   label: string;
   title: ReactNode;
   state: { busy: boolean; error: string };
@@ -89,10 +84,10 @@ export function DraftPanel({
       role="dialog"
       aria-modal="false"
       aria-label={label}
-      hidden={editor !== planner.panels.active}
+      hidden={editor !== panels.active}
       className="activity-panel visit-panel"
     >
-      <PanelHeader title={title} close={() => closePanel(planner)} dirty={editor.dirty} disabled={busy} />
+      <PanelHeader title={title} close={panels.close} dirty={editor.dirty} disabled={busy} />
       <div className="form" aria-busy={busy}>
         <div className="panel-inputs">{children}</div>
         <footer>
@@ -106,7 +101,7 @@ export function DraftPanel({
             type="button"
             className="outline-new"
             disabled={busy}
-            onClick={() => cancelDraft(planner, editor)}
+            onClick={() => panels.cancel(editor)}
             data-hint={editor.dirty ? "Discard unsaved changes" : undefined}
           >
             Cancel
