@@ -77,18 +77,10 @@ function PlanActivities({
   );
 }
 
-export function PlanGrid({
-  form,
-  initial,
-  groups,
-  setGroups,
-}: {
-  form: SplitFormState;
-  initial: Split;
-  groups: string[][];
-  setGroups: (groups: string[][]) => void;
-}) {
-  const { people, selfId } = form;
+export function PlanGrid({ form, initial }: { form: SplitFormState; initial: Split }) {
+  const { fill, people, selfId } = form;
+  const { groups } = form.draft;
+  const setGroups = (groups: string[][]) => fill({ groups });
   const photos = useTravelerPhotos();
   const row = useId();
   const scroller = useRef<HTMLDivElement>(null);

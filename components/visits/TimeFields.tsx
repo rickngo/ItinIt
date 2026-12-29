@@ -10,7 +10,7 @@ const placements = [
 ] as const;
 
 export function TimeFields({ form }: { form: VisitFormState }) {
-  const { booked, changePlacement, choice, holds, initial, item, timed } = form;
+  const { booked, choice, dispatch, holds, initial, item, timed } = form;
   const needsTime = holds || choice || booked || initial.booked;
   return (
     <>
@@ -21,7 +21,7 @@ export function TimeFields({ form }: { form: VisitFormState }) {
             type="button"
             disabled={value === "anytime" && needsTime}
             aria-pressed={(value === "timed") === timed}
-            onClick={() => changePlacement(value)}
+            onClick={() => dispatch({ type: "placement", placement: value })}
           >
             <Icon size={16} aria-hidden="true" />
             {value === "anytime" && item.parentId ? "Possible stop" : label}
@@ -34,7 +34,7 @@ export function TimeFields({ form }: { form: VisitFormState }) {
   );
 }
 
-export function DayField({ form: { changeDay, date, trip } }: { form: VisitFormState }) {
+export function DayField({ form: { date, dispatch, trip } }: { form: VisitFormState }) {
   return (
     <label>
       Day
@@ -45,14 +45,14 @@ export function DayField({ form: { changeDay, date, trip } }: { form: VisitFormS
         min={trip.startDate}
         max={trip.endDate}
         value={date}
-        onChange={(event) => changeDay(event.target.value)}
+        onChange={(event) => dispatch({ type: "day", day: event.target.value })}
       />
     </label>
   );
 }
 
 export function ClockTimes({ form }: { form: VisitFormState }) {
-  const { agendaZone, changeEnd, changeStart, end, item, late, setLate, severalZones, start, timed } = form;
+  const { agendaZone, dispatch, end, item, late, severalZones, start, timed } = form;
   return (
     <>
       <div className="fields">
@@ -63,7 +63,7 @@ export function ClockTimes({ form }: { form: VisitFormState }) {
             aria-label="Start time"
             data-field="time"
             value={start}
-            onChange={(event) => changeStart(event.target.value)}
+            onChange={(event) => dispatch({ type: "start", start: event.target.value })}
           />
         </label>
         <label>
@@ -74,14 +74,18 @@ export function ClockTimes({ form }: { form: VisitFormState }) {
             data-field="endTime"
             disabled={!timed}
             value={timed ? end : ""}
-            onChange={(event) => changeEnd(event.target.value)}
+            onChange={(event) => dispatch({ type: "end", end: event.target.value })}
           />
         </label>
       </div>
       {timed && (item.ticketTime || severalZones) && <small>{zoneName(agendaZone)}</small>}
       {timed && (late || (start && start < "06:00")) && (
         <label className="check">
-          <input type="checkbox" checked={late} onChange={(event) => setLate(event.target.checked)} />
+          <input
+            type="checkbox"
+            checked={late}
+            onChange={(event) => dispatch({ type: "late", late: event.target.checked })}
+          />
           Starts after midnight
         </label>
       )}

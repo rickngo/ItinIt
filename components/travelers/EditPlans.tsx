@@ -1,47 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { localEndpoint, type Split } from "@/lib/model";
 import { arrangePlans, moveSplit, splitVisits } from "@/lib/planning";
 import { PlanGrid } from "./PlanGrid";
 import { PeriodFields, PlanDialog } from "./SplitParts";
+import type { Clock } from "./splitDraft";
 import type { SplitFormState } from "./useSplitForm";
 
-type Clock = SplitFormState["start"];
-const instant = ({ date, time }: Clock) => Date.parse(`${date}T${time}Z`);
 const same = (a: Clock, b: Clock) => a.date === b.date && a.time === b.time;
 
-function useCarriedPeriod(form: SplitFormState) {
-  const { carry, end, setCarry, setEnd, setStart, start } = form;
-  const [length, setLength] = useState(instant(end) - instant(start));
-  const measure = (from: Clock, to: Clock) => {
-    const next = instant(to) - instant(from);
-    if (next > 0) setLength(next);
-  };
-  return {
-    toggle: () => {
-      setCarry(!carry);
-      measure(start, end);
-    },
-    fields: {
-      ...form,
-      setEnd: (next: Clock) => {
-        setEnd(next);
-        measure(start, next);
-      },
-      setStart: (next: Clock) => {
-        setStart(next);
-        if (!carry || Number.isNaN(instant(next))) return;
-        const [date, time] = new Date(instant(next) + length).toISOString().split("T");
-        setEnd({ ...end, date: date!, time: time!.slice(0, 5) });
-      },
-    },
-  };
-}
-
 export function EditPlans({ form, initial }: { form: SplitFormState; initial: Split }) {
-  const { carry, end, groups, saving, setError, setGroups, setMode, start, time, trip } = form;
-  const { fields, toggle } = useCarriedPeriod(form);
+  const { change, draft, fill, saving, time, trip } = form;
+  const { carry, end, groups, start } = draft;
   const inside = splitVisits(trip, initial).length;
   const alone = groups.filter((ids) => ids.length).length < 2;
   const moved = !same(start, localEndpoint(initial.time.start));
@@ -61,21 +31,18 @@ export function EditPlans({ form, initial }: { form: SplitFormState; initial: Sp
       submit={saving(arrange, "Separate plans updated")}
       disabled={!time || alone}
     >
-      <PeriodFields form={fields} />
+      <PeriodFields form={form} />
       {inside > 0 && (
         <label className="check">
-          <input type="checkbox" checked={carry} onChange={toggle} />
+          <input type="checkbox" checked={carry} onChange={() => change({ type: "carry" })} />
           Move what’s inside along
         </label>
       )}
-      <PlanGrid form={form} initial={initial} groups={groups} setGroups={setGroups} />
+      <PlanGrid form={form} initial={initial} />
       <button
         type="button"
         className="activity-link plan-remove"
-        onClick={() => {
-          setMode("end");
-          setError("");
-        }}
+        onClick={() => fill({ mode: "end", error: "" })}
       >
         End separate plans
       </button>

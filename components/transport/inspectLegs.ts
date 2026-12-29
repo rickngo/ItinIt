@@ -13,7 +13,7 @@ import {
 import type { LegPlan } from "@/lib/planning";
 import { isTimeZone } from "@/lib/timeZones";
 import { message } from "../ui/message";
-import { readTicket } from "../visits/TicketTimes";
+import { readTicket } from "../visits/ticket";
 import { airportCode, hasSeat, type LegDraft } from "./journeyDraft";
 
 export type LegField =

@@ -1,6 +1,6 @@
 import type { Trip } from "@/lib/model";
 import type { TravelerView } from "../../travelers/TravelerDialog";
-import type { PlanMode } from "../../travelers/useSplitForm";
+import type { PlanMode } from "../../travelers/splitDraft";
 
 export type Overlay =
   | {

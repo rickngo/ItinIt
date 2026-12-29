@@ -14,22 +14,8 @@ export function AttendanceDialog({
   initial: Split;
   visit: TimedVisit;
 }) {
-  const {
-    attending,
-    current,
-    label,
-    mode,
-    names,
-    people,
-    saving,
-    selected,
-    selfId,
-    setError,
-    setMode,
-    setSelected,
-    trip,
-    viewer,
-  } = form;
+  const { attending, current, fill, label, names, people, saving, selfId, trip, viewer } = form;
+  const { mode, selected } = form.draft;
   const copy = mode === "independent";
   const remaining = attending.filter((id) => !selected.includes(id));
   const booked = visit.bookings.length > 0;
@@ -54,7 +40,7 @@ export function AttendanceDialog({
           people={copy ? people.filter((p) => attending.includes(p.id)) : people}
           self={selfId}
           selected={selected}
-          onChange={setSelected}
+          onChange={(selected) => fill({ selected })}
         />
       </div>
       {copy && (
@@ -84,9 +70,11 @@ export function AttendanceDialog({
           disabled={!samePeople(attending, selected)}
           onClick={() => {
             const group = attending.filter((id) => current?.travelerIds.includes(id));
-            setSelected(group.length && group.length < attending.length ? group : [viewer.id]);
-            setMode("independent");
-            setError("");
+            fill({
+              selected: group.length && group.length < attending.length ? group : [viewer.id],
+              mode: "independent",
+              error: "",
+            });
           }}
         >
           Make independent
@@ -97,7 +85,8 @@ export function AttendanceDialog({
 }
 
 export function EndPlans({ form, initial }: { form: SplitFormState; initial: Split }) {
-  const { label, saving, setMode, setUnschedule, trip, unschedule } = form;
+  const { fill, label, saving, trip } = form;
+  const { unschedule } = form.draft;
   const separate = initial.paths.slice(1);
   const removable = trip.visits.filter(
     (v) =>
@@ -116,14 +105,14 @@ export function EndPlans({ form, initial }: { form: SplitFormState; initial: Spl
         () => separate.reduce((next, path) => removePlan(next, initial.id, path.id, unschedule), trip),
         "Everyone is together again",
       )}
-      cancel={() => setMode("edit")}
+      cancel={() => fill({ mode: "edit" })}
     >
       <p>Everyone will follow the same itinerary again.</p>
       <label>
         What happens to the visits?
         <select
           value={unschedule ? "library" : "keep"}
-          onChange={(e) => setUnschedule(e.target.value === "library")}
+          onChange={(e) => fill({ unschedule: e.target.value === "library" })}
         >
           <option value="keep">Keep all visits on the agenda</option>
           {!!removable.length && (

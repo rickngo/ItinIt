@@ -175,7 +175,7 @@ function OpenAddWindow({
             form={form}
             planned={!!day}
             type={type}
-            changeType={(next) => form.setItem((item) => ({ ...item, ...next, typed: true }))}
+            changeType={(next) => form.dispatch({ type: "item", values: { ...next, typed: true } })}
             openDetails={openDetails}
           />
         </>

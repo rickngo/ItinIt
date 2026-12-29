@@ -6,11 +6,12 @@ import { TicketFields, TicketSummary } from "./TicketTimes";
 import type { VisitFormState } from "./useVisitForm";
 
 export function BookingFields({ form }: { form: VisitFormState }) {
-  const { booked, change, changeBooked, initial, item } = form;
+  const { booked, change, dispatch, initial, item } = form;
+  const setBooked = (booked: boolean) => dispatch({ type: "booked", booked, option: form.option });
   return (
     <>
       <label className="check">
-        <input type="checkbox" checked={booked} onChange={(event) => changeBooked(event.target.checked)} />
+        <input type="checkbox" checked={booked} onChange={(event) => setBooked(event.target.checked)} />
         Booked
       </label>
       <label>
@@ -19,7 +20,7 @@ export function BookingFields({ form }: { form: VisitFormState }) {
           placeholder="Optional"
           value={(booked && item.bookingReference) || ""}
           onChange={(event) => {
-            if (!booked) changeBooked(true);
+            if (!booked) setBooked(true);
             change("bookingReference", event.target.value);
           }}
         />
@@ -39,16 +40,14 @@ export function BookingFields({ form }: { form: VisitFormState }) {
 function TicketTimes({ form }: { form: VisitFormState }) {
   const {
     agendaZone,
-    changeTicketStart,
-    editTicket,
+    dispatch,
     enteringTicket,
     item,
     itineraryStart,
     localEnd,
     localStart,
-    setTicketEnd,
     ticket,
-    toggleTicket,
+    ticketOpen,
     trip,
   } = form;
   return (
@@ -57,8 +56,8 @@ function TicketTimes({ form }: { form: VisitFormState }) {
       <label className="check">
         <input
           type="checkbox"
-          checked={editTicket}
-          onChange={(event) => toggleTicket(event.target.checked)}
+          checked={ticketOpen}
+          onChange={(event) => dispatch({ type: "ticket", open: event.target.checked })}
         />
         The booking has other times
       </label>
@@ -68,7 +67,7 @@ function TicketTimes({ form }: { form: VisitFormState }) {
             label="Booking start"
             field="ticketStart"
             value={localStart}
-            onChange={changeTicketStart}
+            onChange={(start) => dispatch({ type: "ticketStart", start })}
             showZone
             suggestedZones={[trip.timeZone]}
           />
@@ -76,7 +75,7 @@ function TicketTimes({ form }: { form: VisitFormState }) {
             label="Booking end"
             field="ticketEnd"
             value={localEnd}
-            onChange={setTicketEnd}
+            onChange={(end) => dispatch({ type: "ticketEnd", end })}
             showZone={false}
           />
           {itineraryStart && ticket && (

@@ -7,7 +7,9 @@ import { type SplitFormProps, useSplitForm } from "./useSplitForm";
 
 export default function SplitEditor(props: SplitFormProps) {
   const form = useSplitForm(props);
-  const { initial, mode, visit } = form;
+  const { initial } = props;
+  const { visit } = form;
+  const { mode } = form.draft;
   if (visit && initial && (mode === "attendance" || mode === "independent"))
     return <AttendanceDialog form={form} initial={initial} visit={visit} />;
   if (initial && mode === "edit") return <EditPlans form={form} initial={initial} />;

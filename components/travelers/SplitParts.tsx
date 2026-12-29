@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
 import { addDays, type Traveler } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
+import type { Clock } from "./splitDraft";
 import type { SplitFormState } from "./useSplitForm";
 
 export function People({
@@ -104,7 +105,9 @@ export function PlanDialog({
   cancel?: () => void;
   children: ReactNode;
 }) {
-  const { busy, error, mode, onCancel, pending, setError } = form;
+  const { busy, fill, onCancel } = form;
+  const { error, guestName, mode } = form.draft;
+  const clearError = () => fill({ error: "" });
   return (
     <Dialog
       key={mode}
@@ -113,11 +116,7 @@ export function PlanDialog({
         if (!busy) onCancel();
       }}
     >
-      <div
-        className="form plan-form"
-        onChangeCapture={() => setError("")}
-        onClickCapture={() => setError("")}
-      >
+      <div className="form plan-form" onChangeCapture={clearError} onClickCapture={clearError}>
         {children}
         <footer>
           {error && (
@@ -131,7 +130,7 @@ export function PlanDialog({
           {confirm && (
             <button
               type="button"
-              disabled={disabled || busy || Boolean(pending.trim())}
+              disabled={disabled || busy || Boolean(guestName.trim())}
               className={mode === "end" ? "danger confirm-delete" : "primary"}
               onClick={submit}
             >
@@ -144,13 +143,11 @@ export function PlanDialog({
   );
 }
 
-type Period = Pick<SplitFormState, "start" | "end" | "time" | "trip"> & {
-  setStart: (start: SplitFormState["start"]) => void;
-  setEnd: (end: SplitFormState["end"]) => void;
-};
-
-export function PeriodFields({ form }: { form: Period }) {
-  const { end, setEnd, setStart, start, time, trip } = form;
+export function PeriodFields({ form }: { form: SplitFormState }) {
+  const { change, time, trip } = form;
+  const { end, start } = form.draft;
+  const setStart = (start: Clock) => change({ type: "start", start });
+  const setEnd = (end: Clock) => change({ type: "end", end });
   return (
     <div className="plan-period">
       <label>

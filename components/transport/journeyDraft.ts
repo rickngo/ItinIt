@@ -13,7 +13,7 @@ import {
   usualModes,
   zoneForClock,
 } from "@/lib/model";
-import { ticketInput } from "../visits/TicketTimes";
+import { ticketInput } from "../visits/ticket";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 
 export type Clock = ReturnType<typeof ticketInput>;

@@ -17,7 +17,11 @@ export type OfflineCopy = {
 
 export function keepOffline({ id, email }: Account, cloudTrip: CloudTrip) {
   if (cloudTrip.trouble) return;
-  const copy = JSON.stringify({ account: { id, email }, savedAt: new Date().toISOString(), entry: cloudTrip });
+  const copy = JSON.stringify({
+    account: { id, email },
+    savedAt: new Date().toISOString(),
+    entry: cloudTrip,
+  });
   if (!keepStored(key, copy)) eraseOffline();
 }
 

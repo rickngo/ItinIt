@@ -1,0 +1,124 @@
+import {
+  attendees,
+  localEndpoint,
+  makeRange,
+  type Split,
+  travelClock,
+  type Traveler,
+  type Trip,
+  zoneForClock,
+} from "@/lib/model";
+import { splitVisits, type VisitAction } from "@/lib/planning";
+
+export type PlanMode = "new" | "edit" | "end" | "attendance" | "independent";
+export type Clock = ReturnType<typeof localEndpoint>;
+
+export type SplitDraft = {
+  mode: PlanMode;
+  start: Clock;
+  end: Clock;
+  /** How long the plans last, so that their end can follow their start. */
+  length: number;
+  carry: boolean;
+  groups: string[][];
+  guests: Traveler[];
+  guestName: string;
+  addingGuest: boolean;
+  joining: string[];
+  action: VisitAction;
+  choices: Record<string, VisitAction>;
+  keepBookings: boolean;
+  unschedule: boolean;
+  selected: string[];
+  error: string;
+};
+
+export type SplitChange =
+  | { type: "fill"; values: Partial<Omit<SplitDraft, "start" | "end" | "length" | "carry">> }
+  | { type: "start"; start: Clock }
+  | { type: "end"; end: Clock }
+  | { type: "period"; start: Clock; end: Clock }
+  | { type: "carry" }
+  | { type: "guest"; guest: Traveler }
+  | { type: "choose"; visit: string; action: VisitAction };
+
+export type SplitStart = {
+  trip: Trip;
+  viewer: Traveler;
+  initial?: Split;
+  fromVisit?: string;
+  day: string;
+  startTime?: string;
+  mode?: PlanMode;
+};
+
+const instant = ({ date, time }: Clock) => Date.parse(`${date}T${time}Z`);
+
+function lengthOf(start: Clock, end: Clock, before: number) {
+  const length = instant(end) - instant(start);
+  return length > 0 ? length : before;
+}
+
+export function openSplit({
+  trip,
+  viewer,
+  initial,
+  fromVisit,
+  day,
+  startTime = "10:00",
+  mode = "new",
+}: SplitStart): SplitDraft {
+  const visit = trip.visits.find((v) => v.id === fromVisit);
+  const seed =
+    initial?.time ??
+    visit?.time ??
+    makeRange(day, startTime, null, zoneForClock(travelClock(trip), day, startTime));
+  const [start, end] = [localEndpoint(seed.start), localEndpoint(seed.end)];
+  const guests = !trip.travelers.length && mode === "new" ? [viewer] : [];
+  return {
+    mode,
+    start,
+    end,
+    length: instant(end) - instant(start),
+    carry: !!initial && splitVisits(trip, initial).length > 0,
+    groups: initial?.paths.map((p) => p.travelerIds) ?? [],
+    guests,
+    guestName: "",
+    addingGuest: trip.travelers.length + guests.length < 2,
+    joining: [viewer.id],
+    action: "fresh",
+    choices: {},
+    keepBookings: true,
+    unschedule: false,
+    selected: visit ? attendees(trip, visit) : [],
+    error: "",
+  };
+}
+
+function endFor({ carry, end, length, start }: SplitDraft, next: Clock): Clock {
+  if (carry && !Number.isNaN(instant(next))) {
+    const [date, time] = new Date(instant(next) + length).toISOString().split("T");
+    return { ...end, date: date!, time: time!.slice(0, 5) };
+  }
+  const follows = next.date !== start.date && (start.date === end.date || end.date < next.date);
+  return follows ? { ...end, date: next.date } : end;
+}
+
+export function changeSplit(draft: SplitDraft, change: SplitChange): SplitDraft {
+  switch (change.type) {
+    case "fill":
+      return { ...draft, ...change.values };
+    case "start":
+      return { ...draft, start: change.start, end: endFor(draft, change.start) };
+    case "end":
+      return { ...draft, end: change.end, length: lengthOf(draft.start, change.end, draft.length) };
+    case "period":
+      return { ...draft, start: change.start, end: change.end };
+    case "carry":
+      return { ...draft, carry: !draft.carry, length: lengthOf(draft.start, draft.end, draft.length) };
+    case "guest":
+      return { ...draft, guests: [...draft.guests, change.guest] };
+    case "choose":
+      return { ...draft, choices: { ...draft.choices, [change.visit]: change.action } };
+  }
+}
