@@ -1,4 +1,4 @@
-/* In the order in which one rule replaces another. */
+/* Every style of the app, in the order in which one rule replaces another. */
 @import "./tokens.css";
 @import "./header.css";
 @import "./workspace.css";
@@ -10,3 +10,26 @@
 @import "./forms.css";
 @import "./rows.css";
 @import "./hints.css";
+@import "../components/library/activities.css";
+@import "../components/selection/group-edits.css";
+@import "../components/ui/marks/avatar.css";
+@import "../components/travelers/people.css";
+@import "../components/ui/lists/day-table.css";
+@import "../components/travelers/separate-plans-editor.css";
+@import "../components/travelers/travelers.css";
+@import "../components/agenda/styles/agenda.css";
+@import "../components/agenda/styles/phone-agenda.css";
+@import "../components/transport/transport.css";
+@import "../components/ui/fields/search-field.css";
+@import "../components/ui/windows/details.css";
+@import "../components/ui/windows/context-menu.css";
+@import "../components/stays/stays.css";
+@import "../components/trips/welcome.css";
+@import "../components/ui/windows/no-anchors.css";
+@import "../components/trips/new-trip.css";
+@import "../components/phone/phone.css";
+@import "../components/phone/landscape.css";
+@import "../components/ui/windows/part.css";
+@import "../components/travelers/plan-grid.css";
+@import "../components/travelers/choose-company.css";
+@import "../components/feedback/feedback.css";

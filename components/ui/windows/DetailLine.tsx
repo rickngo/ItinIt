@@ -16,7 +16,7 @@ import { Check, ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react
 import { useAnchor } from "../hooks/useAnchor";
 import { markedField } from "../fields/markField";
 import { useListener } from "../hooks/useListener";
-import { dialogInFront } from "./openWindows";
+import { dialogInFront, staysOpenBehind } from "./openWindows";
 
 export const Typing = createContext<(typing: boolean) => void>(() => {});
 
@@ -299,7 +299,7 @@ export function DetailWindow({
   function leave(target: EventTarget | null) {
     if (!(target instanceof Element) || form.current!.contains(target)) return;
     const own = form.current!.closest(".detail-line")!.querySelector("button");
-    if (!own?.contains(target) && !target.closest("dialog, .hint")) finish(true);
+    if (!own?.contains(target) && !staysOpenBehind(target) && !target.closest(".hint")) finish(true);
   }
   useListener("document", "pointerdown", (event) => leave(event.target), { capture: true });
   useListener("document", "keydown", (event) => {

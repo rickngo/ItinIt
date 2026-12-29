@@ -13,6 +13,7 @@ import { SearchField } from "../ui/lists/SearchField";
 import { FilterMenu } from "../ui/lists/FilterMenu";
 import { SidebarHeading } from "../ui/lists/ListHeading";
 import { SortMenu } from "../ui/lists/ListMenus";
+import { menuRef } from "../ui/windows/menu";
 import type { Palette } from "../ui/marks/CategoryColors";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
@@ -47,7 +48,7 @@ const texts = {
 
 function CreateMenu({ creating }: { creating: readonly (readonly [string, () => void])[] }) {
   return (
-    <div popover="auto" id="library-create">
+    <div ref={menuRef} popover="manual" id="library-create">
       {creating.map(([name, create]) => (
         <button key={name} popoverTarget="library-create" popoverTargetAction="hide" onClick={create}>
           {name}

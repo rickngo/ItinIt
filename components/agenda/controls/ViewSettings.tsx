@@ -5,6 +5,7 @@ import { HelpMark } from "../../ui/marks/HelpMark";
 import { formatTime, timeMinutes } from "@/lib/model";
 import { useItineraryNames } from "../../travelers/ItineraryNames";
 import type { Palette } from "../../ui/marks/CategoryColors";
+import { menuRef } from "../../ui/windows/menu";
 import { scrollIntoView } from "../../ui/hooks/drawn";
 import { timeString } from "../../ui/items";
 import { CardSample, cardSettings, type CardSettings } from "../cards/AgendaCard";
@@ -40,7 +41,8 @@ export function ViewSettingsWindow({ settings, colors }: Props) {
         onToggle={(event) => {
           if (event.newState === "closed") settings.setPanel(undefined);
         }}
-        popover="auto"
+        ref={menuRef}
+        popover="manual"
         id="view-settings"
         role="dialog"
         aria-labelledby="view-settings-heading"

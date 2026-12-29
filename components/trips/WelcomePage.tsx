@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Swallow } from "./TripArtwork";
-import "./welcome.css";
 
 export function Welcome({ children }: { children: ReactNode }) {
   return (

@@ -97,4 +97,4 @@ A click must redraw only what it changes, also in a trip of 60 days. Days and ro
 
 ## Styles
 
-[styles.ts](../components/planner/styles.ts) imports the planner's styles in one list, and a long style file is a list of its parts, such as [agenda.css](../components/agenda/styles/agenda.css). Their order decides which rule wins, so add a new file there and keep the order. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.
+[globals.css](../app/globals.css) imports every style in one list, and a long style file is a list of its parts, such as [agenda.css](../components/agenda/styles/agenda.css). Their order decides which rule wins, so add a new file there and keep the order. A component never imports a style itself, because the build then splits the list and pages load the pieces in different orders. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.

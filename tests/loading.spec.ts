@@ -74,3 +74,22 @@ test("a window whose code didn’t load says so, and opens on another try", asyn
   await window.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("dialog", { name: "Profile" })).toBeVisible();
 });
+
+test("the windows for adding look the same on a first visit and after a reload", async ({ page }) => {
+  await open(page);
+  const fields = async () => {
+    await button(page, "Add transport").click();
+    const window = page.locator(".add-window");
+    await expect(window).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const boxes = await window
+      .locator("label, input, button")
+      .evaluateAll((all) => all.map((one) => JSON.stringify(one.getBoundingClientRect())));
+    const wider = await window.locator(".add-fields").evaluate((form) => form.scrollWidth - form.clientWidth);
+    expect(wider).toBe(0);
+    return boxes;
+  };
+  const first = await fields();
+  await page.reload();
+  expect(await fields()).toEqual(first);
+});

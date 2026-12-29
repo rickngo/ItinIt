@@ -9,7 +9,7 @@ export function useTooltip(
   placement: "below" | "over",
   content: unknown,
 ) {
-  useEscapeFirst(close, open);
+  useEscapeFirst(close, open, { inDialogs: true });
   useListener("window", "resize", close, { active: open });
   useListener(
     "window",

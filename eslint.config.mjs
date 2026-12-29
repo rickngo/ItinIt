@@ -140,6 +140,11 @@ export default defineConfig([
           selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
           message: "Use data-hint, which shows on hover and focus.",
         },
+        {
+          selector: "JSXAttribute[name.name='popover'] > Literal[value='auto']",
+          message:
+            "Use manual with menuRef or connectMenu. A browser closes an auto one behind a dialog, also behind Send feedback.",
+        },
         wording,
         hours,
         instants,
@@ -195,7 +200,16 @@ export default defineConfig([
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
-        { paths: [{ name: "@/lib/places", message: "The list of places is large. Ask /api/places." }] },
+        {
+          paths: [{ name: "@/lib/places", message: "The list of places is large. Ask /api/places." }],
+          patterns: [
+            {
+              regex: "^(?!\\./globals\\.css$).*\\.css$",
+              message:
+                "Add it to app/globals.css. Styles loaded in pieces replace each other in another order.",
+            },
+          ],
+        },
       ],
     },
   },

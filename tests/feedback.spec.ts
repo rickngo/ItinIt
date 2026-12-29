@@ -18,28 +18,33 @@ function outgoing(page: Page) {
   return sent;
 }
 
-/** How much of the picture differs from what the browser itself shows. */
-const difference = (page: Page, shown: Buffer, drawn: string) =>
+type Box = { x: number; y: number; width: number; height: number };
+/** How much of the picture differs from what the browser itself shows, in one part of the page or all of it. */
+const difference = (page: Page, shown: Buffer, drawn: string, part?: Box) =>
   page.evaluate(
-    async ([shown, drawn]) => {
-      const pixels = async (source: string) => {
+    async ({ shown, drawn, part }) => {
+      const { x, y, width, height } = part ?? { x: 0, y: 0, width: innerWidth, height: innerHeight };
+      const pixels = async (source: string, left: number, top: number, wide: number, high: number) => {
         const picture = new Image();
         picture.src = source;
         await picture.decode();
         const canvas = document.createElement("canvas");
-        canvas.width = innerWidth;
-        canvas.height = innerHeight;
+        canvas.width = width;
+        canvas.height = height;
         const context = canvas.getContext("2d")!;
-        context.drawImage(picture, 0, 0, innerWidth, innerHeight);
-        return context.getImageData(0, 0, innerWidth, innerHeight).data;
+        context.drawImage(picture, left, top, wide, high);
+        return context.getImageData(0, 0, canvas.width, canvas.height).data;
       };
-      const [a, b] = [await pixels(shown!), await pixels(drawn!)];
+      const [a, b] = [
+        await pixels(shown, 0, 0, width, height),
+        await pixels(drawn, -x, -y, innerWidth, innerHeight),
+      ];
       let off = 0;
       for (let i = 0; i < a.length; i += 4)
         if ([0, 1, 2].some((c) => Math.abs(a[i + c]! - b[i + c]!) > 60)) off++;
       return off / (a.length / 4);
     },
-    ["data:image/png;base64," + shown.toString("base64"), drawn],
+    { shown: "data:image/png;base64," + shown.toString("base64"), drawn, part },
   );
 
 for (const phone of [false, true])
@@ -107,4 +112,45 @@ test("feedback that couldn’t be sent stays in the form and is the same report 
   await button(page, "Send").click();
   await expect(form(page)).toHaveCount(0);
   expect(new Set(sent.map((s) => s.p_report)).size).toBe(1);
+});
+
+test("what is open stays open behind the form and is in its picture", async ({ page }) => {
+  const sent = outgoing(page);
+  await open(page);
+  await expect(button(page, /^Kiyomizu-dera/).first()).toBeVisible();
+  const windows = {
+    "Add transport": page.getByRole("group", { name: "Add transport" }),
+    "View settings": page.getByRole("dialog", { name: "View settings" }),
+    Filter: page.locator(".filter-window:popover-open"),
+  };
+  for (const [name, window] of Object.entries(windows)) {
+    await button(page, name).first().click();
+    await expect(window).toBeVisible();
+    const place = await window.boundingBox();
+    await button(page, "Send feedback").click();
+    await expect(form(page).getByLabel(words)).toBeFocused();
+    expect(await window.boundingBox(), name).toEqual(place);
+    await page.keyboard.press("Escape");
+    await expect(form(page)).toHaveCount(0);
+    await expect(window).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(window).toBeHidden();
+  }
+
+  await button(page, "Add transport").click();
+  const from = windows["Add transport"].getByLabel("From");
+  await from.fill("Kyoto");
+  await button(page, "Send feedback").click();
+  await expect(form(page).getByLabel(words)).toBeFocused();
+  await form(page).getByLabel(words).fill("This looks off");
+  await button(page, "Add screenshot of this page").click();
+  await expect(button(page, "Remove screenshot")).toBeVisible();
+  await button(page, "Send").click();
+  await expect(form(page)).toHaveCount(0);
+  await expect(from).toHaveValue("Kyoto");
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  const shown = await windows["Add transport"].boundingBox();
+  const picture = await page.screenshot({ animations: "disabled", clip: shown! });
+  expect(await difference(page, picture, sent[0]!.p_screenshot!, shown!)).toBeLessThan(0.05);
 });

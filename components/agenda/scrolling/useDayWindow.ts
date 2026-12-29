@@ -1,6 +1,7 @@
 import { type FocusEvent, type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { matchType } from "../../ui/marks/ExpandingNames";
 import { useAnchor } from "../../ui/hooks/useAnchor";
+import { staysOpenBehind } from "../../ui/windows/openWindows";
 import { useEscapeFirst, useOutsidePress } from "../../ui/hooks/useListener";
 
 const edge = 12;
@@ -76,7 +77,7 @@ export function useDayWindow(names: string[]) {
       },
       onBlur: (event: FocusEvent) => {
         const to = event.relatedTarget;
-        if (to instanceof Node && wrapper.current?.contains(to)) return;
+        if (to instanceof Element && (wrapper.current?.contains(to) || staysOpenBehind(to))) return;
         if (view === "names" ? !wrapper.current?.matches(":hover") : to) close();
       },
     },

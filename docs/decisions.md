@@ -126,7 +126,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 ## Sites and services
 
 - **Send feedback is an icon in the header,** a speech bubble with an exclamation mark, and a line in the phone’s menu, so that friends find it when something goes wrong. It fits ideas as well as bugs.
-- **Feedback is one text box and a picture of the page,** which the app takes. Nothing can be uploaded.
+- **Feedback is one text box and a picture of the page,** which the app takes. Nothing can be uploaded. What is open stays open behind it, so that the picture can show what is wrong there.
 - **An AI reads the feedback for Rick,** so the app has no list of reports, and nobody can read them through it. Each report keeps a status and a comment, to see what became of it.
 - **Beta and the live site are fully separate,** each with its own database and Google client, so that a mistake on beta can't reach a real trip.
 - **The app is stable before friends are invited.** There is no trial with one friend first.

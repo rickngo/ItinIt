@@ -3,9 +3,10 @@
 import { useRef } from "react";
 import { useListener } from "../hooks/useListener";
 import { usePhone } from "../hooks/useMedia";
+import { openMenus } from "./menu";
 
 function besideMenu(target: EventTarget | null) {
-  const open = [...document.querySelectorAll("[popover=auto]:popover-open")];
+  const open = openMenus();
   if (!open.length || !(target instanceof Element)) return false;
   return !open.some((menu) => menu.contains(target));
 }

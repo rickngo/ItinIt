@@ -12,8 +12,6 @@ import { TripList } from "./TripList";
 import type { AgendaOptions, AgendaProps, AgendaView } from "./agendaProps";
 import { useSteady } from "../ui/hooks/useSteady";
 import { useCalendar } from "./useAgenda";
-import "./styles/agenda.css";
-import "./styles/phone-agenda.css";
 
 /** Leaves out the clock and the open settings panel, which don’t change how a day looks. */
 const shownSettings = ({

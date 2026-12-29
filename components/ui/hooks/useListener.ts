@@ -1,5 +1,5 @@
 import { useEffectEvent, useLayoutEffect } from "react";
-import { windowInFront } from "../windows/openWindows";
+import { dialogInFront, staysOpenBehind, windowInFront } from "../windows/openWindows";
 
 type Events = DocumentEventMap & WindowEventMap;
 type Options = { active?: boolean; capture?: boolean };
@@ -33,7 +33,7 @@ export function useOutsidePress(
     "document",
     focus ? ["pointerdown", "focusin"] : ["pointerdown"],
     ({ target }) => {
-      if (target instanceof Element && !inside(target)) leave(target);
+      if (target instanceof Element && !inside(target) && !staysOpenBehind(target)) leave(target);
     },
     options,
   );
@@ -52,12 +52,12 @@ export function useEscape(close: () => void, active: boolean, target: "document"
   );
 }
 
-export function useEscapeFirst(close: () => void, active: boolean) {
+export function useEscapeFirst(close: () => void, active: boolean, { inDialogs = false } = {}) {
   useListener(
     "window",
     "keydown",
     (event) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || (!inDialogs && dialogInFront())) return;
       event.preventDefault();
       event.stopPropagation();
       close();

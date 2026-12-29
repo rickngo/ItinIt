@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { connectMenu } from "../ui/windows/menu";
 import { type AddWindowState, firstField } from "./useAddWindow";
 
 function moveInList(event: KeyboardEvent<HTMLFormElement>) {
@@ -24,8 +25,10 @@ function moveInList(event: KeyboardEvent<HTMLFormElement>) {
 function useShownAtOnce(form: RefObject<HTMLFormElement | null>, step: string) {
   const scrim = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    const disconnect = connectMenu(form.current!);
     scrim.current!.showPopover();
     form.current!.showPopover();
+    return disconnect;
   }, [form]);
   useLayoutEffect(() => {
     firstField(form.current!).focus({ preventScroll: true });
@@ -67,7 +70,7 @@ export function WindowForm({
       <div ref={scrim} popover="manual" className="add-scrim" aria-hidden="true" />
       <form
         ref={form}
-        popover="auto"
+        popover="manual"
         className="view-menu add-window"
         data-steady={steady}
         style={{ "--menu-anchor": anchor } as CSSProperties}

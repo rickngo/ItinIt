@@ -4,7 +4,6 @@ import { catchError, type ErrorInfo } from "next/error";
 import { useProblem } from "../hooks/useProblem";
 import { PanelHeader } from "../../library/PanelHeader";
 import { Dialog } from "./Dialog";
-import "./part.css";
 
 function PartProblem({ name, error, retry }: { name: string; error: unknown; retry: () => void }) {
   useProblem(name, error);

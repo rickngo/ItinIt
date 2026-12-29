@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useAnchor } from "../hooks/useAnchor";
+import { menuRef } from "../windows/menu";
 
 export function ViewMenu({
   label,
@@ -47,7 +48,8 @@ export function ViewMenu({
         {text && <ChevronDown className="view-menu-arrow" size={14} aria-hidden="true" />}
       </button>
       <div
-        popover="auto"
+        ref={menuRef}
+        popover="manual"
         id={id}
         className={"view-menu " + menuClass}
         style={anchor}
