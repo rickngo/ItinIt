@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { coverage, defaultGuests, nightInfo, quoteAmounts } from "../../lib/stays";
+import {
+  coverage,
+  defaultGuests,
+  everyonesNights,
+  nightInfo,
+  quoteAmounts,
+  withoutStay,
+} from "../../lib/stays";
 import {
   addDays,
   agendaItems,
@@ -13,8 +20,17 @@ import {
   timedLegs,
   type Trip,
 } from "../../lib/model";
-import { addTravelers, changeNight, deleteEntry, mergeEdit, moveEntry, saveStay } from "../../lib/planning";
+import {
+  addTravelers,
+  changeNight,
+  changeNights,
+  deleteEntry,
+  mergeEdit,
+  moveEntry,
+  saveStay,
+} from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { sleepingApart } from "../trips";
 
 const day = sampleTrip.startDate;
 const bare: Trip = { ...sampleTrip, stays: [] };
@@ -158,4 +174,24 @@ test("prices convert between nights and totals", () => {
   expect([nightly.total, nightly.nightly].map(plain)).toEqual(["EUR 270.00", "EUR 90.00"]);
   const total = quoteAmounts({ ...quote, basis: "total" }, dates);
   expect([total.total, total.nightly].map(plain)).toEqual(["EUR 90.00", "EUR 30.00"]);
+});
+
+test("a night of the whole group names who has no stay and has the status of who still needs the most", () => {
+  const trip = sleepingApart();
+  validateTrip(trip);
+  const statuses = (from: Trip) => everyonesNights(from).map((night) => night.status);
+  expect(statuses(trip)).toEqual(["Planned", "Planned", "Planned", "No stay yet", "No stay yet"]);
+  expect(withoutStay(trip, "2027-04-06")).toEqual([]);
+  expect(withoutStay(trip, "2027-04-08").map((group) => group.ids)).toEqual([["Sam"]]);
+  const settled = changeNights(trip, "2027-04-08", ["Sam"], "No stay needed", "With family");
+  expect(withoutStay(settled, "2027-04-08")).toMatchObject([
+    { ids: ["Sam"], status: "No stay needed", override: { reason: "With family" } },
+  ]);
+  expect(statuses(settled)[3]).toBe("Planned");
+  const none = { ...settled, stays: [] };
+  expect(withoutStay(none, "2027-04-08").map((group) => [group.status, group.ids])).toEqual([
+    ["No stay yet", ["local-traveler", "Maya"]],
+    ["No stay needed", ["Sam"]],
+  ]);
+  expect(withoutStay(changeNights(none, "2027-04-08", [], "No stay needed"), "2027-04-08")).toHaveLength(2);
 });

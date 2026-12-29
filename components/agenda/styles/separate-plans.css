@@ -54,10 +54,6 @@ button.ag-separate-plans-edge:hover {
   background: var(--paper);
   color: var(--separate-plans-ink, var(--ink));
 }
-.more-people {
-  font-size: 0.6875rem;
-  font-weight: 650;
-}
 .ag-separate-plans > .ag-resize {
   --ag-accent: var(--separate-plans-ink);
   z-index: 6;

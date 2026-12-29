@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { GripVertical } from "lucide-react";
-import { formatDate, type Transport } from "@/lib/model";
+import { formatDate, type Transport, type Trip } from "@/lib/model";
 import { useSidebarDrag } from "../agenda/dragging/useSidebarDrag";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { useInView } from "../ui/hooks/useInView";
@@ -8,12 +8,15 @@ import { TransportDeparture } from "./TransportDeparture";
 import { type TransportRow, transportZones } from "./transportRows";
 
 export function TransportItems({
+  trip,
   rows,
   full,
   selected,
   disabled,
   onOpen,
 }: {
+  /** Given when it is everyone’s transport, to show who is on it. */
+  trip?: Trip;
   rows: TransportRow[];
   full?: boolean;
   selected?: string;
@@ -52,7 +55,7 @@ export function TransportItems({
               {...sidebarDrag(transport.id, drag)}
             >
               {full ? (
-                <TransportDeparture row={row} zones={!!zones} />
+                <TransportDeparture trip={trip} row={row} zones={!!zones} />
               ) : (
                 <>
                   {drag && <GripVertical className="library-grip" size={14} aria-hidden="true" />}

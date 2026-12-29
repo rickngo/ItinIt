@@ -2,6 +2,7 @@ import {
   addDays,
   daysBetween,
   formatDate,
+  guests,
   instantAt,
   passengers,
   pathFor,
@@ -57,7 +58,7 @@ export function nightInfo(trip: Trip, day: string, person?: string) {
 export function coverage(trip: Trip, person?: string) {
   const visible = staysFor(trip, person);
   return tripDays(trip).flatMap((day) => {
-    const stays = visible.filter((s) => s.checkIn <= day && day < s.checkOut);
+    const stays = visible.filter(covers(day));
     if (!stays.length && day === trip.endDate) return [];
     const states = stays.map(stayStatus);
     const info = nightInfo(trip, day, person);
@@ -67,6 +68,37 @@ export function coverage(trip: Trip, person?: string) {
         ? "Planned"
         : (states[0] ?? info.status);
     return [{ ...info, day, stays, status }];
+  });
+}
+
+const covers = (day: string) => (stay: Stay) => stay.checkIn <= day && day < stay.checkOut;
+
+/** The travelers who have no stay on a night, together when it is for the same reason. */
+export function withoutStay(trip: Trip, day: string) {
+  const housed = new Set(trip.stays.filter(covers(day)).flatMap((stay) => guests(trip, stay)));
+  const groups = new Map<string, ReturnType<typeof nightInfo> & { ids: string[] }>();
+  for (const { id } of trip.travelers) {
+    if (housed.has(id)) continue;
+    const info = nightInfo(trip, day, id);
+    const key = JSON.stringify([info.status, info.override?.reason, info.leg?.id]);
+    const group = groups.get(key);
+    if (group) group.ids.push(id);
+    else groups.set(key, { ...info, ids: [id] });
+  }
+  return [...groups.values()];
+}
+
+const leastSettled = ["No stay yet", "Comparing", "Planned", "Booked", "In transit", "No stay needed"];
+
+/** Every night of the whole group. Its status is that of whoever still has the most to arrange. */
+export function everyonesNights(trip: Trip) {
+  return tripDays(trip).flatMap((day) => {
+    const stays = trip.stays.filter(covers(day));
+    if (!stays.length && day === trip.endDate) return [];
+    const without = day === trip.endDate ? [] : withoutStay(trip, day);
+    const states = [...stays.map(stayStatus), ...without.map((group) => group.status)];
+    const status = leastSettled.flatMap((kind) => states.find((state) => state.startsWith(kind)) ?? [])[0]!;
+    return [{ ...nightInfo(trip, day), day, stays, without, status }];
   });
 }
 

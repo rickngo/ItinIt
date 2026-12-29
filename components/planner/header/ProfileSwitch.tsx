@@ -8,7 +8,7 @@ import type { Planner } from "../usePlanner";
 
 export function ProfileSwitch({ view, page, agenda }: Pick<Planner, "view" | "page" | "agenda">) {
   const { identity, labels, travelerId, trip } = view;
-  const { overview, review, switchProfile, tab } = page;
+  const { overview, review, switchProfile } = page;
   const photos = useTravelerPhotos();
   if (trip.travelers.length < 2) return null;
   const people = trip.travelers.map((t) => ({ id: t.id, name: labels.get(t.id) ?? t.name }));
@@ -38,22 +38,18 @@ export function ProfileSwitch({ view, page, agenda }: Pick<Planner, "view" | "pa
               {p.id === identity && p.name !== "You" && " (you)"}
             </MenuChoice>
           ))}
-          {tab === "agenda" && (
-            <>
-              <hr />
-              <MenuChoice
-                mark={
-                  <Avatar>
-                    <Users size={14} />
-                  </Avatar>
-                }
-                chosen={overview}
-                choose={() => review("everyone")}
-              >
-                Everyone
-              </MenuChoice>
-            </>
-          )}
+          <hr />
+          <MenuChoice
+            mark={
+              <Avatar>
+                <Users size={14} />
+              </Avatar>
+            }
+            chosen={overview}
+            choose={() => review("everyone")}
+          >
+            Everyone
+          </MenuChoice>
         </div>
       </ViewMenu>
     </div>

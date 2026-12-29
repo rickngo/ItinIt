@@ -95,7 +95,7 @@ export function usePage({
     setResult("");
     panels.switchTo();
     agenda.setPanel(undefined);
-    agenda.setReview(false);
+    if (!agenda.everyone || next === "activity") agenda.setReview(false);
     setTab(next);
     if (tab === "agenda") setReveal(undefined);
   }
@@ -120,7 +120,8 @@ export function usePage({
     compact,
     workspace,
     workingDay,
-    overview: agenda.everyone && trip.travelers.length > 1 && tab === "agenda",
+    overview: agenda.everyone && trip.travelers.length > 1 && tab !== "activity",
+    readOnly: agenda.review && tab === "agenda",
   };
   return { page, agenda, group };
 }

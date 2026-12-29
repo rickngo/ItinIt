@@ -136,7 +136,6 @@ function Workspace({ planner }: { planner: Planner }) {
             app={app}
             view={view}
             page={page}
-            agenda={agenda}
             group={group}
             openers={openers}
             dialogs={dialogs}

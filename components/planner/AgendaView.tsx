@@ -99,7 +99,12 @@ export function AgendaView({
             )}
             <div className="tools view-tools">
               {overview && <span className="overview-label">Read only</span>}
-              <AgendaControls settings={agenda} colors={colors} onReview={() => review(!agenda.review)} />
+              <AgendaControls
+                shown={tab === "agenda"}
+                settings={agenda}
+                colors={colors}
+                onReview={() => review(!agenda.review)}
+              />
             </div>
           </div>
         </div>

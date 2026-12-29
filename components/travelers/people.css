@@ -1,0 +1,22 @@
+.more-people {
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+.people-together {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+}
+.people-together .avatar {
+  width: 22px;
+  height: 22px;
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+  color: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+.people-together .avatar + .avatar {
+  margin-left: -4px;
+}
+.people-together .avatar + .more-people {
+  margin-left: 3px;
+}

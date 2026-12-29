@@ -1,11 +1,24 @@
 import type { Dispatch, DragEvent, RefObject, SetStateAction } from "react";
 import { GripVertical, Moon, Plus, TrainFront } from "lucide-react";
-import { type coverage, dateRange, type Dates, nightCount } from "@/lib/stays";
-import { addDays, daysBetween, formatDate, type Stay, stayStatus, type Trip } from "@/lib/model";
+import { type coverage, dateRange, type Dates, nightCount, type withoutStay } from "@/lib/stays";
+import {
+  addDays,
+  daysBetween,
+  formatDate,
+  type Stay,
+  stayStatus,
+  travelerNames,
+  type Trip,
+} from "@/lib/model";
 import { ACTIVITY_DRAG_TYPE, draggedActivity } from "../agenda/agendaDrag";
+import { useItineraryNames } from "../travelers/ItineraryNames";
+import { PeopleTogether } from "../travelers/PeopleMarks";
 import { checkInNotes, CheckOuts, NightCopy, stayTitle } from "./NightCopy";
 
-export type Night = ReturnType<typeof coverage>[number];
+export type Night = ReturnType<typeof coverage>[number] & {
+  /** With everyone shown: who has no stay, for each reason. */
+  without?: ReturnType<typeof withoutStay>;
+};
 export type NightDrag = { stay: Stay; edge: "start" | "end" | "move"; day: string };
 
 function NightHandle({ edge, grab }: { edge: "start" | "end"; grab: (event: DragEvent) => void }) {
@@ -25,6 +38,8 @@ export function NightCell({
   day,
   night,
   stay,
+  people,
+  dated = true,
   checkOuts,
   trip,
   disabled,
@@ -38,6 +53,9 @@ export function NightCell({
   day: string;
   night: Night;
   stay?: Stay;
+  /** Left out when it is everyone. */
+  people?: string[];
+  dated?: boolean;
   checkOuts: string[];
   trip: Trip;
   disabled: boolean;
@@ -48,7 +66,9 @@ export function NightCell({
   onEdit: (id: string) => void;
   onDates: (id: string, dates: Dates) => void;
 }) {
-  const { override, leg } = night;
+  const labels = useItineraryNames();
+  const { leg, override } = night;
+  const circles = people && <PeopleTogether trip={trip} ids={people} fit={5} />;
   const status = stay ? stayStatus(stay) : night.status;
   const gap = status === "No stay yet";
   const notes = stay?.checkIn === day ? checkInNotes(stay) : {};
@@ -101,6 +121,7 @@ export function NightCell({
         aria-description={[
           formatDate(day),
           status,
+          people && travelerNames(trip, people, undefined, labels),
           !stay && override?.reason,
           stay && dateRange(stay),
           notes.warning,
@@ -115,9 +136,13 @@ export function NightCell({
           if (stay) grab(e, stay, "move");
         }}
       >
-        <time dateTime={day}>{formatDate(day, { weekday: "short", month: "short", day: "numeric" })}</time>
+        {dated && (
+          <time dateTime={day}>{formatDate(day, { weekday: "short", month: "short", day: "numeric" })}</time>
+        )}
         {stay ? (
-          <NightCopy trip={trip} stay={stay} day={day} checkOuts={checkOuts} />
+          <NightCopy trip={trip} stay={stay} day={day} checkOuts={checkOuts}>
+            {circles}
+          </NightCopy>
         ) : (
           <span className="night-copy">
             <CheckOuts names={checkOuts} />
@@ -135,6 +160,7 @@ export function NightCell({
                 : override?.reason ||
                   (status === "In transit" && leg?.route ? leg.route.from + " → " + leg.route.to : "Change")}
             </span>
+            {circles}
           </span>
         )}
       </button>

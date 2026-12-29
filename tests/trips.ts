@@ -78,3 +78,45 @@ export const apart = planSeparately(
     keepBookings: true,
   },
 );
+
+/** Alex, Maya and Sam in Kyoto. After a night together, Sam sleeps elsewhere, then nowhere. */
+export function sleepingApart(): Trip {
+  const [house, guesthouse, hotel] = ["Shared House", "Quiet Guesthouse", "Solo Hotel"];
+  const people = { "local-traveler": "Alex", Maya: "Maya", Sam: "Sam" };
+  const { timeZone, startDate, endDate } = sampleTrip;
+  const empty = emptyTrip({
+    id: newId(),
+    title: "Kyoto apart",
+    destination: "Kyoto",
+    startDate,
+    endDate,
+    timeZone,
+  });
+  const rows = Object.entries(people).map(([id, name]) => ({ ...newRow(empty, id), name }));
+  const base = addTravelers(empty, rows);
+  const trip = save(base, "stay", house!, guesthouse!, hotel!);
+  const stay = (name: string, checkIn: string, checkOut: string, travelerIds?: string[]) => {
+    const { id } = trip.activities.find((place) => place.name === name)!;
+    const dates = { checkIn: "2027-04-" + checkIn, checkOut: "2027-04-" + checkOut };
+    const options = [{ activityId: id }];
+    return { ...newRow(trip), ...dates, options, primaryActivityId: id, bookings: [], travelerIds };
+  };
+  const pair = ["local-traveler", "Maya"];
+  const ride = (from: string, to: string, hour: string, travelerIds?: string[]) => ({
+    ...newRow(trip),
+    legs: [
+      {
+        id: newId(),
+        type: "Train" as const,
+        route: { from, to },
+        time: makeRange("2027-04-06", hour + ":00", hour + ":30", trip.timeZone),
+        travelerIds,
+      },
+    ],
+  });
+  return {
+    ...trip,
+    stays: [stay(house!, "05", "06"), stay(guesthouse!, "06", "10", pair), stay(hotel!, "06", "08", ["Sam"])],
+    transport: [ride("Kyoto", "Nara", "09"), ride("Nara", "Uji", "12", pair)],
+  };
+}

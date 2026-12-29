@@ -19,7 +19,7 @@ import { TripSections } from "../TripSections";
 import type { Planner } from "../usePlanner";
 
 type ToolProps = Pick<Planner, "view" | "page" | "openers" | "dialogs" | "drafts" | "status" | "recovery">;
-type Props = ToolProps & Pick<Planner, "app" | "agenda" | "group" | "saves">;
+type Props = ToolProps & Pick<Planner, "app" | "group" | "saves">;
 
 function ViewTools({ view, page, openers, dialogs, drafts, status, recovery }: ToolProps) {
   const { colors } = view;
@@ -53,7 +53,6 @@ export function TripHeader({
   app,
   view,
   page,
-  agenda,
   group,
   openers,
   dialogs,
@@ -64,7 +63,7 @@ export function TripHeader({
 }: Props) {
   const { account, appearance, store } = app;
   const { cloudTrip, trip } = view;
-  const { layout, tab } = page;
+  const { layout } = page;
   const { show } = openers;
   const { busy } = saves;
   const days = tripDays(trip).length;
@@ -131,7 +130,7 @@ export function TripHeader({
             className="manage-travelers"
             aria-label="Manage travelers"
             data-hint="Manage travelers"
-            disabled={busy || group.active || (tab === "agenda" && !!agenda.review)}
+            disabled={busy || group.active || page.readOnly}
             onClick={() => show({ kind: "travelers" })}
           >
             <Users size={16} aria-hidden="true" />

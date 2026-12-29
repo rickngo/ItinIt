@@ -211,6 +211,12 @@
 .ag-stay-ongoing {
   grid-area: 1 / -2 / -1 / -1;
 }
+.ag-board[data-overview="true"] .ag-stays {
+  grid-template-rows: auto;
+}
+.ag-board[data-overview="true"] .ag-stay-cell {
+  display: flex;
+}
 .ag-stay-group .ag-chip {
   position: relative;
   flex: 1;
@@ -262,6 +268,19 @@
   white-space: nowrap;
 }
 
+.ag-chip-title .ag-people-count {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ag-people-count,
+.ag-chip.ag-without-stay {
+  color: var(--muted);
+}
 .ag-chip-title svg,
 .ag-event-title svg {
   flex: none;

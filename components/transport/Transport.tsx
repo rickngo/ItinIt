@@ -1,13 +1,18 @@
 import { type ReactNode, useMemo } from "react";
 import { Clock3 } from "lucide-react";
+import { z } from "zod";
 import { type Transport, transportFor, type Trip } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { SearchField } from "../ui/lists/SearchField";
 import { ListHeading, SidebarHeading } from "../ui/lists/ListHeading";
+import { LayoutToggle, listOrTable } from "../ui/lists/LayoutToggle";
+import { usePhone } from "../ui/hooks/useMedia";
+import { usePreference } from "../ui/hooks/usePreference";
 import { type Memory, useMemory } from "../ui/hooks/memory";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { startDraftDrag } from "../agenda/agendaDrag";
 import { TransportItems } from "./TransportItems";
+import { TransportTable } from "./TransportTable";
 import { transportRow, type TransportRow, transportZones } from "./transportRows";
 
 function TransportSummary({ rows }: { rows: TransportRow[] }) {
@@ -30,11 +35,13 @@ function TransportSummary({ rows }: { rows: TransportRow[] }) {
   );
 }
 
+const layouts = z.enum(["list", "table"]);
 const noSearch = { query: "" };
 
 type Props = {
   trip: Trip;
-  person: string;
+  /** Without one, everyone’s. */
+  person?: string;
   colors: Palette;
   disabled: boolean;
   selected?: string;
@@ -71,11 +78,17 @@ const Nothing = ({ query }: { query: string }) => (
 );
 
 export function TransportList({ profiles, ...props }: Props & { profiles: ReactNode }) {
-  const { colors, disabled, onOpen, selected } = props;
+  const { colors, disabled, onOpen, person, selected, trip } = props;
   const { query, search, visible } = useTransport(props);
+  const chosen = usePreference("itinit.transport-layout", layouts, "table");
+  const choice = !usePhone() && !person && trip.travelers.length > 1;
+  const items = { trip: person ? undefined : trip, rows: visible, selected, disabled, onOpen };
   return (
     <section className="ideas transport-list full" style={colorStyle(categoryColor("transport", colors))}>
-      <ListHeading {...heading(props)}>{profiles}</ListHeading>
+      <ListHeading {...heading(props)}>
+        {choice && <LayoutToggle choices={listOrTable} view={chosen.value} change={chosen.save} />}
+        {profiles}
+      </ListHeading>
       <div className="list-tools">
         <SearchField
           label="Search transport"
@@ -85,7 +98,11 @@ export function TransportList({ profiles, ...props }: Props & { profiles: ReactN
         />
       </div>
       {visible.length ? <TransportSummary rows={visible} /> : <Nothing query={query} />}
-      <TransportItems rows={visible} full selected={selected} disabled={disabled} onOpen={onOpen} />
+      {choice && chosen.value === "table" ? (
+        <TransportTable {...items} trip={trip} />
+      ) : (
+        <TransportItems {...items} full />
+      )}
     </section>
   );
 }

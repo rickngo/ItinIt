@@ -24,6 +24,19 @@ export function saveStay(trip: Trip, stay: Stay, additions: ItemDraft[] = []) {
   return next;
 }
 
+/** Without people, the change is for everyone. */
+export const changeNights = (
+  trip: Trip,
+  day: string,
+  people: string[],
+  status?: NightOverride["status"],
+  reason?: string,
+) =>
+  (people.length ? people : [undefined]).reduce(
+    (next, person) => changeNight(next, day, person, status, reason),
+    trip,
+  );
+
 export function changeNight(
   trip: Trip,
   day: string,

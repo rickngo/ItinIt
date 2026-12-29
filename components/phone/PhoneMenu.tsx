@@ -29,7 +29,7 @@ export function PhoneMenu({
   const { tab } = page;
   const { addTransport, show } = openers;
   const { busy } = saves;
-  const planning = busy || group.active || agenda.review;
+  const planning = busy || group.active || page.readOnly;
   const icon = { size: 16, "aria-hidden": true } as const;
   return (
     <>

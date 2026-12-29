@@ -140,6 +140,18 @@
 .transport-duration > span::after {
   background: var(--action);
 }
+.transport-state {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.transport-people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
 .transport-status {
   color: var(--action);
   font-weight: 650;
@@ -185,9 +197,10 @@
   .transport-service {
     grid-area: 1 / 1 / auto / 3;
   }
-  .transport-status {
+  .transport-state {
     grid-area: 1 / 3;
     justify-self: end;
+    justify-items: end;
   }
   .transport-note {
     grid-column: 1 / -1;

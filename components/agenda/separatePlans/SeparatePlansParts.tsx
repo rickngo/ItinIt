@@ -13,7 +13,7 @@ import {
 import { Avatar } from "../../ui/marks/Avatar";
 import { SeparatePlansIcon } from "../../ui/marks/toolIcons";
 import type { SeparatePlansSpan } from "../agendaLayout";
-import { Initials } from "../cards/Initials";
+import { PeopleMarks } from "../../travelers/PeopleMarks";
 import type { AgendaState } from "../useAgenda";
 
 export function planNames({ labels, selfId, trip }: AgendaState, path: Path) {
@@ -45,7 +45,7 @@ export function SeparatePlansPeople({
   initialsThatFit: number;
 }) {
   if (!path.travelerIds.length) return <Avatar small name={path.name.split(" ").at(-1)} />;
-  return <Initials agenda={agenda} ids={path.travelerIds} fit={initialsThatFit} />;
+  return <PeopleMarks trip={agenda.trip} ids={path.travelerIds} fit={initialsThatFit} />;
 }
 
 export function SeparatePlansMark({

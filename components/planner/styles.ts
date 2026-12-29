@@ -2,6 +2,8 @@
 import "../library/activities.css";
 import "../selection/group-edits.css";
 import "../ui/marks/avatar.css";
+import "../travelers/people.css";
+import "../ui/lists/day-table.css";
 import "../travelers/separate-plans-editor.css";
 import "../travelers/travelers.css";
 import "../agenda/styles/agenda.css";

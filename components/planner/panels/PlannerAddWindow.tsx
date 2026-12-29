@@ -78,7 +78,7 @@ function OpenWindow({
           editor={editor}
           pasting={pasting}
           near={items.filter((item) => item.date === initial.date)}
-          skipNight={(day) => void skipNight(day)}
+          skipNight={(day, people) => void skipNight(day, people)}
         />
       ) : (
         <AddPlaceToStayWindow {...window} adding={adding.adding} initial={initial} />

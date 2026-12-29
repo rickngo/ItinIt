@@ -253,7 +253,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
       !!overlay ||
       !!asking ||
       editingColors ||
-      agenda.review,
+      page.readOnly,
   });
   const status = plannerStatus({
     pending,

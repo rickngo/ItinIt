@@ -31,8 +31,9 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const hours = plan.added.find((h) => h.id === activityId) ?? placesToStay.find((h) => h.id === activityId);
   const guests = chosen
     ? plan.stay.travelerIds
-    : plan.stay.checkIn &&
-      defaultGuests(trip, travelerId, plan.stay.checkIn, plan.stay.arrival || hours?.policyIn);
+    : (editor.guests ??
+      (plan.stay.checkIn &&
+        defaultGuests(trip, travelerId, plan.stay.checkIn, plan.stay.arrival || hours?.policyIn)));
   const stay = {
     ...plan.stay,
     travelerIds: guests && guests.length < trip.travelers.length ? guests : undefined,
@@ -76,11 +77,13 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
       )
     );
   }
+  const people = trip.travelers.map((t) => t.id).filter((id) => (editor.guests ?? [travelerId]).includes(id));
   return {
+    people,
     plan: { ...plan, stay },
     several,
     placesToStay,
-    night: nightInfo(trip, initial.date!, trip.travelers.find((t) => t.id === travelerId)?.id),
+    night: nightInfo(trip, initial.date!, people[0]),
     save: (next: StayPlan) => {
       if (next.stay.travelerIds !== stay.travelerIds) choose(true);
       const comparing = !several && next.stay.options.length > 1;

@@ -45,7 +45,7 @@ export function AddStayWindow({
   extend: (stay: Stay) => void;
   openDetails: (stay: StartedStay) => void;
   pause: (stay: StartedStay) => void;
-  skipNight: (day: string) => void;
+  skipNight: (day: string, people: string[]) => void;
   pasting: Pasting;
 }) {
   const { base: trip, initial } = editor;
@@ -144,7 +144,9 @@ export function AddStayWindow({
               type="button"
               className="add-choice"
               onClick={() =>
-                state.finish(() => (open ? skipNight(day) : openDetails({ ...started(), window: "night" })))
+                state.finish(() =>
+                  open ? skipNight(day, draft.people) : openDetails({ ...started(), window: "night" }),
+                )
               }
             >
               <MoonStar size={16} aria-hidden="true" />

@@ -121,6 +121,11 @@
   margin: 0;
   gap: 7px;
 }
+.expanding-person {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 @keyframes expand-names {
   from {
     clip-path: inset(0 35% 65% 0 round var(--radius-popup));

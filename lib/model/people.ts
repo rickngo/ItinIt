@@ -1,6 +1,7 @@
 import {
   type Leg,
   type SeparatePlans,
+  type Stay,
   type TimedVisit,
   type TravelerAccess,
   type Trip,
@@ -46,6 +47,8 @@ export function visitPath(trip: Trip, { pathId }: Pick<TimedVisit, "pathId">) {
 }
 
 const everyone = (trip: Trip) => trip.travelers.map((t) => t.id);
+
+export const guests = (trip: Trip, stay: Stay) => stay.travelerIds ?? everyone(trip);
 
 export const passengers = (trip: Trip, leg: Leg) => leg.travelerIds ?? everyone(trip);
 

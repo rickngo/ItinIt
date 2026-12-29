@@ -6,7 +6,7 @@ What a traveler can do and where to find it. See [sharing](sharing.md) for who c
 
 Open **Profile** at the top right and use **Appearance** to choose **Daybreak**, **Explorer**, **Rosewood** or **Calm (accessible)**, light or dark, then **Save changes**. Calm has little glare, stronger contrast, a font that is easy to read and colors that color-blind people can tell apart. Explorer and Calm use a plain header. You can hide the illustration in Daybreak and Rosewood. Your account remembers these on every device. **Legend** keeps your custom colors for each trip. On the agenda, select a place beneath a date to scan that day's plans or open an entry.
 
-Use **View settings**, the gear above the agenda, for visible days, grid zoom, planning hours and card appearance. **Focus mode** gives the itinerary more room. On a group trip, select the name above the calendar and choose **Everyone** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler.
+Use **View settings**, the gear above the agenda, for visible days, grid zoom, planning hours and card appearance. **Focus mode** gives the itinerary more room. On a group trip, select the name above the calendar and choose **Everyone** to compare separate plans and shared visits in a read-only calendar. Press Escape to return to your previous traveler. A number on a stay says how many people it is for. Point at it or press it to see their names.
 
 ## Library and Activities
 
@@ -52,10 +52,14 @@ Open **Stays** and press the plus or a night to plan a stay. Choose **New stay**
 
 The button with a plus and a date above the nights starts a stay on the next uncovered night. In **Saved places to stay**, select **Booked** to reopen a reservation by check-in date. Choose **Compare**, pick two or more and select **Compare places to stay** to start a dated comparison. The region grouping preference is separate from Activities.
 
+With **Everyone** chosen in the name at the top right, the page shows who sleeps where and who has no stay yet. The two buttons beside it switch between nights and a table of places. A stay added from a gap is for the people without one.
+
 Use **Staying** to select guests independently of separate plans. **Compare places to stay** keeps quotes and confirmations with each place. A comparison can stay undecided. Choosing an unbooked place leaves it planned. For a night without a stay, press **No stay needed this night**. Press the night again to add an explanation or change it back.
 
 ## Transport
 
 Open **Transport** and press the plus to save a route on the working day. **More details** opens every other field. Leave both times blank for an undecided schedule. Reopen it or drag it from the sidebar to set a time. Use **Add connection** to continue from the last stop. The panel then lists the legs with the time between them, and each leg opens to its own details.
+
+With **Everyone** chosen, circles show who is on which transport. On a computer, the two buttons beside it switch between the list and a table.
 
 On group trips, use **Traveling** for all legs or on one of them to change who goes. Switch travelers to see their transport, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.

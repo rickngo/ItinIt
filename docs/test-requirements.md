@@ -128,6 +128,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
 | 6.11 | A line with the new time zone stands right below the transport that changes it, and only for its passengers. | Rule, page, browser |
 | 6.12 | The first and last day suggest transport until that person has some there, however it was added, or closes it. | Page |
+| 6.13 | With Everyone chosen, Transport shows all of it and who is on it, as a list or a table. | Page |
 
 ## 7. Stays
 
@@ -141,6 +142,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 7.6 | Next uncovered night advances, wraps, skips nights that need nothing and disappears when all are covered. | Page |
 | 7.6a | A saved place to stay fills in a new stay, which is added only by its button. A closed or failed window keeps what was entered. | Page |
 | 7.6b | On a night beside a stay, its place extends that stay, and a switch makes a separate one. A booked stay asks first. | Page |
+| 7.6c | With Everyone chosen, Stays shows who sleeps where and who has no stay, by night or by place, and remembers which. A stay or No stay needed from a gap is for those people only. | Rule, page |
 | 7.7 | Two reservations at one place stay separate, and cancellation deadlines are flagged seven days ahead. | Rule |
 
 ## 8. Travelers and separate plans
@@ -154,6 +156,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 8.5 | Deleting a traveler removes only their own plans and asks about bookings. The deleted person can’t return through an old save or Undo. | Rule |
 | 8.6 | Same names are told apart with an initial, then a number. | Rule |
 | 8.7 | Switching travelers shows their plans and clock, keeps the day and zoom, and never changes who is signed in. Everyone is read-only, and its cards show who goes. | Page, browser |
+| 8.7a | A stay for some of the group shows how many, and opens their names by hover, keyboard or tap. The view link shows neither. | Page |
 | 8.8 | Joining offers only free travelers. Decide later is remembered, and later visits don’t ask again. | Page |
 | 8.8a | A new traveler is asked once who they go with in separate plans, however they joined. A failed save keeps the choice. | Rule, page |
 | 8.9 | A trip with fewer than two travelers offers nobody to switch to. | Page |

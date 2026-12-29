@@ -1,7 +1,16 @@
 import { Fragment } from "react";
 import { ArrowRightLeft, CalendarDays, Ticket } from "lucide-react";
-import { elapsedTime, formatDate, formatTime, localEndpoint, periodLabel } from "@/lib/model";
+import {
+  elapsedTime,
+  formatDate,
+  formatTime,
+  localEndpoint,
+  passengers,
+  periodLabel,
+  type Trip,
+} from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
+import { inParts, PeopleTogether } from "../travelers/PeopleMarks";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { bookingWarning, type TransportRow, type LegDetails } from "./transportRows";
@@ -103,11 +112,37 @@ function Connection({
   );
 }
 
-export function TransportDeparture({ row, zones }: { row: TransportRow; zones: boolean }) {
-  const { first, legs, title, modes, status, elapsed, remaining, adjacent } = row;
-  const last = legs.at(-1)!;
+export function TransportStatus({ row: { status, warning } }: { row: TransportRow }) {
   const booked = status === "Booked";
-  const warn = row.warning;
+  return (
+    <span className="transport-status" data-state={warning ? "warning" : booked ? "booked" : "planned"}>
+      {booked || warning ? (
+        <BookingMark mismatch={!!warning} />
+      ) : (
+        <CalendarDays size={16} aria-hidden="true" />
+      )}
+      {status}
+    </span>
+  );
+}
+
+const people = (trip: Trip, { legs }: TransportRow) =>
+  trip.travelers.map((t) => t.id).filter((id) => legs.some((leg) => passengers(trip, leg).includes(id)));
+
+export function TransportPeople({ trip, row }: { trip: Trip; row: TransportRow }) {
+  const ids = people(trip, row);
+  const varies = row.legs.some((leg) => passengers(trip, leg).length < ids.length);
+  return (
+    <span className="transport-people">
+      <PeopleTogether trip={trip} ids={ids} fit={5} />
+      {varies && <small>Varies by leg</small>}
+    </span>
+  );
+}
+
+export function TransportDeparture({ trip, row, zones }: { trip?: Trip; row: TransportRow; zones: boolean }) {
+  const { first, legs, title, modes, elapsed, remaining, adjacent } = row;
+  const last = legs.at(-1)!;
   const changes = legs.length - 1;
   const service = first.service && first.service !== modes ? first.service : "";
   return (
@@ -145,9 +180,11 @@ export function TransportDeparture({ row, zones }: { row: TransportRow; zones: b
         zones={zones}
         place={last.route.to}
       />
-      <span className="transport-status" data-state={warn ? "warning" : booked ? "booked" : "planned"}>
-        {booked || warn ? <BookingMark mismatch={!!warn} /> : <CalendarDays size={16} aria-hidden="true" />}
-        {status}
+      <span className="transport-state">
+        <TransportStatus row={row} />
+        {trip && row.legs.some((leg) => inParts(trip, passengers(trip, leg))) && (
+          <TransportPeople trip={trip} row={row} />
+        )}
       </span>
       {legs.map((leg, i) => {
         const warning = bookingWarning([leg]);

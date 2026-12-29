@@ -24,8 +24,11 @@
   gap: 8px;
   min-height: 40px;
 }
-.collection-heading > .plan-switch {
+.collection-title ~ :is(.plan-switch, .toggle) {
   margin-inline-start: auto;
+}
+.collection-title ~ .toggle + .plan-switch {
+  margin-inline-start: 0;
 }
 .icon.add-button {
   width: 36px;

@@ -64,14 +64,16 @@ export function panelOpeners({
     travelerId,
     fromAgenda: tab === "agenda",
   });
-  const addStay = (day: string, placeToStay?: string) =>
-    openWindow(
-      editorOf({
+  const addStay = (day: string, placeToStay?: string, guests?: string[]) =>
+    openWindow({
+      ...editorOf({
         ...blankItem(day, null, "stay"),
         activityId: placeToStay,
         title: trip.activities.find((a) => a.id === placeToStay)?.name ?? "",
       }),
-    );
+      travelerId: guests?.[0] ?? travelerId,
+      guests,
+    });
   const compareStays = (day: string, stayCandidates: string[]) =>
     openDraft({ ...editorOf(blankItem(day, null, "stay")), stayCandidates, dirty: true });
   const addPlaceToStay = () => openWindow(editorOf(blankItem(null, null, "stay")));

@@ -1,6 +1,6 @@
 "use client";
 
-import { coverage } from "@/lib/stays";
+import { coverage, everyonesNights } from "@/lib/stays";
 import { saveStay } from "@/lib/planning";
 import { ActivityList } from "../library/ActivityList";
 import { PlacesToStay } from "../library/PlacesToStay";
@@ -27,12 +27,12 @@ function StaysPage({
   interest,
 }: Props) {
   const { travelerId, trip } = view;
-  const { jump, navigate, workingDay } = page;
+  const { jump, navigate, overview, workingDay } = page;
   const { actions, memory } = library;
   return (
     <>
       <Stays
-        key={trip.id + "/" + travelerId}
+        key={trip.id + "/" + (overview || travelerId)}
         onDeparture={() => {
           navigate("agenda");
           jump(trip.endDate);
@@ -41,6 +41,7 @@ function StaysPage({
         trip={trip}
         disabled={saves.busy}
         person={travelerId}
+        everyone={overview}
         profiles={<ProfileSwitch view={view} page={page} agenda={agenda} />}
         selected={panels.stay?.id ?? panels.active?.initial.id}
         comparisonRef={panels.setComparison}
@@ -54,9 +55,9 @@ function StaysPage({
         onAdd={openers.addStay}
       />
       <PlacesToStay
-        key={travelerId}
+        key={overview ? "" : travelerId}
         trip={trip}
-        travelerId={travelerId}
+        travelerId={overview ? undefined : travelerId}
         viewer={interest.viewer}
         memory={memory}
         open={actions.selected}
@@ -67,7 +68,8 @@ function StaysPage({
         onAdd={(id) => openers.addStay(workingDay, id)}
         onOpen={(id, placeToStay) => panels.switchTo({ kind: "stay", id, placeToStay })}
         onCompare={(ids) => {
-          const open = coverage(trip, travelerId).find((n) => n.status === "No stay yet");
+          const nights = overview ? everyonesNights(trip) : coverage(trip, travelerId);
+          const open = nights.find((n) => n.status === "No stay yet");
           openers.compareStays(open?.day ?? workingDay, ids);
         }}
       />
@@ -102,7 +104,7 @@ export function SectionPage(props: Props) {
       return (
         <TransportList
           trip={trip}
-          person={travelerId}
+          person={page.overview ? undefined : travelerId}
           searches={library.searches}
           colors={colors}
           disabled={saves.busy}

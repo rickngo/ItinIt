@@ -1,9 +1,9 @@
 "use client";
 
-import { leadPlaceToStay } from "@/lib/model";
+import { leadPlaceToStay, travelerNames } from "@/lib/model";
 import { useState } from "react";
 import { MoonStar } from "lucide-react";
-import { changeNight, choosePlaceToStay } from "@/lib/planning";
+import { changeNights, choosePlaceToStay } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewStayHeading } from "../../library/NameHeading";
@@ -26,7 +26,7 @@ export function NewStayPanel({
   library,
   editor,
 }: Pick<Planner, "view" | "panels" | "saves" | "changes" | "library"> & { editor: VisitEditor }) {
-  const { colors, labels, travelerId } = view;
+  const { colors, labels } = view;
   const { comparison } = panels;
   const { saveNewStay, saveNights } = changes;
   const { edits } = library;
@@ -59,11 +59,9 @@ export function NewStayPanel({
       },
       () => saveNewStay(editor, draft.settled()),
     );
-  const person = base.travelers.find((t) => t.id === travelerId);
   const everyone = !!night.override && !night.override.travelerId;
   async function saveNight(status: NightStatus, reason: string) {
-    const whose = everyone ? undefined : person?.id;
-    const next = changeNight(base, day, whose, status || undefined, reason);
+    const next = changeNights(base, day, everyone ? [] : draft.people, status || undefined, reason);
     try {
       await saveNights(editor, next, day);
     } catch (e) {
@@ -163,7 +161,7 @@ export function NewStayPanel({
               <NightWindow
                 day={day}
                 info={night}
-                whose={everyone ? "Everyone" : person && (labels.get(person.id) ?? person.name)}
+                whose={everyone ? "Everyone" : travelerNames(base, draft.people, undefined, labels)}
                 close={window.close}
                 save={saveNight}
               />

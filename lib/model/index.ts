@@ -56,6 +56,7 @@ export {
   attendees,
   samePeople,
   travelerNames,
+  guests,
 } from "./people";
 export {
   differentTicketTime,

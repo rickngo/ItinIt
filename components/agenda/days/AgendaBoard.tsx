@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useExpandingCardNames } from "../../ui/marks/ExpandingNames";
+import { PersonName } from "../../travelers/PeopleMarks";
 import { MenuPoint } from "../../ui/windows/ContextMenu";
 import { ItineraryMenu } from "../menu/ItineraryMenu";
 import { PlanMotion } from "../motion/PlanMotion";
@@ -24,7 +25,7 @@ export function AgendaBoard({
   style?: CSSProperties;
   children: ReactNode;
 }) {
-  const cardNames = useExpandingCardNames();
+  const cardNames = useExpandingCardNames((id) => <PersonName trip={agenda.trip} id={id} />);
   const {
     aim,
     dropTarget,

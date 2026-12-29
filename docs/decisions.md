@@ -24,6 +24,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **The trip opens on the itinerary,** with days side by side and time from top to bottom, so openings can be compared.
 - **Auto changes the number of days, not their width.** Big screens show more days instead of wider ones.
 - **The menu's place depends only on the window's width,** so opening a panel never moves it or the calendar.
+- **A stay that isn’t for everyone shows how many people it is for,** and their names open over it. Circles there took the room of the stay’s name. With Everyone chosen, a line also says who has no stay yet.
 - **The Stay row is divided by day,** with check-in and checkout marked, however many stays there are. No bar across several days.
 - **Free time stays quiet** until somebody points at it. On a touch screen the first tap shows the controls and the next one uses them, because otherwise they fill every gap.
 - **On a phone the whole trip opens first,** and today during the trip. Holding a plan lifts it, so that scrolling never moves or resizes anything by accident.
@@ -59,6 +60,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 ## Stays
 
 - **Every night shows its stay.** Never one wide block for the whole stay.
+- **With Everyone chosen, Stays shows the nights with circles or a table with a row for each place,** and people switch between the two. Transport has the same choice between its list and a table. Each device remembers it, and the table comes first.
 - **A night counts as In transit only when one leg covers midnight to 5 am** where it leaves. Layovers and shorter legs added together don't count. Travelers can overrule it.
 - **Several stays on one night are allowed.** Rooms within a stay are not planned yet.
 - **Cancellation deadlines are flagged in the app from seven days ahead.** There are no notifications outside it.
@@ -79,7 +81,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## Separate plans
 
-- **Start from one traveler's itinerary.** Use people's names, not names for groups, except in the window that changes them. Everyone is an overview for reading only.
+- **Start from one traveler's itinerary.** Use people's names, not names for groups, except in the window that changes them. Everyone is an overview, and on the calendar it is for reading only. On Stays and Transport it can be edited, because a stay or transport says itself who it is for.
 - **The card around separate plans is gray,** because a color on the calendar says what kind of plan it is. It shows everyone's initials and opens to the others' plans beside your own.
 - **With Everyone chosen, cards in separate plans show initials,** because names don’t fit on short cards or on a phone.
 - **The card moves by its edge or any free time inside it,** so that people who grab the empty part of the card move it. A press there still adds an activity.

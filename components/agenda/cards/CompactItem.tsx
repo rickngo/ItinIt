@@ -3,10 +3,12 @@
 import { createElement } from "react";
 import { LogIn, LogOut, type LucideProps } from "lucide-react";
 import { dateRange } from "@/lib/stays";
-import { formatDate, type IdeaItem, itemTitle, type StayItem } from "@/lib/model";
+import { formatDate, type IdeaItem, itemTitle, type StayItem, travelerNames } from "@/lib/model";
+import { inParts } from "../../travelers/PeopleMarks";
 import { BookingMark } from "../../ui/marks/BookingMark";
 import { itemIcon } from "../../ui/marks/itemIcons";
 import { iconLabel, lookOf } from "../../ui/items";
+import { PeopleCount } from "./PeopleCount";
 import { itemColor } from "./itemColor";
 import type { AgendaState } from "../useAgenda";
 
@@ -21,7 +23,7 @@ export function CompactItem({
   night?: string;
   stayAction?: "Check in" | "Check out";
 }) {
-  const { canEdit, closeStops, dragProps, lifted, onEdit, onMenu, openRegion, pick } = agenda;
+  const { canEdit, closeStops, dragProps, labels, lifted, onEdit, onMenu, openRegion, pick, trip } = agenda;
   const icon =
     stayAction === "Check in"
       ? LogIn
@@ -29,9 +31,12 @@ export function CompactItem({
         ? LogOut
         : itemIcon(lookOf(item), item.subcategory);
   const title = itemTitle(item);
+  const guests = item.kind === "stay" && stayAction !== "Check out" ? item.attendeeIds : undefined;
+  const people = guests && inParts(trip, guests) ? guests : undefined;
   const reserved = item.kind === "stay" ? item.reservedStay : undefined;
   const description = [
     night && formatDate(night, { weekday: "long", month: "long", day: "numeric" }),
+    people && travelerNames(trip, people, undefined, labels),
     reserved ? "Check booking · Booked for " + dateRange(reserved) : item.booked && "Booked",
   ]
     .filter(Boolean)
@@ -44,6 +49,7 @@ export function CompactItem({
         "data-hint": stayAction ? undefined : iconLabel(lookOf(item), item.subcategory),
       } as LucideProps)}
       <span data-name>{title}</span>
+      {people && <PeopleCount count={people.length} />}
       {(reserved || item.booked) && (
         <BookingMark
           mismatch={!!reserved}
@@ -57,6 +63,7 @@ export function CompactItem({
       className={`ag-chip ag-${item.category}`}
       style={itemColor(agenda, item)}
       data-ag-entry={item.id}
+      data-people={people?.join(" ")}
       data-lifted={lifted === item.id}
       onContextMenu={(event) => onMenu(event, { kind: "item", id: item.id })}
       {...(stayAction !== "Check out" ? dragProps(item, night) : {})}
@@ -73,6 +80,16 @@ export function CompactItem({
             if (item.kind === "idea" && item.parentId && openRegion === item.parentId) closeStops();
             onEdit?.(item.id);
           }}
+        >
+          {content}
+        </button>
+      ) : people ? (
+        <button
+          type="button"
+          className="ag-chip-title"
+          data-names
+          aria-label={stayAction ? `${stayAction} ${title}` : title}
+          aria-description={description || undefined}
         >
           {content}
         </button>

@@ -42,7 +42,7 @@ export function focusStay(trigger: StayTrigger | undefined) {
   const stay = trigger?.stay && named("stay", trigger.stay);
   // Resizing around the form can draw the clicked date again.
   const date = trigger?.day && button((stay ? stay + " " : "") + named("night", trigger.day));
-  const target = date || trigger?.button || (stay ? button(stay) : null);
+  const target = (trigger?.button?.isConnected && trigger.button) || date || (stay ? button(stay) : null);
   if (target?.isConnected && !target.disabled) target.focus();
   else find(".place-to-stay-library .search-input input")?.focus();
 }

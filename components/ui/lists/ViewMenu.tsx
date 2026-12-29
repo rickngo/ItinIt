@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode } from "react";
-import { ChevronDown, LayoutGrid, List } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useAnchor } from "../hooks/useAnchor";
 
 export function ViewMenu({
@@ -57,36 +57,5 @@ export function ViewMenu({
         {children}
       </div>
     </>
-  );
-}
-
-export function LayoutToggle({
-  view,
-  change,
-}: {
-  view: "list" | "cards";
-  change: (view: "list" | "cards") => void;
-}) {
-  return (
-    <div className="toggle" role="group" aria-label="Layout">
-      <button
-        type="button"
-        aria-label="List view"
-        data-hint="List"
-        aria-pressed={view === "list"}
-        onClick={() => change("list")}
-      >
-        <List size={16} />
-      </button>
-      <button
-        type="button"
-        aria-label="Card view"
-        data-hint="Cards"
-        aria-pressed={view === "cards"}
-        onClick={() => change("cards")}
-      >
-        <LayoutGrid size={16} />
-      </button>
-    </div>
   );
 }

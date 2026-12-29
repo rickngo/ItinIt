@@ -1,5 +1,5 @@
 import { formatDate, transportFor, transportLeg, type Trip } from "@/lib/model";
-import { changeNight, saveTransport, saveStay } from "@/lib/planning";
+import { changeNights, saveTransport, saveStay } from "@/lib/planning";
 import type { StayPlan } from "../../stays/stayPlan";
 import { inspectLegs } from "../../transport/inspectLegs";
 import { transportName, type LegDraft } from "../../transport/transportDraft";
@@ -60,11 +60,10 @@ export function newPlans({
     setResult(transportName(legs) + " · " + formatDate(day));
   }
 
-  async function skipNight(day: string): Promise<void> {
+  async function skipNight(day: string, people: string[]): Promise<void> {
     const status = "No stay needed";
     try {
-      const person = trip.travelers.find((t) => t.id === travelerId)?.id;
-      const saved = await commitEdit(changeNight(trip, day, person, status, ""), trip, {
+      const saved = await commitEdit(changeNights(trip, day, people, status), trip, {
         background: true,
         afterShown: () => {
           if (tab === "stay") panelFocus.leaveStay();
@@ -72,7 +71,7 @@ export function newPlans({
       });
       if (saved) setResult(status + " · " + formatDate(day), true);
     } catch (e) {
-      report("change the night of " + formatDate(day), e, () => skipNight(day));
+      report("change the night of " + formatDate(day), e, () => skipNight(day, people));
     }
   }
   return { saveNights, saveNewStay, saveNewTransport, skipNight };

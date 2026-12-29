@@ -1,41 +1,24 @@
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
-import {
-  daysBetween,
-  formatDate,
-  type Stay,
-  instantOf,
-  localEndpoint,
-  stayStatus,
-  staysFor,
-  type Trip,
-} from "@/lib/model";
-import { coverage, type Dates } from "@/lib/stays";
+import { z } from "zod";
+import { daysBetween, formatDate, instantOf, localEndpoint, type Trip } from "@/lib/model";
+import { coverage, type Dates, everyonesNights } from "@/lib/stays";
 import { ListHeading } from "../ui/lists/ListHeading";
 import { usePhone } from "../ui/hooks/useMedia";
-import { useResize } from "../ui/hooks/useResize";
-import { type Night, NightCell, type NightDrag } from "./NightCell";
-import { CheckOuts, stayTitle } from "./NightCopy";
+import { usePreference } from "../ui/hooks/usePreference";
+import { LayoutToggle, nightsOrPlaces } from "../ui/lists/LayoutToggle";
+import { EveryonesNights } from "./EveryonesNights";
+import type { Night } from "./NightCell";
+import { NightStrip, type NightsProps } from "./NightStrip";
 import { StayRows } from "./StayRows";
+import { StaysTable } from "./StaysTable";
 
-function segments(week: Night[]) {
-  return week.flatMap<{ column: number; dates: string[]; stay?: Stay }>(({ day, stays }, column) => {
-    if (!stays.length) return [{ column, dates: [day], stay: undefined }];
-    return stays
-      .filter((s) => !column || s.checkIn === day)
-      .map((stay) => ({
-        column,
-        stay,
-        dates: week.slice(column, column + daysBetween(day, stay.checkOut)).map((n) => n.day),
-      }));
-  });
-}
-
-const narrowestNight = 104;
+const layouts = z.enum(["nights", "places"]);
 
 export function Stays({
   trip,
   person,
+  everyone,
   profiles,
   workingDay,
   disabled,
@@ -48,40 +31,27 @@ export function Stays({
 }: {
   trip: Trip;
   person: string;
+  everyone: boolean;
   profiles: ReactNode;
   workingDay: string;
   disabled: boolean;
   selected?: string;
   onEdit: (id: string) => void;
   onDates: (id: string, dates: Dates) => void;
-  onAdd: (day: string, property?: string) => void;
+  onAdd: NightsProps["onAdd"];
   onDeparture: () => void;
   comparisonRef: (node: HTMLDivElement | null) => void;
 }) {
-  const nights = useMemo(() => coverage(trip, person), [trip, person]);
-  const checkOuts = (day: string) =>
-    staysFor(trip, person)
-      .filter((s) => !!s.primaryActivityId && s.checkOut === day)
-      .map((s) => stayTitle(trip, s).title ?? "");
-  const phone = usePhone();
-  const strip = useRef<HTMLDivElement>(null);
-  const [columns, setColumns] = useState(7);
-  useResize(
-    strip,
-    ({ clientWidth }) => {
-      if (clientWidth) setColumns(Math.max(1, Math.min(7, Math.floor(clientWidth / narrowestNight))));
-    },
-    (selected ?? "") + phone,
+  const nights: Night[] = useMemo(
+    () => (everyone ? everyonesNights(trip) : coverage(trip, person)),
+    [trip, person, everyone],
   );
-  const nightsByDay = new Map(nights.map((n) => [n.day, n]));
+  const chosen = usePreference("itinit.stays-layout", layouts, "places");
+  const phone = usePhone();
   const [lastGap, setLastGap] = useState("");
   const gaps = nights.filter((n) => n.status === "No stay yet");
+  const guestsFor = (night: Night) => night.without?.find((group) => group.status === night.status)?.ids;
   const next = gaps.find((n) => n.day > lastGap) ?? gaps[0];
-  const departure = !!nights.length && nights.at(-1)?.day !== trip.endDate;
-  const length = nights.length + Number(departure);
-  const width = Math.min(length, columns);
-  const [target, setTarget] = useState("");
-  const drag = useRef<NightDrag | null>(null);
   const counts = new Map<string, number>();
   for (const { status } of nights) {
     const label = status.startsWith("Comparing") ? "comparing" : status.toLowerCase();
@@ -101,9 +71,11 @@ export function Stays({
       );
     }),
   );
+  const shown = { trip, nights, selected, disabled, onAdd, onEdit, onDates, onDeparture };
   return (
     <section className="logistics stays">
       <ListHeading title="Stays" action="Add stay" disabled={disabled} create={() => onAdd(workingDay)}>
+        {everyone && <LayoutToggle choices={nightsOrPlaces} view={chosen.value} change={chosen.save} />}
         {profiles}
       </ListHeading>
       <div className="night-summary">
@@ -128,7 +100,7 @@ export function Stays({
             disabled={disabled}
             onClick={() => {
               setLastGap(next.day);
-              onAdd(next.day);
+              onAdd(next.day, undefined, guestsFor(next));
             }}
           >
             <Plus size={16} /> {formatDate(next.day)}
@@ -143,70 +115,13 @@ export function Stays({
       </div>
       {!!deadlines.length && <div className="deadlines">Upcoming cancellation deadlines {deadlines}</div>}
       {phone ? (
-        <StayRows {...{ trip, nights, selected, disabled, onAdd, onEdit }} />
+        <StayRows {...shown} byNight={everyone && chosen.value === "nights"} />
+      ) : !everyone ? (
+        <NightStrip {...shown} person={person} />
+      ) : chosen.value === "nights" ? (
+        <EveryonesNights {...shown} />
       ) : (
-        <div ref={strip} className="night-strip" aria-label="Nights" role="group">
-          {Array.from({ length: Math.ceil(length / columns) }, (_, i) => {
-            const week = nights.slice(i * columns, (i + 1) * columns);
-            return (
-              <ol key={i} style={{ gridTemplateColumns: "repeat(" + width + ", minmax(0, 1fr))" }}>
-                {segments(week).map(({ column, dates, stay }) => {
-                  const night = week[column]!;
-                  const status = stay ? stayStatus(stay) : night.status;
-                  return (
-                    <li
-                      key={stay?.id ?? night.day}
-                      className="night-segment"
-                      data-stay={stay?.id}
-                      data-status={status}
-                      data-selected={!!stay && selected === stay.id}
-                      style={{ gridColumn: column + 1 + " / span " + dates.length }}
-                    >
-                      <div
-                        className="night-cells"
-                        style={{ gridTemplateColumns: "repeat(" + dates.length + ", minmax(0, 1fr))" }}
-                      >
-                        {dates.map((day) => (
-                          <NightCell
-                            key={day}
-                            day={day}
-                            night={nightsByDay.get(day)!}
-                            stay={stay}
-                            checkOuts={stay && stay !== nightsByDay.get(day)?.stays[0] ? [] : checkOuts(day)}
-                            trip={trip}
-                            disabled={disabled}
-                            dragRef={drag}
-                            target={target}
-                            setTarget={setTarget}
-                            onAdd={onAdd}
-                            onEdit={onEdit}
-                            onDates={onDates}
-                          />
-                        ))}
-                      </div>
-                    </li>
-                  );
-                })}
-                {departure && (i + 1) * columns >= length && (
-                  <li className="night-segment departure" style={{ gridColumn: week.length + 1 }}>
-                    <button onClick={onDeparture}>
-                      <time dateTime={trip.endDate}>
-                        {formatDate(trip.endDate, { weekday: "short", month: "short", day: "numeric" })}
-                      </time>
-                      <span className="night-copy">
-                        <CheckOuts names={checkOuts(trip.endDate)} />
-                        <b>Departure</b>
-                        <span>
-                          Itinerary <ChevronRight size={14} />
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                )}
-              </ol>
-            );
-          })}
-        </div>
+        <StaysTable {...shown} />
       )}
       <div ref={comparisonRef} />
     </section>

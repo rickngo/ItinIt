@@ -4,7 +4,7 @@ import { savedActivities, staysFor, type Trip } from "@/lib/model";
 import type { Memory } from "../ui/hooks/memory";
 import { SearchField } from "../ui/lists/SearchField";
 import { FilterMenu } from "../ui/lists/FilterMenu";
-import { LayoutToggle } from "../ui/lists/ViewMenu";
+import { LayoutToggle, listOrCards } from "../ui/lists/LayoutToggle";
 import { ListHeading } from "../ui/lists/ListHeading";
 import { ListCount } from "../ui/lists/ListCount";
 import { GroupMenu, SortMenu } from "../ui/lists/ListMenus";
@@ -36,7 +36,7 @@ export function PlacesToStay({
   onCompare,
 }: {
   trip: Trip;
-  travelerId: string;
+  travelerId?: string;
   viewer: string;
   memory: Memory<LibraryMemory>;
   open?: string;
@@ -161,7 +161,7 @@ export function PlacesToStay({
         )}
         <div className="tools view-tools">
           <ListCount shown={rows.length} total={placesToStay.length} one="stay" many="places to stay" />
-          <LayoutToggle view={view} change={(view) => remember({ view })} />
+          <LayoutToggle choices={listOrCards} view={view} change={(view) => remember({ view })} />
         </div>
       </div>
       {stored.failed && (

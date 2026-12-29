@@ -5,15 +5,17 @@ import { ViewSettings } from "./ViewSettings";
 import { useEscape } from "../../ui/hooks/useListener";
 
 export function AgendaControls({
+  shown,
   settings: s,
   colors,
   onReview,
 }: {
+  shown: boolean;
   settings: Controls;
   colors: Palette;
   onReview: () => void;
 }) {
-  useEscape(() => s.setReview(false), s.review);
+  useEscape(() => s.setReview(false), shown && s.review);
   const focus = s.everyone ? "Exit overview" : s.review ? "Exit focus mode" : "Focus mode";
   return (
     <>

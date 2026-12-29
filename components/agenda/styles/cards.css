@@ -337,6 +337,9 @@ button.ag-count:hover {
 .ag-chip .booking-mark {
   margin-left: auto;
 }
+.ag-chip .ag-people-count + .booking-mark {
+  margin-left: 0;
+}
 .ag-marks {
   position: absolute;
   top: 4px;

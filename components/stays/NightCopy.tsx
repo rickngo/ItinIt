@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CalendarDays, Columns2, LogIn, LogOut } from "lucide-react";
 import { quoteAmounts, sameDates } from "@/lib/stays";
 import { differentStayDates, type Stay, sameName, stayStatus, type Trip, leadPlaceToStay } from "@/lib/model";
@@ -51,11 +52,13 @@ export function NightCopy({
   stay,
   day,
   checkOuts,
+  children,
 }: {
   trip: Trip;
   stay: Stay;
   day: string;
   checkOuts: string[];
+  children?: ReactNode;
 }) {
   const { title, area } = stayTitle(trip, stay);
   const first = stay.checkIn === day;
@@ -73,6 +76,7 @@ export function NightCopy({
       </span>
       {warning && <strong className="booking-warning">{warning}</strong>}
       {total && <span>{total}</span>}
+      {children}
     </span>
   );
 }

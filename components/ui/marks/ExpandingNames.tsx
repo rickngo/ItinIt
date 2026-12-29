@@ -1,4 +1,4 @@
-import { type FocusEvent, type PointerEvent, useRef, useState } from "react";
+import { type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { useTooltip } from "../hooks/useTooltip";
 
 export function matchType(name: HTMLElement, panel: HTMLElement) {
@@ -6,23 +6,27 @@ export function matchType(name: HTMLElement, panel: HTMLElement) {
   Object.assign(panel.style, { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing });
 }
 
-/** Only visual: each card needs an accessible name with the full text. */
-export function useExpandingCardNames() {
+/**
+ * Opens over a card whose name is cut off, or that says how many people it is for.
+ * Only visual: each card needs an accessible name with the full text.
+ */
+export function useExpandingCardNames(person: (id: string) => ReactNode) {
   const element = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [name, setName] = useState("");
-  const close = () => setName("");
-  useTooltip(element, panel, !!name, close, "over", name);
+  const [shown, show] = useState({ name: "", people: "" });
+  const close = () => show({ name: "", people: "" });
+  useTooltip(element, panel, !!shown.name, close, "over", shown.name + shown.people);
 
   const card = (target: EventTarget | null) =>
-    target instanceof Element ? target.closest<HTMLElement>("[data-ag-entry]") : null;
+    target instanceof Element ? target.closest<HTMLElement>("[data-ag-entry], [data-people]") : null;
   function expand(target: EventTarget | null) {
+    const people = card(target)?.dataset.people ?? "";
     const label = card(target)?.querySelector<HTMLElement>("[data-name]");
     const cut = label && (label.scrollWidth > label.clientWidth || label.scrollHeight > label.clientHeight);
-    if (!cut || !panel.current) return close();
+    if (!label || !(cut || people) || !panel.current) return close();
     element.current = label;
     matchType(label, panel.current);
-    setName(label.textContent);
+    show({ name: label.textContent, people });
   }
 
   return {
@@ -39,6 +43,9 @@ export function useExpandingCardNames() {
       onFocus: (event: FocusEvent) => {
         if (event.target.matches(":focus-visible")) expand(event.target);
       },
+      onClick: ({ target }: MouseEvent) => {
+        if (target instanceof Element && target.closest("[data-names]")) expand(target);
+      },
       onBlur: close,
       onPointerDownCapture: close,
       onDragStartCapture: close,
@@ -46,7 +53,15 @@ export function useExpandingCardNames() {
     window: (
       <div ref={panel} popover="manual" aria-hidden="true" className="interest-tooltip expanding-names">
         <ul>
-          <li>{name}</li>
+          <li>{shown.name}</li>
+          {shown.people
+            .split(" ")
+            .filter(Boolean)
+            .map((id) => (
+              <li key={id} className="expanding-person">
+                {person(id)}
+              </li>
+            ))}
         </ul>
       </div>
     ),
