@@ -4,12 +4,14 @@ import { call } from "@/lib/cloud/call";
 import { cloudConfigured } from "@/lib/cloud/config";
 import { databaseMessage } from "@/lib/cloud/errors";
 import { requestDatabase } from "@/lib/cloud/server";
+import { noteProblem } from "@/lib/problems";
 import { decodeTrip, newRow, travelerAction, type TravelerAction, type Trip, TRIP_FORMAT } from "@/lib/model";
 import {
   addTravelers,
   deleteTraveler,
   EditConflict,
   mergeEdit,
+  salvageTrip,
   sameTrip,
   updateTripDetails,
 } from "@/lib/planning";
@@ -21,6 +23,7 @@ const edit = z.union([
     .object({ trip, revision: z.int(), base: trip, reviewed: z.array(z.string()).optional() })
     .refine((e) => e.base.id === e.trip.id),
 ]);
+const damagedPlans = z.object({ id: z.string(), revision: z.int(), plans: z.array(z.string()).min(1) });
 const travelerEdit = z.object({ id: z.string(), revision: z.int(), change: travelerAction });
 
 const updated = "ItinIt was updated. Reload the page, then make this change again.";
@@ -28,6 +31,7 @@ const olderApp = z.object({ trip: z.object({ schemaVersion: z.number().lt(TRIP_F
 const tooLarge = "This trip is too large to save. Shorten its notes or delete saved activities.";
 const fits = (next: Trip) => JSON.stringify(next).length <= 2_000_000;
 
+const savedDocument = z.object({ trip: z.unknown(), revision: z.int() }).nullable();
 const savedTrip = z
   .object({
     trip: z.unknown().transform(decodeTrip),
@@ -37,10 +41,14 @@ const savedTrip = z
   .nullable();
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
+function damaged(id: string) {
+  noteProblem("Trip " + id, "It can’t be read");
+  return refuse(422, "This trip is damaged.");
+}
 const unavailable = () => refuse(403, "Trip access required.");
 
 function failed(error: PostgrestError, status: number) {
-  console.error(error);
+  noteProblem("Trip request", error);
   return refuse(error.code === "42501" ? 403 : status, databaseMessage(error));
 }
 
@@ -95,11 +103,11 @@ export async function POST(request: Request) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: input.trip.id });
     if (unread) return failed(unread, 502);
+    const latest = read(savedTrip, found);
+    if (latest === undefined) return damaged(input.trip.id);
+    if (!latest) return unavailable();
     let merged: Trip;
-    let latest: z.infer<typeof savedTrip>;
     try {
-      latest = savedTrip.parse(found);
-      if (!latest) return unavailable();
       merged = mergeEdit(input.base, input.trip, latest.trip, input.reviewed);
     } catch (e) {
       return refuse(e instanceof EditConflict ? 409 : 400, e instanceof Error ? e.message : "Invalid edit.");
@@ -138,7 +146,7 @@ export async function PATCH(request: Request) {
   const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: id });
   if (unread) return failed(unread, 502);
   const row = read(savedTrip, found);
-  if (row === undefined) return refuse(400, "The trip could not be read.");
+  if (row === undefined) return damaged(id);
   if (!row) return unavailable();
   if (row.revision !== revision) return conflict();
   const { linkedIds } = row.access;
@@ -169,4 +177,27 @@ export async function PATCH(request: Request) {
         });
   if (!error) return Response.json(data);
   return error.code === "40001" ? conflict() : failed(error, 400);
+}
+
+export async function DELETE(request: Request) {
+  const db = open(request);
+  if (db instanceof Response) return db;
+  const input = read(damagedPlans, await request.json().catch(() => null));
+  if (!input) return refuse(400, "Check the plans to remove.");
+  const { data: found, error: unread } = await call(db, "itinit_load_trip", { p_id: input.id });
+  if (unread) return failed(unread, 502);
+  const row = read(savedDocument, found);
+  if (row === undefined) return damaged(input.id);
+  if (!row) return unavailable();
+  const salvaged = salvageTrip(row.trip);
+  const changed = () => refuse(409, "The trip changed. Check what is damaged again.");
+  const broken = new Set(salvaged?.plans.map((plan) => plan.id));
+  const seen = new Set(input.plans).symmetricDifference(broken).size === 0;
+  if (!salvaged || !seen || row.revision !== input.revision) return changed();
+  const { data, error } = await call(db, "itinit_save_trip", {
+    p_trip: salvaged.trip,
+    p_revision: row.revision,
+  });
+  if (!error) return Response.json(data);
+  return error.code === "40001" ? changed() : failed(error, 400);
 }

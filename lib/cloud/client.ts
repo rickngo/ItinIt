@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { noteProblem } from "../problems";
 import { call } from "./call";
 import { cloudConfigured, supabaseKey, supabaseUrl } from "./config";
 import { limitedFetch } from "./limitedFetch";
@@ -21,7 +22,7 @@ type Failure = { code?: string; message: string };
 
 /** The client reports a request that got no answer with status 0. */
 export function failure(error: Failure, status?: number) {
-  console.error(error);
+  noteProblem("Database", error);
   return status === 0
     ? new ConnectionError({ cause: error })
     : new Error(databaseMessage(error), { cause: error });

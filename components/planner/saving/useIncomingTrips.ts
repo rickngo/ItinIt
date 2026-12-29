@@ -55,7 +55,8 @@ export function useIncomingTrips({
   const { incoming, loadedAt } = store;
   const quiet = useQuiet(!!incoming);
   const gone = !!incoming && !incoming.some((c) => c.trip.id === trip.id);
-  const waits = inUse || (gone && unsaved) || !quiet;
+  const damaged = !!(incoming?.find((c) => c.trip.id === trip.id) ?? cloudEntry).trouble;
+  const waits = inUse || ((gone || damaged) && unsaved) || !quiet;
   useWaitingTrips(incoming, waits, (rows) => {
     if (gone) {
       const title = trip.title;
@@ -85,5 +86,5 @@ export function useIncomingTrips({
     keepOffline(account, cloudEntry);
   }, [account, cloudEntry, loadedAt]);
 
-  return gone;
+  return { gone, damaged };
 }

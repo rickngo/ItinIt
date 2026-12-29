@@ -33,7 +33,7 @@ const real = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input, location.href);
   const ask = async () => {
-    const saveTrip = init?.method === "PATCH" ? trips.PATCH : trips.POST;
+    const saveTrip = trips[(init?.method ?? "POST") as keyof typeof trips];
     const own = { "/api/trips": saveTrip, "/api/places": places }[url.pathname];
     // The page's own abort signals aren't the ones this accepts.
     const plain = { ...init, signal: undefined };

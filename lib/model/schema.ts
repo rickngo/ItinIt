@@ -178,6 +178,8 @@ const date = z.iso.date();
 // Creating a formatter is slow, and a trip repeats the same few zones.
 const knownZones = new Set<string>();
 
+const unknownZone = "Unknown time zone";
+
 const zone = text.refine((s) => {
   if (knownZones.has(s)) return true;
   if (!/^[a-z]/i.test(s)) return false;
@@ -188,7 +190,7 @@ const zone = text.refine((s) => {
   } catch {
     return false;
   }
-}, "Unknown time zone");
+}, unknownZone);
 
 const row = z.object({ id, tripId: id, revision: z.int32().positive() });
 
@@ -394,6 +396,10 @@ export const tripSchema = z.object({
   travelers: z.array(named),
   splits: z.array(split),
 });
+
+/** The database refuses a time zone that doesn’t exist, so this device is behind and the trip is fine. */
+export const hasUnknownZone = (trip: unknown) =>
+  !!tripSchema.safeParse(trip).error?.issues.some((issue) => issue.message === unknownZone);
 
 export type SavedActivity = z.infer<typeof activity>;
 

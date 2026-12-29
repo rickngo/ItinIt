@@ -246,7 +246,7 @@ function TripSettings({ planner, base }: { planner: Planner; base: Trip }) {
 }
 
 function TripChoices({ planner }: { planner: Planner }) {
-  const { cloud, busy, open, setActive, trip } = planner;
+  const { cloud, busy, open, setActive, showClosed, store, trip } = planner;
   return (
     <div className="form">
       {cloud.map(({ trip: t }) => (
@@ -268,6 +268,24 @@ function TripChoices({ planner }: { planner: Planner }) {
             </small>
           </span>
           {trip.id === t.id && <Check size={16} data-hint="Current trip" />}
+        </button>
+      ))}
+      {store.closed.map((t) => (
+        <button
+          key={t.id}
+          className="trip-row"
+          onClick={() => {
+            showClosed(t.id);
+            open(null);
+          }}
+        >
+          <span className="shelf-symbol">
+            <Luggage size={16} />
+          </span>
+          <span>
+            <strong>{t.title}</strong>
+            <small>Can’t be opened</small>
+          </span>
         </button>
       ))}
       <button className="primary" disabled={busy} onClick={() => open({ kind: "new" })}>

@@ -1,7 +1,7 @@
-import { agendaItems, type Collection, collections, type Trip } from "../model";
+import { agendaItems, type Collection, collections, type Trip, type RecordRow } from "../model";
 import { tripDetailKeys } from "./clocks";
 import { EditConflict, mergeEdit } from "./merging";
-import { changedRecords, type RecordRow, sameRecord } from "./records";
+import { changedRecords, sameRecord } from "./records";
 import { addTravelers } from "./travelers";
 
 export type PersonalEdit = { before: Trip; after: Trip; label: string };

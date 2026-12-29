@@ -1,6 +1,6 @@
-import { type Collection, collections, type Trip, validateTrip } from "../model";
+import { type Collection, collections, type Trip, validateTrip, type RecordRow } from "../model";
 import { tripDetailKeys } from "./clocks";
-import { type RecordRow, changedRecords, sameRecord, stable } from "./records";
+import { changedRecords, sameRecord, stable } from "./records";
 
 export type Edit = { base: Trip; next: Trip };
 

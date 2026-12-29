@@ -14,7 +14,7 @@ import "../stays/accommodation.css";
 import "../trips/welcome.css";
 
 import { useMemo, useState } from "react";
-import { askedPlace } from "@/lib/address";
+import { askedPlace, setAddress } from "@/lib/address";
 import { cloudConfigured } from "@/lib/cloud";
 import { AddingTo } from "../adding/adding";
 import { AgendaView } from "./AgendaView";
@@ -42,7 +42,11 @@ import { TripSections } from "./TripSections";
 import { Accommodation } from "../stays/Accommodation";
 import { TripMessages } from "./header/TripMessages";
 import { Invited } from "../trips/Invited";
-import { MissingTrip, NoTrips, Opening, SignIn, Unavailable } from "../trips/Welcome";
+import { ClosedTripPage, NoTrips, type StartProps, TripPart } from "../trips/StartPage";
+import { DamagedTrip } from "../trips/DamagedTrip";
+import { DialogPart, PanelPart, Part } from "../ui/windows/Part";
+import { OverlayDialog } from "./dialogs/OverlayDialog";
+import { MissingTrip, Opening, SignIn, Unavailable } from "../trips/Welcome";
 import { useOfflineShell } from "../trips/useOfflineShell";
 import { saveStay } from "@/lib/planning";
 import { closePanel, usePanelEscape } from "./panels/usePanelClose";
@@ -63,7 +67,7 @@ export default function Planner() {
       {!account ? (
         <SignIn />
       ) : !trips.length ? (
-        <NoTrips account={account} store={store} appearance={appearance} />
+        <WithoutTrips account={account} store={store} appearance={appearance} />
       ) : (
         <OpenTrip key={account.id} store={store} account={account} cloud={trips} appearance={appearance} />
       )}
@@ -71,14 +75,36 @@ export default function Planner() {
   );
 }
 
+function WithoutTrips(props: StartProps) {
+  const { closed } = props.store;
+  const trip = closed.find((t) => t.id === askedPlace()?.trip) ?? closed[0];
+  if (!trip) return <NoTrips {...props} />;
+  return <ClosedTripPage {...props} trip={trip} retry={props.store.open} />;
+}
+
 function OpenTrip(props: PlannerProps) {
-  const { account, cloud, store } = props;
+  const { account, appearance, cloud, store } = props;
   const [asked, ask] = useState(() => askedPlace()?.trip);
-  const listed = [...cloud.map((c) => c.trip), ...store.unreadable];
+  const listed = [...cloud.map((c) => c.trip), ...store.closed];
   const missing = !!asked && !listed.some((t) => t.id === asked);
   if (asked && !missing) ask(undefined);
   if (missing) return <MissingTrip account={account} store={store} leave={() => ask(undefined)} />;
-  return <Planning {...props} />;
+  const other = cloud.find((c) => c.trip.id !== askedPlace()?.trip)?.trip;
+  return (
+    <TripPart
+      account={account}
+      store={store}
+      appearance={appearance}
+      other={
+        other && {
+          title: other.title,
+          open: () => setAddress({ trip: other.id, section: "agenda" }, true),
+        }
+      }
+    >
+      <Planning {...props} />
+    </TripPart>
+  );
 }
 
 function Planning(props: PlannerProps) {
@@ -112,6 +138,40 @@ function Planning(props: PlannerProps) {
   } = planner;
   const { on } = planner.store.photos;
   const photos = useMemo(() => on(trip.id), [on, trip.id]);
+  const { account, appearance, closed, cloudEntry, failing, open, overlay, setActive, store, unsaved } =
+    planner;
+  const { trouble } = cloudEntry;
+  if (closed)
+    return (
+      <ClosedTripPage
+        account={account}
+        store={store}
+        appearance={appearance}
+        trip={closed}
+        other={{ title: trip.title, open: () => planner.showClosed(undefined) }}
+        retry={() => {
+          setActive(closed.id);
+          void store.refresh();
+        }}
+      />
+    );
+  if (trouble && !unsaved && !failing && !busy)
+    return (
+      <>
+        <DamagedTrip
+          key={trip.id}
+          entry={cloudEntry}
+          trouble={trouble}
+          account={account.id}
+          design={appearance.design}
+          store={store}
+          openTrips={() => open({ kind: "trips" })}
+        />
+        {(overlay?.kind === "trips" || overlay?.kind === "new") && (
+          <OverlayDialog planner={planner} overlay={overlay} />
+        )}
+      </>
+    );
   return (
     <ItineraryNames.Provider value={labels}>
       <TripPalette.Provider value={planner.colors}>
@@ -136,55 +196,69 @@ function Planning(props: PlannerProps) {
                             panelFocus.rememberStay(event.target as Element);
                           }}
                         >
-                          {tab === "hotel" && (
-                            <Accommodation
-                              key={trip.id + "/" + travelerId}
-                              onDeparture={() => {
-                                navigate("agenda");
-                                jump(trip.endDate);
-                              }}
-                              workingDay={workingDay}
-                              trip={trip}
-                              disabled={busy}
-                              person={travelerId}
-                              profiles={<ProfileSwitch planner={planner} />}
-                              selected={stay?.id ?? panels.active?.initial.id}
-                              comparisonRef={setComparison}
-                              onEdit={(id) => panels.switchTo({ kind: "stay", id })}
-                              onDates={(id, dates) => {
-                                const moved = trip.stays.find((s) => s.id === id)!;
-                                changeStay(saveStay(trip, { ...moved, ...dates }), trip, id).catch(
-                                  (e: unknown) => report("move this stay", e),
-                                );
-                              }}
-                              onAdd={addStay}
-                            />
-                          )}
-                          <PlannerLibrary planner={planner} full section={tab} />
+                          <Part key={trip.id + tab} name="This page">
+                            {tab === "hotel" && (
+                              <Accommodation
+                                key={trip.id + "/" + travelerId}
+                                onDeparture={() => {
+                                  navigate("agenda");
+                                  jump(trip.endDate);
+                                }}
+                                workingDay={workingDay}
+                                trip={trip}
+                                disabled={busy}
+                                person={travelerId}
+                                profiles={<ProfileSwitch planner={planner} />}
+                                selected={stay?.id ?? panels.active?.initial.id}
+                                comparisonRef={setComparison}
+                                onEdit={(id) => panels.switchTo({ kind: "stay", id })}
+                                onDates={(id, dates) => {
+                                  const moved = trip.stays.find((s) => s.id === id)!;
+                                  changeStay(saveStay(trip, { ...moved, ...dates }), trip, id).catch(
+                                    (e: unknown) => report("move this stay", e),
+                                  );
+                                }}
+                                onAdd={addStay}
+                              />
+                            )}
+                            <PlannerLibrary planner={planner} full section={tab} />
+                          </Part>
                         </div>
                       )}
                       <AgendaView planner={planner} />
                       {compact && sideOpen && (
                         <div className="panel-scrim" aria-hidden="true" onClick={() => closePanel(planner)} />
                       )}
-                      {selected && panel?.kind === "details" && (
-                        <SavedPanel
-                          key={selected.id + (panel.serial ?? "")}
-                          planner={planner}
-                          activity={selected}
-                          target={panel}
-                        />
-                      )}
-                      {placed && panel?.kind === "placed" && (
-                        <PlacedPanel key={panel.serial} planner={planner} target={panel} entry={placed} />
-                      )}
-                      {stay && panel?.kind === "stay" && (
-                        <StayPanel key={panel.serial} planner={planner} target={panel} entry={stay} />
-                      )}
-                      {journey && panel?.kind === "journey" && (
-                        <JourneyPanel key={panel.serial} planner={planner} target={panel} journey={journey} />
-                      )}
-                      <EditorPanels planner={planner} />
+                      <PanelPart
+                        key={trip.id + JSON.stringify(panel?.kind && "id" in panel ? panel.id : null)}
+                        close={() => closePanel(planner)}
+                      >
+                        {selected && panel?.kind === "details" && (
+                          <SavedPanel
+                            key={selected.id + (panel.serial ?? "")}
+                            planner={planner}
+                            activity={selected}
+                            target={panel}
+                          />
+                        )}
+                        {placed && panel?.kind === "placed" && (
+                          <PlacedPanel key={panel.serial} planner={planner} target={panel} entry={placed} />
+                        )}
+                        {stay && panel?.kind === "stay" && (
+                          <StayPanel key={panel.serial} planner={planner} target={panel} entry={stay} />
+                        )}
+                        {journey && panel?.kind === "journey" && (
+                          <JourneyPanel
+                            key={panel.serial}
+                            planner={planner}
+                            target={panel}
+                            journey={journey}
+                          />
+                        )}
+                      </PanelPart>
+                      <PanelPart close={() => closePanel(planner)}>
+                        <EditorPanels planner={planner} />
+                      </PanelPart>
                       <PlannerAddWindow planner={planner} />
                     </div>
                   </PausedDrafts.Provider>
@@ -197,7 +271,9 @@ function Planning(props: PlannerProps) {
                 )}
               </div>
               <RecoveryDialogs recovery={recovery} />
-              <PlannerDialogs planner={planner} />
+              <DialogPart close={() => open(null)}>
+                <PlannerDialogs planner={planner} />
+              </DialogPart>
             </AddingTo.Provider>
           </Typing.Provider>
         </TravelerPhotos.Provider>

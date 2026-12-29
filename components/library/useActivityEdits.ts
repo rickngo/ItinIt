@@ -8,7 +8,7 @@ import {
   type Trip,
 } from "@/lib/model";
 import { applyItem, EditConflict } from "@/lib/planning";
-import { CloudConflictError } from "@/lib/cloud";
+import { CloudConflictError, isFinal } from "@/lib/cloud";
 import { isWebsite } from "@/lib/website";
 import { message } from "../ui/message";
 
@@ -63,6 +63,7 @@ type Draft = {
   due: number;
   error?: string;
   conflict?: boolean;
+  final?: boolean;
 };
 
 export function problemWith(kind: Category, v: Values, changes: Partial<Values> = v): FieldError | undefined {
@@ -157,6 +158,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
             error: message(error, "Couldn’t save activity."),
             invalid: error instanceof FieldError ? error.field : undefined,
             conflict: error instanceof EditConflict || error instanceof CloudConflictError,
+            final: isFinal(error),
           },
       );
     } finally {

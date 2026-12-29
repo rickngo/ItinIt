@@ -47,8 +47,12 @@ export async function invite(owner: number, id: string, friend: number, ask: typ
 export async function row(n: number, id: string) {
   return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;
 }
-export async function damage(id: string) {
-  const response = await fetch(fixtureUrl + "/damage", { method: "POST", body: JSON.stringify({ id }) });
+/** Breaks the trip’s own dates, or puts one visit on a day outside the trip. */
+export async function damage(id: string, visit?: string) {
+  const response = await fetch(fixtureUrl + "/damage", {
+    method: "POST",
+    body: JSON.stringify({ id, visit }),
+  });
   if (!response.ok) throw Error("No trip to damage: " + id);
 }
 export async function login(page: Page, n: number, trip: string) {
@@ -204,9 +208,16 @@ export async function database(before?: string) {
       )
     ).rows;
   }
-  async function damageTrip(id: string) {
+  async function damageTrip(id: string, visit?: string) {
+    if (visit)
+      await db.query(
+        `update itinit_private.visits set starts_at=starts_at+interval '1 year',ends_at=ends_at+interval '1 year',
+          display_day=null where trip_id=$1 and chosen_id in (
+            select id from itinit_private.activities where trip_id=$1 and name=$2)`,
+        [id, visit],
+      );
     const { affectedRows } = await db.query(
-      "update itinit_private.trips set revision=revision+1, end_date=start_date where id=$1",
+      `update itinit_private.trips set revision=revision+1${visit ? "" : ", end_date=start_date"} where id=$1`,
       [id],
     );
     if (!affectedRows) throw Error("Trip not found");
@@ -262,7 +273,8 @@ export async function database(before?: string) {
         return void res.end(JSON.stringify(user));
       }
       if (req.url === "/damage") {
-        await damageTrip(JSON.parse(body).id);
+        const { id, visit } = JSON.parse(body);
+        await damageTrip(id, visit);
         res.end("{}");
         return void (await deliver());
       }

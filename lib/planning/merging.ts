@@ -1,10 +1,18 @@
-import { type Collection, collections, SkippedHourError, type Trip, validateTrip, visitPath } from "../model";
+import {
+  type Collection,
+  collections,
+  SkippedHourError,
+  type Trip,
+  validateTrip,
+  visitPath,
+  type RecordRow,
+} from "../model";
 import { shareVisit } from "./attendance";
 import { tripDetailKeys } from "./clocks";
 import { joinModes } from "./joinModes";
 import { clockConflict, newOverlap, parentConflict, peopleConflict, reviewIsStale } from "./mergeConflicts";
 import { type Edits, onLatestClock, settleClock } from "./oneClock";
-import { changedRecords, type RecordRow, sameRecord, stable } from "./records";
+import { changedRecords, sameRecord, stable } from "./records";
 
 export class EditConflict extends Error {
   constructor() {

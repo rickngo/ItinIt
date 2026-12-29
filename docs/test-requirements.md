@@ -25,7 +25,10 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 1.5 | A new trip needs a title, dates and a time zone. A known place fills in the zone. A place with several zones leaves it empty. Going back a step keeps everything typed. | Page |
 | 1.6 | Finding places ignores accents and punctuation, puts well-known places first and tells same-named towns apart. | Rule |
 | 1.7 | On beta, Use sample trip makes a new separate trip each time, with you, a friend and a separate plan in it. | Page |
-| 1.8 | A trip that can’t be read never keeps the others from opening. It is named, and not called deleted. | Page |
+| 1.8 | A trip that can’t be read never keeps the others from opening, or somebody from starting a new one. It is named, and not called deleted. | Page |
+| 1.9 | A plan that breaks a rule is left out by its name, with what can still be read of it, and everything else stays. When the trip itself is wrong, no plan is blamed. | Rule |
+| 1.10 | A trip with a damaged plan can only be read until somebody removes that plan. Only the plans they saw are removed. | Page |
+| 1.11 | A trip that this browser or this version of the app is too old for is not called damaged. | Page |
 
 ## 2. Saving
 
@@ -41,10 +44,11 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 2.8 | Only the app’s own error messages reach the traveler, never a technical one. | Rule |
 | 2.9 | A save reads one trip, only for its members, and neither a save nor switching sections loads everything again. | Database |
 | 2.10 | A view preference that can’t be saved stays for the visit and can be retried. It never touches the trip. | Page |
-| 2.11 | A crash offers a way back to the saved plan. | Page |
+| 2.11 | A crash stays in the part that broke. When a whole trip crashes, the others can still be opened, and a crash of the whole page offers Try again. | Page |
 | 2.12 | Every failed change waits for Retry, whatever is changed after it, and closing the page warns until then. | Page |
 | 2.13 | A save that arrived without its answer can be sent again. Nothing is added twice, and nobody is asked about their own change. | Rule, page |
 | 2.14 | Opening, saving and a view link give up on a server that never answers, and offer to try again. | Page |
+| 2.15 | Something typed in a trip that turns out to be damaged can still be copied, and no Retry is offered. | Page |
 
 ## 3. Scheduling
 

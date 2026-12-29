@@ -1,0 +1,11 @@
+.part-problem {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  height: 100%;
+  min-height: 12rem;
+  padding: 16px;
+  font-size: 1rem;
+  text-align: center;
+}

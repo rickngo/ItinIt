@@ -7,6 +7,7 @@ import { AgendaControls } from "../agenda/controls/AgendaControls";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { startDraftDrag } from "../agenda/agendaDrag";
 import { SplitDown, TrainPlus } from "../ui/marks/toolIcons";
+import { Part } from "../ui/windows/Part";
 import { PlannerLibrary } from "./PlannerLibrary";
 import { ProfileSwitch } from "./header/ProfileSwitch";
 import { openDay } from "./panels/useVisitPanels";
@@ -122,68 +123,71 @@ export function AgendaView({ planner }: { planner: Planner }) {
             hidden={!workspace.open || agenda.review}
           >
             {tab === "agenda" && workspace.open && (
-              <PlannerLibrary
-                planner={planner}
-                section={workspace.section === "all" ? "activity" : workspace.section}
-              />
+              <Part key={trip.id + workspace.section} name="This list">
+                <PlannerLibrary
+                  planner={planner}
+                  section={workspace.section === "all" ? "activity" : workspace.section}
+                />
+              </Part>
             )}
           </aside>
         )}
         <div className="calendar-wrap">
-          <Agenda
-            key={trip.id}
-            workspaceAgenda
-            trip={trip}
-            ownEdit={ownEdit}
-            selection={tab === "agenda" && !agenda.review ? group : undefined}
-            readOnly={agenda.review}
-            saving={busy}
-            settings={agenda}
-            now={overview ? undefined : agenda.now}
-            overview={overview}
-            cards={agenda.cards}
-            interest={interest.byActivity}
-            onAnytime={() => agenda.change({ anytime: !agenda.anytime })}
-            onTransport={(day, time, from, to) => addJourney(day, time, { from, to })}
-            colors={colors}
-            travelerId={overview ? undefined : travelerId}
-            selfId={identity}
-            onAddDraft={(kind, day, time, journeyId) => {
-              if (kind === "split") show({ kind: "split", slot: { day, time }, base: trip });
-              else if (journeyId) {
-                const journey = journeysFor(trip, travelerId).find(
-                  (j) => j.id === journeyId && j.legs.some((l) => l.pending),
-                );
-                const part = journey?.legs.find((leg) => leg.pending)?.id;
-                if (journey) openJourney(journey, part, time ? { day, time } : undefined);
-              } else addJourney(day, time);
-            }}
-            onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "edit", base: trip })}
-            onResizeSplit={resizePlans}
-            onMoveSplit={movePlans}
-            focusDay={workingDay}
-            editingDay={
-              tab === "agenda"
-                ? (openDay(panel, placed?.date) ?? panels.active?.initial.date ?? undefined)
-                : undefined
-            }
-            panelOpen={sideOpen}
-            reveal={tab === "agenda" ? reveal : undefined}
-            onVisibleDay={(day) => {
-              if (tab === "agenda" && day !== workingDay && days.includes(day)) workspace.focus(day);
-            }}
-            onEdit={edit}
-            onCloseWay={(way) => agenda.change({ closedWays: [...(agenda.closedWays ?? []), way] })}
-            onAddStay={addStay}
-            onQuick={addQuick}
-            onMove={move}
-            onResize={(id, end) => void resize(id, { end })}
-            onResizeStart={(id, start) => void resize(id, { start })}
-            onOpenDay={(day) => {
-              agenda.change({ phoneView: "One day" });
-              jump(day);
-            }}
-          />
+          <Part key={trip.id} name="The itinerary">
+            <Agenda
+              workspaceAgenda
+              trip={trip}
+              ownEdit={ownEdit}
+              selection={tab === "agenda" && !agenda.review ? group : undefined}
+              readOnly={agenda.review}
+              saving={busy}
+              settings={agenda}
+              now={overview ? undefined : agenda.now}
+              overview={overview}
+              cards={agenda.cards}
+              interest={interest.byActivity}
+              onAnytime={() => agenda.change({ anytime: !agenda.anytime })}
+              onTransport={(day, time, from, to) => addJourney(day, time, { from, to })}
+              colors={colors}
+              travelerId={overview ? undefined : travelerId}
+              selfId={identity}
+              onAddDraft={(kind, day, time, journeyId) => {
+                if (kind === "split") show({ kind: "split", slot: { day, time }, base: trip });
+                else if (journeyId) {
+                  const journey = journeysFor(trip, travelerId).find(
+                    (j) => j.id === journeyId && j.legs.some((l) => l.pending),
+                  );
+                  const part = journey?.legs.find((leg) => leg.pending)?.id;
+                  if (journey) openJourney(journey, part, time ? { day, time } : undefined);
+                } else addJourney(day, time);
+              }}
+              onEditSplit={(splitId) => show({ kind: "split", splitId, mode: "edit", base: trip })}
+              onResizeSplit={resizePlans}
+              onMoveSplit={movePlans}
+              focusDay={workingDay}
+              editingDay={
+                tab === "agenda"
+                  ? (openDay(panel, placed?.date) ?? panels.active?.initial.date ?? undefined)
+                  : undefined
+              }
+              panelOpen={sideOpen}
+              reveal={tab === "agenda" ? reveal : undefined}
+              onVisibleDay={(day) => {
+                if (tab === "agenda" && day !== workingDay && days.includes(day)) workspace.focus(day);
+              }}
+              onEdit={edit}
+              onCloseWay={(way) => agenda.change({ closedWays: [...(agenda.closedWays ?? []), way] })}
+              onAddStay={addStay}
+              onQuick={addQuick}
+              onMove={move}
+              onResize={(id, end) => void resize(id, { end })}
+              onResizeStart={(id, start) => void resize(id, { start })}
+              onOpenDay={(day) => {
+                agenda.change({ phoneView: "One day" });
+                jump(day);
+              }}
+            />
+          </Part>
         </div>
       </div>
     </div>

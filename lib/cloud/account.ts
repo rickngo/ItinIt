@@ -48,7 +48,7 @@ async function getAccount(): Promise<Account | null> {
 export async function openAccount(): Promise<{ account: Account | null } & TripList> {
   const opened = await signedIn(() => loadTripList());
   if (opened) returnToAddress();
-  return { account: opened?.account ?? null, ...(opened?.loaded ?? { trips: [], unreadable: [] }) };
+  return { account: opened?.account ?? null, ...(opened?.loaded ?? { trips: [], closed: [] }) };
 }
 
 export async function saveAccountName(account: Account, first: string, last: string, preferred: string) {

@@ -3,8 +3,8 @@ import {
   type Account,
   cloudConfigured,
   type CloudTrip,
-  type DamagedTrip,
-  loadCloudTrips,
+  type ClosedTrip,
+  loadTripList,
   onSignedOut,
   openAccount,
   watchTrips,
@@ -21,7 +21,8 @@ const sameEntry = (a: CloudTrip, b: CloudTrip) =>
   a.revision === b.revision &&
   a.role === b.role &&
   a.automatic === b.automatic &&
-  JSON.stringify([a.access, a.labels, a.members]) === JSON.stringify([b.access, b.labels, b.members]);
+  JSON.stringify([a.access, a.labels, a.members, a.trouble]) ===
+    JSON.stringify([b.access, b.labels, b.members, b.trouble]);
 
 // Keep the object of an unchanged trip, and never step back behind a save that
 // finished while an older list was still loading.
@@ -35,7 +36,7 @@ function adopt(current: CloudTrip[], rows: CloudTrip[]) {
 export function useTrips() {
   const [account, setAccount] = useState<Account | null>(null);
   const [trips, showTrips] = useState<CloudTrip[]>();
-  const [unreadable, setUnreadable] = useState<DamagedTrip[]>([]);
+  const [closed, setClosed] = useState<ClosedTrip[]>([]);
   const [offline, setOffline] = useState<OfflineCopy | null>(null);
   const [error, setError] = useState("");
   const [loadedAt, setLoadedAt] = useState(0);
@@ -69,8 +70,9 @@ export function useTrips() {
       wanted.current = false;
       const before = writes.current;
       try {
-        const rows = await loadCloudTrips(known.current);
+        const { trips: rows, closed } = await loadTripList(known.current);
         if (visit !== signOuts.current) break;
+        setClosed(closed);
         // A list that raced a save can miss a new trip. Ask again.
         if (locked() || writes.current !== before) wanted.current = true;
         else setIncoming(rows);
@@ -98,12 +100,12 @@ export function useTrips() {
     // eslint-disable-next-line no-restricted-properties -- It limits how long the server may take.
     const waiting = copy && window.setTimeout(() => !left() && setOffline(copy), 5000);
     return (copy && !navigator.onLine ? Promise.reject(Error("Offline")) : openAccount())
-      .then(({ account, trips: rows, unreadable }) => {
+      .then(({ account, trips: rows, closed }) => {
         if (left()) return;
-        if (!rows.length) eraseOffline();
+        if (!rows.length && !closed.length) eraseOffline();
         setAccount(account);
         setTrips(rows);
-        setUnreadable(unreadable);
+        setClosed(closed);
         setLoadedAt(Date.now());
         setError("");
         setOffline(null);
@@ -179,7 +181,7 @@ export function useTrips() {
     keepSettings: (settings: AccountSettings) => setAccount((current) => current && { ...current, settings }),
     trips,
     setTrips,
-    unreadable,
+    closed,
     offline,
     error,
     open: () => {
@@ -217,7 +219,8 @@ export function useTrips() {
     },
     hold: setIncoming,
     reload: async () => {
-      const rows = await loadCloudTrips(known.current);
+      const { trips: rows, closed } = await loadTripList(known.current);
+      setClosed(closed);
       writes.current++;
       return rows;
     },

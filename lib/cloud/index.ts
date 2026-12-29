@@ -1,5 +1,5 @@
 export { cloudConfigured } from "./config";
-export { CloudConflictError, ConnectionError, TripAccessError } from "./errors";
+export { CloudConflictError, ConnectionError, DamagedTripError, isFinal, TripAccessError } from "./errors";
 export {
   type Account,
   deleteAccount,
@@ -16,11 +16,13 @@ export {
 export {
   changeCloudTraveler,
   type CloudTrip,
-  type DamagedTrip,
+  type Closed,
+  type ClosedTrip,
   decodeCloudTrip,
   deleteTrip,
   leaveTrip,
-  loadCloudTrips,
+  loadTripList,
+  removeDamagedPlans,
   saveCloudTrip,
 } from "./trips";
 export { type ActivityInterest, loadActivityInterests, setActivityInterest } from "./interests";

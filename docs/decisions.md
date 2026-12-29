@@ -111,6 +111,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Trips live only in the cloud.** Signed-out visitors see no sample trip. An account without trips shows which Google address is in use, so that a friend notices a wrong one. On beta, **Use sample trip** fills in the fictional one.
 - **Friends' changes appear live, but never disturb an edit in progress.**
 - **Without a connection, the last trip can only be read.** Its page is simpler than the planner, which is an approved special case that the view link shares. Signing out erases the copy.
+- **A trip with a damaged plan can only be read until that plan is removed,** after showing what is left of it. Planning around it would need a database that accepts broken trips, and a later save could then lose the plan without anybody noticing. Keeping the whole trip closed hides the plans that are fine. It uses the same page as a trip without a connection.
 - **Owners delete a trip for good, right away,** after a warning that names who loses it. Editors can only leave.
 - **Deleting an account passes shared trips to a friend the person picks.** Deleting them for everybody, or refusing until they are gone, were considered and set aside.
 - **No restore points.** Undo works until the page reloads. Daily copies of each trip inside the app were considered and set aside.

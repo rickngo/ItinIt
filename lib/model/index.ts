@@ -44,6 +44,7 @@ export {
   type Trip,
   collections,
   TRIP_FORMAT,
+  hasUnknownZone,
   type Collection,
 } from "./schema";
 export {
@@ -108,8 +109,8 @@ export {
   isTimed,
   itemTitle,
 } from "./items";
-export { SplitWindowError, validateTrip } from "./validate";
-export { decodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
+export { checkRecords, type RecordRow, RecordError, SplitWindowError, validateTrip } from "./validate";
+export { decodeTrip, onItsClock, type SharedPlan, decodeSharedTrip } from "./decode";
 export {
   addDays,
   daysBetween,

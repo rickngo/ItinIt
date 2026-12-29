@@ -53,8 +53,9 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const queue = useSaveQueue(store);
   const { busy, pending } = queue;
   const online = useOnline();
-  const notices = useNotices(store.unreadable);
+  const notices = useNotices(store.closed);
   const { setNotice, setResult } = notices;
+  const [closed, showClosed] = useState<string>();
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
   const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0]!;
   const trip = queue.shown(cloudEntry.trip);
@@ -301,7 +302,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     !!asking ||
     edits.drafts.some((d) => !d.error) ||
     (!!overlay && ["split", "trip-settings", "travelers"].includes(overlay.kind));
-  const gone = useIncomingTrips({
+  const { gone, damaged } = useIncomingTrips({
     store,
     account,
     cloud,
@@ -352,6 +353,8 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     agenda.setReview(mode);
   }
   return {
+    closed: store.closed.find((t) => t.id === closed),
+    showClosed,
     setTyping,
     account,
     appearance,
@@ -401,6 +404,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     unsaved,
     editing,
     gone,
+    damaged,
     group,
     edits,
     actions,

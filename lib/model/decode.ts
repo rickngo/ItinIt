@@ -13,7 +13,7 @@ export function decodeTrip(value: unknown): Trip {
 }
 
 /** A trip saved under an older clock rule is read with today's, at the same hours. */
-function onItsClock(trip: Trip): Trip {
+export function onItsClock(trip: Trip): Trip {
   const clock = travelClock(trip);
   const current = [...trip.visits, ...trip.splits].every(({ time }) => {
     const { date, time: start } = clockFields(time);

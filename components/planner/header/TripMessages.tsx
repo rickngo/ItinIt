@@ -15,6 +15,7 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
     choiceDeferred,
     cloudEntry,
     compact,
+    damaged,
     dismiss,
     edits,
     error,
@@ -62,9 +63,10 @@ export function TripMessages({ planner, recovery }: { planner: Planner; recovery
           </button>
         </div>
       )}
-      {gone && unsaved && (
+      {(gone || damaged) && unsaved && (
         <div className="notice" role="alert">
-          You no longer have access to this trip. Copy anything you need, then discard your unsaved changes.
+          {gone ? "You no longer have access to this trip." : "This trip can only be read now."} Copy anything
+          you need, then discard your unsaved changes.
         </div>
       )}
       <div role="status" aria-atomic="true">

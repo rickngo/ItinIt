@@ -3,6 +3,7 @@ import {
   changeCloudTraveler,
   CloudConflictError,
   type CloudTrip,
+  DamagedTripError,
   saveAccountSettings,
   saveCloudTrip,
   TripAccessError,
@@ -138,7 +139,8 @@ export function useTripSaves({
         if (traveler) return keep(await changeCloudTraveler(cloudEntry, traveler));
         return keep(await (create ? saveCloudTrip(next, null) : send({ base, next }, cloudEntry.revision)));
       } catch (e) {
-        if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) {
+        if (e instanceof DamagedTripError) store.hold(await store.reload());
+        else if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) {
           const latest = await store.reload();
           const refreshed = latest.find((row) => row.trip.id === trip.id);
           if (!refreshed) {

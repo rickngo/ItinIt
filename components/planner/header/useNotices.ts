@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { ConnectionError, type DamagedTrip, TripAccessError } from "@/lib/cloud";
+import { ConnectionError, type ClosedTrip, isFinal } from "@/lib/cloud";
 import { message } from "../../ui/message";
 import { useTimer } from "../../ui/hooks/useTimer";
 
@@ -17,9 +17,15 @@ const describe = (failures: Failure[]) =>
     ),
   ].join(" ");
 
-export function useNotices(unreadable: DamagedTrip[]) {
+const whyClosed = {
+  damaged: "is damaged and can’t be opened.",
+  browser: "needs a newer browser.",
+  app: "needs a newer ItinIt. Reload the page.",
+};
+
+export function useNotices(closed: ClosedTrip[]) {
   const [notice, setNotice] = useState(() =>
-    unreadable.map((t) => "“" + t.title + "” is damaged and can’t be opened.").join(" "),
+    closed.map((t) => "“" + t.title + "” " + whyClosed[t.reason]).join(" "),
   );
   const [failures, showFailures] = useState<Failure[]>([]);
   const waiting = useRef<Failure[]>([]);
@@ -42,7 +48,7 @@ export function useNotices(unreadable: DamagedTrip[]) {
   /** With a subject, a newer edit of the same thing takes the place of the failed one. */
   function report(what: string, e: unknown, retry?: Retry, subject?: string) {
     const text = "Couldn’t " + what + ".";
-    if (!retry || e instanceof TripAccessError) return setNotice(text + " " + why(e));
+    if (!retry || isFinal(e)) return setNotice(text + " " + why(e));
     wait([
       ...waiting.current,
       { text, reason: why(e), offline: e instanceof ConnectionError, retry, subject },

@@ -1,7 +1,7 @@
 import {
   type Category,
-  type Collection,
   type ItemDraft,
+  type RecordRow,
   type SavedActivity,
   type TimedLeg,
   type TimedVisit,
@@ -73,8 +73,6 @@ export function stable(value: unknown): string {
     );
   return JSON.stringify(value);
 }
-
-export type RecordRow = Trip[Collection][number];
 
 export function sameRecord(a: RecordRow, b: RecordRow) {
   return stable({ ...a, revision: 0 }) === stable({ ...b, revision: 0 });

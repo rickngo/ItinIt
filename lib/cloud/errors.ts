@@ -15,6 +15,16 @@ export class TripAccessError extends Error {
   }
 }
 
+export class DamagedTripError extends Error {
+  constructor() {
+    super("This trip is damaged, so changes can’t be saved.");
+    this.name = "DamagedTripError";
+  }
+}
+
+/** Trying again can’t save this change. */
+export const isFinal = (e: unknown) => e instanceof TripAccessError || e instanceof DamagedTripError;
+
 export class ConnectionError extends Error {
   constructor(options?: ErrorOptions) {
     super("Couldn’t connect. Check your connection and try again.", options);

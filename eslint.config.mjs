@@ -130,6 +130,12 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // Every unexpected error goes through noteProblem, so that alerts need connecting only once.
+    files: ["app/**", "components/**", "lib/**"],
+    ignores: ["lib/problems.ts"],
+    rules: { "no-console": "error" },
+  },
   { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording, hours, instants] } },
   {
     // Only the app's own files: following imports into the test database's build overflows the parser.

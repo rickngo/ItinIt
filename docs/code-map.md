@@ -17,7 +17,8 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 | Where | What |
 | --- | --- |
 | [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `dates`, `people` and `journeys` |
-| [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, and `history` is behind Undo |
+| [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, `history` is behind Undo, and `salvage` finds the plans that are damaged |
+| [lib/problems.ts](../lib/problems.ts) | The one place that every unexpected error goes through |
 | [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |
 | [lib/address.ts](../lib/address.ts) | The address of each trip and section, and where to return after signing in |
 | [lib/cloud](../lib/cloud/index.ts) | Calls to Supabase, a file each for accounts, trips, sharing, interest and live signals. Every answer is checked before the app uses it |
@@ -44,7 +45,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [transport](../components/transport/JourneyLines.tsx) | Journeys and their legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
-| [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link and the offline page |
+| [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link, the offline page and trips that can’t be opened |
 | [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces. Look here before writing a new one |
 
 The three largest folders are grouped:

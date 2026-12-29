@@ -135,7 +135,7 @@ export function EditProblem({
           </div>
         )}
         <div className="buttons">
-          {!d.invalid && (
+          {!d.invalid && !d.final && (
             <button className="outline-new" disabled={busy} onClick={() => edits.retry(activity)}>
               {d.conflict ? "Keep mine" : "Retry"}
             </button>

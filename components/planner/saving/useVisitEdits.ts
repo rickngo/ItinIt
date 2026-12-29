@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dateRange } from "@/lib/accommodation";
-import { TripAccessError } from "@/lib/cloud";
+import { isFinal } from "@/lib/cloud";
 import { commitmentName } from "@/lib/editQuestions";
 import {
   agendaItems,
@@ -161,7 +161,7 @@ export function useVisitEdits({
       if (saved) finish?.();
     } catch (e) {
       if (!progress.seen) throw e;
-      if (e instanceof TripAccessError) reopen?.();
+      if (isFinal(e)) reopen?.();
       const retry: Retry = () =>
         keepChange(next, base, { name, reveal, saved: finish }).catch((again: unknown) =>
           report("change " + name, again, retry),

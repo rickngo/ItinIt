@@ -1,13 +1,9 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { LoaderCircle, Plus } from "lucide-react";
-import { askedPlace, setAddress } from "@/lib/address";
-import { type Account, cloudConfigured, saveCloudTrip, signInGoogle, signOut } from "@/lib/cloud";
+import { LoaderCircle } from "lucide-react";
+import { type Account, cloudConfigured, signInGoogle, signOut } from "@/lib/cloud";
 import { message } from "../ui/message";
-import type { useAppearance } from "../planner/layout/Appearance";
-import { NewTrip } from "./NewTrip";
-import { Profile } from "./Profile";
 import { Swallow } from "./TripArtwork";
 import type { TripsStore } from "./useTrips";
 import { useWaitingTrips } from "./useWaitingTrips";
@@ -114,81 +110,5 @@ export function MissingTrip({
       </button>
       <OtherAccount />
     </Welcome>
-  );
-}
-
-export function NoTrips({
-  account,
-  store,
-  appearance,
-}: {
-  account: Account;
-  store: TripsStore;
-  appearance: ReturnType<typeof useAppearance>;
-}) {
-  const [profile, openProfile] = useState(false);
-  const [creating, create] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const invited = !creating && store.incoming?.length ? store.incoming : undefined;
-  const invitation = invited && (invited.find((c) => c.trip.id === askedPlace()?.trip) ?? invited[0]!).trip;
-  return (
-    <>
-      <Welcome>
-        <h1>No trips yet</h1>
-        <p>
-          Signed in as <strong>{account.email}</strong>.
-        </p>
-        {invited && invitation && (
-          <button
-            className="primary"
-            onClick={() => {
-              if (askedPlace()?.trip !== invitation.id)
-                setAddress({ trip: invitation.id, section: "agenda" }, true);
-              store.apply(invited);
-            }}
-          >
-            Open {invitation.title}
-          </button>
-        )}
-        <button className={invited ? "outline-new" : "primary"} onClick={() => create(true)}>
-          <Plus size={16} aria-hidden="true" /> Create trip
-        </button>
-        <button className="activity-link" onClick={() => openProfile(true)}>
-          Profile
-        </button>
-        <OtherAccount />
-      </Welcome>
-      {profile && (
-        <Profile
-          account={account}
-          store={store}
-          appearance={appearance}
-          close={() => openProfile(false)}
-          done={() => openProfile(false)}
-        />
-      )}
-      {creating && (
-        <NewTrip
-          account={account}
-          busy={busy}
-          onClose={() => {
-            if (!busy) create(false);
-          }}
-          onSave={async (trip) => {
-            setBusy(true);
-            store.begin();
-            try {
-              const saved = await saveCloudTrip(trip, null);
-              store.wrote();
-              setAddress({ trip: saved.trip.id, section: "agenda" }, true);
-              store.setTrips([saved]);
-            } finally {
-              setBusy(false);
-              store.settle();
-            }
-          }}
-        />
-      )}
-    </>
   );
 }

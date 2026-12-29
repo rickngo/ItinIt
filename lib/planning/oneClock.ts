@@ -1,5 +1,5 @@
-import { applyTravelClock, travelClock, type TravelClock, type Trip } from "../model";
-import { type RecordRow, sameRecord, stable, timedCollections } from "./records";
+import { applyTravelClock, travelClock, type TravelClock, type Trip, type RecordRow } from "../model";
+import { sameRecord, stable, timedCollections } from "./records";
 
 export type Edits = { base: Trip; next: Trip; latest: Trip };
 
