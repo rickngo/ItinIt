@@ -16,7 +16,7 @@ export function SeparatePlansList({
   span: SeparatePlansSpan;
   children: ReactNode;
 }) {
-  const { dragProps, onEditSeparatePlans, overview, pick, readOnly, shownPath } = agenda;
+  const { dragProps, onEditSeparatePlans, onMenu, overview, pick, readOnly, shownPath } = agenda;
   const { separatePlans, start } = span;
   const names = overview ? "Everyone" : planNames(agenda, shownPath(separatePlans));
   return (
@@ -24,6 +24,7 @@ export function SeparatePlansList({
       className="ag-separate-plans-list"
       data-ag-entry={separatePlans.id}
       data-minute={start}
+      onContextMenu={(event) => onMenu(event, { kind: "separatePlans", id: separatePlans.id })}
       {...(span.offset ? {} : dragProps(separatePlans))}
     >
       <div className="ag-separate-plans-edge" data-hint={overview ? "Separate plans" : names}>

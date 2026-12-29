@@ -1,0 +1,17 @@
+.ag-menu-point {
+  position: absolute;
+  pointer-events: none;
+}
+.view-menu.context-menu {
+  top: calc(anchor(bottom) + 2px);
+  width: 220px;
+  padding: 6px;
+}
+.pill-choices button[data-danger="true"] {
+  color: var(--alert);
+}
+@media (max-width: 600px) {
+  .view-menu.context-menu {
+    left: min(anchor(left), 100vw - 228px);
+  }
+}

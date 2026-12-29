@@ -33,6 +33,7 @@ export function DayGap({
     from,
     hourHeight,
     list,
+    onMenu,
     onTransport,
     settings,
     showAdd,
@@ -62,8 +63,9 @@ export function DayGap({
   const label = period ? "" : openLabel(gap);
   const free = label || duration + " gap";
   function pressed(event: MouseEvent<HTMLElement>) {
+    const byKeyboard = event.type === "click" ? !event.detail : event.button !== 2 && !event.ctrlKey;
     const column = event.currentTarget.closest("[data-ag-day]");
-    return list || !event.detail || !column || (minutes / 60) * hourHeight < 24
+    return list || byKeyboard || !column || (minutes / 60) * hourHeight < 24
       ? start
       : Math.max(start, Math.min(end - 1, timeAtY(column, event.clientY)));
   }
@@ -85,6 +87,9 @@ export function DayGap({
         data-open={open}
         data-drop={list && dropTarget?.day === day && dropTarget.minute === start}
         data-tools={before && after && onTransport ? 2 : 1}
+        onContextMenu={(event) =>
+          onMenu(event, { kind: "freeTime", day, minute: pressed(event), before, after })
+        }
         onPointerDown={noteTouch}
         onClickCapture={onClickCapture}
         onPointerMove={(event) => {

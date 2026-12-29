@@ -17,10 +17,10 @@ export function GroupEdits({
   busy: boolean;
   onSave: (next: Trip, base: Trip, label: string, guard: string[]) => Promise<void>;
 }) {
-  const { task, base, error = "", conflict } = selection.review!;
+  const { task, ids, base, error = "", conflict } = selection.review!;
   const props: EditProps = {
     base,
-    ids: selection.ids,
+    ids,
     busy: busy || !!conflict,
     close: () => {
       if (!busy) {

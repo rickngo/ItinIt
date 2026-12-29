@@ -21,7 +21,7 @@ export function CompactItem({
   night?: string;
   stayAction?: "Check in" | "Check out";
 }) {
-  const { canEdit, closeStops, dragProps, lifted, onEdit, openRegion, pick } = agenda;
+  const { canEdit, closeStops, dragProps, lifted, onEdit, onMenu, openRegion, pick } = agenda;
   const icon =
     stayAction === "Check in"
       ? LogIn
@@ -58,6 +58,7 @@ export function CompactItem({
       style={itemColor(agenda, item)}
       data-ag-entry={item.id}
       data-lifted={lifted === item.id}
+      onContextMenu={(event) => onMenu(event, { kind: "item", id: item.id })}
       {...(stayAction !== "Check out" ? dragProps(item, night) : {})}
     >
       {canEdit ? (

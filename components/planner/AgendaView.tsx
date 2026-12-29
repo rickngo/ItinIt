@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { transportFor, tripDays } from "@/lib/model";
+import { isPlacedActivity, transportFor, tripDays } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { AgendaControls } from "../agenda/controls/AgendaControls";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
@@ -10,6 +11,7 @@ import { SeparatePlansIcon, TrainPlus } from "../ui/marks/toolIcons";
 import { Part } from "../ui/windows/Part";
 import { PlanningSidebar } from "./PlanningSidebar";
 import { ProfileSwitch } from "./header/ProfileSwitch";
+import { RemoveItem } from "./parts";
 import { openDay } from "./panels/useVisitPanels";
 import type { Planner } from "./usePlanner";
 
@@ -28,14 +30,15 @@ export function AgendaView({
   Planner,
   "view" | "page" | "agenda" | "group" | "panels" | "openers" | "saves" | "changes" | "library" | "interest"
 >) {
-  const { colors, identity, travelerId, trip } = view;
+  const { colors, identity, items, travelerId, trip } = view;
   const { compact, jump, overview, reveal, review, tab, workingDay, workspace } = page;
   const { panel, placed, sideOpen } = panels;
-  const { addStay, edit, addTransport, openTransport, show } = openers;
+  const { addOptions, addStay, edit, addTransport, openTransport, planSeparately, show } = openers;
   const { busy, ownEdit } = saves;
-  const { addQuick, move, resize, resizePlans, movePlans } = changes;
+  const { addQuick, keepQuick, move, resize, resizePlans, movePlans } = changes;
   const { edits } = library;
   const days = tripDays(trip);
+  const [removing, remove] = useState<string>();
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
       {compact ? (
@@ -134,6 +137,7 @@ export function AgendaView({
               selection={agenda.review || (group.active && tab !== "agenda") ? undefined : group}
               readOnly={agenda.review}
               saving={busy}
+              unsavedDetails={!!edits.drafts.length}
               settings={agenda}
               now={overview ? undefined : agenda.now}
               overview={overview}
@@ -178,6 +182,13 @@ export function AgendaView({
               onMove={move}
               onResize={(id, end) => void resize(id, { end })}
               onResizeStart={(id, start) => void resize(id, { start })}
+              onPlanSeparately={(id) => planSeparately(id)}
+              onAddOptions={addOptions}
+              onKeepQuick={(id) => {
+                const item = items.find((row) => row.id === id);
+                if (item && isPlacedActivity(item)) void keepQuick(item);
+              }}
+              onRemove={remove}
               onOpenDay={(day) => {
                 agenda.change({ phoneView: "One day" });
                 jump(day);
@@ -186,6 +197,16 @@ export function AgendaView({
           </Part>
         </div>
       </div>
+      {removing && (
+        <RemoveItem
+          view={view}
+          saves={saves}
+          changes={changes}
+          library={library}
+          id={removing}
+          close={() => remove(undefined)}
+        />
+      )}
     </div>
   );
 }

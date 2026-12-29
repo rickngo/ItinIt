@@ -54,6 +54,7 @@ export function useWork({
       pending ||
       entered ||
       group.active ||
+      !!group.review ||
       editingColors ||
       asking ||
       edits.drafts.some((d) => !d.error) ||

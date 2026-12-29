@@ -16,9 +16,7 @@ import {
   endpointLabel,
   fitsSeparatePlans,
   type ItemDraft,
-  pathFor,
   type PlacedActivity,
-  timeOverlaps,
   travelerNames,
   type SeparatePlans,
   type Trip,
@@ -34,6 +32,7 @@ import { SeparatePlansIcon } from "../ui/marks/toolIcons";
 import { InsideList } from "./InsideList";
 import { AddOptionWindow, OptionLines, OptionList } from "./OptionLines";
 import { AttendingWindow, ParentWindow } from "./PlaceWindows";
+import { visitOffers } from "./offers";
 import { useParents } from "./useParents";
 import type { VisitFormProps } from "./useVisitForm";
 import { whenLabel } from "./visitLabels";
@@ -65,15 +64,6 @@ export type VisitLinesProps = {
   remove?: () => void;
 };
 
-/** The separate plans a visit falls in, and whether the traveler can still plan it apart from others. */
-function separation(trip: Trip, { holds, id, parentId }: ItemDraft, travelerId: string) {
-  const time = trip.visits.find((visit) => visit.id === id)?.time;
-  if (!time || parentId) return { apart: false };
-  const period = trip.separatePlans.find((separatePlans) => timeOverlaps(separatePlans.time, time));
-  const path = period && pathFor(period, travelerId);
-  return { period, apart: !holds && (!period || (!!path && path.travelerIds.length > 1)) };
-}
-
 export function VisitLines(props: VisitLinesProps) {
   const { trip, item, placed, details, travelerId, window, unsaved, disabled, save, separate } = props;
   const { parents, inside } = useParents(trip, item.id);
@@ -83,7 +73,8 @@ export function VisitLines(props: VisitLinesProps) {
   const parent = parents.find((plan) => plan.id === item.parentId);
   const canJoin = !holds && !(item.time && item.pathId) && parents.some((plan) => plan.date === item.date);
   const notes = [details?.values.activityNotes, item.notes].map((text) => text?.trim()).filter(Boolean);
-  const { period, apart } = separation(trip, item, travelerId);
+  const offers = visitOffers(trip, item, travelerId);
+  const { period } = offers;
 
   const line = (name: VisitWindowName) => ({
     expanded: window.name === name,
@@ -125,19 +116,8 @@ export function VisitLines(props: VisitLinesProps) {
       </NotesLine>
       {details && <WebsiteLine details={details} window={window} disabled={disabled} />}
       {period && separate && <AttendingLine {...shared} period={period} separate={separate} />}
-      <PlanActions
-        {...shared}
-        saved={saved && !quick}
-        apart={!!separate && !quick && apart}
-        joins={canJoin && !parent && !quick}
-      />
-      {props.remove && (
-        <RemoveLine
-          words={quick ? "Delete" : "Remove from itinerary"}
-          disabled={disabled}
-          remove={props.remove}
-        />
-      )}
+      <PlanActions {...shared} saved={saved && !quick} offers={offers} joins={canJoin && !parent && !quick} />
+      {props.remove && <RemoveLine words={offers.removal} disabled={disabled} remove={props.remove} />}
     </div>
   );
 }
@@ -221,31 +201,30 @@ function AttendingLine({
 }
 
 function PlanActions({
-  apart,
   disabled,
   form,
   item,
   joins,
   keepQuick,
+  offers,
   parents,
   renderInterest,
   saved,
   separate,
   window,
-}: LineProps & { saved: boolean; apart: boolean; joins: boolean }) {
-  const quick = !!item.itineraryOnly;
+}: LineProps & { saved: boolean; offers: ReturnType<typeof visitOffers>; joins: boolean }) {
   return (
     <div className="detail-actions">
       {saved && renderInterest(item.activityId!)}
-      {apart && (
+      {offers.planSeparately && separate && (
         <DetailAction
           icon={SeparatePlansIcon}
           words="Plan separately"
           disabled={disabled}
-          onClick={() => separate?.("new")}
+          onClick={() => separate("new")}
         />
       )}
-      {!item.holds && !item.options && !quick && (
+      {offers.addOptions && (
         <DetailAction
           icon={Shuffle}
           words="Add options"
@@ -267,7 +246,7 @@ function PlanActions({
           {window.name === "parent" && <ParentWindow {...form} parents={parents} />}
         </DetailAction>
       )}
-      {quick && keepQuick && (
+      {offers.keepQuick && keepQuick && (
         <DetailAction icon={BookmarkPlus} words="Save as activity" disabled={disabled} onClick={keepQuick} />
       )}
     </div>

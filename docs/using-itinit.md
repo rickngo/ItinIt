@@ -24,7 +24,7 @@ For something small, such as a walk or picking up a rental car, press the plus a
 
 If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
 
-Use **Select** on Itinerary to move plans to another day, shift their times, duplicate them or remove them together. Cmd/Ctrl-click toggles individual items and Shift-click includes a range. Review the affected plans before applying. Confirmed bookings stay with their originals. A change in ItinIt never updates a reservation with a provider.
+Use **Select** on Itinerary to move plans to another day, shift their times, duplicate them or remove them together. Cmd/Ctrl-click toggles individual items and Shift-click includes a range. Review the affected plans before applying. Right-click a plan, or press the menu key, for **Edit**, **Move to day**, **Duplicate** and more without selecting first. Confirmed bookings stay with their originals. A change in ItinIt never updates a reservation with a provider.
 
 The **Undo** and **Redo** icons cover your own saved trip changes in this open page. Use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside text fields. Each group edit is one step. A new edit clears Redo. If someone else changed the same item, review their latest work or skip the blocked step. Reloading clears history.
 

@@ -24,7 +24,13 @@ function useFocusAfter(active: boolean) {
 export function useSelection(trip: Trip, start: () => void) {
   const [chosen, setChosen] = useState<string[]>();
   const [anchor, setAnchor] = useState<string>();
-  const [review, setReview] = useState<{ task: Task; base: Trip; error?: string; conflict?: boolean }>();
+  const [review, setReview] = useState<{
+    task: Task;
+    ids: string[];
+    base: Trip;
+    error?: string;
+    conflict?: boolean;
+  }>();
   const active = !!chosen;
   const ids = chosen ?? [];
   useFocusAfter(active);
@@ -80,7 +86,10 @@ export function useSelection(trip: Trip, start: () => void) {
     close: () => setReview(undefined),
     failure: (error?: string, conflict?: boolean) =>
       setReview((prev) => prev && { ...prev, error, conflict }),
-    open: (task: Task) => setReview({ task, base: trip }),
+    open: (task: Task, reviewed = ids) => {
+      if (!active) start();
+      setReview({ task, ids: reviewed, base: trip });
+    },
     selectAll: (order: string[]) => {
       setChosen(order);
       setAnchor(undefined);
@@ -95,9 +104,9 @@ export function selectionWithin(selection: Selection, shown: string[]): Selectio
   return {
     ...selection,
     ids,
-    open: (task) => {
+    open: (task, reviewed = ids) => {
       selection.selectAll(ids);
-      selection.open(task);
+      selection.open(task, reviewed);
     },
   };
 }

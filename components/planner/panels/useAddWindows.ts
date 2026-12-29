@@ -13,7 +13,11 @@ function spotOf({ left, top, width, height }: Spot): Spot {
 const openerOf = (button: HTMLElement) => {
   const menu = button.closest("[popover]");
   return (
-    (menu?.id && document.querySelector<HTMLElement>(`[popovertarget="${CSS.escape(menu.id)}"]`)) || button
+    (menu?.id &&
+      document.querySelector<HTMLElement>(
+        `[popovertarget="${CSS.escape(menu.id)}"], [data-opens="${CSS.escape(menu.id)}"]`,
+      )) ||
+    button
   );
 };
 

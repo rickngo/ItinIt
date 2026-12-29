@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useExpandingCardNames } from "../../ui/marks/ExpandingNames";
+import { ItineraryMenu, MenuPoint } from "../menu/ItineraryMenu";
 import { PlanMotion } from "../motion/PlanMotion";
 import type { BoardState } from "../useAgenda";
 
@@ -71,6 +72,7 @@ export function AgendaBoard({
         onClickCapture={(event) => {
           if (!swallowTap(event)) rememberClickedDay?.(event);
         }}
+        onContextMenuCapture={rememberClickedDay}
         tabIndex={0}
         role="region"
         aria-label={label}
@@ -85,6 +87,7 @@ export function AgendaBoard({
       >
         <div className="ag-surface" style={style}>
           {children}
+          <MenuPoint agenda={agenda} />
         </div>
       </div>
       <div className="ag-ghost" ref={ghost} popover="manual" aria-hidden="true">
@@ -101,6 +104,7 @@ export function AgendaBoard({
         )}
         <div className="ag-ghost-card" />
       </div>
+      <ItineraryMenu agenda={agenda} />
       {cardNames.window}
       <PlanMotion trip={trip} items={items} travelerId={travelerId} ownEdit={ownEdit} board={scrollRef} />
     </section>

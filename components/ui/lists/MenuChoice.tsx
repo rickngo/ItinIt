@@ -5,12 +5,14 @@ export function MenuChoice({
   mark,
   chosen,
   disabled,
+  danger,
   choose,
   children,
 }: {
   mark: ReactNode;
   chosen?: boolean;
   disabled?: boolean;
+  danger?: boolean;
   choose: () => void;
   children: ReactNode;
 }) {
@@ -19,6 +21,7 @@ export function MenuChoice({
       type="button"
       aria-current={chosen}
       disabled={disabled}
+      data-danger={danger}
       onClick={(event) => {
         event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
         if (!chosen) choose();

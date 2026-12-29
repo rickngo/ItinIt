@@ -6,6 +6,7 @@ import type { AgendaOptions, AgendaView } from "./agendaProps";
 import { type Moving, still, useMovingDays } from "./dragging/movingDays";
 import { useAgendaDrag } from "./dragging/useAgendaDrag";
 import { type AgendaPlan, useAgendaPlan } from "./useAgendaPlan";
+import { useItineraryMenu } from "./menu/useItineraryMenu";
 import { useAgendaResize } from "./dragging/useAgendaResize";
 import { useAgendaScroll } from "./scrolling/useAgendaScroll";
 import { usePlacementFeedback } from "./dragging/usePlacementFeedback";
@@ -27,6 +28,7 @@ function useAgendaState(
   const { feedback, proposal } = usePlacementFeedback(plan, dropTarget, resize.preview, scrollRef);
   const { openRegion, notePress, closeStops, ...stops } = usePossibleStops(plan, view.reveal);
   const { lifted, held, ...touch } = useTouchDrag(plan, drag, resize, scrollRef, scroll.page);
+  const { menu, onMenu } = useItineraryMenu(plan, scrollRef);
   const { opened, now, today } = plan;
   const moving: Moving = {
     dropTarget,
@@ -39,11 +41,11 @@ function useAgendaState(
     now,
     today,
   };
-  const handlers = useSteady({ notePress, closeStops, onEdit: scroll.onEdit ?? plan.onEdit });
+  const handlers = useSteady({ notePress, closeStops, onMenu, onEdit: scroll.onEdit ?? plan.onEdit });
   const calm = useSame({ ...plan, ...resize, ...drag, ...stops, ...handlers, ...still, proposal });
   const live = useSame({ ...calm, ...moving });
   const moves = useMovingDays(plan, moving);
-  return { ...live, ...touch, scrollRef, onDay: (day: string) => (moves(day) ? live : calm) };
+  return { ...live, ...touch, menu, scrollRef, onDay: (day: string) => (moves(day) ? live : calm) };
 }
 
 export function useCalendar(options: AgendaOptions, view: AgendaView) {

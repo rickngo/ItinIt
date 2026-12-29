@@ -74,7 +74,7 @@ export function savedStays({
     forget(subject);
     try {
       const next = saveTransport(trip, transport, []);
-      await settle(next, trip, { background: true, afterShown: () => panels.switchTo() });
+      await settle(next, trip, { background: true, afterShown: () => panels.closeItem(transport.id) });
     } catch (e) {
       report("remove " + name, e, () => removeTransport(transport), subject);
     }

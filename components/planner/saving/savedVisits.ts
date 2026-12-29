@@ -76,7 +76,7 @@ export function savedVisits({
     try {
       await settle(deleteEntry(trip, item.id), trip, {
         background: true,
-        afterShown: () => panels.switchTo(),
+        afterShown: () => panels.closeItem(item.id),
       });
     } catch (e) {
       report("remove " + commitmentName(item), e, () => removeVisit(item), subject);
