@@ -2,7 +2,8 @@
 
 import { type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useExpandingCardNames } from "../../ui/marks/ExpandingNames";
-import { ItineraryMenu, MenuPoint } from "../menu/ItineraryMenu";
+import { MenuPoint } from "../../ui/windows/ContextMenu";
+import { ItineraryMenu } from "../menu/ItineraryMenu";
 import { PlanMotion } from "../motion/PlanMotion";
 import type { BoardState } from "../useAgenda";
 
@@ -87,7 +88,7 @@ export function AgendaBoard({
       >
         <div className="ag-surface" style={style}>
           {children}
-          <MenuPoint agenda={agenda} />
+          {agenda.menu.shown && <MenuPoint anchor={agenda.menu.anchor} at={agenda.menu.shown.at} />}
         </div>
       </div>
       <div className="ag-ghost" ref={ghost} popover="manual" aria-hidden="true">

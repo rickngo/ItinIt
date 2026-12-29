@@ -1,4 +1,5 @@
 import { libraryItem, newId, type SavedActivity, type Trip } from "@/lib/model";
+import { deleteEntry } from "@/lib/planning";
 import type { Selection } from "../../selection/selection";
 import type { ActivityActions } from "../../library/activityActions";
 import type { ActivityEdits } from "../../library/useActivityEdits";
@@ -14,6 +15,7 @@ export function activityActions({
   selected,
   placed,
   addStay,
+  persist,
 }: {
   trip: Trip;
   travelerId: string;
@@ -24,6 +26,7 @@ export function activityActions({
   selected?: SavedActivity;
   placed?: { activityId?: string };
   addStay: (day: string, property?: string) => void;
+  persist: (next: Trip) => Promise<unknown>;
 }) {
   const actions: ActivityActions = {
     group,
@@ -31,6 +34,11 @@ export function activityActions({
     selected: selected?.id ?? placed?.activityId ?? panels.active?.initial.activityId,
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
     fill: (id, focus) => panels.switchTo({ kind: "details", id, visits: false, focus }),
+    remove: async (id) => {
+      await persist(deleteEntry(trip, id));
+      edits.discard(id);
+      panels.closeItem(id);
+    },
     schedule: (a) => {
       if (a.kind === "stay") return addStay(workingDay, a.id);
       const values = edits.values(a);

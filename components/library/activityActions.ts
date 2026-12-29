@@ -10,4 +10,5 @@ export type ActivityActions = {
   details: (id: string, visits?: boolean) => void;
   fill: (id: string, part: AreaPart) => void;
   schedule: (activity: SavedActivity) => void;
+  remove: (id: string) => Promise<void>;
 };

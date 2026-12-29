@@ -148,6 +148,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     selected,
     placed: targets.placed ?? targets.stay,
     addStay: openers.addStay,
+    persist,
   });
   const panelFocus = usePanelFocus({ tab, busy, asking: !!asking, panels: visitPanels, sideOpen });
   const { addRecent, ...remembered } = useRecent(trip.id);

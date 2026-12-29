@@ -19,7 +19,7 @@ function ReservationLine({
 }: Reservation & { placeToStay: SavedActivity; dated: boolean; disabled: boolean; open: () => void }) {
   const mismatch = !!differentStayDates(stay, placeToStay.id);
   return (
-    <div>
+    <div data-stay={stay.id}>
       <button
         disabled={disabled}
         aria-label={
@@ -86,7 +86,7 @@ export function PlaceToStayLine({
   const location = areaLabel(grouped ? "" : regionName, a.subRegion);
   const missing = missingArea(regionName, a.subRegion);
   return (
-    <div className="place-to-stay-item">
+    <div className="place-to-stay-item" data-activity={comparing ? undefined : a.id}>
       <div className="place-to-stay-row" data-selected={comparing ? checked : selected}>
         <button
           className="idea-card place-to-stay-name"

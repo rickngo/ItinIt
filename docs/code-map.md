@@ -56,7 +56,7 @@ The three largest folders are grouped:
 | planner/panels | The side panels. `DraftPanel` is for something new, and `ItemPanel` for something saved |
 | planner/drafts | Unfinished forms that wait to be resumed |
 | planner/dialogs | The questions and windows in front of the page |
-| planner/removals | The question before a plan is removed, from its panel or its menu |
+| planner/removals | The question before a plan or something saved is removed, from its panel or its menu |
 | planner/saving | Sending edits, showing friends' changes, and Undo |
 | planner/header | The trip's header, its messages and the traveler's pill |
 | planner/layout | Tabs, sidebar, widths and theme |
@@ -69,7 +69,7 @@ The three largest folders are grouped:
 | agenda/scrolling | Which day and hour are in view |
 | agenda/separatePlans | Separate plans on the calendar |
 | ui/hooks | Listening for keys and presses, timers, measuring, loading, and what is kept on the device |
-| ui/windows | Dialogs, small windows, removals and hints |
+| ui/windows | Dialogs, small windows, right-click menus, removals and hints |
 | ui/fields | Fields with suggestions, places, people and time zones |
 | ui/lists | Headings, filters, sorting and menus of lists |
 | ui/marks | Icons, colors, booking badges, avatars and links |

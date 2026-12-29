@@ -8,7 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
-import { useEscapeFirst, useOutsidePress } from "../../ui/hooks/useListener";
+import { useEscapeFirst, useOutsidePress } from "../hooks/useListener";
 
 const choicesIn = (menu: HTMLElement) => [...menu.querySelectorAll<HTMLElement>("button:enabled")];
 
@@ -29,6 +29,25 @@ function useShown(menu: RefObject<HTMLDivElement | null>) {
     choicesIn(element)[0]?.focus({ preventScroll: true });
     return () => before?.focus({ preventScroll: true });
   }, [menu]);
+}
+
+export function MenuPoint({
+  anchor,
+  at,
+  fixed,
+}: {
+  anchor: string;
+  at: { left: number; top: number };
+  fixed?: boolean;
+}) {
+  return (
+    <span
+      className="menu-point"
+      data-opens={anchor}
+      data-fixed={fixed}
+      style={{ ...at, anchorName: anchor }}
+    />
+  );
 }
 
 /** Opens at a point instead of below a button. A Mac opens it before the press ends, which would close an `auto` pop-up. */

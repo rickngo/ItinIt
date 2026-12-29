@@ -1,12 +1,12 @@
 "use client";
 
 import { CalendarSearch } from "lucide-react";
-import { formatDate, isPlacedActivity } from "@/lib/model";
+import { formatDate } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { useOpenWindow } from "../ui/windows/DetailLine";
 import { savedDetails } from "./activityDetails";
 import { type ActivityWindow, IdeaLines, windowOf } from "./ActivityLines";
-import { bookedActivity, mismatchedActivity, placedActivityIds, placementTime } from "./activityRows";
+import { bookedActivity, mismatchedActivity, placementTime, visitsTo } from "./activityRows";
 import { useSavedFocus } from "./useSavedFocus";
 import { invalidField, SavedPanelFrame, type SavedPanelProps } from "./SavedPanelFrame";
 
@@ -16,13 +16,10 @@ export default function ActivityPanel(props: SavedPanelProps) {
   const details = savedDetails(trip, activity, actions.edits);
   const invalid = invalidField(props);
   const window = useOpenWindow<ActivityWindow | "notes">(windowOf(invalid));
-  const visits = items
-    .filter(isPlacedActivity)
-    .filter((v) => placedActivityIds(v).includes(id))
-    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const visits = visitsTo(items, id).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const body = useSavedFocus({ focusField, focusVisits }, !!invalid);
   return (
-    <SavedPanelFrame panel={props} details={details} body={body} inUse={visits.length ? "visits" : undefined}>
+    <SavedPanelFrame panel={props} details={details} body={body}>
       {visits.length > 0 && (
         <ul className="detail-list" aria-label="Visits">
           {visits.map((visit) => {

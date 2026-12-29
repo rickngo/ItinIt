@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { isPlacedActivity, transportFor, tripDays } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
@@ -9,9 +8,10 @@ import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import { startDraftDrag } from "../agenda/agendaDrag";
 import { SeparatePlansIcon, TrainPlus } from "../ui/marks/toolIcons";
 import { Part } from "../ui/windows/Part";
+import { ListMenu } from "./ListMenu";
 import { PlanningSidebar } from "./PlanningSidebar";
 import { ProfileSwitch } from "./header/ProfileSwitch";
-import { RemoveItem } from "./parts";
+import { useRemoving } from "./removals/useRemoving";
 import { openDay } from "./panels/useVisitPanels";
 import type { Planner } from "./usePlanner";
 
@@ -38,7 +38,7 @@ export function AgendaView({
   const { addQuick, keepQuick, move, resize, resizePlans, movePlans } = changes;
   const { edits } = library;
   const days = tripDays(trip);
-  const [removing, remove] = useState<string>();
+  const { remove, question } = useRemoving({ view, saves, changes, library });
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
       {compact ? (
@@ -114,16 +114,18 @@ export function AgendaView({
           >
             {tab === "agenda" && workspace.open && (
               <Part key={trip.id + workspace.section} name="This list">
-                <PlanningSidebar
-                  view={view}
-                  page={page}
-                  panels={panels}
-                  openers={openers}
-                  saves={saves}
-                  changes={changes}
-                  library={library}
-                  interest={interest}
-                />
+                <ListMenu {...{ view, page, group, openers, saves, changes, library }}>
+                  <PlanningSidebar
+                    view={view}
+                    page={page}
+                    panels={panels}
+                    openers={openers}
+                    saves={saves}
+                    changes={changes}
+                    library={library}
+                    interest={interest}
+                  />
+                </ListMenu>
               </Part>
             )}
           </aside>
@@ -197,16 +199,7 @@ export function AgendaView({
           </Part>
         </div>
       </div>
-      {removing && (
-        <RemoveItem
-          view={view}
-          saves={saves}
-          changes={changes}
-          library={library}
-          id={removing}
-          close={() => remove(undefined)}
-        />
-      )}
+      {question}
     </div>
   );
 }
