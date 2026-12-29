@@ -50,6 +50,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 33 | `202612290003_save_one_change` | Saves one change instead of the whole trip, and sends friends only what changed. Apply it before the app that asks for this |
 | 34 | `202612290004_drop_whole_trip_functions` | Drops the functions that the one before replaced |
 | 35 | `202612290005_note_every_change` | Notes what changed when somebody joins, or travelers and their links change |
+| 36 | `202612290006_load_only_what_is_open` | Sends whole only the trips a page opens, answers about one trip or one activity's interest, and names that activity in the signal |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
@@ -59,7 +60,7 @@ Each kind of record has a table with a column for each detail, and so does each 
 
 `write_trip` spreads a trip, or only the records of one change, over the tables. `document` puts it back together, or only the records asked for. A new detail needs its column, a line in both functions, and a decision about the view link.
 
-`itinit_save_change` saves one change. The `changes` table notes in which revision each record last changed. That tells whether two people changed the same or related things, and what a friend’s page still has to load. Everything that raises a trip’s revision goes through `raise_revision`, which writes those notes. A page loads a trip whole only when it doesn’t have it yet, or when its version is from before the notes began.
+`itinit_save_change` saves one change. The `changes` table notes in which revision each record last changed. That tells whether two people changed the same or related things, and what a friend’s page still has to load. Everything that raises a trip’s revision goes through `raise_revision`, which writes those notes. A page loads a trip whole only when it opens it for the first time, or when its version is from before the notes began.
 
 `TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that `check_document` expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details.
 
@@ -95,7 +96,7 @@ Traveler profiles describe participation only. An editor can add a guest by name
 
 ### Live signals
 
-The eleventh migration adds one read policy on `realtime.messages`. An account can receive private broadcasts only on the topic `itinit:<its own ID>`. It cannot send any. Triggers on trips, editors and activity interest call `realtime.send` for each current member. The payload holds only the trip ID and revision. `realtime.send` reports a failure as a warning, so a Realtime problem never blocks a save. Realtime must be enabled for the project. No table is added to a publication.
+The eleventh migration adds one read policy on `realtime.messages`. An account can receive private broadcasts only on the topic `itinit:<its own ID>`. It cannot send any. Triggers on trips, editors and activity interest call `realtime.send` for each current member. The payload holds only IDs and the revision. `realtime.send` reports a failure as a warning, so a Realtime problem never blocks a save. Realtime must be enabled for the project. No table is added to a publication.
 
 ## Traveler identity and account linking
 

@@ -18,7 +18,7 @@ function Invitation({ token, store, leave }: { token: string; store: TripsStore;
   const { account } = store;
   const { busy, error, run } = useTask();
   async function enter(trip: string) {
-    const rows = await store.reload();
+    const rows = await store.reload({ open: [trip] });
     setAddress({ trip, section: "agenda" }, true);
     store.apply(rows);
     leave();

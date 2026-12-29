@@ -96,7 +96,7 @@ type Answers = {
 type Method = keyof Answers;
 
 const methods: Record<Method, string[]> = {
-  load_trips: ["known"],
+  load_trips: ["known", "open", "only"],
   load_trip: ["id"],
   account_name: [],
   save_name: ["first", "last", "preferred", "revision"],
@@ -118,8 +118,8 @@ const methods: Record<Method, string[]> = {
   invitation: ["token"],
   join_trip: ["token"],
   read_link: ["token"],
-  activity_interests: ["id"],
-  set_activity_interest: ["id", "activity_id", "interested"],
+  activity_interests: ["id", "activities"],
+  set_activity_interest: ["id", "activity_id", "interested", "alone"],
   change_traveler: ["id", "revision", "action", "traveler", "from", "trip", "confirm_bookings"],
 };
 

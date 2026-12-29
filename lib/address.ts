@@ -32,6 +32,10 @@ export function setAddress(place: Place, replace = false) {
   window.history[replace ? "replaceState" : "pushState"](null, "", path);
 }
 
+const last = "itinit.active";
+export const lastTrip = () => readStored(last) ?? undefined;
+export const keepLastTrip = (id: string) => void keepStored(last, id);
+
 // Google returns everyone to the plain address, so this tab remembers where they were going.
 const key = "itinit.return";
 

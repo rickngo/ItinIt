@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { TripSection } from "@/lib/address";
-import type { Account, CloudTrip } from "@/lib/cloud";
+import { setAddress, type TripSection } from "@/lib/address";
+import { type Account, isOpened, type TripEntry } from "@/lib/cloud";
 import { agendaItems, type AgendaItem, isPlacedActivity, type StayItem } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { emptyPaste } from "../adding/paste/found";
@@ -44,11 +44,12 @@ const sectionNames = { agenda: "", activity: "Activities", hotel: "Stays", trans
 export type PlannerProps = {
   store: TripsStore;
   account: Account;
-  cloud: CloudTrip[];
+  cloud: TripEntry[];
   appearance: ReturnType<typeof useAppearance>;
 };
 export function usePlanner({ store, account, cloud, appearance }: PlannerProps) {
-  const { trip: selection, section: tab, go } = usePlace(cloud);
+  const opened = cloud.filter(isOpened);
+  const { trip: selection, section: tab, go } = usePlace(opened);
   const setTab = (section: PlannerTab) => go({ section });
   const queue = useSaveQueue(store);
   const { busy, pending } = queue;
@@ -57,7 +58,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const { setNotice, setResult } = notices;
   const [closed, showClosed] = useState<string>();
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
-  const cloudEntry = cloud.find((c) => c.trip.id === selection) ?? cloud[0]!;
+  const cloudEntry = opened.find((c) => c.trip.id === selection) ?? opened[0]!;
   const trip = queue.shown(cloudEntry.trip);
   const historyKey = account.id + "/" + trip.id;
   const { overlay, open, deferral } = useOverlay(cloudEntry, historyKey);
@@ -110,7 +111,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     view.select(id);
   }
   const entries = useMemo(() => agendaItems(trip), [trip]);
-  const interest = useActivityInterest(trip.id, account.id, store.interestSignal);
+  const interest = useActivityInterest(trip.id, account.id, store.onInterest);
   const colors = useTripColors("itinit.colors." + account.id + "." + trip.id, appearance.design);
   const [editingColors, editColors] = useState(false);
   const saves = useTripSaves({
@@ -143,6 +144,12 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setReveal(undefined);
     go({ trip: id, section }, instead);
   };
+  const goneMessage = "That trip was deleted or is no longer shared with you";
+  function visitTrip(id: string, found: "opened" | "closed" | "gone", section?: PlannerTab) {
+    if (found === "opened") setActive(id, false, section);
+    else if (found === "closed") showClosed(id);
+    else setResult(goneMessage);
+  }
   const edits = useActivityEdits(trip, pending, (next) => persist(next, false, trip, { background: true }));
   const addWindows = useAddWindows();
   const openers = panelOpeners({
@@ -330,9 +337,21 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
       return false;
     }
     if (next.trip === trip.id) navigate(next.section);
-    else if (cloud.some((c) => c.trip.id === next.trip)) setActive(next.trip, false, next.section);
-    else {
-      setResult("That trip was deleted or is no longer shared with you");
+    else if (opened.some((c) => c.trip.id === next.trip)) setActive(next.trip, false, next.section);
+    else if (cloud.some((c) => c.trip.id === next.trip)) {
+      const stay = () => setAddress({ trip: trip.id, section: tab }, true);
+      store.openTrip(next.trip).then(
+        (found) => {
+          if (found !== "opened") stay();
+          visitTrip(next.trip, found, next.section);
+        },
+        (e: unknown) => {
+          stay();
+          notices.report("open that trip", e);
+        },
+      );
+    } else {
+      setResult(goneMessage);
       return false;
     }
     return true;
@@ -378,6 +397,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     setTab,
     navigate,
     setActive,
+    visitTrip,
     switchProfile,
     review,
     reveal,

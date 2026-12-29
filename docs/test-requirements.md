@@ -49,6 +49,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 2.13 | A save that arrived without its answer can be sent again. Nothing is added twice, and nobody is asked about their own change. | Rule, page |
 | 2.14 | Opening, saving and a view link give up on a server that never answers, and offer to try again. | Page |
 | 2.15 | Something typed in a trip that turns out to be damaged can still be copied, and no Retry is offered. | Page |
+| 2.16 | Opening the app loads the plans of one trip only. Others load when they are opened, and a change by a friend loads only that change. | Page, database |
 
 ## 3. Scheduling
 

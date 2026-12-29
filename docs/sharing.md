@@ -103,10 +103,11 @@ The person chooses who takes over each trip that a friend has joined. That frien
 
 ### Live changes
 
-1. After a trip changes, the database sends a signal to each current member through [Supabase Realtime](https://supabase.com/docs/guides/realtime/broadcast). It carries the trip's ID and version, never any plans.
+1. After a trip changes, the database sends a signal to each current member through [Supabase Realtime](https://supabase.com/docs/guides/realtime/broadcast). It carries the trip's ID and version, or the ID of the activity whose interest changed, never any plans.
 2. Each account can listen only to its own private channel, and the database decides who is addressed. Someone removed from a trip gets one last signal and nothing after it.
-3. The app then says which versions it has and loads only the items that changed since, through the usual permission checks. It loads at most once a second, so several changes at once arrive together. It also loads when a person returns to the tab, reconnects or gets back online, so a lost signal only delays a change.
-4. A change waits while it could disturb something: a drag, a group selection, an open trip, traveler or separate-plan form, or a question on screen. An open visit, stay or journey keeps what was typed. If the same item changed, saving asks for a review.
+3. The app then asks about that trip only. It says which version it has and loads the items that changed since, through the usual permission checks. It loads at most once a second, so several changes at once arrive together. It also loads when a person returns to the tab, reconnects or gets back online, so a lost signal only delays a change, and then it asks about all trips.
+4. Opening the app loads one trip with its plans. My trips shows the others, and each loads when it is opened for the first time.
+5. A change waits while it could disturb something: a drag, a group selection, an open trip, traveler or separate-plan form, or a question on screen. An open visit, stay or journey keeps what was typed. If the same item changed, saving asks for a review.
 
 ## The view link
 

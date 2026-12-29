@@ -3,7 +3,7 @@ import { browserClient } from "./client";
 
 const signal = z.discriminatedUnion("event", [
   z.object({ event: z.literal("trip"), trip: z.string(), revision: z.int().nullable() }),
-  z.object({ event: z.literal("interest"), trip: z.string() }),
+  z.object({ event: z.literal("interest"), trip: z.string(), activity: z.string().optional() }),
   z.object({ event: z.literal("photo") }),
 ]);
 export type TripSignal = z.infer<typeof signal>;

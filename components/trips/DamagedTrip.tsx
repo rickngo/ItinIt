@@ -58,7 +58,7 @@ function RemovePlans({
       store.wrote(saved);
       store.setTrips((trips) => trips.map((t) => (t.trip.id === saved.trip.id ? saved : t)));
     } catch (e) {
-      if (e instanceof CloudConflictError) store.apply(await store.reload());
+      if (e instanceof CloudConflictError) store.apply(await store.reload({ only: [entry.trip.id] }));
       throw e;
     } finally {
       store.settle();

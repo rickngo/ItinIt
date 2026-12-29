@@ -18,14 +18,23 @@ export {
   createCloudTrip,
   type CloudTrip,
   type Closed,
-  type ClosedTrip,
   decodeCloudTrip,
   deleteTrip,
   leaveTrip,
-  loadTripList,
+  isOpened,
   removeDamagedPlans,
   saveCloudTrip,
+  type TripEntry,
 } from "./trips";
+export {
+  type ClosedTrip,
+  laterOf,
+  loadTripList,
+  noTrips,
+  openingTrip,
+  type TripList,
+  type TripRequest,
+} from "./tripList";
 export { type ActivityInterest, loadActivityInterests, setActivityInterest } from "./interests";
 export {
   changeInviteLink,

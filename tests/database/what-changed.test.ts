@@ -291,3 +291,36 @@ test("many people changing different things of one trip at once are all saved", 
   const saved = (await row(owner, trip.id)).trip.activities.map((a) => a.notes);
   expect(edits.every((_, i) => saved.includes("Note " + i))).toBe(true);
 });
+
+test("only the trips to open come whole, and a question can be about one trip", async () => {
+  const [first, second] = [copyTrip(sampleTrip), { ...copyTrip(sampleTrip), title: "Porto" }];
+  const reader = 36;
+  await rpc(reader, "save_trip", first, null);
+  await rpc(reader, "save_trip", second, null);
+  const unopened = (await rpc(reader, "load_trips", {}, [first.id])) as unknown[];
+  expect(unopened[0]).toEqual(await row(reader, first.id));
+  const { id, title, destination, startDate, endDate } = second;
+  expect(unopened[1]).toMatchObject({ unopened: true, role: "owner", revision: 1 });
+  expect((unopened[1] as { trip: unknown }).trip).toEqual({ id, title, destination, startDate, endDate });
+  const one = await rpc(reader, "load_trips", { [first.id]: 1 }, [], [second.id]);
+  expect(one).toHaveLength(1);
+  expect(one[0]!.trip.title).toBe("Porto");
+  expect(await rpc(stranger, "load_trips", {}, [first.id], [first.id])).toEqual([]);
+  const old = await rpc(reader, "load_trips");
+  expect(old.map((c) => c.trip.activities.length)).toEqual([first, second].map((t) => t.activities.length));
+});
+
+test("a heart answers with that activity only, and the signal names it", async () => {
+  const db = await database();
+  const trip = copyTrip(sampleTrip);
+  const [a, b] = trip.activities.map((activity) => activity.id);
+  await db.rpc(1, "save_trip", trip, null);
+  await db.rpc(1, "set_activity_interest", trip.id, a, true);
+  await db.signals();
+  expect(await db.rpc(1, "set_activity_interest", trip.id, b, true, true)).toMatchObject([{ activityId: b }]);
+  expect(await db.signals()).toMatchObject([{ event: "interest", payload: { trip: trip.id, activity: b } }]);
+  expect(await db.rpc(1, "activity_interests", trip.id, [a])).toMatchObject([{ activityId: a }]);
+  expect(await db.rpc(1, "activity_interests", trip.id)).toHaveLength(2);
+  expect(await db.rpc(1, "set_activity_interest", trip.id, b, false)).toMatchObject([{ activityId: a }]);
+  await db.close();
+});

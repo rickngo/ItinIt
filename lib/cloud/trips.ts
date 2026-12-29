@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   decodeTrip,
-  hasUnknownZone,
   travelerAccess,
   type TravelerAction,
   type Trip,
@@ -9,39 +8,36 @@ import {
   validTravelerAccess,
   workspaceIdentity,
 } from "../model";
-import {
-  changeOf,
-  type DamagedPlan,
-  type Edit,
-  mergeEdit,
-  salvageTrip,
-  tripNews,
-  withNews,
-} from "../planning";
-import { noteProblem } from "../problems";
+import { tripSchema } from "../model/schema";
+import { changeOf, type DamagedPlan, type Edit, mergeEdit, tripNews, withNews } from "../planning";
 import { answerLimit, browserClient, failure, rpc, signedInCall } from "./client";
 import { CloudConflictError, ConnectionError, DamagedTripError, TripAccessError } from "./errors";
 
 /** Why a trip can’t be opened. "browser" and "app" mean that the trip itself is fine. */
 export type Closed = "damaged" | "browser" | "app";
-export type ClosedTrip = { id: string; title: string; reason: Closed };
 
-const membership = workspaceIdentity.extend({
+export const membership = workspaceIdentity.extend({
   revision: z.int(),
   role: z.enum(["owner", "editor"]),
   access: travelerAccess,
 });
 const cloudTrip = membership.extend({ trip: z.unknown().transform(decodeTrip) });
-/** A trip that the page has already, in the same version. */
-const unchanged = membership.extend({ id: z.string() });
 /** A trip that the page has in an older version. */
-const changedTrip = membership.extend(tripNews.shape);
+export const changedTrip = membership.extend(tripNews.shape);
 export type CloudTrip = z.infer<typeof cloudTrip> & {
   /** The trip can only be read: some plans are left out, or it is the last version that could be read. */
   trouble?: { plans: DamagedPlan[] } | { reason: Closed };
+  unopened?: undefined;
 };
+/** A trip that wasn’t opened yet, with only what a list of trips shows. */
+export const unopenedTrip = membership.extend({
+  unopened: z.literal(true),
+  trip: tripSchema.pick({ id: true, title: true, destination: true, startDate: true, endDate: true }),
+});
+export type TripEntry = CloudTrip | (z.infer<typeof unopenedTrip> & { trouble?: undefined });
+export const isOpened = (entry: TripEntry): entry is CloudTrip => !entry.unopened;
 
-const checked = (entry: CloudTrip) =>
+export const checked = (entry: CloudTrip) =>
   validTravelerAccess(entry.trip, entry.access) &&
   entry.labels.every((l) => entry.access.linkedIds.includes(l.id)) &&
   (entry.role === "owner") === !!entry.members;
@@ -58,70 +54,16 @@ export function decodeCloudTrip(value: unknown): CloudTrip {
   return entry;
 }
 
-const workspace = membership.extend({ trip: z.unknown() });
-
-function salvageCloudTrip(value: unknown): CloudTrip | undefined {
-  const row = workspace.safeParse(value).data;
-  const salvaged = row && salvageTrip(row.trip);
-  if (!salvaged) return;
-  const { trip, plans } = salvaged;
-  const entry: CloudTrip = { ...row, trip, trouble: { plans } };
-  return checked(entry) ? entry : undefined;
-}
-
-const named = z.object({
-  trip: z.looseObject({ id: z.string(), title: z.string(), schemaVersion: z.unknown() }),
-});
-export type TripList = { trips: CloudTrip[]; closed: ClosedTrip[] };
-
-function closedBecause(trip: z.infer<typeof named>["trip"]): Closed {
-  if (typeof trip.schemaVersion === "number" && trip.schemaVersion > TRIP_FORMAT) return "app";
-  return hasUnknownZone(trip) ? "browser" : "damaged";
-}
-
-function withLatest(known: CloudTrip, { since: _, changed, news, ...member }: z.infer<typeof changedTrip>) {
+export function withLatest(
+  known: CloudTrip,
+  { since: _, changed, news, ...member }: z.infer<typeof changedTrip>,
+) {
   return { ...member, trip: withNews(known.trip, { changed, news }) };
 }
 
 function updated(known: CloudTrip, answer: unknown) {
   const newer = changedTrip.safeParse(answer).data;
   return decodeCloudTrip(newer ? withLatest(known, newer) : answer);
-}
-
-export async function loadTripList(known: CloudTrip[] = []): Promise<TripList> {
-  // A damaged trip is shown without some of its plans, so it is always loaded whole.
-  const whole = known.filter((c) => !c.trouble);
-  const rows = await rpc("itinit_load_trips", z.array(z.unknown()), {
-    p_known: Object.fromEntries(whole.map((c) => [c.trip.id, c.revision])),
-  });
-  const list: TripList = { trips: [], closed: [] };
-  const has = (id: string) => whole.find((c) => c.trip.id === id);
-  for (const answer of rows) {
-    const same = unchanged.safeParse(answer).data;
-    const shown = same && has(same.id);
-    if (shown) {
-      const { id: _, ...member } = same;
-      list.trips.push({ ...member, trip: shown.trip });
-      continue;
-    }
-    const newer = changedTrip.safeParse(answer).data;
-    const older = newer && has(newer.news.id);
-    const row = older ? withLatest(older, newer) : answer;
-    try {
-      list.trips.push(decodeCloudTrip(row));
-    } catch (e) {
-      const trip = named.safeParse(row).data?.trip;
-      if (!trip) throw e;
-      noteProblem("Trip " + trip.id, e);
-      const reason = closedBecause(trip);
-      const salvaged = reason === "damaged" ? salvageCloudTrip(row) : undefined;
-      const kept = known.find((c) => c.trip.id === trip.id);
-      if (salvaged) list.trips.push(salvaged);
-      else if (kept) list.trips.push({ ...kept, trouble: { reason } });
-      else list.closed.push({ id: trip.id, title: trip.title, reason });
-    }
-  }
-  return list;
 }
 
 export const createCloudTrip = async (trip: Trip) =>

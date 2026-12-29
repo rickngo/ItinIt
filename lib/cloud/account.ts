@@ -5,7 +5,7 @@ import { rememberAddress, returnToAddress } from "../address";
 import { accountName, type AccountName } from "../model";
 import { askDatabase, browserClient, failure, rpc } from "./client";
 import { cloudConfigured } from "./config";
-import { loadTripList, type TripList } from "./trips";
+import { loadTripList, noTrips, type TripList } from "./tripList";
 
 const authFailure = (error: AuthError) => failure(error, isAuthRetryableFetchError(error) ? 0 : error.status);
 
@@ -45,9 +45,11 @@ async function getAccount(): Promise<Account | null> {
 }
 
 export async function openAccount(): Promise<{ account: Account | null } & TripList> {
-  const opened = await signedIn(() => loadTripList());
-  if (opened) returnToAddress();
-  return { account: opened?.account ?? null, ...(opened?.loaded ?? { trips: [], closed: [] }) };
+  const opened = await signedIn(() => {
+    returnToAddress();
+    return loadTripList(() => noTrips);
+  });
+  return { account: opened?.account ?? null, ...(opened?.loaded ?? noTrips) };
 }
 
 export async function saveAccountName(account: Account, first: string, last: string, preferred: string) {

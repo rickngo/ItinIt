@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type Account, type CloudTrip, deleteAccount } from "@/lib/cloud";
+import { type Account, deleteAccount, type TripEntry } from "@/lib/cloud";
 import { eraseDevice } from "@/lib/storage";
 import { Dialog } from "../ui/windows/Dialog";
 import { useTask } from "../ui/hooks/useTask";
@@ -11,7 +11,7 @@ export function DeleteAccount({
   close,
 }: {
   account: Account;
-  trips: CloudTrip[];
+  trips: TripEntry[];
   refresh: () => Promise<void>;
   close: () => void;
 }) {

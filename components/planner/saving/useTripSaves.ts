@@ -5,6 +5,7 @@ import {
   type CloudTrip,
   createCloudTrip,
   DamagedTripError,
+  isOpened,
   saveAccountSettings,
   saveCloudTrip,
   TripAccessError,
@@ -142,10 +143,10 @@ export function useTripSaves({
           await (create ? createCloudTrip(next) : send({ base, next }, store.entry(trip.id) ?? cloudEntry)),
         );
       } catch (e) {
-        if (e instanceof DamagedTripError) store.hold(await store.reload());
+        if (e instanceof DamagedTripError) store.hold(await store.reload({ only: [trip.id] }));
         else if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) {
-          const latest = await store.reload();
-          const refreshed = latest.find((row) => row.trip.id === trip.id);
+          const latest = await store.reload({ only: [trip.id] });
+          const refreshed = latest.filter(isOpened).find((row) => row.trip.id === trip.id);
           if (!refreshed) {
             store.hold(latest);
             throw new TripAccessError();

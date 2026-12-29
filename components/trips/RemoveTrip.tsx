@@ -8,11 +8,14 @@ import { useTask } from "../ui/hooks/useTask";
 export function RemoveTrip({
   entry,
   close,
+  prepare,
   removed,
 }: {
   entry: CloudTrip;
   close: () => void;
-  removed: (id: string) => void;
+  /** Loads what is shown afterwards, before anything is lost. */
+  prepare: () => Promise<string | undefined>;
+  removed: (next?: string) => void;
 }) {
   const { trip, members = [] } = entry;
   const owner = entry.role === "owner";
@@ -24,8 +27,9 @@ export function RemoveTrip({
   if (link.value) people.push("Anyone with the view link");
   const remove = () =>
     run(async () => {
+      const next = await prepare();
       await (owner ? deleteTrip : leaveTrip)(trip.id);
-      removed(trip.id);
+      removed(next);
     });
   return (
     <Dialog

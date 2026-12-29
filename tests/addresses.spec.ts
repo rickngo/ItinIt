@@ -87,6 +87,37 @@ test("the plain address opens the last trip, and Back returns to the one before 
   await at(page);
 });
 
+test("Back after a refresh opens a trip that isn’t loaded yet, and stays when that fails", async ({
+  page,
+}) => {
+  await open(page);
+  const kyoto = tripId(page);
+  const lisbon = { ...copyTrip(sampleTrip), title: "Lisbon" };
+  await rpc(account(page), "save_trip", lisbon, null);
+  await page.reload();
+  await section(page, "Stays").click();
+  await button(page, /My trips/).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Lisbon" }).click();
+  await expect(heading(page, "Lisbon")).toBeVisible();
+  await page.reload();
+  await expect(heading(page, "Lisbon")).toBeVisible();
+  await page.goBack();
+  await expect(heading(page, "Kyoto in Spring")).toBeVisible();
+  await at(page, "/stays", kyoto);
+  await current(page, "Stays");
+
+  await page.goForward();
+  await expect(heading(page, "Lisbon")).toBeVisible();
+  await page.reload();
+  await expect(heading(page, "Lisbon")).toBeVisible();
+  await expect(button(page, "Edit trip")).toBeEnabled();
+  await page.route("**/itinit_load_trips", (route) => route.abort());
+  await page.goBack();
+  await expect(page.getByText("Couldn’t open that trip.")).toBeVisible();
+  await expect(heading(page, "Lisbon")).toBeVisible();
+  await at(page, "", lisbon.id);
+});
+
 test("Back keeps unsaved work and never reaches behind a form", async ({ page }) => {
   await open(page);
   await section(page, "Activities").click();

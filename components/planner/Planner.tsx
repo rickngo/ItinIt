@@ -98,7 +98,10 @@ function OpenTrip(props: PlannerProps) {
       other={
         other && {
           title: other.title,
-          open: () => setAddress({ trip: other.id, section: "agenda" }, true),
+          open: async () => {
+            await store.openTrip(other.id);
+            setAddress({ trip: other.id, section: "agenda" }, true);
+          },
         }
       }
     >

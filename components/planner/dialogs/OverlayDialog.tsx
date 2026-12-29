@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
+import { useState } from "react";
+import { Check, LoaderCircle, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
 import { dateRange } from "@/lib/accommodation";
 import { clockFields, type Trip } from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
@@ -13,6 +14,8 @@ import { RemoveTrip } from "../../trips/RemoveTrip";
 import { Sharing } from "../../trips/Sharing";
 import { Dialog } from "../../ui/windows/Dialog";
 import { CategoryKey } from "../header/Legend";
+import { useClosed } from "../../ui/hooks/useClosed";
+import { useTask } from "../../ui/hooks/useTask";
 import type { Overlay } from "./overlay";
 import type { Planner } from "../usePlanner";
 
@@ -66,7 +69,7 @@ export function OverlayDialog({ planner, overlay }: { planner: Planner; overlay:
           <Sharing
             key={trip.id}
             entry={cloudEntry}
-            onRevoke={async () => store.apply(await store.reload())}
+            onRevoke={async () => store.apply(await store.reload({ only: [trip.id] }))}
           />
         </Dialog>
       );
@@ -130,7 +133,7 @@ function TravelerList({ planner, overlay }: { planner: Planner; overlay: Overlay
       trip={trip}
       entry={cloudEntry}
       first={overlay.first}
-      refresh={async () => store.apply(await store.reload())}
+      refresh={async () => store.apply(await store.reload({ only: [trip.id] }))}
       busy={pending}
       accountName={account.name}
       close={() => open(null)}
@@ -202,19 +205,19 @@ function SeparatePlans({ planner, overlay }: { planner: Planner; overlay: Overla
 }
 
 function Removal({ planner }: { planner: Planner }) {
-  const { cloud, cloudEntry, open, panels, setActive, store } = planner;
+  const { cloudEntry, open, panels, setActive, store, trip } = planner;
   return (
     <RemoveTrip
       entry={cloudEntry}
       close={() => open(null)}
-      removed={(id) => {
-        const rest = cloud.filter((c) => c.trip.id !== id);
+      prepare={() => store.openAnother(trip.id)}
+      removed={(next) => {
         store.wrote();
-        panels.forget(id);
-        if (rest[0]) setActive(rest[0].trip.id, true);
+        panels.forget(trip.id);
+        if (next) setActive(next, true);
+        else eraseOffline();
         open(null);
-        store.setTrips(rest);
-        if (!rest.length) eraseOffline();
+        store.setTrips((trips) => trips.filter((c) => c.trip.id !== trip.id));
       }}
     />
   );
@@ -246,17 +249,26 @@ function TripSettings({ planner, base }: { planner: Planner; base: Trip }) {
 }
 
 function TripChoices({ planner }: { planner: Planner }) {
-  const { cloud, busy, open, setActive, showClosed, store, trip } = planner;
+  const { cloud, busy, open, visitTrip, showClosed, store, trip } = planner;
+  const opening = useTask();
+  const [chosen, choose] = useState<string>();
+  const left = useClosed();
+  const show = (id: string) =>
+    opening.run(async () => {
+      choose(id);
+      const found = await store.openTrip(id);
+      if (left.current) return;
+      visitTrip(id, found);
+      open(null);
+    });
   return (
     <div className="form">
       {cloud.map(({ trip: t }) => (
         <button
           key={t.id}
           className="trip-row"
-          onClick={() => {
-            setActive(t.id);
-            open(null);
-          }}
+          aria-busy={opening.busy && chosen === t.id}
+          onClick={() => void show(t.id)}
         >
           <span className="shelf-symbol">
             <Luggage size={16} />
@@ -267,7 +279,11 @@ function TripChoices({ planner }: { planner: Planner }) {
               {dateRange({ checkIn: t.startDate, checkOut: t.endDate })} · {t.destination}
             </small>
           </span>
-          {trip.id === t.id && <Check size={16} data-hint="Current trip" />}
+          {opening.busy && chosen === t.id ? (
+            <LoaderCircle size={16} aria-hidden="true" />
+          ) : (
+            trip.id === t.id && <Check size={16} data-hint="Current trip" />
+          )}
         </button>
       ))}
       {store.closed.map((t) => (
@@ -288,6 +304,11 @@ function TripChoices({ planner }: { planner: Planner }) {
           </span>
         </button>
       ))}
+      {opening.error && (
+        <p role="alert" className="error">
+          {opening.error}
+        </p>
+      )}
       <button className="primary" disabled={busy} onClick={() => open({ kind: "new" })}>
         <Plus size={16} />
         Create trip

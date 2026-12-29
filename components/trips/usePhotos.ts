@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type CloudTrip, loadPhotos, type Photos } from "@/lib/cloud";
+import { loadPhotos, type Photos, type TripEntry } from "@/lib/cloud";
 
 const none: Photos = { photos: {}, travelers: {} };
 
-export function usePhotos(accountId: string | undefined, trips: CloudTrip[] | undefined, signal: number) {
+export function usePhotos(accountId: string | undefined, trips: TripEntry[] | undefined, signal: number) {
   const [state, setState] = useState<{ account?: string; loaded: Photos }>({ loaded: none });
   const people = JSON.stringify(trips?.map((c) => [c.trip.id, c.access.selfId, c.access.linkedIds]));
   const asked = useRef(0);

@@ -4,9 +4,10 @@ import { type ReactNode, useState } from "react";
 import { catchError, type ErrorInfo } from "next/error";
 import { Plus } from "lucide-react";
 import { askedPlace, setAddress } from "@/lib/address";
-import { type Account, type ClosedTrip, createCloudTrip } from "@/lib/cloud";
+import { type Account, type ClosedTrip, createCloudTrip, isOpened } from "@/lib/cloud";
 import type { useAppearance } from "../planner/layout/Appearance";
 import { useProblem } from "../ui/hooks/useProblem";
+import { useTask } from "../ui/hooks/useTask";
 import { NewTrip } from "./NewTrip";
 import { Profile } from "./Profile";
 import type { TripsStore } from "./useTrips";
@@ -90,8 +91,8 @@ export function NoTrips(props: StartProps) {
     <StartPage {...props}>
       {(create, creating) => {
         const invited = !creating && incoming?.length ? incoming : undefined;
-        const invitation =
-          invited && (invited.find((c) => c.trip.id === askedPlace()?.trip) ?? invited[0]!).trip;
+        const opened = invited?.filter(isOpened);
+        const invitation = (opened?.find((c) => c.trip.id === askedPlace()?.trip) ?? opened?.[0])?.trip;
         return (
           <>
             <h1>No trips yet</h1>
@@ -119,6 +120,7 @@ export function NoTrips(props: StartProps) {
 }
 
 export type OtherTrip = { title: string; open: () => void };
+type TripToOpen = { title: string; open: () => Promise<void> };
 
 const reasons = {
   damaged: (title: string) => ({ heading: `“${title}” is damaged`, text: "It can’t be opened." }),
@@ -161,8 +163,9 @@ export function ClosedTripPage({
   );
 }
 
-const CrashedTripPage = ({ other, error, ...start }: StartProps & { other?: OtherTrip; error: unknown }) => {
+const CrashedTripPage = ({ other, error, ...start }: StartProps & { other?: TripToOpen; error: unknown }) => {
   useProblem("The planner", error);
+  const { busy, error: failed, run } = useTask();
   return (
     <StartPage {...start}>
       {(create) => (
@@ -173,12 +176,13 @@ const CrashedTripPage = ({ other, error, ...start }: StartProps & { other?: Othe
             Try again
           </button>
           {other ? (
-            <button className="outline-new" onClick={other.open}>
+            <button className="outline-new" disabled={busy} onClick={() => void run(other.open)}>
               Open {other.title}
             </button>
           ) : (
             <CreateTrip create={create} quiet />
           )}
+          {failed && <p role="alert">{failed}</p>}
         </>
       )}
     </StartPage>
@@ -187,15 +191,15 @@ const CrashedTripPage = ({ other, error, ...start }: StartProps & { other?: Othe
 
 /** Keeps a crash caused by one trip away from the others. */
 export const TripPart = catchError(
-  ({ other, ...start }: StartProps & { other?: OtherTrip }, { error, reset }: ErrorInfo) => (
+  ({ other, ...start }: StartProps & { other?: TripToOpen }, { error, reset }: ErrorInfo) => (
     <CrashedTripPage
       {...start}
       error={error}
       other={
         other && {
           ...other,
-          open: () => {
-            other.open();
+          open: async () => {
+            await other.open();
             reset();
           },
         }

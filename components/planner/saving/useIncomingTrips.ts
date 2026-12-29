@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useWaitingTrips } from "../../trips/useWaitingTrips";
-import type { Account, CloudTrip } from "@/lib/cloud";
+import { type Account, type CloudTrip, isOpened, type TripEntry } from "@/lib/cloud";
 import type { Trip } from "@/lib/model";
 import { eraseOffline, keepOffline } from "@/lib/offline";
 import { hasRecord, sameRecord } from "../../trips/liveChanges";
@@ -39,7 +39,7 @@ export function useIncomingTrips({
 }: {
   store: TripsStore;
   account: Account;
-  cloud: CloudTrip[];
+  cloud: TripEntry[];
   cloudEntry: CloudTrip;
   trip: Trip;
   busy: boolean;
@@ -63,8 +63,9 @@ export function useIncomingTrips({
       edits.forget(trip.id);
       panels.forget(trip.id);
       open(null);
-      if (rows[0]) {
-        openTrip(rows[0].trip.id);
+      const next = rows.find(isOpened);
+      if (next) {
+        openTrip(next.trip.id);
         setResult("“" + title + "” was deleted or is no longer shared with you");
       } else eraseOffline();
     } else {

@@ -223,7 +223,7 @@ test("a damaged trip never keeps the others from opening", async () => {
   await invite(friend, broken.id, person.n);
   await damage(broken.id);
   await reload();
-  await screen.findByText(/“Broken trip” is damaged/);
+  expect(screen.queryByText(/is damaged/)).toBeNull();
   window.history.replaceState(null, "", "/trips/" + broken.id);
   await reload();
   await screen.findByText(/“Broken trip” is damaged/);

@@ -2,20 +2,23 @@ import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { agendaItems, newRow } from "../../lib/model";
 import { addTravelers, changeOf } from "../../lib/planning";
-import { rpc, session } from "../cloudFixture";
+import { row, rpc, session } from "../cloudFixture";
 import { writeTrip } from "../person";
 import {
   act,
   button,
   card,
   change,
+  click,
   copyTrip,
+  dialog,
   hear,
   intercept,
   noWindow,
   open,
   person,
   read,
+  reload,
   says,
   screen,
   user,
@@ -159,4 +162,106 @@ test("changes that come close together are loaded together", async () => {
   await screen.findByRole("heading", { name: "Five" });
   seen.stop();
   expect(seen.length).toBeLessThanOrEqual(2);
+});
+
+const porto = async () => {
+  const trip = { ...copyTrip(sampleTrip), title: "Porto" };
+  await rpc(person.n, "save_trip", trip, null);
+  return (await row(person.n, trip.id)).trip;
+};
+const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
+
+test("opening the app loads one trip, and another when it is opened", async () => {
+  await open();
+  await porto();
+  const seen = listen(loads);
+  await reload();
+  await hear();
+  expect(
+    seen
+      .map(({ got }) => got)
+      .join()
+      .split("Morning coffee"),
+  ).toHaveLength(2);
+  await click(/My trips$/);
+  await click(/^Porto/, await dialog("My trips"));
+  await heading("Porto");
+  await card("2027-04-05", "Morning coffee,");
+  const asked = seen.length;
+  await click(/My trips$/);
+  await click(RegExp("^" + sampleTrip.title), await dialog("My trips"));
+  await heading(sampleTrip.title);
+  seen.stop();
+  expect(seen).toHaveLength(asked);
+});
+
+test("a trip that can’t be loaded says so in My trips, and can be tried again", async () => {
+  await open();
+  await porto();
+  await reload();
+  await hear();
+  await click(/My trips$/);
+  intercept((path) => {
+    if (!path.endsWith("load_trips")) return;
+    intercept();
+    return Promise.reject(new TypeError("Failed to fetch"));
+  });
+  await click(/^Porto/, await dialog("My trips"));
+  await says(async () => within(await dialog("My trips")).queryByRole("alert"), "Couldn’t connect");
+  await click(/^Porto/, await dialog("My trips"));
+  await heading("Porto");
+});
+
+test("deleting the open trip opens one that wasn’t loaded yet", async () => {
+  await open();
+  await porto();
+  await reload();
+  await click("Edit trip");
+  await click("Delete trip", await dialog("Edit trip"));
+  await click("Delete permanently", await dialog("Delete trip?"));
+  await heading("Porto");
+  await card("2027-04-05", "Morning coffee,");
+});
+
+test("a friend’s change asks about that trip only", async () => {
+  await open();
+  const other = await porto();
+  await reload();
+  await hear();
+  const seen = listen(loads);
+  await write({ ...(await read()), title: "Kyoto again" });
+  await heading("Kyoto again");
+  await act(() => rpc(person.n, "save_trip", { ...other, title: "Porto again" }, 1));
+  await click(/My trips$/);
+  await button(/^Porto again/, await dialog("My trips"));
+  seen.stop();
+  expect(seen.map(({ got }) => (JSON.parse(got) as unknown[]).length)).toEqual([1, 1]);
+  expect(seen.some(({ got }) => got.includes("Morning coffee"))).toBe(false);
+});
+
+test("a friend’s heart brings only that activity’s hearts", async () => {
+  await open();
+  const { activities } = await read();
+  const museum = activities.find((a) => a.name === "Kyoto Railway Museum")!;
+  await click("Activities");
+  await hear();
+  const seen: string[] = [];
+  intercept((path, ask) => {
+    if (!path.endsWith("activity_interests")) return;
+    return ask().then(async (answer) => {
+      seen.push(await answer.clone().text());
+      return answer;
+    });
+  });
+  const others = activities.filter((a) => a.id !== museum.id).slice(0, 2);
+  for (const { id } of others) await act(() => rpc(person.n, "set_activity_interest", person.id, id, true));
+  await act(() => rpc(person.n, "set_activity_interest", person.id, museum.id, true));
+  await waitFor(async () =>
+    expect((await button("Interested in Kyoto Railway Museum")).getAttribute("aria-pressed")).toBe("true"),
+  );
+  for (const { name } of others)
+    expect((await button("Interested in " + name)).getAttribute("aria-pressed")).toBe("true");
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.some((got) => (JSON.parse(got) as unknown[]).length > 2)).toBe(false);
+  expect(seen.flatMap((got) => JSON.parse(got) as unknown[])).toHaveLength(3);
 });

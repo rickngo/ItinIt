@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { type ActivityInterest, loadActivityInterests, setActivityInterest } from "@/lib/cloud";
+import { joined, only, type Scope } from "@/lib/scope";
 import { message } from "../ui/message";
 import { hintDelayMs } from "../ui/windows/Hints";
 import { useListener } from "../ui/hooks/useListener";
 import { useTimer } from "../ui/hooks/useTimer";
 import { useTooltip } from "../ui/hooks/useTooltip";
 
-export function useActivityInterest(tripId: string, viewer: string, signal: number) {
+type ListenForInterest = (listener: (activities: Scope, tripId?: string) => void) => () => void;
+
+export function useActivityInterest(tripId: string, viewer: string, listen: ListenForInterest) {
   const scope = JSON.stringify([tripId, viewer]);
   const [state, setState] = useState<{
     scope: string;
@@ -20,30 +23,60 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
   const [writing, setWriting] = useState(false);
   const writeLock = useRef(false);
   const generation = useRef(0);
+  const wanted = useRef<Scope>(undefined);
+  const asking = useRef<Scope>(undefined);
 
   const drop = useCallback(() => {
     generation.current++;
     writeLock.current = false;
+    asking.current = undefined;
+    wanted.current = undefined;
     setWriting(false);
   }, []);
-  async function load() {
-    if (writeLock.current) return;
+  const replace = (activities: Scope, fresh: ActivityInterest[]) =>
+    setState((previous) => {
+      const kept =
+        activities === "all" || previous?.scope !== scope
+          ? []
+          : previous.rows.filter((r) => !activities.has(r.activityId));
+      return { scope, rows: [...kept, ...fresh] };
+    });
+  async function load(activities: Scope = "all") {
+    wanted.current = joined(wanted.current, activities);
+    if (writeLock.current || asking.current) return;
     const request = ++generation.current;
-    try {
-      const rows = await loadActivityInterests(tripId);
-      if (request === generation.current) setState({ scope, rows });
-    } catch (err) {
-      if (request === generation.current)
+    while (wanted.current) {
+      const asked: Scope = wanted.current;
+      asking.current = asked;
+      wanted.current = undefined;
+      try {
+        const rows = await loadActivityInterests(tripId, asked);
+        if (request !== generation.current) return;
+        replace(asked, rows);
+      } catch (err) {
+        if (request !== generation.current) return;
         setState((previous) => ({
           scope,
           rows: previous?.scope === scope ? previous.rows : [],
           error: message(err, "Couldn’t load activity interest."),
         }));
+        wanted.current = joined(wanted.current, asked);
+        break;
+      }
     }
+    asking.current = undefined;
   }
   const start = useEffectEvent(load);
-  useEffect(() => drop, [scope, drop]);
-  useEffect(() => void start(), [scope, signal]);
+  useEffect(() => {
+    void start();
+    const stop = listen((activities, trip = tripId) => {
+      if (trip === tripId) void start(activities);
+    });
+    return () => {
+      stop();
+      drop();
+    };
+  }, [scope, tripId, listen, drop]);
   useListener("window", ["focus", "online"], () => void load());
 
   const rows = useMemo(() => (state?.scope === scope ? state.rows : []), [state, scope]);
@@ -52,12 +85,14 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
     writeLock.current = true;
     setWriting(true);
     const request = ++generation.current;
+    if (asking.current) wanted.current = joined(wanted.current, asking.current);
+    asking.current = undefined;
     try {
       const others = rows.filter((r) => r.activityId !== activityId || r.userId !== viewer);
       const interested = others.length === rows.length;
       setState({ scope, rows: interested ? [...rows, { activityId, userId: viewer, name: "" }] : others });
       const next = await setActivityInterest(tripId, activityId, interested);
-      if (request === generation.current) setState({ scope, rows: next });
+      if (request === generation.current) replace(only(activityId), next);
     } catch (err) {
       if (request === generation.current)
         setState({
@@ -70,6 +105,7 @@ export function useActivityInterest(tripId: string, viewer: string, signal: numb
       if (request === generation.current) {
         writeLock.current = false;
         setWriting(false);
+        if (wanted.current) void load(wanted.current);
       }
     }
   }
