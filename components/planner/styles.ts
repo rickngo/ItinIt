@@ -9,6 +9,7 @@ import "../agenda/styles/phone-agenda.css";
 import "../transport/transport.css";
 import "../ui/fields/search-field.css";
 import "../ui/windows/details.css";
+import "../ui/windows/context-menu.css";
 import "../stays/stays.css";
 import "../trips/welcome.css";
 import "../ui/windows/no-anchors.css";

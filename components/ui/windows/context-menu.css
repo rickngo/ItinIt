@@ -1,6 +1,12 @@
-.ag-menu-point {
+.menu-point {
   position: absolute;
   pointer-events: none;
+}
+.menu-point[data-fixed="true"] {
+  position: fixed;
+}
+.list-menu {
+  display: contents;
 }
 .view-menu.context-menu {
   top: calc(anchor(bottom) + 2px);

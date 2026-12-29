@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import type { SavedActivity } from "@/lib/model";
-import { deleteEntry } from "@/lib/planning";
 import ActivityPanel from "../../library/ActivityPanel";
 import { PlaceToStayPanel } from "../../library/PlaceToStayPanel";
+import { RemoveSaved } from "../removals/RemoveSaved";
 import { MarksSaved, PanelStatus } from "../saving/SaveState";
 import type { Planner } from "../usePlanner";
 import type { DetailsTarget } from "./useVisitPanels";
@@ -26,9 +27,10 @@ export function SavedPanel({
   const { colors, items, trip } = view;
   const { showOnAgenda } = page;
   const { edit } = openers;
-  const { busy, persist } = saves;
-  const { actions, edits } = library;
+  const { busy } = saves;
+  const { actions } = library;
   const { renderInterest } = interest;
+  const [removing, setRemoving] = useState(false);
   const props = {
     activity,
     actions,
@@ -43,17 +45,22 @@ export function SavedPanel({
     edit: (item: { id: string }) => edit(item.id),
     view: showOnAgenda,
     status: <PanelStatus status={status.panel} />,
-    remove: async () => {
-      await persist(deleteEntry(trip, activity.id));
-      edits.discard(activity.id);
-      panels.switchTo();
-    },
+    remove: () => setRemoving(true),
   };
   return (
     <aside className="activity-panel" aria-label={activity.name}>
       <MarksSaved status={status.panel}>
         {activity.kind === "stay" ? <PlaceToStayPanel {...props} /> : <ActivityPanel {...props} />}
       </MarksSaved>
+      {removing && (
+        <RemoveSaved
+          view={view}
+          saves={saves}
+          library={library}
+          activity={activity}
+          close={() => setRemoving(false)}
+        />
+      )}
     </aside>
   );
 }

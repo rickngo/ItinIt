@@ -19,6 +19,7 @@ import {
   person,
   popup,
   read,
+  row,
   screen,
   user,
   visitLink,
@@ -167,5 +168,100 @@ test("a view link has no menu", async () => {
   await visitLink((await rpc(person.n, "change_view_link", person.id, "create"))!);
   const visit = await screen.findByRole("group", { name: /^Kiyomizu-dera/ });
   expect(fireEvent.contextMenu(visit, { button: 2 })).toBe(true);
+  expect(menu()).toBeNull();
+});
+
+const sidebarRow = (name: string) =>
+  waitFor(() => {
+    const names = [...document.querySelectorAll<HTMLElement>("#planning-sidebar .library-name strong")];
+    return names.find((each) => each.textContent!.includes(name))!.closest<HTMLElement>("button")!;
+  });
+const inList = (kind: "activity" | "stay" | "transport") =>
+  waitFor(() => {
+    const place = `.collection-view [data-${kind}]`;
+    const found = document.querySelector<HTMLElement>(`${place} button:enabled, ${place}:enabled`);
+    if (!found) throw Error("No " + kind);
+    return found;
+  });
+const planned = ["Edit", "Move to day", "Duplicate"];
+
+test("a saved activity offers the same in the sidebar and on its page", async () => {
+  await open();
+  await openMenu(await sidebarRow("Kyoto Railway Museum"));
+  expect(words()).toEqual(["Edit", "Schedule", "Delete from library"]);
+  await user.keyboard("{Escape}");
+  await openMenu(await sidebarRow("Browse the bookshops"));
+  expect(words()).toEqual([...planned, "Add options", "Remove from itinerary"]);
+  await user.keyboard("{Escape}");
+  await click("Activities");
+  await openMenu(await row(kiyomizu));
+  expect(menu()!.getAttribute("aria-label")).toBe(kiyomizu);
+  expect(words()).toEqual(["Edit", "Add another visit", "Delete from library"]);
+  await choose("Delete from library");
+  const planning = await dialog("Delete Kiyomizu-dera?");
+  within(planning).getByText("Remove its visits first.");
+  expect(within(planning).getByRole<HTMLButtonElement>("button", { name: "Delete" }).disabled).toBe(true);
+  await click("Cancel", planning);
+  await closed();
+  await openMenu(await row("Kyoto Railway Museum"));
+  await choose("Edit");
+  expect((await panel()).getAttribute("aria-label")).toBe("Kyoto Railway Museum");
+  await openMenu(await row("Kyoto Railway Museum"));
+  await choose("Delete from library");
+  await click("Delete", await dialog("Delete Kyoto Railway Museum?"));
+  await closed();
+  await noPanel();
+  expect((await read()).activities.some((a) => a.name === "Kyoto Railway Museum")).toBe(false);
+});
+
+test("a deletion that can’t be saved keeps the question open", async () => {
+  await open();
+  await click("Activities");
+  await openMenu(await row("Kyoto Railway Museum"));
+  await choose("Delete from library");
+  failNextSave("Nope");
+  const question = await dialog("Delete Kyoto Railway Museum?");
+  await click("Delete", question);
+  await within(question).findByRole("alert");
+  await click("Delete", question);
+  await closed();
+});
+
+test("stays and transport offer the same on their pages as on the itinerary, and the way there", async () => {
+  await open();
+  const everything = [...planned, "View on itinerary", "Remove from itinerary"];
+  await click("Stays");
+  await openMenu(await inList("activity"));
+  expect(words()).toEqual(["Edit", "Add stay", "Delete from library"]);
+  await user.keyboard("{Escape}");
+  await openMenu(await inList("stay"));
+  expect(words()).toEqual(everything);
+  await choose("Move to day");
+  await click("Cancel", await dialog("Move to day · 1 item"));
+  await closed();
+  await click("Transport");
+  await openMenu(await inList("transport"));
+  expect(words()).toEqual(everything);
+  await choose("Remove from itinerary");
+  const before = (await read()).transport.length;
+  await click("Remove", await dialog(/^Remove .*Arashiyama/));
+  await waitFor(async () => expect((await read()).transport).toHaveLength(before - 1));
+});
+
+test("View on itinerary leaves the list for the calendar", async () => {
+  await open();
+  await click("Stays");
+  await openMenu(await inList("stay"));
+  await choose("View on itinerary");
+  await button("Check in Hana House");
+});
+
+test("the browser keeps its own menu in fields and while selecting", async () => {
+  await open();
+  await click("Activities");
+  await row(kiyomizu);
+  expect(fireEvent.contextMenu(document.querySelector(".collection-view input")!, { button: 2 })).toBe(true);
+  await click("Select");
+  expect(fireEvent.contextMenu(await row(kiyomizu), { button: 2 })).toBe(true);
   expect(menu()).toBeNull();
 });

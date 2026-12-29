@@ -13,6 +13,7 @@ import { TripPalette } from "../ui/marks/CategoryColors";
 import { Typing } from "../ui/windows/DetailLine";
 import { DialogPart, Part } from "../ui/windows/Part";
 import { AgendaView } from "./AgendaView";
+import { ListMenu } from "./ListMenu";
 import { DraftNotice } from "./drafts/DraftNotice";
 import { PausedDrafts } from "./drafts/PausedDrafts";
 import { TripHeader } from "./header/TripHeader";
@@ -60,18 +61,20 @@ function Stage({ planner }: { planner: Planner }) {
           }}
         >
           <Part key={view.trip.id + tab} name="This page">
-            <SectionPage
-              view={view}
-              page={page}
-              agenda={agenda}
-              panels={panels}
-              openers={openers}
-              saves={saves}
-              changes={changes}
-              notices={notices}
-              library={library}
-              interest={interest}
-            />
+            <ListMenu {...{ view, page, group, openers, saves, changes, library }}>
+              <SectionPage
+                view={view}
+                page={page}
+                agenda={agenda}
+                panels={panels}
+                openers={openers}
+                saves={saves}
+                changes={changes}
+                notices={notices}
+                library={library}
+                interest={interest}
+              />
+            </ListMenu>
           </Part>
         </div>
       )}

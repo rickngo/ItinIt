@@ -83,6 +83,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.23 | The paste window’s main button stays in place, and closing it returns the focus to what opened it. | Browser |
 | 3.24 | The right-click menu offers what the panel does, for one plan or all that are selected. Removing asks first. It never opens by touch or on a view link. | Page |
 | 3.25 | The right-click menu opens at the pointer, stays on the screen, works by keyboard and gives the focus back. | Browser |
+| 3.26 | Rows in the lists offer the same menu for the same thing. A saved activity or place in use can’t be deleted from it. Fields keep the browser’s own menu. | Page, browser |
 
 ## 4. Drafts and panels
 

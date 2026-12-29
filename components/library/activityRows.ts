@@ -64,10 +64,13 @@ export function placementTime(visit: PlacedActivity, range = false) {
 export const placementLabel = (visit: PlacedActivity) =>
   formatDate(visit.date, { month: "short", day: "numeric" }) + " · " + placementTime(visit);
 
-export function placedActivityIds(plan: PlacedActivity) {
+function placedActivityIds(plan: PlacedActivity) {
   if (plan.kind === "visit" && plan.options) return plan.options.map((o) => o.id);
   return plan.activityId ? [plan.activityId] : [];
 }
+
+export const visitsTo = (items: AgendaItem[], id: string) =>
+  items.filter(isPlacedActivity).filter((visit) => placedActivityIds(visit).includes(id));
 
 export function isOption(plan: PlacedActivity) {
   return plan.kind === "visit" && !!plan.options;

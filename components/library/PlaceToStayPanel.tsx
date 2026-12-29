@@ -21,7 +21,7 @@ export function PlaceToStayPanel(props: SavedPanelProps) {
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
   const body = useSavedFocus({ focusField }, !!invalid);
   return (
-    <SavedPanelFrame panel={props} details={details} body={body} inUse={stays.length ? "stays" : undefined}>
+    <SavedPanelFrame panel={props} details={details} body={body}>
       {stays.length > 0 && (
         <ul className="detail-list" aria-label="Stays">
           {stays.map((stay) => {

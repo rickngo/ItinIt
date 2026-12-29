@@ -38,3 +38,26 @@ test("the menu key opens the menu, and Escape returns to the plan", async ({ pag
   await page.keyboard.press("Escape");
   await expect(visit).toBeFocused();
 });
+
+test("the menu of a list gives the focus back, opens at the pointer and closes when the list scrolls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await open(page);
+  await page.getByRole("button", { name: "Activities", exact: true }).click();
+  const menu = page.locator(".context-menu");
+  const name = page.locator(".activity-title", { hasText: "Bamboo grove walk" });
+  await name.focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(menu.getByRole("button", { name: "Edit" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(name).toBeFocused();
+  const at = (await name.boundingBox())!;
+  await page.mouse.click(at.x + 30, at.y + 8, { button: "right" });
+  const box = (await menu.boundingBox())!;
+  expect(Math.abs(box.x - (at.x + 30))).toBeLessThan(4);
+  expect(Math.abs(box.y - (at.y + 8))).toBeLessThan(4);
+  await page.mouse.move(at.x + 400, at.y + 100);
+  await page.mouse.wheel(0, 200);
+  await expect(menu).toHaveCount(0);
+});

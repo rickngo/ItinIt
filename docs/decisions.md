@@ -30,7 +30,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Only a change you could miss is animated:** where a plan went, what Undo did and what a friend changed. Nothing bounces, and no animation makes anybody wait.
 - **The calendar never scrolls by itself while somebody plans,** also not to the current time.
 - **A stop after midnight belongs to the evening before.**
-- **Right-clicking a plan opens a small menu** with Edit, Move to day, Duplicate, Plan separately, Add options and Remove, each only where its panel offers it. Free time offers what can be added there. Directions and Shift time are left out to keep it short. It never opens by touch, because holding a card lifts it, and Ctrl-click on a Mac still selects.
+- **Right-clicking a plan opens a small menu** with Edit, Move to day, Duplicate, Plan separately, Add options and Remove, each only where its panel offers it. Free time offers what can be added there. Directions and Shift time are left out to keep it short. It never opens by touch, because holding a card lifts it, and Ctrl-click on a Mac still selects. Rows in the sidebar and on the Activities, Stays and Transport pages have it too. Day headers don’t, because a click does the main thing there. Trips and travelers don’t, because a slip would cost too much.
 - **View settings belong to the person and the device.** They never change what friends see.
 
 ## Activities and visits
