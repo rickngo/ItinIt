@@ -11,6 +11,7 @@ Only what is still open. Take an item out when it is built.
 ## Waiting for a decision
 
 - Show who is editing an activity, without locking it.
+- Save each change straight in the database instead of checking and storing the whole trip, so that many people can edit one trip in the same second. On beta, one trip takes about 5 changes a second and all trips together about 22 (December 2026).
 - Give a trip a cost total.
 - Add a map beside the agenda, with numbered stops and grouping by area, hidden by default. The provider is open.
 - Add an overview of the whole trip with dates, places, stays and major connections, from which travelers can jump to any day.
