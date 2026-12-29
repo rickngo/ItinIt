@@ -5,15 +5,14 @@ import { type Account, isOpened, type ListedTrip } from "@/lib/cloud";
 import { agendaItems } from "@/lib/model";
 import { emptyPaste } from "../adding/paste/found";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
-import type { LibraryMemory } from "../library/libraryMemory";
 import { useActivityEdits } from "../library/useActivityEdits";
+import { useRecent } from "../library/useRecent";
 import { useTravelerChanges } from "../travelers/useTravelerChanges";
 import type { TripsStore } from "../trips/useTrips";
-import { createMemory } from "../ui/hooks/memory";
 import { useOnline } from "../ui/hooks/useOnline";
 import { usePageTitle } from "../ui/hooks/usePageTitle";
 import { useScoped } from "../ui/hooks/useScoped";
-import { useOverlay } from "./dialogs/useOverlay";
+import { useDialogs } from "./dialogs/useDialogs";
 import { useDrafts } from "./drafts/useDrafts";
 import { useNotices } from "./header/useNotices";
 import type { useAppearance } from "./layout/Appearance";
@@ -28,7 +27,7 @@ import { useVisitPanels } from "./panels/useVisitPanels";
 import { newBookings } from "./saving/newBookings";
 import { newPlans } from "./saving/newPlans";
 import { useRecall, useRecovery } from "./saving/Recovery";
-import { saveStatus } from "./saving/saveStatus";
+import { plannerStatus } from "./saving/saveStatus";
 import { useIncomingTrips } from "./saving/useIncomingTrips";
 import { useSaveQueue } from "./saving/useSaveQueue";
 import { useTripSaves } from "./saving/useTripSaves";
@@ -58,13 +57,12 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const online = useOnline();
   const notices = useNotices(store.closed);
   const { report, setNotice, setResult } = notices;
-  const [closed, showClosed] = useState<string>();
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
-  const [editingColors, editColors] = useState(false);
   const cloudTrip = opened.find((c) => c.trip.id === place.trip) ?? opened[0]!;
   const trip = queue.shown(cloudTrip.trip);
   const historyKey = account.id + "/" + trip.id;
-  const { overlay, open, deferral } = useOverlay(cloudTrip, historyKey);
+  const { dialogs, deferral, leave } = useDialogs(cloudTrip, historyKey, store);
+  const { overlay, open, editingColors } = dialogs;
   const recall = useRecall(historyKey);
   const visitPanels = useVisitPanels(trip.id);
   const names = useTripView(trip, cloudTrip, account.id);
@@ -78,7 +76,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     panels: visitPanels,
     notices,
     open,
-    showClosed,
+    showClosed: dialogs.showClosed,
   });
   const { jump, navigate, setActive, switchProfile, tab, workingDay } = page;
   const items = useMemo(() => agendaItems(trip), [trip]);
@@ -152,11 +150,9 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     addStay: openers.addStay,
   });
   const panelFocus = usePanelFocus({ tab, busy, asking: !!asking, panels: visitPanels, sideOpen });
-  const [memory] = useState(createMemory<LibraryMemory>);
-  const [searches] = useState(createMemory<{ query: string }>);
-  const [recent, setRecent] = useScoped<string[]>(trip.id, []);
+  const { addRecent, ...remembered } = useRecent(trip.id);
   function added(id: string) {
-    if (tab === "activity") setRecent([id, ...recent]);
+    if (tab === "activity") addRecent(id);
     panelFocus.focusNext({ activity: id });
   }
   const drafts = useDrafts({
@@ -209,7 +205,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     keeping: visits.keeping,
     pasted: !!paste.text,
   });
-  const { entered, unsaved } = work;
+  const { unsaved } = work;
   const { gone, damaged } = useIncomingTrips({
     store,
     account,
@@ -237,12 +233,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     cloud,
     store,
     notices,
-    stays: () => {
-      if (work.typing) return true;
-      if (!overlay && !asking && !group.review && !editingColors) return false;
-      if (overlay && ["trips", "legend", "share"].includes(overlay.kind) && !editingColors) open(null);
-      return true;
-    },
+    stays: () => work.typing || leave() || !!asking || !!group.review,
   });
   usePageTitle([trip.title, sectionNames[tab], "ItinIt"].filter(Boolean).join(" · "));
   const recovery = useRecovery({
@@ -263,15 +254,19 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
       editingColors ||
       agenda.review,
   });
-  const saving = pending || interest.writing;
-  const unsentEdit = edits.drafts.some((draft) => draft.error);
-  const unsent =
-    recovery.decision?.error ||
-    group.review?.error ||
-    unsentEdit ||
-    visitPanels.drafts.some((draft) => draft.failed) ||
-    (overlay && saves.failedEdit === overlay);
-  const offline = !online && "Offline";
+  const status = plannerStatus({
+    pending,
+    online,
+    edits,
+    group,
+    interest,
+    notices,
+    overlay,
+    panels: visitPanels,
+    recovery,
+    saves,
+    work,
+  });
   return {
     app: { account, appearance, cloud, store },
     view: { trip, cloudTrip, items, historyKey, colors, ...names },
@@ -280,28 +275,13 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     group,
     panels: { ...visitPanels, ...targets, ...closing, panelFocus, comparison, setComparison },
     openers,
-    dialogs: {
-      overlay,
-      open,
-      closed: store.closed.find((t) => t.id === closed),
-      showClosed,
-      editingColors,
-      editColors,
-    },
+    dialogs,
     saves: { ...saves, busy, pending, online },
     changes: { ...visits, ...plans },
     travelers: { ...travelers, choiceDeferred: cloudTrip.access.prompt && deferral.value !== null },
     notices,
     drafts: { ...drafts, resumable: sideOpen ? undefined : drafts.otherDraft },
-    library: {
-      edits,
-      actions,
-      memory,
-      searches,
-      recent,
-      dismissRecent: () => setRecent([]),
-      added,
-    },
+    library: { edits, actions, ...remembered, added },
     interest: {
       ...interest,
       renderInterest: (activityId: string, name?: string) => (
@@ -312,20 +292,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
     palette,
     work: { unsaved, gone, damaged, setTyping: work.setTyping },
     recovery,
-    status: {
-      page: saveStatus(
-        saving,
-        unsent
-          ? "Not saved"
-          : offline || (notices.error ? "Check trip status" : interest.error && "Check activity interest"),
-        work.editing,
-      ),
-      panel: saveStatus(
-        saving,
-        notices.failing || unsentEdit ? "Not saved" : offline,
-        entered || !!edits.drafts.length,
-      ),
-    },
+    status,
   };
 }
 export type Planner = ReturnType<typeof usePlanner>;

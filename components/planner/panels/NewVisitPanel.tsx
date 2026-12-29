@@ -95,10 +95,12 @@ export function NewVisitPanel({
             <NameForm submit={submit}>
               <SuggestField
                 label="Name"
-                placeholder={draft.options ? "Group lunch" : quick ? "Quick item name" : "Activity name"}
+                input={{
+                  placeholder: draft.options ? "Group lunch" : quick ? "Quick item name" : "Activity name",
+                  autoFocus: true,
+                }}
                 value={draft.title}
                 options={visit.matches}
-                autoFocus
                 onType={(name) => {
                   form.clearError();
                   visit.rename(name);

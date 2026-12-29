@@ -90,7 +90,7 @@ export function NewStayPanel({
             <NameForm submit={submit}>
               <SuggestField
                 label="Name"
-                placeholder="Hotel or place to stay"
+                input={{ placeholder: "Hotel or place to stay", autoFocus: true }}
                 value={draft.name ?? ""}
                 options={draft.matches.map((each) => ({
                   id: each.id,
@@ -98,7 +98,6 @@ export function NewStayPanel({
                     .filter(Boolean)
                     .join(" · "),
                 }))}
-                autoFocus
                 onType={draft.rename}
                 onPick={draft.pick}
                 onLeave={draft.settle}

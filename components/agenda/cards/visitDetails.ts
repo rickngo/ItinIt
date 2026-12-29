@@ -18,6 +18,43 @@ import { visitBookingLabel } from "./AgendaCard";
 import type { Positioned, Span } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 
+type Item = Span["item"];
+
+function decisionLabel({ options, primaryOptionId }: Item) {
+  const count = options?.length ?? 0;
+  if (!count) return "";
+  if (!primaryOptionId) return `Undecided · ${count} option${count === 1 ? "" : "s"}`;
+  return count > 1 ? `Chosen · ${count - 1} backup${count === 2 ? "" : "s"}` : "Chosen";
+}
+
+function placeLabel(item: Item) {
+  if (item.options?.length && !item.primaryOptionId) return "";
+  return item.route ? `${item.route.from} → ${item.route.to}` : item.location;
+}
+
+function clockChangeLabel({ clock, clockChanges }: AgendaState, id: string) {
+  const change = clockChanges.find((c) => c.leg === id && !c.departs);
+  const before = change && zoneBefore(clock, change);
+  return change && before !== change.zone
+    ? `Clock changes from ${zoneName(before!)} to ${zoneName(change.zone)}`
+    : "";
+}
+
+function legDetails({ item, legSegment }: Span, route: string, narrow: boolean) {
+  const { arrival, departure } = item;
+  if (!legSegment || !departure || !arrival) return;
+  const [from, to] = [departure, arrival].map((point) => localEndpoint(point));
+  const clocks = [from!, to!].map(({ time }) => formatTime(time));
+  return {
+    route,
+    departure: endpointLabel(departure),
+    arrival: endpointLabel(arrival),
+    clocks: narrow ? clocks[0]! : clocks.join(" → "),
+    duration: elapsedTime(departure, arrival),
+    differentClocks: departure.zone !== arrival.zone || from!.date !== to!.date,
+  };
+}
+
 export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
   const { cards, interest, labels, onEdit, overview, selfId, trip } = agenda;
   const { clock, clockChanges } = agenda;
@@ -25,7 +62,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
   const landing = span.endpoint === "arrival";
   const shownTime =
     landing && item.arrival ? formatTime(localEndpoint(item.arrival).time) : rangeLabel(span.start, span.end);
-  const narrow = agenda.settings.phone && !agenda.list && agenda.settings.days !== "1";
+  const narrow = !!agenda.settings.phone && !agenda.list && agenda.settings.days !== "1";
   const cardZone = landing ? item.arrival?.zone : item.agendaZone;
   const elsewhere =
     !item.departure &&
@@ -35,47 +72,16 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
       zoneForClock(clock, item.date, item.time),
     );
   const time = elsewhere ? shownTime + " · " + zoneName(item.agendaZone) : shownTime;
-  const change = landing ? clockChanges.find((c) => c.leg === item.id && !c.departs) : undefined;
-  const before = change && zoneBefore(clock, change);
-  const clockChange =
-    change && before !== change.zone
-      ? `Clock changes from ${zoneName(before!)} to ${zoneName(change.zone)}`
-      : "";
+  const clockChange = landing ? clockChangeLabel(agenda, item.id) : "";
   const title = itemTitle(item);
-  const count = item.options?.length ?? 0;
-  const decision = count
-    ? item.primaryOptionId
-      ? count > 1
-        ? `Chosen · ${count - 1} backup${count === 2 ? "" : "s"}`
-        : "Chosen"
-      : `Undecided · ${count} option${count === 1 ? "" : "s"}`
-    : "";
-  const location =
-    count && !item.primaryOptionId
-      ? ""
-      : item.route
-        ? `${item.route.from} → ${item.route.to}`
-        : item.location;
+  const decision = decisionLabel(item);
+  const location = placeLabel(item);
   const mismatch = !!item.mismatchedBookings[0]?.ticketTime;
   const bookingLabel = visitBookingLabel(item);
   const people = item.itineraryOnly
     ? undefined
     : (interest?.get(item.activityId ?? "")?.map((person) => person.name) ?? []);
-  const leg =
-    span.legSegment && item.departure && item.arrival
-      ? {
-          route: item.route ? location : title,
-          departure: endpointLabel(item.departure),
-          arrival: endpointLabel(item.arrival),
-          clocks: narrow
-            ? formatTime(localEndpoint(item.departure).time)
-            : `${formatTime(localEndpoint(item.departure).time)} → ${formatTime(localEndpoint(item.arrival).time)}`,
-          duration: elapsedTime(item.departure, item.arrival),
-          differentClocks:
-            item.departure.zone !== item.arrival.zone ||
-            localEndpoint(item.departure).date !== localEndpoint(item.arrival).date,
-        }
-      : undefined;
+  const leg = legDetails(span, item.route ? location : title, narrow);
   const participants =
     (item.pathId || item.unusualAttendance) && item.attendeeIds.length && onEdit
       ? travelerNames(trip, item.attendeeIds, selfId, labels)

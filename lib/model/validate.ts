@@ -102,6 +102,10 @@ function arrivalOf(journey: Journey, earliest: number, pending: UntimedRide) {
   }
 }
 
+const during = (t: Trip) => (day: string) => day >= t.startDate && day <= t.endDate;
+const idsOf = (records: { id: string }[]) => new Set(records.map((record) => record.id));
+const repeats = (ids: string[]) => new Set(ids).size !== ids.length;
+
 /** Checks what the schema can’t: the links and times between records. */
 export function checkRecords(t: Trip) {
   const seen = new Set<string>();
@@ -111,12 +115,17 @@ export function checkRecords(t: Trip) {
       seen.add(r.id);
     }
   validateSplits(t, seen);
-  const ids = (k: Collection) => new Set(t[k].map((r) => r.id));
-  const activities = ids("activities"),
-    parents = new Set(t.visits.filter((v) => v.holds).map((v) => v.id));
-  const modes = ids("modes");
-  const dayOk = (d: string) => d >= t.startDate && d <= t.endDate;
   if (t.endDate < t.startDate) throw Error("Check the trip dates.");
+  checkVisits(t);
+  checkJourneys(t, seen);
+  checkStays(t);
+  checkNights(t);
+}
+
+function checkVisits(t: Trip) {
+  const dayOk = during(t);
+  const activities = idsOf(t.activities);
+  const parents = idsOf(t.visits.filter((v) => v.holds));
   for (const i of t.dayIdeas)
     if (
       !activities.has(i.activityId) ||
@@ -130,7 +139,7 @@ export function checkRecords(t: Trip) {
     const candidates = p.kind === "choice" ? p.candidateActivityIds : [p.activityId];
     if (
       candidates.some((i) => !activities.has(i)) ||
-      new Set(candidates).size !== candidates.length ||
+      repeats(candidates) ||
       (p.kind === "choice" && p.primaryActivityId !== null && !candidates.includes(p.primaryActivityId)) ||
       v.bookings.some((b) => !candidates.includes(b.activityId))
     )
@@ -140,60 +149,63 @@ export function checkRecords(t: Trip) {
     if ((v.parentId && !parents.has(v.parentId)) || !dayOk(clockFields(v.time).date))
       throw new RecordError(v, "This visit falls outside its trip or has an unknown parent activity.");
   }
-  const people = ids("travelers");
+}
+
+function checkJourneys(t: Trip, seen: Set<string>) {
+  const people = idsOf(t.travelers);
+  const modes = idsOf(t.modes);
   for (const j of t.journeys) {
     let earliest = -Infinity;
     for (const leg of j.legs) {
-      if (
-        leg.travelerIds &&
-        (new Set(leg.travelerIds).size !== leg.travelerIds.length ||
-          leg.travelerIds.some((id) => !people.has(id)))
-      )
+      if (leg.travelerIds && (repeats(leg.travelerIds) || leg.travelerIds.some((id) => !people.has(id))))
         throw new RecordError(j, "Check who’s on this transport.");
       if (seen.has(leg.id)) throw new RecordError(j, "Each part can belong to only one route.");
       seen.add(leg.id);
       if (leg.modeId && !modes.has(leg.modeId)) throw new RecordError(j, "Choose a transport mode.");
-      const flight = modeOf(t, leg).type === "Flight";
-      const { time, pending } = leg;
-      const day = pending?.date ?? localEndpoint(time!.start).date;
-      const arrival = pending?.arrivalDate ?? localEndpoint(time!.end).date;
-      if (!dayOk(day)) throw new RecordError(j, "Choose a departure date within the trip.");
-      if (flight && !dayOk(arrival))
-        throw new RecordError(
-          j,
-          "The landing falls outside the trip dates. Extend the trip to include the arrival day.",
-        );
-      if (arrival < t.startDate || arrival > addDays(t.endDate, 1))
-        throw new RecordError(j, "The arrival falls outside this trip. Extend the trip to include it.");
-      if (pending) {
-        earliest = arrivalOf(j, earliest, pending);
-        continue;
-      }
-      if (Date.parse(time!.start.instant) < earliest)
-        throw new RecordError(
-          j,
-          leg.route.from + " → " + leg.route.to + " leaves before the previous arrival.",
-        );
-      earliest = Date.parse(time!.end.instant);
+      checkLegDays(t, j, leg);
+      earliest = legArrival(j, leg, earliest);
     }
   }
-  const hotels = new Set(t.activities.filter((a) => a.kind === "hotel").map((a) => a.id));
+}
+
+function checkLegDays(t: Trip, j: Journey, leg: Journey["legs"][number]) {
+  const dayOk = during(t);
+  const { time, pending } = leg;
+  const day = pending?.date ?? localEndpoint(time!.start).date;
+  const arrival = pending?.arrivalDate ?? localEndpoint(time!.end).date;
+  if (!dayOk(day)) throw new RecordError(j, "Choose a departure date within the trip.");
+  if (modeOf(t, leg).type === "Flight" && !dayOk(arrival))
+    throw new RecordError(
+      j,
+      "The landing falls outside the trip dates. Extend the trip to include the arrival day.",
+    );
+  if (arrival < t.startDate || arrival > addDays(t.endDate, 1))
+    throw new RecordError(j, "The arrival falls outside this trip. Extend the trip to include it.");
+}
+
+function legArrival(j: Journey, { pending, route, time }: Journey["legs"][number], earliest: number) {
+  if (pending) return arrivalOf(j, earliest, pending);
+  if (Date.parse(time!.start.instant) < earliest)
+    throw new RecordError(j, route.from + " → " + route.to + " leaves before the previous arrival.");
+  return Date.parse(time!.end.instant);
+}
+
+function checkStays(t: Trip) {
+  const people = idsOf(t.travelers);
+  const hotels = idsOf(t.activities.filter((a) => a.kind === "hotel"));
   for (const s of t.stays) {
     const options = s.options.map((o) => o.activityId);
-    if (
-      s.travelerIds?.some((id) => !people.has(id)) ||
-      (s.travelerIds && new Set(s.travelerIds).size !== s.travelerIds.length)
-    )
+    if (s.travelerIds && (s.travelerIds.some((id) => !people.has(id)) || repeats(s.travelerIds)))
       throw new RecordError(s, "Check the travelers on this stay.");
     if (
       (s.primaryActivityId ? !options.includes(s.primaryActivityId) : options.length < 2) ||
       options.some((id) => !hotels.has(id)) ||
-      new Set(options).size !== options.length ||
+      repeats(options) ||
       s.bookings.some((b) => !options.includes(b.activityId)) ||
-      new Set(s.bookings.map((b) => b.activityId)).size !== s.bookings.length
+      repeats(s.bookings.map((b) => b.activityId))
     )
       throw new RecordError(s, "Check the properties and reservations for this stay.");
-    if (!dayOk(s.checkIn) || s.checkOut <= s.checkIn || s.checkOut > addDays(t.endDate, 1))
+    if (!during(t)(s.checkIn) || s.checkOut <= s.checkIn || s.checkOut > addDays(t.endDate, 1))
       throw new RecordError(
         s,
         "Choose a check-in during the trip and a later checkout by " +
@@ -201,10 +213,14 @@ export function checkRecords(t: Trip) {
           ".",
       );
   }
+}
+
+function checkNights(t: Trip) {
+  const people = idsOf(t.travelers);
   const overrides = new Set<string>();
   for (const night of t.nightOverrides) {
     const key = JSON.stringify([night.day, night.travelerId]);
-    if (!dayOk(night.day) || (night.travelerId && !people.has(night.travelerId)) || overrides.has(key))
+    if (!during(t)(night.day) || (night.travelerId && !people.has(night.travelerId)) || overrides.has(key))
       throw new RecordError(night, "Check the traveler and date for this overnight override.");
     overrides.add(key);
   }

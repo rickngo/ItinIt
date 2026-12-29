@@ -19,7 +19,7 @@ export function usePlacePick(
         label={label}
         field="place"
         dropdown
-        placeholder={placeholder}
+        input={{ placeholder }}
         value={name}
         options={free
           .filter((place) => place.name.toLowerCase().includes(query))

@@ -67,14 +67,49 @@ function legTime(l: LegDraft): TimeRange | undefined {
   return blame("arrivalTime", () => readTicket(l.start, l.end));
 }
 
+function checkDays(trip: Trip, l: LegDraft, walk: boolean) {
+  if (l.passengers?.length === 0) throw new LegError("Choose at least one passenger.", "passengers");
+  if (!isCalendarDate(l.start.date) || l.start.date < trip.startDate || l.start.date > trip.endDate)
+    throw new LegError("Choose a departure date within the trip.", "date");
+  if (
+    !walk &&
+    (!isCalendarDate(l.end.date) ||
+      l.end.date < trip.startDate ||
+      l.end.date > addDays(trip.endDate, l.mode.type === "Flight" ? 0 : 1))
+  )
+    throw new LegError("Choose an arrival date within the trip.", "arrivalDate");
+  if (!isTimeZone(l.start.zone) || (!walk && !isTimeZone(l.end.zone)))
+    throw new LegError("Choose a valid local time zone.", isTimeZone(l.start.zone) ? "arrivalZone" : "zone");
+  if (walk && l.duration && (!Number.isSafeInteger(+l.duration) || +l.duration < 1))
+    throw new LegError("Enter a walking duration in minutes.", "duration");
+}
+
+function checkConnection(time: TimeRange, earliest: number, previous?: TimeRange) {
+  if (Date.parse(time.start.instant) >= earliest) return;
+  throw new LegError(
+    "This connection leaves before the previous arrival." +
+      (previous
+        ? " Arrive " + endpointLabel(previous.end) + ", depart " + endpointLabel(time.start) + "."
+        : " Check the dates."),
+    "time",
+  );
+}
+
+function checkPlaces({ from, mode, to }: LegDraft) {
+  if (!from.trim() || !to.trim())
+    throw new LegError("Enter both the departure and arrival locations.", from.trim() ? "to" : "from");
+  if (mode.type === "Flight" && !(airportCode(from) && airportCode(to)))
+    throw new LegError("Enter a three-letter airport code at each end.", airportCode(from) ? "to" : "from");
+}
+
 export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
   let previous: TimeRange | undefined;
   let earliest = -Infinity;
-  return legs.map((l, i) => {
-    let time: TimeRange | undefined,
-      error = "",
-      field: LegField | undefined,
-      connection = "";
+  return legs.map((l, index) => {
+    let time: TimeRange | undefined;
+    let error = "";
+    let field: LegField | undefined;
+    let connection = "";
     const walk = l.mode.type === "Walking";
     const last = walk ? l.start : l.end;
     const days = {
@@ -84,70 +119,49 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
       arrivalZone: last.zone,
     };
     try {
-      if (l.passengers?.length === 0) throw new LegError("Choose at least one passenger.", "passengers");
-      if (!isCalendarDate(l.start.date) || l.start.date < trip.startDate || l.start.date > trip.endDate)
-        throw new LegError("Choose a departure date within the trip.", "date");
-      if (
-        !walk &&
-        (!isCalendarDate(l.end.date) ||
-          l.end.date < trip.startDate ||
-          l.end.date > addDays(trip.endDate, l.mode.type === "Flight" ? 0 : 1))
-      )
-        throw new LegError("Choose an arrival date within the trip.", "arrivalDate");
-      if (!isTimeZone(l.start.zone) || (!walk && !isTimeZone(l.end.zone)))
-        throw new LegError(
-          "Choose a valid local time zone.",
-          isTimeZone(l.start.zone) ? "arrivalZone" : "zone",
-        );
-      if (walk && l.duration && (!Number.isSafeInteger(+l.duration) || +l.duration < 1))
-        throw new LegError("Enter a walking duration in minutes.", "duration");
+      checkDays(trip, l, walk);
       time = legTime(l);
       if (time) {
-        if (Date.parse(time.start.instant) < earliest)
-          throw new LegError(
-            "This connection leaves before the previous arrival." +
-              (previous
-                ? " Arrive " + endpointLabel(previous.end) + ", depart " + endpointLabel(time.start) + "."
-                : " Check the dates."),
-            "time",
-          );
+        checkConnection(time, earliest, previous);
         if (previous) connection = elapsedTime(previous.end, time.start);
         earliest = Date.parse(time.end.instant);
       } else {
         earliest = pendingArrival(earliest, days);
       }
-      if (!l.from.trim() || !l.to.trim())
-        throw new LegError("Enter both the departure and arrival locations.", l.from.trim() ? "to" : "from");
-      if (l.mode.type === "Flight" && !(airportCode(l.from) && airportCode(l.to)))
-        throw new LegError(
-          "Enter a three-letter airport code at each end.",
-          airportCode(l.from) ? "to" : "from",
-        );
+      checkPlaces(l);
     } catch (e) {
       error = message(e);
       field = e instanceof LegError ? e.field : undefined;
     }
     previous = time;
-    const plan: LegPlan = {
-      travelerIds:
-        l.passengers === undefined
-          ? defaultPassengers(trip, person, time?.start)
-          : (l.passengers ?? undefined),
-      id: l.id,
-      mode: l.mode,
-      booked: l.booked,
-      service: walk ? undefined : l.service,
-      seat: hasSeat(l.mode.type) ? l.seat : undefined,
-      notes: l.notes,
-      reference: l.reference,
-      time,
-      ...days,
-      zoneAssumed: (l.mode.type !== "Flight" && !l.startChosen && !l.endChosen) || undefined,
-      route: { from: l.from, to: l.to },
-      duration: walk && l.duration ? +l.duration : undefined,
-    };
-    return { time, plan, error, field, connection, index: i };
+    return { time, plan: legPlan(trip, l, days, time, person), error, field, connection, index };
   });
+}
+
+function legPlan(
+  trip: Trip,
+  l: LegDraft,
+  days: Pick<LegPlan, "date" | "arrivalDate" | "departureZone" | "arrivalZone">,
+  time?: TimeRange,
+  person?: string,
+): LegPlan {
+  const walk = l.mode.type === "Walking";
+  return {
+    travelerIds:
+      l.passengers === undefined ? defaultPassengers(trip, person, time?.start) : (l.passengers ?? undefined),
+    id: l.id,
+    mode: l.mode,
+    booked: l.booked,
+    service: walk ? undefined : l.service,
+    seat: hasSeat(l.mode.type) ? l.seat : undefined,
+    notes: l.notes,
+    reference: l.reference,
+    time,
+    ...days,
+    zoneAssumed: (l.mode.type !== "Flight" && !l.startChosen && !l.endChosen) || undefined,
+    route: { from: l.from, to: l.to },
+    duration: walk && l.duration ? +l.duration : undefined,
+  };
 }
 
 function defaultPassengers(t: Trip, person?: string, departure?: TimeRange["start"]) {

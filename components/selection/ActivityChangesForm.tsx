@@ -45,7 +45,6 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
         label={label}
         region={region}
         subRegion={fields.subRegion ?? ""}
-        placeholder={fields[key] === undefined ? "Keep current" : "Clear value"}
         onChange={(area) =>
           set({
             ...fields,
@@ -53,7 +52,10 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
             ...("subRegion" in area ? { subRegion: area.subRegion || undefined } : {}),
           })
         }
-        input={{ disabled: fields[key] === "" }}
+        input={{
+          placeholder: fields[key] === undefined ? "Keep current" : "Clear value",
+          disabled: fields[key] === "",
+        }}
       />
       <label className="check clear-choice">
         <input

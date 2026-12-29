@@ -50,9 +50,12 @@ export function ActivityField({
         {...{ trip, field, label }}
         region={values.region}
         subRegion={values.subRegion}
-        placeholder={inline ? areaPrompts[field] : "Optional"}
         hideLabel={inline}
-        input={{ ...problem, "data-autofocus": first === field || undefined }}
+        input={{
+          ...problem,
+          placeholder: inline ? areaPrompts[field] : "Optional",
+          "data-autofocus": first === field || undefined,
+        }}
         onChange={(area, complete) => {
           for (const [name, value] of Object.entries(area))
             edits.change(activity, name as Field, value, complete);

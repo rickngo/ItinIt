@@ -20,7 +20,7 @@ export function AreaField({
   region: string;
   subRegion: string;
   onChange: (area: Area, complete: boolean) => void;
-} & Pick<ComponentProps<typeof SuggestField>, "label" | "placeholder" | "hideLabel" | "input">) {
+} & Pick<ComponentProps<typeof SuggestField>, "label" | "hideLabel" | "input">) {
   const [typing, setTyping] = useState(false);
   const before = useRef(region);
   const value = field === "region" ? region : subRegion;
@@ -50,8 +50,11 @@ export function AreaField({
         }
         field={field}
         value={value}
-        placeholder={missing && !props.hideLabel && !input?.disabled ? "Region first" : props.placeholder}
-        input={{ ...input, disabled: input?.disabled || missing }}
+        input={{
+          ...input,
+          disabled: input?.disabled || missing,
+          placeholder: missing && !props.hideLabel && !input?.disabled ? "Region first" : input?.placeholder,
+        }}
         options={names
           .filter((name) => name.toLowerCase().includes(query) && name.toLowerCase() !== query)
           .map((name) => ({ id: name, text: name }))}

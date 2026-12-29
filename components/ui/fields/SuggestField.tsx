@@ -34,9 +34,7 @@ export function SuggestField({
   value,
   options,
   field,
-  placeholder,
   empty,
-  autoFocus,
   dropdown,
   above,
   hideLabel,
@@ -53,13 +51,14 @@ export function SuggestField({
   value: string;
   options: Suggestion[];
   field?: string;
-  placeholder?: string;
   empty?: string;
-  autoFocus?: boolean;
   dropdown?: boolean;
   above?: boolean;
   hideLabel?: boolean;
-  input?: Pick<ComponentProps<"input">, "disabled" | "aria-invalid" | "aria-describedby"> & {
+  input?: Pick<
+    ComponentProps<"input">,
+    "disabled" | "placeholder" | "autoFocus" | "aria-invalid" | "aria-describedby"
+  > & {
     "data-autofocus"?: boolean;
   };
   whole?: { best?: Suggestion };
@@ -112,8 +111,6 @@ export function SuggestField({
           role="combobox"
           data-field={field}
           required={!dropdown}
-          autoFocus={autoFocus}
-          placeholder={placeholder}
           aria-autocomplete="list"
           aria-expanded={shown}
           aria-controls={shown ? listId : undefined}

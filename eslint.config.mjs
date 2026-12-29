@@ -34,6 +34,10 @@ const hours = {
 // Tests and saved copies still use these.
 const kept =
   "moveEntry|startEntry|deleteEntry|collections|Collection|entries|getEntriesByType|agEntry|fromEntries";
+const manyInputs = {
+  selector: "ObjectPattern.params[properties.length>16], :function[params.length>7]",
+  message: "It takes more than 16 inputs. Group those that belong together, or split it.",
+};
 const names = {
   selector: [
     String.raw`Identifier[name=/entr(y|ies)|collection|accommodation/i]:not([name=/^(${kept})$/]):not(MemberExpression > .property):not(Property > .key)`,
@@ -139,6 +143,7 @@ export default defineConfig([
         hours,
         instants,
         names,
+        manyInputs,
       ],
     },
   },
@@ -153,7 +158,10 @@ export default defineConfig([
     ignores: ["lib/problems.ts"],
     rules: { "no-console": "error" },
   },
-  { files: ["lib/**"], rules: { "no-restricted-syntax": ["error", wording, hours, instants, names] } },
+  {
+    files: ["lib/**"],
+    rules: { "no-restricted-syntax": ["error", wording, hours, instants, names, manyInputs] },
+  },
   {
     // Only the app's own files: following imports into the test database's build overflows the parser.
     files: ["app/**", "components/**", "lib/**"],
@@ -163,6 +171,13 @@ export default defineConfig([
     files: ["**/*.{ts,tsx,js,mjs}"],
     ignores: ["tests/**"],
     rules: { "max-lines": ["error", 500] },
+  },
+  {
+    files: ["app/**", "components/**", "lib/**"],
+    rules: {
+      complexity: ["error", 40],
+      "max-lines-per-function": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
+    },
   },
   {
     files: ["lib/**"],

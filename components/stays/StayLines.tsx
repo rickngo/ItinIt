@@ -63,9 +63,8 @@ export type StayLinesProps = {
 const longDate = (day: string) => formatDate(day, { weekday: "short", month: "short", day: "numeric" });
 
 export function StayLines(props: StayLinesProps) {
-  const { trip, plan, placed, window, unsaved, disabled, save, act, openHotel } = props;
+  const { trip, plan, placed, window, unsaved, disabled, save } = props;
   const { stay } = plan;
-  const names = useItineraryNames();
   const options = stay.options;
   const several = options.length > 1;
   const one = several ? options.find((o) => o.activityId === props.hotel) : options[0]!;
@@ -86,18 +85,9 @@ export function StayLines(props: StayLinesProps) {
   const notes = [details?.values.activityNotes, whole && stay.notes, one?.notes]
     .map((text) => (text || "").trim())
     .filter(Boolean);
-  const chosen = stay.primaryActivityId === one?.activityId;
   return (
     <div className="detail-lines">
-      {several && one && (
-        <BackLine
-          label="Comparing"
-          icon={<Columns2 size={16} />}
-          title={options.length + " hotels"}
-          text={(!stay.primaryActivityId ? "Comparing" : "Chosen, with backups") + " · " + dateRange(stay)}
-          open={() => openHotel()}
-        />
-      )}
+      {several && one && <ComparedLine {...props} />}
       {details && <TypeLine details={details} window={window} disabled={disabled} />}
       {whole && (
         <DetailLine
@@ -120,17 +110,7 @@ export function StayLines(props: StayLinesProps) {
       )}
       {!several && <TimesLine {...props} form={form} />}
       {several && details && <PolicyLine details={details} window={window} disabled={disabled} />}
-      {whole && trip.travelers.length > 1 && (
-        <DetailLine
-          label="Staying"
-          icon={<Users size={16} />}
-          title={stay.travelerIds ? travelerNames(trip, stay.travelerIds, undefined, names) : "Everyone"}
-          text="Staying"
-          {...line("guests")}
-        >
-          {window.name === "guests" && <GuestsWindow {...form} placed={placed} />}
-        </DetailLine>
-      )}
+      {whole && trip.travelers.length > 1 && <GuestsLine {...props} form={form} />}
       <NotesLine text={notes.join("\n")} {...line("notes")}>
         {window.name === "notes" && (
           <StayNotesWindow {...form} details={details} hotel={one?.activityId} whole={whole} />
@@ -150,34 +130,77 @@ export function StayLines(props: StayLinesProps) {
             {window.name === "hotels" && <CompareWindow {...form} hotels={props.hotels} />}
           </DetailAction>
         )}
-        {several && one && (
-          <DetailAction
-            icon={chosen ? CircleDashed : CircleCheck}
-            words={chosen ? "Leave undecided" : "Choose this hotel"}
-            disabled={disabled}
-            onClick={() => act({ ...plan, stay: chooseHotel(stay, chosen ? undefined : one.activityId) })}
-          />
-        )}
+        {several && one && <ChooseHotel {...props} hotel={one.activityId} />}
         {props.children}
       </div>
       {several && one ? (
-        <RemoveChoice
-          words="Remove from comparison"
-          name={details!.values.title}
-          booking={stay.bookings.find((b) => b.activityId === one.activityId)}
-          disabled={disabled}
-          remove={() => {
-            const { activityId } = one;
-            act({
-              stay: dropHotel(stay, activityId),
-              added: plan.added.filter((hotel) => hotel.id !== activityId),
-            });
-          }}
-        />
+        <DropHotel {...props} hotel={one.activityId} name={details!.values.title} />
       ) : (
         props.remove && <RemoveLine words="Remove from itinerary" disabled={disabled} remove={props.remove} />
       )}
     </div>
+  );
+}
+
+function ComparedLine({ openHotel, plan: { stay } }: StayLinesProps) {
+  return (
+    <BackLine
+      label="Comparing"
+      icon={<Columns2 size={16} />}
+      title={stay.options.length + " hotels"}
+      text={(!stay.primaryActivityId ? "Comparing" : "Chosen, with backups") + " · " + dateRange(stay)}
+      open={() => openHotel()}
+    />
+  );
+}
+
+function GuestsLine({
+  disabled,
+  form,
+  placed,
+  plan: { stay },
+  trip,
+  window,
+}: StayLinesProps & { form: FormProps }) {
+  const names = useItineraryNames();
+  return (
+    <DetailLine
+      label="Staying"
+      icon={<Users size={16} />}
+      title={stay.travelerIds ? travelerNames(trip, stay.travelerIds, undefined, names) : "Everyone"}
+      text="Staying"
+      expanded={window.name === "guests"}
+      disabled={disabled}
+      onOpen={() => window.open("guests")}
+    >
+      {window.name === "guests" && <GuestsWindow {...form} placed={placed} />}
+    </DetailLine>
+  );
+}
+
+function ChooseHotel({ act, disabled, hotel, plan }: StayLinesProps & { hotel: string }) {
+  const chosen = plan.stay.primaryActivityId === hotel;
+  return (
+    <DetailAction
+      icon={chosen ? CircleDashed : CircleCheck}
+      words={chosen ? "Leave undecided" : "Choose this hotel"}
+      disabled={disabled}
+      onClick={() => act({ ...plan, stay: chooseHotel(plan.stay, chosen ? undefined : hotel) })}
+    />
+  );
+}
+
+function DropHotel({ act, disabled, hotel, name, plan }: StayLinesProps & { hotel: string; name: string }) {
+  return (
+    <RemoveChoice
+      words="Remove from comparison"
+      name={name}
+      booking={plan.stay.bookings.find((b) => b.activityId === hotel)}
+      disabled={disabled}
+      remove={() =>
+        act({ stay: dropHotel(plan.stay, hotel), added: plan.added.filter((each) => each.id !== hotel) })
+      }
+    />
   );
 }
 
