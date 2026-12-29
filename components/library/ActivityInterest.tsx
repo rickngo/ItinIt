@@ -11,6 +11,8 @@ import { useListener } from "../ui/hooks/useListener";
 import { useTimer } from "../ui/hooks/useTimer";
 import { useTooltip } from "../ui/hooks/useTooltip";
 
+const nobody: ActivityInterest[] = [];
+
 type ListenForInterest = (listener: (activities: Scope, tripId?: string) => void) => () => void;
 
 export function useActivityInterest(tripId: string, viewer: string, listen: ListenForInterest) {
@@ -40,7 +42,7 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
         activities === "all" || previous?.scope !== scope
           ? []
           : previous.rows.filter((r) => !activities.has(r.activityId));
-      return { scope, rows: [...kept, ...fresh] };
+      return { scope, rows: kept.length + fresh.length ? [...kept, ...fresh] : nobody };
     });
   async function load(activities: Scope = "all") {
     wanted.current = joined(wanted.current, activities);
@@ -57,7 +59,7 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
       if (request !== generation.current) return;
       if ("error" in answer) {
         const { error } = answer;
-        setState((previous) => ({ scope, rows: previous?.scope === scope ? previous.rows : [], error }));
+        setState((previous) => ({ scope, rows: previous?.scope === scope ? previous.rows : nobody, error }));
         wanted.current = joined(wanted.current, asked);
         break;
       }
@@ -78,7 +80,7 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
   }, [scope, tripId, listen, drop]);
   useListener("window", ["focus", "online"], () => void load());
 
-  const rows = useMemo(() => (state?.scope === scope ? state.rows : []), [state, scope]);
+  const rows = useMemo(() => (state?.scope === scope ? state.rows : nobody), [state, scope]);
   async function toggle(activityId: string) {
     if (writeLock.current || state?.scope !== scope) return;
     writeLock.current = true;
