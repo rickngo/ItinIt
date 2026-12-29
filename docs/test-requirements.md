@@ -29,6 +29,8 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 1.9 | A plan that breaks a rule is left out by its name, with what can still be read of it, and everything else stays. When the trip itself is wrong, no plan is blamed. | Rule |
 | 1.10 | A trip with a damaged plan can only be read until somebody removes that plan. Only the plans they saw are removed. | Page |
 | 1.11 | A trip that this browser or this version of the app is too old for is not called damaged. | Page |
+| 1.12 | The app and the database have the same rules. What one takes, the other can save and open. | Database |
+| 1.13 | The app that is live now works with the updated database, so a release can be undone. | The `live-app` check on GitHub |
 
 ## 2. Saving
 

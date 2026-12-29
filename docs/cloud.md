@@ -84,7 +84,7 @@ Production has its own Supabase project and Google client, as [decided](decision
 - The Google client is a second one in the same Google Cloud project, with the production origin and the live project’s callback address.
 - The two variables in Vercel are for **Production** only.
 
-Accounts and trips do not carry over from beta. For each release, back up the live database and apply the new migrations first, then release the app. Where the [list](#migrations) says to apply a migration once the app is live, apply it after. Repeat the checks on the live site. Every step needs [Rick’s approval](../AGENTS.md#release-workflow).
+Accounts and trips do not carry over from beta. [Releases](releases.md) says how both change, and how to undo it.
 
 ## Collaboration and database rules
 

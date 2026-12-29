@@ -11,6 +11,7 @@ ItinIt is a trip planner for groups: an agenda, saved activities, stays, transpo
 | Finding or moving code | [Code map](docs/code-map.md) |
 | Sharing, sign-in or accounts | [How sign-in and sharing work](docs/sharing.md) |
 | The database or a site’s settings | [Google sign-in and shared trips](docs/cloud.md) |
+| Releasing, or undoing a release | [Releases](docs/releases.md) |
 | Tests | [Test requirements](docs/test-requirements.md) |
 | Running and checking the app | [README](README.md) |
 | What to build next | [Backlog](docs/backlog.md) |
@@ -51,6 +52,7 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 
 - Try every change on the beta database first.
 - Never break existing trips. Write each migration so that trips already saved still open and keep their data.
+- Add first and remove in a later release, so that [a release can be undone](docs/releases.md).
 - When a rule about trips changes, change it in both the app and the database, and test a wrong trip against both.
 - Ask Rick before touching the live database, each time, and back it up before every change.
 

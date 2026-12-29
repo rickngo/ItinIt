@@ -1,0 +1,70 @@
+name: Database
+
+# Applies the migrations that a database doesn't have yet, then checks that it matches the files.
+# Live asks for approval first, through the settings of the "live" environment on GitHub.
+
+on:
+  push:
+    branches: [codex/beta]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Database to update
+        type: choice
+        options: [beta, live]
+      copy_saved:
+        description: A copy of the trips on live is saved
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency: database-${{ inputs.target || 'beta' }}
+
+env:
+  FILES: postgres://postgres:files@127.0.0.1:5432/postgres
+  SUPABASE: npx --yes supabase@3.8.0
+  DO_NOT_TRACK: 1
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.target || 'beta' }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: files
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    env:
+      TARGET: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Try every migration on an empty database
+        run: |
+          psql "$FILES" -v ON_ERROR_STOP=1 -qf tests/supabase.sql
+          $SUPABASE db push --db-url "$FILES" --yes
+      - name: Check that the database is set up here
+        id: target
+        run: |
+          if [ -n "$TARGET" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::DATABASE_URL isn’t set for this environment, so nothing was applied. See docs/releases.md."; fi
+      - name: Check that live has no trips, or that a copy is saved
+        if: steps.target.outputs.ready && inputs.target == 'live' && !inputs.copy_saved
+        run: |
+          trips=$(psql "$TARGET" -Atc "select exists(select from itinit_private.trips)")
+          if [ "$trips" != f ]; then echo "::error::Live has trips. Save a copy first."; exit 1; fi
+      - name: Apply the new migrations
+        if: steps.target.outputs.ready
+        run: $SUPABASE db push --db-url "$TARGET" --yes
+      - name: Compare the database with the files
+        if: steps.target.outputs.ready
+        run: |
+          fingerprint() { psql "$1" -v ON_ERROR_STOP=1 -Atf .github/scripts/database-fingerprint.sql; }
+          files=$(fingerprint "$FILES")
+          target=$(fingerprint "$TARGET")
+          if [ -z "$files" ] || [ "$files" != "$target" ]; then
+            echo "::error::The database differs from the migrations."; exit 1; fi
