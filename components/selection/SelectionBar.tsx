@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { CalendarArrowRight, Clock3, Copy, Pencil, SquareDashedMousePointer, Trash2 } from "lucide-react";
 import type { Selection, Task } from "./selection";
 
@@ -28,6 +27,14 @@ export const verbs = {
   edit: "Edit activities",
 };
 
+export const taskIcons = {
+  move: CalendarArrowRight,
+  shift: Clock3,
+  duplicate: Copy,
+  remove: Trash2,
+  edit: Pencil,
+};
+
 export function SelectionBar({
   selection,
   order,
@@ -39,7 +46,8 @@ export function SelectionBar({
 }) {
   if (!selection.active) return null;
   const count = selection.ids.length;
-  function action(task: Task, icon: ReactNode) {
+  function action(task: Task) {
+    const Icon = taskIcons[task];
     return (
       <button
         className="activity-link"
@@ -48,7 +56,7 @@ export function SelectionBar({
         disabled={disabled || !count}
         onClick={() => selection.open(task)}
       >
-        {icon}
+        <Icon size={16} />
         <span>{verbs[task]}</span>
       </button>
     );
@@ -65,13 +73,13 @@ export function SelectionBar({
         Clear
       </button>
       {order ? (
-        action("edit", <Pencil size={16} />)
+        action("edit")
       ) : (
         <>
-          {action("move", <CalendarArrowRight size={16} />)}
-          {action("shift", <Clock3 size={16} />)}
-          {action("duplicate", <Copy size={16} />)}
-          {action("remove", <Trash2 size={16} />)}
+          {action("move")}
+          {action("shift")}
+          {action("duplicate")}
+          {action("remove")}
         </>
       )}
       <button className="activity-link" onClick={selection.cancel}>

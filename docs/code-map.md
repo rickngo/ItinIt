@@ -56,6 +56,7 @@ The three largest folders are grouped:
 | planner/panels | The side panels. `DraftPanel` is for something new, and `ItemPanel` for something saved |
 | planner/drafts | Unfinished forms that wait to be resumed |
 | planner/dialogs | The questions and windows in front of the page |
+| planner/removals | The question before a plan is removed, from its panel or its menu |
 | planner/saving | Sending edits, showing friends' changes, and Undo |
 | planner/header | The trip's header, its messages and the traveler's pill |
 | planner/layout | Tabs, sidebar, widths and theme |
@@ -63,6 +64,7 @@ The three largest folders are grouped:
 | agenda/cards | The cards of visits and parent activities |
 | agenda/controls | The toolbar, the date in view and View settings |
 | agenda/dragging | Moving and resizing by mouse, finger and keyboard |
+| agenda/menu | The right-click menu of plans and free time |
 | agenda/motion | Showing which plans moved or changed |
 | agenda/scrolling | Which day and hour are in view |
 | agenda/separatePlans | Separate plans on the calendar |

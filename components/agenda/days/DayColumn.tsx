@@ -1,7 +1,7 @@
 "use client";
 
 import { clockLabel } from "@/lib/model";
-import { type CSSProperties, Fragment, memo, type PointerEvent, useState } from "react";
+import { type CSSProperties, Fragment, memo, type MouseEvent, type PointerEvent, useState } from "react";
 import { AddWay } from "./AddWay";
 import { DayGap } from "./DayGap";
 import { ZoneLine } from "./ZoneLine";
@@ -36,6 +36,7 @@ export const DayColumn = memo(function DayColumn({
   const {
     allowDrop,
     canAdd,
+    onMenu,
     notePress,
     pressClosesStops,
     endPress,
@@ -97,6 +98,10 @@ export const DayColumn = memo(function DayColumn({
       : undefined;
   const reading = readOnlyPlan(agenda);
   const withoutCard = zones.filter((line) => line.day === day && !line.leg);
+  const onFreeTime = ({ target, currentTarget }: MouseEvent) =>
+    target === currentTarget && day >= trip.startDate && day <= trip.endDate;
+  const pressedMinute = ({ clientY, currentTarget }: MouseEvent) =>
+    list ? planningStart : timeAtY(currentTarget, clientY);
   function below(span: Positioned) {
     const { top, height } = placement(span, from * 60, cardMinimum(span));
     return Number(top) + Number(height) + 2;
@@ -176,9 +181,11 @@ export const DayColumn = memo(function DayColumn({
           endPress();
           return;
         }
-        if (canAdd && day >= trip.startDate && day <= trip.endDate && event.target === event.currentTarget)
-          addAt(list ? planningStart : timeAtY(event.currentTarget, event.clientY));
+        if (canAdd && onFreeTime(event)) addAt(pressedMinute(event));
       }}
+      onContextMenu={(event) =>
+        onFreeTime(event) && onMenu(event, { kind: "freeTime", day, minute: pressedMinute(event) })
+      }
     >
       {!list &&
         periods.map((w) => (

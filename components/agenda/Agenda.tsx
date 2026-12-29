@@ -52,6 +52,7 @@ export default function Agenda({
   settings = initialSettings,
   cards = defaultCards,
   saving,
+  unsavedDetails,
   ownEdit,
   selection,
   focusDay,
@@ -61,7 +62,17 @@ export default function Agenda({
   onVisibleDay,
   ...props
 }: AgendaProps) {
-  const view = { saving, ownEdit, selection, focusDay, editingDay, panelOpen, reveal, onVisibleDay };
+  const view = {
+    saving,
+    unsavedDetails,
+    ownEdit,
+    selection,
+    focusDay,
+    editingDay,
+    panelOpen,
+    reveal,
+    onVisibleDay,
+  };
   const options = {
     ...props,
     ...useSteady(handlersIn(props)),

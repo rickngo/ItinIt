@@ -4,10 +4,12 @@ import {
   type Route,
   type Transport,
   libraryItem,
+  timeOverlaps,
   type Trip,
 } from "@/lib/model";
 import type { Selection } from "../../selection/selection";
 import { placeLeg, savedLegs } from "../../transport/transportDraft";
+import type { PlanMode } from "../../travelers/separatePlansDraft";
 import { blankItem } from "../../ui/items";
 import type { Overlay } from "../dialogs/overlay";
 import type { PlannerTab } from "../usePage";
@@ -117,6 +119,15 @@ export function panelOpeners({
     const clicked = day ? { day, itemDate: item.date } : undefined;
     panels.switchTo({ kind: item.kind === "stay" ? "stay" : "placed", id, clicked });
   };
+  const planSeparately = (id: string, mode: PlanMode = "new") => {
+    const time = trip.visits.find((visit) => visit.id === id)?.time;
+    const period = time && trip.separatePlans.find((plans) => timeOverlaps(plans.time, time));
+    show({ kind: "separatePlans", base: trip, fromVisit: id, mode, separatePlansId: period?.id });
+  };
+  const addOptions = (id: string) => {
+    ready();
+    panels.switchTo({ kind: "placed", id, open: "options" });
+  };
   const adjust = (visit: ItemDraft) => {
     if (items.some((item) => item.id === visit.id))
       panels.switchTo({ kind: "placed", id: visit.id, open: "when", unsaved: visit });
@@ -131,6 +142,8 @@ export function panelOpeners({
     openTransport,
     addTransport,
     edit,
+    planSeparately,
+    addOptions,
     adjust,
     addPlaceToStay,
   };

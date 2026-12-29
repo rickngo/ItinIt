@@ -24,6 +24,15 @@ export type Positioned<T extends MinuteSpan = Span> = T & {
   indent?: number;
   raisedShare?: number;
 };
+export function duringResize(
+  { item, start, end }: Span,
+  preview: (Partial<MinuteSpan> & { id: string }) | null,
+): MinuteSpan {
+  return preview?.id === item.id
+    ? { start: preview.start ?? start, end: preview.end ?? end }
+    : { start, end };
+}
+
 export type RegionLayout = {
   visits: Positioned<Span>[];
   height: number;

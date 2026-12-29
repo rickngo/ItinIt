@@ -12,6 +12,7 @@ export type AgendaView = {
   ownEdit?: OwnEdit;
   selection?: Selection;
   saving?: boolean;
+  unsavedDetails?: boolean;
   focusDay?: string;
   editingDay?: string;
   panelOpen?: boolean;
@@ -45,6 +46,10 @@ export type AgendaProps = AgendaView & {
   onMove?: (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => void;
   onResize?: (id: string, endTime: string) => void;
   onResizeStart?: (id: string, startTime: string) => void;
+  onPlanSeparately?: (id: string) => void;
+  onAddOptions?: (id: string) => void;
+  onKeepQuick?: (id: string) => void;
+  onRemove?: (id: string) => void;
   onOpenDay?: (day: string) => void;
   onResizeSeparatePlans?: (id: string, time: string, edge: "start" | "end") => void;
   onMoveSeparatePlans?: (id: string, day: string, time: string) => void;

@@ -12,7 +12,7 @@ import { ParentHeader } from "./ParentHeader";
 import { PossibleStops } from "../days/PossibleStops";
 import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
-import type { Positioned, RegionLayout, Span } from "../agendaLayout";
+import { duringResize, type Positioned, type RegionLayout, type Span } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { usePeek } from "./usePeek";
 
@@ -49,6 +49,7 @@ export function ParentCard({
     items,
     list,
     onEdit,
+    onMenu,
     openRegion,
     placement,
     preview,
@@ -59,9 +60,7 @@ export function ParentCard({
     pick,
   } = agenda;
   const { item } = span;
-  const resizing = preview?.id === item.id ? preview : undefined;
-  const start = resizing?.start ?? span.start;
-  const end = resizing?.end ?? span.end;
+  const { start, end } = duringResize(span, preview);
   const day = item.date;
   const { title } = item;
   const suggestions = items.filter(
@@ -152,6 +151,7 @@ export function ParentCard({
       style={list ? undefined : style}
       onClick={canEdit && !list ? (event) => event.target === event.currentTarget && press(event) : undefined}
       {...(list ? dragProps(item) : peek.card)}
+      onContextMenu={(event) => onMenu(event, { kind: "item", id: item.id })}
       onDragOver={(event) => allowDrop(event, dropInRegion(event))}
       onDrop={(event) => drop(event, dropInRegion(event))}
     >

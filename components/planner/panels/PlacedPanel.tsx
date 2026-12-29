@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { type ItemDraft, itemTitle, type PlacedActivity, timeOverlaps, travelerNames } from "@/lib/model";
+import { type ItemDraft, itemTitle, type PlacedActivity } from "@/lib/model";
 import { canUnplan } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading } from "../../library/NameHeading";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
 import { lookOf } from "../../ui/items";
-import { RemoveDialog } from "../../ui/windows/RemoveDialog";
 import { InsideQuestion } from "../../visits/InsideQuestion";
 import { useParents } from "../../visits/useParents";
 import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
 import { ItemPanel } from "./ItemPanel";
+import { RemoveVisit } from "../removals/RemoveVisit";
 import type { Planner } from "../usePlanner";
 import type { PlacedTarget } from "./useVisitPanels";
 
@@ -35,10 +35,10 @@ export function PlacedPanel({
   target: PlacedTarget;
   placed: PlacedActivity;
 }) {
-  const { colors, labels, travelerId, trip } = view;
-  const { edit, show } = openers;
+  const { colors, travelerId, trip } = view;
+  const { edit, planSeparately } = openers;
   const { busy } = saves;
-  const { changeVisit, keepQuick, removeVisit } = changes;
+  const { changeVisit, keepQuick } = changes;
   const { report } = notices;
   const { edits } = library;
   const { renderInterest } = interest;
@@ -110,25 +110,13 @@ export function PlacedPanel({
             />
           )}
           {removing && (
-            <RemoveDialog
-              name={itemTitle(placed)}
-              verb={quick ? "Delete" : "Remove"}
-              busy={busy}
+            <RemoveVisit
+              view={view}
+              saves={saves}
+              changes={changes}
+              placed={placed}
               close={() => setRemoving(false)}
-              remove={async () => {
-                setRemoving(false);
-                await removeVisit(placed);
-              }}
-            >
-              {placed.kind === "visit" && placed.unusualAttendance && (
-                <p>
-                  Removes the linked visit for {travelerNames(trip, placed.attendeeIds, undefined, labels)}.
-                </p>
-              )}
-              {inside.length > 0 && <p>The activities inside stay on the calendar.</p>}
-              {quick && <p>It isn’t saved anywhere else.</p>}
-              {placed.booked && <p>Your booking won’t be canceled.</p>}
-            </RemoveDialog>
+            />
           )}
         </>
       }
@@ -158,18 +146,7 @@ export function PlacedPanel({
         changeHolds={changeHolds}
         renderInterest={renderInterest}
         openItem={edit}
-        separate={(mode) => {
-          const separatePlans = trip.separatePlans.find((s) =>
-            trip.visits.some((v) => v.id === id && timeOverlaps(s.time, v.time)),
-          );
-          show({
-            kind: "separatePlans",
-            base: trip,
-            fromVisit: id,
-            mode,
-            separatePlansId: separatePlans?.id,
-          });
-        }}
+        separate={(mode) => planSeparately(id, mode)}
         keepQuick={() => void keepQuick(placed)}
         remove={() => setRemoving(true)}
       />

@@ -8,6 +8,7 @@ export function readOnlyPlan(agenda: AgendaState): AgendaState {
     canMove: false,
     canResize: false,
     showAdd: false,
+    onMenu: () => {},
     dragProps: () => ({ draggable: false, onDragStart: () => {}, onDragEnd: () => {} }),
   };
 }

@@ -9,7 +9,7 @@ import { CardContent, CardMarks, durationLabel } from "./AgendaCard";
 import { CardTitle } from "./CardTitle";
 import { visitInitials } from "./Initials";
 import { ResizeHandle } from "./ResizeHandle";
-import type { Positioned, Span } from "../agendaLayout";
+import { duringResize, type Positioned, type Span } from "../agendaLayout";
 import { itemColor } from "./itemColor";
 import type { AgendaState } from "../useAgenda";
 import { visitDetails, type VisitDetails } from "./visitDetails";
@@ -86,12 +86,21 @@ export function VisitCard({
   baseline: number;
   container?: "region";
 }) {
-  const { canResize, cardMinimum, cards, dragProps, dropTarget, held, lifted, list, placement, preview } =
-    agenda;
+  const {
+    canResize,
+    cardMinimum,
+    cards,
+    dragProps,
+    dropTarget,
+    held,
+    lifted,
+    list,
+    onMenu,
+    placement,
+    preview,
+  } = agenda;
   const { item } = span;
-  const resizing = preview?.id === item.id ? preview : undefined;
-  const start = resizing?.start ?? span.start;
-  const end = resizing?.end ?? span.end;
+  const { start, end } = duringResize(span, preview);
   const shown = { ...span, start, end };
   const details = visitDetails(agenda, shown);
   const { title, time, location, decision, bookingLabel, mismatch, people, participants, leg, label } =
@@ -133,6 +142,7 @@ export function VisitCard({
       style={{ ...(list ? {} : cardStyle), ...itemColor(agenda, item) }}
       data-held={held === item.id}
       data-lifted={lifted === item.id}
+      onContextMenu={(event) => onMenu(event, { kind: "item", id: item.id })}
       data-moving={!!container && !list && dropTarget?.sourceId === item.id}
       {...(!leg || span.legSegment === "first" || span.legSegment === "only" ? dragProps(item) : {})}
     >

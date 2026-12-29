@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { type Transport, periodLabel, transportLeg, type Trip } from "@/lib/model";
+import { type Transport, transportLeg, type Trip } from "@/lib/model";
 import { saveTransport } from "@/lib/planning";
 import { NameHeading } from "../../library/NameHeading";
 import { inspectLegs } from "../../transport/inspectLegs";
 import { TransportLines } from "../../transport/TransportLines";
 import { transportName, type LegDraft, savedLegs } from "../../transport/transportDraft";
-import { nightChanges } from "../../transport/nightChanges";
 import { transportOf, type TransportWindowName } from "../../transport/useLegDraft";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
-import { RemoveDialog } from "../../ui/windows/RemoveDialog";
 import { ItemPanel } from "./ItemPanel";
+import { RemoveTransport } from "../removals/RemoveTransport";
 import type { Planner } from "../usePlanner";
 import type { TransportTarget } from "./useVisitPanels";
 
@@ -60,7 +59,6 @@ export function TransportPanel({
     });
   };
   const left = removing?.legId ? legs.filter((l) => l.id !== removing.legId) : [];
-  const asked = removing && transport.legs.filter((l) => !left.some((leg) => leg.id === l.id));
   return (
     <ItemPanel
       panels={panels}
@@ -80,13 +78,15 @@ export function TransportPanel({
       beside={
         <>
           {" "}
-          {removing && asked && (
-            <RemoveDialog
+          {removing && (
+            <RemoveTransport
+              view={view}
+              saves={saves}
+              transport={transport}
               name={name}
-              busy={busy}
+              left={left}
               close={() => setRemoving(undefined)}
               remove={async () => {
-                setRemoving(undefined);
                 if (left.length) {
                   openLeg(undefined);
                   return save(left, trip).catch((e: unknown) => report("remove " + name, e));
@@ -94,24 +94,7 @@ export function TransportPanel({
                 if (tab === "transport") panelFocus.focusNext({ transport: undefined });
                 await removeTransport(transport);
               }}
-            >
-              {nightChanges(trip, transport, plansOf(trip, left)).map((text) => (
-                <p key={text}>{text}</p>
-              ))}
-              {asked.map((link) => {
-                const { booking, label, ticket } = transportLeg(trip, link);
-                return (
-                  booking && (
-                    <strong key={link.id}>
-                      {[label, booking.reference, ticket && periodLabel(ticket, true)]
-                        .filter(Boolean)
-                        .join(" · ")}{" "}
-                      · Your booking won’t be canceled.
-                    </strong>
-                  )
-                );
-              })}
-            </RemoveDialog>
+            />
           )}
         </>
       }

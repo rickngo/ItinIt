@@ -1,0 +1,37 @@
+"use client";
+
+import type { Planner } from "../usePlanner";
+import { RemoveStay } from "./RemoveStay";
+import { RemoveTransport } from "./RemoveTransport";
+import { RemoveVisit } from "./RemoveVisit";
+
+/** Asks before something is removed from the calendar itself, with the same question as its panel. */
+export function RemoveItem({
+  view,
+  saves,
+  changes,
+  library,
+  id,
+  close,
+}: Pick<Planner, "view" | "saves" | "changes" | "library"> & { id: string; close: () => void }) {
+  const { items, trip } = view;
+  const transport = trip.transport.find((t) => t.legs.some((leg) => leg.id === id));
+  if (transport)
+    return (
+      <RemoveTransport
+        view={view}
+        saves={saves}
+        transport={transport}
+        close={close}
+        remove={() => changes.removeTransport(transport)}
+      />
+    );
+  const item = items.find((row) => row.id === id);
+  if (!item) return null;
+  const shared = { view, saves, changes, close };
+  return item.kind === "stay" ? (
+    <RemoveStay {...shared} library={library} item={item} />
+  ) : (
+    <RemoveVisit {...shared} placed={item} />
+  );
+}

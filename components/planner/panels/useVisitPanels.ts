@@ -87,6 +87,9 @@ export function useVisitPanels(tripId: string) {
         : next,
     );
   }
+  function closeItem(id: string) {
+    if (panel?.id === id) switchTo();
+  }
   function settled() {
     select((now) => (now && saving(now) ? { ...now, unsaved: undefined, base: undefined } : now));
   }
@@ -155,6 +158,7 @@ export function useVisitPanels(tripId: string) {
     drafts,
     sessions,
     switchTo,
+    closeItem,
     settled,
     draftOf,
     visit,

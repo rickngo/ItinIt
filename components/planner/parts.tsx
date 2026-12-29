@@ -26,6 +26,10 @@ export const OverlayDialog = later(async () => (await import("./dialogs/OverlayD
   problem: (problem, { dialogs }) => <DialogProblem close={() => dialogs.open(null)} {...problem} />,
 });
 
+export const RemoveItem = later(async () => (await import("./removals/RemoveItem")).RemoveItem, {
+  problem: (problem, { close }) => <DialogProblem close={close} {...problem} />,
+});
+
 export const OfflineTrip = later(async () => (await import("../trips/OfflineTrip")).OfflineTrip, {
   waiting: <Opening />,
   problem: ({ retry }) => <NotLoaded retry={retry} />,
@@ -33,7 +37,7 @@ export const OfflineTrip = later(async () => (await import("../trips/OfflineTrip
 
 /** Nothing that a traveler opens afterwards has to load first, with or without a connection. */
 export async function loadParts() {
-  const all = [SidePanels, PlannerAddWindow, PlannerDialogs, OverlayDialog, OfflineTrip];
+  const all = [SidePanels, PlannerAddWindow, PlannerDialogs, OverlayDialog, RemoveItem, OfflineTrip];
   await Promise.all(all.map((part) => part.preload()));
   await keepOfflineShell();
 }

@@ -82,6 +82,8 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.21 | Pasted bookings are added together, only after the review, and one Undo takes them back. Missing details, unknown time zones and what is already in the trip are marked. Connecting legs become one transport item. | Page |
 | 3.22 | Closing, going back or a failed save keeps what was pasted and the form behind it. | Page |
 | 3.23 | The paste window’s main button stays in place, and closing it returns the focus to what opened it. | Browser |
+| 3.24 | The right-click menu offers what the panel does, for one plan or all that are selected. Removing asks first. It never opens by touch or on a view link. | Page |
+| 3.25 | The right-click menu opens at the pointer, stays on the screen, works by keyboard and gives the focus back. | Browser |
 
 ## 4. Drafts and panels
 

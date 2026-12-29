@@ -51,6 +51,7 @@ export function SeparatePlansCard({
     from,
     hourHeight,
     onEditSeparatePlans,
+    onMenu,
     onPublicGroup,
     onResizeSeparatePlans,
     opened,
@@ -112,6 +113,7 @@ export function SeparatePlansCard({
       ref={card}
       className="ag-separate-plans"
       data-ag-entry={separatePlans.id}
+      onContextMenu={(event) => onMenu(event, { kind: "separatePlans", id: separatePlans.id })}
       data-minute={start}
       data-side={side}
       data-aimed={aimed}

@@ -2,7 +2,6 @@
 
 import { quickItem } from "../../visits/quickItems";
 import { useState } from "react";
-import { dateRange } from "@/lib/stays";
 import { type StayItem, type Trip } from "@/lib/model";
 import { choosePlaceToStay, saveStay } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
@@ -12,8 +11,8 @@ import { StayComparison } from "../../stays/StayComparison";
 import { StayLines } from "../../stays/StayLines";
 import type { StayPlan, StayWindowName } from "../../stays/stayPlan";
 import { useOpenWindow } from "../../ui/windows/DetailLine";
-import { RemoveDialog } from "../../ui/windows/RemoveDialog";
 import { ItemPanel } from "./ItemPanel";
+import { RemoveStay } from "../removals/RemoveStay";
 import type { Planner } from "../usePlanner";
 import type { StayTarget } from "./useVisitPanels";
 
@@ -34,7 +33,7 @@ export function StayPanel({
   const { colors, travelerId, trip } = view;
   const { comparison } = panels;
   const { busy } = saves;
-  const { changeStay, removeVisit } = changes;
+  const { changeStay } = changes;
   const { report } = notices;
   const { edits } = library;
   const { id } = item;
@@ -111,25 +110,15 @@ export function StayPanel({
             />
           )}
           {removing && (
-            <RemoveDialog
-              name={!stay.primaryActivityId ? "stay" : name}
-              busy={busy}
+            <RemoveStay
+              view={view}
+              saves={saves}
+              changes={changes}
+              library={library}
+              item={item}
+              about={about}
               close={() => setRemoving(false)}
-              remove={async () => {
-                setRemoving(false);
-                await removeVisit(item);
-              }}
-            >
-              <p>{dateRange(stay)}</p>
-              {stay.bookings.map((booking) => (
-                <strong key={booking.activityId}>
-                  {[detailsOf(booking.activityId).values.title, booking.reference]
-                    .filter(Boolean)
-                    .join(" · ")}{" "}
-                  · Your booking won’t be canceled.
-                </strong>
-              ))}
-            </RemoveDialog>
+            />
           )}
         </>
       }
