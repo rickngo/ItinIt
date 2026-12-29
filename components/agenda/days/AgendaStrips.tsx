@@ -5,7 +5,7 @@ import { ClockFading } from "lucide-react";
 import type { IdeaItem } from "@/lib/model";
 import { CompactItem } from "../cards/CompactItem";
 import type { AgendaState, CalendarState } from "../useAgenda";
-import { HiddenCount, RowLabel } from "./FoldingRow";
+import { ShowMore, RowLabel } from "./FoldingRow";
 
 type CellProps = { agenda: AgendaState; day: string };
 
@@ -27,7 +27,7 @@ export const AnytimeCell = memo(function AnytimeCell({ agenda, day, open }: Cell
       {ideas.slice(0, open ? undefined : 1).map((idea) => (
         <CompactItem key={idea.id} agenda={agenda} item={idea} />
       ))}
-      {!open && <HiddenCount count={ideas.length - 1} day={day} onFold={onAnytime} />}
+      {!open && <ShowMore count={ideas.length - 1} day={day} onFold={onAnytime} />}
     </div>
   );
 });

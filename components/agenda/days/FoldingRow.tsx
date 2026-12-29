@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import type { LucideIcon } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import { formatDate } from "@/lib/model";
 
 type LabelProps = { icon: LucideIcon; name: string; open: boolean; onFold?: () => void };
@@ -18,17 +18,17 @@ export function RowLabel({ icon, name, open, onFold }: LabelProps) {
   );
 }
 
-export function HiddenCount({ count, day, onFold }: { count: number; day: string; onFold?: () => void }) {
+export function ShowMore({ count, day, onFold }: { count: number; day: string; onFold?: () => void }) {
   return (
     count > 0 && (
       <button
         type="button"
-        className="ag-count"
+        className="ag-more"
         aria-label={`Show ${count} more on ${formatDate(day)}`}
         data-hint="Show all"
         onClick={onFold}
       >
-        +{count}
+        <ChevronDown size={14} aria-hidden="true" />
       </button>
     )
   );

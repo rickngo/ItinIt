@@ -8,7 +8,7 @@ import { inParts } from "../../travelers/PeopleMarks";
 import { CompactItem } from "../cards/CompactItem";
 import { PeopleCount } from "../cards/PeopleCount";
 import type { AgendaState, CalendarState } from "../useAgenda";
-import { HiddenCount, RowLabel } from "./FoldingRow";
+import { ShowMore, RowLabel } from "./FoldingRow";
 
 const withoutIcons = { "No stay yet": CircleDashed, "In transit": TrainFront, "No stay needed": Moon };
 
@@ -121,7 +121,7 @@ export const StayCell = memo(function StayCell({ agenda, day, open }: CellProps 
       ) : (
         <>
           {contents(tonightFirst.slice(0, 1))}
-          <HiddenCount count={tonightFirst.length - 1} day={day} onFold={onStays} />
+          <ShowMore count={tonightFirst.length - 1} day={day} onFold={onStays} />
         </>
       )}
     </div>

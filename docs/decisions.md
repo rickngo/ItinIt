@@ -26,7 +26,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **The menu's place depends only on the window's width,** so opening a panel never moves it or the calendar.
 - **A stay that isn’t for everyone shows how many people it is for,** and their names open over it. Circles there took the room of the stay’s name. With Everyone chosen, a line also says who has no stay yet.
 - **The Stay row is divided by day,** with check-in and checkout marked, however many stays there are. No bar across several days.
-- **The Stay row closes like the Anytime row,** to one line a day, because it takes room from the hours. The line shows where you sleep that night, and a checkout is only counted.
+- **The Stay row closes like the Anytime row,** to one line a day, because it takes room from the hours. The line shows where you sleep that night, and an arrow on a day with more, such as a checkout. A “+1” there looked like one more person beside the number of people.
 - **Free time stays quiet** until somebody points at it. On a touch screen the first tap shows the controls and the next one uses them, because otherwise they fill every gap.
 - **On a phone the whole trip opens first,** and today during the trip. Holding a plan lifts it, so that scrolling never moves or resizes anything by accident.
 - **Only a change you could miss is animated:** where a plan went, what Undo did and what a friend changed. Nothing bounces, and no animation makes anybody wait.
