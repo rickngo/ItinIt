@@ -92,6 +92,7 @@ type Answers = {
   change_invite_link: string | null;
   invitation: InvitedTrip | null;
   join_trip: string;
+  send_feedback: void;
 };
 type Method = keyof Answers;
 
@@ -117,6 +118,7 @@ const methods: Record<Method, string[]> = {
   change_invite_link: ["id", "change"],
   invitation: ["token"],
   join_trip: ["token"],
+  send_feedback: ["report", "message", "trip", "section", "version", "browser", "screenshot"],
   read_link: ["token", "format"],
   activity_interests: ["id", "activities"],
   set_activity_interest: ["id", "activity_id", "interested", "alone"],
@@ -233,6 +235,22 @@ export async function database(before?: string) {
             and has_table_privilege(r.role,c.oid,'select,insert,update,delete')`,
       )
     ).rows;
+  const feedback = async () =>
+    (
+      await db.query<{
+        account_id: string;
+        sent_at: Date;
+        message: string;
+        trip_id: string | null;
+        section: string;
+        screenshot: string | null;
+        status: string;
+        comment: string | null;
+        changed_at: Date;
+      }>("select * from itinit_private.feedback order by sent_at")
+    ).rows;
+  const settleFeedback = (status: string, comment: string) =>
+    db.query("update itinit_private.feedback set status=$1,comment=$2", [status, comment]);
   const listeners = new Map<WebSocket, Set<string>>();
   async function deliver() {
     for (const { topic, event, payload } of await signals())
@@ -310,6 +328,8 @@ export async function database(before?: string) {
     canListen,
     functions,
     openTables,
+    feedback,
+    settleFeedback,
     steps: migrations.slice(start).map((file) => ({ file, apply: () => migrate(db, [file]) })),
     listen: (on = port) =>
       new Promise<void>((resolve, reject) => server.once("error", reject).listen(on, "127.0.0.1", resolve)),

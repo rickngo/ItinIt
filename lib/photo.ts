@@ -1,3 +1,5 @@
+import { jpegWithin } from "./jpeg";
+
 const photoPixels = 192;
 /** The database refuses a longer one. */
 const maxLength = 60_000;
@@ -26,9 +28,7 @@ export async function squarePhoto(file: Blob): Promise<string> {
     photoPixels,
   );
   picture.close();
-  for (const quality of [0.88, 0.75, 0.5]) {
-    const photo = canvas.toDataURL("image/jpeg", quality);
-    if (photo.length <= maxLength) return photo;
-  }
+  const photo = jpegWithin(canvas, maxLength);
+  if (photo) return photo;
   throw new Error("That picture couldn’t be used. Try another one.");
 }

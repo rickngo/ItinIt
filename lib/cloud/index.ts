@@ -46,4 +46,5 @@ export {
   readInvitation,
   removeEditor,
 } from "./sharing";
+export { type Feedback, sendFeedback } from "./feedback";
 export { watchTrips } from "./signals";
