@@ -7,13 +7,18 @@ import {
   clockChanges,
   clockFields,
   isTimed,
+  type Leg,
+  modeOf,
   timeMinutes,
+  transportFor,
   travelClock,
   tripDays,
 } from "@/lib/model";
 import type { Selection } from "../selection/selection";
+import { useAirportCities } from "../ui/hooks/useAirportCities";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { earlierPlans } from "./days/earlierPlans";
+import { dayNames, ridesOf } from "./days/dayNames";
 import { dayPlaces } from "./days/DayPlaces";
 import { suggestedTransport } from "./days/suggestedTransport";
 import { agendaScale, separatePlansSpans, calendarSpans, dayOfSpan } from "./agendaLayout";
@@ -61,6 +66,19 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
       endDate: [trip.endDate, ...shown].sort().at(-1)!,
     });
   }, [timed, clock, trip.startDate, trip.endDate]);
+  const legs = useMemo(
+    () => transportFor(trip, travelerId ?? follows).flatMap((ride) => ride.legs),
+    [trip, travelerId, follows],
+  );
+  const cities = useAirportCities(legs.some((leg) => modeOf(trip, leg).type === "Flight"));
+  const names = useMemo(() => {
+    const placeOf = (leg: Leg, end: "from" | "to") => {
+      const place = leg.route[end].trim();
+      return modeOf(trip, leg).type === "Flight" ? cities?.[place.toUpperCase()] : place.split(",")[0];
+    };
+    const rides = ridesOf(legs, dates, placeOf);
+    return dayNames({ days: dates, plans: places, items: own, rides, clock });
+  }, [trip, legs, cities, dates, places, own, clock]);
   const days = useMemo(() => dates.map(({ day }) => day), [dates]);
   const overnights = useMemo(
     () =>
@@ -144,6 +162,7 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
     timed,
     stays,
     places,
+    names,
     ways,
     dates,
     days,

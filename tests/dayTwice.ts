@@ -9,7 +9,7 @@ export const again = saturday + "@" + vancouver;
 
 type End = [date: string, time: string, zone: string];
 
-function flight(from: string, to: string, leaves: End, lands: End) {
+export function flight(from: string, to: string, leaves: End, lands: End) {
   return {
     id: from,
     mode: { name: "Flight", type: "Flight" as const },
@@ -23,7 +23,7 @@ function flight(from: string, to: string, leaves: End, lands: End) {
   };
 }
 
-function away(title: string, timeZone: string, endDate: string): Trip {
+export function away(title: string, timeZone: string, endDate: string): Trip {
   const trip = { ...lisbon(title, 4), startDate: "2027-03-03", endDate, timeZone };
   return { ...trip, travelers: [{ ...newRow(trip, "local-traveler"), name: "Alex" }] };
 }
