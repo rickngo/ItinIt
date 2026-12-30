@@ -13,6 +13,7 @@ test.each([
   ["Ichiran Ramen", "food Ramen"],
   ["Coffee shop", "food Café"],
   ["National museum", "activity Museum"],
+  ["Kimono experience", "activity Experience"],
   ["Ramen at the museum", "food Ramen"],
   ["CAFÉ", "food Café"],
   ["Kiyomizu-dera", "activity"],

@@ -14,6 +14,7 @@ const words: Record<"activity" | "food" | "stay", Record<string, string>> = {
     Shopping:
       "shopping shops mall outlet outlets boutique bookshop bookshops bookstore souvenirs flea-market christmas-market",
     Workshop: "workshop workshops cooking pottery ceramics calligraphy crafts tea-ceremony",
+    Experience: "experience experiences kimono",
     Entertainment:
       "concert show theater theatre musical opera ballet cinema movie karaoke arcade festival nightclub circus theme-park amusement-park",
     Wellness: "spa onsen sento sauna massage hammam bathhouse yoga hot-spring hot-springs",
