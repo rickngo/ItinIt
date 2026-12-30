@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { newId, newRow, validateTrip } from "../../lib/model";
+import { newId, newRow, ticketEndpoint, validateTrip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { timeZoneNames } from "../../lib/timeZones";
 import { database, row, rpc } from "../cloudFixture";
@@ -90,6 +90,26 @@ test("the database refuses a trip whose records don't fit together", async () =>
     await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
   }
   expect(await row(owner, trip.id)).toMatchObject({ revision, trip });
+});
+
+test("over the date line, a flight may leave the day after the trip when it lands within it", async () => {
+  const { trip, revision } = await saved();
+  const flying = (day: string, arrivalDay: string) => {
+    const time = {
+      start: ticketEndpoint(day, "00:30", "Asia/Shanghai"),
+      end: ticketEndpoint(arrivalDay, "21:25", "America/Vancouver"),
+    };
+    const legs = [{ id: newId(), type: "Flight", route: { from: "CAN", to: "YVR" }, time }];
+    return { ...trip, transport: [...trip.transport, { ...newRow(trip), legs }] };
+  };
+  for (const wrong of [flying("2027-04-11", "2027-04-11"), flying("2027-04-12", "2027-04-11")]) {
+    expect(() => validateTrip(wrong)).toThrow(/departure date within the trip/);
+    await expect(rpc(owner, "save_trip", wrong, revision)).rejects.toThrow("Transport outside the trip");
+  }
+  const home = flying("2027-04-11", "2027-04-10");
+  validateTrip(home);
+  await rpc(owner, "save_trip", home, revision);
+  expect((await row(owner, trip.id)).trip.transport).toHaveLength(trip.transport.length + 1);
 });
 
 test("the database refuses what the app would not open", async () => {

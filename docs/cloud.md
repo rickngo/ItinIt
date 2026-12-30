@@ -54,6 +54,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 37 | `202612290007_one_word_per_thing` | Renames tables, columns and values to the words in the [glossary](../GLOSSARY.md), and trip format 4. |
 | 38 | `202612290008_feedback` | Keeps [what people report](feedback.md) from the app, which can add to it but not read it. Apply it before the app that sends it |
 | 39 | `202612290009_only_todays_words` | Drops the translation to the words and trip format from before migration 37 |
+| 40 | `202612300001_land_before_leaving` | Lets a flight that lands within the trip leave the day after its last day, over the date line |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

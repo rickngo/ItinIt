@@ -1,5 +1,5 @@
 import { addDays, formatDate } from "./dates";
-import { modeOf, pendingArrival } from "./transport";
+import { leavesDuring, modeOf, pendingArrival } from "./transport";
 import { attendees } from "./people";
 import {
   type Collection,
@@ -174,7 +174,7 @@ function checkLegDays(t: Trip, j: Transport, leg: Transport["legs"][number]) {
   const { time, pending } = leg;
   const day = pending?.date ?? localEndpoint(time!.start).date;
   const arrival = pending?.arrivalDate ?? localEndpoint(time!.end).date;
-  if (!dayOk(day)) throw new RecordError(j, "Choose a departure date within the trip.");
+  if (!leavesDuring(t, day, arrival)) throw new RecordError(j, "Choose a departure date within the trip.");
   if (modeOf(t, leg).type === "Flight" && !dayOk(arrival))
     throw new RecordError(
       j,
