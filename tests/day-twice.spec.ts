@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { open, read, test } from "./app";
-import { again, dayFlightHome, nightFlightHome, saturday, vancouver } from "./dayTwice";
+import { saveTransport } from "../lib/planning";
+import { again, away, dayFlightHome, flight, nightFlightHome, saturday, vancouver } from "./dayTwice";
 
 test.use({ reducedMotion: "reduce" });
 const column = (page: Page, day: string) => page.locator(`[data-ag-day="${day}"]`);
@@ -47,4 +48,21 @@ test("a plan can be dragged to the same time on the second day, and back", async
     await expect(card(page, from, "Temple")).toHaveCount(0);
     expect((await read(page)).visits[0]!.time.start.zone).toBe(zone);
   }
+});
+
+test("a day in the air has no name, and still opens its plans in a narrow column", async ({ page }) => {
+  await page.setViewportSize({ width: 1162, height: 800 });
+  const [here, there] = ["America/Vancouver", "Asia/Shanghai"];
+  const trip = saveTransport(away("Guangzhou", there, "2027-03-08"), undefined, [
+    flight("YVR", "CAN", ["2027-03-04", "00:20", here], ["2027-03-05", "05:35", there]),
+  ]);
+  await open(page, trip);
+  const head = (day: string) => page.locator(`[data-ag-header="${day}"] .ag-place`).first();
+  await expect(head("2027-03-05")).toContainText("Guangzhou");
+  await expect(head("2027-03-06")).toContainText("Guangzhou");
+  const flying = head("2027-03-04");
+  await expect(flying).toHaveText("");
+  await expect(flying.locator("svg")).toBeVisible();
+  await flying.click();
+  await expect(page.locator(".day-places:popover-open")).toContainText("Flight");
 });

@@ -299,7 +299,7 @@ button + .day-places .day-areas {
     height: 26px;
     min-height: 0;
   }
-  .planner .ag-day-head .ag-place svg {
+  .planner .ag-day-head .ag-place > span:not(:empty) ~ svg {
     display: none;
   }
 }
