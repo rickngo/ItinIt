@@ -44,6 +44,7 @@ export const DayColumn = memo(function DayColumn({
   const {
     allowDrop,
     canAdd,
+    dayStart,
     onMenu,
     notePress,
     pressClosesStops,
@@ -56,7 +57,7 @@ export const DayColumn = memo(function DayColumn({
     hourHeight,
     lifted,
     list,
-    now,
+    nowPlace,
     opened,
     planningEnd,
     planningStart,
@@ -65,7 +66,6 @@ export const DayColumn = memo(function DayColumn({
     timeAtDrag,
     timeAtY,
     timed,
-    today,
     trip,
     zones,
     placement,
@@ -83,9 +83,14 @@ export const DayColumn = memo(function DayColumn({
           ((gap.end - gap.start) / 60) * hourHeight >= wayHeight && !periods.some((w) => during(gap, w)),
       );
   const rows = [...visible, ...gaps].sort((a, b) => a.start - b.start);
-  const current = today !== undefined && now?.day === day ? today : undefined;
+  const current =
+    nowPlace?.day === day && (list || nowPlace.minute >= dayStart) ? nowPlace.minute : undefined;
   const nowLine = current !== undefined && (
-    <div className="ag-now" role="time" style={list ? undefined : { top: (current / 60) * hourHeight }}>
+    <div
+      className="ag-now"
+      role="time"
+      style={list ? undefined : { top: ((current - dayStart) / 60) * hourHeight }}
+    >
       <span className={list ? undefined : "ag-sr"}>Now · {clockLabel(current)}</span>
     </div>
   );
@@ -93,7 +98,10 @@ export const DayColumn = memo(function DayColumn({
   const resizing =
     preview &&
     (timed.some((span) => span.item.id === preview.id && dayOfSpan(span) === day) ||
-      periods.some((span) => span.last && span.separatePlans.id === preview.id));
+      periods.some(
+        (span) =>
+          (preview.start === undefined ? span.last : span.first) && span.separatePlans.id === preview.id,
+      ));
   const proposed = resizing
     ? (preview.start ?? preview.end)
     : dropTarget?.day === day
@@ -106,7 +114,7 @@ export const DayColumn = memo(function DayColumn({
   const pressedMinute = ({ clientY, currentTarget }: MouseEvent) =>
     list ? Math.max(planningStart, from) : timeAtY(currentTarget, clientY);
   function below(span: Positioned) {
-    const { top, height } = placement(span, 0, cardMinimum(span));
+    const { top, height } = placement(span, dayStart, cardMinimum(span));
     return Number(top) + Number(height) + 2;
   }
   function draw(row: (typeof rows)[number]) {
@@ -190,9 +198,14 @@ export const DayColumn = memo(function DayColumn({
         onFreeTime(event) && onMenu(event, { kind: "freeTime", day, minute: pressedMinute(event) })
       }
     >
-      {!list && from > 0 && <div className="ag-away" style={{ top: 0, height: (from / 60) * hourHeight }} />}
+      {!list && from > dayStart && (
+        <div className="ag-away" style={{ top: 0, height: ((from - dayStart) / 60) * hourHeight }} />
+      )}
       {!list && until < Infinity && (
-        <div className="ag-away" style={{ top: (until / 60) * hourHeight, bottom: 0 }} />
+        <div
+          className="ag-away"
+          style={{ top: Math.max(0, ((until - dayStart) / 60) * hourHeight), bottom: 0 }}
+        />
       )}
       {!list &&
         periods.map((w) => (
@@ -209,7 +222,7 @@ export const DayColumn = memo(function DayColumn({
           className="ag-proposal"
           ref={proposal}
           data-conflict={feedback.conflict}
-          style={list ? undefined : { top: (proposed / 60) * hourHeight }}
+          style={list ? undefined : { top: ((proposed - dayStart) / 60) * hourHeight }}
         >
           <div className="ag-drop-line" />
           <div className="ag-feedback" role="status">
@@ -220,10 +233,15 @@ export const DayColumn = memo(function DayColumn({
       )}
       {!list &&
         withoutCard.map(({ name, minute }) => (
-          <ZoneLine key={name + minute} name={name} top={(minute / 60) * hourHeight} labeled />
+          <ZoneLine
+            key={name + minute}
+            name={name}
+            top={Math.max(0, ((minute - dayStart) / 60) * hourHeight)}
+            labeled
+          />
         ))}
       {(list || roomy) && (
-        <AddWay agenda={agenda} day={day} top={roomy && (roomy.start / 60) * hourHeight + 4} />
+        <AddWay agenda={agenda} day={day} top={roomy && ((roomy.start - dayStart) / 60) * hourHeight + 4} />
       )}
       {list ? listed() : rows.map(draw)}
       {!active && nowLine}
@@ -234,7 +252,7 @@ export const DayColumn = memo(function DayColumn({
             style={
               {
                 anchorName: addAnchor,
-                top: list ? undefined : (adding / 60) * hourHeight,
+                top: list ? undefined : ((adding - dayStart) / 60) * hourHeight,
               } as CSSProperties
             }
           />

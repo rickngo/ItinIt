@@ -5,7 +5,7 @@ import { isTimed } from "@/lib/model";
 import { ParentCard } from "../cards/ParentCard";
 import { planNames, SeparatePlansPeople } from "./SeparatePlansParts";
 import { VisitCard } from "../cards/VisitCard";
-import { during, isParent, isVisit, type SeparatePlansSpan, calendarSpans } from "../agendaLayout";
+import { daySpans, during, isParent, isVisit, type SeparatePlansSpan } from "../agendaLayout";
 import { readOnlyPlan } from "../readOnlyPlan";
 import type { AgendaState } from "../useAgenda";
 import { pathItems } from "./useSeparatePlans";
@@ -23,7 +23,7 @@ export function OtherPlans({
   initialsThatFit: number;
   children: ReactNode;
 }) {
-  const { dates, hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
+  const { cut, dates, dayStart, hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
   const { separatePlans, day } = span;
   const current = shownPath(separatePlans);
   const plans = useMemo(
@@ -31,13 +31,15 @@ export function OtherPlans({
       separatePlans.paths
         .filter((path) => path !== current)
         .map((path) => {
-          const spans = pathItems(trip, separatePlans, path, settings.follows, ownClock)
-            .filter(isTimed)
-            .flatMap((item) => calendarSpans(item, dates));
+          const spans = daySpans(
+            pathItems(trip, separatePlans, path, settings.follows, ownClock).filter(isTimed),
+            dates,
+            cut,
+          );
           const { visible, regions } = layoutDay(day, spans, []);
           return { path, regions, rows: visible.filter((row) => during(row, span)) };
         }),
-    [separatePlans, current, trip, settings.follows, ownClock, layoutDay, day, span, dates],
+    [separatePlans, current, trip, settings.follows, ownClock, layoutDay, day, span, dates, cut],
   );
   const reading = readOnlyPlan(agenda);
   return (
@@ -51,7 +53,7 @@ export function OtherPlans({
           </div>
           <div className="ag-separate-plans-plan">
             {!rows.length && <p className="shelf-caption">Nothing planned</p>}
-            <div style={{ top: -(topMinute / 60) * hourHeight }}>
+            <div style={{ top: -((topMinute - dayStart) / 60) * hourHeight }}>
               {rows.map((row) => {
                 const key = row.item.id + (row.legSegment ?? "");
                 if (isParent(row))

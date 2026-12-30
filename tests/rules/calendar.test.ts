@@ -1,7 +1,10 @@
 import { expect, test } from "vitest";
 import {
   agendaScale,
+  calendarSpans,
   dayGaps,
+  daySpans,
+  endsLeg,
   type Span,
   separatePlansSpans,
   transportSpans,
@@ -11,6 +14,7 @@ import { placementPreview } from "../../components/agenda/agendaPreview";
 import { withNewZone, zoneLines } from "../../components/agenda/zoneLines";
 import {
   agendaItems,
+  calendarDays,
   isTimed,
   makeRange,
   newRow,
@@ -23,6 +27,7 @@ import {
 } from "../../lib/model";
 import { saveTransport } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { again, nightFlightHome, saturday, vancouver } from "../dayTwice";
 import { lisbon, plan } from "../trips";
 
 const day = "2027-05-05";
@@ -187,4 +192,133 @@ test("only a plan that begins before the opening hour is earlier, and a night ri
     "06": [300, 380],
     "07": [20],
   });
+});
+
+test("with a 2 AM cutoff, overnight and early-morning legs sit under the evening before while Earlier keeps them on their own day", () => {
+  const [la, ny] = ["America/Los_Angeles", "America/New_York"];
+  const cut = 120;
+  const trip = flown([day, "22:00", la], ["2027-05-06", "06:30", la]);
+  const dates = calendarDays(travelClock(trip), trip);
+  const lines = zoneLines(travelClock(trip), dates, cut);
+  const overnight = daySpans(agendaItems(trip).filter(isTimed), dates, cut).map((span) =>
+    withNewZone(span, lines),
+  );
+  expect(overnight.map((s) => [s.day, s.start, s.end, s.legSegment, endsLeg(s)])).toEqual([
+    [day, 1320, 1560, "first", false],
+    ["2027-05-06", 120, 390, "last", true],
+  ]);
+
+  const lateZone = flown([day, "22:00", la], ["2027-05-06", "01:30", ny]);
+  const lateDates = calendarDays(travelClock(lateZone), lateZone);
+  const lateLines = zoneLines(travelClock(lateZone), lateDates, cut);
+  const [single] = daySpans(agendaItems(lateZone).filter(isTimed), lateDates, cut).map((span) =>
+    withNewZone(span, lateLines),
+  );
+  expect([single!.day, single!.start, single!.end, single!.legSegment, single!.newZone]).toEqual([
+    day,
+    1320,
+    1530,
+    "only",
+    "New York time",
+  ]);
+
+  const shortEarly = flown(["2027-05-06", "00:20", la], ["2027-05-06", "01:45", la]);
+  const shortItems = agendaItems(shortEarly).filter(isTimed);
+  const shortDates = calendarDays(travelClock(shortEarly), shortEarly);
+  expect(daySpans(shortItems, shortDates, cut).map((s) => [s.day, s.start, s.end, s.legSegment])).toEqual([
+    [day, 1460, 1545, "only"],
+  ]);
+  expect(
+    earlierPlans(daySpans(shortItems, shortDates, 0), 420)
+      .get("2027-05-06")
+      ?.map((p) => p.minute),
+  ).toEqual([20]);
+
+  const crossing = flown(["2027-05-06", "00:20", la], ["2027-05-06", "05:35", la]);
+  const crossingItems = agendaItems(crossing).filter(isTimed);
+  const crossingDates = calendarDays(travelClock(crossing), crossing);
+  expect(
+    daySpans(crossingItems, crossingDates, cut).map((s) => [s.day, s.start, s.end, s.legSegment]),
+  ).toEqual([
+    [day, 1460, 1560, "first"],
+    ["2027-05-06", 120, 335, "last"],
+  ]);
+  expect(
+    earlierPlans(daySpans(crossingItems, crossingDates, 0), 420)
+      .get("2027-05-06")
+      ?.map((p) => p.minute),
+  ).toEqual([20]);
+});
+
+test("after-midnight visits, parent activities, and Day 1 respect the 2 AM cutoff", () => {
+  let trip = plan(lisbon("Visits"), "Late town", "2027-05-06", "00:30", { endTime: "01:45", holds: true });
+  const parentId = trip.visits[0]!.id;
+  trip = plan(trip, "Night ramen", "2027-05-06", "00:45", { endTime: "01:30", parentId });
+  trip = plan(trip, "Day one flight prep", day, "00:20", { endTime: "01:00" });
+  const dates = calendarDays(travelClock(trip), trip);
+  const placed = daySpans(agendaItems(trip).filter(isTimed), dates, 120);
+  const byTitle = Object.fromEntries(placed.map((s) => [s.item.title, [s.day, s.start, s.end, s.shift]]));
+  expect(byTitle).toEqual({
+    "Late town": [day, 1470, 1545, 1440],
+    "Night ramen": [day, 1485, 1530, 1440],
+    "Day one flight prep": [day, 20, 60, undefined],
+  });
+});
+
+test("separate plans divide and shift cleanly at a 2 AM cutoff", () => {
+  const trip = lisbon("Plans");
+  const dates = calendarDays(travelClock(trip), trip);
+  const make = (date: string, from: string, to: string) => ({
+    ...newRow(trip),
+    title: "Apart",
+    time: makeRange(date, from, to, trip.timeZone),
+    paths: [],
+  });
+  const on = (period: ReturnType<typeof make>, date: string) =>
+    separatePlansSpans([period], date, 1560, dates, 120).map((s) => [s.start, s.end, s.first, s.last]);
+  const overnight = make(day, "20:00", "34:00");
+  expect([on(overnight, day), on(overnight, "2027-05-06")]).toEqual([
+    [[1200, 1560, true, false]],
+    [[120, 600, false, true]],
+  ]);
+  const endingLate = make(day, "20:00", "25:30");
+  expect([on(endingLate, day), on(endingLate, "2027-05-06")]).toEqual([[[1200, 1530, true, true]], []]);
+  const earlyShort = make("2027-05-06", "00:30", "01:30");
+  expect([on(earlyShort, day), on(earlyShort, "2027-05-06")]).toEqual([[[1470, 1530, true, true]], []]);
+  const earlyLong = make("2027-05-06", "00:30", "05:00");
+  expect([on(earlyLong, day), on(earlyLong, "2027-05-06")]).toEqual([
+    [[1470, 1560, true, false]],
+    [[120, 300, false, true]],
+  ]);
+});
+
+test("after-midnight plans after a date-line landing shift to the landing day, never across the date line", () => {
+  const trip = plan(nightFlightHome(), "Late unpack", "2027-03-07", "00:30", { endTime: "01:15" });
+  const dates = calendarDays(travelClock(trip), trip);
+  const unpack = agendaItems(trip)
+    .filter(isTimed)
+    .find((item) => item.title === "Late unpack")!;
+  const [placed] = calendarSpans(unpack, dates, 120);
+  expect([placed!.day, placed!.start, placed!.end, placed!.shift]).toEqual([again, 1470, 1515, 1440]);
+  const can = agendaItems(trip)
+    .filter(isTimed)
+    .find((item) => item.route?.from === "CAN")!;
+  expect(calendarSpans(can, dates, 120).map((s) => [s.day, s.start, s.end])).toEqual([
+    [saturday, 1470, 1530],
+    [again, 1225, 1285],
+  ]);
+  const back = plan(trip, "After landing", "2027-03-07", "00:15", {
+    endTime: "00:45",
+    agendaZone: vancouver,
+  });
+  const backItem = agendaItems(back)
+    .filter(isTimed)
+    .find((item) => item.title === "After landing")!;
+  expect(calendarSpans(backItem, dates, 120)[0]!.day).toBe(again);
+  const onlyFirst = earlierPlans(
+    [{ item: { date: "2027-05-06" }, start: 20, end: 80 } as Span],
+    420,
+    new Set([day]),
+  );
+  expect(onlyFirst.size).toBe(0);
 });

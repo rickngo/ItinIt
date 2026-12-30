@@ -21,6 +21,10 @@ export type Span = MinuteSpan & {
   item: VisitItem;
   /** Only when it isn’t the item’s date. */
   day?: string;
+  /** Minutes added when a plan is drawn on the evening before. */
+  shift?: number;
+  /** Whether this card is where a transport leg arrives. */
+  arrives?: boolean;
   /** The card of a landing ends at the landing, however tall the card has to be. */
   endsFixed?: boolean;
   endpoint?: "departure" | "arrival";
@@ -52,36 +56,60 @@ export type SeparatePlansSpan = MinuteSpan & {
   separatePlans: SeparatePlans;
   day: string;
   offset: number;
+  first: boolean;
   last: boolean;
   minimumEnd: number;
 };
+
+/** The immediately preceding contiguous day, without crossing Day 1 or a date-line flight. */
+export function eveningBefore(days: CalendarDay[], day: string): string | undefined {
+  const index = days.findIndex((shown) => shown.day === day);
+  if (index <= 0) return;
+  const previous = days[index - 1]!;
+  const current = days[index]!;
+  if (
+    previous.date !== addDays(current.date, -1) ||
+    previous.until !== undefined ||
+    current.from !== undefined
+  )
+    return;
+  return previous.day;
+}
 
 export function separatePlansSpans(
   separatePlans: SeparatePlans[],
   day: string,
   until: number,
   days: CalendarDay[] = [],
+  cut = 0,
 ) {
+  const dayEnd = 1440 + cut;
   const { since = -Infinity, before = Infinity } = days.find((shown) => shown.day === day) ?? {};
   return separatePlans
     .flatMap((separatePlans): SeparatePlansSpan[] => {
       const { start: from, end: to } = separatePlans.time;
       if (Date.parse(from.instant) >= before || Date.parse(to.instant) <= since) return [];
       const clock = clockFields(separatePlans.time);
+      const found = dayAt(days, clock.date, from.instant);
+      const rawStart = timeMinutes(clock.time) + found.shift;
+      const nightShift = cut > 0 && rawStart < cut && eveningBefore(days, found.day) ? 1440 : 0;
       const offset = daysBetween(clock.date, dateOf(day)) * 1440;
       const start = timeMinutes(clock.time) - offset;
       const end = timeMinutes(clock.endTime) - offset;
-      const later = offset + dayAt(days, clock.date, from.instant).shift;
-      if (end <= 0 || (start >= 1440 && later !== 0) || later < 0) return [];
-      const last = end <= 1440;
+      const later = offset + found.shift + nightShift;
+      if (later < 0) return [];
+      const first = later === 0;
+      if (end <= (first ? 0 : cut) || (start >= dayEnd && !first)) return [];
+      const last = end <= dayEnd;
       return [
         {
           separatePlans,
           day,
           offset,
+          first,
           last,
-          start: Math.max(0, start),
-          end: last ? end : until,
+          start: first ? Math.max(0, start) : Math.max(cut, start),
+          end: last ? end : cut > 0 ? dayEnd : until,
           minimumEnd: Math.max(start + 1, 1),
         },
       ];
@@ -125,38 +153,44 @@ function bothEnds(item: VisitItem, departure: LocalTime, arrival: LocalTime): Sp
       start: Math.max(0, lands - 60),
       end: lands,
       endsFixed: true,
+      arrives: true,
       legSegment: "last",
       endpoint: "arrival",
     },
   ];
 }
 
-export function transportSpans(item: VisitItem): Span[] {
+function legSpans(item: VisitItem, cut = 0, shiftBefore = false): Span[] {
   if (!item.departure || !item.arrival) return [visitSpan(item)];
   const departure = localEndpoint(item.departure);
   const arrival = localEndpoint(item.arrival);
   if (arrivesEarlier(item.departure, item.arrival)) return bothEnds(item, departure, arrival);
-  const start = timeMinutes(departure.time);
-  const localEnd = daysBetween(departure.date, arrival.date) * 1440 + timeMinutes(arrival.time);
-  const backwards = localEnd <= start;
-  const end = backwards
-    ? start + Math.round((Date.parse(item.arrival.instant) - Date.parse(item.departure.instant)) / 60_000)
-    : localEnd;
+  const rawStart = timeMinutes(departure.time);
+  const rawLocalEnd = daysBetween(departure.date, arrival.date) * 1440 + timeMinutes(arrival.time);
+  const backwards = rawLocalEnd <= rawStart;
+  const rawEnd = backwards
+    ? rawStart + Math.round((Date.parse(item.arrival.instant) - Date.parse(item.departure.instant)) / 60_000)
+    : rawLocalEnd;
+  const baseDate = shiftBefore ? addDays(departure.date, -1) : departure.date;
+  const start = shiftBefore ? rawStart + 1440 : rawStart;
+  const end = shiftBefore ? rawEnd + 1440 : rawEnd;
+  const midnightMarker = cut === 0 && arrival.time === "00:00";
   const spans: Span[] = [];
-  for (let offset = 0; offset * 1440 < end; offset++) {
+  for (let offset = 0; offset * 1440 + (offset === 0 ? start : cut) < end; offset++) {
     const first = offset === 0;
-    const last = (offset + 1) * 1440 >= end;
-    const landsOnSegment = last && !backwards && arrival.time !== "00:00";
-    const date = addDays(departure.date, offset);
+    const last = (offset + 1) * 1440 + cut >= end;
+    const landsOnSegment = last && !backwards && !midnightMarker;
+    const date = addDays(baseDate, offset);
     spans.push({
       item: { ...item, date },
-      start: first ? start : 0,
-      end: Math.min(end - offset * 1440, 1440),
+      start: first ? start : cut,
+      end: Math.min(end - offset * 1440, 1440 + cut),
       legSegment: first ? (last ? "only" : "first") : last ? "last" : "middle",
       endpoint: item.landing ? (first ? "departure" : landsOnSegment ? "arrival" : undefined) : undefined,
+      ...(landsOnSegment ? { arrives: true } : {}),
     });
   }
-  if (backwards || arrival.time === "00:00") {
+  if (backwards || midnightMarker) {
     const minute = timeMinutes(arrival.time);
     spans.push({
       item: { ...item, date: arrival.date },
@@ -164,9 +198,14 @@ export function transportSpans(item: VisitItem): Span[] {
       end: minute,
       legSegment: "marker",
       endpoint: "arrival",
+      arrives: true,
     });
   }
   return spans;
+}
+
+export function transportSpans(item: VisitItem): Span[] {
+  return legSpans(item);
 }
 
 function momentOf({ item, legSegment }: Span) {
@@ -174,21 +213,71 @@ function momentOf({ item, legSegment }: Span) {
   return (legSegment === "first" || legSegment === "only" ? item.departure! : item.arrival!).instant;
 }
 
-/** Puts each card on the right one of two days with the same date. */
-export function calendarSpans(item: VisitItem, days: CalendarDay[]): Span[] {
-  return transportSpans(item).map((span) => {
+/** Puts each card on the right day, shifting after-midnight starts under the evening before. */
+export function calendarSpans(item: VisitItem, days: CalendarDay[], cut = 0, followParent = false): Span[] {
+  if (item.departure && item.arrival && !arrivesEarlier(item.departure, item.arrival)) {
+    const dep = localEndpoint(item.departure);
+    const depPlace = dayAt(days, dep.date, item.departure.instant);
+    const depStart = timeMinutes(dep.time) + depPlace.shift;
+    const prevDay = cut > 0 && depStart < cut ? eveningBefore(days, depPlace.day) : undefined;
+    return legSpans(item, cut, Boolean(prevDay)).map((span) => {
+      if (prevDay && (span.legSegment === "first" || span.legSegment === "only")) {
+        return { ...span, day: prevDay };
+      }
+      const { day, shift } = dayAt(days, span.item.date, momentOf(span));
+      if (span.legSegment === "marker" && cut > 0 && shift === 0 && span.start < cut) {
+        const markerPrev = eveningBefore(days, day);
+        if (markerPrev) return { ...span, day: markerPrev, start: span.start + 1440, end: span.end + 1440 };
+      }
+      return { ...span, day, start: span.start + shift, end: span.end + shift };
+    });
+  }
+  return legSpans(item, cut).map((span) => {
     const { day, shift } = dayAt(days, span.item.date, momentOf(span));
-    return { ...span, day, start: span.start + shift, end: span.end + shift };
+    const placed: Span = {
+      ...span,
+      day,
+      start: span.start + shift,
+      end: span.end + shift,
+      ...(shift ? { shift } : {}),
+    };
+    if (!span.legSegment && cut > 0 && (followParent || placed.start < cut)) {
+      const prev = eveningBefore(days, day);
+      if (prev)
+        return {
+          ...placed,
+          day: prev,
+          start: placed.start + 1440,
+          end: placed.end + 1440,
+          shift: (placed.shift ?? 0) + 1440,
+        };
+    }
+    return placed;
   });
 }
 
-export function endsLeg({ item, legSegment, end }: Span) {
+export function daySpans(items: VisitItem[], days: CalendarDay[], cut = 0): Span[] {
+  if (cut <= 0) return items.flatMap((item) => calendarSpans(item, days));
+  const shiftedParents = new Set<string>();
+  for (const item of items) {
+    if (!item.holds) continue;
+    const [first] = calendarSpans(item, days, cut);
+    if (first && (first.shift ?? 0) >= 1440) shiftedParents.add(item.id);
+  }
+  return items.flatMap((item) =>
+    calendarSpans(item, days, cut, Boolean(item.parentId && shiftedParents.has(item.parentId))),
+  );
+}
+
+export function endsLeg(span: Span) {
+  if (span.arrives !== undefined) return span.arrives;
+  const { item, legSegment, end } = span;
   if (!item.arrival || !legSegment) return false;
   const { date, time } = localEndpoint(item.arrival);
   return legSegment === "marker" || (date === item.date && timeMinutes(time) === end);
 }
 
-export function agendaScale(hourHeight: number) {
+export function agendaScale(hourHeight: number, dayStart = 0) {
   const minEvent = 19;
   function cardMinimum(span: Span) {
     if (span.endpoint) return span.newZone ? 70 : span.legSegment === "first" ? 58 : 49;
@@ -266,7 +355,7 @@ export function agendaScale(hourHeight: number) {
   function fitted(span: Span) {
     if (!span.endsFixed) return span;
     const least = ((cardMinimum(span) + 4) / hourHeight) * 60;
-    return { ...span, start: Math.max(0, Math.min(span.start, span.end - least)) };
+    return { ...span, start: Math.max(dayStart, Math.min(span.start, span.end - least)) };
   }
 
   function layoutDay(day: string, spans: Span[], windows: SeparatePlansSpan[]) {
