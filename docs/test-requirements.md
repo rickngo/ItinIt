@@ -147,6 +147,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 7.6b | On a night beside a stay, its place extends that stay, and a switch makes a separate one. A booked stay asks first. | Page |
 | 7.6c | With Everyone chosen, Stays shows who sleeps where and who has no stay, by night or by place, and remembers which. A stay or No stay needed from a gap is for those people only. | Rule, page |
 | 7.7 | Two reservations at one place stay separate, and cancellation deadlines are flagged seven days ahead. | Rule |
+| 7.8 | Saved places to stay keep a nightly price and cancellation policy before booking, show **Add price** / **Add policy** prompts when unscheduled, sort by price, pre-fill stays and comparisons independently, and edit cancellation separately from **Booking**. View links show neither. | Rule, database, page |
 
 ## 8. Travelers and separate plans
 

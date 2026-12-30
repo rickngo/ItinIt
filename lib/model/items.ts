@@ -69,6 +69,8 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
     title: a.name,
     policyIn: a.policyIn,
     policyOut: a.policyOut,
+    nightlyPrice: a.nightlyPrice,
+    cancellationPolicy: a.cancellationPolicy,
     category: a.kind,
     subcategory: a.subcategory,
     subRegion: a.subRegion,

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { ItemDraft, Trip } from "@/lib/model";
 import type { StayPlan, StayWindowName } from "../../stays/stayPlan";
-import type { AreaPart } from "../../library/areaPrompt";
+import type { PlaceFillTarget } from "../../library/areaPrompt";
 import type { LegDraft } from "../../transport/transportDraft";
 import type { TransportWindowName } from "../../transport/useLegDraft";
 import type { VisitWindowName } from "../../visits/VisitLines";
@@ -59,7 +59,7 @@ export type DetailsTarget = {
   kind: "details";
   id: string;
   visits: boolean;
-  focus?: "name" | "error" | AreaPart;
+  focus?: "name" | "error" | PlaceFillTarget;
   serial?: number;
 };
 type Panel = PlacedTarget | StayTarget | TransportTarget | DetailsTarget | { kind: "visit"; id: string };

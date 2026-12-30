@@ -14,6 +14,8 @@ import {
   travelClock,
   tripDays,
   zoneForClock,
+  type NightlyPrice,
+  type SavedActivity,
   type Stay,
   type StayOption,
   type Trip,
@@ -106,13 +108,38 @@ export function everyonesNights(trip: Trip) {
   });
 }
 
+export function formatCurrency(amount: number, currency: string) {
+  return new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+    currencyDisplay: "code",
+  }).format(amount);
+}
+
+export function formatNightly(price: NightlyPrice) {
+  return formatCurrency(price.amount, price.currency);
+}
+
+export function quoteFromPlace(
+  place: Pick<SavedActivity, "nightlyPrice"> | undefined,
+  dates: Dates,
+): StayOption["quote"] {
+  return place?.nightlyPrice ? { ...place.nightlyPrice, basis: "nightly", dates: datesOf(dates) } : undefined;
+}
+
+export function defaultCurrency(trip: Trip, stay?: Stay): string {
+  const fromStay = stay?.options.find((o) => o.quote)?.quote?.currency;
+  if (fromStay) return fromStay;
+  const fromStays = trip.stays.flatMap((s) => s.options).find((o) => o.quote)?.quote?.currency;
+  if (fromStays) return fromStays;
+  return trip.activities.find((a) => a.nightlyPrice)?.nightlyPrice?.currency ?? "";
+}
+
 export function quoteAmounts(quote: NonNullable<StayOption["quote"]>, dates: Dates) {
   const nights = nightCount(dates);
   const total = quote.basis === "total" ? quote.amount : nights * quote.amount;
-  const format = new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: quote.currency,
-    currencyDisplay: "code",
-  });
-  return { total: format.format(total), nightly: format.format(total / nights) };
+  return {
+    total: formatCurrency(total, quote.currency),
+    nightly: formatCurrency(total / nights, quote.currency),
+  };
 }

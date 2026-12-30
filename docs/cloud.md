@@ -58,6 +58,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 41 | `202612300002_drop_restaurant` | Clears the Restaurant subcategory, which kinds of food replaced |
 | 42 | `202612300003_day_twice` | Keeps which of two days with the same date a plan without a time is on, when a flight lands before it leaves |
 | 43 | `202612300004_anytime_for_some` | Keeps who an Anytime item is for, and trip format 5 |
+| 44 | `202612300005_stay_estimates` | Keeps a nightly price and cancellation policy on saved places to stay, and trip format 6 |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

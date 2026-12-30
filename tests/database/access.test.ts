@@ -227,6 +227,20 @@ test("a view link says which visits are quick items, and nothing else new", asyn
   expect(seen.activities.filter((a) => "itineraryOnly" in a)).toHaveLength(1);
 });
 
+test("a view link leaves out stay prices and cancellation policies", async () => {
+  const trip = copyTrip(sampleTrip);
+  const place = trip.activities.find((a) => a.kind === "stay")!;
+  place.nightlyPrice = { amount: 240, currency: "JPY", fees: "extra" };
+  place.cancellationPolicy = "Free until 48h before";
+  const { id } = await shared(trip);
+  const seen = await rpc(0, "read_link", await rpc(owner, "change_view_link", id, "create"));
+  const text = JSON.stringify(seen);
+  expect(text).not.toContain("nightlyPrice");
+  expect(text).not.toContain("cancellationPolicy");
+  expect(text).not.toContain("Free until 48h before");
+  expect(text).not.toContain("240");
+});
+
 test("an app from before a new trip format has to reload, and a huge trip is refused", async () => {
   const { id } = await shared();
   const { trip, revision } = await row(owner, id);

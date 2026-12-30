@@ -129,12 +129,30 @@ test("the database refuses what the app would not open", async () => {
     end: { instant: time.end.instant.replace("2027", "2029"), zone },
   });
   const zone = (name: string) => visit({ time: { ...plain.time, end: { ...plain.time.end, zone: name } } });
+  const placeToStay = trip.activities.find((a) => a.kind === "stay")!;
+  const onPlace = (values: object) => ({ activities: change(trip.activities, placeToStay, values) });
   const booking = { activityId: stay.primaryActivityId };
   const wrong: [string, object][] = [
     ["an activity without a name", onActivity({ name: " " })],
     ["an unknown kind", onActivity({ kind: "party" })],
     ["a negative duration", onActivity({ suggestedDuration: -5 })],
     ["a region without a name", onActivity({ region: " " })],
+    [
+      "a nightly price on an activity",
+      onActivity({ nightlyPrice: { amount: 100, currency: "USD", fees: "unknown" } }),
+    ],
+    ["a cancellation policy on an activity", onActivity({ cancellationPolicy: "Non-refundable" })],
+    ["a negative nightly price", onPlace({ nightlyPrice: { amount: -1, currency: "USD", fees: "unknown" } })],
+    [
+      "a nightly price too large",
+      onPlace({ nightlyPrice: { amount: 1e12, currency: "USD", fees: "unknown" } }),
+    ],
+    [
+      "a nightly price with a bad currency",
+      onPlace({ nightlyPrice: { amount: 100, currency: "usd", fees: "unknown" } }),
+    ],
+    ["a partial nightly price", onPlace({ nightlyPrice: { amount: 100 } })],
+    ["an empty cancellation policy", onPlace({ cancellationPolicy: " " })],
     ["a visit outside the trip", visit({ time: years(plain.time) })],
     ["a visit shown on a day outside the trip", visit({ time: { ...plain.time, displayDay: "2029-01-01" } })],
     [

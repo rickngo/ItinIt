@@ -1,10 +1,34 @@
 import { CalendarDays, ChevronRight, GripVertical, Square, SquareCheck } from "lucide-react";
-import { dateRange, quoteAmounts, sameDates } from "@/lib/stays";
-import { areaLabel, differentStayDates, formatDate, type SavedActivity } from "@/lib/model";
+import { dateRange, formatNightly, quoteAmounts, sameDates } from "@/lib/stays";
+import {
+  areaLabel,
+  differentStayDates,
+  formatDate,
+  type NightlyPrice,
+  type SavedActivity,
+} from "@/lib/model";
 import { endActivityDrag, startActivityDrag } from "../agenda/agendaDrag";
 import { BookingMark } from "../ui/marks/BookingMark";
-import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
+import { areaPrompts, missingArea, type PlaceFillTarget } from "./areaPrompt";
 import { type PlaceToStayRow, type Reservation, reservations } from "./placeToStayRows";
+
+function NightlyRate({
+  amount,
+  fees,
+  warning,
+}: {
+  amount: string;
+  fees: NightlyPrice["fees"];
+  warning?: string;
+}) {
+  return (
+    <>
+      <span className="place-to-stay-rate">{amount}</span>
+      {warning && <small className="booking-warning">{warning}</small>}
+      {fees !== "unknown" && <small>{fees === "extra" ? "Fees extra" : "Fees included"}</small>}
+    </>
+  );
+}
 
 function ReservationLine({
   stay,
@@ -18,6 +42,7 @@ function ReservationLine({
   open,
 }: Reservation & { placeToStay: SavedActivity; dated: boolean; disabled: boolean; open: () => void }) {
   const mismatch = !!differentStayDates(stay, placeToStay.id);
+  const policy = placeToStay.cancellationPolicy;
   return (
     <div data-stay={stay.id}>
       <button
@@ -35,18 +60,23 @@ function ReservationLine({
         </span>
         <ChevronRight size={14} />
       </button>
-      <span>{deadline ? "Cancel by " + formatDate(deadline) : "—"}</span>
+      <span>
+        {deadline ? (
+          <>
+            {"Cancel by " + formatDate(deadline)}
+            {policy && <small>{policy}</small>}
+          </>
+        ) : (
+          policy || "—"
+        )}
+      </span>
       <span>
         {quote ? (
-          <>
-            <span className="place-to-stay-rate">{quoteAmounts(quote, quote.dates).nightly}</span>
-            {!sameDates(quote.dates, stay) && (
-              <small className="booking-warning">Review · {dateRange(quote.dates)}</small>
-            )}
-            {quote.fees !== "unknown" && (
-              <small>{quote.fees === "extra" ? "Fees extra" : "Fees included"}</small>
-            )}
-          </>
+          <NightlyRate
+            amount={quoteAmounts(quote, quote.dates).nightly}
+            fees={quote.fees}
+            warning={!sameDates(quote.dates, stay) ? "Review · " + dateRange(quote.dates) : undefined}
+          />
         ) : (
           "—"
         )}
@@ -76,7 +106,7 @@ export function PlaceToStayLine({
   disabled: boolean;
   pick: () => void;
   edit: (id: string) => void;
-  fill: (id: string, part: AreaPart) => void;
+  fill: (id: string, part: PlaceFillTarget) => void;
   add: (id: string) => void;
   open: (id: string, property: string) => void;
 }) {
@@ -122,8 +152,34 @@ export function PlaceToStayLine({
           {!stays.length && (
             <div>
               <span>Saved</span>
-              <span>—</span>
-              <span>—</span>
+              <span>
+                {a.cancellationPolicy || (
+                  <button
+                    type="button"
+                    className="area-prompt"
+                    disabled={disabled || comparing}
+                    aria-label={"Add cancellation policy to " + a.name}
+                    onClick={() => fill(a.id, "cancellation")}
+                  >
+                    Add policy
+                  </button>
+                )}
+              </span>
+              <span>
+                {a.nightlyPrice ? (
+                  <NightlyRate amount={formatNightly(a.nightlyPrice)} fees={a.nightlyPrice.fees} />
+                ) : (
+                  <button
+                    type="button"
+                    className="area-prompt"
+                    disabled={disabled || comparing}
+                    aria-label={"Add price per night to " + a.name}
+                    onClick={() => fill(a.id, "price")}
+                  >
+                    Add price
+                  </button>
+                )}
+              </span>
             </div>
           )}
           {stays.map((each) => (

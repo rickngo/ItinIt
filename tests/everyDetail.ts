@@ -33,7 +33,15 @@ export const everyDetail = (me: string): Trip => ({
     },
     { ...r("a2"), name: "Lunch", kind: "food", address: "", website: "", notes: "" },
     { ...r("a3"), name: "Quick", kind: "activity", itineraryOnly: true },
-    { ...r("h1"), name: "Hotel A", kind: "stay", policyIn: "15:00", policyOut: "11:00" },
+    {
+      ...r("h1"),
+      name: "Hotel A",
+      kind: "stay",
+      policyIn: "15:00",
+      policyOut: "11:00",
+      nightlyPrice: { amount: 185.5, currency: "USD", fees: "extra" },
+      cancellationPolicy: "Free until 48h before",
+    },
     { ...r("h2"), name: "Hotel B", kind: "stay" },
   ],
   modes: [

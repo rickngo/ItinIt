@@ -20,6 +20,8 @@ interface FromActivity {
   itineraryOnly?: true;
   policyIn?: string;
   policyOut?: string;
+  nightlyPrice?: NightlyPrice;
+  cancellationPolicy?: string;
   activityNotes: string;
 }
 
@@ -210,20 +212,35 @@ export const DEFAULT_VISIT_DURATION = 60;
 
 export const MAX_SUGGESTED_DURATION = 1439;
 
-const activity = row.extend({
-  name: text.trim().min(1),
-  kind: z.enum(["activity", "food", "stay"]),
-  subcategory: text.trim().min(1).optional(),
-  subRegion: text.trim().min(1).optional(),
-  suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
-  itineraryOnly: z.literal(true).optional(),
-  region: text.trim().min(1).optional(),
-  address: text.optional(),
-  website: text.optional(),
-  policyIn: z.iso.time({ precision: -1 }).optional(),
-  policyOut: z.iso.time({ precision: -1 }).optional(),
-  notes: text.optional(),
+const nightlyPrice = z.object({
+  amount: z.number().nonnegative().lt(1e12),
+  currency: text.regex(/^[A-Z]{3}$/),
+  fees: z.enum(["included", "extra", "unknown"]),
 });
+
+export type NightlyPrice = z.infer<typeof nightlyPrice>;
+
+const activity = row
+  .extend({
+    name: text.trim().min(1),
+    kind: z.enum(["activity", "food", "stay"]),
+    subcategory: text.trim().min(1).optional(),
+    subRegion: text.trim().min(1).optional(),
+    suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
+    itineraryOnly: z.literal(true).optional(),
+    region: text.trim().min(1).optional(),
+    address: text.optional(),
+    website: text.optional(),
+    policyIn: z.iso.time({ precision: -1 }).optional(),
+    policyOut: z.iso.time({ precision: -1 }).optional(),
+    nightlyPrice: nightlyPrice.optional(),
+    cancellationPolicy: text.trim().min(1).optional(),
+    notes: text.optional(),
+  })
+  .refine(
+    (a) => a.kind === "stay" || (!a.nightlyPrice && !a.cancellationPolicy),
+    "Only places to stay have a nightly price or cancellation policy.",
+  );
 
 const idea = row.extend({
   notes: text.optional(),
@@ -325,12 +342,9 @@ const dates = z.object({ checkIn: date, checkOut: date }).refine((d) => d.checkI
 
 const stayOption = z.object({
   activityId: id,
-  quote: z
-    .object({
-      amount: z.number().nonnegative().lt(1e12),
+  quote: nightlyPrice
+    .extend({
       basis: z.enum(["nightly", "total"]),
-      currency: text.regex(/^[A-Z]{3}$/),
-      fees: z.enum(["included", "extra", "unknown"]),
       dates,
     })
     .optional(),
@@ -385,7 +399,7 @@ export type Path = SeparatePlans["paths"][number];
 export type Traveler = Trip["travelers"][number];
 
 /** Goes up with every change to what a saved trip looks like. Migrations that convert trips use it too. */
-export const TRIP_FORMAT = 5;
+export const TRIP_FORMAT = 6;
 
 export const tripSchema = z.object({
   schemaVersion: z.literal(TRIP_FORMAT),

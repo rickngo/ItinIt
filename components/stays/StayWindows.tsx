@@ -1,15 +1,18 @@
 "use client";
 
-import { useId, useState } from "react";
-import { dateRange, datesOf, nightCount, nightsLabel, sameDates } from "@/lib/stays";
+import { useState } from "react";
+import { dateRange, datesOf, defaultCurrency, nightCount, nightsLabel, sameDates } from "@/lib/stays";
 import type { StayOption } from "@/lib/model";
 import { changePlaceToStay } from "@/lib/planning";
 import { isWebsite } from "@/lib/website";
+import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
+import { ActivityField } from "../library/ActivityFields";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EditWindow, FieldProblem } from "../ui/windows/EditWindow";
 import { PeopleField } from "../ui/fields/PeopleField";
 import { moveCheckIn, wrongDates } from "./checkDates";
 import { missingNights } from "./missingNights";
+import { PriceFields } from "./PriceFields";
 import { StayDates } from "./StayDates";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 
@@ -77,8 +80,8 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
 export function BookingWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   const [adding] = useState(() => {
     const { stay } = props.plan;
-    const { deadline, link } = stay.options.find((o) => o.activityId === placeToStay)!;
-    return !props.unsaved && !deadline && !link && !stay.bookings.some((b) => b.activityId === placeToStay);
+    const { link } = stay.options.find((o) => o.activityId === placeToStay)!;
+    return !props.unsaved && !link && !stay.bookings.some((b) => b.activityId === placeToStay);
   });
   const [original] = useState(props.plan.stay);
   const draft = useStayDraft({
@@ -129,14 +132,6 @@ export function BookingWindow({ placeToStay, ...props }: PlaceToStayWindowProps)
         />
       </label>
       <label>
-        Cancel by
-        <input
-          type="date"
-          value={option.deadline ?? ""}
-          onChange={(event) => update({ deadline: event.target.value || undefined })}
-        />
-      </label>
-      <label>
         Booking link
         <input
           data-field="link"
@@ -151,30 +146,65 @@ export function BookingWindow({ placeToStay, ...props }: PlaceToStayWindowProps)
   );
 }
 
+export function CancellationWindow({
+  placeToStay,
+  details,
+  ...props
+}: PlaceToStayWindowProps & { details: ActivityDetails }) {
+  const draft = useStayDraft(props);
+  const shared = useDetailsDraft(details);
+  const option = draft.stay.options.find((o) => o.activityId === placeToStay)!;
+  return (
+    <EditWindow
+      label="Cancellation"
+      dirty={draft.dirty}
+      shared={shared}
+      close={props.close}
+      keep={draft.keep}
+    >
+      <ActivityField
+        trip={details.trip}
+        activity={details.activity}
+        edits={shared.source}
+        field="cancellationPolicy"
+      />
+      <label>
+        Cancel by
+        <input
+          type="date"
+          value={option.deadline ?? ""}
+          onChange={(event) =>
+            draft.change((now) =>
+              changePlaceToStay(now, placeToStay, { deadline: event.target.value || undefined }),
+            )
+          }
+        />
+      </label>
+    </EditWindow>
+  );
+}
+
 type Quote = NonNullable<StayOption["quote"]>;
 
 export function PriceWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   const draft = useStayDraft(props);
   const { stay } = draft;
-  const currencies = useId();
-  const quotes = stay.options;
-  const quote = quotes.find((o) => o.activityId === placeToStay)!.quote;
+  const quote = stay.options.find((o) => o.activityId === placeToStay)!.quote;
   const [amount, setAmount] = useState(quote?.amount.toString() ?? "");
-  const [currency, setCurrency] = useState(
-    quote?.currency ?? quotes.find((o) => o.quote)?.quote!.currency ?? "",
-  );
+  const [currency, setCurrency] = useState(() => quote?.currency ?? defaultCurrency(draft.trip, stay));
   const [basis, setBasis] = useState<Quote["basis"]>(quote?.basis ?? "total");
   const [fees, setFees] = useState<Quote["fees"]>(quote?.fees ?? "unknown");
   const [confirmed, confirm] = useState(false);
   const [edited, edit] = useState(draft.dirty);
   const stale = quote && !sameDates(quote.dates, stay);
   function keep() {
-    const price = Number(amount);
-    if (amount && !(price >= 0)) throw new FieldProblem("price", "Enter a price.");
-    if (amount && !/^[A-Z]{3}$/.test(currency))
+    const trimmed = amount.trim();
+    const price = Number(trimmed);
+    if (trimmed && (!(price >= 0) || price >= 1e12)) throw new FieldProblem("price", "Enter a price.");
+    if (trimmed && !/^[A-Z]{3}$/.test(currency))
       throw new FieldProblem("currency", "Enter a three-letter currency, such as JPY.");
     const dates = quote && !confirmed && price === quote.amount ? quote.dates : datesOf(stay);
-    const next = amount ? { amount: price, currency, basis, fees, dates } : undefined;
+    const next = trimmed ? { amount: price, currency, basis, fees, dates } : undefined;
     return draft.keep(changePlaceToStay(stay, placeToStay, { quote: next }));
   }
   const change =
@@ -185,53 +215,16 @@ export function PriceWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
     };
   return (
     <EditWindow label="Price" dirty={edited} close={props.close} keep={keep}>
-      <div className="fields">
-        <label>
-          Price
-          <input
-            type="number"
-            step="any"
-            min="0"
-            data-field="price"
-            placeholder="Optional"
-            value={amount}
-            onChange={(event) => change(setAmount)(event.target.value)}
-          />
-        </label>
-        <label>
-          Currency
-          <input
-            data-field="currency"
-            list={currencies}
-            placeholder="USD"
-            maxLength={3}
-            value={currency}
-            onChange={(event) => change(setCurrency)(event.target.value.toUpperCase())}
-          />
-        </label>
-        <datalist id={currencies}>
-          {Intl.supportedValuesOf("currency").map((code) => (
-            <option key={code}>{code}</option>
-          ))}
-        </datalist>
-      </div>
-      <div className="fields">
-        <label>
-          Rate
-          <select value={basis} onChange={(event) => change(setBasis)(event.target.value as Quote["basis"])}>
-            <option value="total">Total</option>
-            <option value="nightly">Per night</option>
-          </select>
-        </label>
-        <label>
-          Taxes and fees
-          <select value={fees} onChange={(event) => change(setFees)(event.target.value as Quote["fees"])}>
-            <option value="unknown">Unknown</option>
-            <option value="included">Included</option>
-            <option value="extra">Extra</option>
-          </select>
-        </label>
-      </div>
+      <PriceFields
+        amount={amount}
+        setAmount={change(setAmount)}
+        currency={currency}
+        setCurrency={change(setCurrency)}
+        basis={basis}
+        setBasis={change(setBasis)}
+        fees={fees}
+        setFees={change(setFees)}
+      />
       {stale && (
         <label className="check">
           <input

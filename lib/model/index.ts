@@ -32,6 +32,7 @@ export {
   rideTypes,
   type Leg,
   type Option,
+  type NightlyPrice,
   type StayOption,
   type NightOverride,
   type SeparatePlans,

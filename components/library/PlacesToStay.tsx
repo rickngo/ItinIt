@@ -12,7 +12,7 @@ import { useScoped } from "../ui/hooks/useScoped";
 import { useStored } from "../ui/hooks/useStored";
 import { compare } from "./activityRows";
 import { PlaceToStayLine } from "./PlaceToStayRow";
-import type { AreaPart } from "./areaPrompt";
+import type { PlaceFillTarget } from "./areaPrompt";
 import { placeToStayFacets, placeToStayFits } from "./placeToStayFilters";
 import { placeToStayOrders, type PlaceToStayRow, sortPlacesToStay, staysAt } from "./placeToStayRows";
 import { type LibraryMemory, useLibraryView } from "./libraryMemory";
@@ -43,7 +43,7 @@ export function PlacesToStay({
   disabled: boolean;
   create: () => void;
   onEdit: (id: string) => void;
-  onFill: (id: string, part: AreaPart) => void;
+  onFill: (id: string, part: PlaceFillTarget) => void;
   onAdd: (id: string) => void;
   onOpen: (id: string, property: string) => void;
   onCompare: (ids: string[]) => void;

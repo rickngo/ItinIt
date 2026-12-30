@@ -3,10 +3,13 @@ import {
   coverage,
   defaultGuests,
   everyonesNights,
+  formatNightly,
   nightInfo,
   quoteAmounts,
+  quoteFromPlace,
   withoutStay,
 } from "../../lib/stays";
+import { sortPlacesToStay } from "../../components/library/placeToStayRows";
 import {
   addDays,
   agendaItems,
@@ -22,6 +25,7 @@ import {
 } from "../../lib/model";
 import {
   addTravelers,
+  applyItem,
   changeNight,
   changeNights,
   deleteEntry,
@@ -194,4 +198,51 @@ test("a night of the whole group names who has no stay and has the status of who
     ["No stay needed", ["Sam"]],
   ]);
   expect(withoutStay(changeNights(none, "2027-04-08", [], "No stay needed"), "2027-04-08")).toHaveLength(2);
+});
+
+test("saved places to stay keep nightly prices, pre-fill new stays, and sort by price with missing last", () => {
+  const trip = structuredClone(bare);
+  const place = trip.activities.find((a) => a.kind === "stay")!;
+  place.nightlyPrice = { amount: 180, currency: "EUR", fees: "extra" };
+  place.cancellationPolicy = "Free until 48h before";
+  const cheaper = {
+    ...place,
+    ...newRow(trip),
+    name: "Budget Inn",
+    nightlyPrice: { amount: 95, currency: "EUR", fees: "included" as const },
+  };
+  const unpriced = { ...place, ...newRow(trip), name: "Mystery Lodge", nightlyPrice: undefined };
+  trip.activities.push(cheaper, unpriced);
+  expect(formatNightly(place.nightlyPrice).replace(/\s/g, " ")).toBe("EUR 180.00");
+  const dates = { checkIn: day, checkOut: addDays(day, 2) };
+  expect(quoteFromPlace(place, dates)).toEqual({
+    amount: 180,
+    currency: "EUR",
+    fees: "extra",
+    basis: "nightly",
+    dates,
+  });
+  expect(quoteFromPlace(unpriced, dates)).toBeUndefined();
+  const added = applyItem(trip, {
+    ...libraryItem(trip, place),
+    date: dates.checkIn,
+    endDate: dates.checkOut,
+    time: null,
+    endTime: null,
+  });
+  expect(added.stays[0].options[0]).toEqual({
+    activityId: place.id,
+    quote: { amount: 180, currency: "EUR", fees: "extra", basis: "nightly", dates },
+  });
+  const rows = [place, cheaper, unpriced].map((a) => ({ a, regionName: "", stays: [] }));
+  expect(sortPlacesToStay(rows, "price", false).map((r) => r.a.name)).toEqual([
+    "Budget Inn",
+    place.name,
+    "Mystery Lodge",
+  ]);
+  expect(sortPlacesToStay(rows, "price", true).map((r) => r.a.name)).toEqual([
+    place.name,
+    "Budget Inn",
+    "Mystery Lodge",
+  ]);
 });

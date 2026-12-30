@@ -20,8 +20,8 @@ export function changePlaceToStay(
   };
 }
 
-export function compareWith(stay: Stay, placeToStay: string): Stay {
-  return { ...stay, options: [...stay.options, { activityId: placeToStay }] };
+export function compareWith(stay: Stay, placeToStay: string, quote?: StayOption["quote"]): Stay {
+  return { ...stay, options: [...stay.options, { activityId: placeToStay, ...(quote && { quote }) }] };
 }
 
 export function choosePlaceToStay(stay: Stay, placeToStay?: string): Stay {

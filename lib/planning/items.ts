@@ -1,4 +1,4 @@
-import { defaultGuests } from "../stays";
+import { defaultGuests, quoteFromPlace } from "../stays";
 import {
   activityVisit,
   addDays,
@@ -58,13 +58,15 @@ function addStay(
   placeToStay: SavedActivity,
   travelerId?: string,
 ) {
+  const checkOut = draft.endDate || addDays(draft.date, 1);
+  const quote = quoteFromPlace(placeToStay, { checkIn: draft.date, checkOut });
   return saveStay(t, {
     ...newRow(t),
     travelerIds: defaultGuests(t, travelerId, draft.date, placeToStay.policyIn),
-    options: [{ activityId: placeToStay.id }],
+    options: [{ activityId: placeToStay.id, ...(quote && { quote }) }],
     primaryActivityId: placeToStay.id,
     checkIn: draft.date,
-    checkOut: draft.endDate || addDays(draft.date, 1),
+    checkOut,
     notes: draft.notes,
     bookings: draft.booked ? [{ activityId: placeToStay.id, reference: draft.bookingReference }] : [],
   });

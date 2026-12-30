@@ -1,4 +1,5 @@
 export type AreaPart = "region" | "subRegion";
+export type PlaceFillTarget = AreaPart | "price" | "cancellation";
 
 export const areaPrompts: Record<AreaPart, string> = {
   region: "Add region",

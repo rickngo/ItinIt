@@ -71,6 +71,9 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A night counts as In transit only when one leg covers midnight to 5 am** where it leaves. Layovers and shorter legs added together don't count. Travelers can overrule it.
 - **Several stays on one night are allowed.** Rooms within a stay are not planned yet.
 - **Cancellation deadlines are flagged in the app from seven days ahead.** There are no notifications outside it.
+- **Saved places to stay can keep a nightly price and a cancellation policy before dates or booking.** Adding or comparing a saved place pre-fills its nightly price into the stay option, and edits after that stay independent, like usual duration on activities.
+- **Cancellation has its own line in a stay’s details,** holding the place’s cancellation policy and the stay’s **Cancel by** date, separate from **Booking** so adding cancellation terms never marks an unbooked stay as booked.
+- **In Saved places to stay, unscheduled places show Add policy and Add price prompts when empty,** jumping straight to that field in the panel. View links never show prices or cancellation details.
 
 ## Transport and time zones
 

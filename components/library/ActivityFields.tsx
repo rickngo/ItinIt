@@ -101,7 +101,15 @@ export function ActivityField({
         {...props}
         required={field === "title"}
         type={field === "url" ? "url" : field.startsWith("policy") ? "time" : "text"}
-        placeholder={field === "title" ? "Name" : inline ? "—" : "Optional"}
+        placeholder={
+          field === "title"
+            ? "Name"
+            : inline
+              ? "—"
+              : field === "cancellationPolicy"
+                ? "e.g. Free until 48h before"
+                : "Optional"
+        }
       />
     );
   if (inline) return control;

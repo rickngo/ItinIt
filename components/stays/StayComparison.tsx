@@ -8,6 +8,7 @@ import type { ActivityDetails } from "../library/activityDetails";
 import { policyLabel } from "../library/ActivityLines";
 import { scrollIntoView } from "../ui/hooks/drawn";
 import { useWide } from "../ui/hooks/useMedia";
+import { taxesLabel } from "./PriceFields";
 import type { StayPlan } from "./stayPlan";
 
 export function StayComparison({
@@ -42,7 +43,8 @@ export function StayComparison({
       </div>
       <div className="stay-options">
         {stay.options.map(({ activityId, quote, deadline, notes }) => {
-          const { title, region, subRegion, activityNotes, ...placeToStay } = detailsOf(activityId).values;
+          const { title, region, subRegion, activityNotes, cancellationPolicy, ...placeToStay } =
+            detailsOf(activityId).values;
           const price = quote && quoteAmounts(quote, stay);
           const booking = stay.bookings.find((b) => b.activityId === activityId);
           const selected = chosen === activityId;
@@ -66,16 +68,13 @@ export function StayComparison({
               {price && (
                 <small>
                   {price.nightly} per night
-                  {quote.fees === "unknown"
-                    ? ""
-                    : quote.fees === "extra"
-                      ? " · Taxes extra"
-                      : " · Taxes included"}
+                  {taxesLabel(quote.fees)}
                 </small>
               )}
               {quote && !sameDates(quote.dates, stay) && <strong>Price for {dateRange(quote.dates)}</strong>}
               {hours && <span>{hours[0]!.toUpperCase() + hours.slice(1)}</span>}
               {deadline && <span>Cancel by {formatDate(deadline)}</span>}
+              {cancellationPolicy && <span>{cancellationPolicy}</span>}
               {booking && <strong>Booked · {dateRange(booking.reserved ?? stay)}</strong>}
               {(notes || activityNotes) && <small>{notes || activityNotes}</small>}
               <button

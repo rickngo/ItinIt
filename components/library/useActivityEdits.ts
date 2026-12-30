@@ -5,6 +5,7 @@ import {
   type ItemDraft,
   libraryItem,
   MAX_SUGGESTED_DURATION,
+  type NightlyPrice,
   type SavedActivity,
   type Trip,
 } from "@/lib/model";
@@ -25,6 +26,10 @@ export const labels = {
   url: "Website",
   policyIn: "Check-in from",
   policyOut: "Checkout by",
+  nightlyAmount: "Price per night",
+  nightlyCurrency: "Currency",
+  nightlyFees: "Taxes and fees",
+  cancellationPolicy: "Cancellation policy",
 };
 export type Field = keyof typeof labels;
 export type Values = Record<Field, string>;
@@ -43,6 +48,10 @@ export function itemValues(item: ItemDraft): Values {
     url: item.url,
     policyIn: item.policyIn ?? "",
     policyOut: item.policyOut ?? "",
+    nightlyAmount: item.nightlyPrice ? String(item.nightlyPrice.amount) : "",
+    nightlyCurrency: item.nightlyPrice?.currency ?? "",
+    nightlyFees: item.nightlyPrice?.fees ?? "unknown",
+    cancellationPolicy: item.cancellationPolicy ?? "",
     activityNotes: item.activityNotes || "",
   };
 }
@@ -81,15 +90,44 @@ export function problemWith(kind: Category, v: Values, changes: Partial<Values> 
     return new FieldError("duration", "Usual duration must be 1 to 1,439 whole minutes.");
   const url = changes.url?.trim();
   if (url && !isWebsite(url)) return new FieldError("url", "Start the website with https:// or http://.");
+  if (
+    changes.nightlyAmount !== undefined ||
+    changes.nightlyCurrency !== undefined ||
+    changes.nightlyFees !== undefined
+  ) {
+    const amount = v.nightlyAmount.trim();
+    if (amount) {
+      const price = Number(amount);
+      if (!(price >= 0) || price >= 1e12) return new FieldError("nightlyAmount", "Enter a price.");
+      if (!/^[A-Z]{3}$/.test(v.nightlyCurrency.trim()))
+        return new FieldError("nightlyCurrency", "Enter a three-letter currency, such as JPY.");
+    }
+  }
 }
 
-export function valuesToItem({ duration, category, subcategory, ...values }: Values) {
+export const feeKind = (value: string): NightlyPrice["fees"] =>
+  value === "included" || value === "extra" ? value : "unknown";
+
+export function valuesToItem({
+  duration,
+  category,
+  subcategory,
+  nightlyAmount,
+  nightlyCurrency,
+  nightlyFees,
+  cancellationPolicy,
+  ...values
+}: Values) {
   const kind: Category = category === "stay" || category === "food" ? category : "activity";
+  const amount = nightlyAmount.trim();
+  const fees = feeKind(nightlyFees);
   return {
     ...values,
     category: kind,
     subcategory: subcategory || undefined,
     suggestedDuration: duration ? Number(duration) : undefined,
+    nightlyPrice: amount ? { amount: Number(amount), currency: nightlyCurrency.trim(), fees } : undefined,
+    cancellationPolicy: cancellationPolicy.trim() || undefined,
   };
 }
 
