@@ -7,6 +7,7 @@ Only what is still open. Take an item out when it is built.
 - When a friend deletes a trip while you are offline, coming back shows only **No trips yet**. It should say that the trip was deleted.
 - Opening another trip’s address while offline shows the last opened trip, the only one kept on the device, without saying so.
 - View links have no offline copy, so reloading one offline shows the browser’s own page.
+- When planning hours pass midnight, start each day at that end hour instead of 12 AM and place after-midnight and overnight plans into the late rows as decided in [decisions.md](decisions.md#calendar).
 
 ## Waiting for a decision
 
