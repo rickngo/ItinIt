@@ -52,6 +52,7 @@ export {
   validTravelerAccess,
   pathFor,
   visitPath,
+  ideaPeople,
   passengers,
   attendees,
   samePeople,

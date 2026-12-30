@@ -43,8 +43,8 @@ export function CompactItem({
         ? LogOut
         : itemIcon(lookOf(item), item.subcategory);
   const title = item.kind === "visit" && item.route ? placeLabel(item) : itemTitle(item);
-  const guests = item.kind === "stay" && stayAction !== "Check out" ? item.attendeeIds : undefined;
-  const people = guests && inParts(trip, guests) ? guests : undefined;
+  const named = item.kind !== "visit" && stayAction !== "Check out" ? item.attendeeIds : undefined;
+  const people = named && inParts(trip, named) ? named : undefined;
   const reserved = item.kind === "stay" ? item.reservedStay : undefined;
   const mismatch = item.kind === "visit" ? !!item.mismatchedBookings[0]?.ticketTime : !!reserved;
   const booking =

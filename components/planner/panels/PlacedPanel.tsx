@@ -35,7 +35,7 @@ export function PlacedPanel({
   target: PlacedTarget;
   placed: PlacedActivity;
 }) {
-  const { colors, travelerId, trip } = view;
+  const { colors, identity, travelerId, trip } = view;
   const { edit, planSeparately } = openers;
   const { busy } = saves;
   const { changeVisit, keepQuick } = changes;
@@ -132,6 +132,7 @@ export function PlacedPanel({
           openOption(next);
         }}
         travelerId={travelerId}
+        selfId={identity}
         window={window}
         unsaved={target.unsaved}
         base={target.base}

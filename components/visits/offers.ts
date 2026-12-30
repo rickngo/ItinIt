@@ -1,4 +1,4 @@
-import { type ItemDraft, pathFor, timeOverlaps, type Trip } from "@/lib/model";
+import { type ItemDraft, pathFor, type PlacedActivity, timeOverlaps, type Trip } from "@/lib/model";
 
 type Offered = Pick<ItemDraft, "holds" | "id" | "itineraryOnly" | "options" | "parentId">;
 
@@ -22,4 +22,17 @@ export function visitOffers(trip: Trip, item: Offered, travelerId: string) {
     keepQuick: quick,
     removal: quick ? "Delete" : "Remove from itinerary",
   };
+}
+
+export const forSomeTravelers = (trip: Trip, item?: PlacedActivity) =>
+  item?.kind === "idea" && !item.parentId && trip.travelers.length > 1;
+
+/** Lets the person at the screen join an Anytime item or leave it, as long as somebody else still goes. */
+export function ownAttendance(trip: Trip, item: PlacedActivity, selfId?: string) {
+  const everyone = trip.travelers.map((person) => person.id);
+  if (!selfId || !everyone.includes(selfId) || !forSomeTravelers(trip, item)) return;
+  const attending = item.attendeeIds ?? everyone;
+  const joins = !attending.includes(selfId);
+  const attendeeIds = everyone.filter((id) => (id === selfId ? joins : attending.includes(id)));
+  return attendeeIds.length ? { joins, item: { ...item, attendeeIds } } : undefined;
 }

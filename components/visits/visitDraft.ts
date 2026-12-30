@@ -307,6 +307,8 @@ export function enteredVisit(base: VisitBase, draft: VisitDraft): ItemDraft | Fi
           problem: "The converted start falls outside this trip. Check the dates and time zones.",
         }
       : { field: "date", problem: "Choose a day within this trip." };
+  if (item.kind === "idea" && item.attendeeIds?.length === 0)
+    return { field: "attending", problem: "Select at least one traveler." };
   const times = visitTimes(base, draft, read);
   if ("problem" in times) return times;
   return {

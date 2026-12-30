@@ -4,6 +4,7 @@ import {
   attendees,
   formatDate,
   formatTime,
+  ideaPeople,
   type Stay,
   transportFor,
   localEndpoint,
@@ -15,6 +16,7 @@ import {
 } from "../model";
 import { assignVisit, setAttendance, shareVisit } from "./attendance";
 import { mergeRecords } from "./merging";
+import { dropQuickItems } from "./records";
 
 export function addTravelers(trip: Trip, people: Traveler[]) {
   const t = structuredClone(trip);
@@ -46,6 +48,17 @@ export function travelerPlans(trip: Trip, id: string) {
       exclusive: !!visit.pathId && people.length === 1,
       zone,
       bookings: booked(visit.bookings),
+    });
+  }
+  for (const idea of trip.dayIdeas) {
+    const people = ideaPeople(idea);
+    if (!people?.includes(id)) continue;
+    const { title, date } = items.get(idea.id)!;
+    rows.push({
+      id: idea.id,
+      label: [title, formatDate(date!), "Anytime"].join(" · "),
+      exclusive: people.length === 1,
+      bookings: [],
     });
   }
   for (const stay of trip.stays) {
@@ -97,6 +110,11 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
   const next = structuredClone(base);
   next.travelers = next.travelers.filter((t) => t.id !== id);
   next.visits = next.visits.filter((v) => !remove.has(v.id));
+  next.dayIdeas = next.dayIdeas.filter((i) => !remove.has(i.id));
+  for (const { placement } of next.dayIdeas)
+    if (placement.kind === "day" && placement.travelerIds)
+      placement.travelerIds = without(placement.travelerIds);
+  dropQuickItems(next);
   next.nightOverrides = next.nightOverrides.filter((n) => n.travelerId !== id);
   next.stays = next.stays.filter((s) => !remove.has(s.id));
   for (const stay of next.stays) if (stay.travelerIds) stay.travelerIds = without(stay.travelerIds);

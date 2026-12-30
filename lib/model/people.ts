@@ -1,5 +1,6 @@
 import {
   type Leg,
+  type DayIdea,
   type SeparatePlans,
   type Stay,
   type TimedVisit,
@@ -49,6 +50,10 @@ export function visitPath(trip: Trip, { pathId }: Pick<TimedVisit, "pathId">) {
 const everyone = (trip: Trip) => trip.travelers.map((t) => t.id);
 
 export const guests = (trip: Trip, stay: Stay) => stay.travelerIds ?? everyone(trip);
+
+/** Who an Anytime item is for, when that isn’t everyone. */
+export const ideaPeople = ({ placement }: DayIdea) =>
+  placement.kind === "day" ? placement.travelerIds : undefined;
 
 export const passengers = (trip: Trip, leg: Leg) => leg.travelerIds ?? everyone(trip);
 

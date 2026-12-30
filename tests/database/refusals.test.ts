@@ -150,6 +150,19 @@ test("the database refuses what the app would not open", async () => {
         ],
       },
     ],
+    ...([["nobody"], []] as string[][]).map((travelerIds): [string, object] => [
+      "an Anytime item for " + (travelerIds[0] ?? "no one"),
+      {
+        dayIdeas: [
+          {
+            ...newRow(trip),
+            activityId: activity.id,
+            order: 0,
+            placement: { kind: "day", date: trip.startDate, travelerIds },
+          },
+        ],
+      },
+    ]),
     ["an unknown home time zone", { timeZone: "Mars/Base" }],
     ["an empty home time zone", { timeZone: "" }],
     ["no home time zone", { timeZone: undefined }],

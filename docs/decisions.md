@@ -45,6 +45,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A visit lasts an hour unless the activity has a usual duration.** That duration is optional and starts empty.
 - **One panel for everything on the itinerary.** Each detail is a line that saves by itself, outlined like a field so that people see it can be edited.
 - **Quick items are only on the itinerary.** They are for small things such as a walk or picking up a rental car, and replaced reusable activities. Removing one deletes it. Anything that changes the time zone is transport instead.
+- **An Anytime item can be for some travelers, and isn’t on anyone else’s calendar.** Not everybody does everything, also on a day without separate plans, so travelers decide whether it applies to them. It starts for everyone. **Not for me** takes it off your calendar, and **Join** is on the itinerary of a friend who goes. An outline of it on your own calendar and a line that counts the hidden ones were turned down.
 - **A parent activity is an ordinary activity that holds others.** It needs no region. A parent can't go inside a parent and can't have options or a separate plan. Going back to a single activity asks what happens to what is inside, and booked visits always stay on the calendar.
 - **The question before moving a parent can be turned off, but never for bookings.**
 - **Options can stay undecided for as long as people like.** Any editor can choose, and the others stay as backups. Choosing never confirms a booking. The same goes for compared places to stay.
@@ -100,10 +101,10 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Whoever leaves starts with an empty plan** unless they choose to share or copy the visits.
 - **Bookings stay shared by default** when plans separate, and are never copied.
 - **A visit that crosses the boundary stays shared and is flagged.** Never split or move it automatically.
-- **Dragging an activity out of separate plans asks whether to share it with everyone,** because outside of them activities are for everyone. Typing a time outside of them, or making it longer than they last, asks the same.
+- **Dragging an activity out of separate plans asks whether to share it with everyone,** because outside of them activities are for everyone. Typing a time outside of them, or making it longer than they last, asks the same. So does giving a time to an Anytime item that is for some. A plan moved to Anytime keeps its people and doesn’t ask.
 - **Ending separate plans keeps every visit** unless somebody chooses otherwise.
 - **The line that resizes separate plans looks like every other card’s,** centered inside the edge. Where cards end together, the height of the cursor decides which one is meant, because two lines at once looked wrong.
-- **Different people at one visit is also a separate plan.** Outside of one, activities are for everyone. Stays and transport can have their own travelers at any time.
+- **Different people at one visit is also a separate plan.** Outside of one, activities with a time are for everyone. Stays, transport and Anytime items can have their own travelers at any time.
 
 ## Travelers and accounts
 
