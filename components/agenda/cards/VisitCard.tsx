@@ -84,7 +84,7 @@ function LegContent({
 export function VisitCard({
   agenda,
   span,
-  baseline = 0,
+  baseline,
   container,
 }: {
   agenda: AgendaState;
@@ -96,6 +96,7 @@ export function VisitCard({
     canResize,
     cardMinimum,
     cards,
+    dayStart,
     dragProps,
     dropTarget,
     held,
@@ -111,9 +112,8 @@ export function VisitCard({
   const details = visitDetails(agenda, shown);
   const { title, time, location, decision, bookingLabel, mismatch, people, participants, leg, label } =
     details;
-  const cardStyle = container
-    ? placement(shown, baseline, 0, 2, 0)
-    : placement(shown, baseline, cardMinimum(span));
+  const from = baseline ?? dayStart;
+  const cardStyle = container ? placement(shown, from, 0, 2, 0) : placement(shown, from, cardMinimum(span));
   const icon = itemIcon(lookOf(item), item.subcategory);
   const initials = visitInitials(agenda, item);
   const content = leg ? (

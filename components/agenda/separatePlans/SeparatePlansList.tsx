@@ -25,7 +25,7 @@ export function SeparatePlansList({
       data-ag-entry={separatePlans.id}
       data-minute={start}
       onContextMenu={(event) => onMenu(event, { kind: "separatePlans", id: separatePlans.id })}
-      {...(span.offset ? {} : dragProps(separatePlans))}
+      {...(span.first ? dragProps(separatePlans) : {})}
     >
       <div className="ag-separate-plans-edge" data-hint={overview ? "Separate plans" : names}>
         <SeparatePlansMark agenda={agenda} span={span} initialsThatFit={4} />

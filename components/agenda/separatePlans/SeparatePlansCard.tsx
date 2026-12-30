@@ -48,6 +48,7 @@ export function SeparatePlansCard({
   topMinute: number;
 }) {
   const {
+    dayStart,
     hourHeight,
     onEditSeparatePlans,
     onMenu,
@@ -65,7 +66,7 @@ export function SeparatePlansCard({
   const open = showsOpen(opened, span);
   const { start: top, end } = shownHours(agenda, span);
   const height = ((end - top) / 60) * hourHeight;
-  const drag = span.offset ? {} : dragProps(separatePlans);
+  const drag = span.first ? dragProps(separatePlans) : {};
   const resizes = canResize && !!onResizeSeparatePlans;
   const names = overview ? "Everyone" : planNames(agenda, shownPath(separatePlans));
   const period = periodLabel(agenda, span);
@@ -120,7 +121,7 @@ export function SeparatePlansCard({
       data-lifted={lifted === separatePlans.id}
       style={
         {
-          top: (top / 60) * hourHeight,
+          top: ((top - dayStart) / 60) * hourHeight,
           height,
           "--rise": ((start - topMinute) / 60) * hourHeight + "px",
           "--share": 100 / separatePlans.paths.length + "%",
@@ -179,7 +180,7 @@ export function SeparatePlansCard({
           {side !== "left" && <CloseSeparatePlans onClose={() => close(true)} />}
         </OtherPlans>
       )}
-      {resizes && held === separatePlans.id && !span.offset && (
+      {resizes && held === separatePlans.id && span.first && (
         <ResizeHandle agenda={agenda} span={span} edge="start" />
       )}
       {resizes && last && <ResizeHandle agenda={agenda} span={span} />}

@@ -41,6 +41,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
   const {
     canMove,
     dates,
+    dayStart,
     hourHeight,
     items,
     list,
@@ -217,7 +218,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   function timeAtY(element: Element, clientY: number) {
     const elapsed = Math.floor(((clientY - element.getBoundingClientRect().top) / hourHeight) * 4) * 15;
-    return Math.max(0, Math.min(until * 60 - 15, elapsed));
+    return Math.max(dayStart, Math.min(until * 60 - 15, dayStart + elapsed));
   }
 
   function timeAtDrag(event: DragEvent, column: Element) {

@@ -20,6 +20,7 @@ export function ResizeHandle({
 }) {
   const {
     beginResize,
+    dayStart,
     onEdit,
     onEditSeparatePlans,
     onResize,
@@ -37,6 +38,7 @@ export function ResizeHandle({
   const separatePlans = "separatePlans" in span;
   const id = separatePlans ? span.separatePlans.id : span.item.id;
   const title = separatePlans ? "separate plans" : itemTitle(span.item);
+  const shift = separatePlans ? 0 : (span.shift ?? 0);
   const minimumEnd = separatePlans
     ? Math.max(
         span.minimumEnd,
@@ -51,16 +53,21 @@ export function ResizeHandle({
   const starts = separatePlans
     ? visitsInSeparatePlans(trip, span.separatePlans)
         .filter((v) => !v.attendance?.crossing)
-        .map((v) => timeMinutes(clockFields(v.time).time))
+        .map((v) => timeMinutes(clockFields(v.time).time) - span.offset)
     : timed.filter(({ item }) => item.parentId === id).map((visit) => visit.start);
   const latestStart = Math.min(span.end - 1, ...starts);
-  const limits = edge === "start" ? { min: 0, max: latestStart } : { min: minimumEnd, max: lastEnd };
+  const minStart = separatePlans
+    ? Math.max(Math.min(dayStart, span.start), -span.offset)
+    : shift > 0
+      ? shift
+      : Math.min(dayStart, span.start);
+  const limits = edge === "start" ? { min: minStart, max: latestStart } : { min: minimumEnd, max: lastEnd };
   const grip = { id, edge, start: span.start, end: span.end, ...limits };
   function save(minute: number) {
     if (minute === span[edge]) return;
     if (separatePlans) onResizeSeparatePlans?.(id, minuteTime(minute + span.offset), edge);
-    else if (edge === "start") onResizeStart?.(id, minuteTime(minute));
-    else onResize?.(id, minuteTime(minute));
+    else if (edge === "start") onResizeStart?.(id, minuteTime(minute - shift));
+    else onResize?.(id, minuteTime(minute - shift));
   }
   const { around, inside } = cardsEndingTogether(agenda, span);
   const edit = separatePlans ? onEditSeparatePlans : onEdit;

@@ -10,18 +10,22 @@ export function usePlacementFeedback(
   preview: AgendaResize["preview"],
   scrollRef: RefObject<HTMLDivElement | null>,
 ) {
-  const { dayAgenda, hourHeight, items, list, travelerId, trip } = plan;
+  const { dayAgenda, hourHeight, items, list, timed, travelerId, trip } = plan;
   const feedback = useMemo(() => {
     if (preview) {
       const separatePlans = dayAgenda
         .flatMap((day) => day.windows)
-        .find((w) => w.separatePlans.id === preview.id && w.last);
-      return placementPreview(
-        trip,
-        items,
-        separatePlans ? { ...preview, end: preview.end + separatePlans.offset } : preview,
-        travelerId,
-      );
+        .find((w) => (preview.start === undefined ? w.last : w.first) && w.separatePlans.id === preview.id);
+      const span = separatePlans ? undefined : timed.find((s) => s.item.id === preview.id);
+      const offset = separatePlans ? separatePlans.offset : -(span?.shift ?? 0);
+      const adjusted = offset
+        ? {
+            ...preview,
+            ...(preview.start === undefined ? {} : { start: preview.start + offset }),
+            end: preview.end + offset,
+          }
+        : preview;
+      return placementPreview(trip, items, adjusted, travelerId);
     }
     if (dropTarget?.minute === undefined) return;
     return placementPreview(
@@ -34,7 +38,7 @@ export function usePlacementFeedback(
       },
       travelerId,
     );
-  }, [dropTarget, preview, trip, items, travelerId, dayAgenda]);
+  }, [dropTarget, preview, trip, items, timed, travelerId, dayAgenda]);
   const proposal = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = scrollRef.current;

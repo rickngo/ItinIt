@@ -28,6 +28,7 @@ export function DayGap({
   const {
     canAdd,
     canMove,
+    dayStart,
     dragProps,
     dropTarget,
     pressClosesStops,
@@ -78,10 +79,8 @@ export function DayGap({
         data-shown={shown}
         data-separate={!!period}
         data-raised={raised}
-        data-separate-plans={
-          !list && canMove && period && !period.offset ? period.separatePlans.id : undefined
-        }
-        {...(!list && period && !period.offset ? dragProps(period.separatePlans) : {})}
+        data-separate-plans={!list && canMove && period?.first ? period.separatePlans.id : undefined}
+        {...(!list && period?.first ? dragProps(period.separatePlans) : {})}
         data-minute={start}
         data-short={short}
         data-open={open}
@@ -105,7 +104,7 @@ export function DayGap({
           list
             ? undefined
             : {
-                top: (start / 60) * hourHeight,
+                top: ((start - dayStart) / 60) * hourHeight,
                 height: (minutes / 60) * hourHeight,
               }
         }
