@@ -1,6 +1,7 @@
 "use client";
 
-import { clockLabel, minuteTime } from "@/lib/model";
+import { clockLabel, duringTrip, minuteTime } from "@/lib/model";
+import { dayWords } from "../../ui/dayName";
 import { type CSSProperties, type MouseEvent, useState } from "react";
 import { MapPinPlus } from "lucide-react";
 import { TrainPlus } from "../../ui/marks/toolIcons";
@@ -54,7 +55,7 @@ export function DayGap({
     pressAlreadyUsed: pressClosesStops,
   });
   const { start, end, before, after } = gap;
-  const editable = (list ? showAdd : canAdd) && day >= trip.startDate && day <= trip.endDate;
+  const editable = (list ? showAdd : canAdd) && duringTrip(trip, day);
   if (!list && !editable) return null;
   const minutes = end - start;
   const duration = durationLabel(minutes);
@@ -118,7 +119,7 @@ export function DayGap({
               aria-haspopup="true"
               aria-expanded={open}
               disabled={!canAdd}
-              aria-label={`Choose activity on ${day} at ${clockLabel(start)} · ${duration} gap`}
+              aria-label={`Choose activity on ${dayWords(day)} at ${clockLabel(start)} · ${duration} gap`}
               onClick={(event) => {
                 if (!pressClosesStops()) add({ minute: pressed(event) });
               }}
@@ -139,7 +140,7 @@ export function DayGap({
               className="ag-gap-tool"
               disabled={!canAdd}
               data-hint="New activity"
-              aria-label={`New activity on ${day} at ${clockLabel(start)}`}
+              aria-label={`New activity on ${dayWords(day)} at ${clockLabel(start)}`}
               onClick={(event) => add({ minute: pressed(event), startNaming: true })}
             >
               <MapPinPlus size={14} />
@@ -151,7 +152,7 @@ export function DayGap({
                 className="ag-gap-tool"
                 disabled={!canAdd}
                 data-hint="Add transport"
-                aria-label={`Add transport on ${day} at ${clockLabel(start)}`}
+                aria-label={`Add transport on ${dayWords(day)} at ${clockLabel(start)}`}
                 onClick={() =>
                   onTransport(day, minuteTime(start), gapLocation(before, "to"), gapLocation(after, "from"))
                 }

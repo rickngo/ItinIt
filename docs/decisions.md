@@ -82,6 +82,9 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **No home airport in Profile.** It only filled in the first and last flight.
 - **A place sets the time zone and nothing else.** An unknown place, or one with several zones, leaves the choice to the traveler. Free text is always allowed.
 - **A trip can end on the day a flight home lands, even when the ticket says it leaves the next day.** That happens over the date line, and the flight used to be refused.
+- **A date shows twice when a flight lands before it leaves.** The second one is in the zone where it lands, and the hours in the air are gray, so that everything stands in the order it happens. A card for a landing ends at the landing. Cards that ran past it, and one card for the whole journey, were turned down because the order was hard to follow. A flight in the first hours after midnight stands at the end of the night before.
+- **A time that comes twice is on the first of the two days,** unless a plan is put on the second one or its form says so.
+- **The night of such a flight is not In transit** when it lands on or before the date it leaves, because the night comes after the landing.
 - **Each leg of transport has its own travelers and its own booking.** Transport can be saved for a day before anybody knows the times.
 
 ## Separate plans

@@ -1,4 +1,5 @@
-import { formatDate, tripDays } from "@/lib/model";
+import { formatDate } from "@/lib/model";
+import { dayName } from "../ui/dayName";
 import type { Planner } from "../planner/usePlanner";
 
 function center(day: HTMLElement | null) {
@@ -6,23 +7,22 @@ function center(day: HTMLElement | null) {
   row?.scrollTo({ left: day!.offsetLeft - (row.clientWidth - day!.offsetWidth) / 2 });
 }
 
-export function DateStrip({ view, page, agenda }: Pick<Planner, "view" | "page" | "agenda">) {
-  const { trip } = view;
+export function DateStrip({ page, agenda }: Pick<Planner, "page" | "agenda">) {
   const { jump, workingDay } = page;
   return (
     <nav className="date-strip" aria-label="Trip days">
-      {tripDays(trip).map((day) => (
+      {agenda.dates.map(({ day, date }) => (
         <button
           key={day}
           ref={day === workingDay ? center : undefined}
           type="button"
-          aria-label={formatDate(day, { weekday: "long", month: "long", day: "numeric" })}
+          aria-label={dayName(day, { weekday: "long", month: "long", day: "numeric" })}
           aria-current={day === workingDay ? "true" : undefined}
           data-today={agenda.now?.day === day}
           onClick={() => jump(day)}
         >
-          {formatDate(day, { weekday: "short" })}
-          <b>{Number(day.slice(-2))}</b>
+          {formatDate(date, { weekday: "short" })}
+          <b>{Number(date.slice(-2))}</b>
         </button>
       ))}
     </nav>

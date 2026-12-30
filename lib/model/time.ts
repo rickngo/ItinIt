@@ -112,6 +112,17 @@ export function elapsedTime(start: TimeRange["start"], end: TimeRange["end"]) {
   return [hours && `${hours}h`, (remainder || !hours) && `${remainder}m`].filter(Boolean).join(" ");
 }
 
+const longRide = 3 * 60 * 60_000;
+
+/** By the clocks at both ends, it arrives before it leaves. A short ride over a border doesn’t count. */
+export function arrivesEarlier(start: TimeRange["start"], end: TimeRange["end"]) {
+  const [from, to] = [localEndpoint(start), localEndpoint(end)];
+  return (
+    Date.parse(end.instant) - Date.parse(start.instant) >= longRide &&
+    to.date + to.time <= from.date + from.time
+  );
+}
+
 export function ticketEndpoint(day: string, time: string, zone: string, later = false) {
   if (!isCalendarDate(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
     throw Error("Enter the local date and time at each end.");

@@ -1,9 +1,11 @@
 import {
   addDays,
+  arrivesEarlier,
   daysBetween,
   formatDate,
   guests,
   instantAt,
+  localEndpoint,
   passengers,
   pathFor,
   staysFor,
@@ -39,6 +41,8 @@ function overnightLeg(trip: Trip, day: string, person?: string) {
   return timedLegs(trip).find((leg) => {
     if (person && trip.travelers.length && !passengers(trip, leg).includes(person)) return false;
     const { start, end } = leg.time;
+    const landedBefore = localEndpoint(start).date === day && localEndpoint(end).date <= day;
+    if (landedBefore && arrivesEarlier(start, end)) return false;
     return (
       Date.parse(start.instant) <= Date.parse(instantAt(morning, "00:00", start.zone)) &&
       Date.parse(end.instant) >= Date.parse(instantAt(morning, "05:00", start.zone))

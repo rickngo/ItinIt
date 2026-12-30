@@ -3,7 +3,7 @@
 import { AddWindow } from "../../adding/AddWindow";
 import { useAnchoredWindow } from "../../ui/hooks/useAnchoredWindow";
 import { Plus, X } from "lucide-react";
-import type { IdeaItem, VisitItem } from "@/lib/model";
+import { dayOf, type IdeaItem, type VisitItem } from "@/lib/model";
 import { CompactItem } from "../cards/CompactItem";
 import type { AgendaState } from "../useAgenda";
 
@@ -25,8 +25,8 @@ export function PossibleStops({
       className="ag-suggestions"
       id={id}
       ref={panel}
-      onDragOver={(event) => allowDrop(event, { day: item.date, parentId: item.id })}
-      onDrop={(event) => drop(event, { day: item.date, parentId: item.id })}
+      onDragOver={(event) => allowDrop(event, { day: dayOf(item), parentId: item.id })}
+      onDrop={(event) => drop(event, { day: dayOf(item), parentId: item.id })}
     >
       <div className="ag-stops-heading">
         <strong>Possible stops</strong>
@@ -42,7 +42,7 @@ export function PossibleStops({
           <Plus size={14} aria-hidden="true" /> Add suggestion
         </button>
       )}
-      {open && <AddWindow day={item.date} parentId={item.id} anchor={anchor} onClose={close} />}
+      {open && <AddWindow day={dayOf(item)} parentId={item.id} anchor={anchor} onClose={close} />}
     </div>
   );
 }

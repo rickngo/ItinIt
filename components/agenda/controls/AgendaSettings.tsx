@@ -1,6 +1,17 @@
 import { useMemo } from "react";
 import { z } from "zod";
-import { localEndpoint, type TravelClock, travelClock, type Trip, zoneAtInstant } from "@/lib/model";
+import {
+  calendarDays,
+  dayAt,
+  duringTrip,
+  localEndpoint,
+  minuteTime,
+  timeMinutes,
+  type TravelClock,
+  travelClock,
+  type Trip,
+  zoneAtInstant,
+} from "@/lib/model";
 import { useScoped } from "../../ui/hooks/useScoped";
 import { useMinute } from "../../ui/hooks/useMinute";
 import { usePreference } from "../../ui/hooks/usePreference";
@@ -68,12 +79,16 @@ export function useAgendaSettings(
   const watch = everyone ? follows : person;
   const [panel, setPanel] = useScoped<"style" | undefined>(key, undefined);
   const minute = useMinute();
+  const clock = useMemo(() => ownClock ?? travelClock(trip, watch), [trip, watch, ownClock]);
+  const dates = useMemo(() => calendarDays(clock, trip), [clock, trip]);
   const now = useMemo(() => {
     const instant = new Date(minute * 60_000).toISOString();
-    const zone = zoneAtInstant(ownClock ?? travelClock(trip, watch), instant);
-    const { date: day, time } = localEndpoint({ zone, instant });
-    return day < trip.startDate || day > trip.endDate ? undefined : { day, time };
-  }, [minute, trip, watch, ownClock]);
+    const { date, time } = localEndpoint({ zone: zoneAtInstant(clock, instant), instant });
+    const { day, shift } = dayAt(dates, date, instant);
+    const until = dates.find((shown) => shown.day === day)?.until ?? Infinity;
+    if (!duringTrip(trip, day)) return;
+    return { day, time: minuteTime(Math.min(timeMinutes(time) + shift, until)) };
+  }, [minute, trip, clock, dates]);
   return {
     ...agenda.value,
     ...(phone ? phoneLayouts[phoneView] : {}),
@@ -84,6 +99,7 @@ export function useAgendaSettings(
     cards: cards.value,
     saveCards: cards.save,
     now,
+    dates,
     review: !!mode,
     everyone,
     setReview,

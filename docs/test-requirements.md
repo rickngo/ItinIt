@@ -124,7 +124,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 6.4 | Everyone’s calendar and the view link follow the owner, or the traveler chosen in View settings. | Rule |
 | 6.5 | Transport without times keeps its day and can’t count as a night. Connections that can’t work are refused. | Rule |
 | 6.6 | Editing one leg leaves the other legs, their confirmations and passengers alone. | Rule |
-| 6.7 | Overnight and backwards-clock transport is drawn on the right days. | Rule |
+| 6.7 | Overnight transport is drawn on the right days. When it lands before it leaves, that date shows twice, plans keep the one they were put on, and the landing’s card ends at the landing. | Rule, browser |
 | 6.8 | Transport shows the fields of its mode, suggests the next connection, and opens the leg and field that is wrong. | Page |
 | 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
@@ -137,7 +137,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | | What must always work | Proved by |
 |---|---|---|
 | 7.1 | A Friday to Sunday stay covers two nights. Every night has the right status for each traveler. | Rule |
-| 7.2 | In transit needs one leg over the whole midnight to 5 am window, on the departure clock. | Rule |
+| 7.2 | In transit needs one leg over the whole midnight to 5 am window, on the departure clock. A flight that lands on or before the date it leaves has no such night. | Rule |
 | 7.3 | Moving or resizing keeps the reservation’s original dates and names the nights left without a stay. | Rule |
 | 7.4 | Nightly and total prices convert correctly, and an old quote is flagged after new dates. | Rule |
 | 7.5 | Comparing places to stay can stay undecided. Choosing one keeps the others and never confirms a booking. | Page |

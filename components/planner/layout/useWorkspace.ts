@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { isCalendarDate } from "@/lib/model";
+import { dateOf, isCalendarDate } from "@/lib/model";
 import { parseStored, record } from "@/lib/storage";
 import type { LibrarySection } from "../../library/libraryMemory";
 import { usePhone } from "../../ui/hooks/useMedia";
@@ -39,7 +39,7 @@ type Preferences = {
 function read(value: string | null): Preferences {
   const { day, collapsed, section } = record(parseStored(value));
   return {
-    day: typeof day === "string" && isCalendarDate(day) ? day : "",
+    day: typeof day === "string" && isCalendarDate(dateOf(day)) ? day : "",
     collapsed: collapsed === true,
     section: sections.find((s) => s === section) ?? "activity",
   };

@@ -7,6 +7,8 @@ import {
   type Traveler,
   type Trip,
   zoneForClock,
+  dateOf,
+  zoneOf,
 } from "@/lib/model";
 import { visitsInSeparatePlans, type VisitAction } from "@/lib/planning";
 
@@ -72,7 +74,12 @@ export function openSeparatePlans({
   const seed =
     initial?.time ??
     visit?.time ??
-    makeRange(day, startTime, null, zoneForClock(travelClock(trip), day, startTime));
+    makeRange(
+      dateOf(day),
+      startTime,
+      null,
+      zoneForClock(travelClock(trip), dateOf(day), startTime, zoneOf(day)),
+    );
   const [start, end] = [localEndpoint(seed.start), localEndpoint(seed.end)];
   const guests = !trip.travelers.length && mode === "new" ? [viewer] : [];
   return {

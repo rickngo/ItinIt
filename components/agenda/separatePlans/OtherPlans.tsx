@@ -5,7 +5,7 @@ import { isTimed } from "@/lib/model";
 import { ParentCard } from "../cards/ParentCard";
 import { planNames, SeparatePlansPeople } from "./SeparatePlansParts";
 import { VisitCard } from "../cards/VisitCard";
-import { during, isParent, isVisit, type SeparatePlansSpan, transportSpans } from "../agendaLayout";
+import { during, isParent, isVisit, type SeparatePlansSpan, calendarSpans } from "../agendaLayout";
 import { readOnlyPlan } from "../readOnlyPlan";
 import type { AgendaState } from "../useAgenda";
 import { pathItems } from "./useSeparatePlans";
@@ -23,7 +23,7 @@ export function OtherPlans({
   initialsThatFit: number;
   children: ReactNode;
 }) {
-  const { hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
+  const { dates, hourHeight, layoutDay, ownClock, settings, shownPath, trip } = agenda;
   const { separatePlans, day } = span;
   const current = shownPath(separatePlans);
   const plans = useMemo(
@@ -33,11 +33,11 @@ export function OtherPlans({
         .map((path) => {
           const spans = pathItems(trip, separatePlans, path, settings.follows, ownClock)
             .filter(isTimed)
-            .flatMap(transportSpans);
+            .flatMap((item) => calendarSpans(item, dates));
           const { visible, regions } = layoutDay(day, spans, []);
           return { path, regions, rows: visible.filter((row) => during(row, span)) };
         }),
-    [separatePlans, current, trip, settings.follows, ownClock, layoutDay, day, span],
+    [separatePlans, current, trip, settings.follows, ownClock, layoutDay, day, span, dates],
   );
   const reading = readOnlyPlan(agenda);
   return (

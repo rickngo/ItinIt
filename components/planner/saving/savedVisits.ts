@@ -1,4 +1,4 @@
-import type { ItemDraft, AgendaItem, Trip, SavedMode } from "@/lib/model";
+import { type ItemDraft, type AgendaItem, type Trip, type SavedMode, dayOf } from "@/lib/model";
 import { agendaItems } from "@/lib/model";
 import { commitmentName } from "@/lib/editQuestions";
 import { applyItem, deleteEntry, deleteMode, saveMode, shareOutside } from "@/lib/planning";
@@ -62,7 +62,7 @@ export function savedVisits({
       reveal: () => {
         if (!moved || tab !== "agenda") return;
         if (after.kind === "idea" && !after.parentId && !agenda.anytime) agenda.change({ anytime: true });
-        jump(after.date, after.id, after.kind === "idea" ? after.parentId : undefined);
+        jump(dayOf(after), after.id, after.kind === "idea" ? after.parentId : undefined);
       },
       reopen,
       saved: () => {

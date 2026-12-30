@@ -65,3 +65,5 @@ Open **Transport** and press the plus to save a route on the working day. **More
 With **Everyone** chosen, circles show who is on which transport. On a computer, the two buttons beside it switch between the list and a table.
 
 On group trips, use **Traveling** for all legs or on one of them to change who goes. Switch travelers to see their transport, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.
+
+When a flight lands before it leaves, such as from Tokyo to Vancouver, that date shows twice. The second one is in the time zone where you land. Put plans on the one you mean, or choose it under **Day** in the plan’s details.

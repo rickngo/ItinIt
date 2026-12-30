@@ -5,6 +5,8 @@ import {
   timeMinutes,
   type Category,
   type ItemDraft,
+  dateOf,
+  zoneOf,
 } from "@/lib/model";
 
 export const categoryNames: Record<Category, string> = {
@@ -29,12 +31,14 @@ export function defaultEnd(start: string): string {
   return timeString(Math.min(timeMinutes(start) + DEFAULT_VISIT_DURATION, 2879));
 }
 
-export function blankItem(date: string | null, time: string | null, category: Category): ItemDraft {
+export function blankItem(day: string | null, time: string | null, category: Category): ItemDraft {
+  const date = day && dateOf(day);
   return {
     id: newId(),
     title: "",
     category,
     date,
+    agendaZone: day ? zoneOf(day) : undefined,
     time,
     endTime: time ? defaultEnd(time) : null,
     endDate: category === "stay" && date ? addDays(date, 1) : null,

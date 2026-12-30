@@ -3,6 +3,7 @@ import {
   activityVisit,
   addDays,
   agendaItems,
+  calendarDays,
   clockFields,
   fitsSeparatePlans,
   inZone,
@@ -20,6 +21,7 @@ import {
   type VisitItem,
   zoneAtInstant,
   zoneForClock,
+  zoneToKeep,
 } from "../model";
 import { setVisitPath } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
@@ -76,7 +78,11 @@ function addIdea(t: Trip, id: string, draft: ItemDraft & { date: string }, activ
     notes: draft.notes || undefined,
     placement: draft.parentId
       ? { kind: "parent", parentId: draft.parentId }
-      : { kind: "day", date: draft.date },
+      : {
+          kind: "day",
+          date: draft.date,
+          zone: zoneToKeep(calendarDays(travelClock(t), t), draft.date, draft.agendaZone),
+        },
   });
 }
 
@@ -119,10 +125,12 @@ function visitTime(
     const zone = zoneAtInstant(clock, ticket.start.instant);
     return { start: { ...ticket.start, zone }, end: { ...ticket.end, zone } };
   }
-  const zone = zoneForClock(clock, draft.date, draft.time);
+  const zone = zoneForClock(clock, draft.date, draft.time, draft.agendaZone);
   if (!visit || item?.time !== draft.time || item.endTime !== draft.endTime)
     return makeRange(draft.date, draft.time, draft.endTime, zone, suggestedDuration);
-  return item.date === draft.date
+  const before = visit.time.start.zone;
+  const otherDay = zone !== before && zoneForClock(clock, draft.date, draft.time, before) === before;
+  return item.date === draft.date && !otherDay
     ? structuredClone(visit.time)
     : moveRange(visit.time, draft.date, draft.time, zone);
 }

@@ -50,6 +50,8 @@ export interface IdeaItem extends Described, FromActivity, Untimed {
   kind: "idea";
   activityId: string;
   date: string;
+  day?: string;
+  agendaZone?: string;
   parentId?: string;
   booked: false;
 }
@@ -67,6 +69,7 @@ export interface StayItem extends Described, FromActivity, Untimed {
 
 export interface VisitItem extends Described, FromActivity, OnTheClock {
   kind: "visit";
+  day?: string;
   agendaZone: string;
   holds?: boolean;
   parentId?: string;
@@ -226,7 +229,7 @@ const idea = row.extend({
   activityId: id,
   order: z.int32(),
   placement: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("day"), date }),
+    z.object({ kind: z.literal("day"), date, zone: zone.optional() }),
     z.object({ kind: z.literal("parent"), parentId: id }),
   ]),
 });

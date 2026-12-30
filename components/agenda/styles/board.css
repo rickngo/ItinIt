@@ -185,6 +185,12 @@
   color: var(--muted);
 }
 
+.ag-away {
+  position: absolute;
+  inset-inline: 0;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
 .ag-strip-cell {
   display: flex;
   flex-direction: column;

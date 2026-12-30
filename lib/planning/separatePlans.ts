@@ -197,7 +197,7 @@ export function removePlan(trip: Trip, separatePlansId: string, pathId: string, 
   return t;
 }
 
-export function moveSeparatePlans(trip: Trip, id: string, day: string, time: string) {
+export function moveSeparatePlans(trip: Trip, id: string, day: string, time: string, chosen?: string) {
   const next = structuredClone(trip);
   const separatePlans = next.separatePlans.find((row) => row.id === id);
   if (!separatePlans) throw Error("These separate plans are no longer available.");
@@ -205,7 +205,7 @@ export function moveSeparatePlans(trip: Trip, id: string, day: string, time: str
   const visitIds = new Set(visitsInSeparatePlans(next, separatePlans).map((v) => v.id));
   const visits = next.visits.filter((visit) => visitIds.has(visit.id));
   const clock = travelClock(next, undefined, visitIds);
-  const zone = zoneForClock(clock, day, time);
+  const zone = zoneForClock(clock, day, time, chosen);
   const before = separatePlans.time;
   const shifted = moveRange(before, day, time, zone);
   if (clockFields(shifted).time !== time) throw Error("Choose a start time that exists on this date.");

@@ -15,7 +15,7 @@ export function whenLabel(trip: Trip, item: ItemDraft, travelerId?: string) {
   const day = formatDate(item.date!, { weekday: "short", month: "short", day: "numeric" });
   if (!item.time) return { day, time: item.parentId ? "Possible stop" : "Anytime" };
   const travel = travelClock(trip, travelerId);
-  const zone = zoneForClock(travel, item.date!, item.time);
+  const zone = zoneForClock(travel, item.date!, item.time, item.agendaZone);
   const end =
     item.endTime ?? clockFields(makeRange(item.date!, item.time, null, zone, item.suggestedDuration)).endTime;
   const time = hoursLabel(item.time, end);

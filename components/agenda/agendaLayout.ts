@@ -1,6 +1,11 @@
 import type { CSSProperties } from "react";
 import {
   addDays,
+  arrivesEarlier,
+  type CalendarDay,
+  dateOf,
+  dayAt,
+  instantAt,
   clockFields,
   daysBetween,
   localEndpoint,
@@ -10,9 +15,14 @@ import {
   clockLabel,
 } from "@/lib/model";
 
+type LocalTime = Pick<ReturnType<typeof localEndpoint>, "date" | "time">;
 export type MinuteSpan = { start: number; end: number };
 export type Span = MinuteSpan & {
   item: VisitItem;
+  /** Only when it isn’t the item’s date. */
+  day?: string;
+  /** The card of a landing ends at the landing, however tall the card has to be. */
+  endsFixed?: boolean;
   endpoint?: "departure" | "arrival";
   legSegment?: "first" | "middle" | "last" | "only" | "marker";
   newZone?: string;
@@ -46,14 +56,23 @@ export type SeparatePlansSpan = MinuteSpan & {
   minimumEnd: number;
 };
 
-export function separatePlansSpans(separatePlans: SeparatePlans[], day: string, until: number) {
+export function separatePlansSpans(
+  separatePlans: SeparatePlans[],
+  day: string,
+  until: number,
+  days: CalendarDay[] = [],
+) {
+  const { since = -Infinity, before = Infinity } = days.find((shown) => shown.day === day) ?? {};
   return separatePlans
     .flatMap((separatePlans): SeparatePlansSpan[] => {
+      const { start: from, end: to } = separatePlans.time;
+      if (Date.parse(from.instant) >= before || Date.parse(to.instant) <= since) return [];
       const clock = clockFields(separatePlans.time);
-      const offset = daysBetween(clock.date, day) * 1440;
+      const offset = daysBetween(clock.date, dateOf(day)) * 1440;
       const start = timeMinutes(clock.time) - offset;
       const end = timeMinutes(clock.endTime) - offset;
-      if (end <= 0 || (start >= 1440 && offset !== 0) || offset < 0) return [];
+      const later = offset + dayAt(days, clock.date, from.instant).shift;
+      if (end <= 0 || (start >= 1440 && later !== 0) || later < 0) return [];
       const last = end <= 1440;
       return [
         {
@@ -77,7 +96,9 @@ export const during = (span: MinuteSpan, period: MinuteSpan) =>
 export const isParent = (row: Positioned | Gap): row is Positioned<Span> => "item" in row && !!row.item.holds;
 export const isVisit = (row: Positioned | Gap): row is Positioned<Span> => "item" in row && !row.item.holds;
 
-function getSpan(item: VisitItem): Span {
+export const dayOfSpan = ({ day, item }: Span) => day ?? item.date;
+
+function visitSpan(item: VisitItem): Span {
   const start = timeMinutes(item.time);
   const end = timeMinutes(item.endTime);
   return {
@@ -87,10 +108,34 @@ function getSpan(item: VisitItem): Span {
   };
 }
 
+/** A flight home over the date line has a card where it leaves and one that ends where it lands. */
+function bothEnds(item: VisitItem, departure: LocalTime, arrival: LocalTime): Span[] {
+  const leaves = timeMinutes(departure.time);
+  const lands = timeMinutes(arrival.time);
+  return [
+    {
+      item: { ...item, date: departure.date },
+      start: leaves,
+      end: leaves + 60,
+      legSegment: "first",
+      endpoint: "departure",
+    },
+    {
+      item: { ...item, date: arrival.date },
+      start: Math.max(0, lands - 60),
+      end: lands,
+      endsFixed: true,
+      legSegment: "last",
+      endpoint: "arrival",
+    },
+  ];
+}
+
 export function transportSpans(item: VisitItem): Span[] {
-  if (!item.departure || !item.arrival) return [getSpan(item)];
+  if (!item.departure || !item.arrival) return [visitSpan(item)];
   const departure = localEndpoint(item.departure);
   const arrival = localEndpoint(item.arrival);
+  if (arrivesEarlier(item.departure, item.arrival)) return bothEnds(item, departure, arrival);
   const start = timeMinutes(departure.time);
   const localEnd = daysBetween(departure.date, arrival.date) * 1440 + timeMinutes(arrival.time);
   const backwards = localEnd <= start;
@@ -102,8 +147,9 @@ export function transportSpans(item: VisitItem): Span[] {
     const first = offset === 0;
     const last = (offset + 1) * 1440 >= end;
     const landsOnSegment = last && !backwards && arrival.time !== "00:00";
+    const date = addDays(departure.date, offset);
     spans.push({
-      item: { ...item, date: addDays(departure.date, offset) },
+      item: { ...item, date },
       start: first ? start : 0,
       end: Math.min(end - offset * 1440, 1440),
       legSegment: first ? (last ? "only" : "first") : last ? "last" : "middle",
@@ -123,6 +169,19 @@ export function transportSpans(item: VisitItem): Span[] {
   return spans;
 }
 
+function momentOf({ item, legSegment }: Span) {
+  if (!legSegment) return instantAt(item.date, item.time, item.agendaZone);
+  return (legSegment === "first" || legSegment === "only" ? item.departure! : item.arrival!).instant;
+}
+
+/** Puts each card on the right one of two days with the same date. */
+export function calendarSpans(item: VisitItem, days: CalendarDay[]): Span[] {
+  return transportSpans(item).map((span) => {
+    const { day, shift } = dayAt(days, span.item.date, momentOf(span));
+    return { ...span, day, start: span.start + shift, end: span.end + shift };
+  });
+}
+
 export function endsLeg({ item, legSegment, end }: Span) {
   if (!item.arrival || !legSegment) return false;
   const { date, time } = localEndpoint(item.arrival);
@@ -132,7 +191,7 @@ export function endsLeg({ item, legSegment, end }: Span) {
 export function agendaScale(hourHeight: number) {
   const minEvent = 19;
   function cardMinimum(span: Span) {
-    if (span.endpoint) return span.newZone ? 70 : 49;
+    if (span.endpoint) return span.newZone ? 70 : span.legSegment === "first" ? 58 : 49;
     return span.newZone ? 49 : minEvent;
   }
 
@@ -203,8 +262,15 @@ export function agendaScale(hourHeight: number) {
     };
   }
 
+  /** A card taller than its time grows down, or up when it has to end where it ends. */
+  function fitted(span: Span) {
+    if (!span.endsFixed) return span;
+    const least = ((cardMinimum(span) + 4) / hourHeight) * 60;
+    return { ...span, start: Math.max(0, Math.min(span.start, span.end - least)) };
+  }
+
   function layoutDay(day: string, spans: Span[], windows: SeparatePlansSpan[]) {
-    const dayItems = spans.filter((span) => span.item.date === day);
+    const dayItems = spans.filter((span) => dayOfSpan(span) === day).map(fitted);
 
     const regions = new Map<string, RegionLayout>();
     const nested = new Set<Span>();

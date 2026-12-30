@@ -243,6 +243,7 @@ test("a trip in format 2 keeps its separate plans, regions, transport and stays"
 
 function withEveryNight() {
   const trip = everyDetail("member-" + uid(1));
+  for (const { placement } of trip.dayIdeas) if (placement.kind === "day") delete placement.zone;
   trip.nightOverrides = (["No stay yet", "No stay needed", "In transit"] as const).map((status, i) => ({
     ...newRow(trip, "night-" + i),
     ...{ day: addDays(trip.startDate, i), status },

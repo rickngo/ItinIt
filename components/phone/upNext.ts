@@ -1,9 +1,10 @@
-import { type AgendaItem, type StayItem, timeMinutes, type VisitItem } from "@/lib/model";
+import { type AgendaItem, dateOf, dayOf, type StayItem, timeMinutes, type VisitItem } from "@/lib/model";
 
 export function upNext(items: AgendaItem[], now: { day: string; time: string }) {
   const minute = timeMinutes(now.time);
+  const today = dateOf(now.day);
   const visits = items
-    .filter((item): item is VisitItem => item.kind === "visit" && item.date === now.day)
+    .filter((item): item is VisitItem => item.kind === "visit" && dayOf(item) === now.day)
     .sort(
       (a, b) => timeMinutes(a.time) - timeMinutes(b.time) || timeMinutes(b.endTime) - timeMinutes(a.endTime),
     );
@@ -13,7 +14,7 @@ export function upNext(items: AgendaItem[], now: { day: string; time: string }) 
   );
   const tonight = items.find(
     (item): item is StayItem =>
-      item.kind === "stay" && !item.comparing && item.date <= now.day && now.day < item.endDate,
+      item.kind === "stay" && !item.comparing && item.date <= today && today < item.endDate,
   );
   return {
     current,

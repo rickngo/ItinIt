@@ -1,5 +1,6 @@
 import {
   agendaItems,
+  calendarDays,
   clockFields,
   isPlacedActivity,
   type ItemDraft,
@@ -7,6 +8,7 @@ import {
   type TimeRange,
   travelClock,
   type Trip,
+  zoneToKeep,
 } from "../model";
 import { moveAlong } from "./clocks";
 import { rememberConfirmation } from "./records";
@@ -26,6 +28,7 @@ export const canUnplan = (item: PlacedActivity) =>
 
 export function emptyParent(t: Trip, id: string, time: TimeRange, inside: ItemDraft["inside"] = "keep") {
   const { date } = clockFields(time);
+  const zone = zoneToKeep(calendarDays(travelClock(t), t), date, time.start.zone);
   const unplanned = new Set(
     inside === "keep"
       ? []
@@ -36,7 +39,7 @@ export function emptyParent(t: Trip, id: string, time: TimeRange, inside: ItemDr
   );
   t.dayIdeas = t.dayIdeas.filter((i) => {
     if (i.placement.kind !== "parent" || i.placement.parentId !== id) return true;
-    i.placement = { kind: "day", date };
+    i.placement = { kind: "day", date, zone };
     return !unplanned.has(i.id);
   });
   t.visits = t.visits.filter((v) => {

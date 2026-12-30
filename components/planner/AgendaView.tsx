@@ -1,7 +1,7 @@
 "use client";
 
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { isPlacedActivity, transportFor, tripDays } from "@/lib/model";
+import { isPlacedActivity, transportFor, dayOf } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { AgendaControls } from "../agenda/controls/AgendaControls";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
@@ -37,7 +37,6 @@ export function AgendaView({
   const { busy, ownEdit } = saves;
   const { addQuick, keepQuick, move, resize, resizePlans, movePlans } = changes;
   const { edits } = library;
-  const days = tripDays(trip);
   const { remove, question } = useRemoving({ view, saves, changes, library });
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
@@ -176,13 +175,14 @@ export function AgendaView({
               focusDay={workingDay}
               editingDay={
                 tab === "agenda"
-                  ? (openDay(panel, placed?.date) ?? panels.active?.initial.date ?? undefined)
+                  ? (openDay(panel, placed && dayOf(placed)) ?? panels.active?.initial.date ?? undefined)
                   : undefined
               }
               panelOpen={sideOpen}
               reveal={tab === "agenda" ? reveal : undefined}
               onVisibleDay={(day) => {
-                if (tab === "agenda" && day !== workingDay && days.includes(day)) workspace.focus(day);
+                if (tab === "agenda" && day !== workingDay && agenda.dates.some((shown) => shown.day === day))
+                  workspace.focus(day);
               }}
               onEdit={edit}
               onCloseWay={(way) => agenda.change({ closedWays: [...(agenda.closedWays ?? []), way] })}

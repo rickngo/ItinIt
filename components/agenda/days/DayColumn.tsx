@@ -1,6 +1,6 @@
 "use client";
 
-import { clockLabel } from "@/lib/model";
+import { clockLabel, duringTrip } from "@/lib/model";
 import { type CSSProperties, Fragment, memo, type MouseEvent, type PointerEvent, useState } from "react";
 import { AddWay } from "./AddWay";
 import { DayGap } from "./DayGap";
@@ -11,7 +11,15 @@ import { ParentCard } from "../cards/ParentCard";
 import { SeparatePlansCard } from "../separatePlans/SeparatePlansCard";
 import { SeparatePlansList } from "../separatePlans/SeparatePlansList";
 import { VisitCard } from "../cards/VisitCard";
-import { dayGaps, during, isParent, isVisit, type Positioned, type SeparatePlansSpan } from "../agendaLayout";
+import {
+  dayGaps,
+  dayOfSpan,
+  during,
+  isParent,
+  isVisit,
+  type Positioned,
+  type SeparatePlansSpan,
+} from "../agendaLayout";
 import { readOnlyPlan } from "../readOnlyPlan";
 import { showsOpen } from "../separatePlans/useSeparatePlans";
 import type { AgendaState } from "../useAgenda";
@@ -63,11 +71,11 @@ export const DayColumn = memo(function DayColumn({
     placement,
     cardMinimum,
   } = agenda;
-  const { day, regions, visible, windows: periods } = layout;
+  const { day, from = 0, until = Infinity, regions, visible, windows: periods } = layout;
   const [aimedPlans, aimAt] = useState<string>();
   const [adding, addAt] = useState<number>();
   const addAnchor = useAnchor("--add");
-  const gaps = dayGaps(visible, planningStart, planningEnd, periods);
+  const gaps = dayGaps(visible, Math.max(planningStart, from), Math.min(planningEnd, until), periods);
   const roomy = list
     ? undefined
     : gaps.find(
@@ -84,7 +92,7 @@ export const DayColumn = memo(function DayColumn({
   const active = list && current !== undefined ? rows.find((row) => row.end > current) : undefined;
   const resizing =
     preview &&
-    (timed.find((span) => span.item.id === preview.id)?.item.date === day ||
+    (timed.some((span) => span.item.id === preview.id && dayOfSpan(span) === day) ||
       periods.some((span) => span.last && span.separatePlans.id === preview.id));
   const proposed = resizing
     ? (preview.start ?? preview.end)
@@ -94,9 +102,9 @@ export const DayColumn = memo(function DayColumn({
   const reading = readOnlyPlan(agenda);
   const withoutCard = zones.filter((line) => line.day === day && !line.leg);
   const onFreeTime = ({ target, currentTarget }: MouseEvent) =>
-    target === currentTarget && day >= trip.startDate && day <= trip.endDate;
+    target === currentTarget && duringTrip(trip, day);
   const pressedMinute = ({ clientY, currentTarget }: MouseEvent) =>
-    list ? planningStart : timeAtY(currentTarget, clientY);
+    list ? Math.max(planningStart, from) : timeAtY(currentTarget, clientY);
   function below(span: Positioned) {
     const { top, height } = placement(span, 0, cardMinimum(span));
     return Number(top) + Number(height) + 2;
@@ -182,6 +190,10 @@ export const DayColumn = memo(function DayColumn({
         onFreeTime(event) && onMenu(event, { kind: "freeTime", day, minute: pressedMinute(event) })
       }
     >
+      {!list && from > 0 && <div className="ag-away" style={{ top: 0, height: (from / 60) * hourHeight }} />}
+      {!list && until < Infinity && (
+        <div className="ag-away" style={{ top: (until / 60) * hourHeight, bottom: 0 }} />
+      )}
       {!list &&
         periods.map((w) => (
           <SeparatePlansCard

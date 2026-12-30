@@ -3,13 +3,17 @@ import { ChevronDown } from "lucide-react";
 import {
   areaLabel,
   type AgendaItem,
-  formatDate,
+  dateOf,
+  dayOf,
+  zoneOf,
   itemTitle,
   localEndpoint,
   type PlacedActivity,
   timeMinutes,
   clockLabel,
 } from "@/lib/model";
+import { zoneName } from "@/lib/timeZones";
+import { dayName } from "../../ui/dayName";
 import { visitBookingLabel } from "../cards/AgendaCard";
 import { useDayWindow } from "../scrolling/useDayWindow";
 
@@ -23,14 +27,15 @@ export function dayPlaces(items: AgendaItem[]) {
     if (plan.kind !== "visit" && (plan.kind !== "idea" || plan.parentId)) continue;
     const item =
       plan.kind === "visit" && plan.departure ? { ...plan, ...localEndpoint(plan.departure) } : plan;
-    const rows = byDay.get(item.date) ?? [];
+    const day = dayOf(plan);
+    const rows = byDay.get(day) ?? [];
     rows.push(item);
-    byDay.set(item.date, rows);
+    byDay.set(day, rows);
   }
-  for (const rows of byDay.values()) {
-    rows.sort(
-      (a, b) => (a.time ? timeMinutes(a.time) : Infinity) - (b.time ? timeMinutes(b.time) : Infinity),
-    );
+  for (const [day, rows] of byDay) {
+    const minute = ({ date, time }: PlacedActivity) =>
+      time ? timeMinutes(time) + (date > dateOf(day) ? 1440 : 0) : Infinity;
+    rows.sort((a, b) => minute(a) - minute(b));
   }
   return byDay;
 }
@@ -58,7 +63,8 @@ export function DayPlaces({
   edit?: (id: string) => void;
 }) {
   const names = dayAreas(plans);
-  const label = names[0];
+  const zone = zoneOf(day);
+  const label = zone ? zoneName(zone) : names[0];
   const others = names.length - 1;
 
   const { id, view, close, toggle, wrapper, trigger, panel } = useDayWindow(names);
@@ -72,7 +78,7 @@ export function DayPlaces({
           type="button"
           className="ag-place"
           {...trigger}
-          aria-label={"Explore " + formatDate(day) + " · " + names.join(", ")}
+          aria-label={"Explore " + dayName(day) + " · " + names.join(", ")}
           aria-expanded={agenda}
           aria-controls={id}
           onClick={toggle}
@@ -92,7 +98,7 @@ export function DayPlaces({
         id={id}
         className="day-places"
         data-view={view}
-        aria-label={"Places on " + formatDate(day)}
+        aria-label={"Places on " + dayName(day)}
         aria-hidden={!agenda}
       >
         <div

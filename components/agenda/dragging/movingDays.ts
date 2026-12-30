@@ -1,3 +1,4 @@
+import { dayOf, duringTrip } from "@/lib/model";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { OpenSeparatePlans } from "../separatePlans/useSeparatePlans";
 import type { DropTarget } from "./useAgendaDrag";
@@ -36,9 +37,10 @@ export function useMovingDays({ dayAgenda, items }: AgendaPlan, moving: Moving) 
   const days = new Set([dropTarget?.day, now?.day]);
   for (const item of items) {
     if (!ids.has(item.id)) continue;
-    days.add(item.date);
+    days.add(dayOf(item));
     if (item.kind === "stay")
-      for (const { day } of dayAgenda) if (day >= item.date && day <= item.endDate) days.add(day);
+      for (const { day } of dayAgenda)
+        if (duringTrip({ startDate: item.date, endDate: item.endDate }, day)) days.add(day);
   }
   for (const { day, regions, visible, windows } of dayAgenda) {
     const parents = [...regions.values()];

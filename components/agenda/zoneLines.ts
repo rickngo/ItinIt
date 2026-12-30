@@ -1,16 +1,25 @@
-import { clockChanges, localEndpoint, timeMinutes, type TravelClock, zoneBefore } from "@/lib/model";
+import {
+  type CalendarDay,
+  clockChanges,
+  dayAt,
+  localEndpoint,
+  timeMinutes,
+  type TravelClock,
+  zoneBefore,
+} from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { endsLeg, type Span } from "./agendaLayout";
 
 export type ZoneLine = { name: string; day: string; minute: number; leg?: string };
 
-export function zoneLines(clock: TravelClock): ZoneLine[] {
+export function zoneLines(clock: TravelClock, days: CalendarDay[] = []): ZoneLine[] {
   return clockChanges(clock)
     .filter((change) => zoneBefore(clock, change) !== change.zone)
     .map((change) => {
       const { date, time } = localEndpoint(change);
       const leg = change.timed && !change.departs ? change.leg : undefined;
-      return { name: zoneName(change.zone), day: date, minute: timeMinutes(time), leg };
+      const { day, shift } = dayAt(days, date, change.instant);
+      return { name: zoneName(change.zone), day, minute: timeMinutes(time) + shift, leg };
     });
 }
 

@@ -95,9 +95,7 @@ export function PhoneHeader({
           recovery={recovery}
         />
       </div>
-      {tab === "agenda" && agenda.phoneView !== "Three days" && (
-        <DateStrip view={view} page={page} agenda={agenda} />
-      )}
+      {tab === "agenda" && agenda.phoneView !== "Three days" && <DateStrip page={page} agenda={agenda} />}
     </header>
   );
 }
