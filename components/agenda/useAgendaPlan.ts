@@ -2,6 +2,7 @@ import { type HTMLAttributes, useMemo } from "react";
 import { nightInfo } from "@/lib/stays";
 import {
   agendaItems,
+  type CalendarDay,
   calendarDays,
   dateOf,
   dayAt,
@@ -14,6 +15,7 @@ import {
   transportFor,
   travelClock,
   tripDays,
+  type VisitItem,
 } from "@/lib/model";
 import type { Selection } from "../selection/selection";
 import { useAirportCities } from "../ui/hooks/useAirportCities";
@@ -59,6 +61,30 @@ function shiftedNow(now: AgendaOptions["now"], dates: ReturnType<typeof calendar
   return { day: now.day, minute };
 }
 
+export function resolveAgendaSpans(
+  timedItems: VisitItem[],
+  separatePlans: AgendaOptions["trip"]["separatePlans"],
+  tripDates: CalendarDay[],
+  opening: number,
+  planningEnd: number,
+  wholeTrip: boolean,
+) {
+  const baseTimed = daySpans(timedItems, tripDates, 0);
+  if (wholeTrip) return { cutHour: 0, timed: baseTimed, baseTimed };
+  const hourFor = (end: number) => Math.min(opening, Math.max(0, Math.ceil(end / 60) - 24));
+  let cutHour = hourFor(planningEnd);
+  let timed = baseTimed;
+  for (;;) {
+    const cut = cutHour * 60;
+    if (cut > 0) timed = daySpans(timedItems, tripDates, cut);
+    const periods = separatePlansBounds(separatePlans, tripDates, cut);
+    const lastEnd = Math.max(planningEnd, ...timed.map((span) => span.end), periods.latest);
+    const nextCut = hourFor(lastEnd);
+    if (nextCut <= cutHour) return { cutHour, timed, baseTimed };
+    cutHour = nextCut;
+  }
+}
+
 export function useAgendaPlan(options: AgendaOptions, selection: Selection | undefined, available: number) {
   const { now, onAddStay, onEdit, onMove, onResize, readOnly, settings, travelerId, trip } = options;
   const { active: selecting, handlers, ids } = selection ?? {};
@@ -70,8 +96,6 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   const planningEnd = timeMinutes(settings.end) + (settings.end <= settings.start ? 1440 : 0);
   const opening = Math.floor(planningStart / 60);
   const wholeTrip = Boolean(settings.phone && list);
-  const cutHour = wholeTrip ? 0 : Math.min(opening, Math.max(0, Math.ceil(planningEnd / 60) - 24));
-  const cut = cutHour * 60;
   const own = useMemo(
     () => agendaItems(trip, travelerId, follows, ownClock),
     [trip, travelerId, follows, ownClock],
@@ -84,12 +108,18 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   );
   const changes = useMemo(() => clockChanges(clock), [clock]);
   const tripDates = useMemo(() => calendarDays(clock, trip), [clock, trip]);
-  const zones = useMemo(() => zoneLines(clock, tripDates, cut), [clock, tripDates, cut]);
   const timedItems = useMemo(() => items.filter(isTimed), [items]);
-  const timed = useMemo(
-    () => daySpans(timedItems, tripDates, cut).map((span) => withNewZone(span, zones)),
-    [timedItems, zones, tripDates, cut],
+  const {
+    cutHour,
+    timed: rawTimed,
+    baseTimed,
+  } = useMemo(
+    () => resolveAgendaSpans(timedItems, trip.separatePlans, tripDates, opening, planningEnd, wholeTrip),
+    [timedItems, trip.separatePlans, tripDates, opening, planningEnd, wholeTrip],
   );
+  const cut = cutHour * 60;
+  const zones = useMemo(() => zoneLines(clock, tripDates, cut), [clock, tripDates, cut]);
+  const timed = useMemo(() => rawTimed.map((span) => withNewZone(span, zones)), [rawTimed, zones]);
   const stays = items.filter((item) => item.kind === "stay");
   const places = useMemo(() => dayPlaces(own), [own]);
   const ways = useMemo(
@@ -143,9 +173,8 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   );
   const earlier = useMemo(() => {
     if (list) return new Map<string, EarlierPlan[]>();
-    const source = cut > 0 ? daySpans(timedItems, tripDates, 0) : timed;
-    return earlierPlans(source, opening * 60, new Set(days));
-  }, [list, cut, timedItems, tripDates, timed, opening, days]);
+    return earlierPlans(baseTimed, opening * 60, new Set(days));
+  }, [list, baseTimed, opening, days]);
   const hourHeight = {
     Compact: 40,
     Comfortable: 53,

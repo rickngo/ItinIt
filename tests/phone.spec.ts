@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { newId, newRow, ticketEndpoint, type Trip } from "../lib/model";
+import { saveTransport } from "../lib/planning";
 import { finger, type Point } from "./finger";
 import { menuButton, change, copyTrip, line, open, read, test, viewAs } from "./app";
+import { flight, nightFlightHome, vancouver } from "./dayTwice";
 import { allApart, apart, plan } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
 
@@ -546,4 +548,32 @@ test("on a phone, Whole trip stays midnight to midnight while day views use the 
     await expect(page.locator(".ag-earlier")).toContainText("12:20 AM");
     await expect(day(page, "2027-04-05").locator(".ag-event", { hasText: "SFO → LAX" })).toBeAttached();
   }
+});
+
+test("on a phone at default planning hours, a date-line flight past midnight keeps every day consistent", async ({
+  page,
+}) => {
+  const trip = saveTransport(nightFlightHome(), undefined, [
+    flight("YVR", "CAN", ["2027-03-04", "00:20", vancouver], ["2027-03-05", "05:35", "Asia/Shanghai"]),
+  ]);
+  await open(page, trip);
+
+  await expect(day(page, "2027-03-04").locator(".ag-event", { hasText: "YVR → CAN" })).toBeAttached();
+  await expect(day(page, "2027-03-03").locator(".ag-event", { hasText: "YVR → CAN" })).toHaveCount(0);
+
+  await choose(page, "Three days");
+  const ticks = page.locator(".ag-tick");
+  await expect(ticks.first()).toHaveText("2 AM");
+  await expect(ticks.nth(-2)).toContainText("12 AM");
+  await expect(ticks.last()).toHaveText("1 AM");
+  await expect(day(page, "2027-03-03").locator(".ag-event", { hasText: "Departs YVR" })).toBeAttached();
+  const mar4 = day(page, "2027-03-04");
+  const transit = mar4.locator(".ag-leg", { hasText: "In transit" });
+  await transit.scrollIntoViewIfNeeded();
+  const colBox = (await mar4.boundingBox())!;
+  const cardBox = (await transit.boundingBox())!;
+  expect(colBox.y + colBox.height - (cardBox.y + cardBox.height)).toBeLessThan(6);
+  const earlierRow = page.locator(".ag-earlier");
+  await expect(earlierRow).toContainText("12:20 AM");
+  await expect(earlierRow).toContainText("5:35 AM");
 });
