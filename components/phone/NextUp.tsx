@@ -5,6 +5,7 @@ import { ChevronUp } from "lucide-react";
 import {
   agendaItems,
   areaLabel,
+  dateOf,
   formatDate,
   formatTime,
   hoursLabel,
@@ -69,7 +70,7 @@ export function NextUp({
       </button>
       {open && (
         <Dialog
-          title={formatDate(now.day, { weekday: "long", month: "long", day: "numeric" })}
+          title={formatDate(dateOf(now.day), { weekday: "long", month: "long", day: "numeric" })}
           onClose={() => setOpen(false)}
         >
           <div className="next-sheet">

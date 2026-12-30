@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { ClockFading } from "lucide-react";
-import type { IdeaItem } from "@/lib/model";
+import { dayOf, type IdeaItem } from "@/lib/model";
 import { CompactItem } from "../cards/CompactItem";
 import type { AgendaState, CalendarState } from "../useAgenda";
 import { ShowMore, RowLabel } from "./FoldingRow";
@@ -10,7 +10,7 @@ import { ShowMore, RowLabel } from "./FoldingRow";
 type CellProps = { agenda: AgendaState; day: string };
 
 export const anytimeIdeas = ({ items }: Pick<AgendaState, "items">, day: string) =>
-  items.filter((item): item is IdeaItem => item.kind === "idea" && item.date === day && !item.parentId);
+  items.filter((item): item is IdeaItem => item.kind === "idea" && dayOf(item) === day && !item.parentId);
 
 export const AnytimeCell = memo(function AnytimeCell({ agenda, day, open }: CellProps & { open: boolean }) {
   const { allowDrop, drop, dropTarget, onAnytime } = agenda;

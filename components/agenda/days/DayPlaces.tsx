@@ -3,17 +3,19 @@ import { ChevronDown } from "lucide-react";
 import {
   areaLabel,
   type AgendaItem,
-  formatDate,
+  dateOf,
+  dayOf,
   itemTitle,
   localEndpoint,
   type PlacedActivity,
   timeMinutes,
   clockLabel,
 } from "@/lib/model";
+import { dayName } from "../../ui/dayName";
 import { visitBookingLabel } from "../cards/AgendaCard";
 import { useDayWindow } from "../scrolling/useDayWindow";
 
-function undecided(item: PlacedActivity) {
+export function undecided(item: PlacedActivity) {
   return item.kind === "visit" && !!item.options?.length && !item.primaryOptionId;
 }
 
@@ -23,42 +25,30 @@ export function dayPlaces(items: AgendaItem[]) {
     if (plan.kind !== "visit" && (plan.kind !== "idea" || plan.parentId)) continue;
     const item =
       plan.kind === "visit" && plan.departure ? { ...plan, ...localEndpoint(plan.departure) } : plan;
-    const rows = byDay.get(item.date) ?? [];
+    const day = dayOf(plan);
+    const rows = byDay.get(day) ?? [];
     rows.push(item);
-    byDay.set(item.date, rows);
+    byDay.set(day, rows);
   }
-  for (const rows of byDay.values()) {
-    rows.sort(
-      (a, b) => (a.time ? timeMinutes(a.time) : Infinity) - (b.time ? timeMinutes(b.time) : Infinity),
-    );
+  for (const [day, rows] of byDay) {
+    const minute = ({ date, time }: PlacedActivity) =>
+      time ? timeMinutes(time) + (date > dateOf(day) ? 1440 : 0) : Infinity;
+    rows.sort((a, b) => minute(a) - minute(b));
   }
   return byDay;
 }
 
-export function dayAreas(plans: PlacedActivity[]) {
-  const areas = Array.from(
-    new Set(
-      plans
-        .filter((item) => item.category !== "transport" && !undecided(item))
-        .map((item) => item.region || item.location)
-        .filter(Boolean),
-    ),
-  );
-  const first = plans[0]!;
-  return areas.length ? areas : [(!undecided(first) && first.location) || "Day plan"];
-}
-
 export function DayPlaces({
   day,
+  names,
   plans,
   edit,
 }: {
   day: string;
+  names: string[];
   plans: PlacedActivity[];
   edit?: (id: string) => void;
 }) {
-  const names = dayAreas(plans);
-  const label = names[0];
   const others = names.length - 1;
 
   const { id, view, close, toggle, wrapper, trigger, panel } = useDayWindow(names);
@@ -72,18 +62,18 @@ export function DayPlaces({
           type="button"
           className="ag-place"
           {...trigger}
-          aria-label={"Explore " + formatDate(day) + " · " + names.join(", ")}
+          aria-label={["Explore " + dayName(day), names.join(", ")].filter(Boolean).join(" · ")}
           aria-expanded={agenda}
           aria-controls={id}
           onClick={toggle}
         >
-          <span>{label}</span>
+          <span>{names[0]}</span>
           {others > 0 && <small>+{others}</small>}
           <ChevronDown size={14} />
         </button>
       ) : (
         <span className="ag-place" {...trigger}>
-          <span>{label}</span>
+          <span>{names[0]}</span>
         </span>
       )}
       <section
@@ -92,7 +82,7 @@ export function DayPlaces({
         id={id}
         className="day-places"
         data-view={view}
-        aria-label={"Places on " + formatDate(day)}
+        aria-label={"Places on " + dayName(day)}
         aria-hidden={!agenda}
       >
         <div
@@ -102,7 +92,7 @@ export function DayPlaces({
           onClick={edit && toggle}
         >
           <ul>
-            {names.map((name, i) => (
+            {(names.length ? names : [""]).map((name, i) => (
               <li key={name}>
                 <span>{name}</span>
                 {edit && i === 0 && (

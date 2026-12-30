@@ -1,6 +1,7 @@
 import {
   agendaItems,
   clockFields,
+  dateOf,
   type AgendaItem,
   isTimed,
   itemTitle,
@@ -12,6 +13,7 @@ import {
   validateTrip,
   travelClock,
   zoneForClock,
+  zoneOf,
   minuteTime,
   rangeLabel,
 } from "@/lib/model";
@@ -59,10 +61,11 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
       next = applyItem(trip, item, travelerId);
       target = next.visits.at(-1)?.id;
     } else if (trip.separatePlans.some((row) => row.id === id)) {
-      next = moveSeparatePlans(trip, id!, change.day, minuteTime(change.minute));
+      next = moveSeparatePlans(trip, id!, dateOf(change.day), minuteTime(change.minute), zoneOf(change.day));
     } else if (id) {
       next = moveEntry(trip, id, {
-        date: change.day,
+        date: dateOf(change.day),
+        zone: zoneOf(change.day),
         time: minuteTime(change.minute),
         parentId: change.parentId,
         travelerId,
@@ -77,10 +80,15 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
       (separatePlans ?? plan)?.time ??
       ("minute" in change &&
         makeRange(
-          change.day,
+          dateOf(change.day),
           minuteTime(change.minute),
           null,
-          zoneForClock(travelClock(trip, travelerId), change.day, minuteTime(change.minute)),
+          zoneForClock(
+            travelClock(trip, travelerId),
+            dateOf(change.day),
+            minuteTime(change.minute),
+            zoneOf(change.day),
+          ),
         ));
     if (!range) return;
     const { time, endTime } = clockFields(range);

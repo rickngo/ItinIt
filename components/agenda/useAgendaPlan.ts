@@ -2,19 +2,26 @@ import { type HTMLAttributes, useMemo } from "react";
 import { nightInfo } from "@/lib/stays";
 import {
   agendaItems,
+  calendarDays,
+  dateOf,
   clockChanges,
   clockFields,
   isTimed,
+  type Leg,
+  modeOf,
   timeMinutes,
+  transportFor,
   travelClock,
   tripDays,
 } from "@/lib/model";
 import type { Selection } from "../selection/selection";
+import { useAirportCities } from "../ui/hooks/useAirportCities";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { earlierPlans } from "./days/earlierPlans";
+import { dayNames, ridesOf } from "./days/dayNames";
 import { dayPlaces } from "./days/DayPlaces";
 import { suggestedTransport } from "./days/suggestedTransport";
-import { agendaScale, separatePlansSpans, transportSpans } from "./agendaLayout";
+import { agendaScale, separatePlansSpans, calendarSpans, dayOfSpan } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
 import { withNewZone, zoneLines } from "./zoneLines";
@@ -36,14 +43,15 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
     [trip, travelerId, follows, ownClock],
   );
   const changes = useMemo(() => clockChanges(clock), [clock]);
-  const zones = useMemo(() => zoneLines(clock), [clock]);
+  const tripDates = useMemo(() => calendarDays(clock, trip), [clock, trip]);
+  const zones = useMemo(() => zoneLines(clock, tripDates), [clock, tripDates]);
   const timed = useMemo(
     () =>
       items
         .filter(isTimed)
-        .flatMap(transportSpans)
+        .flatMap((item) => calendarSpans(item, tripDates))
         .map((span) => withNewZone(span, zones)),
-    [items, zones],
+    [items, zones, tripDates],
   );
   const stays = items.filter((item) => item.kind === "stay");
   const places = useMemo(() => dayPlaces(own), [own]);
@@ -51,13 +59,27 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
     () => suggestedTransport(trip, travelerId, settings.closedWays),
     [trip, travelerId, settings.closedWays],
   );
-  const days = useMemo(() => {
-    const dates = timed.map((span) => span.item.date);
-    return tripDays({
-      startDate: [trip.startDate, ...dates].sort()[0]!,
-      endDate: [trip.endDate, ...dates].sort().at(-1)!,
+  const dates = useMemo(() => {
+    const shown = timed.map((span) => dateOf(dayOfSpan(span)));
+    return calendarDays(clock, {
+      startDate: [trip.startDate, ...shown].sort()[0]!,
+      endDate: [trip.endDate, ...shown].sort().at(-1)!,
     });
-  }, [timed, trip.startDate, trip.endDate]);
+  }, [timed, clock, trip.startDate, trip.endDate]);
+  const legs = useMemo(
+    () => transportFor(trip, travelerId ?? follows).flatMap((ride) => ride.legs),
+    [trip, travelerId, follows],
+  );
+  const cities = useAirportCities(legs.some((leg) => modeOf(trip, leg).type === "Flight"));
+  const names = useMemo(() => {
+    const placeOf = (leg: Leg, end: "from" | "to") => {
+      const place = leg.route[end].trim();
+      return modeOf(trip, leg).type === "Flight" ? cities?.[place.toUpperCase()] : place.split(",")[0];
+    };
+    const rides = ridesOf(legs, dates, placeOf);
+    return dayNames({ days: dates, plans: places, items: own, rides, clock });
+  }, [trip, legs, cities, dates, places, own, clock]);
+  const days = useMemo(() => dates.map(({ day }) => day), [dates]);
   const overnights = useMemo(
     () =>
       new Map(
@@ -87,8 +109,13 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   ];
   const { layoutDay, placement, cardMinimum } = useMemo(() => agendaScale(hourHeight), [hourHeight]);
   const dayAgenda = useMemo(
-    () => days.map((day) => layoutDay(day, timed, separatePlansSpans(trip.separatePlans, day, until * 60))),
-    [days, layoutDay, timed, trip.separatePlans, until],
+    () =>
+      dates.map((date) => ({
+        ...layoutDay(date.day, timed, separatePlansSpans(trip.separatePlans, date.day, until * 60, dates)),
+        from: date.from,
+        until: date.until,
+      })),
+    [dates, layoutDay, timed, trip.separatePlans, until],
   );
   const widths = dayAgenda.map(({ columns, regions }) => {
     if (settings.phone) return "var(--ag-day-min)";
@@ -135,7 +162,9 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
     timed,
     stays,
     places,
+    names,
     ways,
+    dates,
     days,
     overnights,
     list,

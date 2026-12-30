@@ -22,6 +22,8 @@ import { preserveReservations } from "./stays";
 
 export type Placement = {
   date: string;
+  /** Which of the two, on a date that comes twice. */
+  zone?: string;
   time?: string;
   parentId?: string;
   pathId?: string;
@@ -34,11 +36,11 @@ function moveVisit(
   v: TimedVisit,
   date: string,
   time: string,
-  { parentId, pathId, share }: Placement,
+  { parentId, pathId, share, zone }: Placement,
 ) {
   if (v.holds && parentId) throw Error("Move a parent activity to the main agenda.");
   const clock = travelClock(t, undefined, new Set([v.id]));
-  const shifted = moveRange(v.time, date, time, zoneForClock(clock, date, time));
+  const shifted = moveRange(v.time, date, time, zoneForClock(clock, date, time, zone));
   rememberConfirmation(v);
   if (v.holds) moveInside(t, v.id, v.time, shifted);
   v.time = shifted;
@@ -67,10 +69,10 @@ function moveStay(stay: Stay, date: string) {
   stay.checkOut = addDays(date, nights);
 }
 
-function endWithin(trip: Trip, { date, time, pathId }: Placement) {
+function endWithin(trip: Trip, { date, time, pathId, zone }: Placement) {
   const separatePlans = pathId && trip.separatePlans.find((s) => s.paths.some((p) => p.id === pathId));
   if (!separatePlans || !time) return null;
-  const usual = makeRange(date, time, null, zoneForClock(travelClock(trip), date, time));
+  const usual = makeRange(date, time, null, zoneForClock(travelClock(trip), date, time, zone));
   return Date.parse(usual.end.instant) > Date.parse(separatePlans.time.end.instant)
     ? clockFields(separatePlans.time).endTime
     : null;
@@ -112,6 +114,7 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
     {
       ...item,
       date,
+      agendaZone: to.zone,
       time: time || null,
       endTime: item.suggestedDuration === undefined ? endWithin(trip, to) : null,
       notes: item.kind === "activity" ? "" : item.notes,
@@ -130,7 +133,8 @@ export function startEntry(trip: Trip, id: string, time: string): Trip {
   const t = structuredClone(trip);
   const visit = t.visits.find((v) => v.id === id)!;
   rememberConfirmation(visit);
-  visit.time = makeRange(item.date, time, item.endTime, zoneForClock(travelClock(t), item.date, time));
+  const zone = zoneForClock(travelClock(t), item.date, time, item.agendaZone);
+  visit.time = makeRange(item.date, time, item.endTime, zone);
   finishTravelEdit(trip, t);
   return t;
 }

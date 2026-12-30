@@ -72,7 +72,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
     clocksDiffer(
       instantAt(item.date, item.time, item.agendaZone),
       item.agendaZone,
-      zoneForClock(clock, item.date, item.time),
+      zoneForClock(clock, item.date, item.time, item.agendaZone),
     );
   const time = elsewhere ? shownTime + " · " + zoneName(item.agendaZone) : shownTime;
   const clockChange = landing ? clockChangeLabel(agenda, item.id) : "";

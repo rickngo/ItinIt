@@ -34,25 +34,47 @@ export function TimeFields({ form }: { form: VisitFormState }) {
   );
 }
 
-export function DayField({ form: { date, dispatch, trip } }: { form: VisitFormState }) {
+export function DayField({ form }: { form: VisitFormState }) {
+  const { date, dispatch, trip } = form;
   return (
-    <label>
-      Day
-      <input
-        type="date"
-        data-field="date"
-        data-autofocus
-        min={trip.startDate}
-        max={trip.endDate}
-        value={date}
-        onChange={(event) => dispatch({ type: "day", day: event.target.value })}
-      />
-    </label>
+    <>
+      <label>
+        Day
+        <input
+          type="date"
+          data-field="date"
+          data-autofocus
+          min={trip.startDate}
+          max={trip.endDate}
+          value={date}
+          onChange={(event) => dispatch({ type: "day", day: event.target.value })}
+        />
+      </label>
+      <WhichDay form={form} />
+    </>
+  );
+}
+
+function WhichDay({ form: { dispatch, twoDays } }: { form: VisitFormState }) {
+  if (!twoDays) return null;
+  return (
+    <div className="toggle" role="group" aria-label="Time zone">
+      {twoDays.zones.map((zone) => (
+        <button
+          key={zone}
+          type="button"
+          aria-pressed={zone === twoDays.chosen}
+          onClick={() => dispatch({ type: "item", values: { agendaZone: zone } })}
+        >
+          {zoneName(zone)}
+        </button>
+      ))}
+    </div>
   );
 }
 
 export function ClockTimes({ form }: { form: VisitFormState }) {
-  const { agendaZone, dispatch, end, item, late, severalZones, start, timed } = form;
+  const { agendaZone, dispatch, end, item, late, severalZones, start, timed, twoDays } = form;
   return (
     <>
       <div className="fields">
@@ -78,7 +100,7 @@ export function ClockTimes({ form }: { form: VisitFormState }) {
           />
         </label>
       </div>
-      {timed && (item.ticketTime || severalZones) && <small>{zoneName(agendaZone)}</small>}
+      {timed && !twoDays && (item.ticketTime || severalZones) && <small>{zoneName(agendaZone)}</small>}
       {timed && (late || (start && start < "06:00")) && (
         <label className="check">
           <input

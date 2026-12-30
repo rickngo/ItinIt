@@ -16,7 +16,7 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 
 | Where | What |
 | --- | --- |
-| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `dates`, `people` and `transport` |
+| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `days` for the days of the calendar, `dates`, `people` and `transport` |
 | [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, `history` is behind Undo, and `salvage` finds the plans that are damaged |
 | [lib/problems.ts](../lib/problems.ts) | The one place that every unexpected error goes through |
 | [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |

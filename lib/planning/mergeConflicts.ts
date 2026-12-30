@@ -2,6 +2,7 @@ import {
   agendaItems,
   type Collection,
   collections,
+  ideaPeople,
   isTimed,
   timedPlans,
   timeOverlaps,
@@ -53,6 +54,7 @@ function regroups(base: Trip, groups: Trip, edits: Trip) {
   const namesPeople =
     touched(base.separatePlans, edits.separatePlans).length > 0 ||
     touched(base.transport, edits.transport).length > 0 ||
+    touched(base.dayIdeas, edits.dayIdeas).some(ideaPeople) ||
     touched(base.stays, edits.stays).some((stay) => !stay.travelerIds && stay.bookings.length);
   if (roster && namesPeople) return true;
   return touched(timedPlans(base), timedPlans(edits)).some(
@@ -64,7 +66,7 @@ function regroups(base: Trip, groups: Trip, edits: Trip) {
 
 export function peopleConflict({ base, next, latest }: Edits) {
   const grouped = [base, next, latest].some(
-    (t) => t.transport.length || t.separatePlans.length || t.stays.length,
+    (t) => t.transport.length || t.separatePlans.length || t.stays.length || t.dayIdeas.some(ideaPeople),
   );
   return grouped && (regroups(base, next, latest) || regroups(base, latest, next));
 }

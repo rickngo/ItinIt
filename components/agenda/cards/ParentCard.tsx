@@ -12,7 +12,7 @@ import { ParentHeader } from "./ParentHeader";
 import { PossibleStops } from "../days/PossibleStops";
 import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
-import { duringResize, type Positioned, type RegionLayout, type Span } from "../agendaLayout";
+import { dayOfSpan, duringResize, type Positioned, type RegionLayout, type Span } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { usePeek } from "./usePeek";
 
@@ -60,7 +60,7 @@ export function ParentCard({
   } = agenda;
   const { item } = span;
   const { start, end } = duringResize(span, preview);
-  const day = item.date;
+  const day = dayOfSpan(span);
   const { title } = item;
   const suggestions = items.filter(
     (plan): plan is IdeaItem => plan.kind === "idea" && plan.parentId === item.id,
@@ -89,11 +89,8 @@ export function ParentCard({
     .map((visit) => visit.start);
   if (dropTarget?.parentId === item.id && dropTarget.minute !== undefined)
     childStarts.push(dropTarget.minute);
-  const peek = usePeek({
-    expanded,
-    dragging: !!dropTarget,
-    space: ((Math.min(...childStarts) - start) / 60) * hourHeight,
-  });
+  const space = ((Math.min(...childStarts) - start) / 60) * hourHeight;
+  const peek = usePeek({ expanded, dragging: !!dropTarget, space });
   const content = (
     <>
       <CardMarks
@@ -162,6 +159,7 @@ export function ParentCard({
           icon={icon}
           iconLabel={hint}
           peek={peek}
+          space={space}
           height={Number(style.height)}
           drag={dragProps(item)}
           press={canEdit ? press : undefined}

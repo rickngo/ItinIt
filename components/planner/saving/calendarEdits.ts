@@ -2,12 +2,14 @@ import { attempt } from "@/lib/attempt";
 import { commitmentName } from "@/lib/editQuestions";
 import {
   agendaItems,
+  dateOf,
   formatDate,
   formatTime,
   hoursLabel,
   type PlacedActivity,
   type Trip,
   validateTrip,
+  zoneOf,
 } from "@/lib/model";
 import {
   applyItem,
@@ -76,7 +78,14 @@ export function calendarEdits({
     const place = async () => {
       const { next } = repeated({
         base: trip,
-        next: moveEntry(trip, id, { date: day, time, parentId, travelerId, share: true }),
+        next: moveEntry(trip, id, {
+          date: dateOf(day),
+          zone: zoneOf(day),
+          time,
+          parentId,
+          travelerId,
+          share: true,
+        }),
       });
       validateTrip(next);
       if (!personalEdit(trip, next)) return;
@@ -148,9 +157,9 @@ export function calendarEdits({
     changePlans((trip) => resizeSeparatePlans(trip, id, time, edge), "change the separate plans");
   const movePlans = (id: string, day: string, time: string) =>
     changePlans(
-      (trip) => moveSeparatePlans(trip, id, day, time),
+      (trip) => moveSeparatePlans(trip, id, dateOf(day), time, zoneOf(day)),
       "move the separate plans",
-      () => setResult("Separate plans · " + formatDate(day) + " · " + formatTime(time), true),
+      () => setResult("Separate plans · " + formatDate(dateOf(day)) + " · " + formatTime(time), true),
     );
 
   return { addQuick, keepQuick, move, resize, resizePlans, movePlans };

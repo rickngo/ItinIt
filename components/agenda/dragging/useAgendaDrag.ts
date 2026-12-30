@@ -1,7 +1,9 @@
 import { type DragEvent, useRef, useState } from "react";
 import {
   addDays,
+  dateOf,
   daysBetween,
+  duringTrip,
   type AgendaItem,
   type SeparatePlans,
   timeMinutes,
@@ -38,6 +40,7 @@ export const isSeparatePlans = (dragged: Dragged): dragged is SeparatePlans => "
 export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaResize) {
   const {
     canMove,
+    dates,
     hourHeight,
     items,
     list,
@@ -107,14 +110,22 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   const isPlaceToStay = (id?: string) => trip.activities.some((a) => a.id === id && a.kind === "stay");
 
+  const shownDay = (day: string) => dates.find((date) => date.day === day);
+  const endsWithFlight = (day: string) => shownDay(day)?.until !== undefined;
+
+  function open({ day, minute }: DropTarget) {
+    const { from = 0, until = Infinity } = shownDay(day) ?? {};
+    return duringTrip(trip, day) && (minute === undefined || (minute >= from && minute < until));
+  }
+
   function canLand(target: DropTarget, source?: Dragged, placeToStay?: boolean) {
-    if (!canMove || readOnly || target.day < trip.startDate || target.day > trip.endDate) return false;
+    if (!canMove || readOnly || !open(target)) return false;
     if (source && isSeparatePlans(source))
       return !!onMoveSeparatePlans && target.minute !== undefined && !target.strip && !target.parentId;
     if (source?.kind === "visit" && source.departure && (target.strip || target.parentId)) return false;
     if (source?.kind === "visit" && source.holds && (target.strip || target.parentId)) return false;
     return (placeToStay ?? source?.kind === "stay")
-      ? !target.parentId && target.strip !== "idea"
+      ? !target.parentId && target.strip !== "idea" && !endsWithFlight(target.day)
       : target.strip !== "stay";
   }
 
@@ -122,8 +133,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     return (
       !selecting &&
       !readOnly &&
-      target.day >= trip.startDate &&
-      target.day <= trip.endDate &&
+      open(target) &&
       Boolean(onAddDraft && target.minute !== undefined && !target.strip && !target.parentId)
     );
   }
@@ -177,7 +187,9 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     )
       return false;
     const day =
-      isStay && night && planned?.date ? addDays(target.day, -daysBetween(planned.date, night)) : target.day;
+      isStay && night && planned?.date
+        ? addDays(dateOf(target.day), -daysBetween(planned.date, night))
+        : target.day;
     const minute =
       target.strip === "idea" || isStay
         ? undefined
@@ -211,7 +223,8 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
   function timeAtDrag(event: DragEvent, column: Element) {
     if (list) {
       const line = (event.target as Element).closest<HTMLElement>("[data-minute]");
-      return line ? Number(line.dataset.minute) : planningStart;
+      const { from = 0 } = shownDay(column.getAttribute("data-ag-day") ?? "") ?? {};
+      return line ? Number(line.dataset.minute) : Math.max(planningStart, from);
     }
     const grabOffset = event.dataTransfer.types.includes(ACTIVITY_DRAG_TYPE)
       ? (draggedActivity()?.grabOffset ?? 0)

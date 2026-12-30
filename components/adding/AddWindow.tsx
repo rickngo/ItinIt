@@ -2,7 +2,17 @@
 
 import { use, useState } from "react";
 import { CircleDot, MapPinPlus } from "lucide-react";
-import { type AgendaItem, clockLabel, formatDate, type ItemDraft, minuteTime } from "@/lib/model";
+import {
+  type AgendaItem,
+  clockLabel,
+  type ItemDraft,
+  minuteTime,
+  dayOf,
+  zoneToKeep,
+  calendarDays,
+  travelClock,
+  dayIn,
+} from "@/lib/model";
 import { suggestedType } from "@/lib/suggestedType";
 import { blankItem } from "../ui/items";
 import { useTyping } from "../ui/windows/DetailLine";
@@ -13,6 +23,7 @@ import { BackToSaved, NameField } from "./NameField";
 import { NewActivityFields } from "./NewActivityFields";
 import { choiceGroups, plannedActivities, regionsNear, savedToPlan } from "./savedChoices";
 import { useAddWindow } from "./useAddWindow";
+import { dayName } from "../ui/dayName";
 import { WindowForm } from "./WindowForm";
 
 type AddWindowProps = {
@@ -72,7 +83,7 @@ function OpenAddWindow({
         trip,
         saved,
         search,
-        regionsNear([...near, ...adding.items.filter((item) => item.date === day)]),
+        regionsNear([...near, ...adding.items.filter((item) => dayOf(item) === day)]),
         planned,
       )
     : [];
@@ -85,7 +96,13 @@ function OpenAddWindow({
 
   function when() {
     const draft = form.entered();
-    return "problem" in draft ? ([day!, time] as const) : ([draft.date!, draft.time ?? undefined] as const);
+    if ("problem" in draft) return [day!, time] as const;
+    const zone = zoneToKeep(
+      calendarDays(travelClock(trip, adding.travelerId), trip),
+      draft.date!,
+      draft.agendaZone,
+    );
+    return [dayIn(draft.date!, zone), draft.time ?? undefined] as const;
   }
   function startNew() {
     if (!name) setTitle(search);
@@ -122,7 +139,7 @@ function OpenAddWindow({
       anchor={anchor}
       label={
         day
-          ? `Choose activity for ${formatDate(day)}${minute === undefined ? "" : " at " + clockLabel(minute)}`
+          ? `Choose activity for ${dayName(day)}${minute === undefined ? "" : " at " + clockLabel(minute)}`
           : "New activity"
       }
       step={choosing ? "choose" : "new"}

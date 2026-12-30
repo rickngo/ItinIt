@@ -29,10 +29,11 @@ import { BookingMark } from "../ui/marks/BookingMark";
 import { DetailAction, DetailLine, type OpenWindow, RemoveLine } from "../ui/windows/DetailLine";
 import { NotesLine } from "../ui/windows/NotesLine";
 import { SeparatePlansIcon } from "../ui/marks/toolIcons";
+import { AnytimeAttendingLine, OwnAttendance } from "./AnytimeAttending";
 import { InsideList } from "./InsideList";
 import { AddOptionWindow, OptionLines, OptionList } from "./OptionLines";
 import { AttendingWindow, ParentWindow } from "./PlaceWindows";
-import { visitOffers } from "./offers";
+import { forSomeTravelers, visitOffers } from "./offers";
 import { useParents } from "./useParents";
 import type { VisitFormProps } from "./useVisitForm";
 import { whenLabel } from "./visitLabels";
@@ -49,6 +50,7 @@ export type VisitLinesProps = {
   option?: string;
   openOption: (id?: string) => void;
   travelerId: string;
+  selfId?: string;
   window: OpenWindow<VisitWindowName>;
   unsaved?: ItemDraft;
   base?: Trip;
@@ -116,6 +118,9 @@ export function VisitLines(props: VisitLinesProps) {
       </NotesLine>
       {details && <WebsiteLine details={details} window={window} disabled={disabled} />}
       {period && separate && <AttendingLine {...shared} period={period} separate={separate} />}
+      {forSomeTravelers(trip, placed) && (
+        <AnytimeAttendingLine trip={trip} item={item} form={form} line={line("attending")} />
+      )}
       <PlanActions {...shared} saved={saved && !quick} offers={offers} joins={canJoin && !parent && !quick} />
       {props.remove && <RemoveLine words={offers.removal} disabled={disabled} remove={props.remove} />}
     </div>
@@ -201,6 +206,7 @@ function AttendingLine({
 }
 
 function PlanActions({
+  act,
   disabled,
   form,
   item,
@@ -208,14 +214,18 @@ function PlanActions({
   keepQuick,
   offers,
   parents,
+  placed,
   renderInterest,
   saved,
+  selfId,
   separate,
+  trip,
   window,
 }: LineProps & { saved: boolean; offers: ReturnType<typeof visitOffers>; joins: boolean }) {
   return (
     <div className="detail-actions">
       {saved && renderInterest(item.activityId!)}
+      {placed && <OwnAttendance {...{ trip, placed, selfId, disabled, act }} />}
       {offers.planSeparately && separate && (
         <DetailAction
           icon={SeparatePlansIcon}

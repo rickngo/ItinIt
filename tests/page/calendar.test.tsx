@@ -425,8 +425,10 @@ test("two flights in a row show each landing by its own local clock", async () =
   await open(trip);
   for (const view of ["List", "Grid"]) {
     await click(view);
-    await says(() => column("2027-04-15").querySelector(".ag-now"), "Now · 9:00 PM");
-    expect(column("2027-04-15").textContent).toContain("Lands at LAX");
+    const landing = "2027-04-15@America/Los_Angeles";
+    await says(() => column(landing).querySelector(".ag-now"), "Now · 9:00 PM");
+    expect(column(landing).textContent).toContain("Lands at LAX");
+    expect(column("2027-04-15").querySelector(".ag-now")).toBeNull();
     expect(column("2027-04-16").textContent).toContain("Lands at JFK");
   }
 });

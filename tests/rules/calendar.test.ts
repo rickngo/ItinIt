@@ -118,11 +118,11 @@ test("overnight transport is drawn on every day it touches", () => {
   expect(drawn([day, "09:00", lisbonTime], [day, "10:00", lisbonTime])).toEqual([[day, 540, 600, "only"]]);
 });
 
-test("a flight whose clock goes backward shows its real length and marks the landing", () => {
+test("a flight that lands before it leaves has a card where it leaves and one that ends at the landing", () => {
   const pieces = drawn(["2027-05-06", "00:30", "Asia/Tokyo"], [day, "17:30", "America/Los_Angeles"]);
   expect(pieces).toEqual([
-    ["2027-05-06", 30, 570, "only"],
-    [day, 1050, 1050, "marker"],
+    ["2027-05-06", 30, 90, "first"],
+    [day, 990, 1050, "last"],
   ]);
 });
 
@@ -143,8 +143,8 @@ test("only the card where transport ends names the new time zone", () => {
     ["marker", "Tokyo time"],
   ]);
   expect(named(["2027-05-06", "00:30", tokyo], [day, "17:30", la])).toEqual([
-    ["only", undefined],
-    ["marker", "Los Angeles time"],
+    ["first", undefined],
+    ["last", "Los Angeles time"],
   ]);
   expect(named([day, "09:00", tokyo], [day, "11:30", seoul])).toEqual([["only", "Seoul time"]]);
   expect(named([day, "09:00", tokyo], [day, "10:00", tokyo])).toEqual([["only", undefined]]);

@@ -299,7 +299,7 @@ button + .day-places .day-areas {
     height: 26px;
     min-height: 0;
   }
-  .planner .ag-day-head .ag-place svg {
+  .planner .ag-day-head .ag-place > span:not(:empty) ~ svg {
     display: none;
   }
 }
@@ -316,7 +316,7 @@ button + .day-places .day-areas {
 }
 @container (width >= 166px) {
   .planner .ag-event .ag-event-title {
-    padding-inline: 8px;
+    --card-inset: 8px;
   }
   .planner .ag-leg .ag-leg-times {
     margin-left: 18px;

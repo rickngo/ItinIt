@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { Check, LoaderCircle, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
 import { dateRange } from "@/lib/stays";
-import { clockFields, type Trip } from "@/lib/model";
+import { clockFields, type Trip, duringTrip, calendarDays, dayAt, travelClock } from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
 import SeparatePlansEditor from "../../travelers/SeparatePlansEditor";
 import { Travelers } from "../../travelers/Travelers";
@@ -238,8 +238,11 @@ function SeparatePlans({
           !overlay.base.separatePlans.some(
             (s) => s.id === separatePlans.id && separatePlans.time.start.instant === s.time.start.instant,
           )
-        )
-          jump(clockFields(separatePlans.time).date, separatePlans.id);
+        ) {
+          const { date } = clockFields(separatePlans.time);
+          const dates = calendarDays(travelClock(next), next);
+          jump(dayAt(dates, date, separatePlans.time.start.instant).day, separatePlans.id);
+        }
         setResult(notice);
       }}
     />
@@ -301,7 +304,7 @@ function TripSettings({
       }
       onSave={async (next) => {
         if (!(await settle(next, base, { theirs: () => open(null) }))) return;
-        if (workingDay < next.startDate || workingDay > next.endDate) jump(next.startDate);
+        if (!duringTrip(next, workingDay)) jump(next.startDate);
         open(null);
       }}
     />

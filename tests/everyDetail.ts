@@ -41,7 +41,13 @@ export const everyDetail = (me: string): Trip => ({
     { ...r("m2"), name: "Jet", type: "Flight" },
   ],
   dayIdeas: [
-    { ...r("i1"), activityId: "a1", order: 0, notes: "x", placement: { kind: "day", date: "2027-04-03" } },
+    {
+      ...r("i1"),
+      activityId: "a1",
+      order: 0,
+      notes: "x",
+      placement: { kind: "day", date: "2027-04-03", zone: "Asia/Tokyo", travelerIds: ["cy", "ann"] },
+    },
     { ...r("i2"), activityId: "a2", order: 1, placement: { kind: "parent", parentId: "v1" } },
   ],
   visits: [

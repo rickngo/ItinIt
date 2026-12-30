@@ -1,11 +1,20 @@
 import { dateRange } from "@/lib/stays";
-import { agendaItems, formatDate, type Transport, type StayItem, transportLeg, type Trip } from "@/lib/model";
+import {
+  agendaItems,
+  formatDate,
+  type Transport,
+  type StayItem,
+  transportLeg,
+  type Trip,
+  dayOf,
+} from "@/lib/model";
 import { saveTransport } from "@/lib/planning";
 import type { EditContext } from "./editContext";
 
 /** What the panels of a stay and of transport can do to the plan. */
 export function savedStays({
   trip,
+  names: { travelerId },
   page: { jump, tab },
   panels,
   saves: { settle },
@@ -59,7 +68,9 @@ export function savedStays({
       name: before[0]!.label,
       afterShown,
       reveal: () => {
-        if (moved && tab === "agenda") jump(moved.date, moved.departure && moved.id);
+        if (!moved || tab !== "agenda") return;
+        const placed = agendaItems(next, travelerId).find((row) => row.id === moved.id);
+        jump(placed ? dayOf(placed) : moved.date, placed?.id);
       },
       reopen,
       saved: () => {

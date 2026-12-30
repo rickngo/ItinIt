@@ -1,4 +1,4 @@
-import { libraryItem, newId, type SavedActivity, type Trip } from "@/lib/model";
+import { libraryItem, newId, type SavedActivity, type Trip, dateOf, zoneOf } from "@/lib/model";
 import { deleteEntry } from "@/lib/planning";
 import type { Selection } from "../../selection/selection";
 import type { ActivityActions } from "../../library/activityActions";
@@ -52,7 +52,8 @@ export function activityActions({
         initial: {
           ...libraryItem(trip, a),
           id: newId(),
-          date: workingDay,
+          date: dateOf(workingDay),
+          agendaZone: zoneOf(workingDay),
           notes: "",
           title: values.title,
           suggestedDuration: Number(values.duration) || undefined,

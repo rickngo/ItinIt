@@ -1,4 +1,4 @@
-import { formatDate, transportFor, transportLeg, type Trip } from "@/lib/model";
+import { formatDate, transportFor, type Trip, agendaItems, dayOf } from "@/lib/model";
 import { changeNights, saveTransport, saveStay } from "@/lib/planning";
 import type { StayPlan } from "../../stays/stayPlan";
 import { inspectLegs } from "../../transport/inspectLegs";
@@ -47,7 +47,8 @@ export function newPlans({
       const visible = transportFor(next, travelerId).find((j) => j.id === transport.id);
       const timed = visible?.legs.find((l) => !l.pending);
       if (timed) panelFocus.focusNext({ added: timed.id });
-      jump(timed ? transportLeg(next, timed).date : day, timed?.id);
+      const placed = agendaItems(next, travelerId).find((row) => row.id === timed?.id);
+      jump(placed ? dayOf(placed) : day, placed?.id);
     };
     const saved = await commitEdit(next, base, {
       editor,

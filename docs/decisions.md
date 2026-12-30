@@ -32,6 +32,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Free time stays quiet** until somebody points at it. On a touch screen the first tap shows the controls and the next one uses them, because otherwise they fill every gap.
 - **On a phone the whole trip opens first,** and today during the trip. Holding a plan lifts it, so that scrolling never moves or resizes anything by accident.
 - **Only a change you could miss is animated:** where a plan went, what Undo did and what a friend changed. Nothing bounces, and no animation makes anybody wait.
+- **A day is named after where you are.** The regions of its activities come first, then your stay’s, then the city where transport brings you, which stays on the days after. A layover doesn’t count, and a day in the air has no name. It never says “Day plan”, which told nobody anything. Of two days with one date, the second shows its time zone only when no place is known.
 - **The calendar opens at the planning hours,** and scrolls up to 12 AM in every trip. One flight just after midnight used to push the whole day down behind hours of blank space. Earlier plans stand in a row of their own right above the hours, with their time, so that a flight in the night is never missed. Rick chose it over an arrow that floats over the calendar. The row is there only when some day has an earlier plan, and is closed to one line a day until opened.
 - **The calendar never scrolls by itself while somebody plans,** also not to the current time.
 - **A stop after midnight belongs to the evening before.**
@@ -44,6 +45,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A visit lasts an hour unless the activity has a usual duration.** That duration is optional and starts empty.
 - **One panel for everything on the itinerary.** Each detail is a line that saves by itself, outlined like a field so that people see it can be edited.
 - **Quick items are only on the itinerary.** They are for small things such as a walk or picking up a rental car, and replaced reusable activities. Removing one deletes it. Anything that changes the time zone is transport instead.
+- **An Anytime item can be for some travelers, and isn’t on anyone else’s calendar.** Not everybody does everything, also on a day without separate plans, so travelers decide whether it applies to them. It starts for everyone. **Not for me** takes it off your calendar, and **Join** is on the itinerary of a friend who goes. An outline of it on your own calendar and a line that counts the hidden ones were turned down.
 - **A parent activity is an ordinary activity that holds others.** It needs no region. A parent can't go inside a parent and can't have options or a separate plan. Going back to a single activity asks what happens to what is inside, and booked visits always stay on the calendar.
 - **The question before moving a parent can be turned off, but never for bookings.**
 - **Options can stay undecided for as long as people like.** Any editor can choose, and the others stay as backups. Choosing never confirms a booking. The same goes for compared places to stay.
@@ -82,11 +84,15 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **No home airport in Profile.** It only filled in the first and last flight.
 - **A place sets the time zone and nothing else.** An unknown place, or one with several zones, leaves the choice to the traveler. Free text is always allowed.
 - **A trip can end on the day a flight home lands, even when the ticket says it leaves the next day.** That happens over the date line, and the flight used to be refused.
+- **A date shows twice when a flight lands before it leaves.** The second one is in the zone where it lands, and the hours in the air are gray, so that everything stands in the order it happens. A card for a landing ends at the landing. Cards that ran past it, and one card for the whole journey, were turned down because the order was hard to follow. A flight in the first hours after midnight stands at the end of the night before.
+- **A time that comes twice is on the first of the two days,** unless a plan is put on the second one or its form says so.
+- **The night of such a flight is not In transit** when it lands on or before the date it leaves, because the night comes after the landing.
 - **Each leg of transport has its own travelers and its own booking.** Transport can be saved for a day before anybody knows the times.
 
 ## Separate plans
 
 - **Start from one traveler's itinerary.** Use people's names, not names for groups, except in the window that changes them. Everyone is an overview, and on the calendar it is for reading only. On Stays and Transport it can be edited, because a stay or transport says itself who it is for.
+- **What began before the hours in view still says what it is.** The words of a card, and the sign and initials of separate plans, stay at the top of its visible part while the calendar scrolls. Opening such separate plans leaves the calendar where it is.
 - **The card around separate plans is gray,** because a color on the calendar says what kind of plan it is. It shows everyone's initials and opens to the others' plans beside your own.
 - **With Everyone chosen, cards in separate plans show initials,** because names don’t fit on short cards or on a phone.
 - **The card moves by its edge or any free time inside it,** so that people who grab the empty part of the card move it. A press there still adds an activity.
@@ -95,10 +101,10 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Whoever leaves starts with an empty plan** unless they choose to share or copy the visits.
 - **Bookings stay shared by default** when plans separate, and are never copied.
 - **A visit that crosses the boundary stays shared and is flagged.** Never split or move it automatically.
-- **Dragging an activity out of separate plans asks whether to share it with everyone,** because outside of them activities are for everyone. Typing a time outside of them, or making it longer than they last, asks the same.
+- **Dragging an activity out of separate plans asks whether to share it with everyone,** because outside of them activities are for everyone. Typing a time outside of them, or making it longer than they last, asks the same. So does giving a time to an Anytime item that is for some. A plan moved to Anytime keeps its people and doesn’t ask.
 - **Ending separate plans keeps every visit** unless somebody chooses otherwise.
 - **The line that resizes separate plans looks like every other card’s,** centered inside the edge. Where cards end together, the height of the cursor decides which one is meant, because two lines at once looked wrong.
-- **Different people at one visit is also a separate plan.** Outside of one, activities are for everyone. Stays and transport can have their own travelers at any time.
+- **Different people at one visit is also a separate plan.** Outside of one, activities with a time are for everyone. Stays, transport and Anytime items can have their own travelers at any time.
 
 ## Travelers and accounts
 

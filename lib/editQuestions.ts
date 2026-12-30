@@ -6,6 +6,7 @@ import {
   formatDate,
   formatTime,
   hoursLabel,
+  ideaPeople,
   isTimed,
   periodLabel,
   samePeople,
@@ -96,13 +97,19 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       return !samePeople(attended, item.attendeeIds);
     }),
     shared: planned.filter((item) => {
+      const idea = byId(base.dayIdeas, item.id);
+      if (idea)
+        return (
+          !!ideaPeople(idea) &&
+          (item.kind === "visit" ? !item.pathId : item.kind === "idea" && !!item.parentId)
+        );
       const old = byId(base.visits, item.id);
       const path = old && visitPath(base, old);
       return (
         path &&
         next.separatePlans.some((separatePlans) => byId(separatePlans.paths, path.id)) &&
         !byId(next.visits, item.id)?.pathId &&
-        (item.kind === "idea" || byId(movedVisits, item.id))
+        (item.kind === "idea" ? !item.attendeeIds : byId(movedVisits, item.id))
       );
     }),
   };

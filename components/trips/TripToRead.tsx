@@ -43,7 +43,6 @@ function Details({
   const leg = trip.transport.flatMap((j) => j.legs).find((l) => l.id === item.id);
   const activity = trip.activities.find((a) => a.id === item.activityId);
   const visit = item.kind === "visit" ? item : undefined;
-  const travelers = item.kind === "visit" || item.kind === "stay" ? item.attendeeIds : undefined;
   const name = (id?: string) => trip.activities.find((a) => a.id === id)?.name;
   const reserved = record?.bookings ?? [];
   const bookings = reserved.map((b) =>
@@ -67,7 +66,9 @@ function Details({
     ],
     [
       "Travelers",
-      !!travelers?.length && trip.travelers.length > 1 && travelerNames(trip, travelers, undefined, labels),
+      !!item.attendeeIds?.length &&
+        trip.travelers.length > 1 &&
+        travelerNames(trip, item.attendeeIds, undefined, labels),
     ],
     ["Options", visit?.options?.map((o) => o.title).join("\n")],
     ["Notes", item.notes],

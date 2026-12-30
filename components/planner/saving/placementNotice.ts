@@ -1,13 +1,7 @@
 import { dateRange } from "@/lib/stays";
 import { commitmentName } from "@/lib/editQuestions";
-import {
-  type AgendaItem,
-  endpointLabel,
-  formatDate,
-  formatTime,
-  travelerNames,
-  type Trip,
-} from "@/lib/model";
+import { type AgendaItem, endpointLabel, formatTime, travelerNames, type Trip, zoneOf } from "@/lib/model";
+import { dayName } from "../../ui/dayName";
 import type { useTripView } from "../useTripView";
 
 /** Says where an item is now, and who and which bookings that touches. */
@@ -24,7 +18,7 @@ export function placementNotice(trip: Trip, { identity, labels }: ReturnType<typ
   const placement = (item: AgendaItem) =>
     commitmentName(item) +
     " · " +
-    formatDate(item.date) +
+    dayName("day" in item && item.day && zoneOf(item.day) ? item.day : item.date) +
     (item.time ? " · " + formatTime(item.time) : item.kind === "idea" ? " · Anytime" : "") +
     bookingNotice(item) +
     attendanceNotice(item);

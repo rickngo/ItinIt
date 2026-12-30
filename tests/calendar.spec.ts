@@ -505,9 +505,7 @@ test("the calendar opens at the planning hours, with a row for earlier plans", a
   await expect(page.locator(".activity-panel:not([hidden])")).toContainText("Night market");
 });
 
-test("flights side by side show their times in full, also one that lands before it leaves", async ({
-  page,
-}) => {
+test("flights show their times in full, also one that lands before it leaves", async ({ page }) => {
   const [shanghai, vancouver] = ["Asia/Shanghai", "America/Vancouver"];
   type Stop = [day: string, time: string, zone: string];
   const flight = (from: string, to: string, leaves: Stop, lands: Stop) => ({
@@ -522,8 +520,8 @@ test("flights side by side show their times in full, also one that lands before 
   ];
   const trip: Trip = { ...sampleTrip, transport: [{ ...newRow(sampleTrip), legs }] };
   await open(page, trip);
-  const cards = day(page, "2027-04-10").locator(".ag-leg");
-  await expect(cards).toHaveCount(2);
+  const cards = page.locator('[data-ag-day^="2027-04-10"] .ag-leg');
+  await expect(cards).toHaveCount(3);
   for (const zoom of ["Compact", "Comfortable", "Detailed"]) {
     await openSettings(page);
     await page.getByLabel("Grid zoom").selectOption(zoom);
@@ -540,6 +538,6 @@ test("flights side by side show their times in full, also one that lands before 
       expect(cut, zoom).toBe(false);
     }
     const landing = cards.filter({ hasText: "Lands at YVR" }).locator(".ag-event-time");
-    await expect(landing).toHaveText("9:25 PM", { useInnerText: true });
+    await expect(landing).toHaveText("12:30 AM → 9:25 PM", { useInnerText: true });
   }
 });

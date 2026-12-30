@@ -34,40 +34,43 @@ function LegContent({
   if (!leg) return null;
   return (
     <>
-      <CardMarks
-        booking={bookingLabel}
-        mismatch={mismatch}
-        conflict={item.conflict}
-        attending={details.attending}
-        initials={initials}
-      />
-      {(span.endpoint || span.legSegment === "middle") && (
-        <span className="ag-event-meta">
-          {span.endpoint === "departure"
-            ? "Departs " + item.route?.from
-            : landing
-              ? (item.landing ? "Lands at " : "Arrives at ") + item.route?.to
-              : "In transit"}
+      <span className="ag-card-pin">
+        <CardMarks
+          booking={bookingLabel}
+          mismatch={mismatch}
+          conflict={item.conflict}
+          attending={details.attending}
+          initials={initials}
+        />
+        {(span.endpoint || span.legSegment === "middle") && (
+          <span className="ag-event-meta">
+            {span.endpoint === "departure"
+              ? "Departs " + item.route?.from
+              : landing
+                ? (item.landing ? "Lands at " : "Arrives at ") + item.route?.to
+                : "In transit"}
+          </span>
+        )}
+        <span className="ag-event-name ag-activity-title">
+          <Icon size={14} aria-hidden="true" data-hint={iconLabel(item.category, item.subcategory)} />
+          <span data-name>{leg.route}</span>
         </span>
-      )}
-      <span className="ag-event-name ag-activity-title">
-        <Icon size={14} aria-hidden="true" data-hint={iconLabel(item.category, item.subcategory)} />
-        <span data-name>{leg.route}</span>
+        <span className="ag-leg-times">
+          <span className="ag-event-time">
+            {leg.start && <span>{leg.start}</span>}{" "}
+            {leg.other && <span className="ag-leg-other">{leg.other}</span>}{" "}
+            {leg.end && <span>{leg.end}</span>}
+          </span>
+          <span className="ag-leg-duration">{leg.duration}</span>
+        </span>
+        {leg.differentClocks && (list || end - start >= 80) && (
+          <span className="ag-leg-endpoints">
+            Departs · {leg.departure}
+            <br />
+            Arrives · {leg.arrival}
+          </span>
+        )}
       </span>
-      <span className="ag-leg-times">
-        <span className="ag-event-time">
-          {leg.start && <span>{leg.start}</span>}{" "}
-          {leg.other && <span className="ag-leg-other">{leg.other}</span>} {leg.end && <span>{leg.end}</span>}
-        </span>
-        <span className="ag-leg-duration">{leg.duration}</span>
-      </span>
-      {leg.differentClocks && (list || end - start >= 80) && (
-        <span className="ag-leg-endpoints">
-          Departs · {leg.departure}
-          <br />
-          Arrives · {leg.arrival}
-        </span>
-      )}
       {!list && span.newZone && <span className="ag-new-zone">{span.newZone}</span>}
       {!list && !span.newZone && landing && span.legSegment === "last" && (
         <span className="ag-landing-time" aria-hidden="true">

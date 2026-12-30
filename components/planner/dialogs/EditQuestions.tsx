@@ -159,7 +159,7 @@ function ShareQuestion({
 }) {
   return (
     <div className="form">
-      <p>Outside separate plans, activities are for everyone.</p>
+      <p>Only Anytime items and separate plans can be for some travelers.</p>
       {question.booked && <p>Your booking won’t change. Check the group size with the venue.</p>}
       <footer>
         <button onClick={() => answer("cancel")}>Cancel</button>

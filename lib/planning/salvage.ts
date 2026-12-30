@@ -147,7 +147,7 @@ function onItsClock(trip: Trip): Trip {
   const clock = travelClock(trip);
   const current = [...trip.visits, ...trip.separatePlans].every(({ time }) => {
     const { date, time: start } = clockFields(time);
-    return time.start.zone === zoneForClock(clock, date, start);
+    return time.start.zone === zoneForClock(clock, date, start, time.start.zone);
   });
   if (current) return trip;
   try {

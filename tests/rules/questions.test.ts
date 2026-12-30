@@ -162,7 +162,7 @@ test("an activity dragged out of separate plans asks before everyone gets it", (
   validateTrip(out);
   expect(editQuestions(apart, out)[0]).toEqual({ kind: "share", name: title, booked: false });
   expect(entry(out, title)).toMatchObject({ pathId: undefined, attendeeIds: ["local-traveler", "Maya"] });
-  expect(kinds(apart, drag({ date: wednesday }))).toContain("share");
+  expect(kinds(apart, drag({ date: wednesday }))).toEqual([]);
   expect(kinds(apart, drag({ date, time }))).toEqual([]);
 
   const longer = applyItem(apart, {

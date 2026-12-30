@@ -2,13 +2,15 @@ import {
   bookingZoneKept,
   calendarTime,
   fixedByBooking,
+  landsEarlier,
   type TravelClock,
   travelClock,
   zoneAtInstant,
   zoneForClock,
 } from "./clock";
+import { calendarDays, dayAt, dayIn, zoneToKeep } from "./days";
 import { isTimedLeg, transportFor, modeOf, type TimedLeg, timedLegs } from "./transport";
-import { attendees, passengers, pathFor, samePeople } from "./people";
+import { attendees, ideaPeople, passengers, pathFor, samePeople } from "./people";
 import type {
   ActivityItem,
   AgendaItem,
@@ -23,7 +25,7 @@ import type {
   Trip,
   VisitItem,
 } from "./schema";
-import { clockFields, differentTicketTime, fitsSeparatePlans, instantAt } from "./time";
+import { clockFields, differentTicketTime, fitsSeparatePlans, instantAt, localEndpoint } from "./time";
 import { differentStayDates, leadPlaceToStay, staysFor, stayStatus } from "./trip";
 
 export function activityVisit(visit: TimedVisit) {
@@ -84,9 +86,9 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
   };
 }
 
-function dayAndTime(range: TimeRange): [string, string] {
+function dayAndTime(range: TimeRange): [string, string, string] {
   const { date, time } = clockFields(range);
-  return [date, time];
+  return [date, time, range.start.zone];
 }
 
 function onClock(range: TimeRange, zone: string): TimeRange {
@@ -141,6 +143,9 @@ function rideItem(
   };
 }
 
+/** The day it stands on, which on a date that comes twice is more than its date. */
+export const dayOf = (item: { date: string; day?: string }) => item.day ?? item.date;
+
 export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?: TravelClock): AgendaItem[] {
   // Every plan is compared with every other one, so read each time once.
   const spans = new Map<TimeRange, [number, number]>();
@@ -169,6 +174,12 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
       .filter(([, clock]) => JSON.stringify(clock) !== sharedKey),
   );
   const clockOf = (person?: string) => (person && clocks.get(person)) || shared;
+  const viewed = own ?? clockOf(travelerId ?? follows);
+  const days = viewed.changes.some(landsEarlier) ? calendarDays(viewed, t) : [];
+  const onDay = (date: string, instant: string) => {
+    const { day } = dayAt(days, date, instant);
+    return day === date ? {} : { day };
+  };
   const fixed = new Set(visibleVisits.filter(fixedByBooking));
   function onOneClock(clock: TravelClock) {
     const schedule = new Map<string, TimeRange>();
@@ -243,10 +254,13 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
-  const dayIdeas = [...t.dayIdeas]
+  const dayIdeas = t.dayIdeas
+    .filter((i) => !travelerId || (ideaPeople(i)?.includes(travelerId) ?? true))
     .sort((a, b) => a.order - b.order)
     .map((i): IdeaItem => {
       const p = i.placement;
+      const { zone } = p.kind === "day" ? p : {};
+      const kept = p.kind === "day" && zoneToKeep(days, p.date, zone);
       return {
         ...base(i.activityId),
         id: i.id,
@@ -254,6 +268,9 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
         notes: i.notes || "",
         date: p.kind === "day" ? p.date : clockFields(t.visits.find((v) => v.id === p.parentId)!.time).date,
         parentId: p.kind === "parent" ? p.parentId : undefined,
+        attendeeIds: ideaPeople(i),
+        ...(zone && { agendaZone: zone }),
+        ...(kept && { day: dayIn(p.date, kept) }),
       };
     });
   const visits = visibleVisits.map((v): VisitItem => {
@@ -280,6 +297,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
       crossing: Boolean(separate && !fitsSeparatePlans(separatePlans.time, v.time)),
       kind: "visit",
       ...clockFields(time),
+      ...onDay(clockFields(time).date, time.start.instant),
       agendaZone,
       ticketTime: booking && (shownTicket(booking) ?? time),
       ticketZoneChosen: booking && bookingZoneKept(v, booking),
@@ -312,7 +330,10 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   return [
     ...dayIdeas,
     ...visits,
-    ...rides.map(({ id, time, leg }) => rideItem(t, leg, time, attendance.get(id)!, conflicts(id))),
+    ...rides.map(({ id, time, leg }) => ({
+      ...rideItem(t, leg, time, attendance.get(id)!, conflicts(id)),
+      ...onDay(localEndpoint(time.start).date, time.start.instant),
+    })),
     ...staysFor(t, travelerId).map((s): StayItem => ({
       ...base(leadPlaceToStay(s)),
       activityId: s.primaryActivityId ?? undefined,

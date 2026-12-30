@@ -58,7 +58,8 @@ function settleAssumedZones(trip: Trip) {
 
 export function finishTravelEdit(before: Trip, next: Trip) {
   settleAssumedZones(next);
-  if (stable(travelClock(before)) !== stable(travelClock(next))) applyTravelClock(next);
+  const [old, clock] = [travelClock(before), travelClock(next)];
+  if (stable(old) !== stable(clock)) applyTravelClock(next, clock, old);
 }
 
 /** What moves along with a plan keeps its distance to it, on the clock of the day it lands on. */

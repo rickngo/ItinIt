@@ -50,7 +50,10 @@ export interface IdeaItem extends Described, FromActivity, Untimed {
   kind: "idea";
   activityId: string;
   date: string;
+  day?: string;
+  agendaZone?: string;
   parentId?: string;
+  attendeeIds?: string[];
   booked: false;
 }
 
@@ -67,6 +70,7 @@ export interface StayItem extends Described, FromActivity, Untimed {
 
 export interface VisitItem extends Described, FromActivity, OnTheClock {
   kind: "visit";
+  day?: string;
   agendaZone: string;
   holds?: boolean;
   parentId?: string;
@@ -226,7 +230,12 @@ const idea = row.extend({
   activityId: id,
   order: z.int32(),
   placement: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("day"), date }),
+    z.object({
+      kind: z.literal("day"),
+      date,
+      zone: zone.optional(),
+      travelerIds: z.array(id).min(1).optional(),
+    }),
     z.object({ kind: z.literal("parent"), parentId: id }),
   ]),
 });
@@ -376,7 +385,7 @@ export type Path = SeparatePlans["paths"][number];
 export type Traveler = Trip["travelers"][number];
 
 /** Goes up with every change to what a saved trip looks like. Migrations that convert trips use it too. */
-export const TRIP_FORMAT = 4;
+export const TRIP_FORMAT = 5;
 
 export const tripSchema = z.object({
   schemaVersion: z.literal(TRIP_FORMAT),
@@ -402,6 +411,8 @@ export const hasUnknownZone = (trip: unknown) =>
   !!tripSchema.safeParse(trip).error?.issues.some((issue) => issue.message === unknownZone);
 
 export type SavedActivity = z.infer<typeof activity>;
+
+export type DayIdea = z.infer<typeof idea>;
 
 export type TimedVisit = z.infer<typeof visit>;
 

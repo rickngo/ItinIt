@@ -217,7 +217,7 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
       const { start } = first.time;
       const local = localEndpoint(start);
       const day = addDays(local.date, days);
-      const zone = "route" in first ? start.zone : zoneForClock(clock, day, local.time);
+      const zone = "route" in first ? start.zone : zoneForClock(clock, day, local.time, start.zone);
       const instant = instantAt(day, local.time, zone);
       if (localEndpoint({ instant, zone }).time !== local.time)
         throw Error("The first start time doesn’t exist on this date. Choose another day.");

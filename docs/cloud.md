@@ -55,6 +55,9 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 38 | `202612290008_feedback` | Keeps [what people report](feedback.md) from the app, which can add to it but not read it. Apply it before the app that sends it |
 | 39 | `202612290009_only_todays_words` | Drops the translation to the words and trip format from before migration 37 |
 | 40 | `202612300001_land_before_leaving` | Lets a flight that lands within the trip leave the day after its last day, over the date line |
+| 41 | `202612300002_drop_restaurant` | Clears the Restaurant subcategory, which kinds of food replaced |
+| 42 | `202612300003_day_twice` | Keeps which of two days with the same date a plan without a time is on, when a flight lands before it leaves |
+| 43 | `202612300004_anytime_for_some` | Keeps who an Anytime item is for, and trip format 5 |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

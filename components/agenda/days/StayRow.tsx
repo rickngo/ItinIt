@@ -2,7 +2,7 @@
 
 import { Fragment, memo, type ReactNode } from "react";
 import { BedDouble, CircleDashed, Moon, Plus, TrainFront } from "lucide-react";
-import { type StayItem, travelerNames } from "@/lib/model";
+import { dateOf, type StayItem, travelerNames, zoneOf } from "@/lib/model";
 import { withoutStay } from "@/lib/stays";
 import { inParts } from "../../travelers/PeopleMarks";
 import { CompactItem } from "../cards/CompactItem";
@@ -43,7 +43,7 @@ function WithoutStay({
 
 function EmptyNight({ agenda, day }: CellProps) {
   const { canAdd, onAddStay, overnights, showAdd } = agenda;
-  const status = overnights.get(day)?.status;
+  const status = overnights.get(dateOf(day))?.status;
   const missing = status === "No stay yet";
   if (!showAdd) return <span className="ag-dash">{missing ? "—" : status}</span>;
   return (
@@ -59,15 +59,20 @@ function EmptyNight({ agenda, day }: CellProps) {
   );
 }
 
-function dayStays(agenda: AgendaState, day: string) {
-  const { overnights, overview, stays, trip } = agenda;
+function dayStays(agenda: AgendaState, shown: string) {
+  const { dates, overnights, overview, stays, trip } = agenda;
+  const day = dateOf(shown);
+  const leaves = dates.some((date) => date.day === shown && date.until !== undefined);
+  const again = !!zoneOf(shown);
   const night = overnights.get(day);
   const line = (stay: StayItem, stayAction?: "Check in" | "Check out"): Line => ({
     key: stay.id,
     content: <CompactItem agenda={agenda} item={stay} night={day} stayAction={stayAction} />,
   });
   const settled = stays.filter((stay) => !stay.comparing);
-  const checkouts = settled.filter((stay) => stay.endDate === day).map((stay) => line(stay, "Check out"));
+  const checkouts = settled
+    .filter((stay) => !again && stay.endDate === day)
+    .map((stay) => line(stay, "Check out"));
   const checkins = settled.filter((stay) => stay.date === day).map((stay) => line(stay, "Check in"));
   const ongoing = stays
     .filter(
@@ -78,6 +83,7 @@ function dayStays(agenda: AgendaState, day: string) {
         day < stay.endDate,
     )
     .map((stay) => line(stay));
+  if (leaves) return { checkouts, checkins: [], ongoing: [], without: [], empty: [] };
   const without = (overview && night ? withoutStay(trip, day) : [])
     .filter(({ ids }) => inParts(trip, ids))
     .map((group) => ({ key: group.ids.join(), content: <WithoutStay agenda={agenda} group={group} /> }));

@@ -202,13 +202,14 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
   await page.getByRole("button", { name: "Itinerary", exact: true }).click();
   await page.reload();
   const tuesday = page.locator('[data-ag-day="2027-04-06"]');
+  const again = page.locator('[data-ag-day="2027-04-06@America/Los_Angeles"]');
   const wednesday = page.locator('[data-ag-day="2027-04-07"]');
-  await expect(tuesday.getByText("Lands at LAX")).toBeVisible();
-  await expect(tuesday.getByText("Departs LAX")).toBeVisible();
-  await expect(wednesday.getByText("Departs HND")).toBeVisible();
+  await expect(tuesday.getByText("Departs HND")).toBeVisible();
+  await expect(again.getByText("Lands at LAX")).toBeVisible();
+  await expect(again.getByText("Departs LAX")).toBeVisible();
   await expect(wednesday.getByText("Lands at JFK")).toBeVisible();
   for (const [day, name, title] of [
-    [tuesday, "Los Angeles time", "Lands at LAX"],
+    [again, "Los Angeles time", "Lands at LAX"],
     [wednesday, "New York time", "Lands at JFK"],
   ] as const) {
     const landing = page.locator(".ag-event", { hasText: title });
@@ -224,7 +225,7 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
   await expect(wednesday.getByRole("button", { name: /^Fushimi Inari hike/ })).toHaveAccessibleName(
     /8:00–10:00 AM.*New York time/,
   );
-  await tuesday.getByText("Lands at LAX").click();
+  await again.getByText("Lands at LAX").click();
   await expect(line(page, "Day and time")).toContainText("Wed, Apr 7 – Tue, Apr 6");
   await expect(line(page, "Day and time")).toContainText("12:30 AM Tokyo time – 6:30 PM Los Angeles time");
 });

@@ -52,6 +52,7 @@ export {
   validTravelerAccess,
   pathFor,
   visitPath,
+  ideaPeople,
   passengers,
   attendees,
   samePeople,
@@ -69,6 +70,7 @@ export {
   periodLabel,
   elapsedTime,
   ticketEndpoint,
+  arrivesEarlier,
   shiftRange,
   timeOverlaps,
   fitsSeparatePlans,
@@ -86,6 +88,7 @@ export {
   SkippedHourError,
   clocksDiffer,
 } from "./clock";
+export { type CalendarDay, calendarDays, dateOf, dayAt, dayIn, duringTrip, zoneOf, zoneToKeep } from "./days";
 export {
   transportFor,
   modeOf,
@@ -111,6 +114,7 @@ export {
   isPlacedActivity,
   isTimed,
   itemTitle,
+  dayOf,
 } from "./items";
 export {
   checkRecords,

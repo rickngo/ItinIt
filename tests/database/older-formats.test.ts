@@ -243,6 +243,11 @@ test("a trip in format 2 keeps its separate plans, regions, transport and stays"
 
 function withEveryNight() {
   const trip = everyDetail("member-" + uid(1));
+  for (const { placement } of trip.dayIdeas)
+    if (placement.kind === "day") {
+      delete placement.zone;
+      delete placement.travelerIds;
+    }
   trip.nightOverrides = (["No stay yet", "No stay needed", "In transit"] as const).map((status, i) => ({
     ...newRow(trip, "night-" + i),
     ...{ day: addDays(trip.startDate, i), status },
@@ -264,7 +269,7 @@ test("a restaurant becomes General for everyone, and other subcategories stay", 
   const sight = trip.activities.find((a) => a.kind === "activity")!;
   meal!.subcategory = sight.subcategory = "Restaurant";
   const db = await database("_drop_restaurant");
-  const { revision } = await db.rpc(1, "save_trip", trip, null);
+  const { revision } = await db.rpc(1, "save_trip", { ...trip, schemaVersion: 4 }, null);
   for (const step of db.steps) await step.apply();
   const [opened] = await db.rpc(1, "load_trips");
   const read = decodeTrip(opened!.trip);

@@ -1,4 +1,5 @@
 import {
+  dateOf,
   type ItemDraft,
   type AgendaItem,
   type Route,
@@ -99,7 +100,7 @@ export function panelOpeners({
     };
     if (!drop) return panels.switchTo(target);
     const legs = savedLegs(trip, transport, travelerId).map((leg) =>
-      leg.id === legId ? placeLeg(leg, drop.day, drop.time) : leg,
+      leg.id === legId ? placeLeg(leg, dateOf(drop.day), drop.time) : leg,
     );
     panels.switchTo({ ...target, open: "when", unsaved: legs, base: trip });
   }

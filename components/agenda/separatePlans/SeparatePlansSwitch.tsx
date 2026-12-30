@@ -1,5 +1,6 @@
 "use client";
 
+import { dayWords } from "../../ui/dayName";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import type { Path } from "@/lib/model";
@@ -54,7 +55,7 @@ export function SeparatePlansSwitch({ agenda, span, onEdit, onClose }: Switch) {
   const { separatePlans, day } = span;
   const current = shownPath(separatePlans);
   const { row, room } = useRoom(agenda, current);
-  const label = "View plan on " + day;
+  const label = "View plan on " + dayWords(day);
   const alone = room === "alone";
   return (
     <>

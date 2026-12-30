@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { dayWords } from "../../ui/dayName";
 import { AddWindow } from "../../adding/AddWindow";
 import { useAnchoredWindow } from "../../ui/hooks/useAnchoredWindow";
 import type { AgendaState } from "../useAgenda";
@@ -14,7 +15,7 @@ export function DayAdd({ agenda, day }: { agenda: AgendaState; day: string }) {
         className="ag-add"
         style={style}
         disabled={!agenda.canAdd}
-        aria-label={`Add an activity on ${day}`}
+        aria-label={`Add an activity on ${dayWords(day)}`}
         data-hint="Add activity"
         {...button}
       >

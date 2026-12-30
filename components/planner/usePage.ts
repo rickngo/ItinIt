@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
-import type { AgendaItem, Trip } from "@/lib/model";
+import { type AgendaItem, dayOf, duringTrip, type Trip } from "@/lib/model";
 import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
 import { useSelection } from "../selection/selection";
 import type { Overlay } from "./dialogs/overlay";
@@ -54,7 +54,7 @@ export function usePage({
     setResult("");
   });
   const { day } = workspace;
-  const workingDay = day >= trip.startDate && day <= trip.endDate ? day : trip.startDate;
+  const workingDay = duringTrip(trip, day) ? day : trip.startDate;
 
   const setTab = (section: PlannerTab) => go({ section });
   function jump(day: string, item?: string, region?: string) {
@@ -73,9 +73,10 @@ export function usePage({
     setTab("agenda");
     if (item.kind === "idea" && !item.parentId && !agenda.anytime) agenda.change({ anytime: true });
     if (item.kind === "stay" && agenda.closedStays) agenda.change({ closedStays: false });
-    if (item.kind === "visit" && item.pathId && !item.attendeeIds.includes(travelerId))
-      switchProfile(item.attendeeIds[0] ?? item.pathId);
-    jump(item.date, item.id, item.kind === "idea" ? item.parentId : undefined);
+    const separate = item.kind === "idea" || (item.kind === "visit" && item.pathId);
+    const attending = separate ? item.attendeeIds : undefined;
+    if (attending?.length && !attending.includes(travelerId)) switchProfile(attending[0]!);
+    jump(dayOf(item), item.id, item.kind === "idea" ? item.parentId : undefined);
     open(null);
   }
   function setActive(id: string, instead = false, section: PlannerTab = "agenda") {

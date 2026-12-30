@@ -1,6 +1,6 @@
 import { addDays, formatDate } from "./dates";
 import { leavesDuring, modeOf, pendingArrival } from "./transport";
-import { attendees } from "./people";
+import { attendees, ideaPeople } from "./people";
 import {
   type Collection,
   collections,
@@ -127,12 +127,17 @@ function checkVisits(t: Trip) {
   const dayOk = during(t);
   const activities = idsOf(t.activities);
   const parents = idsOf(t.visits.filter((v) => v.holds));
-  for (const i of t.dayIdeas)
+  const people = idsOf(t.travelers);
+  for (const i of t.dayIdeas) {
+    const going = ideaPeople(i) ?? [];
+    if (going.some((id) => !people.has(id)) || repeats(going))
+      throw new RecordError(i, "Check the travelers on this Anytime item.");
     if (
       !activities.has(i.activityId) ||
       (i.placement.kind === "day" ? !dayOk(i.placement.date) : !parents.has(i.placement.parentId))
     )
       throw new RecordError(i, "Invalid day suggestion.");
+  }
   for (const v of t.visits) {
     const p = v.plan;
     if (v.bookings.some((b) => b.ticketTime) && localEndpoint(v.time.end).date > addDays(t.endDate, 1))
