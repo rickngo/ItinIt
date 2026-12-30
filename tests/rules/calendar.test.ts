@@ -11,6 +11,7 @@ import {
 } from "../../components/agenda/agendaLayout";
 import { earlierPlans } from "../../components/agenda/days/earlierPlans";
 import { placementPreview } from "../../components/agenda/agendaPreview";
+import { resolveAgendaSpans } from "../../components/agenda/useAgendaPlan";
 import { withNewZone, zoneLines } from "../../components/agenda/zoneLines";
 import {
   agendaItems,
@@ -27,7 +28,7 @@ import {
 } from "../../lib/model";
 import { saveTransport } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { again, nightFlightHome, saturday, vancouver } from "../dayTwice";
+import { again, flight, nightFlightHome, saturday, vancouver } from "../dayTwice";
 import { lisbon, plan } from "../trips";
 
 const day = "2027-05-05";
@@ -321,4 +322,46 @@ test("after-midnight plans after a date-line landing shift to the landing day, n
     new Set([day]),
   );
   expect(onlyFirst.size).toBe(0);
+});
+
+test("plans extending past midnight set the same cutoff for every day, unless on phone Whole trip", () => {
+  const trip = saveTransport(nightFlightHome(), undefined, [
+    flight("YVR", "CAN", ["2027-03-04", "00:20", vancouver], ["2027-03-05", "05:35", "Asia/Shanghai"]),
+  ]);
+  const dates = calendarDays(travelClock(trip), trip);
+  const items = agendaItems(trip).filter(isTimed);
+  const resolved = resolveAgendaSpans(items, trip.separatePlans, dates, 7, 1440, false);
+  expect(resolved.cutHour).toBe(2);
+  expect(
+    resolved.timed
+      .filter((s) => s.item.route?.from === "YVR")
+      .map((s) => [s.day, s.start, s.end, s.legSegment]),
+  ).toEqual([
+    ["2027-03-03", 1460, 1560, "first"],
+    ["2027-03-04", 120, 1560, "middle"],
+    ["2027-03-05", 120, 335, "last"],
+  ]);
+  const early = earlierPlans(resolved.baseTimed, 420);
+  expect(early.get("2027-03-04")?.map((p) => p.minute)).toEqual([20]);
+  expect(early.get("2027-03-05")?.map((p) => p.minute)).toEqual([335]);
+  expect(resolveAgendaSpans(items, trip.separatePlans, dates, 7, 1440, true).cutHour).toBe(0);
+
+  let cascade = plan(lisbon("Cascade"), "Late show", day, "22:00", { endTime: "25:30" });
+  cascade = plan(cascade, "Afterparty", "2027-05-06", "01:30", { endTime: "02:45" });
+  const cascadeDates = calendarDays(travelClock(cascade), cascade);
+  const cascadeResolved = resolveAgendaSpans(
+    agendaItems(cascade).filter(isTimed),
+    cascade.separatePlans,
+    cascadeDates,
+    7,
+    1440,
+    false,
+  );
+  expect(cascadeResolved.cutHour).toBe(3);
+  expect(
+    Object.fromEntries(cascadeResolved.timed.map((s) => [s.item.title, [s.day, s.start, s.end]])),
+  ).toEqual({
+    "Late show": [day, 1320, 1530],
+    Afterparty: [day, 1530, 1605],
+  });
 });

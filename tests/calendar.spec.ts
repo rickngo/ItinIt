@@ -1,8 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { newId, newRow, ticketEndpoint, type Trip } from "../lib/model";
-import { addTravelers } from "../lib/planning";
+import { addTravelers, saveTransport } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { change, clickDay, open, test, tick, viewAs, viewer, visitNotes } from "./app";
+import { flight, nightFlightHome, vancouver } from "./dayTwice";
 import { apart, manyRegions, plan } from "./trips";
 
 test.use({ reducedMotion: "reduce" });
@@ -653,4 +654,33 @@ test("a Day 1 plan before 2 AM stays on Day 1 and scrolls up to 12 AM", async ({
   await expect(page.locator("[data-ag-day]").first()).toHaveAttribute("data-ag-day", startDate);
   await expect(page.locator(".ag-tick").first()).toHaveText("12 AM");
   await expect(day(page, startDate).locator(".ag-event", { hasText: "YVR → HND" })).toBeAttached();
+});
+
+test("at default planning hours, a date-line flight past midnight keeps every day and List view consistent", async ({
+  page,
+}) => {
+  const trip = saveTransport(nightFlightHome(), undefined, [
+    flight("YVR", "CAN", ["2027-03-04", "00:20", vancouver], ["2027-03-05", "05:35", "Asia/Shanghai"]),
+  ]);
+  await open(page, trip);
+
+  const ticks = page.locator(".ag-tick");
+  await expect(ticks.first()).toHaveText("2 AM");
+  await expect(ticks.nth(-2)).toContainText("12 AM");
+  await expect(ticks.last()).toHaveText("1 AM");
+  const mar3 = day(page, "2027-03-03");
+  const mar4 = day(page, "2027-03-04");
+  await expect(mar3.locator(".ag-event", { hasText: "Departs YVR" })).toBeAttached();
+  const transit = mar4.locator(".ag-leg", { hasText: "In transit" });
+  await transit.scrollIntoViewIfNeeded();
+  const colBox = (await mar4.boundingBox())!;
+  const cardBox = (await transit.boundingBox())!;
+  expect(colBox.y + colBox.height - (cardBox.y + cardBox.height)).toBeLessThan(6);
+  const earlierRow = page.locator(".ag-earlier");
+  await expect(earlierRow).toContainText("12:20 AM");
+  await expect(earlierRow).toContainText("5:35 AM");
+
+  await button(page, "List").click();
+  await expect(mar3.locator(".ag-event", { hasText: "Departs YVR" })).toBeVisible();
+  await expect(mar4.locator(".ag-event", { hasText: "Departs YVR" })).toHaveCount(0);
 });
