@@ -1,8 +1,8 @@
-import { MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
+import { type Category, MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
-import { subcategories } from "../ui/marks/itemIcons";
 import { AreaField } from "./AreaField";
 import { type AreaPart, areaPrompts } from "./areaPrompt";
+import { SubcategorySelect } from "./SubcategorySelect";
 import { type ActivityEdits, type Field, labels, type Values } from "./useActivityEdits";
 
 export type FieldSource = {
@@ -70,8 +70,6 @@ export function ActivityField({
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       edits.change(activity, field, e.target.value),
   };
-  const options =
-    subcategories[values.category === "stay" ? "stay" : values.category === "food" ? "food" : "activity"];
   const control =
     field === "category" ? (
       <select {...props}>
@@ -79,12 +77,15 @@ export function ActivityField({
         <option value="food">{categoryNames.food}</option>
       </select>
     ) : field === "subcategory" ? (
-      <select {...props}>
-        <option value="">General</option>
-        {[...new Set([...options, values.subcategory])].filter(Boolean).map((name) => (
-          <option key={name}>{name}</option>
-        ))}
-      </select>
+      <SubcategorySelect
+        {...problem}
+        data-field={field}
+        aria-label={label}
+        trip={trip}
+        category={values.category as Category}
+        chosen={values.subcategory}
+        change={(name = "") => edits.change(activity, field, name)}
+      />
     ) : field === "activityNotes" ? (
       <textarea {...props} rows={3} placeholder="What’s worth remembering?" />
     ) : field === "duration" ? (

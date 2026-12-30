@@ -16,6 +16,8 @@ In **Activities**, switch between **List** and **Cards**. Use **Filter**, **Grou
 
 Choose **Select**, above the list's icons, then **Edit activities** for shared categories, subcategories, regions, subregions and usual durations. **Select all shown** uses the filtered list. Existing visits keep their scheduled times.
 
+When no type fits, choose **Add your own** after the other types and enter a name. Everyone on the trip can then choose it, until nothing uses it anymore.
+
 ## Editing visits
 
 Press an activity, stay or transport to see its details, and press a line to change it. **Done** or a click elsewhere saves it, and Escape puts it back. The pencil changes the name. Close something new with **×** to pause it. Choose a draft and **Resume** to continue, or use **Cancel** in the editor to discard it. Save drafts before reloading the page.

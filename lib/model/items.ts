@@ -12,6 +12,7 @@ import { attendees, passengers, pathFor, samePeople } from "./people";
 import type {
   ActivityItem,
   AgendaItem,
+  Category,
   IdeaItem,
   Item,
   PlacedActivity,
@@ -47,6 +48,10 @@ export function subRegionNames(trip: Trip, region: string) {
   return byName(
     trip.activities.flatMap((a) => (a.subRegion && sameName(a.region, region) ? a.subRegion : [])),
   );
+}
+
+export function subcategoryNames({ activities }: Pick<Trip, "activities">, kind: Category) {
+  return byName(activities.flatMap((a) => (a.kind === kind && a.subcategory) || []));
 }
 
 export function leavesSubRegion(trip: Trip, subRegion: string, from: string, to: string) {

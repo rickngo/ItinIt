@@ -28,7 +28,13 @@ export function NewActivityFields({
           <ClockTimes form={form} />
         </div>
       )}
-      <TypePicker among={["activity", "food"]} chosen={type} change={changeType} pick={changeType} />
+      <TypePicker
+        trip={form.trip}
+        among={["activity", "food"]}
+        chosen={type}
+        change={changeType}
+        pick={changeType}
+      />
       <WindowActions words={planned ? addTo(form.date) : "Save activity"} openDetails={openDetails} />
     </div>
   );

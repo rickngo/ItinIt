@@ -103,6 +103,7 @@ export {
   regionNames,
   sameName,
   subRegionNames,
+  subcategoryNames,
   leavesSubRegion,
   libraryItem,
   agendaItems,

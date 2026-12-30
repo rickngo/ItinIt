@@ -188,6 +188,7 @@ export function AddStayWindow({
             />
             <div className="add-same-place" data-same={!!choice}>
               <TypePicker
+                trip={trip}
                 among={["stay"]}
                 chosen={{
                   category: "stay",

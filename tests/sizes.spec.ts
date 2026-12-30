@@ -7,6 +7,32 @@ import { manyRegions } from "./trips";
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
+test("the chosen type is in view and the button that saves stays in place", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Add an activity on 2027-04-05", exact: true }).click();
+  const window = page.locator(".add-window");
+  await window.getByRole("button", { name: "New activity", exact: true }).click();
+  const add = window.getByRole("button", { name: "Add to Monday" });
+  const before = await add.boundingBox();
+  await expect(add).toBeInViewport({ ratio: 0.98 });
+  await window.getByPlaceholder("Activity name").fill("Night market");
+  await expect(window.getByRole("button", { name: "Market" })).toBeInViewport({ ratio: 0.98 });
+  await window.getByRole("button", { name: "Add your own" }).click();
+  await page.keyboard.type("Okonomiyaki");
+  await page.keyboard.press("Enter");
+  await expect(window.getByRole("button", { name: "Okonomiyaki" })).toBeInViewport({ ratio: 0.98 });
+  await window.getByRole("button", { name: "Activity", exact: true }).click();
+  await expect(window.getByRole("button", { name: "General" })).toBeInViewport({ ratio: 0.98 });
+  expect(await add.boundingBox()).toEqual(before);
+
+  await page.keyboard.press("Escape");
+  await page.locator(".ag-event-title").filter({ hasText: "Morning coffee" }).click();
+  await page.getByRole("button", { name: /^Type: / }).click();
+  await expect(page.locator(".detail-window").getByRole("button", { name: "Café" })).toBeInViewport({
+    ratio: 1,
+  });
+});
+
 test("wider windows show more days, not wider ones, and only one width moves the menu", async ({ page }) => {
   const trip = manyRegions(sampleTrip);
   trip.endDate = addDays(trip.startDate, 20);

@@ -15,7 +15,7 @@
     --add-window-before;
   align-self: start;
   width: min(356px, calc(100vw - 24px));
-  height: min(476px, calc(100dvh - 24px));
+  height: min(492px, calc(100dvh - 24px));
   max-height: none;
   padding: 10px 0 0;
   overflow: hidden;
@@ -157,7 +157,13 @@
 }
 .add-fields > .type-picker {
   flex: 1 0 auto;
-  align-content: start;
+}
+.add-window[data-steady="true"] > .add-fields > .type-picker {
+  flex-shrink: 1;
+  min-height: 150px;
+}
+.add-window[data-steady="true"] .type-groups {
+  max-height: none;
 }
 .add-fields label {
   display: grid;

@@ -196,6 +196,7 @@ function TypeWindow({ details, close }: WindowFormProps) {
       }}
     >
       <TypePicker
+        trip={trip}
         among={placeToStay ? ["stay"] : ["activity", "food"]}
         chosen={{ category: category as Category, subcategory }}
         change={

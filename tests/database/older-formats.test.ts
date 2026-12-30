@@ -257,3 +257,22 @@ test("a trip saved in format 3 opens in today’s words", async () => {
     expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
   await db.close();
 });
+
+test("a restaurant becomes General for everyone, and other subcategories stay", async () => {
+  const trip = copyTrip(sampleTrip);
+  const [meal, café] = trip.activities.filter((a) => a.kind === "food");
+  const sight = trip.activities.find((a) => a.kind === "activity")!;
+  meal!.subcategory = sight.subcategory = "Restaurant";
+  const db = await database("_drop_restaurant");
+  const { revision } = await db.rpc(1, "save_trip", trip, null);
+  for (const step of db.steps) await step.apply();
+  const [opened] = await db.rpc(1, "load_trips");
+  const read = decodeTrip(opened!.trip);
+  const now = (id: string) => read.activities.find((a) => a.id === id)!;
+  const { subcategory: _, ...general } = meal!;
+  expect(now(meal!.id)).toEqual({ ...general, revision: meal!.revision + 1 });
+  expect(now(café!.id)).toEqual(café);
+  expect(now(sight.id)).toEqual(sight);
+  expect(opened!.revision).toBe(revision + 1);
+  await db.close();
+});

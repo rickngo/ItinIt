@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { lisbon, manyRegions } from "../trips";
 import {
+  fireEvent,
   button,
   card,
   change,
@@ -122,7 +123,7 @@ test("a new activity suggests a type from its name until one is picked, and is s
   await fill("Name", "Morning at the museum", window);
   await chosen("Museum");
   await fill("Name", "Ramen by the museum", window);
-  await chosen("Restaurant");
+  await chosen("Ramen");
   await click("Activity", window);
   await click("Sports", window);
   await fill("Name", "Morning surf lesson and ramen", window);
@@ -135,6 +136,41 @@ test("a new activity suggests a type from its name until one is picked, and is s
     kind: "activity",
     subcategory: "Sports",
   });
+});
+
+test("a subcategory somebody adds can be chosen for everything else in its category", async () => {
+  await open();
+  const saved = async (name: string) => (await read()).activities.find((a) => a.name === name);
+  await click("Activities");
+  await click("New activity");
+  const window = await popup();
+  await fill("Name", "Ramen on the corner", window);
+  const food = await screen.findByRole("group", { name: "Food & drink" });
+  await click("Add your own", food);
+  await user.keyboard("Nothing{Escape}");
+  await focused(await button("Add your own", food));
+  expect(window.isConnected).toBe(true);
+  await click("Add your own", food);
+  await user.keyboard("Okonomiyaki{Enter}");
+  await focused(await button("Okonomiyaki", food));
+  await click("Save activity", window);
+  await row("Ramen on the corner");
+  expect(await saved("Ramen on the corner")).toMatchObject({ kind: "food", subcategory: "Okonomiyaki" });
+
+  await openRow("Morning coffee");
+  await chooseType("Okonomiyaki", "Food & drink");
+  await waitFor(async () =>
+    expect(await saved("Morning coffee")).toMatchObject({ subcategory: "Okonomiyaki" }),
+  );
+
+  fireEvent.click((await row("Riverside soba")).querySelector(".activity-title")!, { metaKey: true });
+  await click("Edit activities");
+  const edit = await dialog();
+  await select("Subcategory", "Add your own…", edit);
+  await user.keyboard("Handmade noodles");
+  await click("Apply changes", edit);
+  await closed();
+  expect(await saved("Riverside soba")).toMatchObject({ subcategory: "Handmade noodles" });
 });
 
 test("something new is General unless another type is chosen, the same way as on the itinerary", async () => {

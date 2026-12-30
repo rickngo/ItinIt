@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import { subcategories } from "../../components/ui/marks/itemIcons";
+import { subcategoryChoices, typedSubcategory } from "../../components/library/subcategoryChoices";
+import { sampleTrip } from "../../lib/sampleTrip";
 import { suggestedStay, suggestedType } from "../../lib/suggestedType";
 
 const type = (name: string) => {
@@ -8,10 +10,10 @@ const type = (name: string) => {
 };
 
 test.each([
-  ["Ichiran Ramen", "food Restaurant"],
+  ["Ichiran Ramen", "food Ramen"],
   ["Coffee shop", "food Café"],
   ["National museum", "activity Museum"],
-  ["Ramen at the museum", "food Restaurant"],
+  ["Ramen at the museum", "food Ramen"],
   ["CAFÉ", "food Café"],
   ["Kiyomizu-dera", "activity"],
   ["Barcelona", "activity"],
@@ -42,4 +44,22 @@ test("the name of a place to stay suggests its type, and never one for an activi
     "Ramen House": "",
   });
   expect(suggestedType("Hotel bar")).toEqual({ category: "food", subcategory: "Bar" });
+});
+
+test("a subcategory somebody added comes after the usual ones, for its category only", () => {
+  const [first, second] = sampleTrip.activities.filter((a) => a.kind === "food");
+  const activities = [
+    { ...first!, subcategory: "Okonomiyaki" },
+    { ...second!, subcategory: "okonomiyaki" },
+  ];
+  expect(subcategoryChoices({ activities }, "food")).toEqual([...subcategories.food, "Okonomiyaki"]);
+  expect(subcategoryChoices({ activities }, "activity")).toEqual(subcategories.activity);
+});
+
+test("typing the name of a subcategory that exists chooses that one", () => {
+  const choices = [...subcategories.food, "Okonomiyaki"];
+  const typed = ["ramen", " OKONOMIYAKI ", "general", " Fondue "].map((name) =>
+    typedSubcategory(name, choices),
+  );
+  expect(typed).toEqual(["Ramen", "Okonomiyaki", "", "Fondue"]);
 });

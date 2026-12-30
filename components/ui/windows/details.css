@@ -353,14 +353,37 @@
   margin-left: 26px;
 }
 .type-picker {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+}
+.type-picker > .toggle {
+  flex: none;
 }
 :is(.type-picker, .add-same-place) > .toggle button {
   flex: 1;
 }
 .type-groups {
   display: grid;
+  flex: 0 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  max-height: var(--types);
+  margin: -4px;
+  --types: 176px;
+}
+.toggle + .type-groups {
+  flex: 1 1 var(--types);
+}
+.type-groups > .type-group {
+  padding: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--field) transparent;
+}
+.type-group[data-hidden="true"] {
+  visibility: hidden;
 }
 .type-group {
   grid-area: 1 / 1;
@@ -373,6 +396,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   min-height: 32px;
   padding: 4px 9px;
   border: 1px solid var(--line);
@@ -380,12 +404,22 @@
   background: var(--paper);
   color: var(--ink);
   font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+  scroll-margin: 4px;
 }
 .type-group button:is(:hover, [aria-pressed="true"]) {
   background: var(--selected);
 }
 .type-group button[aria-pressed="true"] {
   border-color: var(--action);
+}
+.form .type-group > input {
+  flex: 0 1 140px;
+  min-width: 0;
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 9px;
 }
 .type-group .library-swatch {
   flex: none;
@@ -427,6 +461,9 @@
   }
   .form.detail-window {
     width: min(calc(100vw - 58px), 340px);
+  }
+  .type-groups {
+    --types: 212px;
   }
   .type-group button {
     min-height: 40px;

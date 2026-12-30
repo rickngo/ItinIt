@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Check, ChevronRight, type LucideIcon, Plus, Trash2 } from "lucide-react";
 import { useAnchor } from "../hooks/useAnchor";
+import { scrollIntoView } from "../hooks/drawn";
 import { markedField } from "../fields/markField";
 import { useListener } from "../hooks/useListener";
 import { dialogInFront, staysOpenBehind } from "./openWindows";
@@ -256,9 +257,11 @@ function useOpenedWindow(form: RefObject<HTMLFormElement | null>, errorId: strin
     const element = form.current!;
     element.showPopover();
     const touch = window.matchMedia("(hover: none)").matches;
+    const chosen = element.querySelector<HTMLElement>("[data-autofocus]");
+    scrollIntoView(chosen);
     const first =
       element.querySelector<HTMLElement>("[aria-invalid=true]") ??
-      element.querySelector<HTMLElement>("[data-autofocus]") ??
+      chosen ??
       element.querySelector<HTMLElement>("input, select, textarea") ??
       element.querySelector<HTMLElement>("button");
     // On a touch screen the keyboard would cover the line.

@@ -15,7 +15,9 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **What works today stays** unless Rick agrees to remove it.
 - **Lists start sorted from A to Z, and light or dark follows the device,** until somebody chooses otherwise, so that nothing depends on the order things were saved.
 - **No photos of destinations in the planner.** Dates, times and activities come first.
-- **Categories are fixed.** Travelers can't add their own. Temples, castles and other heritage are Sightseeing. Custom ways to travel are allowed.
+- **Categories are fixed.** Travelers can't add their own, only subcategories. Temples, castles and other heritage are Sightseeing. Custom ways to travel are allowed.
+- **Subcategories of food say what you eat,** such as ramen, pho or curry. Restaurant said nothing about a meal and was removed. A meal that fits none is General.
+- **Travelers can add their own subcategories.** They belong to the trip, so friends can choose them too, and last as long as something uses them, like regions. So there is no list to manage.
 - **Places have two flexible levels, Region and Subregion.** Not country, city and district. Never guess the order of a trip from its regions. An empty one says **Add region** or **Add subregion**, because a dash didn’t say what was missing, and a question mark gives an example.
 - **Four themes that differ only in colors, fonts and artwork.** Calm is the accessible one. The look belongs to the account, not to the trip, and category colors belong to one trip on one device. **Profile** stays a pop-up, and everything in it waits for **Save changes**. A new look shows right away as a preview. Appearance used to save by itself between fields that didn’t.
 

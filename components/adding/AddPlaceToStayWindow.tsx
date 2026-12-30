@@ -56,6 +56,7 @@ export function AddPlaceToStayWindow({
       />
       <div className="form add-fields">
         <TypePicker
+          trip={trip}
           among={["stay"]}
           chosen={{ category: "stay", subcategory }}
           pick={(type) => pick(type.subcategory)}

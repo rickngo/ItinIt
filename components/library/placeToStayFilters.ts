@@ -1,7 +1,7 @@
 import { regionNames, sameName, type SavedActivity } from "@/lib/model";
 import type { FacetList } from "../ui/lists/FilterMenu";
-import { subcategories } from "../ui/marks/itemIcons";
 import type { LibraryView } from "./libraryMemory";
+import { subcategoryChoices } from "./subcategoryChoices";
 
 export function placeToStayFits(
   placeToStay: SavedActivity,
@@ -41,6 +41,6 @@ export function placeToStayFacets(
   const regions = regionNames({ activities: saved });
   return [
     ...(regions.length ? [facet("region", "Region", regions)] : []),
-    facet("category", "Category", subcategories.stay),
+    facet("category", "Category", subcategoryChoices({ activities: saved }, "stay")),
   ];
 }

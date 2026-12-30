@@ -33,6 +33,7 @@ export function FixStay({
           changeCheckOut={(checkOut) => change({ checkOut })}
         />
         <TypePicker
+          trip={trip}
           among={["stay"]}
           chosen={{ category: "stay", subcategory: saved ? (saved.subcategory ?? "") : stayType(stay) }}
           pick={({ subcategory }) => change({ type: subcategory })}

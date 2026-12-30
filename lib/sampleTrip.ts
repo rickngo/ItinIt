@@ -42,7 +42,7 @@ function save([name, kind, subcategory, address, region, subRegion]: Place) {
     ...row("activity-" + id),
     name,
     kind,
-    subcategory,
+    ...(subcategory && { subcategory }),
     address,
     region,
     ...(subRegion && { subRegion }),
@@ -118,7 +118,7 @@ visit("2027-04-06", "10:00", "11:30", [
 visit("2027-04-06", "12:00", "13:30", [
   "Riverside soba",
   "food",
-  "Restaurant",
+  "Soba",
   "Katsura River",
   "Kyoto",
   "Arashiyama",
@@ -155,15 +155,8 @@ visit("2027-04-08", "09:00", "10:30", [
   "Kyoto",
   "Sakyo",
 ]);
-visit("2027-04-08", "12:00", "13:00", [
-  "Picnic by the canal",
-  "food",
-  "Restaurant",
-  "Okazaki",
-  "Kyoto",
-  "Sakyo",
-]);
-visit("2027-04-09", "10:00", "12:00", ["Uji tea houses", "activity", "Café", "Uji", "Uji"]);
+visit("2027-04-08", "12:00", "13:00", ["Picnic by the canal", "food", "", "Okazaki", "Kyoto", "Sakyo"]);
+visit("2027-04-09", "10:00", "12:00", ["Uji tea houses", "food", "Café", "Uji", "Uji"]);
 ride("2027-04-10", "10:30", "12:00", { from: "Kyoto Station", to: "Kansai Airport" });
 
 const placeToStay = save(["Hana House", "stay", "Guesthouse", "Higashiyama", "Kyoto", "Higashiyama"]);
@@ -240,7 +233,7 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     ...newRow(next),
     name: "Ramen by the station",
     kind: "food",
-    subcategory: "Restaurant",
+    subcategory: "Ramen",
     address: "Kyoto Station",
     region: "Kyoto",
     subRegion: "Shimogyo",

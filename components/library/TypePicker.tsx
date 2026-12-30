@@ -1,12 +1,15 @@
 "use client";
 
-import { type ReactNode, use } from "react";
-import type { Category } from "@/lib/model";
+import { type ReactNode, type Ref, use, useState } from "react";
+import { Plus } from "lucide-react";
+import type { Category, Trip } from "@/lib/model";
 import type { ActivityType } from "@/lib/suggestedType";
+import { scrollIntoView } from "../ui/hooks/drawn";
 import { categoryNames } from "../ui/items";
 import { categoryColor, colorStyle, TripPalette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
-import { subcategories } from "../ui/marks/itemIcons";
+import { ADD_OWN, OwnSubcategory } from "./OwnSubcategory";
+import { GENERAL, subcategoryChoices, typedSubcategory } from "./subcategoryChoices";
 
 export function TypeIcon({ category, subcategory }: { category: Category; subcategory?: string }) {
   const colors = use(TripPalette);
@@ -23,6 +26,7 @@ export function TypeChip({
   pressed,
   disabled,
   pick,
+  ref,
   children,
 }: {
   category: Category;
@@ -30,10 +34,12 @@ export function TypeChip({
   pressed: boolean;
   disabled?: boolean;
   pick: () => void;
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       aria-pressed={pressed}
       disabled={disabled}
@@ -46,13 +52,76 @@ export function TypeChip({
   );
 }
 
+const focus = (button: HTMLButtonElement | null) => button?.focus();
+
+function TypeGroup({
+  trip,
+  category,
+  chosen,
+  pick,
+  disabled,
+  hidden,
+}: {
+  trip: Trip;
+  category: Category;
+  chosen?: string;
+  pick: (subcategory: string) => void;
+  disabled: boolean;
+  hidden: boolean;
+}) {
+  const [added, setAdded] = useState<string[]>([]);
+  const [naming, setNaming] = useState(false);
+  const [focused, setFocused] = useState<string>();
+  const choices = subcategoryChoices(trip, category, ...added, chosen ?? "");
+  function named(typed: string, byKey: boolean) {
+    const name = typedSubcategory(typed, choices);
+    setNaming(false);
+    setFocused(!byKey ? undefined : typed ? name : ADD_OWN);
+    if (!typed) return;
+    setAdded([...added, name]);
+    pick(name);
+  }
+  return (
+    <div className="type-group" role="group" aria-label={categoryNames[category]} data-hidden={hidden}>
+      {["", ...choices].map((subcategory) => (
+        <TypeChip
+          key={subcategory}
+          ref={subcategory === focused ? focus : subcategory === chosen ? scrollIntoView : undefined}
+          category={category}
+          subcategory={subcategory}
+          pressed={subcategory === chosen}
+          disabled={disabled}
+          pick={() => pick(subcategory)}
+        >
+          {subcategory || GENERAL}
+        </TypeChip>
+      ))}
+      {naming ? (
+        <OwnSubcategory done={named} />
+      ) : (
+        <button
+          ref={focused === ADD_OWN ? focus : undefined}
+          type="button"
+          disabled={disabled}
+          onClick={() => setNaming(true)}
+        >
+          <Plus size={16} aria-hidden="true" />
+          {ADD_OWN}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function TypePicker({
+  trip,
   among,
   chosen,
   change,
   pick,
   disabled = false,
 }: {
+  trip: Trip;
   among: Category[];
   chosen?: ActivityType;
   change?: (type: ActivityType) => void;
@@ -79,29 +148,15 @@ export function TypePicker({
       )}
       <div className="type-groups">
         {among.map((category) => (
-          <div
+          <TypeGroup
             key={category}
-            className="type-group"
-            role="group"
-            aria-label={categoryNames[category]}
-            style={category === shown ? undefined : { visibility: "hidden" }}
-          >
-            {["", ...subcategories[category]].map((subcategory) => {
-              const pressed = chosen?.category === category && chosen.subcategory === subcategory;
-              return (
-                <TypeChip
-                  key={subcategory}
-                  category={category}
-                  subcategory={subcategory}
-                  pressed={pressed}
-                  disabled={disabled}
-                  pick={() => pick({ category, subcategory })}
-                >
-                  {subcategory || "General"}
-                </TypeChip>
-              );
-            })}
-          </div>
+            trip={trip}
+            category={category}
+            chosen={chosen?.category === category ? chosen.subcategory : undefined}
+            pick={(subcategory) => pick({ category, subcategory })}
+            disabled={disabled}
+            hidden={category !== shown}
+          />
         ))}
       </div>
     </div>

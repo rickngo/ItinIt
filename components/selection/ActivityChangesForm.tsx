@@ -4,8 +4,8 @@ import { useState } from "react";
 import { MAX_SUGGESTED_DURATION, sameName, type Trip } from "@/lib/model";
 import { type ActivityChanges, editActivities, personalEdit } from "@/lib/planning";
 import { AreaField } from "../library/AreaField";
+import { SubcategorySelect } from "../library/SubcategorySelect";
 import { Dialog } from "../ui/windows/Dialog";
-import { subcategories } from "../ui/marks/itemIcons";
 import { categoryNames } from "../ui/items";
 import { ConfirmChange, Lines } from "./ConfirmChange";
 
@@ -96,19 +96,18 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
                 <option value="food">{categoryNames.food}</option>
               </select>
             </label>
-            <label>
+            <label htmlFor="edit-subcategory">
               Subcategory
-              <select
+              <SubcategorySelect
+                id="edit-subcategory"
                 aria-label="Subcategory"
-                value={fields.subcategory ?? "keep"}
-                onChange={(e) =>
-                  set({ ...fields, subcategory: e.target.value === "keep" ? undefined : e.target.value })
-                }
-              >
-                <option value="keep">{general ? "General if changed" : "Keep current"}</option>
-                <option value="">General</option>
-                {kind && subcategories[kind].map((s) => <option key={s}>{s}</option>)}
-              </select>
+                trip={base}
+                category={kind}
+                chosen={fields.subcategory}
+                live
+                keep={general ? "General if changed" : "Keep current"}
+                change={(subcategory) => set({ ...fields, subcategory })}
+              />
             </label>
           </div>
           {!kind && <p>Choose a category to see its subcategories.</p>}

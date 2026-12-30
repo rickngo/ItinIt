@@ -97,6 +97,8 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 4.6 | A new activity or place to stay suggests a type from its name until one is picked. Nothing is saved before its button. | Rule, page |
 | 4.7 | A panel says Saved only when everything is, and marks the line that was just saved. | Page |
 | 4.8 | Enter on a name that matches nothing starts a new activity with that name. | Page |
+| 4.9 | A subcategory somebody adds can be chosen everywhere in the trip, for its category only, and never exists twice. | Rule, page |
+| 4.10 | However many types there are, the chosen one is in view and the button that saves stays in place. | Browser |
 
 ## 5. Undo and group changes
 
