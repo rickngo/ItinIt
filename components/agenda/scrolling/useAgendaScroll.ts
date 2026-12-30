@@ -1,11 +1,11 @@
 import { type MouseEvent, type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { onPhone, readableDays, timeGutter } from "../../planner/layout/workspaceLayout";
-import { dayHeaders, dayVisible, nearestDay, panelCover, scrollBehavior } from "./agendaViewport";
+import { dayHeaders, dayVisible, nearestDay, panelCover } from "./agendaViewport";
 import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaView } from "../agendaProps";
 import type { AgendaPlan } from "../useAgendaPlan";
 
-const anytimeShare = 0.4;
+const rowsShare = 0.4;
 
 export function useAgendaScroll(
   plan: AgendaPlan,
@@ -21,7 +21,6 @@ export function useAgendaScroll(
     list,
     onEdit,
     opening,
-    openingTop,
     overview,
     settings,
     travelerId,
@@ -107,8 +106,10 @@ export function useAgendaScroll(
       if (box.clientHeight && pinned.current) {
         const header = pinned.current.offsetHeight;
         box.style.setProperty("--ag-header-height", header + "px");
-        box.style.setProperty("--ag-anytime-room", (box.clientHeight - header) * anytimeShare + "px");
-        const above = header + (box.querySelector<HTMLElement>(".ag-anytime")?.offsetHeight ?? 0);
+        const rows = box.querySelector<HTMLElement>(".ag-upper-rows")!;
+        const room = ((box.clientHeight - header) * rowsShare) / Math.max(1, rows.childElementCount);
+        box.style.setProperty("--ag-row-room", room + "px");
+        const above = header + rows.offsetHeight;
         setAvailable(Math.max(120, box.clientHeight - above));
         box.style.setProperty("--ag-pinned-height", above + "px");
         box.style.scrollPaddingTop = above + "px";
@@ -123,7 +124,7 @@ export function useAgendaScroll(
       update();
     };
     measure();
-    const parts = [box, pinned.current, box.firstElementChild, ...box.querySelectorAll(".ag-anytime")];
+    const parts = [box, pinned.current, box.firstElementChild, box.querySelector(".ag-upper-rows")];
     const stop = watchSize(
       parts.filter((part) => part !== null),
       measure,
@@ -151,16 +152,13 @@ export function useAgendaScroll(
     if (box && hasDay) alignDay(box);
   }, [hasDay, settings.days, list, travelerId, overview, scrollRef]);
 
-  const place = useRef<{ hour?: number; listTop: number }>({ listTop: 0 });
+  const place = useRef({ hour: opening, listTop: 0 });
   useLayoutEffect(() => {
-    place.current.hour = undefined;
+    place.current.hour = opening;
   }, [opening]);
-  const returnToPlace = useEffectEvent((box: HTMLElement) => {
-    const { hour, listTop } = place.current;
-    box.scrollTop = list ? listTop : hour === undefined ? openingTop : hour * hourHeight;
-  });
   useLayoutEffect(() => {
-    if (scrollRef.current) returnToPlace(scrollRef.current);
+    const box = scrollRef.current;
+    if (box) box.scrollTop = list ? place.current.listTop : place.current.hour * hourHeight;
   }, [hourHeight, list, opening, scrollRef]);
 
   useLayoutEffect(() => {
@@ -205,7 +203,7 @@ export function useAgendaScroll(
     paging.current = left;
     box.scrollTo({
       left,
-      behavior: scrollBehavior(),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   }
 
@@ -215,8 +213,7 @@ export function useAgendaScroll(
 
   function followScroll(box: HTMLElement) {
     if (list) place.current.listTop = box.scrollTop;
-    else
-      place.current.hour = Math.abs(box.scrollTop - openingTop) < 2 ? undefined : box.scrollTop / hourHeight;
+    else place.current.hour = box.scrollTop / hourHeight;
     if (!onVisibleDay || Math.abs(box.scrollLeft - horizontalPosition.current) < 1) return;
     horizontalPosition.current = box.scrollLeft;
     firstDay.current = nearestDay(box);

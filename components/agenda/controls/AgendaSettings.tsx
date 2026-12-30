@@ -27,6 +27,7 @@ const settings = z.object({
   follows: z.string().optional(),
   phoneView: z.enum(phoneViews).optional(),
   closedStays: z.boolean().optional(),
+  openEarlier: z.boolean().optional(),
   closedWays: z.array(wayThereOrBack).optional(),
 });
 type SavedSettings = z.infer<typeof settings>;

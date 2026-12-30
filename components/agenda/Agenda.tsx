@@ -7,6 +7,7 @@ import { cardSettings } from "./cards/AgendaCard";
 import { AgendaHeader } from "./controls/AgendaHeader";
 import { type AgendaSettings, initialSettings } from "./controls/AgendaSettings";
 import { AnytimeRow } from "./days/AgendaStrips";
+import { EarlierRow } from "./days/EarlierRow";
 import { DayColumn } from "./days/DayColumn";
 import { TripList } from "./TripList";
 import type { AgendaOptions, AgendaProps, AgendaView } from "./agendaProps";
@@ -22,6 +23,7 @@ const shownSettings = ({
   end,
   follows,
   list,
+  openEarlier,
   phone,
   start,
   zoom,
@@ -33,6 +35,7 @@ const shownSettings = ({
   end,
   follows,
   list,
+  openEarlier,
   phone,
   start,
   zoom,
@@ -91,7 +94,7 @@ export default function Agenda({
 
 function Calendar({ options, view }: { options: AgendaOptions; view: AgendaView }) {
   const agenda = useCalendar(options, view);
-  const { dayAgenda, hasFlexible, hourHeight, hours, list, opening, settings, widths } = agenda;
+  const { dayAgenda, earlier, hasFlexible, hourHeight, hours, list, opening, settings, widths } = agenda;
   return (
     <AgendaBoard
       agenda={agenda}
@@ -107,7 +110,10 @@ function Calendar({ options, view }: { options: AgendaOptions; view: AgendaView 
       }
     >
       <AgendaHeader agenda={agenda} />
-      {hasFlexible && <AnytimeRow agenda={agenda} />}
+      <div className="ag-upper-rows">
+        {hasFlexible && <AnytimeRow agenda={agenda} />}
+        {!list && earlier.size > 0 && <EarlierRow agenda={agenda} />}
+      </div>
       <div className="ag-row ag-timeline" style={list ? undefined : { height: hours.length * hourHeight }}>
         <div className="ag-gutter ag-axis">
           {!list &&

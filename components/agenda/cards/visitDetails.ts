@@ -27,7 +27,7 @@ function decisionLabel({ options, primaryOptionId }: Item) {
   return count > 1 ? `Chosen · ${count - 1} backup${count === 2 ? "" : "s"}` : "Chosen";
 }
 
-function placeLabel(item: Item) {
+export function placeLabel(item: Item) {
   if (item.options?.length && !item.primaryOptionId) return "";
   return item.route ? `${item.route.from} → ${item.route.to}` : item.location;
 }

@@ -228,10 +228,10 @@ button + .day-places .day-areas {
 .planner .ag-stays .ag-gutter {
   background: var(--sidebar);
 }
-.planner .ag-anytime {
+.planner :is(.ag-anytime, .ag-earlier) {
   background: var(--paper);
 }
-.planner .ag-anytime .ag-chip {
+.planner :is(.ag-anytime, .ag-earlier) .ag-chip {
   border: 0;
   border-radius: var(--radius);
 }
@@ -360,13 +360,13 @@ button + .day-places .day-areas {
   .planner [data-overview="true"] .ag-surface {
     --ag-lane-min: clamp(108px, var(--ag-day-min) / 2, 122px);
   }
-  .planner .ag-anytime .ag-chip {
+  .planner :is(.ag-anytime, .ag-earlier) .ag-chip {
     background: transparent;
   }
-  .planner .ag-anytime .ag-chip-title {
+  .planner :is(.ag-anytime, .ag-earlier) .ag-chip-title {
     color: var(--ink);
   }
-  .planner .ag-anytime .ag-chip-title:hover {
+  .planner :is(.ag-anytime, .ag-earlier) .ag-chip-title:hover {
     background: var(--selected);
   }
   .planner .ag-event .ag-card-copy .ag-event-detail {

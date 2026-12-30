@@ -3,23 +3,35 @@
 import { createElement } from "react";
 import { LogIn, LogOut, type LucideProps } from "lucide-react";
 import { dateRange } from "@/lib/stays";
-import { formatDate, type IdeaItem, itemTitle, type StayItem, travelerNames } from "@/lib/model";
+import {
+  formatDate,
+  type IdeaItem,
+  clockLabel,
+  itemTitle,
+  type StayItem,
+  travelerNames,
+  type VisitItem,
+} from "@/lib/model";
 import { inParts } from "../../travelers/PeopleMarks";
 import { BookingMark } from "../../ui/marks/BookingMark";
 import { itemIcon } from "../../ui/marks/itemIcons";
 import { iconLabel, lookOf } from "../../ui/items";
+import { visitBookingLabel } from "./AgendaCard";
 import { PeopleCount } from "./PeopleCount";
 import { itemColor } from "./itemColor";
+import { placeLabel } from "./visitDetails";
 import type { AgendaState } from "../useAgenda";
 
 export function CompactItem({
   agenda,
   item,
+  minute,
   night,
   stayAction,
 }: {
   agenda: AgendaState;
-  item: StayItem | IdeaItem;
+  item: StayItem | IdeaItem | VisitItem;
+  minute?: number;
   night?: string;
   stayAction?: "Check in" | "Check out";
 }) {
@@ -30,14 +42,23 @@ export function CompactItem({
       : stayAction === "Check out"
         ? LogOut
         : itemIcon(lookOf(item), item.subcategory);
-  const title = itemTitle(item);
+  const title = item.kind === "visit" && item.route ? placeLabel(item) : itemTitle(item);
   const guests = item.kind === "stay" && stayAction !== "Check out" ? item.attendeeIds : undefined;
   const people = guests && inParts(trip, guests) ? guests : undefined;
   const reserved = item.kind === "stay" ? item.reservedStay : undefined;
+  const mismatch = item.kind === "visit" ? !!item.mismatchedBookings[0]?.ticketTime : !!reserved;
+  const booking =
+    item.kind === "visit"
+      ? visitBookingLabel(item)
+      : reserved
+        ? "Check booking · Booked for " + dateRange(reserved)
+        : item.booked && "Booked";
+  const time = minute === undefined ? undefined : clockLabel(minute);
+  const name = [stayAction ?? time, title].filter(Boolean).join(" ");
   const description = [
     night && formatDate(night, { weekday: "long", month: "long", day: "numeric" }),
     people && travelerNames(trip, people, undefined, labels),
-    reserved ? "Check booking · Booked for " + dateRange(reserved) : item.booked && "Booked",
+    booking,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -48,25 +69,21 @@ export function CompactItem({
         "aria-hidden": true,
         "data-hint": stayAction ? undefined : iconLabel(lookOf(item), item.subcategory),
       } as LucideProps)}
+      {time && <span className="ag-chip-time">{time}</span>}
       <span data-name>{title}</span>
       {people && <PeopleCount count={people.length} />}
-      {(reserved || item.booked) && (
-        <BookingMark
-          mismatch={!!reserved}
-          label={reserved ? "Check booking · Booked for " + dateRange(reserved) : "Booked"}
-        />
-      )}
+      {booking && <BookingMark mismatch={mismatch} label={booking} />}
     </>
   );
   return (
     <div
       className={`ag-chip ag-${item.category}`}
       style={itemColor(agenda, item)}
-      data-ag-entry={item.id}
+      data-ag-entry={time ? undefined : item.id}
       data-people={people?.join(" ")}
       data-lifted={lifted === item.id}
       onContextMenu={(event) => onMenu(event, { kind: "item", id: item.id })}
-      {...(stayAction !== "Check out" ? dragProps(item, night) : {})}
+      {...(stayAction !== "Check out" && !time ? dragProps(item, night) : {})}
     >
       {canEdit ? (
         <button
@@ -74,7 +91,7 @@ export function CompactItem({
           {...pick(item.id)}
           className="ag-chip-title"
           data-hint={stayAction}
-          aria-label={stayAction ? `${stayAction} ${title}` : title}
+          aria-label={name}
           aria-description={description || undefined}
           onClick={() => {
             if (item.kind === "idea" && item.parentId && openRegion === item.parentId) closeStops();
@@ -88,7 +105,7 @@ export function CompactItem({
           type="button"
           className="ag-chip-title"
           data-names
-          aria-label={stayAction ? `${stayAction} ${title}` : title}
+          aria-label={name}
           aria-description={description || undefined}
         >
           {content}

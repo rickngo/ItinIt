@@ -160,18 +160,18 @@
   background: var(--paper);
 }
 
-.ag-surface > .ag-anytime {
+.ag-upper-rows {
   position: sticky;
   top: var(--ag-header-height, 0px);
   z-index: 10;
 }
 .ag-pinned *,
-.ag-surface > .ag-anytime * {
+.ag-upper-rows * {
   scroll-margin-top: calc(-1 * var(--ag-pinned-height, 0px));
 }
-.ag-surface > .ag-anytime > .ag-strip-cell {
+.ag-upper-rows .ag-strip-cell {
   justify-content: safe center;
-  max-height: max(34px, var(--ag-anytime-room, 100vh));
+  max-height: max(34px, var(--ag-row-room, 100vh));
   overflow: hidden auto;
   scrollbar-width: thin;
 }
@@ -289,6 +289,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ag-chip-title .ag-chip-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .ag-chip-title .ag-people-count {

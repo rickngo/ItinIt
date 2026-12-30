@@ -462,24 +462,27 @@ test("initials never cover a long name or its time, and pointing at the card sho
   await expect(whole).toBeHidden();
 });
 
-test("the calendar opens at the planning hours, and earlier hours are a scroll away", async ({ page }) => {
-  await open(page, plan(sampleTrip, "Night flight", "2027-04-06", "00:20", { endTime: "02:00" }));
-  const flight = page.locator(".ag-event").filter({ hasText: "Night flight" });
-  const firstHour = async (hour: string) => {
-    const [shown, above] = [tick(page, hour), page.locator(".ag-anytime")];
-    const gap = async () => {
-      const { y, height } = (await above.boundingBox())!;
-      return (await shown.boundingBox())!.y - y - height;
-    };
-    const room = hour === "12 AM" ? 0 : 36;
-    await expect.poll(async () => Math.abs((await gap()) - room)).toBeLessThanOrEqual(1);
-  };
-  const sign = button(page, "Show 12:20 AM Night flight");
-  await expect(flight).not.toBeInViewport();
-  await expect(sign).toBeInViewport();
-  const signs = page.getByRole("button", { name: /^Show \d+:\d+ AM / });
-  await expect(signs).toHaveCount(1);
+test("the calendar opens at the planning hours, with a row for earlier plans", async ({ page }) => {
+  const early = plan(sampleTrip, "Night market", "2027-04-06", "00:20", { endTime: "02:00" });
+  await open(page, plan(early, "Sunrise walk", "2027-04-06", "05:15", { endTime: "06:00" }));
+  const card = page.locator(".ag-event").filter({ hasText: "Night market" });
+  const row = page.locator(".ag-earlier");
+  const names = row.locator("[data-name]");
+  const firstHour = (hour: string) =>
+    expect
+      .poll(async () => {
+        const { y, height } = (await row.boundingBox())!;
+        return Math.abs((await tick(page, hour).boundingBox())!.y - y - height);
+      })
+      .toBeLessThanOrEqual(1);
+  await expect(card).not.toBeInViewport();
   await firstHour("7 AM");
+  await expect(names).toHaveText(["Night market"]);
+  await button(page, "Show 1 more on Apr 6").click();
+  await expect(names).toHaveText(["Night market", "Sunrise walk"]);
+  await firstHour("7 AM");
+  await button(page, "Earlier").click();
+  await expect(names).toHaveText(["Night market"]);
   await button(page, "Anytime").click();
   await firstHour("7 AM");
   for (const zoom of ["Compact", "Detailed", "Fit day"]) {
@@ -495,9 +498,9 @@ test("the calendar opens at the planning hours, and earlier hours are a scroll a
   await page.reload();
   await button(page, "Itinerary").click();
   await firstHour("9 AM");
-  await sign.press("Enter");
+  await grid(page).evaluate((el) => (el.scrollTop = 0));
   await firstHour("12 AM");
-  await expect(flight).toBeInViewport();
-  await expect(flight.getByRole("button").first()).toBeFocused();
-  await expect(signs).toHaveCount(0);
+  await expect(card).toBeInViewport();
+  await button(page, "12:20 AM Night market").click();
+  await expect(page.locator(".activity-panel:not([hidden])")).toContainText("Night market");
 });

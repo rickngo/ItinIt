@@ -6,7 +6,7 @@
 .leg-icon,
 .name-heading > .category-icon,
 .planner .ag-event-name > svg,
-.planner .ag-anytime .ag-chip-title > svg:first-child,
+.planner :is(.ag-anytime, .ag-earlier) .ag-chip-title > svg:first-child,
 .ag-parent-edge svg {
   color: color-mix(in srgb, var(--ag-accent) 60%, var(--ink));
 }

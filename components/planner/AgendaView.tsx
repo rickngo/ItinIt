@@ -152,6 +152,7 @@ export function AgendaView({
               interest={interest.byActivity}
               onAnytime={() => agenda.change({ anytime: !agenda.anytime })}
               onStays={() => agenda.change({ closedStays: !agenda.closedStays })}
+              onEarlier={() => agenda.change({ openEarlier: !agenda.openEarlier })}
               onTransport={(day, time, from, to) => addTransport(day, time, { from, to })}
               colors={colors}
               travelerId={overview ? undefined : travelerId}

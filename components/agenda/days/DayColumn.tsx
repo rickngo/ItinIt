@@ -3,7 +3,6 @@
 import { clockLabel } from "@/lib/model";
 import { type CSSProperties, Fragment, memo, type MouseEvent, type PointerEvent, useState } from "react";
 import { AddWay } from "./AddWay";
-import { EarlierSign } from "./EarlierSign";
 import { DayGap } from "./DayGap";
 import { ZoneLine } from "./ZoneLine";
 import { AddWindow } from "../../adding/AddWindow";
@@ -43,7 +42,6 @@ export const DayColumn = memo(function DayColumn({
     endPress,
     drop,
     dropTarget,
-    earliest,
     feedback,
     guestPlan,
     guests,
@@ -66,7 +64,6 @@ export const DayColumn = memo(function DayColumn({
     cardMinimum,
   } = agenda;
   const { day, regions, visible, windows: periods } = layout;
-  const early = earliest.get(day);
   const [aimedPlans, aimAt] = useState<string>();
   const [adding, addAt] = useState<number>();
   const addAnchor = useAnchor("--add");
@@ -218,7 +215,6 @@ export const DayColumn = memo(function DayColumn({
       )}
       {list ? listed() : rows.map(draw)}
       {!active && nowLine}
-      {!list && early && <EarlierSign agenda={agenda} plan={early} />}
       {adding !== undefined && (
         <>
           <span

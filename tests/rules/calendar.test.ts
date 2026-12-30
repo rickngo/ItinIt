@@ -6,7 +6,7 @@ import {
   separatePlansSpans,
   transportSpans,
 } from "../../components/agenda/agendaLayout";
-import { earliestPlans } from "../../components/agenda/days/earliestPlans";
+import { earlierPlans } from "../../components/agenda/days/earlierPlans";
 import { placementPreview } from "../../components/agenda/agendaPreview";
 import { withNewZone, zoneLines } from "../../components/agenda/zoneLines";
 import {
@@ -179,12 +179,12 @@ test("only a plan that begins before the opening hour is earlier, and a night ri
   const at = (date: string, start: number, end: number, legSegment?: Span["legSegment"]) =>
     ({ item: { date }, start, end, legSegment }) as Span;
   const night = [at("05", 1380, 1440, "first"), at("06", 0, 300, "last")];
-  const early = earliestPlans(
+  const early = earlierPlans(
     [...night, at("06", 380, 410), at("07", 20, 600), at("08", 420, 480), at("09", 0, 480, "last")],
     420,
   );
-  expect([...early].map(([day, { minute }]) => [day, minute])).toEqual([
-    ["06", 300],
-    ["07", 20],
-  ]);
+  expect(Object.fromEntries([...early].map(([day, plans]) => [day, plans.map((p) => p.minute)]))).toEqual({
+    "06": [300, 380],
+    "07": [20],
+  });
 });
