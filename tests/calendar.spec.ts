@@ -505,9 +505,7 @@ test("the calendar opens at the planning hours, with a row for earlier plans", a
   await expect(page.locator(".activity-panel:not([hidden])")).toContainText("Night market");
 });
 
-test("flights show their times in full, also one that lands before it leaves", async ({
-  page,
-}) => {
+test("flights show their times in full, also one that lands before it leaves", async ({ page }) => {
   const [shanghai, vancouver] = ["Asia/Shanghai", "America/Vancouver"];
   type Stop = [day: string, time: string, zone: string];
   const flight = (from: string, to: string, leaves: Stop, lands: Stop) => ({
