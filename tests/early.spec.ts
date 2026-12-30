@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { makeRange, newId, newRow, type Trip } from "../lib/model";
+import { makeRange, newId, type Trip } from "../lib/model";
 import { planSeparately, saveTransport } from "../lib/planning";
 import { hourTop, open, test } from "./app";
 import { apart, plan } from "./trips";
