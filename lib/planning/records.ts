@@ -102,6 +102,8 @@ export function activityFields(t: Trip, draft: ItemDraft) {
     subcategory: draft.subcategory || undefined,
     policyIn: draft.policyIn || undefined,
     policyOut: draft.policyOut || undefined,
+    nightlyPrice: draft.nightlyPrice,
+    cancellationPolicy: clean(draft.cancellationPolicy) || undefined,
     subRegion: clean(draft.subRegion) || undefined,
     suggestedDuration: draft.suggestedDuration,
     itineraryOnly: draft.itineraryOnly,

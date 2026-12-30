@@ -6,7 +6,7 @@ import type { AgendaItem, SavedActivity, Trip } from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
 import { RemoveLine } from "../ui/windows/DetailLine";
 import type { ActivityActions } from "./activityActions";
-import type { AreaPart } from "./areaPrompt";
+import type { PlaceFillTarget } from "./areaPrompt";
 import type { ActivityDetails } from "./activityDetails";
 import { EditProblem } from "./ActivityFields";
 import { NameHeading } from "./NameHeading";
@@ -20,7 +20,7 @@ export type SavedPanelProps = {
   busy: boolean;
   colors: Palette;
   focusVisits: boolean;
-  focusField?: "name" | "error" | AreaPart;
+  focusField?: "name" | "error" | PlaceFillTarget;
   close: () => void;
   remove: () => void;
   edit: (item: AgendaItem) => void;

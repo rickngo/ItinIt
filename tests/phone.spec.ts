@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { newId, newRow, ticketEndpoint, type Trip } from "../lib/model";
 import { finger, type Point } from "./finger";
 import { menuButton, change, copyTrip, line, open, read, test, viewAs } from "./app";
 import { allApart, apart, plan } from "./trips";
@@ -514,4 +515,35 @@ test("the grid for separate plans fits four of them, and changing it moves nothi
     ["Samantha"],
     ["Leonardo"],
   ]);
+});
+
+test("on a phone, Whole trip stays midnight to midnight while day views use the 2 AM cutoff", async ({
+  page,
+}) => {
+  const { timeZone } = sampleTrip;
+  const flight = {
+    id: newId(),
+    type: "Flight" as const,
+    route: { from: "SFO", to: "LAX" },
+    time: {
+      start: ticketEndpoint("2027-04-06", "00:20", timeZone),
+      end: ticketEndpoint("2027-04-06", "01:45", timeZone),
+    },
+  };
+  const trip: Trip = { ...sampleTrip, transport: [{ ...newRow(sampleTrip), legs: [flight] }] };
+  await open(page, trip);
+  await button(page, "More").tap();
+  await button(page, "View settings").tap();
+  await page.getByLabel("End", { exact: true }).selectOption({ label: "2:00 AM" });
+  await page.keyboard.press("Escape");
+
+  await expect(day(page, "2027-04-06").locator(".ag-event", { hasText: "SFO → LAX" })).toBeAttached();
+  await expect(day(page, "2027-04-05").locator(".ag-event", { hasText: "SFO → LAX" })).toHaveCount(0);
+
+  for (const view of ["Three days", "One day"] as const) {
+    await choose(page, view);
+    await expect(page.locator(".ag-tick").first()).toHaveText("2 AM");
+    await expect(page.locator(".ag-earlier")).toContainText("12:20 AM");
+    await expect(day(page, "2027-04-05").locator(".ag-event", { hasText: "SFO → LAX" })).toBeAttached();
+  }
 });

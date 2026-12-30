@@ -1,10 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Clock3, ExternalLink, Globe, MapPin } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { CalendarX2, Clock3, ExternalLink, Globe, MapPin, Wallet } from "lucide-react";
 import { areaLabel, type Category, formatTime } from "@/lib/model";
+import { defaultCurrency, formatCurrency } from "@/lib/stays";
 import type { ActivityType } from "@/lib/suggestedType";
 import { isWebsite } from "@/lib/website";
+import { PriceFields, taxesLabel } from "../stays/PriceFields";
 import { DetailLine, DetailWindow, type OpenWindow } from "../ui/windows/DetailLine";
 import { NotesLine } from "../ui/windows/NotesLine";
 import { Directions } from "../ui/marks/Directions";
@@ -14,7 +16,7 @@ import { type ActivityDetails, useDetailsDraft } from "./activityDetails";
 import { ActivityField } from "./ActivityFields";
 import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
 import { TypePicker } from "./TypePicker";
-import type { Field } from "./useActivityEdits";
+import { feeKind, type Field, type Values } from "./useActivityEdits";
 import { focusNewName } from "../planner/pageFocus";
 
 export type ActivityWindow = "address" | "website" | "type";
@@ -252,14 +254,104 @@ export function IdeaLines(props: LineProps<ActivityWindow | "notes">) {
   );
 }
 
+function PlacePriceWindow({ details, close }: WindowFormProps) {
+  const draft = useDetailsDraft(details);
+  const { activity, trip } = details;
+  const [fallback] = useState(() => defaultCurrency(trip));
+  const [currencyTouched, setCurrencyTouched] = useState(false);
+  const values = draft.source.values(activity);
+  const amount = values.nightlyAmount;
+  const currency = currencyTouched ? values.nightlyCurrency : values.nightlyCurrency || fallback;
+  const fees = feeKind(values.nightlyFees);
+  const invalid = draft.source.draft(activity.id)?.invalid;
+  const errorId = "field-error-" + activity.id;
+  return (
+    <DetailWindow
+      label="Price per night"
+      dirty={draft.dirty}
+      error={draft.error}
+      errorId={errorId}
+      close={close}
+      done={(_, leaving) => {
+        const last: Partial<Values> = !draft.dirty
+          ? {}
+          : !amount.trim()
+            ? { nightlyAmount: "", nightlyCurrency: "", nightlyFees: "unknown" }
+            : !values.nightlyCurrency && currency
+              ? { nightlyCurrency: currency }
+              : {};
+        if (draft.commit(leaving, last)) close();
+      }}
+    >
+      <PriceFields
+        priceLabel="Price per night"
+        priceField="nightlyAmount"
+        currencyField="nightlyCurrency"
+        invalidField={invalid}
+        errorId={errorId}
+        amount={amount}
+        setAmount={(value) => draft.source.change(activity, "nightlyAmount", value)}
+        currency={currency}
+        setCurrency={(value) => {
+          setCurrencyTouched(true);
+          draft.source.change(activity, "nightlyCurrency", value);
+        }}
+        fees={fees}
+        setFees={(value) => draft.source.change(activity, "nightlyFees", value)}
+      />
+    </DetailWindow>
+  );
+}
+
+function PlacePriceLine({ details, window, disabled }: LineProps<"price">) {
+  const amount = details.values.nightlyAmount.trim();
+  const currency = details.values.nightlyCurrency.trim();
+  const fees = feeKind(details.values.nightlyFees);
+  const valid = !!amount && Number(amount) >= 0 && Number(amount) < 1e12 && /^[A-Z]{3}$/.test(currency);
+  return (
+    <DetailLine
+      label="Price per night"
+      icon={<Wallet size={16} />}
+      title={valid ? formatCurrency(Number(amount), currency) : undefined}
+      text={valid ? "Per night" + taxesLabel(fees) : undefined}
+      expanded={window.name === "price"}
+      disabled={disabled}
+      onOpen={() => window.open("price")}
+    >
+      {window.name === "price" && <PlacePriceWindow details={details} close={window.close} />}
+    </DetailLine>
+  );
+}
+
+function CancellationPolicyLine({ details, window, disabled }: LineProps<"cancellation">) {
+  return (
+    <DetailLine
+      label="Cancellation policy"
+      icon={<CalendarX2 size={16} />}
+      text={details.values.cancellationPolicy.trim() || undefined}
+      expanded={window.name === "cancellation"}
+      disabled={disabled}
+      onOpen={() => window.open("cancellation")}
+    >
+      {window.name === "cancellation" && (
+        <ActivityWindowForm details={details} label="Cancellation policy" close={window.close}>
+          {(field) => field("cancellationPolicy")}
+        </ActivityWindowForm>
+      )}
+    </DetailLine>
+  );
+}
+
 export function PlaceToStayLines({
   first,
   ...props
-}: LineProps<ActivityWindow | "notes" | "times"> & { first?: AreaPart }) {
+}: LineProps<ActivityWindow | "notes" | "times" | "price" | "cancellation"> & { first?: AreaPart }) {
   return (
     <>
       <TypeLine {...props} />
       <AddressLine {...props} first={first} />
+      <PlacePriceLine {...props} />
+      <CancellationPolicyLine {...props} />
       <PolicyLine {...props} />
       <ActivityNotesLine {...props} />
       <WebsiteLine {...props} />

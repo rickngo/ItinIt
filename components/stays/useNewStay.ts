@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { defaultGuests, nightInfo } from "@/lib/stays";
+import { datesOf, defaultGuests, nightInfo, quoteFromPlace } from "@/lib/stays";
 import { addDays, type Stay, newRow, leadPlaceToStay } from "@/lib/model";
 import { choosePlaceToStay } from "@/lib/planning";
 import { type ActivityDetails, draftDetails } from "../library/activityDetails";
@@ -12,20 +12,33 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const placesToStay = trip.activities
     .filter((a) => a.kind === "stay")
     .sort((a, b) => a.name.localeCompare(b.name));
+  const savedQuote = (id: string, dates: Pick<Stay, "checkIn" | "checkOut">) =>
+    quoteFromPlace(
+      placesToStay.find((placeToStay) => placeToStay.id === id),
+      dates,
+    );
   const [plan, setPlan] = useState<StayPlan>(() => {
     if (editor.stay) return editor.stay.plan;
     const placeToStay = { ...blankItem(null, null, "stay"), title: initial.title };
     const first = stayCandidates?.[0] ?? initial.activityId;
+    const checkIn = initial.date!;
+    const checkOut = initial.endDate ?? addDays(checkIn, 1);
     const stay: Stay = {
       ...newRow(trip, initial.id),
-      options: (stayCandidates ?? [first ?? placeToStay.id]).map((activityId) => ({ activityId })),
+      options: (stayCandidates ?? [first ?? placeToStay.id]).map((activityId) => {
+        const quote = savedQuote(activityId, { checkIn, checkOut });
+        return { activityId, ...(quote && { quote }) };
+      }),
       primaryActivityId: stayCandidates ? null : (first ?? placeToStay.id),
-      checkIn: initial.date!,
-      checkOut: initial.endDate ?? addDays(initial.date!, 1),
+      checkIn,
+      checkOut,
       bookings: [],
     };
     return { stay, added: first ? [] : [placeToStay] };
   });
+  const [prefilled, setPrefilled] = useState<Set<string>>(() =>
+    editor.stay ? new Set() : new Set(plan.stay.options.filter((o) => o.quote).map((o) => o.activityId)),
+  );
   const [chosen, choose] = useState(false);
   const activityId = leadPlaceToStay(plan.stay);
   const hours = plan.added.find((h) => h.id === activityId) ?? placesToStay.find((h) => h.id === activityId);
@@ -47,22 +60,34 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const query = unsaved?.title.trim().toLowerCase() ?? "";
   const called = query ? placesToStay.filter((placeToStay) => placeToStay.name.toLowerCase() === query) : [];
 
-  function at({ stay }: StayPlan, id: string): Stay {
+  function at({ stay }: StayPlan, id: string, autoQuote: boolean): Stay {
     const move = <T extends { activityId: string }>(row: T) => ({ ...row, activityId: id });
     return {
       ...stay,
       primaryActivityId: id,
-      options: stay.options.map(move),
+      options: stay.options.map((option) => {
+        const quote = autoQuote ? savedQuote(id, stay) : option.quote;
+        return { ...option, activityId: id, quote };
+      }),
       bookings: stay.bookings.map(move),
     };
   }
-  const pick = (id: string) => update((now) => ({ stay: at(now, id), added: [] }));
+  const canAutoQuote = (current: Stay) =>
+    current.options.length === 1 &&
+    (!current.options[0]!.quote || prefilled.has(current.options[0]!.activityId));
+  function pick(id: string) {
+    const autoQuote = canAutoQuote(plan.stay);
+    if (autoQuote) setPrefilled(savedQuote(id, plan.stay) ? new Set([id]) : new Set());
+    update((now) => ({ stay: at(now, id, autoQuote), added: [] }));
+  }
   function rename(title: string) {
+    const keepUserQuote = !canAutoQuote(plan.stay);
+    if (!plan.added.length && !keepUserQuote) setPrefilled(new Set());
     update((now) => {
       const [placeToStay] = now.added;
       if (placeToStay) return { ...now, added: [{ ...placeToStay, title }] };
       const other = { ...blankItem(null, null, "stay"), title };
-      return { stay: at(now, other.id), added: [other] };
+      return { stay: at(now, other.id, !keepUserQuote), added: [other] };
     });
   }
   function newDetails(id: string): ActivityDetails | undefined {
@@ -78,17 +103,39 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     );
   }
   const people = trip.travelers.map((t) => t.id).filter((id) => (editor.guests ?? [travelerId]).includes(id));
+  function save(next: StayPlan) {
+    if (next.stay.travelerIds !== stay.travelerIds) choose(true);
+    const comparing = !several && next.stay.options.length > 1;
+    const datesChanged = next.stay.checkIn !== plan.stay.checkIn || next.stay.checkOut !== plan.stay.checkOut;
+    const nextPrefilled = new Set(prefilled);
+    const options = next.stay.options.map((option) => {
+      const before = plan.stay.options.find((o) => o.activityId === option.activityId);
+      if (!before) {
+        const seeded = savedQuote(option.activityId, next.stay);
+        if (option.quote && seeded && JSON.stringify(option.quote) === JSON.stringify(seeded))
+          nextPrefilled.add(option.activityId);
+        return option;
+      }
+      if (!nextPrefilled.has(option.activityId)) return option;
+      if (option.quote !== before.quote) {
+        nextPrefilled.delete(option.activityId);
+        return option;
+      }
+      if (datesChanged && next.stay.checkIn < next.stay.checkOut && option.quote)
+        return { ...option, quote: { ...option.quote, dates: datesOf(next.stay) } };
+      return option;
+    });
+    setPrefilled(nextPrefilled);
+    const updated = { ...next.stay, options };
+    update(() => ({ ...next, stay: comparing ? choosePlaceToStay(updated) : updated }));
+  }
   return {
     people,
     plan: { ...plan, stay },
     several,
     placesToStay,
     night: nightInfo(trip, initial.date!, people[0]),
-    save: (next: StayPlan) => {
-      if (next.stay.travelerIds !== stay.travelerIds) choose(true);
-      const comparing = !several && next.stay.options.length > 1;
-      update(() => ({ ...next, stay: comparing ? choosePlaceToStay(next.stay) : next.stay }));
-    },
+    save,
     newDetails,
     name: unsaved ? unsaved.title : placesToStay.find((placeToStay) => placeToStay.id === activityId)?.name,
     matches: query
@@ -102,7 +149,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     },
     settled: (): StayPlan => {
       const now = { ...plan, stay };
-      return called.length === 1 ? { stay: at(now, called[0]!.id), added: [] } : now;
+      return called.length === 1 ? { stay: at(now, called[0]!.id, canAutoQuote(now.stay)), added: [] } : now;
     },
   };
 }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   BadgeCheck,
   CalendarDays,
+  CalendarX2,
   CircleCheck,
   CircleDashed,
   Clock3,
@@ -39,8 +40,9 @@ import {
 import { NotesLine } from "../ui/windows/NotesLine";
 import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import { CompareWindow, StayNotesWindow, TimesWindow } from "./PlaceToStayWindows";
+import { taxesLabel } from "./PriceFields";
 import type { StayPlan, StayWindowName, StayWindowProps } from "./stayPlan";
-import { BookingWindow, DatesWindow, GuestsWindow, PriceWindow } from "./StayWindows";
+import { BookingWindow, CancellationWindow, DatesWindow, GuestsWindow, PriceWindow } from "./StayWindows";
 
 export type StayLinesProps = {
   trip: Trip;
@@ -106,6 +108,7 @@ export function StayLines(props: StayLinesProps) {
           <AddressLine details={details} window={window} disabled={disabled} />
           <BookingLine {...props} placeToStay={one.activityId} form={form} />
           <PriceLine {...props} placeToStay={one.activityId} form={form} />
+          <CancellationLine {...props} placeToStay={one.activityId} details={details} form={form} />
         </>
       )}
       {!several && <TimesLine {...props} form={form} />}
@@ -264,7 +267,7 @@ type FormProps = Pick<StayWindowProps, "trip" | "plan" | "unsaved" | "save" | "c
 type PlaceToStayLineProps = StayLinesProps & { placeToStay: string; form: FormProps };
 
 function BookingLine({ plan: { stay }, placeToStay, form, window, disabled }: PlaceToStayLineProps) {
-  const { deadline, link } = stay.options.find((o) => o.activityId === placeToStay)!;
+  const { link } = stay.options.find((o) => o.activityId === placeToStay)!;
   const booking = stay.bookings.find((b) => b.activityId === placeToStay);
   const reserved = differentStayDates(stay, placeToStay);
   return (
@@ -272,9 +275,7 @@ function BookingLine({ plan: { stay }, placeToStay, form, window, disabled }: Pl
       label="Booking"
       icon={booking ? <BookingMark mismatch={!!reserved} /> : <BadgeCheck size={16} />}
       title={booking && "Booked"}
-      text={[booking?.reference, deadline && "Cancel by " + formatDate(deadline), !booking && link && "Link"]
-        .filter(Boolean)
-        .join(" · ")}
+      text={[booking?.reference, !booking && link && "Link"].filter(Boolean).join(" · ")}
       warning={reserved && "Reserved for " + dateRange(reserved)}
       expanded={window.name === "booking"}
       disabled={disabled}
@@ -307,18 +308,40 @@ function PriceLine({ plan: { stay }, placeToStay, form, window, disabled }: Plac
       label="Price"
       icon={<Wallet size={16} />}
       title={price?.total}
-      text={
-        price &&
-        price.nightly +
-          " per night" +
-          (quote.fees === "unknown" ? "" : quote.fees === "extra" ? " · Taxes extra" : " · Taxes included")
-      }
+      text={price && price.nightly + " per night" + taxesLabel(quote.fees)}
       warning={quote && !sameDates(quote.dates, stay) ? "Price for " + dateRange(quote.dates) : undefined}
       expanded={window.name === "price"}
       disabled={disabled}
       onOpen={() => window.open("price")}
     >
       {window.name === "price" && <PriceWindow {...form} placeToStay={placeToStay} />}
+    </DetailLine>
+  );
+}
+
+function CancellationLine({
+  plan: { stay },
+  placeToStay,
+  details,
+  form,
+  window,
+  disabled,
+}: PlaceToStayLineProps & { details: ActivityDetails }) {
+  const { deadline } = stay.options.find((o) => o.activityId === placeToStay)!;
+  const policy = details.values.cancellationPolicy.trim();
+  return (
+    <DetailLine
+      label="Cancellation"
+      icon={<CalendarX2 size={16} />}
+      title={deadline ? "Cancel by " + formatDate(deadline) : undefined}
+      text={policy || undefined}
+      expanded={window.name === "cancellation"}
+      disabled={disabled}
+      onOpen={() => window.open("cancellation")}
+    >
+      {window.name === "cancellation" && (
+        <CancellationWindow {...form} placeToStay={placeToStay} details={details} />
+      )}
     </DetailLine>
   );
 }

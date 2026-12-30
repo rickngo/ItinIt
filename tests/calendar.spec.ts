@@ -541,3 +541,116 @@ test("flights show their times in full, also one that lands before it leaves", a
     await expect(landing).toHaveText("12:30 AM → 9:25 PM", { useInnerText: true });
   }
 });
+
+test("planning hours ending at 2 AM run each day 2 AM to 2 AM, keep Earlier rows, and align List view", async ({
+  page,
+}) => {
+  const { timeZone } = sampleTrip;
+  const leg = (from: string, to: string, d1: string, t1: string, d2: string, t2: string) => ({
+    id: newId(),
+    type: "Flight" as const,
+    route: { from, to },
+    time: { start: ticketEndpoint(d1, t1, timeZone), end: ticketEndpoint(d2, t2, timeZone) },
+  });
+  let trip: Trip = {
+    ...sampleTrip,
+    transport: [
+      { ...newRow(sampleTrip), legs: [leg("SFO", "LAX", "2027-04-06", "00:20", "2027-04-06", "01:45")] },
+      { ...newRow(sampleTrip), legs: [leg("LAX", "SFO", "2027-04-07", "22:00", "2027-04-08", "06:30")] },
+    ],
+  };
+  trip = plan(trip, "Midnight ramen", "2027-04-06", "00:30", { endTime: "01:15" });
+  await open(page, trip);
+  await openSettings(page);
+  await page.getByLabel("End", { exact: true }).selectOption({ label: "2:00 AM" });
+  await page.keyboard.press("Escape");
+
+  const ticks = page.locator(".ag-tick");
+  await expect(ticks.first()).toHaveText("2 AM");
+  await expect(ticks.nth(-2)).toContainText("12 AM");
+  await expect(ticks.last()).toHaveText("1 AM");
+  const earlierRow = page.locator(".ag-earlier");
+  await expect(earlierRow).toContainText("12:20 AM");
+  await expect(earlierRow).toContainText("SFO → LAX");
+
+  const alignedAt7 = () =>
+    expect
+      .poll(async () => {
+        const box = (await earlierRow.boundingBox())!;
+        return Math.abs((await tick(page, "7 AM").boundingBox())!.y - (box.y + box.height));
+      })
+      .toBeLessThanOrEqual(2);
+  await alignedAt7();
+  await openSettings(page);
+  await page.getByLabel("Grid zoom").selectOption("Fit day");
+  await alignedAt7();
+  await page.getByLabel("Grid zoom").selectOption("Comfortable");
+  await page.keyboard.press("Escape");
+
+  const mon = day(page, "2027-04-05");
+  const tue = day(page, "2027-04-06");
+  const sfo = mon.locator(".ag-event", { hasText: "SFO → LAX" });
+  const ramen = mon.locator(".ag-event", { hasText: "Midnight ramen" });
+  await sfo.scrollIntoViewIfNeeded();
+  await expect(sfo).toBeVisible();
+  await expect(ramen).toBeVisible();
+  const wed = day(page, "2027-04-07");
+  const thu = day(page, "2027-04-08");
+  const wedLeg = (await wed.locator(".ag-leg", { hasText: "LAX → SFO" }).boundingBox())!;
+  const wedBox = (await wed.boundingBox())!;
+  expect(wedBox.y + wedBox.height - (wedLeg.y + wedLeg.height)).toBeLessThan(6);
+  const thuLeg = (await thu.locator(".ag-leg", { hasText: "LAX → SFO" }).boundingBox())!;
+  const thuBox = (await thu.boundingBox())!;
+  expect(thuLeg.y - thuBox.y).toBeLessThan(6);
+
+  await grid(page).evaluate((el) => (el.scrollTop = 0));
+  const twoAm = (await tick(page, "2 AM").boundingBox())!;
+  const earlierBox = (await earlierRow.boundingBox())!;
+  expect(Math.abs(twoAm.y - (earlierBox.y + earlierBox.height))).toBeLessThanOrEqual(2);
+
+  await page.getByRole("button", { name: "Resize Midnight ramen", exact: true }).press("ArrowDown");
+  await button(page, "Keep overlap").click();
+  await expect(ramen.locator(".ag-event-title")).toHaveAccessibleName(/12:30 AM \+1–1:30 AM \+1/);
+
+  await ticks.nth(-2).scrollIntoViewIfNeeded();
+  const tickBox = (await ticks.nth(-2).boundingBox())!;
+  const halfPast = tickBox.y + tickBox.height * 0.6;
+  const tueX = (await tue.boundingBox())!.x + 80;
+  await page.mouse.click(tueX, halfPast);
+  await expect(page.getByRole("group", { name: /at 12:30 AM \+1$/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await button(page, "List").click();
+  await expect(mon.locator(".ag-event", { hasText: "SFO → LAX" })).toBeVisible();
+  await expect(tue.locator(".ag-event", { hasText: "SFO → LAX" })).toHaveCount(0);
+});
+
+test("a Day 1 plan before 2 AM stays on Day 1 and scrolls up to 12 AM", async ({ page }) => {
+  const { timeZone, startDate } = sampleTrip;
+  const trip: Trip = {
+    ...sampleTrip,
+    transport: [
+      {
+        ...newRow(sampleTrip),
+        legs: [
+          {
+            id: newId(),
+            type: "Flight",
+            route: { from: "YVR", to: "HND" },
+            time: {
+              start: ticketEndpoint(startDate, "00:20", timeZone),
+              end: ticketEndpoint(startDate, "01:45", timeZone),
+            },
+          },
+        ],
+      },
+    ],
+  };
+  await open(page, trip);
+  await openSettings(page);
+  await page.getByLabel("End", { exact: true }).selectOption({ label: "2:00 AM" });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-ag-day]").first()).toHaveAttribute("data-ag-day", startDate);
+  await expect(page.locator(".ag-tick").first()).toHaveText("12 AM");
+  await expect(day(page, startDate).locator(".ag-event", { hasText: "YVR → HND" })).toBeAttached();
+});

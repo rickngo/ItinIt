@@ -16,6 +16,7 @@ export function useAgendaScroll(
 ) {
   const {
     days,
+    firstHour,
     hasFlexible,
     hourHeight,
     list,
@@ -158,8 +159,11 @@ export function useAgendaScroll(
   }, [opening]);
   useLayoutEffect(() => {
     const box = scrollRef.current;
-    if (box) box.scrollTop = list ? place.current.listTop : place.current.hour * hourHeight;
-  }, [hourHeight, list, opening, scrollRef]);
+    if (box)
+      box.scrollTop = list
+        ? place.current.listTop
+        : Math.max(0, (place.current.hour - firstHour) * hourHeight);
+  }, [firstHour, hourHeight, list, opening, scrollRef]);
 
   useLayoutEffect(() => {
     const box = scrollRef.current;
@@ -171,22 +175,24 @@ export function useAgendaScroll(
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (!box || !reveal) return;
-    const shown = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(reveal.day)}"]`);
-    const header = shown && box.clientWidth && dayVisible(box, shown) ? shown : alignDay(box, reveal.day);
+    const selector = reveal.item
+      ? `[data-ag-entry="${CSS.escape(reveal.region || reveal.item)}"]`
+      : undefined;
+    const match = selector
+      ? (box.querySelector<HTMLElement>(`[data-ag-day="${reveal.day}"] ${selector}`) ??
+        box.querySelector<HTMLElement>(selector))
+      : null;
+    const targetDay = match?.closest<HTMLElement>("[data-ag-day]")?.dataset.agDay ?? reveal.day;
+    const shown = box.querySelector<HTMLElement>(`[data-ag-header="${CSS.escape(targetDay)}"]`);
+    const header = shown && box.clientWidth && dayVisible(box, shown) ? shown : alignDay(box, targetDay);
     if (!header) return;
     const inset = parseFloat(box.style.scrollPaddingTop) || header.offsetHeight;
-    if (reveal.item) {
-      const selector = `[data-ag-entry="${CSS.escape(reveal.region || reveal.item)}"]`;
-      const match =
-        box.querySelector<HTMLElement>(`[data-ag-day="${reveal.day}"] ${selector}`) ??
-        box.querySelector<HTMLElement>(selector);
-      if (match) {
-        const top = match.getBoundingClientRect().top - box.getBoundingClientRect().top;
-        const limit = match.closest(".ag-anytime") ? (pinned.current?.offsetHeight ?? 0) : inset;
-        if (top < limit || top + match.offsetHeight > box.clientHeight) box.scrollTop += top - limit - 12;
-        box.scrollIntoView({ block: "nearest" });
-        match.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
-      }
+    if (match) {
+      const top = match.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      const limit = match.closest(".ag-anytime") ? (pinned.current?.offsetHeight ?? 0) : inset;
+      if (top < limit || top + match.offsetHeight > box.clientHeight) box.scrollTop += top - limit - 12;
+      box.scrollIntoView({ block: "nearest" });
+      match.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
     }
   }, [reveal, scrollRef, pinned]);
 
@@ -213,7 +219,7 @@ export function useAgendaScroll(
 
   function followScroll(box: HTMLElement) {
     if (list) place.current.listTop = box.scrollTop;
-    else place.current.hour = box.scrollTop / hourHeight;
+    else place.current.hour = firstHour + box.scrollTop / hourHeight;
     if (!onVisibleDay || Math.abs(box.scrollLeft - horizontalPosition.current) < 1) return;
     horizontalPosition.current = box.scrollLeft;
     firstDay.current = nearestDay(box);

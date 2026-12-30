@@ -22,10 +22,10 @@ export function planNames({ labels, selfId, trip }: AgendaState, path: Path) {
 
 export function shownHours(
   { preview }: AgendaState,
-  { separatePlans, start, end, last, offset }: SeparatePlansSpan,
+  { separatePlans, start, end, first, last }: SeparatePlansSpan,
 ) {
   if (preview?.id !== separatePlans.id) return { start, end };
-  return { start: offset ? start : (preview.start ?? start), end: last ? preview.end : end };
+  return { start: first ? (preview.start ?? start) : start, end: last ? preview.end : end };
 }
 
 export function periodLabel(agenda: AgendaState, span: SeparatePlansSpan) {

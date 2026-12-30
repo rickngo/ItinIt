@@ -22,7 +22,7 @@ export function NewSavedPanel({
   const { initial: draft, base } = editor;
   const placeToStay = draft.category === "stay";
   const noun = placeToStay ? "place to stay" : "activity";
-  const window = useOpenWindow<ActivityWindow | "notes" | "times">();
+  const window = useOpenWindow<ActivityWindow | "notes" | "times" | "price" | "cancellation">();
   const form = useDraftSave({ panels, saves }, editor, noun, window.name);
   const { busy } = form;
   const details = draftDetails(base, draft, (change) => panels.revise(editor, change));

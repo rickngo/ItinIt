@@ -29,7 +29,7 @@ function useAgendaState(
   const { openRegion, notePress, closeStops, ...stops } = usePossibleStops(plan, view.reveal);
   const { lifted, held, ...touch } = useTouchDrag(plan, drag, resize, scrollRef, scroll.page);
   const { menu, onMenu } = useItineraryMenu(plan, scrollRef);
-  const { opened, now, today } = plan;
+  const { opened, now, nowPlace, today } = plan;
   const moving: Moving = {
     dropTarget,
     preview: resize.preview,
@@ -39,6 +39,7 @@ function useAgendaState(
     held,
     opened,
     now,
+    nowPlace,
     today,
   };
   const handlers = useSteady({ notePress, closeStops, onMenu, onEdit: scroll.onEdit ?? plan.onEdit });

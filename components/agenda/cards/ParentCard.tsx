@@ -83,7 +83,7 @@ export function ParentCard({
     pick(item.id).onClickCapture?.(event as MouseEvent<HTMLElement>);
     if (!event.isDefaultPrevented()) onEdit?.(item.id);
   };
-  const style = placement({ ...span, start, end }, 0, layout.height, 4, 0);
+  const style = placement({ ...span, start, end }, agenda.dayStart, layout.height, 4, 0);
   const childStarts = layout.visits
     .filter((visit) => !dropTarget || visit.item.id !== dropTarget.sourceId)
     .map((visit) => visit.start);

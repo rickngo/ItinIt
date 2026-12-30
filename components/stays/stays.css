@@ -313,10 +313,19 @@
   font-weight: 450;
   font-size: 0.75rem;
 }
-.place-to-stay-results .place-to-stay-reservations button {
+.place-to-stay-results .place-to-stay-reservations button:not(.area-prompt) {
   justify-self: start;
   gap: 4px;
   padding-left: 0;
+}
+.place-to-stay-results .place-to-stay-reservations .area-prompt {
+  display: inline-flex;
+  padding: 4px 6px;
+  font-weight: 400;
+}
+.place-to-stay-results .place-to-stay-reservations > div > span:last-child .area-prompt {
+  margin-left: 0;
+  margin-right: -6px;
 }
 .place-to-stay-reservations button:has([data-mismatch="false"]) {
   color: var(--booked);

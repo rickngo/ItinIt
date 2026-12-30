@@ -243,6 +243,10 @@ test("a trip in format 2 keeps its separate plans, regions, transport and stays"
 
 function withEveryNight() {
   const trip = everyDetail("member-" + uid(1));
+  for (const activity of trip.activities) {
+    delete activity.nightlyPrice;
+    delete activity.cancellationPolicy;
+  }
   for (const { placement } of trip.dayIdeas)
     if (placement.kind === "day") {
       delete placement.zone;
@@ -279,5 +283,14 @@ test("a restaurant becomes General for everyone, and other subcategories stay", 
   expect(now(café!.id)).toEqual(café);
   expect(now(sight.id)).toEqual(sight);
   expect(opened!.revision).toBe(revision + 1);
+  await db.close();
+});
+
+test("a trip saved in format 5 opens after stay estimate columns are added", async () => {
+  const trip = copyTrip(sampleTrip);
+  trip.travelers = [{ ...newRow(trip, "member-" + uid(1)), name: "Kai" }];
+  const { db, read } = await carryOver("_stay_estimates", { ...trip, schemaVersion: 5 });
+  for (const list of collections)
+    expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
   await db.close();
 });

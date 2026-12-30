@@ -8,6 +8,7 @@ export type StayWindowName =
   | Extract<VisitWindowName, "address" | "website" | "type" | "booking" | "notes">
   | "dates"
   | "price"
+  | "cancellation"
   | "times"
   | "guests"
   | "places to stay"

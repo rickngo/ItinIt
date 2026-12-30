@@ -147,6 +147,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 7.6b | On a night beside a stay, its place extends that stay, and a switch makes a separate one. A booked stay asks first. | Page |
 | 7.6c | With Everyone chosen, Stays shows who sleeps where and who has no stay, by night or by place, and remembers which. A stay or No stay needed from a gap is for those people only. | Rule, page |
 | 7.7 | Two reservations at one place stay separate, and cancellation deadlines are flagged seven days ahead. | Rule |
+| 7.8 | Saved places to stay keep a nightly price and cancellation policy before booking, show **Add price** / **Add policy** prompts when unscheduled, sort by price, pre-fill stays and comparisons independently, and edit cancellation separately from **Booking**. View links show neither. | Rule, database, page |
 
 ## 8. Travelers and separate plans
 
@@ -234,7 +235,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 12.9 | Opening a day, a stay or a visit scrolls only as far as needed, and closing goes back. | Browser |
 | 12.10 | Early trains and late visits show in both views, even outside the planning hours. | Page |
 | 12.10a | A closed Anytime or Stay row shows one line a day, with an arrow where there is more. Stay shows the night’s stay first. Both stay closed after a reload. | Page |
-| 12.10b | The calendar opens at the planning hours at every zoom, and 12 AM is a scroll away. A row above the hours names each day’s earlier plans. | Rule, browser |
+| 12.10b | The calendar opens at the planning hours at every zoom and scrolls up to the start of the day. When planning hours pass midnight, each day runs from that end hour (including Desktop List, while Phone Whole trip stays midnight to midnight); Day 1 keeps pre-cutoff plans on Day 1 and scrolls up to 12 AM. A row above the hours names each day’s earlier plans, including those shown under the evening before. | Rule, browser |
 | 12.10c | A card or separate plans that began before the hours in view say what they are at the top of their visible part, and opening them moves nothing. | Browser |
 | 12.10d | A day is named after its activities, else the stay, else where transport brings you. A day without a name still opens its plans. | Rule, browser |
 | 12.11 | Now uses the destination’s time and never scrolls the calendar while planning. | Page |

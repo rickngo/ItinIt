@@ -32,13 +32,17 @@ export function reservations({ a, stays }: PlaceToStayRow) {
 export type Reservation = ReturnType<typeof reservations>[number];
 
 function lowestRate(row: PlaceToStayRow) {
-  return reservations(row)
+  const fromStays = reservations(row)
     .flatMap(({ quote, stay }) => {
       if (!quote || !sameDates(quote.dates, stay)) return [];
       const nights = quote.basis === "total" ? nightCount(stay) : 1;
       return [{ currency: quote.currency, amount: quote.amount / nights }];
     })
     .sort((a, b) => compare(a.currency, b.currency) || a.amount - b.amount)[0];
+  if (fromStays) return fromStays;
+  return row.a.nightlyPrice
+    ? { currency: row.a.nightlyPrice.currency, amount: row.a.nightlyPrice.amount }
+    : undefined;
 }
 
 export function sortPlacesToStay(rows: PlaceToStayRow[], order: PlaceToStayOrder, descending: boolean) {

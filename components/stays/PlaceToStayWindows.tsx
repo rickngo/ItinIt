@@ -3,6 +3,7 @@
 import { CalendarPlus } from "lucide-react";
 import { type SavedActivity } from "@/lib/model";
 import { changePlaceToStay, compareWith } from "@/lib/planning";
+import { quoteFromPlace } from "@/lib/stays";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
 import { usePlacePick } from "../library/usePlacePick";
@@ -155,7 +156,7 @@ export function CompareWindow({
     const added = saved ? undefined : { ...blankItem(null, null, "stay"), title: name };
     return props.save(
       {
-        stay: compareWith(plan.stay, (saved ?? added)!.id),
+        stay: compareWith(plan.stay, (saved ?? added)!.id, quoteFromPlace(saved, plan.stay)),
         added: added ? [...plan.added, added] : plan.added,
       },
       trip,

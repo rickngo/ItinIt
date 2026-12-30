@@ -15,6 +15,7 @@ export type Moving = {
   held?: string;
   opened?: OpenSeparatePlans;
   now?: AgendaPlan["now"];
+  nowPlace?: AgendaPlan["nowPlace"];
   today?: number;
 };
 
@@ -27,14 +28,15 @@ export const still: Moving = {
   held: undefined,
   opened: undefined,
   now: undefined,
+  nowPlace: undefined,
   today: undefined,
 };
 
 /** Says whether a day shows something that moves, is held or is open, or the current time. */
 export function useMovingDays({ dayAgenda, items }: AgendaPlan, moving: Moving) {
-  const { dropTarget, held, lifted, now, openRegion, opened, preview } = moving;
+  const { dropTarget, held, lifted, now, nowPlace, openRegion, opened, preview } = moving;
   const ids = new Set([dropTarget?.sourceId, preview?.id, openRegion, lifted, held, opened?.id]);
-  const days = new Set([dropTarget?.day, now?.day]);
+  const days = new Set([dropTarget?.day, now?.day, nowPlace?.day]);
   for (const item of items) {
     if (!ids.has(item.id)) continue;
     days.add(dayOf(item));

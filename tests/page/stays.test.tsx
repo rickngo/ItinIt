@@ -622,3 +622,137 @@ test("a place to stay leaves the comparison, and the one that is left is where t
     { primaryActivityId: sampleTrip.stays[0].primaryActivityId, bookings: sampleTrip.stays[0].bookings },
   ]);
 });
+
+test("saved places to stay take a nightly price and cancellation policy before booking, show prompts, and sort by price", async () => {
+  const t = structuredClone(bare);
+  const first = t.activities.find((a) => a.kind === "stay")!;
+  const second = { ...first, ...newRow(t), name: "Budget Inn" };
+  const third = { ...first, ...newRow(t), name: "Unpriced Lodge" };
+  t.activities.push(second, third);
+  await start(t);
+
+  await click("Add price per night to Hana House");
+  await fill("Price per night", "220");
+  await fill("Currency", "jpy");
+  await select("Taxes and fees", "extra");
+  await done();
+  await noWindow();
+  await says(panel, /JPY\s220/);
+
+  await click("Add cancellation policy to Hana House");
+  await fill("Cancellation policy", "Free until 48h before");
+  await done();
+  await noWindow();
+  expect(await said("Cancellation policy")).toBe("Free until 48h before");
+
+  await click("Add price per night to Budget Inn");
+  expect((await field("Currency")).value).toBe("JPY");
+  await fill("Price per night", "140");
+  await select("Taxes and fees", "included");
+  await done();
+  await noWindow();
+
+  await says(() => document.querySelector(`[data-activity="${first.id}"]`), /Free until 48h before.*220/);
+  await says(() => document.querySelector(`[data-activity="${second.id}"]`), /140.*Fees included/);
+  await says(() => document.querySelector(`[data-activity="${third.id}"]`), /Add policy.*Add price/);
+
+  await choose("Sort", "Price");
+  const names = [...document.querySelectorAll(".place-to-stay-name")].map((el) => el.textContent);
+  expect(names).toEqual(["Budget Inn", "Hana House", "Unpriced Lodge"]);
+});
+
+test("adding and comparing saved places pre-fills nightly price independently, and changing dates before saving avoids a stale warning", async () => {
+  const t = structuredClone(bare);
+  const first = t.activities.find((a) => a.kind === "stay")!;
+  first.nightlyPrice = { amount: 180, currency: "EUR", fees: "extra" };
+  first.cancellationPolicy = "Free until 7 days before";
+  const second = {
+    ...first,
+    ...newRow(t),
+    name: "River Inn",
+    nightlyPrice: { amount: 210, currency: "EUR", fees: "included" as const },
+    cancellationPolicy: "Non-refundable",
+  };
+  t.activities.push(second);
+  await start(t);
+
+  await openNight();
+  await click("Hana House", await popup());
+  await fill("Checkout", "2027-04-08", await popup());
+  await click("More details", await popup());
+  expect(await said("Price")).toMatch(/540\.00.*180\.00 per night · Taxes extra/);
+  expect(await said("Price")).not.toMatch(/Price for/);
+  expect(await said("Cancellation")).toBe("Free until 7 days before");
+
+  await click("Compare places to stay", await panel());
+  await fill("Place to stay", "River Inn");
+  await user.click(await within(await detailWindow()).findByRole("option", { name: "River Inn" }));
+  await done();
+  await noWindow();
+  await says(
+    () => screen.getByLabelText("Compare places to stay", { selector: "section" }),
+    /Free until 7 days before/,
+  );
+  await says(
+    () => screen.getByLabelText("Compare places to stay", { selector: "section" }),
+    /630.*Non-refundable/,
+  );
+  await add();
+  await noPanel();
+
+  await openNight();
+  await click("Open Hana House");
+  await change("Price", { Price: "160", Rate: "nightly" });
+  expect(await said("Price")).toMatch(/160\.00 per night/);
+  const saved = await read();
+  expect(saved.activities.find((a) => a.id === first.id)?.nightlyPrice?.amount).toBe(180);
+  expect(saved.stays[0].options.find((o) => o.activityId === first.id)?.quote?.amount).toBe(160);
+});
+
+const detailWindow = async () =>
+  waitFor(
+    () => document.querySelector<HTMLElement>(".detail-window") ?? Promise.reject(Error("No detail window")),
+  );
+
+test("unbooked stays edit cancellation policy and cancel-by date without checking Booked, and deadlines still flag", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-21T07:00:00Z") });
+  await start(bare);
+  await startStay();
+  await fill("Name", "Harbor Lodge", await panel());
+  await pickType("General", "Stay");
+  await change("Cancellation", { "Cancellation policy": "Free until Mar 25", "Cancel by": "2027-03-25" });
+  expect(await said("Cancellation")).toBe("Cancel by Mar 25, Free until Mar 25");
+  expect(await said("Booking")).toBe("Add booking");
+  await add();
+  await noPanel();
+
+  await says(() => document.querySelector(".deadlines"), /Harbor Lodge · Cancel by Mar 25/);
+  expect(night().textContent).toContain("Planned");
+  expect(night().textContent).not.toContain("Booked");
+  const saved = await read();
+  expect(saved.stays[0].bookings).toEqual([]);
+  expect(saved.stays[0].options[0].deadline).toBe("2027-03-25");
+  expect(saved.activities.find((a) => a.name === "Harbor Lodge")?.cancellationPolicy).toBe(
+    "Free until Mar 25",
+  );
+});
+
+test("a failed save while editing a saved place's price keeps what was typed and can be retried", async () => {
+  await start(bare);
+  await click("Add price per night to Hana House");
+  await fill("Price per night", "250");
+  await fill("Currency", "CAD");
+  failNextSave("Offline");
+  await done();
+  await noWindow();
+  await says(async () => within(await panel()).findByRole("alert"), /Offline/);
+  expect(await said("Price per night")).toMatch(/CAD\s250\.00/);
+  await click("Retry", await panel());
+  await waitFor(async () =>
+    expect((await read()).activities.find((a) => a.kind === "stay")?.nightlyPrice).toEqual({
+      amount: 250,
+      currency: "CAD",
+      fees: "unknown",
+    }),
+  );
+});

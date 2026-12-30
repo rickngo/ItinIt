@@ -58,7 +58,7 @@ The button with a plus and a date above the nights starts a stay on the next unc
 
 With **Everyone** chosen in the name at the top right, the page shows who sleeps where and who has no stay yet. The two buttons beside it switch between nights and a table of places. A stay added from a gap is for the people without one.
 
-Use **Staying** to select guests independently of separate plans. **Compare places to stay** keeps quotes and confirmations with each place. A comparison can stay undecided. Choosing an unbooked place leaves it planned. For a night without a stay, press **No stay needed this night**. Press the night again to add an explanation or change it back.
+Use **Staying** to select guests independently of separate plans. **Compare places to stay** keeps quotes and confirmations with each place. A comparison can stay undecided. Choosing an unbooked place leaves it planned. A saved place to stay can keep a **Price per night** and a **Cancellation policy** before it is booked, and **Add price** or **Add policy** on an unscheduled row opens them directly. Adding or comparing a saved place copies its nightly price into the stay, and later edits stay independent. **Cancellation** is separate from **Booking** on a stay, so you can add a cancellation policy or **Cancel by** date without marking it booked. For a night without a stay, press **No stay needed this night**. Press the night again to add an explanation or change it back.
 
 ## Transport
 

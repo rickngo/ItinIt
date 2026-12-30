@@ -15,7 +15,16 @@ export function PlaceToStayPanel(props: SavedPanelProps) {
   const details = savedDetails(trip, activity, actions.edits);
   const invalid = invalidField(props);
   const part = focusField === "region" || focusField === "subRegion" ? focusField : undefined;
-  const window = useOpenWindow<ActivityWindow | "notes" | "times">(windowOf(invalid ?? part));
+  const startWindow =
+    focusField === "price" ||
+    invalid === "nightlyAmount" ||
+    invalid === "nightlyCurrency" ||
+    invalid === "nightlyFees"
+      ? "price"
+      : focusField === "cancellation" || invalid === "cancellationPolicy"
+        ? "cancellation"
+        : windowOf(invalid ?? part);
+  const window = useOpenWindow<ActivityWindow | "notes" | "times" | "price" | "cancellation">(startWindow);
   const stays = trip.stays
     .filter((s) => s.options.some((o) => o.activityId === id))
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
