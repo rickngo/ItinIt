@@ -58,7 +58,7 @@ export function SeparatePlansMark({
   initialsThatFit: number;
 }) {
   return (
-    <>
+    <span className="ag-separate-plans-mark">
       <SeparatePlansIcon size={14} aria-hidden="true" />
       {!agenda.overview && (
         <SeparatePlansPeople
@@ -67,7 +67,7 @@ export function SeparatePlansMark({
           initialsThatFit={initialsThatFit}
         />
       )}
-    </>
+    </span>
   );
 }
 

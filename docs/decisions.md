@@ -90,6 +90,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 ## Separate plans
 
 - **Start from one traveler's itinerary.** Use people's names, not names for groups, except in the window that changes them. Everyone is an overview, and on the calendar it is for reading only. On Stays and Transport it can be edited, because a stay or transport says itself who it is for.
+- **What began before the hours in view still says what it is.** The words of a card, and the sign and initials of separate plans, stay at the top of its visible part while the calendar scrolls. Opening such separate plans leaves the calendar where it is.
 - **The card around separate plans is gray,** because a color on the calendar says what kind of plan it is. It shows everyone's initials and opens to the others' plans beside your own.
 - **With Everyone chosen, cards in separate plans show initials,** because names don’t fit on short cards or on a phone.
 - **The card moves by its edge or any free time inside it,** so that people who grab the empty part of the card move it. A press there still adds an activity.

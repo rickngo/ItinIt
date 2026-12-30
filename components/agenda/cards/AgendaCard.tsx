@@ -104,7 +104,7 @@ export function CardContent({
     .filter(Boolean)
     .join(" · ");
   return (
-    <>
+    <span className="ag-card-pin">
       <CardMarks
         booking={booking}
         mismatch={mismatch}
@@ -132,7 +132,7 @@ export function CardContent({
           </span>
         )}
       </span>
-    </>
+    </span>
   );
 }
 

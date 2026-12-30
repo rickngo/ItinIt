@@ -10,6 +10,7 @@ export function useLiftScroll(header: ElementRef, edge: ElementRef, lifted: bool
     const timeline = node.closest<HTMLElement>(".ag-timeline")!;
     const original = box.scrollTop;
     const limit = box.getBoundingClientRect().top + parseFloat(box.style.scrollPaddingTop || "0");
+    if (edge.current!.getBoundingClientRect().top < limit - 1) return;
     const delta = Math.min(0, node.getBoundingClientRect().top - limit - 3);
     const extra = Math.max(0, -original - delta);
     if (extra) timeline.style.marginTop = extra + "px";

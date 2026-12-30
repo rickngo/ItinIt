@@ -316,7 +316,7 @@ button + .day-places .day-areas {
 }
 @container (width >= 166px) {
   .planner .ag-event .ag-event-title {
-    padding-inline: 8px;
+    --card-inset: 8px;
   }
   .planner .ag-leg .ag-leg-times {
     margin-left: 18px;

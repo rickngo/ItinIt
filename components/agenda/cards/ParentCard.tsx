@@ -89,11 +89,8 @@ export function ParentCard({
     .map((visit) => visit.start);
   if (dropTarget?.parentId === item.id && dropTarget.minute !== undefined)
     childStarts.push(dropTarget.minute);
-  const peek = usePeek({
-    expanded,
-    dragging: !!dropTarget,
-    space: ((Math.min(...childStarts) - start) / 60) * hourHeight,
-  });
+  const space = ((Math.min(...childStarts) - start) / 60) * hourHeight;
+  const peek = usePeek({ expanded, dragging: !!dropTarget, space });
   const content = (
     <>
       <CardMarks
@@ -162,6 +159,7 @@ export function ParentCard({
           icon={icon}
           iconLabel={hint}
           peek={peek}
+          space={space}
           height={Number(style.height)}
           drag={dragProps(item)}
           press={canEdit ? press : undefined}

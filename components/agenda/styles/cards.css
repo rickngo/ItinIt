@@ -18,7 +18,7 @@
 }
 
 .ag-event {
-  overflow: hidden;
+  overflow: clip;
 }
 
 .ag-event-title {
@@ -29,7 +29,7 @@
   width: 100%;
   min-width: 0;
   height: 100%;
-  overflow: hidden;
+  overflow: clip;
   padding: 4px 7px 5px;
   border: 0;
   border-radius: inherit;
@@ -292,8 +292,9 @@
   outline-offset: -2px;
 }
 .ag-event .ag-event-title {
+  --card-inset: 7px;
   justify-content: safe center;
-  padding: 2px 7px;
+  padding: 2px var(--card-inset);
 }
 .ag-event:not(.ag-leg) .ag-event-title {
   position: relative;
@@ -401,7 +402,7 @@
     margin-left: 0;
   }
   .ag-event .ag-event-title {
-    padding-inline: 4px;
+    --card-inset: 4px;
   }
   .ag-card-copy .ag-event-name {
     font-size: 0.75rem;
