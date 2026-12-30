@@ -20,6 +20,9 @@ Only what is still open. Take an item out when it is built.
 
 ## Later
 
+- Check that the way data is stored is good for **Anytime** items meant for certain travelers, and for travelers’ own subcategories.
+- Find airports by their code, such as YVR, when adding transport.
+- On the **Transport** page, write out the city or airport name, not only the code.
 - When somebody adds transport with details that differ from the others’, put them on a separate plan automatically. What counts as different is open.
 - Have TypeScript check calls to the database. `lib/cloud/call.ts` takes any function name and arguments, so only a test finds a typo. Supabase can generate the types.
 - Replace the places where the code tells TypeScript that a value is always there (`!`), about 285 outside the tests, with a check or a better type. Each wrong one could crash part of the app. Add a lint against new ones.
