@@ -4,6 +4,7 @@ import {
   endpointLabel,
   instantOf,
   isCalendarDate,
+  leavesDuring,
   pathFor,
   pendingArrival,
   ticketEndpoint,
@@ -69,7 +70,7 @@ function legTime(l: LegDraft): TimeRange | undefined {
 
 function checkDays(trip: Trip, l: LegDraft, walk: boolean) {
   if (l.passengers?.length === 0) throw new LegError("Choose at least one passenger.", "passengers");
-  if (!isCalendarDate(l.start.date) || l.start.date < trip.startDate || l.start.date > trip.endDate)
+  if (!isCalendarDate(l.start.date) || !leavesDuring(trip, l.start.date, walk ? l.start.date : l.end.date))
     throw new LegError("Choose a departure date within the trip.", "date");
   if (
     !walk &&

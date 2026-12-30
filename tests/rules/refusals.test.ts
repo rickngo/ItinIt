@@ -96,6 +96,18 @@ test("untimed transport may arrive the day after the trip, but a flight may not"
   expect(arriving("2027-04-11", "Flight")).toThrow(/landing falls outside/);
 });
 
+test("over the date line, a flight may leave the day after the trip when it lands within it", () => {
+  const flying = (date: string, arrivalDate: string) =>
+    spoiled(sampleTrip, (t) => {
+      const pending = { date, arrivalDate, departureZone: "Asia/Tokyo", arrivalZone: "America/Vancouver" };
+      const route = { from: "HND", to: "YVR" };
+      t.transport.push({ ...newRow(t), legs: [{ id: newId(), type: "Flight", route, pending }] });
+    });
+  expect(flying("2027-04-11", "2027-04-10")).not.toThrow();
+  expect(flying("2027-04-11", "2027-04-11")).toThrow(/departure date within the trip/);
+  expect(flying("2027-04-12", "2027-04-10")).toThrow(/departure date within the trip/);
+});
+
 test("an account can only be linked to travelers on the trip", () => {
   const access = { linkedIds: ["Maya"], selfId: "Maya", prompt: false };
   expect(validTravelerAccess(apart, access)).toBe(true);

@@ -40,16 +40,19 @@ function clockChangeLabel({ clock, clockChanges }: AgendaState, id: string) {
     : "";
 }
 
-function legDetails({ item, legSegment }: Span, route: string, narrow: boolean) {
+function legDetails({ item, legSegment, endpoint }: Span, route: string, narrow: boolean) {
   const { arrival, departure } = item;
   if (!legSegment || !departure || !arrival) return;
   const [from, to] = [departure, arrival].map((point) => localEndpoint(point));
-  const clocks = [from!, to!].map(({ time }) => formatTime(time));
+  const clocks = { from: formatTime(from!.time), to: formatTime(to!.time) };
+  const landing = endpoint === "arrival";
   return {
     route,
     departure: endpointLabel(departure),
     arrival: endpointLabel(arrival),
-    clocks: narrow ? clocks[0]! : clocks.join(" → "),
+    start: landing ? "" : clocks.from,
+    other: narrow ? "" : landing ? clocks.from + " →" : "→ " + clocks.to,
+    end: landing ? clocks.to : "",
     duration: elapsedTime(departure, arrival),
     differentClocks: departure.zone !== arrival.zone || from!.date !== to!.date,
   };

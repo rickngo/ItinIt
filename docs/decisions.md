@@ -79,6 +79,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A line on the calendar shows where the time zone changes,** at the end of the transport that changes it, with the new zone’s name just above it on the transport’s card. It replaced a row above the hours that said the same thing far from where it happens. The name is on the card so that it stays in place when a plan starts right at the landing.
 - **No home airport in Profile.** It only filled in the first and last flight.
 - **A place sets the time zone and nothing else.** An unknown place, or one with several zones, leaves the choice to the traveler. Free text is always allowed.
+- **A trip can end on the day a flight home lands, even when the ticket says it leaves the next day.** That happens over the date line, and the flight used to be refused.
 - **Each leg of transport has its own travelers and its own booking.** Transport can be saved for a day before anybody knows the times.
 
 ## Separate plans

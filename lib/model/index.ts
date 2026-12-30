@@ -95,6 +95,7 @@ export {
   type TimedPlan,
   timedPlans,
   transportLeg,
+  leavesDuring,
   usualModes,
 } from "./transport";
 export {

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { newRow } from "../lib/model";
+import { newId, newRow, ticketEndpoint, type Trip } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { change, clickDay, open, test, tick, viewAs, viewer, visitNotes } from "./app";
@@ -503,4 +503,43 @@ test("the calendar opens at the planning hours, with a row for earlier plans", a
   await expect(card).toBeInViewport();
   await button(page, "12:20 AM Night market").click();
   await expect(page.locator(".activity-panel:not([hidden])")).toContainText("Night market");
+});
+
+test("flights side by side show their times in full, also one that lands before it leaves", async ({
+  page,
+}) => {
+  const [shanghai, vancouver] = ["Asia/Shanghai", "America/Vancouver"];
+  type Stop = [day: string, time: string, zone: string];
+  const flight = (from: string, to: string, leaves: Stop, lands: Stop) => ({
+    id: newId(),
+    type: "Flight" as const,
+    route: { from, to },
+    time: { start: ticketEndpoint(...leaves), end: ticketEndpoint(...lands) },
+  });
+  const legs = [
+    flight("HAN", "CAN", ["2027-04-10", "19:45", "Asia/Bangkok"], ["2027-04-10", "22:35", shanghai]),
+    flight("CAN", "YVR", ["2027-04-11", "00:30", shanghai], ["2027-04-10", "21:25", vancouver]),
+  ];
+  const trip: Trip = { ...sampleTrip, transport: [{ ...newRow(sampleTrip), legs }] };
+  await open(page, trip);
+  const cards = day(page, "2027-04-10").locator(".ag-leg");
+  await expect(cards).toHaveCount(2);
+  for (const zoom of ["Compact", "Comfortable", "Detailed"]) {
+    await openSettings(page);
+    await page.getByLabel("Grid zoom").selectOption(zoom);
+    await page.keyboard.press("Escape");
+    for (const card of await cards.all()) {
+      const cut = await card.evaluate((el) => {
+        const card = el.getBoundingClientRect();
+        const words = document.createRange();
+        words.selectNodeContents(el.querySelector(".ag-event-time")!);
+        const lines = [...el.querySelector(".ag-event-title")!.children];
+        const lowest = Math.max(...lines.map((line) => line.getBoundingClientRect().bottom));
+        return words.getBoundingClientRect().right > card.right || lowest > card.bottom;
+      });
+      expect(cut, zoom).toBe(false);
+    }
+    const landing = cards.filter({ hasText: "Lands at YVR" }).locator(".ag-event-time");
+    await expect(landing).toHaveText("9:25 PM", { useInnerText: true });
+  }
 });

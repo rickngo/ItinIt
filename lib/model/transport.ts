@@ -50,6 +50,12 @@ export const timedPlans = (t: Trip): TimedPlan[] => [
 export const modeOf = (t: Trip, { type, modeId }: Pick<Leg, "type" | "modeId">): Mode =>
   (modeId ? t.modes.find((m) => m.id === modeId) : usualModes.find((m) => m.type === type))!;
 
+/** Over the date line, a flight home can leave the day after it lands. */
+export function leavesDuring({ startDate, endDate }: Trip, date: string, arrivalDate: string) {
+  const landsFirst = date === addDays(endDate, 1) && arrivalDate <= endDate;
+  return date >= startDate && (date <= endDate || landsFirst);
+}
+
 export function transportLeg(t: Trip, leg: Leg) {
   const { route, time, pending, booking } = leg;
   return {

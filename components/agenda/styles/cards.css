@@ -372,77 +372,6 @@
 .ag-region-header .ag-event-time {
   margin-left: 17px;
 }
-.ag-leg .ag-event-title {
-  gap: 2px;
-  line-height: 1.1;
-}
-.ag-leg .ag-event-meta {
-  display: block;
-}
-.ag-leg .ag-activity-title span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ag-leg .ag-leg-times {
-  display: flex;
-  flex: none;
-  gap: 4px;
-  color: var(--ag-detail);
-  font-variant-numeric: tabular-nums;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.6875rem;
-  white-space: nowrap;
-}
-.ag-leg .ag-leg-endpoints {
-  font-size: 0.6875rem;
-  color: var(--ag-detail);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.ag-leg .ag-leg-times span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ag-list .ag-leg-times {
-  flex-wrap: wrap;
-}
-.ag-new-zone {
-  flex: none;
-  align-self: end;
-  margin-top: auto;
-  color: var(--ag-detail);
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-.ag-landing-time {
-  display: none;
-}
-@container (height >= 180px) {
-  .ag-leg .ag-landing-time {
-    display: block;
-    margin-top: auto;
-    font-size: 0.8125rem;
-    font-weight: 650;
-    overflow-wrap: anywhere;
-  }
-}
-@container (height < 48px) {
-  .ag-leg .ag-event-title {
-    padding-block: 0;
-  }
-  .ag-leg .ag-event-meta {
-    display: none;
-  }
-}
-@container (height < 104px) or ((height < 134px) and (width < 230px)) or ((height < 200px) and (width < 130px)) {
-  .ag-leg-endpoints {
-    display: none;
-  }
-}
 @container (height < 64px) {
   .ag-event-detail + .ag-event-detail {
     display: none;
@@ -450,11 +379,6 @@
 }
 @container (height < 50px) {
   .ag-card-copy:has(.ag-event-time) .ag-event-detail {
-    display: none;
-  }
-}
-@container (height < 30px) {
-  .ag-leg .ag-leg-times {
     display: none;
   }
 }
@@ -470,11 +394,6 @@
   }
   .ag-event .ag-resize {
     height: 5px;
-  }
-}
-@container (width < 196px) {
-  .ag-leg .ag-leg-duration {
-    display: none;
   }
 }
 @container (width < 146px) {

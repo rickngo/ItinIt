@@ -43,6 +43,11 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
+@container (width < 70px) and (height < 90px) {
+  .ag-board[data-phone="true"][data-density="3"]:not(.ag-list) .ag-leg .ag-event-name span {
+    -webkit-line-clamp: 1;
+  }
+}
 .planner .ag-board[data-phone="true"][data-density="3"]:not(.ag-list) .ag-event .ag-event-title {
   padding-block: 2px 0;
 }
