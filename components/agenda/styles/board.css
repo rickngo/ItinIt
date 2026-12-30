@@ -31,6 +31,7 @@
 
 .ag-scroll {
   position: relative;
+  isolation: isolate;
   max-height: clamp(465px, 70vh, 940px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -59,14 +60,14 @@
 .ag-gutter {
   position: sticky;
   left: 0;
-  z-index: 9;
+  z-index: 11;
   background: var(--paper);
   border-right: 1px solid var(--ag-grid);
 }
 .ag-pinned {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 12;
   background: var(--paper);
 }
 .ag-head {
@@ -163,7 +164,7 @@
 .ag-upper-rows {
   position: sticky;
   top: var(--ag-header-height, 0px);
-  z-index: 10;
+  z-index: 12;
 }
 .ag-pinned *,
 .ag-upper-rows * {

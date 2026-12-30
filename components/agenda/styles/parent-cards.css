@@ -43,15 +43,22 @@
   color: inherit;
   background: var(--ag-tint);
 }
-.ag-parent-heading {
+.ag-parent-top {
   position: absolute;
   inset: 0 0 auto;
+  pointer-events: none;
+}
+.ag-parent-heading {
+  position: sticky;
+  top: var(--ag-pinned-height, 0px);
+  pointer-events: auto;
 }
 .ag-parent-heading .ag-activity-title > span {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .ag-parent-heading[data-collapsed="true"] {
+  position: absolute;
   inset: auto 0 100%;
   visibility: hidden;
 }

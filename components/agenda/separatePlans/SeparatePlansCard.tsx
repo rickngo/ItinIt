@@ -149,27 +149,29 @@ export function SeparatePlansCard({
         </button>
       )}
       {open && (
-        <div className="ag-separate-plans-header" ref={header}>
-          {side === "switch" ? (
-            <SeparatePlansSwitch
-              agenda={agenda}
-              span={span}
-              onEdit={canEdit ? () => onEditSeparatePlans!(separatePlans.id) : undefined}
-              onClose={() => close(true)}
-            />
-          ) : canEdit ? (
-            <button
-              type="button"
-              aria-label="Edit separate plans"
-              data-hint="Edit separate plans"
-              onClick={() => onEditSeparatePlans!(separatePlans.id)}
-            >
-              {period}
-            </button>
-          ) : (
-            <div>{period}</div>
-          )}
-          {side === "left" && <CloseSeparatePlans onClose={() => close(true)} />}
+        <div className="ag-separate-plans-top" ref={header}>
+          <div className="ag-separate-plans-header">
+            {side === "switch" ? (
+              <SeparatePlansSwitch
+                agenda={agenda}
+                span={span}
+                onEdit={canEdit ? () => onEditSeparatePlans!(separatePlans.id) : undefined}
+                onClose={() => close(true)}
+              />
+            ) : canEdit ? (
+              <button
+                type="button"
+                aria-label="Edit separate plans"
+                data-hint="Edit separate plans"
+                onClick={() => onEditSeparatePlans!(separatePlans.id)}
+              >
+                {period}
+              </button>
+            ) : (
+              <div>{period}</div>
+            )}
+            {side === "left" && <CloseSeparatePlans onClose={() => close(true)} />}
+          </div>
         </div>
       )}
       {open && side !== "switch" && (

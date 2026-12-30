@@ -7,6 +7,7 @@ export function ParentHeader({
   icon: Icon,
   iconLabel,
   height,
+  space,
   peek,
   drag,
   press,
@@ -16,6 +17,8 @@ export function ParentHeader({
   icon: LucideIcon;
   iconLabel: string;
   height: number;
+  /** What there is above the first visit inside. */
+  space: number;
   peek: Peek;
   drag: HTMLAttributes<HTMLElement>;
   press?: (event: MouseEvent) => void;
@@ -51,20 +54,22 @@ export function ParentHeader({
           </button>
         )}
       </div>
-      <div
-        id={id}
-        {...heading}
-        className="ag-parent-heading"
-        data-collapsed={collapsed}
-        data-lifted={lifted}
-        data-compact={empty && height < measured}
-        data-single-line={empty && height < 24}
-        inert={collapsed && !lifted}
-        onClickCapture={(event) => {
-          if (collapsed && (event.target as Element).closest(".ag-suggestions-toggle")) pin();
-        }}
-      >
-        {children}
+      <div className="ag-parent-top" style={{ height: empty ? "100%" : space }}>
+        <div
+          id={id}
+          {...heading}
+          className="ag-parent-heading"
+          data-collapsed={collapsed}
+          data-lifted={lifted}
+          data-compact={empty && height < measured}
+          data-single-line={empty && height < 24}
+          inert={collapsed && !lifted}
+          onClickCapture={(event) => {
+            if (collapsed && (event.target as Element).closest(".ag-suggestions-toggle")) pin();
+          }}
+        >
+          {children}
+        </div>
       </div>
     </>
   );

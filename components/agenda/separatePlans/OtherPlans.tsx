@@ -45,7 +45,9 @@ export function OtherPlans({
       {plans.map(({ path, regions, rows }) => (
         <section key={path.id} aria-label={planNames(agenda, path)}>
           <div className="ag-separate-plans-edge" data-hint={planNames(agenda, path)}>
-            <SeparatePlansPeople agenda={agenda} path={path} initialsThatFit={initialsThatFit} />
+            <span className="ag-separate-plans-mark">
+              <SeparatePlansPeople agenda={agenda} path={path} initialsThatFit={initialsThatFit} />
+            </span>
           </div>
           <div className="ag-separate-plans-plan">
             {!rows.length && <p className="shelf-caption">Nothing planned</p>}
