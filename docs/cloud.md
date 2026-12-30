@@ -57,6 +57,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 40 | `202612300001_land_before_leaving` | Lets a flight that lands within the trip leave the day after its last day, over the date line |
 | 41 | `202612300002_drop_restaurant` | Clears the Restaurant subcategory, which kinds of food replaced |
 | 42 | `202612300003_day_twice` | Keeps which of two days with the same date a plan without a time is on, when a flight lands before it leaves |
+| 43 | `202612300004_anytime_for_some` | Keeps who an Anytime item is for, and trip format 5 |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

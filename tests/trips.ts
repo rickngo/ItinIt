@@ -1,4 +1,5 @@
 import { blankItem } from "../components/ui/items";
+import { quickItem } from "../components/visits/quickItems";
 import {
   emptyTrip,
   type ItemDraft,
@@ -119,4 +120,12 @@ export function sleepingApart(): Trip {
     stays: [stay(house!, "05", "06"), stay(guesthouse!, "06", "10", pair), stay(hotel!, "06", "08", ["Sam"])],
     transport: [ride("Kyoto", "Nara", "09"), ride("Nara", "Uji", "12", pair)],
   };
+}
+
+/** Three travelers with a run for Maya and Sam, shopping for Maya and snacks for everyone, all on one day. */
+export function anytimeForSome(): Trip {
+  const add = (trip: Trip, name: string, attendeeIds?: string[]) =>
+    applyItem(trip, { ...quickItem("2027-04-07", undefined, name), attendeeIds });
+  const run = add(sleepingApart(), "Morning run", ["Maya", "Sam"]);
+  return add(add(run, "Shopping", ["Maya"]), "Buy snacks");
 }

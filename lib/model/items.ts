@@ -10,7 +10,7 @@ import {
 } from "./clock";
 import { calendarDays, dayAt, dayIn, zoneToKeep } from "./days";
 import { isTimedLeg, transportFor, modeOf, type TimedLeg, timedLegs } from "./transport";
-import { attendees, passengers, pathFor, samePeople } from "./people";
+import { attendees, ideaPeople, passengers, pathFor, samePeople } from "./people";
 import type {
   ActivityItem,
   AgendaItem,
@@ -254,7 +254,8 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   }
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
   const base = (id: string) => ({ ...saved.get(id)! });
-  const dayIdeas = [...t.dayIdeas]
+  const dayIdeas = t.dayIdeas
+    .filter((i) => !travelerId || (ideaPeople(i)?.includes(travelerId) ?? true))
     .sort((a, b) => a.order - b.order)
     .map((i): IdeaItem => {
       const p = i.placement;
@@ -267,6 +268,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
         notes: i.notes || "",
         date: p.kind === "day" ? p.date : clockFields(t.visits.find((v) => v.id === p.parentId)!.time).date,
         parentId: p.kind === "parent" ? p.parentId : undefined,
+        attendeeIds: ideaPeople(i),
         ...(zone && { agendaZone: zone }),
         ...(kept && { day: dayIn(p.date, kept) }),
       };

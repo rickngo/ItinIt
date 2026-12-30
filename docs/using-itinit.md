@@ -24,6 +24,8 @@ Press an activity, stay or transport to see its details, and press a line to cha
 
 For something small, such as a walk or picking up a rental car, press the plus at the top of a day or **Choose activity** in free time, then **Quick item** at the bottom. You can also drag **Quick item** onto the calendar from the bottom of the sidebar. It is only on the itinerary. **Save as activity** in its panel puts it in your lists.
 
+What stands in **Anytime** can be for some of you. Open it and press **Not for me** to take it off your calendar, or choose people under **Attending**. To join something later, open it on the itinerary of a friend who goes and press **Join**.
+
 If a plan moves away from its reservation, check the warning mark and open the details for the original dates or times.
 
 Use **Select** on Itinerary to move plans to another day, shift their times, duplicate them or remove them together. Cmd/Ctrl-click toggles individual items and Shift-click includes a range. Review the affected plans before applying. Right-click a plan, or press the menu key, for **Edit**, **Move to day**, **Duplicate** and more without selecting first. Rows in the sidebar and on the other pages have the same menu. Confirmed bookings stay with their originals. A change in ItinIt never updates a reservation with a provider.

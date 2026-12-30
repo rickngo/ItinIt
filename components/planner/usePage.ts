@@ -73,8 +73,9 @@ export function usePage({
     setTab("agenda");
     if (item.kind === "idea" && !item.parentId && !agenda.anytime) agenda.change({ anytime: true });
     if (item.kind === "stay" && agenda.closedStays) agenda.change({ closedStays: false });
-    if (item.kind === "visit" && item.pathId && !item.attendeeIds.includes(travelerId))
-      switchProfile(item.attendeeIds[0] ?? item.pathId);
+    const separate = item.kind === "idea" || (item.kind === "visit" && item.pathId);
+    const attending = separate ? item.attendeeIds : undefined;
+    if (attending?.length && !attending.includes(travelerId)) switchProfile(attending[0]!);
     jump(dayOf(item), item.id, item.kind === "idea" ? item.parentId : undefined);
     open(null);
   }

@@ -19,8 +19,7 @@ function when(item: AgendaItem) {
   if (item.kind === "stay") return day + " – " + formatDate(item.endDate);
   return day + (item.parentId ? " · Possible stop" : " · Anytime");
 }
-const people = (item: AgendaItem) =>
-  item.kind === "visit" || item.kind === "stay" ? (item.attendeeIds ?? []) : [];
+const people = (item: AgendaItem) => item.attendeeIds ?? [];
 const pathOf = (item: AgendaItem) => (item.kind === "visit" ? item.pathId : undefined);
 
 function changedPlans(before: TimedPlan[], after: TimedPlan[]) {

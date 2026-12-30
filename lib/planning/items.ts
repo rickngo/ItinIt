@@ -70,6 +70,9 @@ function addStay(
   });
 }
 
+const onlySome = (t: Trip, ids: string[] = []) =>
+  ids.length && ids.length < t.travelers.length ? ids : undefined;
+
 function addIdea(t: Trip, id: string, draft: ItemDraft & { date: string }, activityId: string) {
   t.dayIdeas.push({
     ...newRow(t, id),
@@ -82,6 +85,7 @@ function addIdea(t: Trip, id: string, draft: ItemDraft & { date: string }, activ
           kind: "day",
           date: draft.date,
           zone: zoneToKeep(calendarDays(travelClock(t), t), draft.date, draft.agendaZone),
+          travelerIds: draft.pathId === null ? undefined : onlySome(t, draft.attendeeIds),
         },
   });
 }
