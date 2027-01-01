@@ -49,6 +49,11 @@ const names = {
     "Use the words in GLOSSARY.md: item, visit, stay, place to stay, library, transport, leg, separate plans, option.",
 };
 
+const order = {
+  selector: "CallExpression[callee.object.property.name='id'][callee.property.name='localeCompare']",
+  message: "Use sortById. A language has its own order, and the database goes by the characters.",
+};
+
 /** A hook or component that calls this many hooks does more than one thing. */
 const mostHooks = 12;
 const fewHooks = {
@@ -176,6 +181,7 @@ export default defineConfig([
         instants,
         names,
         manyInputs,
+        order,
       ],
     },
   },
@@ -192,7 +198,7 @@ export default defineConfig([
   },
   {
     files: ["lib/**"],
-    rules: { "no-restricted-syntax": ["error", wording, hours, instants, names, manyInputs] },
+    rules: { "no-restricted-syntax": ["error", wording, hours, instants, names, manyInputs, order] },
   },
   {
     // Only the app's own files: following imports into the test database's build overflows the parser.
@@ -201,7 +207,6 @@ export default defineConfig([
   },
   {
     files: ["**/*.{ts,tsx,js,mjs}"],
-    ignores: ["tests/**"],
     rules: { "max-lines": ["error", 500] },
   },
   {
@@ -275,7 +280,7 @@ export default defineConfig([
   },
   {
     // Playwright's fixtures call their callback "use", like the React hook.
-    files: ["tests/**"],
+    files: ["tests/app.ts", "tests/*.spec.ts"],
     rules: { "react-hooks/rules-of-hooks": "off" },
   },
   globalIgnores([

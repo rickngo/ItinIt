@@ -11,7 +11,7 @@ import {
 } from "../../components/agenda/agendaLayout";
 import { earlierPlans } from "../../components/agenda/days/earlierPlans";
 import { placementPreview } from "../../components/agenda/agendaPreview";
-import { resolveAgendaSpans } from "../../components/agenda/useAgendaPlan";
+import { resolveAgendaSpans } from "../../components/agenda/agendaSpans";
 import { withNewZone, zoneLines } from "../../components/agenda/zoneLines";
 import {
   agendaItems,

@@ -59,13 +59,17 @@ for (const name of ["matches", "closest", "querySelector", "querySelectorAll"] a
   }
 const before = new WeakMap<Element, Element | null>();
 const giveBack = (closed: Element) => (before.get(closed) as HTMLElement | null)?.focus();
-function show(popup: Element, shown: boolean) {
+/** Only a pop-up that is closed itself gives the cursor back, not one that makes way for a press or another pop-up. */
+function show(popup: Element, shown: boolean, makesWay = false) {
   if (popup.hasAttribute(open) === shown) return;
   if (shown) before.set(popup, document.activeElement);
-  else if (popup.contains(document.activeElement)) giveBack(popup);
+  else if (popup.contains(document.activeElement)) {
+    if (makesWay) (document.activeElement as HTMLElement).blur();
+    else giveBack(popup);
+  }
   if (shown && popup.getAttribute("popover") === "auto")
     for (const other of document.querySelectorAll(`[popover=auto][${open}]`))
-      if (!other.contains(popup)) show(other, false);
+      if (!other.contains(popup)) show(other, false, true);
   const state = { oldState: shown ? "closed" : "open", newState: shown ? "open" : "closed" };
   popup.dispatchEvent(Object.assign(new Event("beforetoggle"), state));
   popup.toggleAttribute(open, shown);
@@ -92,7 +96,7 @@ document.addEventListener("click", ({ target, defaultPrevented }) => {
 document.addEventListener("pointerdown", ({ target }) => {
   const own = invoker(target)?.getAttribute("popovertarget");
   for (const popup of document.querySelectorAll(`[popover=auto][${open}]`))
-    if (popup.id !== own && !popup.contains(target as Node)) show(popup, false);
+    if (popup.id !== own && !popup.contains(target as Node)) show(popup, false, true);
 });
 
 Object.assign(HTMLDialogElement.prototype, {

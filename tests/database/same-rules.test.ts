@@ -16,16 +16,22 @@ type Path = (string | number)[];
 type Change = { name: string; trip: Json };
 
 const missing: unique symbol = Symbol("missing");
-const wrongKind: (Json | typeof missing)[] = [missing, null, "", " ", "nobody", 7];
+/** With a character that Postgres can’t keep, or half of an emoji. */
+const brokenText = ["a\u0000b", "a\ud83d"];
+const wrongKind: (Json | typeof missing)[] = [missing, null, "", " ", "nobody", 7, ...brokenText];
 
 const daysAway = (value: string) =>
   [-400, -2, -1, 1, 2, 400].map((days) => new Date(Date.parse(value) + days * 86_400_000).toISOString());
 
 function otherText(value: string, used: Json[]): Json[] {
   if (/^\d{4}-\d\d-\d\d$/.test(value))
-    return ["2027-02-30", "2027-4-3", ...daysAway(value).map((d) => d.slice(0, 10))];
+    return ["2027-02-30", "2027-4-3", "0000-01-01", ...daysAway(value).map((d) => d.slice(0, 10))];
   if (/T.*Z$/.test(value))
-    return [value.replace("Z", "+09:00"), ...daysAway(value).map((d) => d.replace(".000", ""))];
+    return [
+      value.replace("Z", "+09:00"),
+      "0000-01-01T10:00:00Z",
+      ...daysAway(value).map((d) => d.replace(".000", "")),
+    ];
   if (/^\d\d:\d\d$/.test(value)) return ["24:00", "7:00", "10:00:30"];
   if (/^https?:/.test(value)) return ["ftp://x.test", "https://", "https://a b", "http://localhost:3"];
   if (/^[A-Z][a-z]+\/[A-Z]/.test(value)) return ["UTC", "America/New_York", "Mars/Base", "EST5EDT", "ABC3"];

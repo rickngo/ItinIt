@@ -175,11 +175,14 @@ export type ItemDraft = Omit<Described, "region"> &
 
 export type ActivityDraft = ItemDraft & { id: ActivityId };
 
-const text = z.string();
+/** Postgres keeps neither half an emoji nor this one character. */
+const text = z.string().refine((s) => s.isWellFormed() && !s.includes("\0"), "Unreadable character");
 
 export type Place = { name: string; area: string; zones: string[] };
 
-const date = z.iso.date();
+/** Postgres has no year 0. */
+const yearOne = (s: string) => s >= "0001";
+const date = z.iso.date().refine(yearOne);
 
 // Creating a formatter is slow, and a trip repeats the same few zones.
 const knownZones = new Set<string>();
@@ -200,7 +203,7 @@ const zone = text.refine((s) => {
 
 const row = z.object({ tripId, revision: z.int32().positive() });
 
-const endpoint = z.object({ instant: z.iso.datetime(), zone });
+const endpoint = z.object({ instant: z.iso.datetime().refine(yearOne), zone });
 
 export const range = z
   .object({ start: endpoint, end: endpoint, displayDay: date.optional() })

@@ -40,7 +40,7 @@ Every Monday Dependabot opens one pull request into `codex/beta` with the small 
 
 Safari’s engine, WebKit, is only for a check now and then. Start **Checks** by hand on GitHub, under Actions, or run `npx playwright install webkit` and `npm run test:browser -- --browser=webkit`. It isn’t a real iPhone or iPad, and it can’t imitate a swipe.
 
-For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100, 3165, 3166 and 3167 free for the app and a [local cloud fixture](tests/cloudFixture.ts), one for each kind of runner. The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
+For installed Google Chrome, use `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. To use another installed Chromium, set `PLAYWRIGHT_EXECUTABLE_PATH` to its path. In a Claude cloud thread that is `/opt/pw-browsers/chromium`. Leave ports 3100 and 3165 to 3168 free for the app and a [local cloud fixture](tests/cloudFixture.ts), one for each kind of runner. The fixture runs the migrations in PGlite with fictional sessions. No hosted credentials are needed.
 
 To test an existing server, set `PLAYWRIGHT_BASE_URL` to its origin. Build it with the fixture settings below, because every test signs in with a fictional account. The offline checks need a production build. Run the server and the tests in separate terminals.
 
