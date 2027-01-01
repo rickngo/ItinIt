@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId, useRef } from "react";
 import { X } from "lucide-react";
+import { PressArea } from "../PressArea";
 
 function openDialog(dialog: HTMLDialogElement | null) {
   if (!dialog) return;
@@ -26,7 +27,7 @@ export function Dialog({
 
   function outsideDialog(event: {
     target: EventTarget;
-    currentTarget: HTMLDialogElement;
+    currentTarget: Element;
     clientX: number;
     clientY: number;
   }) {
@@ -36,8 +37,8 @@ export function Dialog({
   }
 
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape and the close button do the same.
-    <dialog
+    <PressArea
+      as="dialog"
       ref={openDialog}
       className="sheet dialog"
       aria-labelledby={heading}
@@ -49,7 +50,7 @@ export function Dialog({
       onPointerDown={(event) => {
         backdropPressed.current = outsideDialog(event);
       }}
-      onClick={(event) => {
+      onPress={(event) => {
         if (backdropPressed.current && outsideDialog(event)) onClose();
         backdropPressed.current = false;
       }}
@@ -70,6 +71,6 @@ export function Dialog({
         </div>
       </header>
       {children}
-    </dialog>
+    </PressArea>
   );
 }

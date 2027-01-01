@@ -23,7 +23,7 @@ import {
   zoneForClock,
 } from "../model";
 import { affectedVisits, assignVisit, setAttendance, shareVisit, visitsInSeparatePlans } from "./attendance";
-import { finishTravelEdit, moveRange, moveAlong } from "./clocks";
+import { moveRange, moveAlong } from "./clocks";
 import { copyVisit, isQuickItem, rememberConfirmation, removePlacement, stable } from "./records";
 import { addTravelers } from "./travelers";
 import { firstOf, sure } from "../sure";
@@ -219,7 +219,7 @@ export function moveSeparatePlans(
 
   const visitIds = new Set(visitsInSeparatePlans(next, separatePlans).map((v) => v.id));
   const visits = next.visits.filter((visit) => visitIds.has(visit.id));
-  const clock = travelClock(next, undefined, visitIds);
+  const clock = travelClock(next);
   const zone = zoneForClock(clock, day, time, chosen);
   const before = separatePlans.time;
   const shifted = moveRange(before, day, time, zone);
@@ -232,7 +232,6 @@ export function moveSeparatePlans(
     rememberConfirmation(visit);
     visit.time = moveAlong(visit.time, { before, after: shifted, clock });
   }
-  finishTravelEdit(trip, next);
   return next;
 }
 

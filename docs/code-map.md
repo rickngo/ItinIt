@@ -47,7 +47,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [feedback](../components/feedback/SendFeedback.tsx) | Reporting a problem or an idea, with a picture of the page |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link, the offline page and trips that can’t be opened |
-| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces. Look here before writing a new one. Every wait goes through [timers.ts](../components/ui/timers.ts) |
+| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces. Look here before writing a new one. Every wait goes through [timers.ts](../components/ui/timers.ts). [PressArea](../components/ui/PressArea.ts) is a large area to click that only repeats what a button inside it or a key does |
 
 The three largest folders are grouped:
 

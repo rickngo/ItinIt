@@ -10,6 +10,7 @@ import {
   clockFields,
   daysBetween,
   type Stay,
+  isPlacedActivity,
   libraryItem,
   makeRange,
   type TimedLeg,
@@ -45,12 +46,11 @@ function moveVisit(
   { parentId, pathId, share, zone }: Placement,
 ) {
   if (v.holds && parentId) throw Error("Move a parent activity to the main agenda.");
-  const clock = travelClock(t, undefined, new Set([v.id]));
+  const clock = travelClock(t);
   const shifted = moveRange(v.time, date, time, zoneForClock(clock, date, time, zone));
   rememberConfirmation(v);
-  if (v.holds) moveInside(t, v.id, v.time, shifted);
+  moveInside(t, v.id, v.time, shifted);
   v.time = shifted;
-  if (v.holds) return;
   if (parentId) v.parentId = parentId;
   else delete v.parentId;
   if (share && parentId) shareVisit(v);
@@ -95,7 +95,6 @@ export function moveItem(trip: Trip, id: ItemId, to: Placement): Trip {
     throw Error("Only timed visits can be placed on a group path.");
   if (visit && time) {
     moveVisit(t, visit, date, time, to);
-    finishTravelEdit(trip, t);
     return t;
   }
   if (leg) {
@@ -106,11 +105,14 @@ export function moveItem(trip: Trip, id: ItemId, to: Placement): Trip {
   if (visit?.holds) throw Error("Drop a parent activity onto a time on the agenda.");
   if (stay) {
     moveStay(stay, date);
-    finishTravelEdit(trip, t);
     return t;
   }
-  const item = activity ? libraryItem(t, activity) : agendaItems(t).find((i) => i.id === id);
-  if (!item || item.kind === "leg") throw Error("This activity is no longer available.");
+  const item = activity
+    ? libraryItem(t, activity)
+    : agendaItems(t)
+        .filter(isPlacedActivity)
+        .find((i) => i.id === id);
+  if (!item) throw Error("This activity is no longer available.");
   if (visit && (visit.bookings.length || visit.plan.kind === "choice" || visit.notes))
     throw Error(
       "Use the visit editor to change the placement of a booked visit or a visit with notes or options.",
@@ -125,7 +127,7 @@ export function moveItem(trip: Trip, id: ItemId, to: Placement): Trip {
       endTime: item.suggestedDuration === undefined ? endWithin(trip, to) : null,
       notes: item.kind === "activity" ? "" : item.notes,
       parentId,
-      pathId: pathId ?? ("pathId" in item ? item.pathId : undefined),
+      pathId,
     },
     travelerId,
   );
@@ -141,7 +143,6 @@ export function startItem(trip: Trip, id: ItemId, time: string): Trip {
   rememberConfirmation(visit);
   const zone = zoneForClock(travelClock(t), item.date, time, item.agendaZone);
   visit.time = makeRange(item.date, time, item.endTime, zone);
-  finishTravelEdit(trip, t);
   return t;
 }
 
@@ -154,8 +155,8 @@ export function keepQuickItem(trip: Trip, activityId: ActivityId): Trip {
 export function deleteItem(trip: Trip, item: ItemId) {
   const t = structuredClone(trip);
   const id = asId(item);
-  const parent = t.visits.find((v) => v.id === id && v.holds);
-  if (parent) emptyParent(t, id, parent.time);
+  const visit = t.visits.find((v) => v.id === id);
+  if (visit) emptyParent(t, id, visit.time);
   if (t.activities.some((a) => a.id === id)) {
     if (
       t.dayIdeas.some((i) => i.activityId === id) ||
@@ -170,6 +171,5 @@ export function deleteItem(trip: Trip, item: ItemId) {
     removePlacement(t, id);
     dropQuickItems(t);
   }
-  finishTravelEdit(trip, t);
   return t;
 }

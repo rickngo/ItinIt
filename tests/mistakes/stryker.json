@@ -5,7 +5,7 @@
   "mutate": ["lib/model/**/*.ts", "lib/planning/**/*.ts"],
   "coverageAnalysis": "perTest",
   "ignoreStatic": true,
-  "thresholds": { "high": 90, "low": 80, "break": 78 },
+  "thresholds": { "high": 95, "low": 90, "break": 90 },
   "reporters": ["clear-text"],
   "clearTextReporter": { "allowColor": false, "logTests": false, "allowEmojis": false }
 }

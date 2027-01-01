@@ -10,12 +10,9 @@ import {
   hoursLabel,
   isCalendarDate,
   RecordError,
-  type RecordRow,
   type TimeRange,
-  travelClock,
   type Trip,
   validateTrip,
-  zoneForClock,
 } from "../model";
 import { range, tripSchema } from "../model/schema";
 import { shareVisit } from "./attendance";
@@ -111,8 +108,9 @@ function describe(kind: RecordKind, row: unknown, activities: Readable[]): Damag
   };
 }
 
-const kindOf = (trip: Trip, record: RecordRow) =>
-  recordKinds.find((kind) => recordsOf(trip, kind).includes(record));
+const rowsOf = (trip: Trip, kind: RecordKind): object[] => recordsOf(trip, kind);
+const kindOf = (trip: Trip, record: object) =>
+  recordKinds.find((kind) => rowsOf(trip, kind).includes(record));
 
 function detach(trip: Trip) {
   const paths = new Set(trip.separatePlans.flatMap((s) => s.paths.map((p) => p.id)));
@@ -126,7 +124,7 @@ function detach(trip: Trip) {
       idea.placement = { kind: "day", date: trip.startDate };
 }
 
-function brokenRecord(trip: Trip): RecordRow | Trip | undefined {
+function brokenRecord(trip: Trip): object | undefined {
   try {
     checkRecords(trip);
   } catch (e) {
@@ -141,12 +139,6 @@ const document = z
   .transform((value) => value as Record<string, unknown> & Record<RecordKind, unknown[]>);
 
 function onItsClock(trip: Trip): Trip {
-  const clock = travelClock(trip);
-  const current = [...trip.visits, ...trip.separatePlans].every(({ time }) => {
-    const { date, time: start } = clockFields(time);
-    return time.start.zone === zoneForClock(clock, date, start, time.start.zone);
-  });
-  if (current) return trip;
   try {
     const next = structuredClone(trip);
     applyTravelClock(next);
@@ -178,10 +170,9 @@ export function salvageTrip(value: unknown): Salvaged | undefined {
   if (!trip) return;
   detach(trip);
   for (let record = brokenRecord(trip); record; record = brokenRecord(trip)) {
-    if ("schemaVersion" in record) return;
     const kind = kindOf(trip, record);
     if (!kind || !leaveOut(kind, record)) return;
-    const rows = recordsOf(trip, kind);
+    const rows = rowsOf(trip, kind);
     rows.splice(rows.indexOf(record), 1);
     detach(trip);
   }

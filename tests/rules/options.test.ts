@@ -5,6 +5,7 @@ import {
   applyItem,
   bookingFor,
   changePlaceToStay,
+  chooseOption,
   compareWith,
   dropOption,
   optionBookings,
@@ -91,4 +92,68 @@ test("a new reservation replaces only the one for the same place to stay", () =>
   expect(renewed.bookings.map((b) => b.reference)).toEqual([undefined, "NEW"]);
   expect(changePlaceToStay(both, idFor("inn"), { booking: null }).bookings).toEqual(stay.bookings);
   expect(both.options).toHaveLength(2);
+});
+
+test("an idea becomes a choice at nine, and a visit keeps its time", () => {
+  const idea = { ...coffee, kind: "idea" as const, time: null, endTime: null };
+  expect(addOption(idea as unknown as ItemDraft, ramen!)).toMatchObject({
+    kind: "visit",
+    time: "09:00",
+    endTime: "10:00",
+    primaryOptionId: null,
+  });
+  const two = addOption(coffee, ramen!);
+  expect(two).toMatchObject({ time: coffee.time, endTime: coffee.endTime });
+  expect(two.options!.map((o) => o.title)).toEqual(["Morning coffee", "Ramen"]);
+  expect(addOption({ ...coffee, activityId: undefined }, ramen!).options).toEqual([ramen]);
+  expect(addOption(two, sushi!).options).toEqual([...two.options!, sushi]);
+});
+
+test("an option can be chosen, and its choice goes with it", () => {
+  expect(chooseOption(choice, sushi!.id).primaryOptionId).toBe(sushi!.id);
+  expect(chooseOption(choice).primaryOptionId).toBeNull();
+  const chosen = chooseOption(choice, sushi!.id);
+  expect(chosen.options).toBe(choice.options);
+  expect(dropOption(trip, chosen, ramen!.id).primaryOptionId).toBe(sushi!.id);
+  expect(dropOption(trip, chosen, sushi!.id).primaryOptionId).toBeNull();
+});
+
+test("the booking of an option keeps its own zone, and is listed once", () => {
+  const ticketTime = { ...coffee.ticketTime!, ...trip.visits[0]!.time };
+  const chosen = { ...choice, ticketTime, ticketZoneChosen: true as const };
+  const [first, ...others] = optionBookings(chosen);
+  expect(first).toEqual({ activityId: ramen!.id, reference: "RAMEN", ticketTime, zoneChosen: true });
+  expect(others).toHaveLength(1);
+  expect(optionBookings({ ...choice, optionBookings: optionBookings(choice) })).toHaveLength(2);
+  expect(optionBookings({ ...choice, optionBookings: undefined })).toHaveLength(1);
+  expect(optionBookings(choice)[0]!.zoneChosen).toBeUndefined();
+  const opened = bookingFor(chosen, sushi!.id);
+  expect(opened).toMatchObject({ booked: true, bookedActivityId: sushi!.id });
+  expect(opened.optionBookings!.map((b) => b.reference)).toEqual(["RAMEN"]);
+  const back = bookingFor(opened, ramen!.id);
+  expect(back).toMatchObject({ ticketTime, ticketZoneChosen: true });
+  expect(back.optionBookings!.map((b) => b.reference)).toEqual(["SUSHI"]);
+  const none = bookingFor(choice, coffee.activityId!);
+  expect(none).toMatchObject({ booked: false, bookedActivityId: undefined, bookingReference: undefined });
+  expect(none.optionBookings!.map((b) => b.reference)).toEqual(["RAMEN", "SUSHI"]);
+});
+
+test("the last option left is booked only when it was the booked one", () => {
+  const two = addOption({ ...coffee, booked: true }, ramen!);
+  expect(dropOption(trip, two, coffee.activityId!)).toMatchObject({
+    title: "Ramen",
+    category: "food",
+    booked: false,
+  });
+  const fresh = { id: idFor("udon"), title: "Udon" };
+  const unsaved = dropOption(trip, addOption(coffee, fresh), coffee.activityId!);
+  expect(unsaved).toMatchObject({ title: "Udon", activityId: undefined, category: coffee.category });
+  expect(unsaved.subcategory).toBeUndefined();
+  expect(dropOption(trip, addOption({ ...coffee, booked: false }, ramen!), ramen!.id)).toMatchObject({
+    title: "Morning coffee",
+    subcategory: "Café",
+    booked: false,
+  });
+  const nothing = dropOption(trip, { ...coffee, booked: false, options: [ramen!] }, ramen!.id);
+  expect(nothing).toMatchObject({ title: "Morning coffee", booked: false, activityId: undefined });
 });
