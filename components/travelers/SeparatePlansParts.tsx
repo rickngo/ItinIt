@@ -6,6 +6,7 @@ import { sameName, type TravelerId, addDays, type Traveler } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
 import type { Clock } from "./separatePlansDraft";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
+import { DateInput } from "../ui/fields/DateInput";
 
 export function People({
   people,
@@ -152,12 +153,11 @@ export function PeriodFields({ form }: { form: SeparatePlansFormState }) {
     <div className="plan-period">
       <label>
         Start date
-        <input
-          type="date"
+        <DateInput
           min={trip.startDate}
           max={trip.endDate}
           value={start.date}
-          onChange={(e) => setStart({ ...start, date: e.target.value })}
+          onChange={(day) => setStart({ ...start, date: day })}
         />
       </label>
       <label>
@@ -170,12 +170,11 @@ export function PeriodFields({ form }: { form: SeparatePlansFormState }) {
       </label>
       <label>
         End date
-        <input
-          type="date"
+        <DateInput
           min={start.date}
           max={addDays(trip.endDate, 1)}
           value={end.date}
-          onChange={(e) => setEnd({ ...end, date: e.target.value })}
+          onChange={(day) => setEnd({ ...end, date: day })}
         />
       </label>
       <label>

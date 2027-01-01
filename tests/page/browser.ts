@@ -96,6 +96,7 @@ document.addEventListener("pointerdown", ({ target }) => {
     if (popup.id !== own && !popup.contains(target as Node)) show(popup, false, true);
 });
 
+Object.assign(HTMLInputElement.prototype, { showPicker() {} });
 Object.assign(HTMLDialogElement.prototype, {
   showModal(this: HTMLDialogElement) {
     before.set(this, document.activeElement);

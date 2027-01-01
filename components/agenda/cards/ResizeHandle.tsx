@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { clockFields, itemTitle, parentOf, timeMinutes, minuteTime } from "@/lib/model";
 import { visitsInSeparatePlans } from "@/lib/planning";
-import type { Span, SeparatePlansSpan } from "../agendaLayout";
+import { type Span, type SeparatePlansSpan, visitsInside } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { cardsEndingTogether } from "./sharedEnd";
 
@@ -26,7 +26,7 @@ function resizeLimits(
               timeMinutes(clockFields({ ...span.separatePlans.time, end: v.time.end }).endTime) - span.offset,
           ),
       )
-    : span.start + 1;
+    : Math.max(span.start + 1, ...visitsInside(span, timed).map((visit) => visit.end));
   const starts = separatePlans
     ? visitsInSeparatePlans(trip, span.separatePlans)
         .filter((v) => !v.attendance?.crossing)

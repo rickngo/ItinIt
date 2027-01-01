@@ -2,6 +2,7 @@ import { endpointLabel, happensTwice, type TimeRange } from "@/lib/model";
 import { RequiredLabel } from "../ui/fields/RequiredLabel";
 import { TimeZoneField } from "../ui/fields/TimeZoneField";
 import type { LocalTime } from "./ticket";
+import { DateInput } from "../ui/fields/DateInput";
 
 export function TicketFields({
   label,
@@ -24,12 +25,11 @@ export function TicketFields({
       <div className="fields">
         <label>
           <RequiredLabel>{label} date</RequiredLabel>
-          <input
-            type="date"
+          <DateInput
             data-field={field + "Date"}
             required
             value={value.date}
-            onChange={(e) => onChange({ ...value, date: e.target.value })}
+            onChange={(day) => onChange({ ...value, date: day })}
           />
         </label>
         <label>

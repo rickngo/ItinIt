@@ -1,5 +1,6 @@
 import { addDays, type Stay, type Trip } from "@/lib/model";
 import { latestCheckOut } from "./checkDates";
+import { DateInput } from "../ui/fields/DateInput";
 
 export function StayDates({
   trip,
@@ -18,25 +19,23 @@ export function StayDates({
     <div className="fields">
       <label>
         Check-in
-        <input
-          type="date"
+        <DateInput
           data-field="checkIn"
           min={trip.startDate}
           max={trip.endDate}
           value={stay.checkIn}
-          onChange={(event) => changeCheckIn(event.target.value)}
+          onChange={changeCheckIn}
         />
       </label>
       <label>
         Checkout
-        <input
-          type="date"
+        <DateInput
           data-field="checkOut"
           data-first={startAtCheckOut || undefined}
           min={stay.checkIn && addDays(stay.checkIn, 1)}
           max={latestCheckOut(trip)}
           value={stay.checkOut}
-          onChange={(event) => changeCheckOut(event.target.value)}
+          onChange={changeCheckOut}
         />
       </label>
     </div>

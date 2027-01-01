@@ -16,6 +16,7 @@ import { missingNights } from "./missingNights";
 import { PriceFields } from "./PriceFields";
 import { StayDates } from "./StayDates";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
+import { DateInput } from "../ui/fields/DateInput";
 
 type PlaceToStayWindowProps = StayWindowProps & { placeToStay: ActivityId };
 
@@ -171,13 +172,10 @@ export function CancellationWindow({
       />
       <label>
         Cancel by
-        <input
-          type="date"
+        <DateInput
           value={option.deadline ?? ""}
-          onChange={(event) =>
-            draft.change((now) =>
-              changePlaceToStay(now, placeToStay, { deadline: event.target.value || undefined }),
-            )
+          onChange={(day) =>
+            draft.change((now) => changePlaceToStay(now, placeToStay, { deadline: day || undefined }))
           }
         />
       </label>

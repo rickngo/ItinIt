@@ -88,7 +88,20 @@ const fewInputs = {
   },
 };
 
+const sharedDates = {
+  create: ({ report }) => ({
+    "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'] Literal[value='date']"(node) {
+      report({ node, message: "Use DateInput, which opens the calendar wherever it is pressed." });
+    },
+  }),
+};
+
 const rules = {
-  rules: { "few-hooks": fewHooks, "no-comments": noComments, "few-inputs": fewInputs },
+  rules: {
+    "few-hooks": fewHooks,
+    "no-comments": noComments,
+    "few-inputs": fewInputs,
+    "shared-dates": sharedDates,
+  },
 };
 export default rules;

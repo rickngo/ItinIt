@@ -105,6 +105,7 @@ export default defineConfig([
       // Outside: The plugin doesn't know aria-description, which every element supports since ARIA 1.3.
       "jsx-a11y/role-supports-aria-props": "off",
       "jsx-a11y/no-autofocus": "off",
+      "jsx-a11y/label-has-associated-control": ["error", { controlComponents: ["DateInput"] }],
       "jsx-a11y/no-static-element-interactions": [
         "error",
         { handlers: ["onClick", "onMouseDown", "onMouseUp"] },
@@ -194,6 +195,11 @@ export default defineConfig([
   {
     files: ["lib/cloud/functions.ts"],
     rules: { "itinit/no-comments": "off" },
+  },
+  {
+    files: ["app/**/*.tsx", "components/**/*.tsx"],
+    ignores: ["components/ui/fields/DateInput.tsx"],
+    rules: { "itinit/shared-dates": "error" },
   },
   {
     files: ["app/**", "components/**", "lib/**"],

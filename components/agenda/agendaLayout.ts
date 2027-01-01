@@ -50,7 +50,6 @@ export function duringResize(
 
 export type RegionLayout = {
   visits: Positioned<Span>[];
-  height: number;
   lanes: number;
 };
 export type SeparatePlansSpan = MinuteSpan & {
@@ -268,15 +267,35 @@ export function calendarSpans(item: TimedItem, days: CalendarDay[], cut = 0, fol
   });
 }
 
+export function visitsInside(parent: Span, spans: Span[]) {
+  return spans.filter(
+    (span) =>
+      parentOf(span.item) === parent.item.id &&
+      dayOfSpan(span) === dayOfSpan(parent) &&
+      span.start >= parent.start &&
+      span.start < parent.end,
+  );
+}
+
+function aroundVisits(parent: Span, spans: Span[]): Span {
+  const end = Math.max(parent.end, ...visitsInside(parent, spans).map((visit) => visit.end));
+  return end === parent.end ? parent : aroundVisits({ ...parent, end }, spans);
+}
+
+const withWholeParents = (spans: Span[]) =>
+  spans.map((span) => (holds(span.item) ? aroundVisits(span, spans) : span));
+
 export function daySpans(items: TimedItem[], days: CalendarDay[], cut = 0): Span[] {
-  if (cut <= 0) return items.flatMap((item) => calendarSpans(item, days));
+  if (cut <= 0) return withWholeParents(items.flatMap((item) => calendarSpans(item, days)));
   const shiftedParents = new Set<string>();
   for (const item of items) {
     if (!holds(item)) continue;
     const [first] = calendarSpans(item, days, cut);
     if (first && (first.shift ?? 0) >= 1440) shiftedParents.add(item.id);
   }
-  return items.flatMap((item) => calendarSpans(item, days, cut, shiftedParents.has(parentOf(item) ?? "")));
+  return withWholeParents(
+    items.flatMap((item) => calendarSpans(item, days, cut, shiftedParents.has(parentOf(item) ?? ""))),
+  );
 }
 
 export function endsLeg(span: Span) {
@@ -373,25 +392,17 @@ export function agendaScale(hourHeight: number, dayStart = 0, textScale = 1) {
     const regions = new Map<string, RegionLayout>();
     const nested = new Set<Span>();
     for (const region of dayItems.filter((span) => holds(span.item))) {
-      const children = dayItems.filter(
-        (other) =>
-          parentOf(other.item) === region.item.id && other.start >= region.start && other.start < region.end,
-      );
+      const children = visitsInside(region, dayItems);
       for (const visit of children) nested.add(visit);
       const visits = allocateLanes(children, (visit) => visit.end);
       regions.set(region.item.id, {
         visits,
-        height: (Math.max(0, ...visits.map((visit) => visit.end - region.start)) * hourHeight) / 60,
         lanes: Math.max(1, ...visits.map((visit) => visit.lanes)),
       });
     }
     const visible = allocateLanes(
       dayItems.filter((span) => !nested.has(span)),
-      (span) =>
-        Math.max(
-          occupiedEnd(span),
-          span.start + (((regions.get(span.item.id)?.height ?? 0) + 2) * 60) / hourHeight,
-        ),
+      occupiedEnd,
       (span) => regions.get(span.item.id)?.lanes ?? 1,
       windows,
     );

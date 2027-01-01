@@ -70,7 +70,7 @@ The three largest folders are grouped:
 | agenda/separatePlans | Separate plans on the calendar |
 | ui/hooks | Listening for keys and presses, measuring, loading, and what is kept on the device |
 | ui/windows | Dialogs, small windows, right-click menus, removals and hints |
-| ui/fields | Fields with suggestions, places, people and time zones |
+| ui/fields | Fields with suggestions, places, people, time zones and dates |
 | ui/lists | Headings, filters, sorting and menus of lists |
 | ui/marks | Icons, colors, booking badges, avatars and links |
 

@@ -32,6 +32,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 1.10 | A trip with a damaged plan can only be read until somebody removes that plan. Only the plans they saw are removed. | Page |
 | 1.11 | A trip that this browser or this version of the app is too old for is not called damaged. | Page |
 | 1.12 | The app and the database have the same rules. What one takes, the other can save and open. | Database |
+| 1.13 | Pressing anywhere in a date field opens the calendar, on desktop and phone. Every date field is the shared one. | Browser, lint |
 
 ## 2. Saving
 
@@ -241,6 +242,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 12.11 | Now uses the destination’s time and never scrolls the calendar while planning. | Page |
 | 12.12 | The day window follows its day and stays inside the screen. | Browser |
 | 12.13 | Every one of several quick clicks on Next day counts. | Browser |
+| 12.14 | A parent activity is as long as what it holds, so its edge can be dragged and free time starts below it. | Rule, browser |
 
 ## 13. Nothing jumps
 

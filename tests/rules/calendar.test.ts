@@ -366,3 +366,20 @@ test("plans extending past midnight set the same cutoff for every day, unless on
     Afterparty: [day, 1530, 1605],
   });
 });
+
+test("a parent activity reaches around a visit that ends after it, and free time starts below both", () => {
+  let trip = plan(lisbon("Lisbon"), "Museum", day, "09:00", { endTime: "10:00", holds: true });
+  const parentId = trip.visits[0]!.id;
+  trip = plan(trip, "Painting", day, "09:00", { endTime: "11:00", parentId });
+  trip = plan(trip, "Sketches", day, "10:30", { endTime: "12:00", parentId });
+  const placed = daySpans(agendaItems(trip).filter(isTimed), calendarDays(travelClock(trip), trip));
+  const { visible, regions } = scale.layoutDay(day, placed, []);
+  expect(visible.map((row) => [row.item.title, row.start, row.end])).toEqual([
+    ["Museum", minutes("09:00"), minutes("12:00")],
+  ]);
+  expect(regions.get(parentId)!.visits.map((visit) => visit.item.title)).toEqual(["Painting", "Sketches"]);
+  expect(dayGaps(visible, minutes("07:00"), 1440).map((gap) => [gap.start, gap.end])).toEqual([
+    [minutes("07:00"), minutes("09:00")],
+    [minutes("12:00"), 1440],
+  ]);
+});

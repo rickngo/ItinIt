@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { coverage } from "../lib/stays";
-import { addDays, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
+import { addDays, clockFields, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
 import { planSeparately, saveTransport } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { hourTop, line, open, read, test, tick } from "./app";
@@ -368,6 +368,51 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
     await expect.poll(() => shownLines(page)).toEqual([name]);
     if (up < 30) await expect(page.locator(".ag-resize:hover")).toHaveAccessibleName(name);
   }
+});
+
+test("a parent activity made longer by a visit inside can still be resized, and never ends before that visit", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  const hours = makeRange("2027-04-05", "15:00", "17:00", sampleTrip.timeZone);
+  await open(page, {
+    ...sampleTrip,
+    separatePlans: [],
+    visits: sampleTrip.visits.map(({ pathId: _, ...v }) =>
+      v.id === exploreGion.id || v.parentId === exploreGion.id ? { ...v, time: hours } : v,
+    ),
+  });
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
+  const visit = page.locator(".ag-region-visit").filter({ hasText: "Walk through Gion" });
+  await visit.scrollIntoViewIfNeeded();
+  const hour = (await hourTop(page, "5 PM")) - (await hourTop(page, "4 PM"));
+  const pull = async (up: number, hours: number) => {
+    const { x, y, width, height } = (await parent.boundingBox())!;
+    const [middle, bottom] = [x + width / 2, y + height];
+    await page.mouse.move(middle, bottom + 30);
+    await page.mouse.move(middle, bottom - up, { steps: 6 });
+    await page.mouse.down();
+    await page.mouse.move(middle, bottom - up + hours * hour, { steps: 6 });
+    await page.mouse.up();
+    await saved(page);
+  };
+  const inside = sampleTrip.visits.find((v) => v.parentId === exploreGion.id)!.id;
+  const ends = async () => {
+    const { visits } = await read(page);
+    return [exploreGion.id, inside].map((id) => clockFields(visits.find((v) => v.id === id)!.time).endTime);
+  };
+  await pull(12, 1);
+  await expect(visit).toContainText("3:00–6:00 PM");
+  const { y, height } = (await parent.boundingBox())!;
+  const free = page
+    .locator(".ag-gap")
+    .filter({ has: page.getByRole("button", { name: /^Choose activity on .* at 6:00 PM/ }) })
+    .first();
+  expect((await free.boundingBox())!.y).toBeGreaterThanOrEqual(y + height - 1);
+  await pull(3, 1);
+  await expect.poll(ends).toEqual(["19:00", "18:00"]);
+  await pull(3, -3);
+  await expect.poll(ends).toEqual(["18:00", "18:00"]);
 });
 
 for (const name of ["Add transport", "Plan separately"])

@@ -69,7 +69,7 @@ export function ParentCard({
   const expanded = openRegion === item.id;
   const stopsId = `ag-region-${item.id}`;
   const press = pressParent(agenda, item);
-  const style = placement({ ...span, start, end }, dayStart, layout.height, 4, 0);
+  const style = placement({ ...span, start, end }, dayStart, 0, 4, 0);
   const space = spaceAbove(agenda, layout, item.id, start);
   const peek = usePeek({ expanded, dragging: !!dropTarget, space });
   const visits = layout.visits.map((visit) => (
