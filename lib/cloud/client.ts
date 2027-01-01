@@ -1,7 +1,7 @@
 import { createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { noteProblem } from "../problems";
-import { call } from "./call";
+import { call, type FunctionName, type Takes } from "./call";
 import { cloudConfigured, supabaseKey, supabaseUrl } from "./config";
 import { limitedFetch } from "./limitedFetch";
 import { ConnectionError, databaseMessage, SignInError, TripAccessError } from "./errors";
@@ -42,16 +42,17 @@ export async function signedInCall<T extends { status: number }>(ask: () => Prom
   return again;
 }
 
-export const askDatabase = (name: string, args?: Record<string, unknown>) =>
-  signedInCall(() => call(browserClient(), name, args));
+export const askDatabase = <Name extends FunctionName>(name: Name, ...args: Takes<Name>) =>
+  signedInCall(() => call(browserClient(), name, ...args));
 
-export async function rpc<Answer extends z.ZodType>(
-  name: string,
+export async function rpc<Name extends FunctionName, Answer extends z.ZodType>(
+  name: Name,
   answer: Answer,
-  args?: Record<string, unknown>,
+  ...args: Takes<Name>
 ): Promise<z.output<Answer>> {
-  const { data, error, status } = await askDatabase(name, args);
-  if (error) throw error.code === "42501" && args?.p_id ? new TripAccessError() : failure(error, status);
+  const { data, error, status } = await askDatabase(name, ...args);
+  const aboutTrip = !!args[0] && "p_id" in args[0];
+  if (error) throw error.code === "42501" && aboutTrip ? new TripAccessError() : failure(error, status);
   const read = answer.safeParse(data);
   if (!read.success) throw new Error("The answer from the server could not be read.", { cause: read.error });
   return read.data;

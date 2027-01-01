@@ -9,7 +9,9 @@ import type { AccountSettings } from "../lib/accountSettings";
 import type { ActivityInterest, CloudTrip, InvitedTrip, Photos } from "../lib/cloud";
 import { type AccountName, type Trip } from "../lib/model";
 import type { z } from "zod";
+import type { DatabaseFunctions } from "../lib/cloud/functions";
 import type { changedTrip } from "../lib/cloud/trips";
+import { databaseStatus } from "./databaseStatus";
 
 // Vitest and Playwright each have their own, so both can run at once.
 const port = Number(process.env.FIXTURE_PORT ?? 3165);
@@ -37,7 +39,7 @@ export async function rpc<M extends Method>(n: number, method: M, ...args: unkno
     headers: n ? { Authorization: "Bearer fictional-" + n } : {},
     body: JSON.stringify(named(method, args)),
   });
-  const result = await response.json();
+  const result = response.status === 204 ? undefined : await response.json();
   if (!response.ok) throw Error(result.message);
   return result;
 }
@@ -101,7 +103,11 @@ type Answers = {
 };
 type Method = keyof Answers;
 
-const methods: Record<Method, string[]> = {
+type Parameter<Name extends keyof DatabaseFunctions> =
+  Extract<keyof DatabaseFunctions[Name], string> extends `p_${infer Short}` ? Short : never;
+const methods: {
+  [M in Method]: `itinit_${M}` extends keyof DatabaseFunctions ? Parameter<`itinit_${M}`>[] : string[];
+} = {
   load_trips: ["known", "open", "only"],
   load_trip: ["id"],
   account_name: [],
@@ -231,6 +237,15 @@ export async function database(before?: string) {
         "select proname as name, has_function_privilege('anon',oid,'execute') as anonymous from pg_proc where pronamespace='public'::regnamespace",
       )
     ).rows;
+  const parameters = async () =>
+    (
+      await db.query<{ name: string; parameter: string; type: string; optional: boolean }>(
+        `select proname as name, proargnames[n] as parameter, format_type(proargtypes[n-1],null) as type,
+            n>pronargs-pronargdefaults as optional
+          from pg_proc left join lateral generate_series(1,pronargs) n on true
+          where pronamespace='public'::regnamespace order by proname,n`,
+      )
+    ).rows;
   const openTables = async () =>
     (
       await db.query<{ name: string }>(
@@ -322,16 +337,21 @@ export async function database(before?: string) {
         return void (await deliver());
       }
       const method = req.url?.split("?")[0].replace(/^\/rest\/v1\/rpc\/itinit_/, "") as Method;
-      if (!Object.hasOwn(methods, method)) throw Error("Unexpected fixture request " + req.url);
+      if (!Object.hasOwn(methods, method))
+        throw Object.assign(Error("Unexpected fixture request " + req.url), { code: "PGRST202" });
       const args = JSON.parse(body || "{}");
-      const unknown = Object.keys(args).filter((name) => !methods[method].includes(name.replace("p_", "")));
-      if (unknown.length) throw Error(method + " doesn’t take " + unknown.join(", "));
+      const takes: string[] = methods[method];
+      const unknown = Object.keys(args).filter((name) => !takes.includes(name.replace("p_", "")));
+      if (unknown.length)
+        throw Object.assign(Error(method + " doesn’t take " + unknown.join(", ")), { code: "PGRST202" });
       const result = await ask(true, n, method, args);
-      res.end(JSON.stringify(result ?? null));
+      if (result === "") res.writeHead(204).end();
+      else res.end(JSON.stringify(result ?? null));
       await deliver();
     } catch (e) {
-      res.statusCode = 400;
-      res.end(JSON.stringify({ message: (e as Error).message, code: (e as { code: string }).code }));
+      const { message, code } = e as Error & { code?: string };
+      res.statusCode = databaseStatus(code, !!user(req.headers.authorization));
+      res.end(JSON.stringify({ message, code }));
     }
   });
   new WebSocketServer({ server }).on("connection", (socket) => {
@@ -358,6 +378,7 @@ export async function database(before?: string) {
     canListen,
     functions,
     openTables,
+    parameters,
     functionTexts,
     rulesAndTriggers,
     linksWithoutIndex,
