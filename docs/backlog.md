@@ -13,7 +13,7 @@ Only what is still open. Take an item out when it is built.
 
 - Show who is editing an activity, without locking it.
 - Give a trip a cost total.
-- Add [the map](decisions.md#map). Still to try: every day on screen at once, each with its own color, or one or two days with a switch between them, and **Map** as a third choice beside List and Cards on the Activities page.
+- Add [the map](decisions.md#map).
 - Add an overview of the whole trip with dates, places, stays and major connections, from which travelers can jump to any day.
 - Make **Add transport**, **Plan separately** and **Select** easier to recognize without adding much text. **Add transport** has the same icon as the Transport tab.
 - Bring back a **Now** button in the agenda toolbar. It was removed for now.
