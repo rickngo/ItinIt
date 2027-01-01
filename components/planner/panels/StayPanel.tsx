@@ -20,20 +20,20 @@ import { sure } from "@/lib/sure";
 export function StayPanel({
   view,
   panels,
-  saves,
+  saving,
   changes,
   notices,
   library,
   status,
   target,
   item,
-}: Pick<Planner, "view" | "panels" | "saves" | "changes" | "notices" | "library" | "status"> & {
+}: Pick<Planner, "view" | "panels" | "saving" | "changes" | "notices" | "library" | "status"> & {
   target: StayTarget;
   item: StayItem;
 }) {
   const { colors, travelerId, trip } = view;
   const { comparison } = panels;
-  const { busy } = saves;
+  const { busy } = saving;
   const { changeStay } = changes;
   const { report } = notices;
   const { edits } = library;
@@ -80,7 +80,7 @@ export function StayPanel({
   return (
     <ItemPanel
       panels={panels}
-      saves={saves}
+      saving={saving}
       status={status}
       id={id}
       label={name}
@@ -113,7 +113,7 @@ export function StayPanel({
           {removing && (
             <RemoveStay
               view={view}
-              saves={saves}
+              saving={saving}
               changes={changes}
               library={library}
               item={item}

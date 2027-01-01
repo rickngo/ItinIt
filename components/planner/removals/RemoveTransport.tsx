@@ -9,13 +9,13 @@ import type { Planner } from "../usePlanner";
 
 export function RemoveTransport({
   view: { planningFor, travelerId, trip },
-  saves: { busy },
+  saving: { busy },
   transport,
   name = transportName(savedLegs(trip, transport, travelerId)),
   left = [],
   close,
   remove,
-}: Pick<Planner, "view" | "saves"> & {
+}: Pick<Planner, "view" | "saving"> & {
   transport: Transport;
   name?: string;
   /** The legs that stay, when only one is removed. */

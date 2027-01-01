@@ -14,7 +14,8 @@ export function TripMessages({
   panels,
   openers,
   dialogs,
-  saves,
+  saves: { persist },
+  saving: { busy, online },
   travelers,
   notices,
   library,
@@ -30,6 +31,7 @@ export function TripMessages({
   | "openers"
   | "dialogs"
   | "saves"
+  | "saving"
   | "travelers"
   | "notices"
   | "library"
@@ -41,7 +43,6 @@ export function TripMessages({
   const { placed, selected } = panels;
   const { show } = openers;
   const { overlay } = dialogs;
-  const { busy, online, persist } = saves;
   const { changeTraveler, choiceDeferred } = travelers;
   const { dismiss, error, result, setNotice, undoable } = notices;
   const { edits } = library;

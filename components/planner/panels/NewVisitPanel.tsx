@@ -20,12 +20,12 @@ export function NewVisitPanel({
   view,
   panels,
   openers,
-  saves,
+  saving,
   changes,
   library,
   interest,
   editor,
-}: Pick<Planner, "view" | "panels" | "openers" | "saves" | "changes" | "library" | "interest"> & {
+}: Pick<Planner, "view" | "panels" | "openers" | "saving" | "changes" | "library" | "interest"> & {
   editor: VisitEditor;
 }) {
   const { colors, travelerId, trip } = view;
@@ -41,7 +41,7 @@ export function NewVisitPanel({
   const window = useOpenWindow<VisitWindowName>(editor.open, () => setPlacing(false));
   const visit = useNewVisit(trip, draft, revise);
   const settled = visit.settle(draft);
-  const form = useDraftSave({ panels, saves }, editor, "visit", window.name);
+  const form = useDraftSave({ panels, saving }, editor, "visit", window.name);
   const { busy } = form;
   const [opened, openOption] = useState<string>();
   const option = draft.options?.find((o) => o.id === opened);

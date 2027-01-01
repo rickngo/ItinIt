@@ -8,7 +8,7 @@ import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
 export function useDraftSave(
-  { panels, panels: { panelFocus }, saves: { busy: planning } }: Pick<Planner, "panels" | "saves">,
+  { panels, panels: { panelFocus }, saving: { busy: planning } }: Pick<Planner, "panels" | "saving">,
   editor: VisitEditor,
   noun: string,
   openWindow?: string,

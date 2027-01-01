@@ -11,11 +11,11 @@ import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";
 export function NewSavedPanel({
   view,
   panels,
-  saves,
+  saving,
   changes,
   library,
   editor,
-}: Pick<Planner, "view" | "panels" | "saves" | "changes" | "library"> & { editor: VisitEditor }) {
+}: Pick<Planner, "view" | "panels" | "saving" | "changes" | "library"> & { editor: VisitEditor }) {
   const { colors } = view;
   const { saveItem } = changes;
   const { added } = library;
@@ -23,7 +23,7 @@ export function NewSavedPanel({
   const placeToStay = draft.category === "stay";
   const noun = placeToStay ? "place to stay" : "activity";
   const window = useOpenWindow<ActivityWindow | "notes" | "times" | "price" | "cancellation">();
-  const form = useDraftSave({ panels, saves }, editor, noun, window.name);
+  const form = useDraftSave({ panels, saving }, editor, noun, window.name);
   const { busy } = form;
   const details = draftDetails(base, draft, (change) => panels.revise(editor, change));
   const title = draft.title.trim();

@@ -6,17 +6,17 @@ import type { Planner } from "../usePlanner";
 
 export function useRemoving({
   view,
-  saves,
+  saving,
   changes,
   library,
-}: Pick<Planner, "view" | "saves" | "changes" | "library">) {
+}: Pick<Planner, "view" | "saving" | "changes" | "library">) {
   const [removing, remove] = useState<string>();
   return {
     remove,
     question: removing && (
       <RemoveItem
         view={view}
-        saves={saves}
+        saving={saving}
         changes={changes}
         library={library}
         id={removing}

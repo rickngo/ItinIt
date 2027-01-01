@@ -14,20 +14,20 @@ export function SavedPanel({
   page,
   panels,
   openers,
-  saves,
+  saving,
   library,
   interest,
   status,
   activity,
   target,
-}: Pick<Planner, "view" | "page" | "panels" | "openers" | "saves" | "library" | "interest" | "status"> & {
+}: Pick<Planner, "view" | "page" | "panels" | "openers" | "saving" | "library" | "interest" | "status"> & {
   activity: SavedActivity;
   target: DetailsTarget;
 }) {
   const { colors, items, trip } = view;
   const { showOnAgenda } = page;
   const { edit } = openers;
-  const { busy } = saves;
+  const { busy } = saving;
   const { actions } = library;
   const { renderInterest } = interest;
   const [removing, setRemoving] = useState(false);
@@ -55,7 +55,7 @@ export function SavedPanel({
       {removing && (
         <RemoveSaved
           view={view}
-          saves={saves}
+          saving={saving}
           library={library}
           activity={activity}
           close={() => setRemoving(false)}

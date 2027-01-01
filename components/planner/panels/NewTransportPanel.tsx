@@ -17,10 +17,10 @@ import { firstOf } from "@/lib/sure";
 export function NewTransportPanel({
   view,
   panels,
-  saves,
+  saving,
   changes,
   editor,
-}: Pick<Planner, "view" | "panels" | "saves" | "changes"> & { editor: VisitEditor }) {
+}: Pick<Planner, "view" | "panels" | "saving" | "changes"> & { editor: VisitEditor }) {
   const { colors } = view;
   const { keepMode, saveNewTransport } = changes;
   const { base, travelerId: person } = editor;
@@ -30,7 +30,7 @@ export function NewTransportPanel({
     () => editor.transport?.open && inspectLegs(base, legs, person).find((c) => c.error),
   );
   const window = useOpenWindow<TransportWindowName>(editor.transport?.open, () => setWrong(undefined));
-  const form = useDraftSave({ panels, saves }, editor, "transport", window.name);
+  const form = useDraftSave({ panels, saving }, editor, "transport", window.name);
   const { busy } = form;
   const one = legs.length > 1 ? legs.find((l) => l.id === legId) : firstOf(legs);
   const name = one ? routeName(one) || "New transport" : transportName(legs);

@@ -22,11 +22,11 @@ import { sure } from "@/lib/sure";
 export function NewStayPanel({
   view,
   panels,
-  saves,
+  saving,
   changes,
   library,
   editor,
-}: Pick<Planner, "view" | "panels" | "saves" | "changes" | "library"> & { editor: VisitEditor }) {
+}: Pick<Planner, "view" | "panels" | "saving" | "changes" | "library"> & { editor: VisitEditor }) {
   const { colors, labels } = view;
   const { comparison } = panels;
   const { saveNewStay, saveNights } = changes;
@@ -36,7 +36,7 @@ export function NewStayPanel({
   const [fromSaved] = useState(!!initial.activityId);
   const [placeToStay, openPlaceToStay] = useState<string>();
   const window = useOpenWindow<StayWindowName>(editor.stay?.open);
-  const form = useDraftSave({ panels, saves }, editor, "stay", window.name);
+  const form = useDraftSave({ panels, saving }, editor, "stay", window.name);
   const draft = useNewStay(editor, () => {
     form.clearError();
     panels.touch(editor);

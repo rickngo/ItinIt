@@ -19,19 +19,19 @@ export function TransportPanel({
   view,
   page,
   panels,
-  saves,
+  saving,
   changes,
   notices,
   status,
   target,
   transport,
-}: Pick<Planner, "view" | "page" | "panels" | "saves" | "changes" | "notices" | "status"> & {
+}: Pick<Planner, "view" | "page" | "panels" | "saving" | "changes" | "notices" | "status"> & {
   target: TransportTarget;
   transport: Transport;
 }) {
   const { colors, planningFor } = view;
   const { panelFocus } = panels;
-  const { busy } = saves;
+  const { busy } = saving;
   const { changeTransport, keepMode } = changes;
   const { travelerId, trip } = view;
   const { tab } = page;
@@ -63,7 +63,7 @@ export function TransportPanel({
   return (
     <ItemPanel
       panels={panels}
-      saves={saves}
+      saving={saving}
       status={status}
       id={id}
       label={name}
@@ -82,7 +82,7 @@ export function TransportPanel({
           {removing && (
             <RemoveTransport
               view={view}
-              saves={saves}
+              saving={saving}
               transport={transport}
               name={name}
               left={left}

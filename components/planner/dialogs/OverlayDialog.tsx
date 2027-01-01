@@ -27,17 +27,22 @@ export function OverlayDialog({
   panels,
   dialogs,
   saves,
+  saving,
   travelers,
   notices,
   overlay,
-}: Pick<Planner, "app" | "view" | "page" | "panels" | "dialogs" | "saves" | "travelers" | "notices"> & {
+}: Pick<
+  Planner,
+  "app" | "view" | "page" | "panels" | "dialogs" | "saves" | "saving" | "travelers" | "notices"
+> & {
   overlay: Overlay;
 }) {
   const { account, appearance, store } = app;
   const { cloudTrip, colors, trip } = view;
   const { setActive } = page;
   const { editColors, open } = dialogs;
-  const { busy, persist } = saves;
+  const { persist } = saves;
+  const { busy } = saving;
   const { setResult } = notices;
   const close = () => {
     if (!busy) open(null);
@@ -59,13 +64,20 @@ export function OverlayDialog({
     case "trip-settings":
       return (
         <Dialog title="Edit trip" onClose={close}>
-          <TripSettings view={view} page={page} dialogs={dialogs} saves={saves} base={overlay.base} />
+          <TripSettings
+            view={view}
+            page={page}
+            dialogs={dialogs}
+            saves={saves}
+            saving={saving}
+            base={overlay.base}
+          />
         </Dialog>
       );
     case "trips":
       return (
         <Dialog title="My trips" onClose={close}>
-          <TripChoices app={app} view={view} page={page} dialogs={dialogs} saves={saves} />
+          <TripChoices app={app} view={view} page={page} dialogs={dialogs} saving={saving} />
         </Dialog>
       );
     case "share":
@@ -129,6 +141,7 @@ export function OverlayDialog({
           panels={panels}
           dialogs={dialogs}
           saves={saves}
+          saving={saving}
           notices={notices}
           overlay={overlay}
         />
@@ -140,6 +153,7 @@ export function OverlayDialog({
           view={view}
           dialogs={dialogs}
           saves={saves}
+          saving={saving}
           travelers={travelers}
           notices={notices}
           overlay={overlay}
@@ -155,16 +169,18 @@ function TravelerList({
   view,
   dialogs,
   saves,
+  saving,
   travelers,
   notices,
   overlay,
-}: Pick<Planner, "app" | "view" | "dialogs" | "saves" | "travelers" | "notices"> & {
+}: Pick<Planner, "app" | "view" | "dialogs" | "saves" | "saving" | "travelers" | "notices"> & {
   overlay: OverlayOf<"travelers">;
 }) {
   const { account, store } = app;
   const { cloudTrip, historyKey, trip } = view;
   const { open } = dialogs;
-  const { commitEdit, pending } = saves;
+  const { commitEdit } = saves;
+  const { pending } = saving;
   const { changeTraveler, goWith } = travelers;
   const { setResult } = notices;
   return (
@@ -195,15 +211,17 @@ function SeparatePlans({
   panels,
   dialogs,
   saves,
+  saving,
   notices,
   overlay,
-}: Pick<Planner, "view" | "page" | "panels" | "dialogs" | "saves" | "notices"> & {
+}: Pick<Planner, "view" | "page" | "panels" | "dialogs" | "saves" | "saving" | "notices"> & {
   overlay: OverlayOf<"separatePlans">;
 }) {
   const { identity, planningFor, viewer } = view;
   const { jump, setTab, workingDay } = page;
   const { open } = dialogs;
-  const { busy, commitEdit, repeated } = saves;
+  const { commitEdit, repeated } = saves;
+  const { busy } = saving;
   const { setResult } = notices;
   return (
     <SeparatePlansEditor
@@ -282,12 +300,14 @@ function TripSettings({
   page,
   dialogs,
   saves,
+  saving,
   base,
-}: Pick<Planner, "view" | "page" | "dialogs" | "saves"> & { base: Trip }) {
+}: Pick<Planner, "view" | "page" | "dialogs" | "saves" | "saving"> & { base: Trip }) {
   const { cloudTrip } = view;
   const { jump, workingDay } = page;
   const { open } = dialogs;
-  const { busy, settle } = saves;
+  const { settle } = saves;
+  const { busy } = saving;
   return (
     <EditTrip
       initial={base}
@@ -343,13 +363,13 @@ function TripChoices({
   view,
   page,
   dialogs,
-  saves,
-}: Pick<Planner, "app" | "view" | "page" | "dialogs" | "saves">) {
+  saving,
+}: Pick<Planner, "app" | "view" | "page" | "dialogs" | "saving">) {
   const { cloud, store } = app;
   const { trip } = view;
   const { visitTrip } = page;
   const { open, showClosed } = dialogs;
-  const { busy } = saves;
+  const { busy } = saving;
   const opening = useTask();
   const [chosen, choose] = useState<string>();
   const left = useClosed();

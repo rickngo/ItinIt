@@ -7,11 +7,11 @@ import type { Planner } from "../usePlanner";
 
 export function RemoveSaved({
   view: { items, trip },
-  saves: { busy },
+  saving: { busy },
   library: { actions },
   activity: { id, kind, name },
   close,
-}: Pick<Planner, "view" | "saves" | "library"> & { activity: SavedActivity; close: () => void }) {
+}: Pick<Planner, "view" | "saving" | "library"> & { activity: SavedActivity; close: () => void }) {
   const inUse =
     kind === "stay"
       ? trip.stays.some((stay) => stay.options.some((option) => option.activityId === id)) && "stays"

@@ -30,16 +30,16 @@ export function PlanningSidebar({
   page,
   panels,
   openers,
-  saves,
+  saving,
   changes,
   library,
   interest,
-}: Pick<Planner, "view" | "page" | "panels" | "openers" | "saves" | "changes" | "library" | "interest">) {
+}: Pick<Planner, "view" | "page" | "panels" | "openers" | "saving" | "changes" | "library" | "interest">) {
   const { colors, items, travelerId, trip } = view;
   const { workingDay, workspace } = page;
   const { section } = workspace;
   const typePicker = <TypePicker workspace={workspace} />;
-  const shared = { trip, colors, typePicker, disabled: saves.busy };
+  const shared = { trip, colors, typePicker, disabled: saving.busy };
   if (section === "transport")
     return (
       <TransportSidebar

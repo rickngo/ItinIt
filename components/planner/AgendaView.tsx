@@ -22,22 +22,22 @@ export function AgendaView({
   group,
   panels,
   openers,
-  saves,
+  saving,
   changes,
   library,
   interest,
 }: Pick<
   Planner,
-  "view" | "page" | "agenda" | "group" | "panels" | "openers" | "saves" | "changes" | "library" | "interest"
+  "view" | "page" | "agenda" | "group" | "panels" | "openers" | "saving" | "changes" | "library" | "interest"
 >) {
   const { colors, identity, items, travelerId, trip } = view;
   const { compact, jump, overview, reveal, review, tab, workingDay, workspace } = page;
   const { panel, placed, sideOpen } = panels;
   const { addOptions, addStay, edit, addTransport, openTransport, planSeparately, show } = openers;
-  const { busy, ownEdit } = saves;
+  const { busy, ownEdit } = saving;
   const { addQuick, keepQuick, move, resize, resizePlans, movePlans } = changes;
   const { edits } = library;
-  const { remove, question } = useRemoving({ view, saves, changes, library });
+  const { remove, question } = useRemoving({ view, saving, changes, library });
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
       {compact ? (
@@ -118,13 +118,13 @@ export function AgendaView({
           >
             {tab === "agenda" && workspace.open && (
               <Part key={trip.id + workspace.section} name="This list">
-                <ListMenu {...{ view, page, group, openers, saves, changes, library }}>
+                <ListMenu {...{ view, page, group, openers, saving, changes, library }}>
                   <PlanningSidebar
                     view={view}
                     page={page}
                     panels={panels}
                     openers={openers}
-                    saves={saves}
+                    saving={saving}
                     changes={changes}
                     library={library}
                     interest={interest}

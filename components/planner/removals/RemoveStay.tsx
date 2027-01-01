@@ -9,13 +9,13 @@ import { sure } from "@/lib/sure";
 
 export function RemoveStay({
   view: { trip },
-  saves: { busy },
+  saving: { busy },
   changes: { removeVisit },
   library: { edits },
   item,
   about,
   close,
-}: Pick<Planner, "view" | "saves" | "changes" | "library"> & {
+}: Pick<Planner, "view" | "saving" | "changes" | "library"> & {
   item: StayItem;
   /** The place to stay that is looked at, when several are compared. */
   about?: string;

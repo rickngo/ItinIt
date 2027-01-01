@@ -22,7 +22,7 @@ function targetOf(pressed: Element): Target | undefined {
   return activity ? { kind: "saved", id: activity } : undefined;
 }
 
-type Props = Pick<Planner, "view" | "page" | "group" | "openers" | "saves" | "changes" | "library">;
+type Props = Pick<Planner, "view" | "page" | "group" | "openers" | "saving" | "changes" | "library">;
 
 function rowsOf(
   { view, page, group, openers, library }: Props,
@@ -64,9 +64,9 @@ function rowsOf(
 
 /** Opens the right-click menu on whatever row of the lists inside it was pressed. */
 export function ListMenu({ children, ...props }: Props & { children: ReactNode }) {
-  const { view, group, saves, changes, library } = props;
+  const { view, group, saving, changes, library } = props;
   const { anchor, close, open, shown } = useContextMenu<Target>();
-  const { remove, question } = useRemoving({ view, saves, changes, library });
+  const { remove, question } = useRemoving({ view, saving, changes, library });
   useListener("window", ["scroll", "resize"], close, { active: !!shown, capture: true });
   const choose: Choose = (act) => () => {
     close();
@@ -78,7 +78,7 @@ export function ListMenu({ children, ...props }: Props & { children: ReactNode }
       className="list-menu"
       onContextMenu={(event) => {
         const target = targetOf(event.target as Element);
-        if (target && !saves.busy && !group.active) open(event, target);
+        if (target && !saving.busy && !group.active) open(event, target);
       }}
     >
       {children}

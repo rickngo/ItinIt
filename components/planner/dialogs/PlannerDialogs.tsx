@@ -14,11 +14,22 @@ export function PlannerDialogs({
   ...shared
 }: Pick<
   Planner,
-  "app" | "view" | "page" | "group" | "panels" | "dialogs" | "saves" | "travelers" | "notices" | "palette"
+  | "app"
+  | "view"
+  | "page"
+  | "group"
+  | "panels"
+  | "dialogs"
+  | "saves"
+  | "saving"
+  | "travelers"
+  | "notices"
+  | "palette"
 >) {
-  const { dialogs, notices, saves } = shared;
+  const { dialogs, notices, saves, saving } = shared;
   const { editColors, editingColors, overlay } = dialogs;
-  const { answer, asking, busy, clash, persist, skipParentWarning } = saves;
+  const { answer, persist, skipParentWarning } = saves;
+  const { asking, busy, clash } = saving;
   const { setNotice, setResult } = notices;
   const { baseColors, personalColors, saveColors } = palette;
   return (

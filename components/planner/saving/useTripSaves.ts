@@ -53,7 +53,7 @@ export function useTripSaves({
   trip,
   cloudTrip,
   store,
-  saves,
+  queue,
   history,
   panels,
   overlay,
@@ -64,7 +64,7 @@ export function useTripSaves({
   trip: Trip;
   cloudTrip: CloudTrip;
   store: TripsStore;
-  saves: ReturnType<typeof useSaveQueue>;
+  queue: ReturnType<typeof useSaveQueue>;
   history: ReturnType<typeof usePersonalHistory>;
   panels: ReturnType<typeof useVisitPanels>;
   overlay: Overlay | null;
@@ -85,7 +85,7 @@ export function useTripSaves({
     const { traveler, editor, remember, reviewed } = options;
     const background = !!(options.background || editor);
     const edit = { base, next };
-    const plan = background ? foreseen(edit, saves.current(cloudTrip.trip), reviewed) : undefined;
+    const plan = background ? foreseen(edit, queue.current(cloudTrip.trip), reviewed) : undefined;
     const write = (plan?: Trip) =>
       sendEdit({
         edit,
@@ -101,7 +101,7 @@ export function useTripSaves({
     let forget = () => {};
     const replan =
       create || traveler || remember ? undefined : (shown: Trip) => foreseen(edit, shown, reviewed);
-    const saving = saves.run({ id: trip.id, plan, background, replan, write });
+    const saving = queue.run({ id: trip.id, plan, background, replan, write });
     setFailedEdit(null);
     starting();
     const shown = (trip: Trip) => {
@@ -120,7 +120,7 @@ export function useTripSaves({
     } catch (e) {
       forget();
       if (!(e instanceof EarlierEditError)) {
-        if (plan) setOwnEdit({ trip: saves.current(trip), kind: "returned" });
+        if (plan) setOwnEdit({ trip: queue.current(trip), kind: "returned" });
         if (!create && !traveler) failed.current.set(editName(edit), edit);
       }
       if (editor) panels.bringBack(editor);
@@ -168,16 +168,8 @@ export function useTripSaves({
     store.keepSettings(await saveAccountSettings({ skipParentWarning: true }));
 
   return {
-    persist,
-    repeated,
-    settle,
-    commitEdit,
-    asking,
-    answer,
-    skipParentWarning,
-    clash,
-    failedEdit,
-    ownEdit,
+    saves: { persist, repeated, settle, commitEdit, answer, skipParentWarning },
+    state: { asking, clash, failedEdit, ownEdit },
   };
 }
-export type TripSaves = ReturnType<typeof useTripSaves>;
+export type TripSaves = ReturnType<typeof useTripSaves>["saves"];

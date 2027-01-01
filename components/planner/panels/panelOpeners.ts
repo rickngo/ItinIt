@@ -122,6 +122,11 @@ export function panelOpeners({
     const clicked = day ? { day, itemDate: item.date } : undefined;
     panels.switchTo({ kind: item.kind === "stay" ? "stay" : "placed", id, clicked });
   };
+  const reopen = (id: string) => {
+    const transport = trip.transport.find((j) => j.id === id);
+    if (transport) openTransport(transport);
+    else edit(id);
+  };
   const planSeparately = (id: string, mode: PlanMode = "new") => {
     const time = trip.visits.find((visit) => visit.id === id)?.time;
     const period = time && trip.separatePlans.find((plans) => timeOverlaps(plans.time, time));
@@ -145,6 +150,7 @@ export function panelOpeners({
     openTransport,
     addTransport,
     edit,
+    reopen,
     planSeparately,
     addOptions,
     adjust,

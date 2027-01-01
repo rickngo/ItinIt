@@ -21,7 +21,7 @@ export function PlacedPanel({
   view,
   panels,
   openers,
-  saves,
+  saving,
   changes,
   notices,
   library,
@@ -31,14 +31,14 @@ export function PlacedPanel({
   placed,
 }: Pick<
   Planner,
-  "view" | "panels" | "openers" | "saves" | "changes" | "notices" | "library" | "interest" | "status"
+  "view" | "panels" | "openers" | "saving" | "changes" | "notices" | "library" | "interest" | "status"
 > & {
   target: PlacedTarget;
   placed: PlacedActivity;
 }) {
   const { colors, identity, travelerId, trip } = view;
   const { edit, planSeparately } = openers;
-  const { busy } = saves;
+  const { busy } = saving;
   const { changeVisit, keepQuick } = changes;
   const { report } = notices;
   const { edits } = library;
@@ -74,7 +74,7 @@ export function PlacedPanel({
   return (
     <ItemPanel
       panels={panels}
-      saves={saves}
+      saving={saving}
       status={status}
       id={id}
       label={title}
@@ -113,7 +113,7 @@ export function PlacedPanel({
           {removing && (
             <RemoveVisit
               view={view}
-              saves={saves}
+              saving={saving}
               changes={changes}
               placed={placed}
               close={() => setRemoving(false)}
