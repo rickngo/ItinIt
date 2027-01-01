@@ -7,18 +7,17 @@ test.use({ serviceWorkers: "allow" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const copy = (page: Page) => page.getByText(/Read-only copy from/);
 
+const shell = (page: Page) =>
+  page.evaluate(async () => {
+    const names = (await caches.keys()).filter((name) => name.startsWith("itinit-"));
+    const lists = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
+    return { names, files: lists.flat().map(({ url }) => new URL(url).pathname) };
+  });
+
 async function ready(page: Page) {
   await open(page);
   await button(page, "Stays").click();
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const cache = await caches.open("itinit-shell-1");
-        return !!(await cache.match("/")) && (await cache.keys()).length > 3;
-      }),
-    )
-    .toBe(true);
-  await page.waitForTimeout(500);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 }
 
 test("the last trip opens without a connection, and none of it is in the page cache", async ({
@@ -26,13 +25,11 @@ test("the last trip opens without a connection, and none of it is in the page ca
   context,
 }) => {
   await ready(page);
-  const kept = await page.evaluate(async () => {
-    const cache = await caches.open("itinit-shell-1");
-    const texts = await Promise.all((await cache.matchAll()).map((r) => r.text()));
-    return texts.join("");
-  });
-  expect(kept).not.toContain(session(account(page)).user.email);
-  expect(kept).not.toContain("Bamboo grove walk");
+  const { files } = await shell(page);
+  expect(files.filter((file) => file !== "/" && !file.startsWith("/_next/static/"))).toEqual([]);
+  const kept = await page.evaluate(async () => (await caches.match("/"))!.text());
+  expect(kept.includes(session(account(page)).user.email)).toBe(false);
+  expect(kept.includes("Bamboo grove walk")).toBe(false);
 
   await context.setOffline(true);
   await expect(page.locator(".save-state")).toHaveText("Offline");
@@ -59,20 +56,35 @@ test("signing out leaves nothing to read, with or without a connection", async (
   await expect(page.getByText(/Kyoto/)).toHaveCount(0);
 });
 
-test("a new release removes the files of the one before", async ({ page }) => {
+test("a new build keeps all its own files and removes those of the one before", async ({ page }) => {
   await ready(page);
-  const old = "/_next/static/chunks/old-release.js";
-  await page.evaluate(async (old) => {
-    const cache = await caches.open("itinit-shell-1");
-    await cache.put(old, new Response("old"));
-    await cache.put("/release", new Response("the one before"));
-  }, old);
-  const files = () =>
-    page.evaluate(async () => (await (await caches.open("itinit-shell-1")).keys()).map(({ url }) => url));
+  const before = await shell(page);
+  expect(before.names).toHaveLength(1);
+  expect(before.files.filter((file) => file.endsWith(".woff2")).length).toBeGreaterThan(0);
+  expect(before.files).toContain("/");
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.getRegistration())!.unregister();
+    const old = await caches.open("itinit-the-one-before");
+    await old.put("/_next/static/chunks/old.js", new Response("old"));
+  });
   await page.reload();
-  await expect.poll(async () => (await files()).some((url) => url.endsWith(old))).toBe(false);
-  expect((await files()).length).toBeGreaterThan(3);
+  await expect.poll(() => shell(page)).toEqual(before);
   await page.context().setOffline(true);
   await page.reload();
   await expect(copy(page)).toBeVisible();
+});
+
+test("the letters look the same without a connection", async ({ page, context }) => {
+  const loaded = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].flatMap(({ status, family }) => (status === "loaded" ? family : [])).sort();
+    });
+  await ready(page);
+  const online = await loaded();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(copy(page)).toBeVisible();
+  expect(online.length).toBeGreaterThan(0);
+  expect(new Set(await loaded())).toEqual(new Set(online));
 });
