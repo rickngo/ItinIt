@@ -222,7 +222,7 @@ export function Profile({
           >
             Delete account
           </button>
-          <button type="button" disabled={busy} onClick={close}>
+          <button className="outline-new" type="button" disabled={busy} onClick={close}>
             Cancel
           </button>
           <button className="primary" disabled={busy || !changed || !first.trim()}>

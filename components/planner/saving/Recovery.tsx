@@ -203,6 +203,7 @@ export function RecoveryDialogs({ recovery }: { recovery: RecoveryState }) {
             <p>Review the latest plan or skip this step to reach your other edits.</p>
             <footer>
               <button
+                className="outline-new"
                 onClick={() => {
                   skip(conflict);
                   block(undefined);

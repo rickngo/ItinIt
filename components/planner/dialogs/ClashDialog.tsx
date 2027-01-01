@@ -16,7 +16,7 @@ export function ClashDialog({ theirs, resolve }: NonNullable<Saving["saving"]["c
           </>
         )}
         <footer>
-          <button type="button" onClick={() => resolve("theirs")}>
+          <button className="outline-new" type="button" onClick={() => resolve("theirs")}>
             Use theirs
           </button>
           <button type="button" className="primary" onClick={() => resolve("mine")}>

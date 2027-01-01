@@ -1,6 +1,3 @@
-.dialog:has(.traveler-form) {
-  width: min(510px, calc(100% - 24px));
-}
 .traveler-form.form {
   display: flex;
   flex-direction: column;
@@ -9,6 +6,19 @@
   max-height: calc(100dvh - 110px);
   overflow-wrap: anywhere;
 }
+.traveler-form footer {
+  border-top: 1px solid var(--line);
+  padding: 12px 20px;
+}
+.traveler-form footer [role="status"] {
+  margin-right: auto;
+}
+@media (max-height: 510px) {
+  .traveler-form.form {
+    max-height: none;
+  }
+}
+
 .traveler-body {
   padding: 16px 20px;
   overflow: auto;
@@ -26,28 +36,26 @@
 .traveler-body li small {
   color: var(--alert);
 }
-.traveler-body .plan-add {
-  margin: 6px 0;
+.traveler-body p {
+  text-wrap: pretty;
 }
-.traveler-form footer {
-  border-top: 1px solid var(--line);
-  padding: 12px 20px;
-}
-.traveler-form footer :is(.error, .check) {
+.traveler-body select {
+  min-width: 0;
   width: 100%;
+  text-overflow: ellipsis;
 }
-.traveler-form footer button {
-  max-width: 100%;
-  white-space: normal;
+@media (max-height: 510px) {
+  .traveler-body {
+    overflow: visible;
+  }
 }
-.traveler-form footer [role="status"] {
-  margin-right: auto;
+@media (max-width: 480px) {
+  .traveler-body,
+  .traveler-form footer {
+    padding: 12px 14px;
+  }
 }
-.traveler-form .activity-link {
-  min-height: 36px;
-  padding: 6px;
-  white-space: normal;
-}
+
 .traveler-row,
 .traveler-choices button {
   display: flex;
@@ -69,9 +77,7 @@
 .traveler-row > div {
   overflow-wrap: anywhere;
 }
-.traveler-row .icon {
-  flex: none;
-}
+
 .traveler-choices button {
   min-height: 46px;
   width: 100%;
@@ -80,46 +86,10 @@
   color: var(--action);
   border-width: 0 0 1px;
 }
-.traveler-choices button:hover,
-.traveler-choices button:focus-visible {
-  background: var(--selected);
-}
 .traveler-choices strong {
   color: var(--ink);
 }
-@media (max-width: 480px) {
-  .traveler-body,
-  .traveler-form footer {
-    padding: 12px 14px;
-  }
-}
-@media (pointer: coarse) {
-  .traveler-form :is(button, .outline-new, .activity-link):not(.toggle *) {
-    min-height: 44px;
-  }
-}
-.traveler-form .group-warning {
-  width: 100%;
-  padding: 10px 12px;
-}
-.traveler-form .group-warning .check {
-  color: var(--alert);
-  margin-top: 4px;
-}
-.traveler-form .group-warning input {
-  flex: none;
-}
-@media (max-height: 510px) {
-  .traveler-form.form {
-    max-height: none;
-  }
-  .traveler-body {
-    overflow: visible;
-  }
-}
-.traveler-body p {
-  text-wrap: pretty;
-}
+
 .joined-trip {
   display: flex;
   align-items: center;
@@ -136,17 +106,24 @@
 .joined-trip button {
   min-height: 36px;
 }
+
+.traveler-form footer button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.traveler-choices button:hover,
+.traveler-choices button:focus-visible {
+  background: var(--selected);
+}
+
 .link-review {
   border-top: 1px solid var(--line);
   padding-top: 12px;
   display: grid;
   gap: 8px;
 }
-.traveler-body select {
-  min-width: 0;
-  width: 100%;
-  text-overflow: ellipsis;
-}
+
 .profile-person {
   display: flex;
   align-items: center;
@@ -161,8 +138,4 @@
   display: flex;
   gap: 6px;
   margin-left: -6px;
-}
-.profile-person > .activity-link {
-  align-self: flex-start;
-  margin: -8px -6px 0 0;
 }

@@ -25,7 +25,7 @@ export const Part = catchError(({ name }: { name: string }, { error, reset }: Er
 type Closed = { close: () => void; retry: () => void; error: unknown };
 
 export const PanelProblem = ({ close, ...problem }: Closed) => (
-  <section role="dialog" aria-modal="false" aria-label="Details" className="activity-panel visit-panel">
+  <section role="dialog" aria-modal="false" aria-label="Details" className="sheet activity-panel visit-panel">
     <PanelHeader title="" close={close} disabled={false} />
     <PartProblem name="These details" {...problem} />
   </section>

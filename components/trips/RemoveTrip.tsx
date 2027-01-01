@@ -66,7 +66,7 @@ export function RemoveTrip({
           </p>
         )}
         <footer>
-          <button data-autofocus disabled={busy} onClick={close}>
+          <button className="outline-new" data-autofocus disabled={busy} onClick={close}>
             Cancel
           </button>
           {!known && problem ? (
@@ -74,7 +74,7 @@ export function RemoveTrip({
               Try again
             </button>
           ) : (
-            <button className="confirm-delete" disabled={busy || !known} onClick={() => void remove()}>
+            <button className="danger confirm-delete" disabled={busy || !known} onClick={() => void remove()}>
               {owner ? "Delete permanently" : "Leave trip"}
             </button>
           )}

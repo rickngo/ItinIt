@@ -150,7 +150,7 @@ export function AccountLinks({
               {error}
             </div>
           )}
-          <button disabled={busy} onClick={cancel}>
+          <button className="outline-new" disabled={busy} onClick={cancel}>
             Cancel
           </button>
           <button

@@ -1,3 +1,43 @@
+.activity-table {
+  display: grid;
+  grid-template-columns: var(--columns);
+}
+.activity-table > * {
+  grid-column: 1/-1;
+}
+.activity-table h3 {
+  font: 600 0.75rem var(--sans);
+  margin: 0;
+}
+.activity-table > :is(h3, p, details) {
+  padding: 10px 15px;
+  color: var(--muted);
+}
+.activity-table > h3 {
+  margin-top: 8px;
+  border-bottom: 1px solid var(--grid);
+}
+.activity-table > details {
+  border: 0;
+}
+.cards .activity-table {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 10px;
+  padding: 12px;
+}
+@container (max-width: 699px) {
+  .list .activity-table {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .cards .activity-table {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
+    padding: 0;
+    gap: 14px;
+  }
+}
+
 .activity-scroll {
   flex: 1;
   min-height: 0;
@@ -7,19 +47,27 @@
   scrollbar-width: thin;
   scrollbar-color: var(--field) transparent;
 }
-.activity-table {
-  display: grid;
-  grid-template-columns: var(--columns);
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-scroll {
+    padding-inline: 16px;
+  }
+  @container (max-width: 930px) {
+    .activity-page .activity-scroll {
+      padding-inline: 10px;
+      --duration-width: 78px;
+      --interest-width: 83px;
+    }
+  }
 }
-.activity-table > * {
-  grid-column: 1/-1;
-}
-.activity-row,
-.activity-head {
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: center;
-  border-bottom: 1px solid var(--grid);
+
+.activity-head button,
+.inline-value,
+.placement {
+  border-radius: var(--radius);
+  min-height: 30px;
+  padding: 3px;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 .activity-head {
   position: sticky;
@@ -40,33 +88,41 @@
   align-items: center;
   gap: 4px;
 }
-.activity-head .column-grip {
-  position: absolute;
-  inset: 0 -5px 0 auto;
-  width: 12px;
-  cursor: col-resize;
-  touch-action: none;
+.activity-head button:hover,
+.placement:hover {
+  text-decoration: underline;
 }
-.column-grip::after {
-  content: "";
-  height: 16px;
-  border-right: 1px solid var(--grid);
+@container (max-width: 699px) {
+  .list .activity-head {
+    display: block;
+  }
 }
-.column-grip:hover::after {
-  border-color: var(--action);
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-head {
+    border-radius: var(--radius) var(--radius) 0 0;
+    min-height: 37px;
+    background: var(--sidebar);
+  }
+  @container (max-width: 930px) {
+    .activity-head button:not(.select-plans) {
+      gap: 1px;
+      padding-inline: 0;
+    }
+  }
 }
-.activity-head > .head-name {
-  display: flex;
+
+.activity-row,
+.activity-head {
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 7px;
+  border-bottom: 1px solid var(--grid);
 }
+
 .cards .activity-head {
   display: block;
 }
-.cards .activity-head > :not(.head-name),
-.cards .head-name > :not(.select-plans) {
-  display: none;
-}
+
 .activity-row {
   min-height: 63px;
   cursor: pointer;
@@ -78,11 +134,39 @@
 .recent-heading {
   background: var(--selected);
 }
-.activity-row > .cell {
-  padding: 6px 12px;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.cards .activity-row {
+  grid-column: auto;
+  grid-template-columns: 1fr 1fr auto;
+  padding: 8px;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
 }
+.activity-row[data-selecting="true"] {
+  user-select: none;
+}
+@container (max-width: 699px) {
+  .list .activity-row {
+    grid-template-columns: minmax(0, 1fr) 90px 45px;
+    padding: 7px 10px;
+  }
+}
+@container (max-width: 530px) {
+  .activity-scroll .activity-row {
+    grid-template-columns: minmax(0, 1fr) 92px 39px;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-row {
+    min-height: 49px;
+  }
+  .cards .activity-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+    grid-template-areas: "name name name" "region category category" "interest status status" "duration duration schedule";
+    min-height: 209px;
+    padding: 12px;
+  }
+}
+
 .activity-row .activity-title {
   padding: 2px;
   background: transparent;
@@ -95,20 +179,130 @@
 .activity-row[data-selected="true"] strong {
   color: var(--action);
 }
-.activity-title .library-swatch {
-  width: 31px;
-  height: 31px;
-  border-radius: var(--radius);
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .planner .activity-row .activity-title strong {
+    font: var(--place);
+    letter-spacing: -0.01em;
+  }
+  .activity-row .activity-title {
+    gap: 11px;
+  }
+  @container (max-width: 930px) {
+    .list .activity-row .activity-title {
+      gap: 5px;
+    }
+    .list .activity-name {
+      gap: 1px;
+    }
+  }
 }
+
+.activity-head > .head-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  @container (max-width: 930px) {
+    .activity-head > .head-name {
+      gap: 4px;
+    }
+  }
+}
+
+.activity-row > .cell {
+  padding: 6px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cards .activity-row > .cell {
+  padding: 4px;
+}
+@container (max-width: 699px) {
+  .list .activity-row > .cell {
+    padding: 2px;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-row > .cell {
+    padding-block: 3px;
+  }
+  @container (max-width: 930px) {
+    .list .activity-row > .cell,
+    .activity-head > div {
+      padding-inline: 5px;
+    }
+  }
+}
+
 .activity-name .rename {
   width: 27px;
   color: var(--muted);
+}
+@container (max-width: 530px) {
+  .activity-name .rename {
+    display: none;
+  }
 }
 @media (hover: hover) {
   .activity-row:not(:hover, :focus-within, [data-selected="true"]) .rename {
     opacity: 0;
   }
 }
+
+.activity-row .schedule {
+  justify-self: center;
+  width: 32px;
+  height: 32px;
+  background: var(--paper);
+  border: 1px solid var(--grid);
+}
+.cards .schedule {
+  grid-column: 3;
+}
+.activity-row .schedule:hover {
+  border-color: var(--action);
+}
+@container (max-width: 699px) {
+  .list .schedule {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-row .schedule {
+    background: transparent;
+    border-color: transparent;
+    color: var(--action);
+  }
+  .cards .schedule {
+    grid-area: schedule;
+  }
+  .activity-row .schedule:hover {
+    background: var(--selected);
+  }
+}
+
+.activity-row .placement {
+  font-weight: 500;
+}
+.activity-page .placement > svg {
+  vertical-align: -2px;
+  margin-right: 3px;
+}
+.activity-page .placement[data-planned="true"] {
+  color: var(--action);
+  font-weight: 600;
+}
+.activity-page .placement[data-planned="false"] {
+  color: var(--muted);
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .cards .placement small {
+    justify-content: end;
+  }
+}
+
 .inline-value {
   position: relative;
   display: block;
@@ -136,34 +330,162 @@
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--field);
 }
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-row .inline-value {
+    min-height: 21px;
+    padding-block: 1px;
+  }
+}
+
+.editing-cell :is(input, select) {
+  color: var(--ink);
+  border: 1px solid var(--field);
+  background-color: var(--paper);
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+}
+.editing-cell select {
+  padding-right: 25px;
+}
 .editing-cell,
 .editing-cell :is(input, select) {
   display: block;
   width: 100%;
 }
-.activity-row .interest-button.compact {
-  position: static;
-  transform: none;
-  flex-wrap: wrap;
-  gap: 0 4px;
-  max-width: 100%;
+
+.recent-heading,
+.activity-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
+.recent-heading {
+  padding: 4px 15px;
+  margin-top: 7px;
+  color: var(--action);
+}
+
+.idea-card :is(.column-region, .column-subregion, .column-category) {
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.cards .activity-head > :not(.head-name),
+.cards .head-name > :not(.select-plans) {
+  display: none;
+}
+
+.activity-row[data-selecting="true"] :is(.rename, .schedule) {
+  visibility: hidden;
+}
+
+.activity-table > details .idea-card > .column-category,
+.activity-table > details .idea-card > .column-region,
+.activity-table > details .idea-card > .column-subregion {
+  display: none;
+}
+@media (max-width: 650px) {
+  .full .view-list .column-category {
+    display: none;
+  }
+}
+
 .activity-row > .activity-col-interest {
   padding-inline: 6px;
 }
-.activity-row .schedule {
-  justify-self: center;
-  width: 32px;
-  height: 32px;
-  background: var(--paper);
-  border: 1px solid var(--grid);
+@container (max-width: 699px) {
+  .list .activity-col-interest {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }
-.activity-row .schedule:hover {
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .cards .activity-col-interest {
+    grid-area: interest;
+  }
+}
+
+.cards .activity-col-name {
+  grid-column: 1/-1;
+}
+@container (max-width: 699px) {
+  .list .activity-col-name {
+    grid-column: 1;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .cards .activity-col-name {
+    grid-area: name;
+  }
+}
+
+.cards .activity-col-status {
+  grid-column: 1/3;
+}
+@container (max-width: 699px) {
+  .list .activity-col-status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .cards .activity-col-status {
+    grid-area: status;
+  }
+}
+
+.cards .activity-col-category {
+  grid-column: span 2;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .cards .activity-col-category {
+    grid-area: category;
+  }
+  .cards :is(.activity-col-category .inline-value, .placement) {
+    text-align: right;
+    width: 100%;
+  }
+}
+
+@container (max-width: 699px) {
+  .list :is(.activity-col-duration, .activity-col-category, .activity-col-region) {
+    display: none;
+  }
+  .list .activity-head > :not(.head-name),
+  .list .head-name > :not(.select-plans) {
+    display: none;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .cards .activity-col-duration {
+    grid-area: duration;
+    color: var(--muted);
+  }
+  .cards .activity-col-region {
+    grid-area: region;
+  }
+}
+
+.activity-head .column-grip {
+  position: absolute;
+  inset: 0 -5px 0 auto;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.column-grip::after {
+  content: "";
+  height: 16px;
+  border-right: 1px solid var(--grid);
+}
+.column-grip:hover::after {
   border-color: var(--action);
 }
-.activity-row .placement {
-  font-weight: 500;
-}
+
 .activity-page .is-booked,
 .activity-panel .is-booked {
   color: var(--booked);
@@ -172,59 +494,4 @@
   align-items: center;
   gap: 4px;
   margin-top: 3px;
-}
-.activity-table h3 {
-  font: 600 0.75rem var(--sans);
-  margin: 0;
-}
-.activity-table > :is(h3, p, details) {
-  padding: 10px 15px;
-  color: var(--muted);
-}
-.activity-table > h3 {
-  margin-top: 8px;
-  border-bottom: 1px solid var(--grid);
-}
-.recent-heading {
-  padding: 4px 15px;
-  margin-top: 7px;
-  color: var(--action);
-}
-.activity-table > details {
-  border: 0;
-}
-.activity-table > details .idea-card {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-.activity-table > details .idea-card > .column-category,
-.activity-table > details .idea-card > .column-region,
-.activity-table > details .idea-card > .column-subregion {
-  display: none;
-}
-.cards .activity-table {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
-  gap: 10px;
-  padding: 12px;
-}
-.cards .activity-row {
-  grid-column: auto;
-  grid-template-columns: 1fr 1fr auto;
-  padding: 8px;
-  border: 1px solid var(--grid);
-  border-radius: var(--radius);
-}
-.cards .activity-row > .cell {
-  padding: 4px;
-}
-.cards .activity-col-name {
-  grid-column: 1/-1;
-}
-.cards .activity-col-category {
-  grid-column: span 2;
-}
-.cards .activity-col-status {
-  grid-column: 1/3;
-}
-.cards .schedule {
-  grid-column: 3;
 }

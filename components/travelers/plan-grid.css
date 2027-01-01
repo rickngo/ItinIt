@@ -45,42 +45,6 @@
 .plan-grid th[scope="row"] > span > :last-child {
   min-width: 0;
 }
-.plan-grid thead .view-menu-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 100%;
-  min-width: 0;
-  min-height: 36px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-.plan-grid thead .view-menu-button:is(:hover, :has(+ :popover-open)) {
-  background: var(--selected);
-}
-.plan-grid .tool {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 36px;
-  margin: auto;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--action);
-}
-.plan-grid .tool:hover {
-  background: var(--selected);
-}
-.plan-grid .tool:disabled {
-  opacity: 0.4;
-}
 .plan-grid tbody label {
   position: relative;
   display: grid;
@@ -112,26 +76,33 @@
   visibility: hidden;
   pointer-events: none;
 }
-.plan-grid tbody input[type="radio"]:checked + svg {
-  visibility: visible;
+@media (max-width: 600px) {
+  .plan-grid {
+    --plan-name: 88px;
+  }
+  .plan-grid thead th {
+    padding-inline: 0;
+  }
+  .plan-grid :is(th, td) {
+    width: 56px;
+  }
+  .plan-grid tr > :last-child {
+    width: 36px;
+  }
+  .plan-grid th[scope="row"] > span {
+    padding-inline: 2px;
+  }
 }
+
 .plan-form .plan-grid-note {
   min-height: 1.45em;
 }
-.plan-grid .view-menu-arrow {
-  margin-left: 0;
+@media (max-width: 600px) {
+  .plan-form .plan-grid-note {
+    min-height: 2.9em;
+  }
 }
-.view-menu.plan-activities {
-  gap: 10px;
-  width: 216px;
-  max-height: 280px;
-  overflow-y: auto;
-  padding: 12px;
-  text-align: left;
-}
-.view-menu.plan-activities:popover-open {
-  display: grid;
-}
+
 .plan-activities > div {
   display: flex;
   gap: 8px;
@@ -142,30 +113,7 @@
   flex: none;
   margin-top: 1px;
 }
-@media (max-width: 600px) {
-  .plan-grid {
-    --plan-name: 88px;
-  }
-  .plan-grid thead th {
-    padding-inline: 0;
-  }
-  .plan-grid thead .view-menu-button {
-    gap: 0;
-    font-size: 0.75rem;
-  }
-  .plan-grid :is(th, td) {
-    width: 56px;
-  }
-  .plan-grid .avatar {
-    display: none;
-  }
-  .plan-grid tr > :last-child {
-    width: 36px;
-  }
-  .plan-grid th[scope="row"] > span {
-    padding-inline: 2px;
-  }
-  .plan-form .plan-grid-note {
-    min-height: 2.9em;
-  }
+
+.plan-grid tbody input[type="radio"]:checked + svg {
+  visibility: visible;
 }

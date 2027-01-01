@@ -25,7 +25,6 @@ Only what is still open. Take an item out when it is built.
 - Find airports by their code, such as YVR, when adding transport.
 - On the **Transport** page, write out the city or airport name, not only the code.
 - When somebody adds transport with details that differ from the others’, put them on a separate plan automatically. What counts as different is open.
-- Have TypeScript check calls to the database. `lib/cloud/call.ts` takes any function name and arguments, so only a test finds a typo. Supabase can generate the types.
 - A review of security and privacy, and alerts about packages with known security problems.
 - Speed up first page load (first paint) with CDN caching or a similar approach, while keeping the Content Security Policy protection that per-request nonces in `proxy.ts` provide.
 - Build benchmarks for usual use cases to test against.

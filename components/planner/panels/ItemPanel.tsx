@@ -27,7 +27,7 @@ export function ItemPanel({
       aria-modal="false"
       aria-label={label}
       data-entry={id}
-      className="activity-panel visit-panel"
+      className="sheet activity-panel visit-panel"
     >
       <PanelHeader title={title} close={panels.close} disabled={saving.busy} />
       <div className="form">

@@ -124,7 +124,7 @@ export function PlanDialog({
               {error}
             </div>
           )}
-          <button type="button" disabled={busy} onClick={cancel ?? onCancel}>
+          <button className="outline-new" type="button" disabled={busy} onClick={cancel ?? onCancel}>
             {confirm ? "Cancel" : "Close"}
           </button>
           {confirm && (

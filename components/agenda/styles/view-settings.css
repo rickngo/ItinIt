@@ -1,0 +1,315 @@
+/* Reserve space for the tabs when CSS anchor positioning is unavailable. */
+.view-settings-toggle {
+  anchor-name: --view-settings;
+}
+
+.settings-group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.settings-group h3 {
+  margin: 0 0 2px;
+  font: 650 0.75rem/1.4 var(--sans);
+  color: var(--muted);
+}
+.form .settings-group {
+  margin-top: 0;
+}
+.form .settings-group h3 {
+  margin-bottom: 4px;
+  font-size: 0.75rem;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+:is(label, button).settings-row {
+  cursor: pointer;
+}
+.settings-row > :last-child {
+  flex: none;
+}
+.settings-row select {
+  padding: 4px 30px 4px 10px;
+  border: 1px solid var(--field);
+  background-color: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.settings-row > input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--action);
+}
+.form .settings-row {
+  display: flex;
+  gap: 12px;
+  font: inherit;
+  font-size: 0.8125rem;
+}
+.form .settings-row > select {
+  width: auto;
+  min-width: 158px;
+  max-width: 62%;
+  min-height: 32px;
+  padding: 4px 30px 4px 10px;
+}
+
+.settings-times {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.settings-row .settings-times select {
+  width: 88px;
+  padding: 4px 18px 4px 7px;
+  background-position: right 4px center;
+}
+
+.settings-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+button.settings-row:hover,
+button.settings-row:hover .settings-value {
+  color: var(--action);
+}
+
+.ag-options {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  max-height: min(55dvh, 460px);
+  max-width: 100%;
+  overflow: auto;
+  padding: 10px 13px;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-popup) var(--radius-popup);
+  box-shadow: var(--shadow-options);
+}
+.ag-options footer,
+.ag-fields,
+.ag-fields label,
+.ag-samples b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ag-options footer {
+  margin-top: 9px;
+}
+.ag-options footer > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin-right: auto;
+}
+.view-settings .ag-options {
+  position: static;
+  width: 100%;
+  max-height: none;
+  margin-top: 10px;
+  padding: 12px 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.view-settings .ag-options footer {
+  margin-top: 12px;
+}
+
+.ag-styles {
+  position: static;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  max-height: min(42dvh, 320px);
+}
+.view-settings .ag-styles {
+  max-height: min(60dvh, 420px);
+}
+@media (max-height: 680px) {
+  .ag-styles {
+    max-height: 34dvh;
+    padding-block: 4px 8px;
+  }
+}
+
+@container (max-width: 480px) {
+  .ag-options {
+    padding: 8px;
+  }
+}
+
+@media (max-height: 680px) {
+  .ag-styles footer {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .ag-styles {
+    max-height: 55dvh;
+    position: absolute;
+    left: 0;
+  }
+}
+
+.ag-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 9px;
+}
+.ag-samples button {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+  padding: 9px;
+  text-align: left;
+}
+.ag-samples b {
+  justify-content: space-between;
+  font-weight: 550;
+}
+.ag-samples button[aria-pressed="true"] {
+  border-color: var(--action);
+  box-shadow: 0 0 0 1px var(--action);
+}
+.view-settings .ag-samples {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (max-width: 480px) {
+  .ag-samples button {
+    padding: 5px;
+  }
+}
+@container (max-width: 820px) {
+  .ag-samples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 680px) {
+  .ag-style-content .ag-samples button {
+    padding: 5px;
+    gap: 3px;
+  }
+}
+
+.ag-fields {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-top: 9px;
+}
+.ag-fields label {
+  min-height: 28px;
+  gap: 4px;
+}
+.ag-fields input {
+  accent-color: var(--action);
+}
+@media (max-height: 680px) {
+  .ag-style-content .ag-fields {
+    padding-top: 4px;
+  }
+}
+
+.ag-style-content {
+  overflow: auto;
+  padding: 5px;
+  scroll-padding: 5px;
+}
+
+.view-settings {
+  --menu-top: 104px;
+  position: fixed;
+  position-anchor: --view-settings;
+  inset: var(--menu-top) 14px auto auto;
+  top: anchor(bottom, var(--menu-top));
+  right: max(12px, anchor(right, 14px));
+  margin: 6px 0 0;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--menu-top) - 18px);
+  padding: 12px 18px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-popup);
+  box-shadow: var(--shadow-settings);
+  font: 0.8125rem/1.35 var(--sans);
+}
+[data-navigation="tabs"] .view-settings {
+  --menu-top: 152px;
+}
+.view-settings > header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.view-settings > header h2 {
+  flex: 1;
+  margin: 0;
+  font: 610 1.25rem/1.2 var(--serif);
+}
+.view-settings > header button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+}
+
+.ag-samples button:is(:hover, :focus-visible) {
+  border-color: var(--action);
+}
+
+.view-settings .ag-options footer button {
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+}
+
+.view-settings > header button:first-child {
+  margin-left: -9px;
+}
+.view-settings > header button:last-child {
+  margin-right: -9px;
+}
+.view-settings > header button:hover {
+  background: var(--selected);
+  color: var(--action);
+}

@@ -39,7 +39,7 @@ export function Dialog({
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape and the close button do the same.
     <dialog
       ref={openDialog}
-      className="dialog"
+      className="sheet dialog"
       aria-labelledby={heading}
       onCancel={(event) => {
         event.preventDefault();

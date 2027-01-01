@@ -85,7 +85,7 @@ export function DraftPanel({
       aria-modal="false"
       aria-label={label}
       hidden={editor !== panels.active}
-      className="activity-panel visit-panel"
+      className="sheet activity-panel visit-panel"
     >
       <PanelHeader title={title} close={panels.close} dirty={editor.dirty} disabled={busy} />
       <div className="form" aria-busy={busy}>

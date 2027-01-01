@@ -1,7 +1,120 @@
+.ag-day-head {
+  position: relative;
+  display: flex;
+  container-type: inline-size;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 53px;
+  padding: 8px 10px;
+  border-right: 1px solid var(--ag-grid);
+}
+.planner .ag-day-head {
+  padding: 5px 6px;
+  gap: 4px;
+  border-right-color: transparent;
+}
+.planner .ag-day-head[data-working="true"] {
+  box-shadow: inset 0 -2px var(--action);
+}
+.planner .ag-day > .ag-day-head[data-working="true"] {
+  box-shadow: none;
+}
+.planner .ag-day > .ag-day-head[data-drop="true"] {
+  background: var(--selected);
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .planner .ag-day-head {
+    border-right-color: var(--grid);
+  }
+}
+@media (min-width: 601px) and (min-height: 721px) {
+  .planner .ag-day-head {
+    min-height: 60px;
+  }
+}
+.ag-day > .ag-day-head,
+.planner .ag-day > .ag-day-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  min-height: 48px;
+  padding: 2px 6px 2px 14px;
+  border: 0;
+  background: var(--paper);
+}
+.ag-board[data-phone="true"]:not(.ag-list) .ag-day-head {
+  scroll-snap-align: start;
+}
+.ag-board[data-phone="true"][data-density="1"]:not(.ag-list) .ag-day-head {
+  scroll-snap-stop: always;
+}
+
+.ag-head {
+  border-bottom: 1px solid var(--ag-grid);
+}
+.planner .ag-head {
+  border: 0;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .planner .ag-head {
+    border-bottom: 1px solid var(--grid);
+  }
+}
+
+.ag-day-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ag-day-label[aria-current] {
+  color: var(--action);
+}
 .ag-day-label,
 .ag-weekday {
   min-width: 0;
 }
+@container (width < 163px) {
+  .planner .ag-day-head .ag-day-label {
+    flex: 1;
+  }
+}
+
+.ag-weekday {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@container (width < 163px) {
+  .planner .ag-day-head .ag-weekday {
+    flex: 1;
+  }
+}
+
+.ag-date {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 660;
+}
+.planner .ag-day-head .ag-date {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  font: 540 1.5rem/1 var(--serif);
+  letter-spacing: -0.04em;
+}
+.planner .ag-day-head[data-working="true"] .ag-date {
+  color: var(--action);
+}
+@container (width < 200px) {
+  .planner .ag-day-head .ag-date {
+    min-width: 31px;
+    height: 31px;
+    font-size: 1.5rem;
+  }
+}
+
 .ag-place,
 .ag-place > span {
   overflow: hidden;
@@ -38,11 +151,18 @@ button.ag-place {
 .ag-place-window > .ag-place {
   anchor-name: var(--menu-anchor);
 }
-@property --day-shift {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
+[data-design="rosewood"] .ag-day-head .ag-place {
+  font-family: var(--serif);
 }
+.ag-board[data-phone="true"] .ag-place {
+  display: flex;
+}
+@container (width < 163px) {
+  .planner .ag-day-head .ag-place > span:not(:empty) ~ svg {
+    display: none;
+  }
+}
+
 .day-places:popover-open {
   --day-line: 22px;
   position: fixed;
@@ -76,6 +196,21 @@ button.ag-place {
   width: var(--day-width);
   max-width: none;
 }
+@media (prefers-reduced-motion: reduce) {
+  .day-places:popover-open,
+  .day-places :is(.day-agenda, svg) {
+    transition: none;
+  }
+}
+@supports not (anchor-name: --a) {
+  .day-places:popover-open {
+    inset: 0;
+    margin: auto;
+    align-self: auto;
+    height: fit-content;
+  }
+}
+
 .day-areas {
   flex: none;
   padding: 3px 12px 6px calc(12px + var(--day-shift));
@@ -108,6 +243,7 @@ button + .day-places .day-areas {
 .day-places[data-view="agenda"] .day-areas svg {
   rotate: 180deg;
 }
+
 .day-agenda {
   contain: inline-size;
   display: grid;
@@ -166,161 +302,19 @@ button + .day-places .day-areas {
   color: var(--muted);
   font: 500 0.8125rem/1.4 var(--sans);
 }
-@media (prefers-reduced-motion: reduce) {
-  .day-places:popover-open,
-  .day-places :is(.day-agenda, svg) {
-    transition: none;
-  }
-}
+
 .ag-place-detail {
   display: none;
   color: var(--muted);
   font-size: 0.75rem;
   line-height: 1.25;
 }
-.planner .ag-list .ag-place-detail {
-  display: block;
-}
-.planner .ag-column {
-  border-right-color: color-mix(in srgb, var(--grid) 65%, transparent);
-}
-.planner .ag-board:not(.ag-list) .ag-column {
-  --ag-grid: color-mix(in srgb, var(--grid) 60%, transparent);
-}
-.planner .ag-head {
-  border: 0;
-}
-.planner .ag-day-head {
-  padding: 5px 6px;
-  gap: 4px;
-  border-right-color: transparent;
-}
-.planner .ag-day-head .ag-date {
-  display: grid;
-  place-items: center;
-  min-width: 34px;
-  height: 34px;
-  font: 540 1.5rem/1 var(--serif);
-  letter-spacing: -0.04em;
-}
-.planner .ag-day-head[data-working="true"] {
-  box-shadow: inset 0 -2px var(--action);
-}
-.planner .ag-day-head[data-working="true"] .ag-date {
-  color: var(--action);
-}
-[data-design="rosewood"] .ag-day-head .ag-place {
-  font-family: var(--serif);
-}
-.planner .ag-day-head .ag-add {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-}
-.planner .ag-day-head .ag-add:hover {
-  color: var(--action);
-  background: var(--selected);
-}
-.planner .ag-gutter {
-  border-right-color: transparent;
-}
-.planner .ag-stays,
-.planner .ag-stays .ag-gutter {
-  background: var(--sidebar);
-}
-.planner :is(.ag-anytime, .ag-earlier) {
-  background: var(--paper);
-}
-.planner :is(.ag-anytime, .ag-earlier) .ag-chip {
-  border: 0;
-  border-radius: var(--radius);
-}
-.planner .ag-tick {
-  font-size: 0.75rem;
-}
-.planner :is(.ag-card-copy, .ag-leg) .ag-event-name {
-  font: var(--place);
-  letter-spacing: -0.016em;
-  min-width: 0;
-}
-.planner .ag-card-copy .ag-event-detail {
-  font-size: 0.75rem;
-  line-height: 1.2;
-}
 [data-design="rosewood"] .ag-place-detail {
   font-family: var(--serif);
   font-style: italic;
 }
-.planner .ag-card-copy .ag-event-name + span {
-  margin-top: 1px;
-}
-.planner .ag-sample {
-  border-radius: var(--radius);
-}
-.planner .ag-event-title:hover:where(button) {
-  background: color-mix(in srgb, var(--ag-accent) 10%, transparent);
-}
-[data-design="calm"] .ag-region {
-  --ag-detail: light-dark(#2f4f30, #c1ddc3);
-}
-[data-design="rosewood"] .ag-region {
-  background: var(--canvas);
-}
-.planner .ag-list .ag-gap {
-  margin-left: 0;
-}
-@media (min-width: 601px) and (min-height: 721px) {
-  .planner .ag-day-head {
-    min-height: 60px;
-  }
-}
-@container (width < 200px) {
-  .planner .ag-day-head .ag-date {
-    min-width: 31px;
-    height: 31px;
-    font-size: 1.5rem;
-  }
-  .planner .ag-event .ag-event-title .ag-event-name {
-    font: var(--compact-place);
-  }
-}
-/* A 176px day has 163px left after header padding and its divider. */
-@container (width < 163px) {
-  .planner .ag-day-head .ag-day-label {
-    flex: 1;
-  }
-  .planner .ag-day-head .ag-weekday {
-    flex: 1;
-  }
-  .planner .ag-day-head .ag-add {
-    position: absolute;
-    top: 5px;
-    right: 4px;
-    height: 26px;
-    min-height: 0;
-  }
-  .planner .ag-day-head .ag-place > span:not(:empty) ~ svg {
-    display: none;
-  }
-}
-@container (width < 166px) {
-  .planner .ag-event .ag-event-title .ag-event-name {
-    font: 635 0.75rem/1.16 var(--sans);
-  }
-}
-@container (height >= 42px) {
-  .planner .ag-event .ag-event-title {
-    justify-content: flex-start;
-    padding-block: 6px;
-  }
-}
-@container (width >= 166px) {
-  .planner .ag-event .ag-event-title {
-    --card-inset: 8px;
-  }
-  .planner .ag-leg .ag-leg-times {
-    margin-left: 18px;
-  }
+.planner .ag-list .ag-place-detail {
+  display: block;
 }
 @container (height >= 70px) and (width >= 159px) {
   .planner .ag-event .ag-place-detail {
@@ -329,68 +323,28 @@ button + .day-places .day-areas {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .planner .ag-event .ag-card-copy .ag-event-name span {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-}
-@container (height < 42px) {
-  .planner .ag-event .ag-event-title .ag-event-name {
-    font: 630 0.8125rem/1.1 var(--sans);
-  }
 }
 
+.planner :is(.ag-anytime, .ag-earlier) {
+  background: var(--paper);
+}
+
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .planner .ag-participants {
+    display: none;
+  }
+}
 @media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
-  .planner .ag-pager {
-    font-size: 0.75rem;
-    color: var(--muted);
-  }
-  .planner .ag-head {
-    border-bottom: 1px solid var(--grid);
-  }
-  .planner .ag-day-head,
-  .planner .ag-gutter {
-    border-right-color: var(--grid);
-  }
-  .planner .ag-stays .ag-chip {
-    background: color-mix(in srgb, var(--action) 9%, var(--paper));
-  }
-  .planner [data-overview="true"] .ag-surface {
-    --ag-lane-min: clamp(108px, var(--ag-day-min) / 2, 122px);
-  }
-  .planner :is(.ag-anytime, .ag-earlier) .ag-chip {
-    background: transparent;
-  }
-  .planner :is(.ag-anytime, .ag-earlier) .ag-chip-title {
-    color: var(--ink);
-  }
-  .planner :is(.ag-anytime, .ag-earlier) .ag-chip-title:hover {
-    background: var(--selected);
-  }
-  .planner .ag-event .ag-card-copy .ag-event-detail {
-    font-size: 0.75rem;
-  }
   .planner .ag-event .ag-card-copy .ag-participants {
     color: var(--muted);
   }
   .planner .ag-list .ag-card-copy .ag-participants {
     white-space: normal;
   }
-  @container (width < 159px) and (height >= 100px) {
-    .planner .ag-event .ag-event-title {
-      justify-content: flex-start;
-    }
-    .planner .ag-event .ag-card-copy :is(.ag-event-time, .ag-event-name span, .ag-participants) {
-      white-space: normal;
-      text-wrap: balance;
-      overflow-wrap: anywhere;
-    }
-  }
 }
-@media (max-width: 600px), (hover: none) and (max-height: 500px) {
-  .planner .ag-participants {
-    display: none;
-  }
+
+@property --day-shift {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }

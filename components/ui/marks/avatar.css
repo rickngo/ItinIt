@@ -11,6 +11,29 @@
   font-size: 0.6875rem;
   font-weight: 650;
 }
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@container (width < 130px) and (height < 58px) {
+  .ag-event-title .ag-marks > :is(.avatar, .more-people) {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .plan-grid .avatar {
+    display: none;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .profile .avatar {
+    background: var(--frame-action);
+    color: var(--frame);
+    font-size: 0.75rem;
+  }
+}
 .avatar[data-large] {
   width: 64px;
   height: 64px;
@@ -20,13 +43,22 @@
   width: 18px;
   height: 18px;
 }
-.avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 [aria-current="true"] > .avatar {
   background: var(--action);
   color: var(--paper);
+}
+.people-together .avatar {
+  width: 22px;
+  height: 22px;
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+  color: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+.ag-separate-plans-edge .avatar,
+.ag-marks .avatar {
+  background: var(--paper);
+  color: var(--separate-plans-ink, var(--ink));
+}
+.people-together .avatar + .avatar {
+  margin-left: -4px;
 }

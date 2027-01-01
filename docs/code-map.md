@@ -97,4 +97,6 @@ A click must redraw only what it changes, also in a trip of 60 days. Days and ro
 
 ## Styles
 
-[globals.css](../app/globals.css) imports every style in one list, and a long style file is a list of its parts, such as [agenda.css](../components/agenda/styles/agenda.css). Their order decides which rule wins, so add a new file there and keep the order. A component never imports a style itself, because the build then splits the list and pages load the pieces in different orders. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.
+Every style name has one home file, beside the part of the app it belongs to, also for how it looks on a phone or inside something else. A selector belongs to the last name in it, so `.activity-panel .icon` is in [marks.css](../components/ui/marks/marks.css) with `.icon`. When two parts share a look, give both elements the same name, as with `.sheet`. The linter checks this, and that a more specific rule comes after a less specific one.
+
+[globals.css](../app/globals.css) imports every file in one list, because between equal rules the later one wins. Add a new file there. A component never imports a style itself, because the build then splits the list and pages load the pieces in different orders. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.

@@ -72,12 +72,12 @@ export function ConfirmChange({
           I’ve reviewed the booking changes
         </label>
       )}
-      <button type="button" onClick={close}>
+      <button className="outline-new" type="button" onClick={close}>
         Cancel
       </button>
       <button
         type="button"
-        className={remove ? "confirm-delete" : "primary"}
+        className={remove ? "danger confirm-delete" : "primary"}
         onClick={submit}
         disabled={disabled || (booked && !confirmed)}
       >

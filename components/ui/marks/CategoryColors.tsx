@@ -30,6 +30,7 @@ export function colorStyle(color: string): CSSProperties {
     "--ag-accent": color,
     "--ag-tint": `color-mix(in srgb, ${color} var(--tint-strength, 12%), var(--paper))`,
     "--ag-outline": `color-mix(in srgb, ${color} var(--outline-strength, 42%), var(--paper))`,
+    "--ag-icon": `color-mix(in srgb, ${color} 60%, var(--ink))`,
     "--ag-detail": `color-mix(in srgb, ${color} var(--detail-strength, 30%), var(--ink))`,
   } as CSSProperties;
 }

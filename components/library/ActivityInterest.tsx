@@ -183,7 +183,7 @@ export function InterestButton({
       <button
         ref={button}
         type="button"
-        className={"interest-button" + (name ? " compact" : "")}
+        className={"interest-button" + (name ? " compact" : " detail-action")}
         aria-label={name ? "Interested in " + name : "Interested"}
         aria-pressed={active}
         aria-describedby={hasInterest ? tooltipId : undefined}

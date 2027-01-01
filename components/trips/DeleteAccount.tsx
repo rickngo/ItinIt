@@ -85,10 +85,10 @@ export function DeleteAccount({
           </p>
         )}
         <footer>
-          <button data-autofocus disabled={busy} onClick={close}>
+          <button className="outline-new" data-autofocus disabled={busy} onClick={close}>
             Cancel
           </button>
-          <button className="confirm-delete" disabled={busy} onClick={() => void remove()}>
+          <button className="danger confirm-delete" disabled={busy} onClick={() => void remove()}>
             Delete permanently
           </button>
         </footer>

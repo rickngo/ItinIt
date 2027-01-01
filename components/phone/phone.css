@@ -8,16 +8,20 @@
 .phone-header:not(:has(.trip-art)) {
   border-bottom: 1px solid var(--frame-line);
 }
-.phone-header > .trip-art {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 54px;
-  clip-path: inset(48% 0 0);
-  pointer-events: none;
+.phone-header :is(button):focus-visible:not([popover] *) {
+  outline-color: var(--frame-action);
+  outline-offset: -2px;
 }
-.phone-header .mountains :is(circle, circle + path, g[color="var(--slate)"]) {
-  display: none;
+@media (hover: none) and (max-height: 500px) and (orientation: landscape) {
+  .phone-header {
+    grid-area: 1 / 1 / 2 / 3;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px 0 8px;
+  }
 }
+
 .phone-bar {
   position: relative;
   display: flex;
@@ -26,86 +30,17 @@
   height: 54px;
   padding: 0 6px 0 10px;
 }
-.phone-bar .trip-identity {
-  flex: 1;
-}
-.phone-bar .trip-identity h1 {
-  font: 580 1.25rem/1.2 var(--serif);
-  letter-spacing: -0.02em;
-}
-.phone-bar .trip-identity button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 44px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: inherit;
-  letter-spacing: inherit;
-}
-.phone-bar .trip-identity button span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .phone-bar svg {
   flex: none;
 }
-.planner .phone-bar .tool,
-.phone-bar .resume-draft {
-  width: 44px;
-  height: 44px;
-  background: transparent;
-  color: var(--frame-ink);
-}
-.planner .phone-bar .tool:is(:enabled:hover, :has(+ :popover-open)) {
-  background: var(--frame-selected);
-  color: var(--frame-action);
-}
-.phone-bar .save-state {
-  color: var(--frame-muted);
-}
-.phone-bar .save-state[data-problem="true"] {
-  color: var(--frame-alert);
-}
-.phone-bar .plan-switch {
-  max-width: 34%;
-}
-.phone-bar .traveler-pill {
-  max-width: 100%;
-  padding-inline: 12px;
-  border-color: transparent;
-  background: var(--frame-selected);
-  color: var(--frame-ink);
-  font-size: 0.8125rem;
-}
-.phone-header :is(button):focus-visible:not([popover] *) {
-  outline-color: var(--frame-action);
-  outline-offset: -2px;
-}
-.view-menu.phone-menu {
-  width: 208px;
-  max-height: calc(100dvh - 80px);
-  padding: 6px;
-}
-.phone-menu .recovery {
-  display: contents;
-}
-.phone-menu .recovery .activity-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 6px 9px;
-  color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: inherit;
-}
-.phone-menu .recovery .activity-link span {
-  display: inline;
+@media (hover: none) and (max-height: 500px) and (orientation: landscape) {
+  .phone-bar {
+    display: contents;
+  }
+  .phone-header .phone-bar > * {
+    position: relative;
+    order: 2;
+  }
 }
 
 .date-strip {
@@ -142,143 +77,24 @@
   background: var(--frame-selected);
   color: var(--frame-ink);
 }
-
-@media (max-width: 600px), (hover: none) and (max-height: 500px) {
-  .planner {
-    margin: 0;
-    height: 100dvh;
-    border: 0;
+@media (hover: none) and (max-height: 500px) and (orientation: landscape) {
+  .date-strip {
+    flex: 0 1 auto;
+    order: 1;
+    min-width: 40%;
+    margin-right: auto;
+    padding: 0;
   }
-  .planner > .tabs {
+  .date-strip button {
     flex: none;
-    gap: 0;
-    padding: 4px 6px max(8px, env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line);
-    background: var(--paper);
-  }
-  .planner > .tabs button {
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    min-height: 48px;
-    padding: 6px 0;
-    border: 0;
-    border-radius: var(--radius);
-    color: var(--muted);
-    font-size: 0.6875rem;
-    font-weight: 600;
-  }
-  .planner > .tabs button[aria-current] {
-    background: var(--selected);
-    color: var(--action);
-  }
-  .pill-choices button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
     min-height: 44px;
-    font-size: 0.875rem;
+    padding: 0 9px;
   }
-
-  .activity-panel:not([hidden]),
-  .itinerary:not([hidden]) ~ .activity-panel:not([hidden]),
-  .dialog[open],
-  #view-settings {
-    position: fixed;
-    inset: auto 0 0;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding-bottom: env(safe-area-inset-bottom);
-    border: 0;
-    border-radius: var(--radius-popup) var(--radius-popup) 0 0;
-    background: var(--paper);
-    box-shadow: var(--shadow-sheet);
-  }
-  .activity-panel:not([hidden]) {
-    z-index: 21;
-    height: 86dvh;
-    padding-inline: 16px;
-  }
-  .dialog[open],
-  #view-settings {
-    max-height: 86dvh;
-  }
-  .panel-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    background: var(--backdrop);
-  }
-  .activity-controls,
-  .activity-page .activity-controls,
-  .ideas.full,
-  .section-view .logistics {
-    padding: 12px 16px;
-  }
-  .section-view .list-title h2,
-  .activity-page .list-title h2 {
-    font-size: 1.25rem;
-  }
-  .activity-controls .activity-toolbar > .search-input,
-  .section-view .list-tools > .search-input {
-    flex: 1 0 100%;
-    max-width: none;
-  }
-  .activity-controls,
-  .activity-page .activity-controls {
-    max-height: none;
-  }
-  .section-view :is(.activity-toolbar, .list-tools) > .view-menu-button {
-    position: relative;
-    flex: 1 1 0;
-    justify-content: center;
-    gap: 2px;
-    width: auto;
-    min-width: min-content;
-    padding-inline: 4px;
-  }
-  .section-view .view-menu-arrow {
-    margin: 0;
-  }
-  .section-view .view-menu-count {
-    position: absolute;
-    inset: 1px 4px auto auto;
-    font-size: 0.6875rem;
-    line-height: 1;
-  }
-  .section-view .view-menu-text {
-    display: none;
-  }
-  .panel-heading .icon,
-  .dialog-header-actions .icon {
-    width: 44px;
-    height: 44px;
-  }
-  .activity-panel .form :is(input, select, textarea):not([type="checkbox"]) {
+  .date-strip b {
     font-size: 1rem;
-  }
-}
-@media ((max-width: 600px) or ((hover: none) and (max-height: 500px))) and (prefers-reduced-motion: no-preference) {
-  .activity-panel:not([hidden]),
-  .dialog[open],
-  #view-settings:popover-open {
-    animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .panel-scrim {
-    animation: scrim-in 0.2s;
-  }
-}
-@keyframes sheet-up {
-  /* A window that opens with the sheet would flip while its line is still off the screen, and stay there. */
-  from {
-    --window-flip: none;
-    transform: translateY(100%);
-  }
-  to {
-    --window-flip: none;
-  }
-}
-@keyframes scrim-in {
-  from {
-    opacity: 0;
   }
 }
 
@@ -317,6 +133,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+@media (hover: none) and (max-height: 500px) and (orientation: landscape) {
+  .next-up {
+    grid-area: 3 / 2 / 4 / 3;
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  .next-up > span:not(.category-icon, .booking-mark) {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .next-up small {
+    flex: none;
+  }
+}
+
 .next-sheet {
   padding: 16px;
 }
@@ -326,6 +158,7 @@
   font-weight: 650;
   color: var(--muted);
 }
+
 .next-lead {
   padding: 14px 16px 16px;
   border-radius: var(--radius);
@@ -340,9 +173,6 @@
   margin: 0;
   font-size: 0.875rem;
 }
-.next-lead .booking-mark {
-  margin-left: 6px;
-}
 .next-lead div {
   display: flex;
   gap: 8px;
@@ -352,13 +182,11 @@
 .next-stay a {
   text-decoration: none;
 }
-.next-lead div > *,
-.next-stay .outline-new {
-  min-height: 44px;
-}
 .next-lead div > * {
+  min-height: 44px;
   flex: 1;
 }
+
 .next-row {
   flex: 1;
   display: flex;
@@ -380,6 +208,7 @@
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
+
 .next-stay {
   display: flex;
   align-items: center;

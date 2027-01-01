@@ -1,50 +1,35 @@
-.transport-list {
-  font-variant-numeric: tabular-nums;
+.leg-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.leg-list strong {
+  display: block;
+  font-size: 0.875rem;
+}
+.leg-list li + li {
+  border-top: 1px solid var(--line);
+}
+.leg-list button {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  background: transparent;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  text-align: left;
+  color: var(--ink);
+}
+.leg-list small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 .transport-list .leg-list {
   margin-top: 16px;
   border-block: 1px solid var(--line);
-}
-.transport-list .leg-list button {
-  min-height: 66px;
-  padding: 10px 9px;
-  grid-template-columns: auto minmax(0, 1fr) fit-content(30%);
-  overflow-wrap: anywhere;
-}
-.transport-list .leg-list button:hover {
-  background: var(--canvas);
-}
-.transport-list .leg-list button[aria-pressed="true"] {
-  background: var(--selected);
-  color: var(--action);
-}
-.transport-list .leg-list strong {
-  font-size: 0.8125rem;
-}
-.transport-list .leg-list small {
-  margin-top: 3px;
-}
-.transport-list.full {
-  container-type: inline-size;
-}
-.departure-summary,
-.departure-summary > span,
-.transport-service,
-.transport-status,
-.transport-list.full .transport-note {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.departure-summary {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  margin: 8px 0 15px;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-.departure-summary > span:last-child {
-  font-size: 0.8125rem;
 }
 .transport-list.full .leg-list {
   border: 0;
@@ -53,6 +38,34 @@
 .transport-list.full .leg-list li + li:has(.departure-day) {
   border-top: 0;
 }
+.transport-list.full .leg-list svg {
+  flex: none;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .planner .leg-list strong {
+    font: var(--place);
+    letter-spacing: -0.01em;
+  }
+}
+.transport-list .leg-list strong {
+  font-size: 0.8125rem;
+}
+
+.transport-list {
+  font-variant-numeric: tabular-nums;
+}
+.transport-list.full {
+  container-type: inline-size;
+}
+
+.departure-summary {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 8px 0 15px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 .departure-day {
   margin: 9px 0 0;
   padding: 9px 16px;
@@ -61,39 +74,39 @@
   color: var(--action);
   font: 650 0.875rem/1.3 var(--sans);
 }
-.transport-list.full .leg-list button {
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.1fr) 115px;
-  gap: 8px clamp(12px, 2cqi, 34px);
-  padding: 12px 16px;
-  font: 500 0.8125rem/1.35 var(--sans);
-  font-variant-numeric: tabular-nums;
-  min-height: 74px;
-  border-radius: var(--radius);
+@container (max-width: 685px) {
+  .departure-day {
+    padding-inline: 9px;
+  }
 }
-.transport-list.full .leg-list button:focus-visible {
-  outline-offset: -2px;
-}
-.transport-list.full .leg-list svg,
-.transport-service .leg-icon {
-  flex: none;
-}
-.transport-list.full .leg-list .leg-icon {
-  width: 31px;
-  height: 31px;
-}
-.transport-service {
-  gap: 12px;
-}
+
 .transport-list.full .transport-service strong {
   font: var(--place);
 }
 .transport-service small {
   font-weight: 450;
 }
+
+.transport-list .leg-list small {
+  margin-top: 3px;
+}
+
+@container (max-width: 685px) {
+  .transport-service {
+    grid-area: 1 / 1 / auto / 3;
+  }
+}
+@container (max-width: 830px) {
+  .transport-list.full .transport-service strong {
+    font: var(--compact-place);
+  }
+}
+
 .transport-endpoint {
   display: grid;
   gap: 2px;
 }
+
 .transport-clock {
   display: flex;
   flex-wrap: wrap;
@@ -109,11 +122,23 @@
   font-weight: 680;
   letter-spacing: -0.025em;
 }
+@container (max-width: 1030px) {
+  .transport-clock time {
+    font-size: 1.25rem;
+  }
+}
+@container (max-width: 685px) {
+  .transport-clock {
+    gap: 2px 4px;
+  }
+}
+
 .transport-date {
   font-weight: 650;
   white-space: nowrap;
   color: var(--transport-date);
 }
+
 .transport-duration {
   display: grid;
   gap: 7px;
@@ -140,11 +165,20 @@
 .transport-duration > span::after {
   background: var(--action);
 }
+
 .transport-state {
   display: grid;
   justify-items: start;
   gap: 8px;
 }
+@container (max-width: 685px) {
+  .transport-state {
+    grid-area: 1 / 3;
+    justify-self: end;
+    justify-items: end;
+  }
+}
+
 .transport-people {
   display: flex;
   flex-wrap: wrap;
@@ -152,6 +186,7 @@
   gap: 6px;
   color: var(--muted);
 }
+
 .transport-status {
   color: var(--action);
   font-weight: 650;
@@ -162,9 +197,79 @@
 .transport-status[data-state="warning"] {
   color: var(--alert);
 }
+
 .transport-note {
   grid-column: 2 / -1;
   color: var(--muted);
+}
+
+.departure-summary,
+.departure-summary > span,
+.transport-service,
+.transport-status,
+.transport-list.full .transport-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.departure-summary > span:last-child {
+  font-size: 0.8125rem;
+}
+
+.transport-service {
+  gap: 12px;
+}
+@container (max-width: 1030px) {
+  .transport-service {
+    gap: 7px;
+  }
+}
+
+@container (max-width: 685px) {
+  .transport-note {
+    grid-column: 1 / -1;
+  }
+}
+
+.leg-elapsed {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.leg-airport {
+  display: grid;
+  gap: 11px;
+}
+
+.leg-clear,
+.mode-line button {
+  justify-self: start;
+}
+
+.transport-list .leg-list button {
+  min-height: 66px;
+  padding: 10px 9px;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(30%);
+  overflow-wrap: anywhere;
+}
+.transport-list .leg-list button:hover {
+  background: var(--canvas);
+}
+.transport-list .leg-list button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--action);
+}
+.transport-list.full .leg-list button {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.1fr) 115px;
+  gap: 8px clamp(12px, 2cqi, 34px);
+  padding: 12px 16px;
+  font: 500 0.8125rem/1.35 var(--sans);
+  font-variant-numeric: tabular-nums;
+  min-height: 74px;
+  border-radius: var(--radius);
+}
+.transport-list.full .leg-list button:focus-visible {
+  outline-offset: -2px;
 }
 @container (max-width: 1030px) {
   .transport-list.full .leg-list button {
@@ -172,20 +277,11 @@
     column-gap: 14px;
     padding-inline: 7px;
   }
-  .transport-service {
-    gap: 7px;
-  }
-  .transport-clock time {
-    font-size: 1.25rem;
-  }
 }
 @container (max-width: 830px) {
   .transport-list.full .leg-list button {
     column-gap: 9px;
     padding-inline: 5px;
-  }
-  .transport-list.full .transport-service strong {
-    font: var(--compact-place);
   }
 }
 @container (max-width: 685px) {
@@ -194,36 +290,8 @@
     gap: 10px 12px;
     padding: 12px 8px;
   }
-  .transport-service {
-    grid-area: 1 / 1 / auto / 3;
-  }
-  .transport-state {
-    grid-area: 1 / 3;
-    justify-self: end;
-    justify-items: end;
-  }
-  .transport-note {
-    grid-column: 1 / -1;
-  }
-  .transport-clock {
-    gap: 2px 4px;
-  }
-  .departure-day {
-    padding-inline: 9px;
-  }
 }
-.leg-elapsed {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.leg-airport {
-  display: grid;
-  gap: 11px;
-}
-.leg-clear,
-.mode-line button {
-  justify-self: start;
-}
+
 .mode-line {
   display: flex;
   flex-wrap: wrap;

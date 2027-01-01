@@ -47,7 +47,7 @@ export function TravelerDialog({
           {extra}
           {locked && <span role="status">Saving…</span>}
           {leave && (
-            <button type="button" disabled={locked} onClick={cancel}>
+            <button className="outline-new" type="button" disabled={locked} onClick={cancel}>
               {leave}
             </button>
           )}

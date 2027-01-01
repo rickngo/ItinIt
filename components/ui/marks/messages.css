@@ -1,0 +1,141 @@
+.workspace-messages {
+  position: absolute;
+  inset-inline: 16px;
+  inset-block-end: 16px;
+  z-index: 12;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.workspace:has(.activity-panel:not([hidden])) .workspace-messages {
+  inset-inline-end: calc(var(--panel-width) + 16px);
+}
+.workspace-messages > * {
+  margin: 0;
+  max-inline-size: min(36rem, 100%);
+  pointer-events: auto;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-message);
+}
+.workspace-messages > [role="status"]:not(.notice) {
+  background: var(--paper);
+}
+.workspace-messages > [role="status"]:empty {
+  border: 0;
+  box-shadow: none;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px;
+  padding: 5px 9px 5px 13px;
+  border: 1px solid var(--alert);
+  background: var(--alert-bg);
+  border-radius: var(--radius);
+  color: var(--alert);
+  overflow-wrap: anywhere;
+}
+.workspace-messages > .notice {
+  border-color: var(--alert);
+}
+.read-only-trip > .notice {
+  flex: none;
+  justify-content: flex-start;
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--canvas);
+}
+.read-only-trip > .notice strong {
+  white-space: nowrap;
+}
+
+.workspace-messages .saved-feedback :is(svg, button) {
+  flex: none;
+}
+.saved-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--action);
+  padding: 5px 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-messages .saved-feedback {
+  flex-wrap: nowrap;
+}
+
+.planner .booking-warning {
+  color: var(--alert);
+  font-weight: 600;
+  display: block;
+}
+.detail-window > .booking-warning {
+  display: grid;
+  gap: 3px;
+}
+
+.form .error {
+  color: var(--alert);
+  background: var(--alert-bg);
+  padding: 7px 9px;
+  border-radius: var(--radius);
+}
+.group-edit footer :is(.error, .check) {
+  width: 100%;
+}
+.traveler-form footer :is(.error, .check) {
+  width: 100%;
+}
+.add-window > .error {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 45px;
+  margin: 0;
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--alert-bg);
+  color: var(--alert);
+  font-size: 0.8125rem;
+}
+.plan-form footer .error {
+  width: 100%;
+}
+.detail-window footer .error {
+  flex: 1 0 100%;
+}
+.form .feedback-note > .error {
+  color: var(--alert);
+  font-size: 0.8125rem;
+}
+.activity-panel > .form > footer > .error {
+  flex: 1 0 100%;
+  max-height: 18vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .add-window > .error {
+    min-height: 57px;
+    padding-inline: 16px;
+  }
+}
+
+.part-problem {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  height: 100%;
+  min-height: 12rem;
+  padding: 16px;
+  font-size: 1rem;
+  text-align: center;
+}

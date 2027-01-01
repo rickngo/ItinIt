@@ -79,6 +79,7 @@ export function SendFeedback({
         </div>
         <footer>
           <button
+            className="outline-new"
             type="button"
             disabled={waiting}
             onClick={() => {

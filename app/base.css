@@ -1,9 +1,23 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+::selection {
+  color: var(--paper);
+  background: var(--action);
+}
+input,
+textarea {
+  caret-color: var(--action);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
-
 body {
   margin: 0;
   color: var(--ink);
@@ -13,7 +27,6 @@ body {
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
-
 button,
 select,
 input,
@@ -21,6 +34,9 @@ textarea {
   font: inherit;
 }
 button {
+  border: 0;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
 }
 button:disabled {
@@ -32,133 +48,25 @@ button:disabled {
   outline-offset: 2px;
 }
 
-.shelf-symbol,
-.category-icon {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius);
-}
-
-.booking-mark {
-  display: inline-grid;
-  flex: none;
-  vertical-align: -3px;
-}
-.booking-mark svg {
-  fill: var(--booked);
-  stroke: var(--paper);
-}
-.booking-mark[data-mismatch="true"] svg {
-  fill: var(--alert);
-}
-.count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  padding: 1px 5px;
-  border-radius: var(--radius);
-  color: var(--warm-muted);
-  background: var(--selected);
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.buttons {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.primary,
-.outline-new,
-.danger,
-.form .buttons button,
-.form footer > button,
-.day-select {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 7px 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-size: 0.8125rem;
-  font-weight: 650;
-  text-align: center;
-}
-
-.primary {
-  text-decoration: none;
-  color: var(--paper);
-  background: var(--action);
-  border-color: var(--action);
-}
-.primary:not(:disabled):hover {
-  background: var(--action-hover);
-}
-
-.outline-new,
-.form .buttons button,
-.form footer > button:not([class]),
-.day-select {
-  background: var(--paper);
-  color: var(--action);
-  border-color: var(--line);
-}
-.outline-new:not(:disabled):hover,
-.form .buttons button:not(:disabled):hover,
-.form footer > button:not([class]):hover {
-  background: var(--selected);
-}
-
-.outline-new[draggable="true"] {
-  cursor: grab;
-}
-
-.outline-new[draggable="true"]:active {
-  cursor: grabbing;
-}
-
-.day-select {
-  padding-right: 6px;
-}
-.day-select select {
-  font-size: inherit;
-  color: inherit;
-  border: 0;
-  background: transparent;
-  min-width: 0;
-  max-width: 140px;
-  cursor: pointer;
-}
-
-.icon {
-  display: inline-grid;
-  flex: none;
-  width: 34px;
-  height: 36px;
-  place-items: center;
-  padding: 0;
-  border-radius: var(--radius);
-  border: 0;
-  color: var(--action);
-  background: transparent;
-}
-.icon:not(:disabled):hover {
-  background: var(--selected);
-}
-
 /* Skips drawing what useFar marks as more than a screen away. */
 [data-ag-section] {
   contain-intrinsic-size: auto 600px;
 }
-.library-item {
-  contain-intrinsic-size: auto 60px;
-}
 [data-far] {
   content-visibility: auto;
+}
+select {
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23496150' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-position: right 9px center;
+  background-repeat: no-repeat;
+}
+:root[data-theme="dark"] select:not([type="checkbox"]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23b4c0cb' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+.lucide-x,
+.lucide-grip-vertical,
+.lucide-chevron-right:not(.ag-pager *) {
+  color: var(--muted);
 }

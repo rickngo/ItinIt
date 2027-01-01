@@ -48,7 +48,7 @@ export function SavedPanel({
     remove: () => setRemoving(true),
   };
   return (
-    <aside className="activity-panel" aria-label={activity.name}>
+    <aside className="sheet activity-panel" aria-label={activity.name}>
       <MarksSaved status={status.panel}>
         {activity.kind === "stay" ? <PlaceToStayPanel {...props} /> : <ActivityPanel {...props} />}
       </MarksSaved>

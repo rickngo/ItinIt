@@ -1,0 +1,68 @@
+.legend-preview {
+  display: none;
+  max-height: 50dvh;
+  overflow: auto;
+  position: absolute;
+  z-index: 20;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  width: min(250px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-popup);
+  background: var(--paper);
+  box-shadow: var(--shadow-choices);
+}
+@media (hover: hover) {
+  .legend-trigger:hover .legend-preview {
+    display: block;
+  }
+}
+
+.legend-trigger {
+  position: relative;
+}
+
+.legend-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0;
+}
+.legend-categories li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.legend-categories i {
+  width: 11px;
+  height: 11px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.legend-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--warm-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.legend-settings:hover {
+  background: var(--selected);
+}
+
+.palette-form p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}

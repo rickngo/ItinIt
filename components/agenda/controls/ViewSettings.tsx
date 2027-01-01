@@ -44,6 +44,7 @@ export function ViewSettingsWindow({ settings, colors }: Props) {
         ref={menuRef}
         popover="manual"
         id="view-settings"
+        className="sheet view-settings"
         role="dialog"
         aria-labelledby="view-settings-heading"
       >

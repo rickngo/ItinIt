@@ -1,3 +1,7 @@
+import { globSync, readFileSync } from "node:fs";
+import path from "node:path";
+import postcss from "postcss";
+import selectorParser from "postcss-selector-parser";
 import stylelint from "stylelint";
 
 const limit = 500;
@@ -13,18 +17,72 @@ const maxLines = stylelint.createPlugin(name, (on) => (root, result) => {
     });
 });
 
+const isName = (node) => node.type === "id" || (node.type === "class" && !node.value.startsWith("lucide-"));
+
+/** The name a selector styles: the last one in it, without what it says about that element or its parents. */
+function styledName(selector) {
+  const parts = [[]];
+  for (const node of selectorParser().astSync(selector).first.nodes)
+    if (node.type === "combinator") parts.push([]);
+    else parts.at(-1).push(node);
+  for (const part of parts.reverse()) {
+    const named = part.find(isName);
+    if (named) return String(named).trim();
+    const either = part.find((node) => node.value === ":is" || node.value === ":where");
+    let inside;
+    either?.walk((node) => (isName(node) ? !(inside = String(node).trim()) : undefined));
+    if (inside) return inside;
+  }
+}
+const stepsOfAnimation = (rule) => rule.parent.type === "atrule" && /keyframes$/.test(rule.parent.name);
+function styledNames(root, found) {
+  root.walkRules((rule) => {
+    if (stepsOfAnimation(rule)) return;
+    for (const selector of rule.selectors) {
+      const styled = styledName(selector);
+      if (styled) found(styled, rule);
+    }
+  });
+}
+
+let homes;
+function homesOfNames() {
+  if (homes) return homes;
+  homes = new Map();
+  for (const file of globSync("{app,components}/**/*.css"))
+    styledNames(postcss.parse(readFileSync(file, "utf8")), (styled) =>
+      homes.set(styled, (homes.get(styled) ?? new Set()).add(path.resolve(file))),
+    );
+  return homes;
+}
+const homeName = "itinit/one-home";
+const oneHome = stylelint.createPlugin(homeName, (on) => (root, result) => {
+  if (!on) return;
+  styledNames(root, (styled, node) => {
+    const others = [...(homesOfNames().get(styled) ?? [])].filter((file) => file !== root.source.input.file);
+    if (others.length)
+      stylelint.utils.report({
+        ruleName: homeName,
+        result,
+        node,
+        message: `${styled} is also styled in ${path.relative("", others[0])}. Keep all of its styles in one file.`,
+      });
+  });
+});
+
 const plainColor = /#[\da-f]{3,8}\b|\b(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(/i;
 const otherTextSize = /(?<![\d.])(?!(0\.(6875|75|8125|875)|1|1\.25|1\.5|2)rem)[\d.]+(rem|px|em)/;
 
 /** @type {import("stylelint").Config} */
 const config = {
   extends: ["stylelint-config-recommended"],
-  plugins: [maxLines],
+  plugins: [maxLines, oneHome],
   reportDescriptionlessDisables: true,
   reportNeedlessDisables: true,
   reportInvalidScopeDisables: true,
   rules: {
     [name]: true,
+    [homeName]: true,
     "color-named": "never",
     "no-duplicate-selectors": true,
     "selector-class-pattern": [
@@ -44,8 +102,6 @@ const config = {
       { "/^(?!--)/": [plainColor], "/^(font|font-size|--.*place)$/": [otherTextSize] },
       { message: "Use a color from tokens.css and one of the eight text sizes in DESIGN.md." },
     ],
-    // Which of two equal rules wins depends on the order of the files, which this can't see.
-    "no-descending-specificity": null,
   },
 };
 export default config;

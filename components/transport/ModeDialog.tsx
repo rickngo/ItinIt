@@ -92,10 +92,10 @@ export default function ModeDialog({
               Delete mode
             </button>
           )}
-          <button type="button" onClick={close}>
+          <button className="outline-new" type="button" onClick={close}>
             Cancel
           </button>
-          <button className={remove ? "confirm-delete" : "primary"} disabled={busy}>
+          <button className={remove ? "danger confirm-delete" : "primary"} disabled={busy}>
             {remove ? "Delete" : "Save transport mode"}
           </button>
         </footer>

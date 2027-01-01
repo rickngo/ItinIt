@@ -17,47 +17,6 @@
 .plan-form button {
   overflow-wrap: anywhere;
 }
-.plan-form .activity-link {
-  justify-self: start;
-  min-height: 32px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  text-align: left;
-  white-space: normal;
-}
-.plan-form .plan-remove {
-  color: var(--alert);
-}
-.plan-period,
-.plan-add {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 8px;
-}
-.plan-period small {
-  grid-column: 1 / -1;
-}
-.plan-add {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.plan-people {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 7px;
-}
-.plan-form .outline-new {
-  min-height: 36px;
-  padding: 6px 10px;
-  color: var(--ink);
-}
-.plan-form .outline-new[aria-pressed="true"] {
-  color: var(--action);
-  background: var(--selected);
-  border-color: var(--action);
-  opacity: 1;
-}
 .plan-form select[aria-label="Existing activities"] {
   width: auto;
   margin-top: 8px;
@@ -69,84 +28,36 @@
   border-top: 1px solid var(--line);
   background: var(--paper);
 }
-.plan-form footer .error {
-  width: 100%;
+
+.plan-form .plan-remove {
+  color: var(--alert);
 }
-.plan-switch {
-  display: flex;
-  min-width: 0;
+
+.plan-period {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 8px;
 }
-.traveler-pill {
-  min-width: 0;
-  height: 32px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.traveler-pill:is(:hover, :has(+ :popover-open)) {
-  border-color: var(--action);
-  background: var(--selected);
-  color: var(--action);
-}
-.traveler-name {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.view-menu.traveler-menu {
-  inset-inline: 8px;
-  justify-self: anchor-center;
-  position-try-fallbacks: none;
-  width: 220px;
-  padding: 6px;
-}
-.pill-choices button {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.pill-choices button:is(:hover, [aria-current="true"]) {
-  background: var(--selected);
-  color: var(--action);
-}
-.pill-choices button > svg {
-  flex: none;
-}
-.pill-choices .menu-tick {
-  margin-inline-start: auto;
-}
-.pill-choices button:disabled {
-  opacity: 0.55;
-}
-.pill-choices hr {
-  margin: 4px 8px;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-@media (pointer: coarse) {
-  .plan-form :is(button, .outline-new, .activity-link) {
-    min-height: 44px;
-  }
+.plan-period small {
+  grid-column: 1 / -1;
 }
 @media (max-width: 400px) {
   .plan-form .plan-period input {
     font-size: 0.875rem;
     padding-inline: 4px;
   }
+}
+
+.plan-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.traveler-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
